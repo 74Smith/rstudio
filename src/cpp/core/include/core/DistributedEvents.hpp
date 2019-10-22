@@ -69,7 +69,8 @@ enum DistEvtType
    DistEvtLauncherJobStatusChanged,
    DistEvtLauncherJobOutput,
    DistEvtLauncherJobResourceUtilization,
-   DistEvtRevokedCookie
+   DistEvtRevokedCookie,
+   DistEvtSyncNamedUsers
 };
 
 class DistributedEvent

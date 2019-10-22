@@ -128,7 +128,8 @@ core::Error initialize();
 namespace overlay {
 
 core::Error initialize();
-bool isUserLicensed(const std::string& username);
+core::Error isUserLicensed(const std::string& username,
+                           bool* pLicensed);
 bool isUserListCookieValid(const std::string& cookieValue);
 bool shouldShowUserLicenseWarning();
 std::string getUserListCookieValue();

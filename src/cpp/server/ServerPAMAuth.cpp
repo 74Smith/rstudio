@@ -423,14 +423,29 @@ void doSignIn(const http::Request& request,
    if ( pamLogin(username, password) && server::auth::validateUser(username))
    {
       // ensure user is licensed to use the product
-      if (!auth::handler::overlay::isUserLicensed(username))
+      bool isLicensed = false;
+      Error error = auth::handler::overlay::isUserLicensed(username, &isLicensed);
+      if (error)
       {
+         LOG_ERROR(error);
          pResponse->setMovedTemporarily(
                request,
                applicationSignInURL(request,
                                     appUri,
-                                    kErrorUserLicenseLimitReached));
+                                    kErrorUserLicenseSystemUnavailable));
          return;
+      }
+      else
+      {
+         if (!isLicensed)
+         {
+            pResponse->setMovedTemporarily(
+                  request,
+                  applicationSignInURL(request,
+                                       appUri,
+                                       kErrorUserLicenseLimitReached));
+            return;
+         }
       }
 
       if (appUri.size() > 0 && appUri[0] != '/')

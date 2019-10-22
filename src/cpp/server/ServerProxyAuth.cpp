@@ -175,8 +175,15 @@ std::string getUserIdentifier(const core::http::Request& request,
    std::string proxyUsername = usernameHeader.substr(0, pos);
 
    // ensure user is licensed to use the product
-   // if not, we need to ensure that they are unauthroized to use the product
-   if (!auth::handler::overlay::isUserLicensed(proxyUsername))
+   bool isLicensed = false;
+   Error error = auth::handler::overlay::isUserLicensed(proxyUsername, &isLicensed);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return std::string();
+   }
+
+   if (!isLicensed)
       return std::string();
 
    int authTimeoutMinutes = server::options().authTimeoutMinutes();

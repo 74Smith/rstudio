@@ -38,6 +38,7 @@ enum ErrorType
    kErrorServer,
    kErrorUserUnauthorized,
    kErrorUserLicenseLimitReached,
+   kErrorUserLicenseSystemUnavailable,
    kErrorGoogleInvalid,
    kErrorGoogleCommunication,
    kErrorGoogleStatus,

@@ -45,6 +45,8 @@ std::string loginErrorMessage(ErrorType error)
          return "Unauthorized user.";
       case kErrorUserLicenseLimitReached:
          return "The user limit for this license has been reached";
+      case kErrorUserLicenseSystemUnavailable:
+         return "The user licensing system is temporarily unavailable. Please try again later.";
       case kErrorGoogleInvalid:
          return "Invalid response returned from Google.";
       case kErrorGoogleCommunication:

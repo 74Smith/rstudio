@@ -21,6 +21,7 @@
 
 #include <core/activation/Activation.hpp>
 #include <core/DistributedEvents.hpp>
+#include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/http/Util.hpp>
@@ -41,9 +42,10 @@ namespace server {
 namespace auth {
 namespace handler {
 
-boost::mutex s_mutex;
+boost::timed_mutex s_mutex;
 json::Array s_namedUsers;
 std::string s_userListUid;
+uint64_t s_userListSeq = 0;
 
 static constexpr unsigned int kHoursInOneYear = 365 * 24;
 
@@ -70,20 +72,124 @@ void onCookieRevoked(const std::string& cookie)
       LOG_ERROR(error);
 }
 
+void syncNamedUsersState()
+{
+   // create and send message to indicate that other nodes need to perform
+   // a full resync of named user state
+   json::Object data;
+   DistributedEvent event(DistEvtSyncNamedUsers, data, "server");
+
+   Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
+                                                                kDistEvtTargetServer,
+                                                                event);
+   if (error)
+      LOG_ERROR(error);
+}
+
 FilePath namedUsersFile()
 {
    return getServerPathOption(kSharedStoragePath).completeChildPath("users");
 }
 
-Error reloadNamedUsers(const boost::unique_lock<boost::mutex>& lock)
+FilePath namedUsersLockFile()
+{
+   return getServerPathOption(kSharedStoragePath).completeChildPath("users.lock");
+}
+
+Error reloadNamedUsers(const boost::unique_lock<boost::timed_mutex>& lock,
+                       bool blockForever = false)
 {
    BOOST_ASSERT(lock.owns_lock());
 
-   // read the current contents into memory
-   std::string fileContents;
-   Error error = readStringFromFile(namedUsersFile(), &fileContents);
+   // gain exclusive access to the file
+   for (int numAttempts = 0; (numAttempts < 10 || blockForever); ++numAttempts)
+   {
+      boost::shared_ptr<FileLock> lock = FileLock::createDefault();
+      ScopedFileLock fileLock(lock, namedUsersLockFile());
+      Error error = fileLock.error();
+      if (error)
+      {
+         // some other process owns the lock on this file - keep trying
+         boost::this_thread::sleep(boost::posix_time::seconds(1));
+         continue;
+      }
+
+      // read the current contents into memory
+      std::string fileContents;
+      error = readStringFromFile(namedUsersFile(), &fileContents);
+      if (error)
+         return error;
+
+      if (!fileContents.empty())
+      {
+         // parse the contents as json
+         json::Value val;
+         error = val.parse(fileContents);
+         if (error)
+         {
+            LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
+            return error;
+         }
+
+         if (val.getType() != json::Type::OBJECT)
+         {
+            LOG_ERROR_MESSAGE("User license file is invalid");
+            return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         }
+
+         error = json::readObject(val.getObject(),
+                                  "uid", &s_userListUid,
+                                  "seq", &s_userListSeq,
+                                  "users", &s_namedUsers);
+         if (error)
+         {
+            LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
+            return error;
+         }
+      }
+      else
+      {
+         s_userListSeq = 0;
+         s_userListUid.clear();
+         s_namedUsers.clear();
+      }
+
+      return Success();
+   }
+
+   return Error(boost::system::errc::resource_unavailable_try_again,
+                "Could not get exlucisve lock to named users file: " +
+                   namedUsersLockFile().getAbsolutePath(),
+                ERROR_LOCATION);
+}
+
+bool writeUserLicenseFile(const boost::unique_lock<boost::timed_mutex>& lock,
+                          uint64_t seq,
+                          const std::string& uid,
+                          const json::Array& users)
+{
+   BOOST_ASSERT(lock.owns_lock());
+
+   // gain exclusive access to the file
+   ScopedFileLock fileLock(FileLock::createDefault(), namedUsersLockFile());
+   Error error = fileLock.error();
    if (error)
-      return error;
+   {
+      // some other process owns the lock on this file -
+      // attempting to reconcile writes between multiple processes
+      // would be too complicated, so we just consider this operation a failure
+      return false;
+   }
+
+   // check to make sure the sequences match - if not, the write should fail
+   // as our state is not synced with reality (what is on disk)
+   std::string fileContents;
+   error = readStringFromFile(namedUsersFile(), &fileContents);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
 
    if (!fileContents.empty())
    {
@@ -93,47 +199,58 @@ Error reloadNamedUsers(const boost::unique_lock<boost::mutex>& lock)
       if (error)
       {
          LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
-         return error;
+         return false;
       }
 
       if (val.getType() != json::Type::OBJECT)
       {
          LOG_ERROR_MESSAGE("User license file is invalid");
-         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         return false;
       }
 
+      uint64_t sequence;
       error = json::readObject(val.getObject(),
-                               "uid", &s_userListUid,
-                               "users", &s_namedUsers);
+                               "seq", &sequence);
       if (error)
       {
          LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
-         return error;
+         return false;
+      }
+
+      if (seq != sequence)
+      {
+         // we have an out-of-date view of the licensed users
+         // refresh that view before returning so subsequent attempts
+         // will succeed
+         error = json::readObject(val.getObject(),
+                                  "uid", &s_userListUid,
+                                  "seq", &s_userListSeq,
+                                  "users", &s_namedUsers);
+         if (error)
+            LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
+
+         return false;
       }
    }
-   else
-   {
-      s_userListUid.clear();
-      s_namedUsers.clear();
-   }
-
-   return Success();
-}
-
-void writeUserLicenseFile(const boost::unique_lock<boost::mutex>& lock)
-{
-   BOOST_ASSERT(lock.owns_lock());
 
    json::Object obj;
-   obj["uid"] = s_userListUid;
-   obj["users"] = s_namedUsers;
+   obj["seq"] = seq + 1;
+   obj["uid"] = uid;
+   obj["users"] = users;
    std::string contents = obj.write();
+
    writeStringToFile(namedUsersFile(), contents);
+
+   s_userListSeq = seq + 1;
+   s_userListUid = uid;
+   s_namedUsers = users;
+
+   return true;
 }
 
 Error initializeNamedUsers()
 {
-   boost::unique_lock<boost::mutex> lock(s_mutex);
+   boost::unique_lock<boost::timed_mutex> lock(s_mutex);
 
    // ensure the user file exists
    FilePath usersFile = namedUsersFile();
@@ -153,8 +270,10 @@ Error initializeNamedUsers()
       if (error)
          return error;
 
-      std::copy(randomBytes.begin(), randomBytes.end(), std::back_inserter(s_userListUid));
-      writeUserLicenseFile(lock);
+      std::string uid;
+      std::copy(randomBytes.begin(), randomBytes.end(), std::back_inserter(uid));
+
+      writeUserLicenseFile(lock, s_userListSeq, uid, json::Array());
    }
 
    // ensure only the server user can access it
@@ -177,12 +296,10 @@ Error initializeNamedUsers()
       return error;
    }
 
-   reloadNamedUsers(lock);
-
-   return Success();
+   return reloadNamedUsers(lock);
 }
 
-bool jsonObjectIsUser(const boost::unique_lock<boost::mutex>& lock,
+bool jsonObjectIsUser(const boost::unique_lock<boost::timed_mutex>& lock,
                       const std::string& username,
                       const json::Value& val)
 {
@@ -199,15 +316,16 @@ bool jsonObjectIsUser(const boost::unique_lock<boost::mutex>& lock,
    return user == username;
 }
 
-bool getUserObject(const boost::unique_lock<boost::mutex>& lock,
+bool getUserObject(const boost::unique_lock<boost::timed_mutex>& lock,
+                   const json::Array& namedUsers,
                    const std::string& username,
                    json::Object* pObject)
 {
    BOOST_ASSERT(lock.owns_lock());
 
    auto findUser = boost::bind(jsonObjectIsUser, boost::cref(lock), username, _1);
-   auto iter = std::find_if(s_namedUsers.begin(), s_namedUsers.end(), findUser);
-   if (iter == s_namedUsers.end())
+   auto iter = std::find_if(namedUsers.begin(), namedUsers.end(), findUser);
+   if (iter == namedUsers.end())
       return false;
 
    json::Value val = *iter;
@@ -218,99 +336,152 @@ bool getUserObject(const boost::unique_lock<boost::mutex>& lock,
    return true;
 }
 
-void updateLastSignin(const boost::unique_lock<boost::mutex>& lock,
-                      const std::string& username)
+Error updateLastSignin(const boost::unique_lock<boost::timed_mutex>& lock,
+                       const std::string& username)
 {
    BOOST_ASSERT(lock.owns_lock());
 
    json::Object userObj;
-   if (!getUserObject(lock, username, &userObj))
-      return;
+   if (!getUserObject(lock, s_namedUsers, username, &userObj))
+      return Success();
 
    userObj["lastSignin"] = http::util::httpDate();
-   writeUserLicenseFile(lock);
+
+   if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, s_namedUsers))
+      return Success();
+   else
+      return Error(boost::system::errc::resource_unavailable_try_again,
+                   "Could not update last signin because user list lock could not be acquired",
+                   ERROR_LOCATION);
 }
 
 namespace overlay {
 
-bool isUserLicensed(const std::string& username)
+Error isUserLicensed(const std::string& username,
+                     bool* pLicensed)
 {
-   // if named user licensing is not enabled, consider them to be licensed
-   if (activation::users() == 0)
-      return true;
-
-   boost::unique_lock<boost::mutex> lock(s_mutex);
-
-   // check to see if the user is in the list of named users
-   json::Object userObj;
-   bool userIsNamedUser = getUserObject(lock, username, &userObj);
-
-   // if the user is already a named user, then they are licensed
-   if (userIsNamedUser)
+   Error error = Success();
+   for (int numTries = 0; numTries < 3; ++numTries)
    {
-      updateLastSignin(lock, username);
-      return true;
-   }
-
-   // since the user is not already a named user, we need to either make them one
-   // (by assigning them as an overflow user), or we've run out of spaces for the
-   // license and auth should fail
-   if (s_namedUsers.getSize() >= activation::users() * 2)
-   {
-      // we appear to be full - however, overflow users expire after one year,
-      // so if any of the overflow users are expired, remove them from the list
-      boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
-      for (auto iter = s_namedUsers.begin(); iter != s_namedUsers.end();)
+      // if named user licensing is not enabled, consider them to be licensed
+      if (activation::users() == 0)
       {
-         json::Value val = *iter;
-
-         if (val.getType() == json::Type::OBJECT)
-         {
-            json::Object userObj = val.getObject();
-
-            std::string lastSigninStr;
-            bool isOverflowUser = false;
-            Error error = json::readObject(userObj,
-                                           "lastSignin", &lastSigninStr,
-                                           "isOverflow", &isOverflowUser);
-            if (error)
-            {
-               LOG_ERROR_MESSAGE("Invalid user object found in user license file: " +
-                                 namedUsersFile().getAbsolutePath());
-               LOG_ERROR(error);
-               ++iter;
-               continue;
-            }
-
-            if (!isOverflowUser)
-            {
-               ++iter;
-               continue;
-            }
-
-            boost::posix_time::ptime time = http::util::parseHttpDate(lastSigninStr);
-            if ((now - time) >= boost::posix_time::time_duration(kHoursInOneYear, 0, 0))
-            {
-               iter = s_namedUsers.erase(iter);
-               continue;
-            }
-         }
-
-         ++iter;
+         *pLicensed = true;
+         return Success();
       }
 
-      if (s_namedUsers.getSize() >= activation::users() * 2)
-         return false;
+      boost::unique_lock<boost::timed_mutex> lock(s_mutex,
+                                                  boost::get_system_time() + boost::posix_time::seconds(5));
+      if (!lock.owns_lock())
+      {
+         return Error(boost::system::errc::resource_unavailable_try_again,
+                      "Named user licensing system temporarily unavailable",
+                      ERROR_LOCATION);
+      }
+
+      // check to see if the user is in the list of named users
+      json::Object userObj;
+      bool userIsNamedUser = getUserObject(lock, s_namedUsers, username, &userObj);
+
+      // if the user is already a named user, then they are licensed
+      if (userIsNamedUser)
+      {
+         *pLicensed = true;
+
+         error = updateLastSignin(lock, username);
+         if (error)
+         {
+            boost::this_thread::sleep(boost::posix_time::seconds(1));
+            continue;
+         }
+      }
+
+      // since the user is not already a named user, we need to either make them one
+      // (by assigning them as an overflow user), or we've run out of spaces for the
+      // license and auth should fail
+      bool dirty = false;
+      json::Array namedUsers = s_namedUsers;
+      if (namedUsers.getSize() >= activation::users() * 2)
+      {
+         // we appear to be full - however, overflow users expire after one year,
+         // so if any of the overflow users are expired, remove them from the list
+         boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+         for (auto iter = namedUsers.begin(); iter != namedUsers.end();)
+         {
+            json::Value val = *iter;
+
+            if (val.getType() == json::Type::OBJECT)
+            {
+               json::Object userObj = val.getObject();
+
+               std::string lastSigninStr;
+               bool isOverflowUser = false;
+               Error error = json::readObject(userObj,
+                                              "lastSignin", &lastSigninStr,
+                                              "isOverflow", &isOverflowUser);
+               if (error)
+               {
+                  LOG_ERROR_MESSAGE("Invalid user object found in user license file: " +
+                                    namedUsersFile().getAbsolutePath());
+                  LOG_ERROR(error);
+                  ++iter;
+                  continue;
+               }
+
+               if (!isOverflowUser)
+               {
+                  ++iter;
+                  continue;
+               }
+
+               boost::posix_time::ptime time = http::util::parseHttpDate(lastSigninStr);
+               if ((now - time) >= boost::posix_time::time_duration(kHoursInOneYear, 0, 0))
+               {
+                  iter = namedUsers.erase(iter);
+                  dirty = true;
+                  continue;
+               }
+            }
+
+            ++iter;
+         }
+
+         if (namedUsers.getSize() >= activation::users() * 2)
+         {
+            *pLicensed = false;
+            if (dirty)
+            {
+               if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers))
+                  syncNamedUsersState();
+            }
+            return Success();
+         }
+      }
+
+      userObj["userName"] = username;
+      userObj["isOverflow"] = true;
+      userObj["lastSignin"] = http::util::httpDate();
+
+      namedUsers.push_back(userObj);
+
+      if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers))
+      {
+         syncNamedUsersState();
+
+         *pLicensed = true;
+         return Success();
+      }
+      else
+      {
+         error = Error(boost::system::errc::resource_unavailable_try_again,
+                       "Could not add overflow user because exlusive lock to named users file "
+                          "could not be acquired: " + namedUsersLockFile().getAbsolutePath(),
+                       ERROR_LOCATION);
+         boost::this_thread::sleep(boost::posix_time::seconds(1));
+      }
    }
 
-   userObj["userName"] = username;
-   userObj["isOverflow"] = true;
-   userObj["lastSignin"] = http::util::httpDate();
-
-   s_namedUsers.push_back(userObj);
-   writeUserLicenseFile(lock);
-
-   return true;
+   return error;
 }
 
 bool shouldShowUserLicenseWarning()
@@ -319,7 +490,16 @@ bool shouldShowUserLicenseWarning()
    if (activation::users() == 0)
       return false;
 
-   boost::unique_lock<boost::mutex> lock(s_mutex);
+   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
+                                               boost::get_system_time() + boost::posix_time::seconds(5));
+   if (!lock.owns_lock())
+   {
+      LOG_ERROR(Error(boost::system::errc::resource_unavailable_try_again,
+                      "Could not determine if license bar should be shown - named user "
+                         "licensing system temporarily unavailable",
+                      ERROR_LOCATION));
+      return false;
+   }
 
    // check to see if we have any overflow users that have signed in within the last day
    boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
@@ -393,6 +573,11 @@ void handleDistributedEvent(const DistributedEvent& event)
       }
 
       insertRevokedCookie(RevokedCookie(cookie));
+   }
+   else if (event.type() == DistEvtSyncNamedUsers)
+   {
+      boost::unique_lock<boost::timed_mutex> lock(s_mutex);
+      reloadNamedUsers(lock, true);
    }
 }
 

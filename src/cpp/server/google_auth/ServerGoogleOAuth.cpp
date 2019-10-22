@@ -468,7 +468,15 @@ void handleGoogleUserEmailResponse(
          }
 
          // ensure user is licensed to use the product
-         if (!auth::handler::overlay::isUserLicensed(localUsername))
+         bool isLicensed = false;
+         error = auth::handler::overlay::isUserLicensed(localUsername, &isLicensed);
+         if (error)
+         {
+            writeError(pConn, authState, kErrorUserLicenseSystemUnavailable);
+            return;
+         }
+
+         if (!isLicensed)
          {
             writeError(pConn, authState, kErrorUserLicenseLimitReached);
             return;
