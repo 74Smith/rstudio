@@ -109,7 +109,6 @@ void initLog(const std::string& programId, core::log::LogLevel logLevel)
    core::log::setLogLevel(logLevel);
    core::log::setProgramId(programId);
    initializeSystemLog(programId, logLevel);
-   initializeStderrLog(programId, logLevel);
 }
 
 } // anyonymous namespace
