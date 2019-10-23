@@ -162,13 +162,17 @@ RevokedCookie::RevokedCookie(const std::string& cookie)
 }
 
 std::string getUserIdentifier(const core::http::Request& request,
+                              bool requireUserListCookie,
                               http::Response* pResponse)
 {
    if (isCookieRevoked(request.cookieValue(kUserIdCookie)))
       return std::string();
 
-   if (!overlay::isUserListCookieValid(request.cookieValue(kUserListCookie)))
-      return std::string();
+   if (requireUserListCookie)
+   {
+      if (!overlay::isUserListCookieValid(request.cookieValue(kUserListCookie)))
+         return std::string();
+   }
 
    return s_handler.getUserIdentifier(request, pResponse);
 }

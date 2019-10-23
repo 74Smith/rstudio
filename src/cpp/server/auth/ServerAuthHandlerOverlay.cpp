@@ -158,10 +158,10 @@ Error reloadNamedUsers(const boost::unique_lock<boost::timed_mutex>& lock,
       return Success();
    }
 
-   return Error(boost::system::errc::resource_unavailable_try_again,
-                "Could not get exlucisve lock to named users file: " +
-                   namedUsersLockFile().getAbsolutePath(),
-                ERROR_LOCATION);
+   return systemError(boost::system::errc::resource_unavailable_try_again,
+                      "Could not get exlucisve lock to named users file: " +
+                         namedUsersLockFile().getAbsolutePath(),
+                      ERROR_LOCATION);
 }
 
 bool writeUserLicenseFile(const boost::unique_lock<boost::timed_mutex>& lock,
@@ -340,14 +340,20 @@ bool getUserObject(const boost::unique_lock<boost::timed_mutex>& lock,
    return true;
 }
 
-Error updateLastSignin(const boost::unique_lock<boost::timed_mutex>& lock,
-                       const std::string& username)
+template<typename T>
+Error updateUserProperty(const boost::unique_lock<boost::timed_mutex>& lock,
+                         const std::string& username,
+                         const std::string& property,
+                         const T& value,
+                         bool generateNewUid = false)
 {
    BOOST_ASSERT(lock.owns_lock());
 
+   json::Array namedUsers = s_namedUsers;
+
    auto findUser = boost::bind(jsonObjectIsUser, boost::cref(lock), username, _1);
-   auto iter = std::find_if(s_namedUsers.begin(), s_namedUsers.end(), findUser);
-   if (iter == s_namedUsers.end())
+   auto iter = std::find_if(namedUsers.begin(), namedUsers.end(), findUser);
+   if (iter == namedUsers.end())
       return Success();
 
    json::Value val = *iter;
@@ -355,14 +361,25 @@ Error updateLastSignin(const boost::unique_lock<boost::timed_mutex>& lock,
       return Success();
 
    json::Object userObj = val.getObject();
-   userObj["lastSignin"] = http::util::httpDate();
+   userObj[property] = value;
 
-   if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, s_namedUsers))
+   std::string uid = s_userListUid;
+   if (generateNewUid)
+      uid = core::system::generateUuid(false);
+
+   if (writeUserLicenseFile(lock, s_userListSeq, uid, namedUsers))
       return Success();
    else
-      return Error(boost::system::errc::resource_unavailable_try_again,
-                   "Could not update last signin because user list lock could not be acquired",
-                   ERROR_LOCATION);
+      return systemError(boost::system::errc::resource_unavailable_try_again,
+                         "Could not update user property " + property +
+                            " because user list lock could not be acquired",
+                         ERROR_LOCATION);
+}
+
+Error updateLastSignin(const boost::unique_lock<boost::timed_mutex>& lock,
+                       const std::string& username)
+{
+   return updateUserProperty(lock, username, "lastSignin", http::util::httpDate());
 }
 
 bool isUserLocked(const json::Object& userObj)
@@ -418,6 +435,122 @@ json::Array getActiveUsers(const json::Array& users)
 
 namespace overlay {
 
+unsigned int getActiveUserCount()
+{
+   if (activation::users() == 0)
+      return 0;
+
+   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
+                                               boost::get_system_time() + boost::posix_time::seconds(5));
+   if (!lock.owns_lock())
+   {
+      LOG_ERROR_MESSAGE("Could not determine active user count - named user "
+                        "licensing system temporarily unavailable");
+      return 0;
+   }
+
+   return getActiveUsers(s_namedUsers).getSize();
+}
+
+json::Array getLicensedUsers()
+{
+   if (activation::users() == 0)
+      return json::Array();
+
+   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
+                                               boost::get_system_time() + boost::posix_time::seconds(5));
+   if (!lock.owns_lock())
+   {
+      LOG_ERROR_MESSAGE("Could not determine active users - named user licensing "
+                        "system temporarily unavailable");
+      return json::Array();
+   }
+
+   json::Array licensedUsers;
+   for (const json::Value& val : s_namedUsers)
+   {
+      if (val.isObject())
+      {
+         json::Object userObj = val.getObject();
+
+         std::string username;
+         Error error = json::readObject(userObj, "username", &username);
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+
+         std::string status;
+         bool isLocked = isUserLocked(userObj);
+         if (isLocked)
+         {
+            status = "Locked";
+         }
+         else
+         {
+            bool isActive = isUserActive(userObj);
+            status = isActive ? "Active" : "Inactive";
+         }
+
+         json::Object licensedUser;
+         licensedUser["username"] = username;
+         licensedUser["status"] = status;
+
+         licensedUsers.push_back(licensedUser);
+      }
+   }
+
+   return licensedUsers;
+}
+
+Error lockUser(const std::string& username)
+{
+   if (activation::users() == 0)
+      return Success();
+
+   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
+                                               boost::get_system_time() + boost::posix_time::seconds(5));
+
+   if (!lock.owns_lock())
+   {
+      return systemError(boost::system::errc::resource_unavailable_try_again,
+                         "Named user licensing system temporarily unavailable",
+                         ERROR_LOCATION);
+   }
+
+   return updateUserProperty(lock, username, "locked", true, true);
+
+}
+
+Error unlockUser(const std::string& username)
+{
+   if (activation::users() == 0)
+      return Success();
+
+   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
+                                               boost::get_system_time() + boost::posix_time::seconds(5));
+
+   if (!lock.owns_lock())
+   {
+      return systemError(boost::system::errc::resource_unavailable_try_again,
+                         "Named user licensing system temporarily unavailable",
+                         ERROR_LOCATION);
+   }
+
+   // we can only unlock a user if it wouldn't put us over the active user limit
+   if (getActiveUsers(s_namedUsers).getSize() >= activation::users() * 2)
+   {
+      return systemError(boost::system::errc::operation_not_permitted,
+                         "The maximum amount of users for the license has been reached. "
+                            "Either lock more users to get under the limit and try again, "
+                            "or purchase a license with a greater limit.",
+                         ERROR_LOCATION);
+   }
+
+   return updateUserProperty(lock, username, "locked", false, true);
+}
+
 Error isUserLicensed(const std::string& username,
                      bool* pLicensed)
 {
@@ -435,9 +568,9 @@ Error isUserLicensed(const std::string& username,
                                                   boost::get_system_time() + boost::posix_time::seconds(5));
       if (!lock.owns_lock())
       {
-         return Error(boost::system::errc::resource_unavailable_try_again,
-                      "Named user licensing system temporarily unavailable",
-                      ERROR_LOCATION);
+         return systemError(boost::system::errc::resource_unavailable_try_again,
+                            "Named user licensing system temporarily unavailable",
+                             ERROR_LOCATION);
       }
 
       // check to see if the user is in the list of named users
@@ -526,10 +659,10 @@ Error isUserLicensed(const std::string& username,
       }
       else
       {
-         error = Error(boost::system::errc::resource_unavailable_try_again,
-                       "Could not add named user because exlusive lock to named users file "
-                          "could not be acquired: " + namedUsersLockFile().getAbsolutePath(),
-                       ERROR_LOCATION);
+         error = systemError(boost::system::errc::resource_unavailable_try_again,
+                             "Could not add named user because exlusive lock to named users file "
+                                "could not be acquired: " + namedUsersLockFile().getAbsolutePath(),
+                             ERROR_LOCATION);
          boost::this_thread::sleep(boost::posix_time::seconds(1));
       }
    }
@@ -544,13 +677,11 @@ bool shouldShowUserLicenseWarning()
       return false;
 
    boost::unique_lock<boost::timed_mutex> lock(s_mutex,
-                                               boost::get_system_time() + boost::posix_time::seconds(5));
+                                               boost::get_system_time() + boost::posix_time::milliseconds(250));
    if (!lock.owns_lock())
    {
-      LOG_ERROR(Error(boost::system::errc::resource_unavailable_try_again,
-                      "Could not determine if license bar should be shown - named user "
-                         "licensing system temporarily unavailable",
-                      ERROR_LOCATION));
+      LOG_DEBUG_MESSAGE("Could not determine if license bar should be shown - named user "
+                         "licensing system temporarily unavailable");
       return false;
    }
 
@@ -560,6 +691,18 @@ bool shouldShowUserLicenseWarning()
 
 bool isUserListCookieValid(const std::string& cookieValue)
 {
+   if (activation::users() == 0)
+      return true;
+
+   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
+                                               boost::get_system_time() + boost::posix_time::milliseconds(250));
+   if (!lock.owns_lock())
+   {
+      LOG_DEBUG_MESSAGE("Could not determine if user cookie is valid - named user "
+                         "licensing system temporarily unavailable");
+      return true;
+   }
+
    return boost::starts_with(cookieValue, s_userListUid);
 }
 

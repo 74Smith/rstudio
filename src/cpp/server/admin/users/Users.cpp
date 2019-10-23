@@ -78,6 +78,8 @@ UserInfo userInfoFromContext(const UserQueryContexts::value_type& context)
       userInfo = context.second.userInfo;
       userInfo.username = context.first;
    }
+
+   userInfo.status = "Unknown";
    return userInfo;
 }
 

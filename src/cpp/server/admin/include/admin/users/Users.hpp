@@ -37,6 +37,7 @@ struct UserInfo
    bool noSessions() const { return lastSession.is_not_a_date_time(); }
 
    std::string username;
+   std::string status;
    boost::posix_time::ptime lastSession;
    boost::posix_time::time_duration usage;
    double averageMemoryBytes;

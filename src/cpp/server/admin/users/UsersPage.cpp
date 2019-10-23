@@ -12,7 +12,11 @@
 #include <iostream>
 
 #include <shared_core/Error.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/text/TemplateFilter.hpp>
+
+#include <server_core/sessions/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include <monitor/events/EventDatabase.hpp>
 
@@ -57,18 +61,19 @@ private:
       using namespace admin::utils;
       json::Object entryJson;
       entryJson["0"] = formatUserLink(row.username);
-      entryJson["1"] = formatDate(row.lastSession);
-      entryJson["2"] = formatDuration(row.usage);
+      entryJson["1"] = row.status;
+      entryJson["2"] = formatDate(row.lastSession);
+      entryJson["3"] = formatDuration(row.usage);
       bool haveMetrics = row.averageMemoryBytes > 0;
       if (haveMetrics)
       {
-         entryJson["3"] = formatMB(row.averageMemoryBytes);
-         entryJson["4"] = formatPercent(row.averageCpuPercent);
+         entryJson["4"] = formatMB(row.averageMemoryBytes);
+         entryJson["5"] = formatPercent(row.averageCpuPercent);
       }
       else
       {
-         entryJson["3"] = "&mdash;";
          entryJson["4"] = "&mdash;";
+         entryJson["5"] = "&mdash;";
       }
       return entryJson;
    }
@@ -77,6 +82,7 @@ private:
    {
       std::vector<Column> cols;
       cols.push_back(Column("Username", "", compareUsername, false));
+      cols.push_back(Column("Status", "", compareStatus, false));
       cols.push_back(Column("Last Session", "", compareLastSession));
       cols.push_back(Column(usageCaption(), kColAlignCenter, compareUsage));
       cols.push_back(Column("Avg Mem", kColAlignCenter, compareAvgMemory));
@@ -89,6 +95,11 @@ private:
    static bool compareUsername(const UserInfo& a, const UserInfo& b)
    {
       return a.username < b.username;
+   }
+
+   static bool compareStatus(const UserInfo& a, const UserInfo& b)
+   {
+      return a.status < b.status;
    }
 
    static bool compareLastSession(const UserInfo& a, const UserInfo& b)
@@ -125,11 +136,64 @@ void usersDataSourceHandler(
    std::vector<users::UserInfo> users;
    users::getServerUsers(&users);
 
-   // return the data
-   UsersDataTable().handleRequest(pConnection->request(),
-                                  users,
-                                  &pConnection->response());
-   pConnection->writeResponse();
+   // get their current license statuses
+   json::Value result;
+   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
+   Error error = socket_rpc::invokeRpc(socketPath,
+                                       "/licensed-users",
+                                       json::Object(),
+                                       &result);
+   if (!error)
+   {
+      json::JsonRpcResponse response;
+      if (response.parse(result, &response) &&
+          response.result().isArray())
+      {
+         const json::Array& licensedUsers = response.result().getArray();
+         for (const json::Value& val : licensedUsers)
+         {
+            if (val.isObject())
+            {
+               json::Object userObj = val.getObject();
+
+               std::string username, status;
+               error = json::readObject(userObj,
+                                        "username", &username,
+                                        "status", &status);
+               if (error)
+               {
+                  pConnection->writeError(error);
+                  LOG_ERROR(error);
+                  return;
+               }
+
+               for (UserInfo& info : users)
+               {
+                  if (info.username == username)
+                  {
+                     info.status = status;
+                     break;
+                  }
+               }
+            }
+         }
+
+         UsersDataTable().handleRequest(pConnection->request(),
+                                        users,
+                                        &pConnection->response());
+         pConnection->writeResponse();
+      }
+      else
+      {
+         pConnection->writeError(Error(json::errc::ParseError, ERROR_LOCATION));
+         LOG_ERROR_MESSAGE("licensed-users RPC returned invalid object: " + result.write());
+      }
+   }
+   else
+   {
+      pConnection->writeError(error);
+      LOG_ERROR(error);
+   }
 }
 
 
@@ -147,6 +211,7 @@ Error renderUsers(const core::http::Request& request, std::ostream& ostr)
 Error initializeUsersPage()
 {
    admin::addHandler("users-data-source", usersDataSourceHandler);
+   admin::addHandler("license-usage", utils::licenseUsageHandler);
 
    admin::addPageHandler("users", renderUsers);
 

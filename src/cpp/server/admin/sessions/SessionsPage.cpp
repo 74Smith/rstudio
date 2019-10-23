@@ -460,61 +460,6 @@ void sessionUtilizationHandler(boost::shared_ptr<core::http::AsyncConnection> pC
       onError(error);
 }
 
-void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   json::Value result;
-   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
-   Error error = core::socket_rpc::invokeRpc(socketPath,
-                                             "/user-licensing-limits",
-                                             json::Object(),
-                                             &result);
-   if (!error)
-   {
-      json::JsonRpcResponse response;
-      if (response.parse(result, &response) &&
-          response.result().isObject())
-      {
-         const json::Object& licenseLimits = response.result().getObject();
-
-         int maxUsers = 0, maxSessions = 0, currentUsers = 0, currentSessions = 0;
-         error = json::readObject(licenseLimits,
-                                  "maxUsers", &maxUsers,
-                                  "maxSessions", &maxSessions,
-                                  "currentUsers", &currentUsers,
-                                  "currentSessions", &currentSessions);
-         if (!error)
-         {
-            json::Object responseObj;
-            responseObj["maxUsers"] = maxUsers;
-            responseObj["maxSessions"] = maxSessions;
-            responseObj["currentUsers"] = currentUsers;
-            responseObj["currentSessions"] = currentSessions;
-
-            // do not refresh credentials since graphs are updated automatically
-            pConnection->response().addHeader(kRStudioRpcRefreshAuthCreds, "0");
-
-            pConnection->response().setBody(responseObj.write());
-            pConnection->writeResponse();
-         }
-         else
-         {
-            pConnection->writeError(error);
-            LOG_ERROR(error);
-         }
-      }
-      else
-      {
-         pConnection->writeError(Error(json::errc::ParseError, ERROR_LOCATION));
-         LOG_ERROR_MESSAGE("user-licensing-limits RPC returned invalid object: " + result.write());
-      }
-   }
-   else
-   {
-      pConnection->writeError(error);
-      LOG_ERROR(error);
-   }
-}
-
 Error renderSessions(const core::http::Request& request, std::ostream& ostr)
 {
    // sessions datatable (check privs to see what actions are available)
@@ -542,7 +487,7 @@ Error initializeSessionsPage()
    admin::addHandler("suspend-session", suspendSessionHandler);
    admin::addHandler("terminate-session", terminateSessionHandler);
    admin::addHandler("session-utilization", sessionUtilizationHandler);
-   admin::addHandler("license-usage", licenseUsageHandler);
+   admin::addHandler("license-usage", utils::licenseUsageHandler);
 
    admin::addPageHandler("sessions", renderSessions);
 

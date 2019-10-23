@@ -20,6 +20,7 @@ namespace core {
    class Error;
    namespace http {
       class Request;
+      class AsyncConnection;
    }
 }
 }
@@ -63,6 +64,8 @@ std::string formatDate(boost::posix_time::ptime date, bool includeDay=true);
 std::string formatDuration(boost::posix_time::time_duration duration);
 
 std::string importChartsHTML();
+
+void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
 } // namesapce utils
 } // namespace admin

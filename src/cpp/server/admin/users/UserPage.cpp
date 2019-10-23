@@ -15,6 +15,9 @@
 #include <core/http/Request.hpp>
 #include <core/text/TemplateFilter.hpp>
 
+#include <server_core/sessions/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
+
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
@@ -67,6 +70,82 @@ std::string createImpersonateButton(const std::string& username)
    return boost::str(fmt % username);
 }
 
+std::string createLockButton(const std::string& username)
+{
+   // determine status of the user
+   json::Value result;
+   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
+   Error error = socket_rpc::invokeRpc(socketPath,
+                                       "/licensed-users",
+                                       json::Object(),
+                                       &result);
+   if (!error)
+   {
+      json::JsonRpcResponse response;
+      if (response.parse(result, &response) &&
+          response.result().isArray())
+      {
+         const json::Array& licensedUsers = response.result().getArray();
+         if (licensedUsers.isEmpty())
+            return std::string();
+
+         for (const json::Value& val : licensedUsers)
+         {
+            if (val.isObject())
+            {
+               json::Object userObj = val.getObject();
+
+               std::string user, status;
+               error = json::readObject(userObj,
+                                        "username", &user,
+                                        "status", &status);
+               if (error)
+               {
+                  LOG_ERROR(error);
+                  return std::string();
+               }
+
+               if (user != username)
+                  continue;
+
+               if (status == "Locked")
+               {
+                  // create an unlock button
+                  boost::format fmt(
+                     "<a class='btn' title='Unlock user'"
+                     "   onclick=\"doUnlockUser('%1%'); return false;\">"
+                     "     <i class='icon-unlock admin-button-icon'></i>"
+                     "</a>");
+
+                  return boost::str(fmt % username);
+               }
+               else
+               {
+                  // create a lock button
+                  boost::format fmt(
+                     "<a class='btn' title='Lock user'"
+                     "   onclick=\"doLockUser('%1%'); return false;\">"
+                     "     <i class='icon-lock admin-button-icon'></i>"
+                     "</a>");
+
+                  return boost::str(fmt % username);
+               }
+            }
+         }
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE("licensed-users RPC returned invalid object: " + result.write());
+      }
+   }
+   else
+   {
+      LOG_ERROR(error);
+   }
+
+   return std::string();
+}
+
 Error renderUser(const core::http::Request& request, std::ostream& ostr)
 {
    // determine the user
@@ -99,17 +178,75 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
    vars["username"] = username;
    vars["username_encoded"] = core::http::util::urlEncode(username);
    vars["impersonate_button"] = impersonateButton;
+   vars["lock_button"] = createLockButton(username);
    vars["view"] = viewOstr.str();
    FilePath userTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/user.html");
    return core::text::renderTemplate(userTemplate, vars, ostr);
+}
+
+void lockUser(const http::Request& request,
+              http::Response* pResponse)
+{
+   json::Array params;
+   json::Object param;
+   params.push_back(json::Value(http::util::urlDecode(request.queryParamValue("username"))));
+   param["method"] = "lock-user";
+   param["params"] = params;
+
+   json::Value result;
+   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
+   Error error = socket_rpc::invokeRpc(socketPath,
+                                       "/lock-user",
+                                       param,
+                                       &result);
+   if (!error)
+   {
+      json::JsonRpcResponse response;
+      if (response.parse(result, &response))
+         json::setJsonRpcResponse(response, pResponse);
+   }
+   else
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+   }
+}
+
+void unlockUser(const http::Request& request,
+                http::Response* pResponse)
+{
+   json::Array params;
+   json::Object param;
+   params.push_back(json::Value(http::util::urlDecode(request.queryParamValue("username"))));
+   param["method"] = "unlock-user";
+   param["params"] = params;
+
+   json::Value result;
+   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
+   Error error = socket_rpc::invokeRpc(socketPath,
+                                       "/unlock-user",
+                                       param,
+                                       &result);
+   if (!error)
+   {
+      json::JsonRpcResponse response;
+      if (response.parse(result, &response))
+         json::setJsonRpcResponse(response, pResponse);
+   }
+   else
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+   }
 }
 
 } // anonymous namespace
 
 Error initializeUserPage()
 {
-
    admin::addPageHandler("users?user=", renderUser);
+   admin::addBlockingHandler("lock-user", lockUser);
+   admin::addBlockingHandler("unlock-user", unlockUser);
 
    return Success();
 }

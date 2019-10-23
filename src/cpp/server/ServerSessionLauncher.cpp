@@ -421,14 +421,7 @@ void getUserLicensingLimits(boost::shared_ptr<core::http::AsyncConnection> pConn
        limits["maxUsers"] = maxUsers;
        limits["maxSessions"] = maxSessions;
        limits["currentSessions"] = sessions.size();
-
-       std::set<std::string> uniqueUsers;
-       for (const server_core::sessions::SessionInfo& session : sessions)
-       {
-          uniqueUsers.insert(session.username);
-       }
-
-       limits["currentUsers"] = uniqueUsers.size();
+       limits["currentUsers"] = auth::handler::overlay::getActiveUserCount();
 
        json::JsonRpcResponse response;
        response.setResult(limits);
@@ -444,6 +437,65 @@ void getUserLicensingLimits(boost::shared_ptr<core::http::AsyncConnection> pConn
        json::setJsonRpcResponse(response, &(pConnection->response()));
        pConnection->writeResponse();
     });
+}
+
+void getNamedUsers(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Array users = auth::handler::overlay::getLicensedUsers();
+
+   json::JsonRpcResponse response;
+   response.setResult(users);
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
+void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
+                  const boost::function<Error(const std::string&)>& func)
+{
+   json::JsonRpcRequest request;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::string username;
+   error = json::readParams(request.params, &username);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+
+   json::JsonRpcResponse response;
+   json::Object result;
+
+   error = func(username);
+   if (error)
+   {
+      LOG_ERROR(error);
+      result["error"] = error.getProperty("description");
+   }
+
+   response.setResult(result);
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+}
+
+void lockUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   doUserAction(pConnection, auth::handler::overlay::lockUser);
+}
+
+void unlockUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   doUserAction(pConnection, auth::handler::overlay::unlockUser);
 }
 
 void applyLicenseWarning(r_util::SessionLaunchProfile& profile)
@@ -620,6 +672,16 @@ Error initialize()
    // even be initialized
    session_rpc::addHandler("/user-licensing-limits",
                            boost::bind(getUserLicensingLimits, _2));
+
+   // uri handler for getting current named users and their license state
+   session_rpc::addHandler("/licensed-users",
+                           boost::bind(getNamedUsers, _2));
+
+   // uri handlers for locking and unlock named users
+   session_rpc::addHandler("/lock-user",
+                           boost::bind(lockUser, _2));
+   session_rpc::addHandler("/unlock-user",
+                           boost::bind(unlockUser, _2));
 
    return Success();
 }
