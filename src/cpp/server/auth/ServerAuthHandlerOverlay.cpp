@@ -43,6 +43,7 @@ namespace auth {
 namespace handler {
 
 boost::timed_mutex s_mutex;
+std::atomic_bool s_syncing(false);
 json::Array s_namedUsers;
 std::string s_userListUid;
 uint64_t s_userListSeq = 0;
@@ -270,9 +271,12 @@ Error initializeNamedUsers()
       if (error)
          return error;
 
-      std::string uid;
-      std::copy(randomBytes.begin(), randomBytes.end(), std::back_inserter(uid));
+      std::string uid = core::system::generateUuid(false);
 
+      // attempt to write the user license file - if this fails,
+      // some other process created it, which is okay - the next
+      // write attempt to the file will fail, and we will reload
+      // the file with its latest state and retry the operation
       writeUserLicenseFile(lock, s_userListSeq, uid, json::Array());
    }
 
@@ -332,7 +336,7 @@ bool getUserObject(const boost::unique_lock<boost::timed_mutex>& lock,
    if (val.getType() != json::Type::OBJECT)
       return false;
 
-   *pObject = val.getObject();
+   *pObject = val.getValue<json::Object>();
    return true;
 }
 
@@ -341,10 +345,16 @@ Error updateLastSignin(const boost::unique_lock<boost::timed_mutex>& lock,
 {
    BOOST_ASSERT(lock.owns_lock());
 
-   json::Object userObj;
-   if (!getUserObject(lock, s_namedUsers, username, &userObj))
+   auto findUser = boost::bind(jsonObjectIsUser, boost::cref(lock), username, _1);
+   auto iter = std::find_if(s_namedUsers.begin(), s_namedUsers.end(), findUser);
+   if (iter == s_namedUsers.end())
       return Success();
 
+   json::Value val = *iter;
+   if (val.getType() != json::Type::OBJECT)
+      return Success();
+
+   json::Object userObj = val.getObject();
    userObj["lastSignin"] = http::util::httpDate();
 
    if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, s_namedUsers))
@@ -353,6 +363,54 @@ Error updateLastSignin(const boost::unique_lock<boost::timed_mutex>& lock,
       return Error(boost::system::errc::resource_unavailable_try_again,
                    "Could not update last signin because user list lock could not be acquired",
                    ERROR_LOCATION);
+}
+
+bool isUserActive(const json::Object& userObj)
+{
+   std::string lastSigninStr;
+   Error error = json::readObject(userObj, "lastSignin", &lastSigninStr);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Invalid user object " + userObj.write() + " found in users file: " +
+                        namedUsersFile().getAbsolutePath());
+      LOG_ERROR(error);
+      return false;
+   }
+
+   boost::posix_time::ptime lastSignin = http::util::parseHttpDate(lastSigninStr);
+   return boost::posix_time::microsec_clock::universal_time() - lastSignin <
+         boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
+}
+
+bool isUserLocked(const json::Object& userObj)
+{
+   bool locked = false;
+   Error error = json::readObject(userObj, "locked", &locked);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Invalid user object " + userObj.write() + " found in users file: " +
+                        namedUsersFile().getAbsolutePath());
+      LOG_ERROR(error);
+      return false;
+   }
+
+   return locked;
+}
+
+json::Array getActiveUsers(const json::Array& users)
+{
+   json::Array activeUsers;
+   for (const json::Value& val : users)
+   {
+      if (val.getType() != json::Type::OBJECT)
+         continue;
+
+      json::Object userObj = val.getObject();
+      if (isUserActive(userObj))
+         activeUsers.push_back(userObj.clone());
+   }
+
+   return activeUsers;
 }
 
 namespace overlay {
@@ -383,83 +441,75 @@ Error isUserLicensed(const std::string& username,
       json::Object userObj;
       bool userIsNamedUser = getUserObject(lock, s_namedUsers, username, &userObj);
 
-      // if the user is already a named user, then they are licensed
+      // if the user is already a named user, then they are licensed as long as they
+      // have been active within the year - otherwise, we need to attempt to reactivate
+      // them, which is only possible if we are under the active user limit
       if (userIsNamedUser)
       {
-         *pLicensed = true;
-
-         error = updateLastSignin(lock, username);
-         if (error)
+         // if the user is a locked user, they should not be allowed to sign in
+         if (isUserLocked(userObj))
          {
-            boost::this_thread::sleep(boost::posix_time::seconds(1));
-            continue;
+            *pLicensed = false;
+            return Success();
+         }
+
+         bool isActive = isUserActive(userObj);
+
+         if (isActive)
+         {
+            *pLicensed = true;
+
+            error = updateLastSignin(lock, username);
+            if (error)
+            {
+               boost::this_thread::sleep(boost::posix_time::seconds(1));
+               continue;
+            }
+
+            syncNamedUsersState();
+            return Success();
+         }
+         else
+         {
+            // user is inactive, so we need to make sure they can become active
+            // (i.e. current total of active users is less than the limit)
+            if (getActiveUsers(s_namedUsers).getSize() < activation::users() * 2)
+            {
+               // there's more room, so log this user in
+               *pLicensed = true;
+
+               error = updateLastSignin(lock, username);
+               if (error)
+               {
+                  boost::this_thread::sleep(boost::posix_time::seconds(1));
+                  continue;
+               }
+
+               syncNamedUsersState();
+               return Success();
+            }
+            else
+            {
+               // license slots are all full
+               *pLicensed = false;
+               return Success();
+            }
          }
       }
 
       // since the user is not already a named user, we need to either make them one
-      // (by assigning them as an overflow user), or we've run out of spaces for the
+      // (by assigning them as an active user), or we've run out of spaces for the
       // license and auth should fail
-      bool dirty = false;
       json::Array namedUsers = s_namedUsers;
-      if (namedUsers.getSize() >= activation::users() * 2)
+      if (getActiveUsers(namedUsers).getSize() >= activation::users() * 2)
       {
-         // we appear to be full - however, overflow users expire after one year,
-         // so if any of the overflow users are expired, remove them from the list
-         boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
-         for (auto iter = namedUsers.begin(); iter != namedUsers.end();)
-         {
-            json::Value val = *iter;
-
-            if (val.getType() == json::Type::OBJECT)
-            {
-               json::Object userObj = val.getObject();
-
-               std::string lastSigninStr;
-               bool isOverflowUser = false;
-               Error error = json::readObject(userObj,
-                                              "lastSignin", &lastSigninStr,
-                                              "isOverflow", &isOverflowUser);
-               if (error)
-               {
-                  LOG_ERROR_MESSAGE("Invalid user object found in user license file: " +
-                                    namedUsersFile().getAbsolutePath());
-                  LOG_ERROR(error);
-                  ++iter;
-                  continue;
-               }
-
-               if (!isOverflowUser)
-               {
-                  ++iter;
-                  continue;
-               }
-
-               boost::posix_time::ptime time = http::util::parseHttpDate(lastSigninStr);
-               if ((now - time) >= boost::posix_time::time_duration(kHoursInOneYear, 0, 0))
-               {
-                  iter = namedUsers.erase(iter);
-                  dirty = true;
-                  continue;
-               }
-            }
-
-            ++iter;
-         }
-
-         if (namedUsers.getSize() >= activation::users() * 2)
-         {
-            *pLicensed = false;
-            if (dirty)
-            {
-               if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers))
-                  syncNamedUsersState();
-            }
-            return Success();
-         }
+         *pLicensed = false;
+         return Success();
       }
 
-      userObj["userName"] = username;
-      userObj["isOverflow"] = true;
+      // there's more room within the license to add another active user, so add them!
+      userObj["username"] = username;
+      userObj["locked"] = false;
       userObj["lastSignin"] = http::util::httpDate();
 
       namedUsers.push_back(userObj);
@@ -474,7 +524,7 @@ Error isUserLicensed(const std::string& username,
       else
       {
          error = Error(boost::system::errc::resource_unavailable_try_again,
-                       "Could not add overflow user because exlusive lock to named users file "
+                       "Could not add named user because exlusive lock to named users file "
                           "could not be acquired: " + namedUsersLockFile().getAbsolutePath(),
                        ERROR_LOCATION);
          boost::this_thread::sleep(boost::posix_time::seconds(1));
@@ -501,42 +551,13 @@ bool shouldShowUserLicenseWarning()
       return false;
    }
 
-   // check to see if we have any overflow users that have signed in within the last day
-   boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
-   for (const json::Value& val : s_namedUsers)
-   {
-      if (val.getType() == json::Type::OBJECT)
-      {
-         json::Object userObj = val.getObject();
-
-         std::string lastSigninStr;
-         bool isOverflowUser = false;
-         Error error = json::readObject(userObj,
-                                        "lastSignin", &lastSigninStr,
-                                        "isOverflow", &isOverflowUser);
-         if (error)
-         {
-            LOG_ERROR_MESSAGE("Invalid user object found in user license file: " +
-                              namedUsersFile().getAbsolutePath());
-            LOG_ERROR(error);
-            continue;
-         }
-
-         if (!isOverflowUser)
-            continue;
-
-         boost::posix_time::ptime time = http::util::parseHttpDate(lastSigninStr);
-         if ((now - time) <= boost::posix_time::time_duration(24, 0, 0))
-            return true;
-      }
-   }
-
-   return false;
+   // check to see if the number of active users is greater than the allowed amount
+   return getActiveUsers(s_namedUsers).getSize() > activation::users();
 }
 
 bool isUserListCookieValid(const std::string& cookieValue)
 {
-   return cookieValue == s_userListUid;
+   return boost::starts_with(cookieValue, s_userListUid);
 }
 
 std::string getUserListCookieValue()
@@ -576,8 +597,17 @@ void handleDistributedEvent(const DistributedEvent& event)
    }
    else if (event.type() == DistEvtSyncNamedUsers)
    {
+      bool isSyncing = s_syncing.exchange(true);
+      if (isSyncing)
+      {
+         // we are already syncing on some other thread - simply return
+         // and let the other thread take care of it
+         return;
+      }
+
       boost::unique_lock<boost::timed_mutex> lock(s_mutex);
       reloadNamedUsers(lock, true);
+      s_syncing.exchange(false);
    }
 }
 
