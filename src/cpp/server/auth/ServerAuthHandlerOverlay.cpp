@@ -365,23 +365,6 @@ Error updateLastSignin(const boost::unique_lock<boost::timed_mutex>& lock,
                    ERROR_LOCATION);
 }
 
-bool isUserActive(const json::Object& userObj)
-{
-   std::string lastSigninStr;
-   Error error = json::readObject(userObj, "lastSignin", &lastSigninStr);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("Invalid user object " + userObj.write() + " found in users file: " +
-                        namedUsersFile().getAbsolutePath());
-      LOG_ERROR(error);
-      return false;
-   }
-
-   boost::posix_time::ptime lastSignin = http::util::parseHttpDate(lastSigninStr);
-   return boost::posix_time::microsec_clock::universal_time() - lastSignin <
-         boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
-}
-
 bool isUserLocked(const json::Object& userObj)
 {
    bool locked = false;
@@ -395,6 +378,26 @@ bool isUserLocked(const json::Object& userObj)
    }
 
    return locked;
+}
+
+bool isUserActive(const json::Object& userObj)
+{
+   if (isUserLocked(userObj))
+      return false;
+
+   std::string lastSigninStr;
+   Error error = json::readObject(userObj, "lastSignin", &lastSigninStr);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Invalid user object " + userObj.write() + " found in users file: " +
+                        namedUsersFile().getAbsolutePath());
+      LOG_ERROR(error);
+      return false;
+   }
+
+   boost::posix_time::ptime lastSignin = http::util::parseHttpDate(lastSigninStr);
+   return boost::posix_time::microsec_clock::universal_time() - lastSignin <
+         boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
 }
 
 json::Array getActiveUsers(const json::Array& users)
