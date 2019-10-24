@@ -139,6 +139,9 @@ std::string formatDate(boost::posix_time::ptime date, bool includeDay)
 
 std::string formatDuration(boost::posix_time::time_duration duration)
 {
+   if (duration.ticks() == 0)
+      return "&mdash;";
+
    std::ostringstream ostr;
    int hours = duration.hours();
    int minutes = duration.minutes();
