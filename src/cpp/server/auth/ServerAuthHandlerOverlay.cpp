@@ -73,11 +73,16 @@ void onCookieRevoked(const std::string& cookie)
       LOG_ERROR(error);
 }
 
-void syncNamedUsersState()
+void syncNamedUsersState(const boost::unique_lock<boost::timed_mutex>& lock)
 {
-   // create and send message to indicate that other nodes need to perform
-   // a full resync of named user state
+   // create and send message to resync state with other nodes
+   // we send the full state of the user list over the network
+   // instead of relying on the other nodes to read it from disk
+   // to avoid overhead associated with file locking and NFS
    json::Object data;
+   data["seq"] = s_userListSeq;
+   data["uid"] = s_userListUid;
+   data["users"] = s_namedUsers;
    DistributedEvent event(DistEvtSyncNamedUsers, data, "server");
 
    Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
@@ -85,6 +90,20 @@ void syncNamedUsersState()
                                                                 event);
    if (error)
       LOG_ERROR(error);
+}
+
+void lockAndSyncNamedUsersState()
+{
+   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
+                                               boost::get_system_time() + boost::posix_time::seconds(5));
+   if (!lock.owns_lock())
+   {
+      LOG_ERROR_MESSAGE("Could not sync named user state - "
+                        "licensing system temporarily unavailable");
+      return;
+   }
+
+   syncNamedUsersState(lock);
 }
 
 FilePath namedUsersFile()
@@ -249,60 +268,6 @@ bool writeUserLicenseFile(const boost::unique_lock<boost::timed_mutex>& lock,
    return true;
 }
 
-Error initializeNamedUsers()
-{
-   boost::unique_lock<boost::timed_mutex> lock(s_mutex);
-
-   // ensure the user file exists
-   FilePath usersFile = namedUsersFile();
-   if (!usersFile.exists())
-   {
-      Error error = usersFile.ensureFile();
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Could not create user license file at " +
-                           usersFile.getAbsolutePath());
-         return error;
-      }
-
-      // write initial file contents
-      std::vector<unsigned char> randomBytes;
-      error = core::system::crypto::random(16, &randomBytes);
-      if (error)
-         return error;
-
-      std::string uid = core::system::generateUuid(false);
-
-      // attempt to write the user license file - if this fails,
-      // some other process created it, which is okay - the next
-      // write attempt to the file will fail, and we will reload
-      // the file with its latest state and retry the operation
-      writeUserLicenseFile(lock, s_userListSeq, uid, json::Array());
-   }
-
-   // ensure only the server user can access it
-   if (core::system::effectiveUserIsRoot())
-   {
-      Error error = file_utils::changeOwnership(usersFile, options().serverUser());
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Could not change ownership of user license file at " +
-                           usersFile.getAbsolutePath());
-         return error;
-      }
-   }
-
-   Error error = core::system::changeFileMode(usersFile, core::system::UserReadWriteMode);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("Could not set user license file permissions at " +
-                        usersFile.getAbsolutePath());
-      return error;
-   }
-
-   return reloadNamedUsers(lock);
-}
-
 bool jsonObjectIsUser(const boost::unique_lock<boost::timed_mutex>& lock,
                       const std::string& username,
                       const json::Value& val)
@@ -433,6 +398,100 @@ json::Array getActiveUsers(const json::Array& users)
    return activeUsers;
 }
 
+Error initializeNamedUsers()
+{
+   boost::unique_lock<boost::timed_mutex> lock(s_mutex);
+
+   // ensure the user file exists
+   FilePath usersFile = namedUsersFile();
+   if (!usersFile.exists())
+   {
+      Error error = usersFile.ensureFile();
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not create user license file at " +
+                           usersFile.getAbsolutePath());
+         return error;
+      }
+
+      // write initial file contents
+      std::vector<unsigned char> randomBytes;
+      error = core::system::crypto::random(16, &randomBytes);
+      if (error)
+         return error;
+
+      std::string uid = core::system::generateUuid(false);
+
+      // attempt to write the user license file - if this fails,
+      // some other process created it, which is okay - the next
+      // write attempt to the file will fail, and we will reload
+      // the file with its latest state and retry the operation
+      writeUserLicenseFile(lock, s_userListSeq, uid, json::Array());
+   }
+
+   // ensure only the server user can access it
+   if (core::system::effectiveUserIsRoot())
+   {
+      Error error = file_utils::changeOwnership(usersFile, options().serverUser());
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not change ownership of user license file at " +
+                           usersFile.getAbsolutePath());
+         return error;
+      }
+   }
+
+   Error error = core::system::changeFileMode(usersFile, core::system::UserReadWriteMode);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not set user license file permissions at " +
+                        usersFile.getAbsolutePath());
+      return error;
+   }
+
+   error = reloadNamedUsers(lock);
+   if (error)
+      return error;
+
+   // ensure that there are not too many active users defined in the list
+   // if so, we need to forcefully lock some of the users
+   uint32_t users = activation::users();
+   if (users > 0)
+   {
+      json::Array activeUsers = getActiveUsers(s_namedUsers);
+      if (activeUsers.getSize() > users * 2)
+      {
+         LOG_ERROR_MESSAGE("Found " + safe_convert::numberToString(activeUsers.getSize()) + " users "
+                           "in named users file, but license only supports an absolute maximum of " +
+                           safe_convert::numberToString(users * 2) + " - forcefully locking some "
+                           "users to get to the limit");
+
+         uint32_t numUsersToLock = activeUsers.getSize() - (users * 2);
+         uint32_t numUsersLocked = 0;
+
+         json::Array namedUsers = s_namedUsers;
+         for (const json::Value& val : namedUsers)
+         {
+            if (val.isObject())
+            {
+               json::Object userObj = val.getObject();
+               if (!isUserLocked(userObj))
+               {
+                  userObj["locked"] = true;
+                  if (++numUsersLocked == numUsersToLock)
+                     break;
+               }
+            }
+         }
+
+         if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers))
+            syncNamedUsersState(lock);
+      }
+   }
+
+   return Success();
+}
+
 namespace overlay {
 
 unsigned int getActiveUserCount()
@@ -504,7 +563,8 @@ json::Array getLicensedUsers()
    return licensedUsers;
 }
 
-Error lockUser(const std::string& username)
+Error lockUser(boost::asio::io_service& ioService,
+               const std::string& username)
 {
    if (activation::users() == 0)
       return Success();
@@ -519,11 +579,21 @@ Error lockUser(const std::string& username)
                          ERROR_LOCATION);
    }
 
-   return updateUserProperty(lock, username, "locked", true, true);
+   Error error = updateUserProperty(lock, username, "locked", true, true);
+   if (!error)
+   {
+      // post to the io service to sync user state on next loop
+      // this has to be posted or for some reason, this distributed event
+      // connection will block the thread (some weird interaction between
+      // the handler this is running on and the blocking http sender)
+      ioService.post(lockAndSyncNamedUsersState);
+   }
 
+   return error;
 }
 
-Error unlockUser(const std::string& username)
+Error unlockUser(boost::asio::io_service& ioService,
+                 const std::string& username)
 {
    if (activation::users() == 0)
       return Success();
@@ -548,7 +618,17 @@ Error unlockUser(const std::string& username)
                          ERROR_LOCATION);
    }
 
-   return updateUserProperty(lock, username, "locked", false, true);
+   Error error = updateUserProperty(lock, username, "locked", false, true);
+   if (!error)
+   {
+      // post to the io service to sync user state on next loop
+      // this has to be posted or for some reason, this distributed event
+      // connection will block the thread (some weird interaction between
+      // the handler this is running on and the blocking http sender)
+      ioService.post(lockAndSyncNamedUsersState);
+   }
+
+   return error;
 }
 
 Error isUserLicensed(const std::string& username,
@@ -602,7 +682,7 @@ Error isUserLicensed(const std::string& username,
                continue;
             }
 
-            syncNamedUsersState();
+            syncNamedUsersState(lock);
             return Success();
          }
          else
@@ -621,7 +701,7 @@ Error isUserLicensed(const std::string& username,
                   continue;
                }
 
-               syncNamedUsersState();
+               syncNamedUsersState(lock);
                return Success();
             }
             else
@@ -652,7 +732,7 @@ Error isUserLicensed(const std::string& username,
 
       if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers))
       {
-         syncNamedUsersState();
+         syncNamedUsersState(lock);
 
          *pLicensed = true;
          return Success();
@@ -743,17 +823,32 @@ void handleDistributedEvent(const DistributedEvent& event)
    }
    else if (event.type() == DistEvtSyncNamedUsers)
    {
-      bool isSyncing = s_syncing.exchange(true);
-      if (isSyncing)
-      {
-         // we are already syncing on some other thread - simply return
-         // and let the other thread take care of it
-         return;
-      }
+      json::Object data = event.data();
 
-      boost::unique_lock<boost::timed_mutex> lock(s_mutex);
-      reloadNamedUsers(lock, true);
-      s_syncing.exchange(false);
+      uint64_t seq = 0;
+      std::string uid;
+      json::Array users;
+      Error error = json::readObject(data,
+                                     "seq", &seq,
+                                     "uid", &uid,
+                                     "users", &users);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not synchronize named user state");
+         LOG_ERROR(error);
+      }
+      else
+      {
+         boost::unique_lock<boost::timed_mutex> lock(s_mutex);
+
+         // only update the data if it's not stale
+         if (seq > s_userListSeq)
+         {
+            s_userListSeq = seq;
+            s_userListUid = uid;
+            s_namedUsers = users;
+         }
+      }
    }
 }
 

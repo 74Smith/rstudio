@@ -79,7 +79,7 @@ UserInfo userInfoFromContext(const UserQueryContexts::value_type& context)
       userInfo.username = context.first;
    }
 
-   userInfo.status = "Unknown";
+   userInfo.status = "Active";
    return userInfo;
 }
 

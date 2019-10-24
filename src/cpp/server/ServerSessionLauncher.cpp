@@ -44,6 +44,7 @@
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
+#include <server/ServerObject.hpp>
 
 #include <server/ServerSessionManager.hpp>
 
@@ -451,7 +452,7 @@ void getNamedUsers(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 }
 
 void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
-                  const boost::function<Error(const std::string&)>& func)
+                  const boost::function<Error(boost::asio::io_service&, const std::string&)>& func)
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
@@ -476,7 +477,7 @@ void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
    json::JsonRpcResponse response;
    json::Object result;
 
-   error = func(username);
+   error = func(server()->ioService(), username);
    if (error)
    {
       LOG_ERROR(error);

@@ -114,7 +114,7 @@ std::string createLockButton(const std::string& username)
                   boost::format fmt(
                      "<a class='btn' title='Unlock user'"
                      "   onclick=\"doUnlockUser('%1%'); return false;\">"
-                     "     <i class='icon-unlock admin-button-icon'></i>"
+                     "     <i class='icon-lock admin-button-icon'></i>"
                      "</a>");
 
                   return boost::str(fmt % username);
@@ -125,7 +125,7 @@ std::string createLockButton(const std::string& username)
                   boost::format fmt(
                      "<a class='btn' title='Lock user'"
                      "   onclick=\"doLockUser('%1%'); return false;\">"
-                     "     <i class='icon-lock admin-button-icon'></i>"
+                     "     <i class='icon-unlock admin-button-icon'></i>"
                      "</a>");
 
                   return boost::str(fmt % username);
