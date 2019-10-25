@@ -259,7 +259,12 @@ bool writeUserLicenseFile(const boost::unique_lock<boost::timed_mutex>& lock,
    obj["users"] = users;
    std::string contents = obj.write();
 
-   writeStringToFile(namedUsersFile(), contents);
+   error = writeStringToFile(namedUsersFile(), contents);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
 
    s_userListSeq = seq + 1;
    s_userListUid = uid;
