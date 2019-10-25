@@ -277,10 +277,21 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    FilePath userScratchPath = options().userScratchPath();
    if (userScratchPath.exists())
    {
-      // if the monitored directory has not yet been created,
+      // if the lists directory has not yet been created,
       // this is a new user
-      if (!userScratchPath.completeChildPath("monitored").exists())
+      FilePath listsPath = userScratchPath.completeChildPath("monitored/lists");
+      if (!listsPath.exists())
          newUser = true;
+      else
+      {
+         // it's possible for the lists path to be created but have no children,
+         // aside from the Jupyter list - this is possible if the user has only
+         // used Jupyter but not logged into RStudio
+         std::vector<FilePath> children;
+         listsPath.children(&children);
+         if (children.empty() || (children.size() == 1 && children.at(0).filename() == "notebooks"))
+            newUser = true;
+      }
    }
    else
    {
