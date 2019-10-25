@@ -246,6 +246,7 @@ RStudio Server includes an administrative dashboard with the following features:
 3) Historical usage data for individual server users (session time, memory, CPU, logs);
 4) Historical server statistics (CPU, memory, active sessions, system load); and
 5) Searchable server log (view all messages or just those for individual users)
+6) The ability to lock users, preventing them from signing in to RStudio
 
 The dashboard can be an invaluable tool in understanding server usage and capacity as well as to diagnose and resolve problems.
 
@@ -317,6 +318,18 @@ admin-monitor-log-use-server-time-zone=1
 ```
 
 Setting this option to `1` will display the server logs in the server's time zone. The default value of `0` will display the log times in UTC.
+
+### Licensing Considerations
+
+If you have been granted a license which has a limit on the total number of users that may use RStudio (i.e. named user licensing), you will need to control user access to the server. Each unique user that signs in to RStudio will count against your available user limit. If too many users sign in and attempt to use the system, new users will be denied, as the license limit will be reached. 
+
+If this occurs and you need to make space for a new user to sign in, you may *lock* other users, preventing them from signing in to RStudio. Locked users do not count against the user license limit.
+
+To lock a user, click on the user on the *Users* admin page, and then click the *Lock* button in the upper right-hand corner of the screen.
+
+You may unlock users as well, but if you are over the user license limit, the unlock will not be permitted.
+
+For more information on licensing, see [License Management].
 
 ## Automated Crash Reporting
 
