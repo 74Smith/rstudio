@@ -2190,6 +2190,12 @@ Error runProcess(const std::string& path,
       if (error)
          return error;
    }
+   else
+   {
+      // set limits - calls may fail if attempting to set greater than max allowed values
+      // since the user is potentially unprivileged
+      setProcessLimits(config.limits);
+   }
 
    // clear the signal mask so the child process can handle whatever
    // signals it wishes to
