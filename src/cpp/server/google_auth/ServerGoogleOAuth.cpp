@@ -388,7 +388,8 @@ void setUserIdentifier(const http::Request& request,
                                      secureCookie);
 
       // set a cookie that is tied to the specific user list we have written
-      // if the user list ever changes, the user will be forced to sign back in
+      // if the user list ever has conflicting changes (e.g. a user is locked),
+      // the user will be forced to sign back in
       core::http::secure_cookie::set(kUserListCookie,
                                      auth::handler::overlay::getUserListCookieValue(),
                                      request,
@@ -422,7 +423,8 @@ void setUserIdentifier(const http::Request& request,
                                      secureCookie);
 
       // set a cookie that is tied to the specific user list we have written
-      // if the user list ever changes, the user will be forced to sign back in
+      // if the user list ever has conflicting changes (e.g. a user is locked),
+      // the user will be forced to sign back in
       core::http::secure_cookie::set(kUserListCookie,
                                      auth::handler::overlay::getUserListCookieValue(),
                                      request,
