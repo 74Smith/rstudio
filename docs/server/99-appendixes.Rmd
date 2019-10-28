@@ -121,6 +121,7 @@ packages <- lapply(names(json$packages), function(name) {
 
 # format as a data table and print
 deps <- do.call(rbind.data.frame, packages)
+deps <- deps[order(deps$Name),]
 row.names(deps) <- NULL
 knitr::kable(deps)
 ```
