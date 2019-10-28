@@ -584,6 +584,9 @@ Error lockUser(boost::asio::io_service& ioService,
                          ERROR_LOCATION);
    }
 
+   // ensure a new uid is generated when locking the user - this will cause
+   // existing users that are signed in to be required to sign back in to
+   // ensure that they are not locked out
    Error error = updateUserProperty(lock, username, "locked", true, true);
    if (!error)
    {
@@ -623,7 +626,7 @@ Error unlockUser(boost::asio::io_service& ioService,
                          ERROR_LOCATION);
    }
 
-   Error error = updateUserProperty(lock, username, "locked", false, true);
+   Error error = updateUserProperty(lock, username, "locked", false, false);
    if (!error)
    {
       // post to the io service to sync user state on next loop
