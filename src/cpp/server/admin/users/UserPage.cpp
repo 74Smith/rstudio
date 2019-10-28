@@ -146,6 +146,24 @@ std::string createLockButton(const std::string& username)
    return std::string();
 }
 
+Error getUsernameFromRequest(const core::http::Request& request,
+                             std::string* pUsername)
+{
+   json::Value bodyVal;
+   Error error = bodyVal.parse(request.body());
+   if (error)
+      return error;
+
+   if (!bodyVal.isObject())
+   {
+      error = Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+      return error;
+   }
+
+   json::Object requestObj = bodyVal.getObject();
+   return json::readObject(requestObj, "username", pUsername);
+}
+
 Error renderUser(const core::http::Request& request, std::ostream& ostr)
 {
    // determine the user
@@ -189,16 +207,26 @@ void lockUser(const http::Request& request,
 {
    json::Array params;
    json::Object param;
-   params.push_back(json::Value(http::util::urlDecode(request.queryParamValue("username"))));
+
+   std::string username;
+   Error error = getUsernameFromRequest(request, &username);
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+      return;
+   }
+
+   params.push_back(json::Value(username));
    param["method"] = "lock-user";
    param["params"] = params;
 
    json::Value result;
    FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
-   Error error = socket_rpc::invokeRpc(socketPath,
-                                       "/lock-user",
-                                       param,
-                                       &result);
+   error = socket_rpc::invokeRpc(socketPath,
+                                 "/lock-user",
+                                 param,
+                                 &result);
    if (!error)
    {
       json::JsonRpcResponse response;
@@ -217,16 +245,26 @@ void unlockUser(const http::Request& request,
 {
    json::Array params;
    json::Object param;
-   params.push_back(json::Value(http::util::urlDecode(request.queryParamValue("username"))));
+
+   std::string username;
+   Error error = getUsernameFromRequest(request, &username);
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+      return;
+   }
+
+   params.push_back(json::Value(username));
    param["method"] = "unlock-user";
    param["params"] = params;
 
    json::Value result;
    FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
-   Error error = socket_rpc::invokeRpc(socketPath,
-                                       "/unlock-user",
-                                       param,
-                                       &result);
+   error = socket_rpc::invokeRpc(socketPath,
+                                 "/unlock-user",
+                                 param,
+                                 &result);
    if (!error)
    {
       json::JsonRpcResponse response;

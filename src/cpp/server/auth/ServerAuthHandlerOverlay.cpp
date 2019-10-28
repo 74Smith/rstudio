@@ -467,8 +467,8 @@ Error initializeNamedUsers()
       if (activeUsers.getSize() > users * 2)
       {
          LOG_ERROR_MESSAGE("Found " + safe_convert::numberToString(activeUsers.getSize()) + " users "
-                           "in named users file, but license only supports an absolute maximum of " +
-                           safe_convert::numberToString(users * 2) + " - forcefully locking some "
+                           "in named users file, but license only supports a maximum of " +
+                           safe_convert::numberToString(users) + " - forcefully locking some "
                            "users to get to the limit");
 
          uint32_t numUsersToLock = activeUsers.getSize() - (users * 2);

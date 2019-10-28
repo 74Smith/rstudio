@@ -40,7 +40,9 @@ function doLockUser(username) {
    withConfirmation("lock the user and prevent them from signing in to RStudio?", function(ok) {
       if (ok) {
          $.ajax({
-            url: "lock-user?username=" + encodeURIComponent(username),
+            url: "lock-user",
+            method: "POST",
+            data: JSON.stringify({username: username}),
             success: function (response) {
                if (response.result.error) {
                   bootbox.alert("Failed to lock user: " + response.result.error);
@@ -58,7 +60,9 @@ function doUnlockUser(username) {
    withConfirmation("unlock the user and allow them to sign in to RStudio?", function(ok) {
       if (ok) {
          $.ajax({
-            url: "unlock-user?username=" + encodeURIComponent(username),
+            url: "unlock-user",
+            method: "POST",
+            data: JSON.stringify({username: username}),
             success: function (response) {
                if (response.result.error) {
                   bootbox.alert("Failed to unlock user: " + response.result.error);
@@ -91,7 +95,7 @@ function updateLicenseUsage() {
       var maxSessions = obj.maxSessions;
 
       // do nothing if we have unlimited licensing
-      if (maxSessions == 0 && maxUsers == 0)
+      if (maxSessions === 0 && maxUsers === 0)
          return;
 
       var licenseStr = "License usage: ";
