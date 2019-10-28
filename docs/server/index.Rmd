@@ -150,67 +150,6 @@ $ sudo zypper install <rstudio-server-package.rpm>
 
 openSUSE uses RPM packages; follow the instructions for [RedHat / CentOS] above to validate the package's signature.
 
-### R Packages
-
-RStudio does not strictly require any particular R packages to be installed. However, some features of the IDE do require the installation of an R package; for instance, if your users want to work with R Markdown documents and notebooks, a compatible version of the `rmarkdown` package and its dependencies is required; visually profiling R code requires `profvis` and its dependencies, etc.
-
-The following is a complete list of all of the R packages that RStudio depends on in some way:
-
-| Package     | Version |
-| ----------- | --------- |
-| base64enc   | 0.1-3 |
-| crayon      | 1.3.4 |
-| DBI         | 0.8 |
-| devtools    | 1.11.1 |
-| digest      | 0.6 |
-| evaluate    | 0.8 |
-| haven       | 0.2.0 |
-| highr       | 0.3 |
-| htmltools   | 0.3.6 |
-| htmlwidgets | 1.2 |
-| httpuv      | 1.4.4 |
-| jsonlite    | 1.5 |
-| keyring     | 1.1.0 |
-| knitr       | 1.18 |
-| later       | 0.7.2 |
-| markdown    | 0.7 |
-| mime        | 0.5 |
-| miniUI      | 0.1.1 |
-| mongolite   | 0.8 |
-| odbc        | 1.1.6 |
-| openssl     | 1.0.2 |
-| packrat     | 0.4.8-1 |
-| plumber     | 0.4.6 |
-| png         | 0.1-7 |
-| profvis     | 0.3.2 |
-| promises    | 1.0.1 |
-| r2d3        | 0.2.2 |
-| R6          | 2.0 |
-| Rcpp        | 0.11.5 |
-| RCurl       | 1.95 |
-| readr       | 1.1.0 |
-| readxl      | 0.1.0 |
-| reticulate  | 1.10 |
-| rJava       | 0.4-15 |
-| RJDBC       | 0.2-5 |
-| rlang       | 0.2.2 |
-| rmarkdown   | 1.10 |
-| RODBC       | 1.3-12 |
-| rprojroot   | 1.0 |
-| rsconnect   | 0.8.12 |
-| RSQLite     | 2.1.0 |
-| rstan       | 2.15.1 |
-| rstudioapi  | 0.5 |
-| shiny       | 1.2.0 |
-| shinytest   | 1.2 |
-| sourcetools | 0.1.5 |
-| stringi     | 0.3.0 |
-| stringr     | 1.2.0 |
-| testthat    | 2.0.0 |
-| xml2        | 1.2.0 |
-| xtable      | 1.7 |
-| yaml        | 2.1.5 |
-
 ## Management Script
 
 RStudio Server management tasks are performed using the `rstudio-server` utility (installed under `/usr/sbin`). This utility enables the stopping, starting, and restarting of the server, enumeration and suspension of user sessions, taking the server offline, as well as the ability to hot upgrade a running version of the server.
