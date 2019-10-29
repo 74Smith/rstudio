@@ -43,7 +43,7 @@ getUserHomeDir(const std::string& username, FilePath* pHomeDir)
       return error;
    }
 
-   FilePath homeDir = user.getUserHomePath();
+   FilePath homeDir = user.getHomePath();
    if (!homeDir.exists())
       return systemError(boost::system::errc::no_such_file_or_directory,
                          "Failed to find home directory for user " + username,
