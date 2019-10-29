@@ -64,34 +64,40 @@ try {
           [os: 'fedora28', arch: 'x86_64'],
           [os: 'debian9', arch: 'x86_64']
         ]
+        def parallel_containers = [:]
         for (int i = 0; i < products.size(); i++) {
             def product = products[i]
             for (int j = 0; j < containers.size(); j++) {
-                def current_container = containers[j]
-                node('docker') {
-                    stage('prepare ws/container') {
-                        prepareWorkspace()
-                        container = pullBuildPush(image_name: 'jenkins/ide',
-                                                  image_tag: "monitor-${current_container.os}",
-                                                  dockerfile: "monitor/docker/Dockerfile.${current_container.os}-${current_container.arch}",
-                                                  build_args: jenkins_user_build_args())
-                    }
-                    stage('build monitor package') {
-                        container.inside() {
-                            def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port} "
-                            // add version suffix if present
-                            if (params.RSTUDIO_VERSION_SUFFIX != 0) {
-                                env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
-                            }
-                            sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
+                parallel_containers["${products[i].product}-${containers[j].os}-${containers[j].arch}"] = {
+                    def current_container = containers[j]
+                    node('docker') {
+                        stage('prepare ws/container') {
+                            prepareWorkspace()
+                            container = pullBuildPush(image_name: 'jenkins/ide',
+                                                      image_tag: "monitor-${current_container.os}",
+                                                      dockerfile: "monitor/docker/Dockerfile.${current_container.os}-${current_container.arch}",
+                                                      build_args: jenkins_user_build_args())
                         }
-                    }
-                    stage('upload monitor') {
-                        sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/${current_container.os}/"
+                        stage('build monitor package') {
+                            container.inside() {
+                                def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port} "
+                                // add version suffix if present
+                                if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+                                    env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                                }
+                                sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
+                            }
+                        }
+                        stage('upload monitor') {
+                            sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/${current_container.os}/"
+                        }
                     }
                 }
             }
         }
+
+        // run builds in parallel
+        parallel parallel_containers
 
         sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
     }
