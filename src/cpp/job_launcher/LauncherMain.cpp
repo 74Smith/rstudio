@@ -104,14 +104,19 @@ void printVersion()
                 job_launcher::version::kPluginApiVersionPatch << std::endl;
 }
 
+void initLog(const std::string& programId, core::log::LogLevel logLevel)
+{
+   core::log::setLogLevel(logLevel);
+   core::log::setProgramId(programId);
+   initializeSystemLog(programId, logLevel);
+}
+
 } // anyonymous namespace
 
 int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
-   core::log::setLogLevel(core::log::LogLevel::INFO);
-   core::log::setProgramId("rstudio-launcher");
-   initializeSystemLog("rstudio-launcher", core::log::LogLevel::INFO);
+   initLog("rstudio-launcher", core::log::LogLevel::INFO);
 
    // read command-line options
    std::ostringstream osWarnings;
