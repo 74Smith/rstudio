@@ -288,8 +288,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          // aside from the Jupyter list - this is possible if the user has only
          // used Jupyter but not logged into RStudio
          std::vector<FilePath> children;
-         listsPath.children(&children);
-         if (children.empty() || (children.size() == 1 && children.at(0).filename() == "notebooks"))
+         listsPath.getChildren(children);
+         if (children.empty() || (children.size() == 1 && children.at(0).getFilename() == "notebooks"))
             newUser = true;
       }
    }
