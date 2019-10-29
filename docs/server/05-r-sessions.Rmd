@@ -589,7 +589,7 @@ By default, RStudio Server won't let users open or view files in most system dir
 3. RStudio Server-specific directories
 4. User/session specific temporary directories
 
-If you wish to allow users to open and view files in a directory that RStudio would ordinary forbid access to, you can change the `directory-view-whitelist` setting. This setting accepts a list of directories to enable access to, separated by `:`. For example, if you wish to allow users to open files from `/var/run` and `/usr/share/examples`:
+If you wish to allow users to open and view files in a directory that RStudio would ordinarily forbid access to, you can change the `directory-view-whitelist` setting. This setting accepts a list of directories to enable access to, separated by `:`. For example, if you wish to allow users to open files from `/var/run` and `/usr/share/examples`:
 
 */etc/rstudio/rsession.conf*
 
