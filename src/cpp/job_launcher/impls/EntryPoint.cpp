@@ -107,6 +107,7 @@ ProgramStatus initialize(
    if (options->enableDebugLogging())
    {
       // Only one file log per plugin, ID can't be 0 or 1 since those are used for stderr and syslog.
+      log::setLogLevel(log::LogLevel::DEBUG);
       log::addLogDestination(std::shared_ptr<log::ILogDestination>(
          new log::FileLogDestination(3, pluginName, options->scratchPath())));
    }
