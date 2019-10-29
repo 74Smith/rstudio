@@ -38,13 +38,6 @@ add_stripped_executable(filebase
   FilebaseMain.cpp
 )
 
-# add origin rpath for suse/sles
-if(RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
-   set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
-   set_target_properties(filebase PROPERTIES
-                         INSTALL_RPATH \$ORIGIN)
-endif()
-
 # set link dependencies
 target_link_libraries(filebase
    rstudio-core

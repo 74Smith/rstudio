@@ -310,7 +310,7 @@ In order for the Slurm plugin to run correctly, the following assumptions about 
 * The Slurm service account (specified in the main configuration file) must have full cluster-admin privileges.
 * The Slurm control machine (the one running `slurmctld`), the RStudio Launcher host machine, and all Slurm nodes must have a shared home directory.
 * The RStudio Launcher host machine must have the following properties:
-  * the Slurm executables installed (e.g. `sinfo`, `scontrol`, etc.)
+  * the Slurm version 19.05 executables installed (e.g. `sinfo`, `scontrol`, etc.). If another version of Slurm is installed, you may experience unexpected behavior.
   * the same `slurm.conf` file as the desired Slurm cluster
   * network connectivity to the machine running `slurmctld` (i.e. the RStudio Launcher host machine can resolve the IP or hostname of the Slurm control machine and connect via the `slurmctld` port configured in `slurm.conf`)
   * properly configured and running Slurm plugins, as required (e.g. if using [MUNGE](https://dun.github.io/munge/) as an authentication service, `munged` must be running under the same user on all machines connected to the slurm cluster)

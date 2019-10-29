@@ -49,13 +49,6 @@ add_stripped_executable(rstudio-kubernetes-launcher KubernetesLauncherMain.cpp
    ${KUBERNETES_LAUNCHER_HEADER_FILES}
 )
 
-# add origin rpath for suse/sles
-if(RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
-   set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
-   set_target_properties(rstudio-kubernetes-launcher PROPERTIES
-                         INSTALL_RPATH \$ORIGIN)
-endif()
-
 # link dependencies
 target_link_libraries(rstudio-kubernetes-launcher
    rstudio-core

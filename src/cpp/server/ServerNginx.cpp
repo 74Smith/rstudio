@@ -332,13 +332,6 @@ Error initialize()
    // check for ld-library-path
    core::system::Options nginxOptions;
    std::string ldPath = getServerStringOption(kServerNginxLdLibraryPathOption);
-   if (std::string(Q(RSTUDIO_PACKAGE_VARIANT)) == "SLES")
-   {
-      std::string nginxDir = nginxPath.getParent().getAbsolutePath();
-      if (!ldPath.empty())
-         ldPath.append(":");
-      ldPath.append(nginxDir);
-   }
    if (!ldPath.empty())
       nginxOptions.push_back(std::make_pair("LD_LIBRARY_PATH", ldPath));
 
