@@ -561,7 +561,9 @@ Note that you should substitute an actual local username for the `<user>` part o
 The specifics of both PAM configuration and Kerberos configuration can vary substantially by environment. As a result correct configuration likely requires additional entries and options which this guide isn't able to cover. Please refer to the documentation linked to in [More Resources] as well as the [pam_krb5](http://www.eyrie.org/~eagle/software/pam-krb5/pam-krb5.html) for additional details.
 
 
-## Working Directories
+## Directory Management
+
+### Working Directories
 
 The default working directory for both new R sessions and new R projects is the user's home directory (`~`). You can change this behavior via the `session-default-working-dir` and `session-default-new-project-dir` configuration parameters within the `rsession.conf` config file.
 
@@ -577,6 +579,25 @@ session-default-new-project-dir=~/projects
 You should ensure that users have the permissions required to write to the specified default directories. The specified directories will be automatically created if they don't already exist. 
 
 Note that these settings control only the *default* working and new project directories (users can still override these settings locally if they choose to).
+
+### Restricted Directories
+
+By default, RStudio Server won't let users open or view files in most system directories, as a security precaution. RStudio Server users only have access to open files from the following in the IDE:
+
+1. Home directories
+2. R and R library directories
+3. RStudio Server-specific directories
+4. User/session specific temporary directories
+
+If you wish to allow users to open and view files in a directory that RStudio would ordinary forbid access to, you can change the `directory-view-whitelist` setting. This setting accepts a list of directories to enable access to, separated by `:`. For example, if you wish to allow users to open files from `/var/run` and `/usr/share/examples`:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+directory-view-whitelist=/var/run:/usr/share/examples
+```
+
+Note that this setting only applies to RStudio's IDE web interface. Users will still have access to other files on the system using R itself and/or the Terminal interface. Follow security best practices by relying on operating system-level file permissions, not front end restrictions, to guard access to sensitive content and files.
 
 ## Workspace Management
 
