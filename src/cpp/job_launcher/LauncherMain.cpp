@@ -218,6 +218,7 @@ int main (int argc, char * const argv[])
    // initialize debug logging if requested
    if (config.enableDebugLogging())
    {
+      core::log::setLogLevel(log::LogLevel::DEBUG);
       // Use 3 for the ID because syslog is 1 and stderr is 0 and there are no other loggers in Launcher.
       core::log::addLogDestination(std::shared_ptr<core::log::ILogDestination>(
          new core::log::FileLogDestination(3, "rstudio-launcher", config.scratchPath())));

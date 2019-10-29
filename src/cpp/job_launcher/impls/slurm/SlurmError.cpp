@@ -65,6 +65,9 @@ public:
          case errc::InvalidRequest:
             return "An invalid request was received from the user";
 
+         case errc::Truncation:
+            return "Slurm response was truncated";
+
          case errc::UnknownError:
             return "Slurm command exited due to an unknown error";
       }
