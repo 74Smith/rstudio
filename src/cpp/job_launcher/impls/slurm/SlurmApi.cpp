@@ -307,31 +307,33 @@ void SlurmApi::checkVersion()
 
    SlurmCommand verCommand = SlurmCommands::Control;
    verCommand.args.push_back(ControlOptions::Version.toString());
-   Error error = doExecCmd(
-      verCommand,
-      "*",
-      [](const std::string& verStr, Error error)
-      {
-         std::string trimmedVerStr = boost::trim_copy(verStr);
-         if (error)
-         {
-            LOG_ERROR(error);
-            LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
-         }
-         else if (verStr.empty())
-         {
-            LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
-         }
-         else if (trimmedVerStr != kSupportedVersion)
-         {
-            LOG_WARNING_MESSAGE("The current version of Slurm (" + trimmedVerStr + ") is unsupported. " + kSupportedVersionMsg);
-         }
-      });
 
+   ProcessResult result;
+   Error error = command_utils::runCommand(verCommand.cmd, "*", verCommand.args, &result);
+
+   bool noVersion = false;
    if (error)
    {
       LOG_ERROR(error);
       LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+      noVersion = true;
+   }
+   if (!result.stdErr.empty())
+   {
+      LOG_WARNING_MESSAGE("Error while checking Slurm version: " + result.stdErr);
+      noVersion = true;
+   }
+   if (noVersion)
+      return;
+
+   std::string trimmedVerStr = boost::trim_copy(result.stdOut);
+   if (trimmedVerStr.empty())
+   {
+      LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+   }
+   else if (trimmedVerStr != kSupportedVersion)
+   {
+      LOG_WARNING_MESSAGE("The current version of Slurm (" + trimmedVerStr + ") is unsupported. " + kSupportedVersionMsg);
    }
 }
 
