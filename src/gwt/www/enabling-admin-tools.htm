@@ -1,4 +1,4 @@
-<html>
+<html lang="en">
 
 <head>
 <title>RStudio: Enabling Admin Tools</title>
@@ -9,7 +9,7 @@
 <style type="text/css">
 
 #banner {
-  margin-bottom: 0px;
+  margin-bottom: 0;
 }
 
 p,
@@ -39,16 +39,17 @@ pre {
 
 <body>
 
-<h3 id="banner"><img src="images/rstudio.png" height="17" title="RStudio"/></h3>
-
-<p>RStudio Server Admininstrative tools are not currently enabled.
+<header role="banner">
+    <h1 id="banner"><img src="images/rstudio.png" height="17" alt="Enabling RStudio Admin Tools"/></h1>
+</header>
+<main role="main">
+<p>RStudio Server Administrative tools are not currently enabled.
 To enable these tools you should add the <code>admin-enabled</code> setting
 to the server configuration file:</p>
 
 <p><strong>/etc/rstudio/rserver.conf</strong></p>
 
-<pre><code>admin-enabled=1
-</code></pre>
+<pre><code>admin-enabled=1</code></pre>
 
 <p> You can also specify that only a specific user or group have access to the
 administrative tools using the <code>admin-group</code> setting. For example:
@@ -56,15 +57,13 @@ administrative tools using the <code>admin-group</code> setting. For example:
 <p><strong>/etc/rstudio/rserver.conf</strong></p>
 
 <pre><code>admin-enabled=1
-admin-group=rstudio-admins
-</code></pre>
+admin-group=rstudio-admins</code></pre>
 
 <p>After making the appropriate changes to the configuration you need to
 restart RStudio Server in order to access the admin tools. You can do this as follows:</p>
 
-<pre><code>$ sudo rstudio-server restart
-</code></pre>
-
+<pre><code>$ sudo rstudio-server restart</code></pre>
+</main>
 </body>
 
 </html>

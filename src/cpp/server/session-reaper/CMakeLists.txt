@@ -32,14 +32,6 @@ include_directories(
 add_stripped_executable(rserver-session-reaper
                ${SESSION_REAPER_SOURCE_FILES} ${SESSION_REAPER_HEADER_FILES})
 
-# add origin rpath for suse/sles
-if(RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
-   set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
-   set_target_properties(rserver-session-reaper PROPERTIES
-                         INSTALL_RPATH \$ORIGIN)
-endif()
-
-
 # set link dependencies
 target_link_libraries(rserver-session-reaper
    rstudio-core
