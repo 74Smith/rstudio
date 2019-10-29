@@ -105,14 +105,19 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
 
    std::string realUser = getRealUser(username);
    FilePath userHome;
+   std::string workingDir;
    Error error = getUserHomeDir(realUser, &userHome);
-   if (error)
-      return error;
-   std::string workingDir = userHome.getAbsolutePath();
+   // I thought about logging this as a debug level message, but it would happen for every service
+   // command and there's no way to set the log level to WARNING or something, only OFF or DEBUG.
+   std::vector<std::pair<std::string, std::string>> envCopy;
+   if (!error)
+   {
+      workingDir = userHome.getAbsolutePath();
 
-   // Copy and modify the environment
-   std::vector<std::pair<std::string, std::string>> envCopy = environment;
-   envCopy.push_back(std::make_pair("HOME", workingDir));
+      // Copy and modify the environment
+      envCopy = environment;
+      envCopy.emplace_back("HOME", workingDir);
+   }
 
    return process_spawning::runCommandAsync(
       supervisor,
