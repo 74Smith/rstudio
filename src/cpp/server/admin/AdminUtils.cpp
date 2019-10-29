@@ -16,8 +16,14 @@
 #include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/DateTime.hpp>
+#include <core/http/AsyncConnection.hpp>
 #include <core/http/Request.hpp>
 #include <core/text/TemplateFilter.hpp>
+#include <core/json/JsonRpc.hpp>
+
+#include <server_core/http/HeaderConstants.hpp>
+#include <server_core/sessions/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include <monitor/rrd/RRDGraph.hpp>
 
@@ -31,6 +37,7 @@ namespace rstudio {
 namespace admin {
 namespace utils {
 
+using namespace rstudio::core;
 
 core::system::ProcessSupervisor& processSupervisor()
 {
@@ -132,6 +139,9 @@ std::string formatDate(boost::posix_time::ptime date, bool includeDay)
 
 std::string formatDuration(boost::posix_time::time_duration duration)
 {
+   if (duration.ticks() == 0)
+      return "&mdash;";
+
    std::ostringstream ostr;
    int hours = duration.hours();
    int minutes = duration.minutes();
@@ -165,6 +175,61 @@ std::string importChartsHTML()
    }
    ostr << "<script src=\"js/admin-charts.js\"></script>" << std::endl;
    return ostr.str();
+}
+
+void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Value result;
+   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
+   Error error = core::socket_rpc::invokeRpc(socketPath,
+                                             "/user-licensing-limits",
+                                             json::Object(),
+                                             &result);
+   if (!error)
+   {
+      json::JsonRpcResponse response;
+      if (response.parse(result, &response) &&
+          response.result().isObject())
+      {
+         const json::Object& licenseLimits = response.result().getObject();
+
+         int maxUsers = 0, maxSessions = 0, currentUsers = 0, currentSessions = 0;
+         error = json::readObject(licenseLimits,
+                                  "maxUsers", &maxUsers,
+                                  "maxSessions", &maxSessions,
+                                  "currentUsers", &currentUsers,
+                                  "currentSessions", &currentSessions);
+         if (!error)
+         {
+            json::Object responseObj;
+            responseObj["maxUsers"] = maxUsers;
+            responseObj["maxSessions"] = maxSessions;
+            responseObj["currentUsers"] = currentUsers;
+            responseObj["currentSessions"] = currentSessions;
+
+            // do not refresh credentials since graphs are updated automatically
+            pConnection->response().addHeader(kRStudioRpcRefreshAuthCreds, "0");
+
+            pConnection->response().setBody(responseObj.write());
+            pConnection->writeResponse();
+         }
+         else
+         {
+            pConnection->writeError(error);
+            LOG_ERROR(error);
+         }
+      }
+      else
+      {
+         pConnection->writeError(Error(json::errc::ParseError, ERROR_LOCATION));
+         LOG_ERROR_MESSAGE("user-licensing-limits RPC returned invalid object: " + result.write());
+      }
+   }
+   else
+   {
+      pConnection->writeError(error);
+      LOG_ERROR(error);
+   }
 }
 
 } // namespace utils

@@ -12,7 +12,11 @@
 #include <iostream>
 
 #include <shared_core/Error.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/text/TemplateFilter.hpp>
+
+#include <server_core/sessions/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include <monitor/events/EventDatabase.hpp>
 
@@ -34,15 +38,16 @@ namespace {
 class UsersDataTable : public DataTable<UserInfo>
 {
 public:
-   UsersDataTable()
+   UsersDataTable(bool showStatusColumn)
       : DataTable<UserInfo>(
            "users",
            "Users",
            50,
            true, // show border
            true, // condensed
-           columns(),
-           SortSpec(0, false))
+           columns(showStatusColumn),
+           SortSpec(showStatusColumn ? 1 : 0, false)),
+           showStatusColumn_(showStatusColumn)
    {
    }
 
@@ -57,26 +62,34 @@ private:
       using namespace admin::utils;
       json::Object entryJson;
       entryJson["0"] = formatUserLink(row.username);
-      entryJson["1"] = formatDate(row.lastSession);
-      entryJson["2"] = formatDuration(row.usage);
+
+      if (showStatusColumn_)
+         entryJson["1"] = row.status;
+
+      entryJson[showStatusColumn_ ? "2" : "1"] = formatDate(row.lastSession);
+      entryJson[showStatusColumn_ ? "3" : "2"] = formatDuration(row.usage);
       bool haveMetrics = row.averageMemoryBytes > 0;
       if (haveMetrics)
       {
-         entryJson["3"] = formatMB(row.averageMemoryBytes);
-         entryJson["4"] = formatPercent(row.averageCpuPercent);
+         entryJson[showStatusColumn_ ? "4" : "3"] = formatMB(row.averageMemoryBytes);
+         entryJson[showStatusColumn_ ? "5" : "4"] = formatPercent(row.averageCpuPercent);
       }
       else
       {
-         entryJson["3"] = "&mdash;";
-         entryJson["4"] = "&mdash;";
+         entryJson[showStatusColumn_ ? "4" : "3"] = "&mdash;";
+         entryJson[showStatusColumn_ ? "5" : "4"] = "&mdash;";
       }
       return entryJson;
    }
 
-   static std::vector<Column> columns()
+   static std::vector<Column> columns(bool showStatusColumn)
    {
       std::vector<Column> cols;
       cols.push_back(Column("Username", "", compareUsername, false));
+
+      if (showStatusColumn)
+         cols.push_back(Column("Status", "", compareStatus, true));
+
       cols.push_back(Column("Last Session", "", compareLastSession));
       cols.push_back(Column(usageCaption(), kColAlignCenter, compareUsage));
       cols.push_back(Column("Avg Mem", kColAlignCenter, compareAvgMemory));
@@ -89,6 +102,11 @@ private:
    static bool compareUsername(const UserInfo& a, const UserInfo& b)
    {
       return a.username < b.username;
+   }
+
+   static bool compareStatus(const UserInfo& a, const UserInfo& b)
+   {
+      return a.status < b.status;
    }
 
    static bool compareLastSession(const UserInfo& a, const UserInfo& b)
@@ -116,7 +134,35 @@ private:
       boost::format fmt("%1%-Day Use");
       return boost::str(fmt % admin::options().monitorMinuteArchiveDays());
    }
+
+   bool showStatusColumn_;
 };
+
+Error getLicensedUsers(json::Array* pUsers)
+{
+   // get their current license statuses
+   json::Value result;
+   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
+   Error error = socket_rpc::invokeRpc(socketPath,
+                                       "/licensed-users",
+                                       json::Object(),
+                                       &result);
+   if (error)
+      return error;
+
+   json::JsonRpcResponse response;
+   if (response.parse(result, &response) &&
+       response.result().isArray())
+   {
+      *pUsers = response.result().getValue<json::Array>();
+      return Success();
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("licensed-users RPC returned invalid object: " + result.write());
+      return Error(json::errc::ParseError, ERROR_LOCATION);
+   }
+}
 
 void usersDataSourceHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -125,19 +171,74 @@ void usersDataSourceHandler(
    std::vector<users::UserInfo> users;
    users::getServerUsers(&users);
 
-   // return the data
-   UsersDataTable().handleRequest(pConnection->request(),
-                                  users,
-                                  &pConnection->response());
+   // get their current license statuses
+   json::Array licensedUsers;
+   Error error = getLicensedUsers(&licensedUsers);
+   if (error)
+   {
+      pConnection->writeError(error);
+      return;
+   }
+
+   for (const json::Value& val : licensedUsers)
+   {
+      if (val.isObject())
+      {
+         json::Object userObj = val.getObject();
+
+         std::string username, status;
+         error = json::readObject(userObj,
+                                  "username", &username,
+                                  "status", &status);
+         if (error)
+         {
+            pConnection->writeError(error);
+            LOG_ERROR(error);
+            return;
+         }
+
+         bool userHasSession = false;
+         for (UserInfo& info : users)
+         {
+            if (info.username == username)
+            {
+               info.status = status;
+               userHasSession = true;
+               break;
+            }
+         }
+
+         if (!userHasSession)
+         {
+            // this user has no session data but we still want them to show up in the list
+            // go ahead and add them with empty data
+            UserInfo user;
+            user.username = username;
+            user.status = status;
+            users.push_back(user);
+         }
+      }
+   }
+
+   // render table
+   UsersDataTable(!licensedUsers.isEmpty()).handleRequest(pConnection->request(),
+                                                          users,
+                                                          &pConnection->response());
    pConnection->writeResponse();
+
 }
 
 
 
 Error renderUsers(const core::http::Request& request, std::ostream& ostr)
 {
+   json::Array licensedUsers;
+   Error error = getLicensedUsers(&licensedUsers);
+   if (error)
+      return error;
+
    std::map<std::string,std::string> vars;
-   vars["datatable"] = UsersDataTable().tableHTML();
+   vars["datatable"] = UsersDataTable(!licensedUsers.isEmpty()).tableHTML();
    FilePath usersTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/users.html");
    return core::text::renderTemplate(usersTemplate, vars, ostr);
 }
@@ -147,6 +248,7 @@ Error renderUsers(const core::http::Request& request, std::ostream& ostr)
 Error initializeUsersPage()
 {
    admin::addHandler("users-data-source", usersDataSourceHandler);
+   admin::addHandler("license-usage", utils::licenseUsageHandler);
 
    admin::addPageHandler("users", renderUsers);
 

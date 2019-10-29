@@ -49,15 +49,6 @@
       fnCompleted);
  }
 
- function getLicenseUsage(fnCompleted) {
-    $.ajax({
-       url: "license-usage",
-       success: function (response) {
-          fnCompleted(response);
-       }
-    }); 
- }
-
  function getSessionUtilization(username, sessionId, fnCompleted) {
     $.ajax({
        url: "session-utilization?username=" + encodeURIComponent(username) +

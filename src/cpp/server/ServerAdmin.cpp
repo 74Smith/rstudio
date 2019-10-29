@@ -313,11 +313,11 @@ Error initialize()
 
       // add uri handlers
       uri_handlers::add("/admin",
-                        auth::secureAsyncHttpHandler(proxyAdminRequest, true));
+                        auth::secureAsyncHttpHandler(proxyAdminRequest, true, true, false));
 
       uri_handlers::addBlocking("/auth-login-as-user",
                                 auth::secureHttpHandler(handleLoginAsUser,
-                                                        true));
+                                                        true, false));
 
       // args
       std::vector<std::string> args;

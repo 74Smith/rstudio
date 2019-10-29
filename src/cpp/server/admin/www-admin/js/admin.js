@@ -35,3 +35,86 @@ function doSessionImpersonate(username, pid, sessionId, fnCompleted) {
       }
    });
 }
+
+function doLockUser(username) {
+   withConfirmation("lock the user and prevent them from signing in to RStudio?", function(ok) {
+      if (ok) {
+         $.ajax({
+            url: "lock-user",
+            method: "POST",
+            data: JSON.stringify({username: username}),
+            success: function (response) {
+               if (response.result.error) {
+                  bootbox.alert("Failed to lock user: " + response.result.error);
+               }
+               else {
+                  location.reload();
+               }
+            }
+         }); 
+      }
+   });
+}
+
+function doUnlockUser(username) {
+   withConfirmation("unlock the user and allow them to sign in to RStudio?", function(ok) {
+      if (ok) {
+         $.ajax({
+            url: "unlock-user",
+            method: "POST",
+            data: JSON.stringify({username: username}),
+            success: function (response) {
+               if (response.result.error) {
+                  bootbox.alert("Failed to unlock user: " + response.result.error);
+               }
+               else {
+                  location.reload();
+               }
+            }
+         }); 
+      }
+   });
+}
+
+function getLicenseUsage(fnCompleted) {
+   $.ajax({
+      url: "license-usage",
+      success: function (response) {
+         fnCompleted(response);
+      }
+   }); 
+}
+
+function updateLicenseUsage() {
+   getLicenseUsage(function(result) {
+
+      var obj = JSON.parse(result);
+      var currentSessions = obj.currentSessions;
+      var currentUsers = obj.currentUsers;
+      var maxUsers = obj.maxUsers;
+      var maxSessions = obj.maxSessions;
+
+      // do nothing if we have unlimited licensing
+      if (maxSessions === 0 && maxUsers === 0)
+         return;
+
+      var licenseStr = "License usage: ";
+      if (maxUsers > 0)
+      {
+         licenseStr += currentUsers.toString() + "/" + maxUsers.toString() + " users";
+         if (maxSessions > 0)
+         {
+            licenseStr += ", ";
+         }
+      }
+
+      if (maxSessions > 0)
+      {
+         licenseStr += currentSessions.toString() + "/" + maxSessions.toString() + " sessions";
+      }
+
+      // set the license string and make it visible
+      $("#licenseInfo").text(licenseStr);
+      $("#licenseInfo").show();
+   });
+}
