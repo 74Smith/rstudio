@@ -14,11 +14,11 @@ RStudio Desktop Pro supports several licensing techniques, each with different c
 ### Activation Basics
 As the evaluation period or a previously installed license nears expiration, a warning bar will appear at the bottom of RStudio.
 
-![](images/license-will-expire-bar.png)
+![](images/license-will-expire-bar.png "License Expiring Soon Warning Bar")
 
 When a license expires, the warning bar will indicate that the license has expired. If the license expires entirely while RStudio is being used, an error is displayed, after which RStudio will close.
 
-![](images/no-license.png)
+![](images/no-license.png "License Expired Dialog")
 
 **Do not let users continue using the product right up to the end of this grace period, as it could result in lost work.**
 
@@ -26,7 +26,7 @@ Purchase a license to continue using the product. The license will be delivered 
 
 It is not necessary to wait until the evaluation period has expired to install a license.
 
-![](images/expired-license.png)
+![](images/expired-license.png "Manage License Dialog With License File and License Key Options")
 
 ### License File Activation
 
@@ -38,17 +38,17 @@ Once the file is imported and validated, RStudio Desktop Pro will be ready for u
 
 *Remove license...* will delete the current license, and a new license will need to be installed to continue using the product (if the evaluation period has also expired).
 
-![](images/valid-license-file.png)
+![](images/valid-license-file.png "Manage License Dialog Showing License File Details")
 
 ### License Key Activation
 
 If you received a license key, click *Activate with license key...* in the **Manage RStudio License** dialog. Paste the key into the field and press *Activate*.
 
-![](images/activate-key.png)
+![](images/activate-key.png "License Key Activation Dialog")
 
 If the computer cannot be connected to the internet, then you will need to use *Offline Activation*, instead. Click the button and follow the instructions.
 
-![](images/offline-activate.png)
+![](images/offline-activate.png "Offline Activation Dialog")
 
 Once RStudio is activated via license key it is ready for use. 
 
@@ -60,7 +60,7 @@ When displayed via **Help/Manage License**, the **Manage RStudio License** dialo
 
 3) *Offline Deactivation...* is used to remove a license if the computer cannot be connected to the internet.
 
-![](images/license-key-operations.png)
+![](images/license-key-operations.png "Manage License Dialog With License Key Options")
 
 ## Connectivity Requirements
 
@@ -74,7 +74,7 @@ If your computer is behind an internet proxy, you may need to provide the addres
 
 If you do need to specify a proxy server explicitly you can do so by entering them on the Proxy tab. They will be saved and used for all subsequent attempts to contact the activation server.
 
-![](images/proxy.png)
+![](images/proxy.png "Proxy Settings in Manage License Dialog")
 
 Proxy settings can include a host-name, port, and username/password if necessary. The following are all valid proxy configurations:
 
@@ -219,22 +219,22 @@ $ sudo rstudio-license-server restart
 
 Once your license server is up and running, users can configure RStudio Desktop to use floating licensing instead of traditional licensing. This is performed from the **Manage RStudio License** dialog via the *Floating license server...* button.
 
-![](images/configure-float.png)
+![](images/configure-float.png "Floating License Server Configuration Dialog")
 
 There is also a way to pre-configure the license server so users don't have to do it, as described in [Administrator Configuration Options].
 
 Once configured, RStudio will begin attempting to obtain a license lease. If this is taking a long time, it could indicate connectivity problems reaching the license server as shown below.
 
-![](images/obtain-float-license.png)
+![](images/obtain-float-license.png "Status Dialog When Unable to Connect to a License Server")
 
 When RStudio is unable to obtain a lease at startup because all available leases are in use, then this dialog is shown. This could also happen (rarely) while RStudio is in use and cannot renew its current lease (perhaps because a new license was installed on the license server with fewer available concurrent users). In either case, the user must either wait for a lease to become avalable, change their license settings, or quit.
 
-![](images/no-leases.png)
+![](images/no-leases.png "Leases are Unavailable Status Dialog")
 
 
 The options in **Manage RStudio License** when using floating licensing are shown here:
 
-![](images/edit-float-license.png)
+![](images/edit-float-license.png "Manage License Dialog for Configuring Floating License Server")
 
 ### Configuring License Leases
 
@@ -354,7 +354,7 @@ license-manager activate <LICENSE-KEY>
 
 Now any user running RStudio on this system will be operating with that license key. If they invoke the **Manage RStudio License** command, they will see this instead of the usual dialog.
 
-![](images/admin-license.png)
+![](images/admin-license.png "License Settings Set by Administrator Message Dialog")
 
 ## Command Line Operations
 
