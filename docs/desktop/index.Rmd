@@ -3,6 +3,7 @@ title: "RStudio Desktop Professional Edition `r params$version`"
 subtitle: "Administration Guide"
 date: "`r Sys.Date()`"
 site: bookdown::bookdown_site
+lang: en
 output:
   bookdown::gitbook:
     css: styles/guide.css
