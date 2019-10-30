@@ -14,15 +14,15 @@ When using RStudio Desktop Pro, you can launch and connect to sessions via a rem
 
 Session servers can be defined by going to the session server settings dialog, which you can find underneath the connection status dropdown in the upper right corner of the IDE.
 
-![](images/connection-status-dropdown.png)
+![](images/connection-status-dropdown.png "Connection Status Dropdown")
 
 Click on `Session Server Settings` and you'll be presented with a dialog where you can add and remove session servers.
 
-![](images/session-server-settings.png)
+![](images/session-server-settings.png "Session Server Settings Dialog")
 
 Upon clicking on the `Add` button, you will be shown the following dialog to add a session server. Simply give the server the desired name and add the base URL of your RStudio Server Pro instance. 
 
-![](images/add-session-server.png)
+![](images/add-session-server.png "Add Session Server Dialog")
 
 Path mappings allow you to map local system paths to remote server paths that will automatically be replaced when running Launcher Jobs on that particular session server. For example, if you map a shared drive on your local Windows machine at `H:` and this maps to `/shared/code` on your remote session server, you can add a path mapping from `H:->/shared/code` to ensure Launcher job paths including local paths are properly rewritten to remote paths.
 
