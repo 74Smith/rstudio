@@ -89,9 +89,6 @@ std::set<std::string> UserProfiles::containerImages(const std::vector<core::syst
 {
    std::set<std::string> imagesSet;
 
-   if (userName == "*")
-      return imagesSet;
-
    std::string imagesStr;
    Error error = profile_.getParam(
       kContainerImages,
@@ -116,9 +113,6 @@ std::set<std::string> UserProfiles::containerImages(const std::vector<core::syst
 std::string UserProfiles::defaultContainerImage(const std::vector<core::system::group::Group> groups,
                                                 const std::string& userName) const
 {
-   if (userName == "*")
-      return std::string();
-
    std::string defaultImage;
    Error error = profile_.getParam(
       kDefaultContainerImage,
@@ -135,9 +129,6 @@ std::string UserProfiles::defaultContainerImage(const std::vector<core::system::
 bool UserProfiles::allowUnknownImages(const std::vector<core::system::group::Group> groups,
                                       const std::string& userName) const
 {
-   if (userName == "*")
-      return true;
-
    bool allowUnknownImages = false;
    Error error = profile_.getParam(
       kAllowUnknownImages,
@@ -155,9 +146,6 @@ std::set<PlacementConstraint>
 UserProfiles::placementConstraints(const std::vector<core::system::group::Group> groups,
                                    const std::string& userName) const
 {
-   if (userName == "*")
-      return std::set<PlacementConstraint>();
-
    std::string placementConstraintsStr;
    Error error = profile_.getParam(
       kPlacementConstraints,
@@ -184,9 +172,6 @@ UserProfiles::placementConstraints(const std::vector<core::system::group::Group>
 double UserProfiles::defaultCpu(const std::vector<core::system::group::Group> groups,
                                 const std::string& userName) const
 {
-   if (userName == "*")
-      return 0.0;
-
    double defaultCpu = 0.0;
    Error error = profile_.getParam(
       kCpuDefault,
@@ -203,9 +188,6 @@ double UserProfiles::defaultCpu(const std::vector<core::system::group::Group> gr
 double UserProfiles::defaultMemory(const std::vector<core::system::group::Group> groups,
                                    const std::string& userName) const
 {
-   if (userName == "*")
-      return 0.0;
-
    double defaultMemory = 0.0;
    Error error = profile_.getParam(
       kMemoryDefault,
@@ -222,9 +204,6 @@ double UserProfiles::defaultMemory(const std::vector<core::system::group::Group>
 double UserProfiles::cpuLimit(const std::vector<core::system::group::Group> groups,
                               const std::string& userName) const
 {
-   if (userName == "*")
-      return 0.0;
-
    double cpuLimit = 0.0;
    Error error = profile_.getParam(
       kCpuLimit,
@@ -241,9 +220,6 @@ double UserProfiles::cpuLimit(const std::vector<core::system::group::Group> grou
 double UserProfiles::memoryLimit(const std::vector<core::system::group::Group> groups,
                                  const std::string& userName) const
 {
-   if (userName == "*")
-      return 0.0;
-
    double memoryLimit = 0.0;
    Error error = profile_.getParam(
       kMemoryLimit,

@@ -123,7 +123,7 @@ JobRepositoryPtr Api::createJobRepository()
 void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
 {
    uint64_t requestId = request->requestId;
-   std::string username = request->username;
+   std::string username = request->requestUsername;
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
 
    Error error = slurmApi_->getPartitions(
@@ -193,7 +193,7 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
 void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr pJob)
 {
    uint64_t requestId = request->requestId;
-   std::string username = request->username;
+   std::string username = request->requestUsername;
 
    std::vector<group::Group> groups;
    if (!getUserGroups(requestId, username, &groups))
@@ -253,7 +253,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr p
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
    Error error = slurmApi_->submitJob(
       pJob,
-      username,
+      request->username,
       [instance, pJob, requestId](Error error)
    {
       if (error)

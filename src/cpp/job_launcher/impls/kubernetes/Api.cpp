@@ -409,7 +409,7 @@ void Api::removeJobSubscriptionHandle(const std::string& key)
 void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
 {
    uint64_t requestId = request->requestId;
-   std::string username = request->username;
+   std::string username = request->requestUsername;
 
    std::vector<core::system::group::Group> groups;
    if (!getUserGroups(requestId, username, &groups))
@@ -465,7 +465,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
                     JobPtr pJob)
 {
    uint64_t requestId = request->requestId;
-   std::string username = request->username;
+   std::string username = pJob->user;
 
    std::vector<core::system::group::Group> groups;
    if (!getUserGroups(requestId, username, &groups))

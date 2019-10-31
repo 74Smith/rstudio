@@ -74,9 +74,6 @@ Error UserProfiles::load(const std::string& file)
 double UserProfiles::defaultCpu(const std::vector<group::Group>& groups,
                                 const std::string& userName) const
 {
-   if (userName == "*")
-      return 0.0;
-
    double defaultCpu = 0.0;
    Error error = profile_.getParam(
       kCpuDefault,
@@ -92,15 +89,12 @@ double UserProfiles::defaultMemory(const std::vector<group::Group>& groups,
                                    const std::string& userName) const
 {
    double defaultMemory = 0.0;
-   if (userName != "*")
-   {
-      Error error = profile_.getParam(
-         kMemoryDefault,
-         &defaultMemory,
-         createUserProfileLevels(groups, userName));
-      if (error)
-         LOG_ERROR(error);
-   }
+   Error error = profile_.getParam(
+      kMemoryDefault,
+      &defaultMemory,
+      createUserProfileLevels(groups, userName));
+   if (error)
+      LOG_ERROR(error);
 
    return defaultMemory;
 }
@@ -108,9 +102,6 @@ double UserProfiles::defaultMemory(const std::vector<group::Group>& groups,
 double UserProfiles::cpuLimit(const std::vector<group::Group>& groups,
                               const std::string& userName) const
 {
-   if (userName == "*")
-      return 0.0;
-
    double defaultCpu = 0.0;
    Error error = profile_.getParam(
       kCpuLimit,
@@ -126,15 +117,12 @@ double UserProfiles::memoryLimit(const std::vector<group::Group>& groups,
                                  const std::string& userName) const
 {
    double maxMemory = 0.0;
-   if (userName != "*")
-   {
-      Error error = profile_.getParam(
-         kMemoryLimit,
-         &maxMemory,
-         createUserProfileLevels(groups, userName));
-      if (error)
-         LOG_ERROR(error);
-   }
+   Error error = profile_.getParam(
+      kMemoryLimit,
+      &maxMemory,
+      createUserProfileLevels(groups, userName));
+   if (error)
+      LOG_ERROR(error);
 
    return maxMemory;
 }
