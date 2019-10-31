@@ -68,8 +68,9 @@ try {
         for (int i = 0; i < products.size(); i++) {
             def product = products[i]
             for (int j = 0; j < containers.size(); j++) {
+                def index = j
                 parallel_containers["${products[i].product}-${containers[j].os}-${containers[j].arch}"] = {
-                    def current_container = containers[j]
+                    def current_container = containers[index]
                     node('docker') {
                         stage('prepare ws/container') {
                             prepareWorkspace()
