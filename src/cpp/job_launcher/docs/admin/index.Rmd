@@ -3,6 +3,7 @@ title: "RStudio Job Launcher `r params$version`"
 subtitle: "Administration Guide"
 date: "`r Sys.Date()`"
 site: bookdown::bookdown_site
+lang: en
 output:
   bookdown::gitbook: default
   bookdown::epub_book: default
