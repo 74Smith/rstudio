@@ -53,10 +53,10 @@ export default class Modal extends React.Component <IModalProps, IModalState> {
                <div className="modal-body">
                  <p>{ this.props.contents }</p>
                  {!!this.props.checkbox && this.props.checkbox.length > 0 &&
-                   <p style={{margin: '10px 0 10px'}} >
+                   <label style={{margin: '10px 0 10px'}} >
                      <input type="checkbox" value={this.props.checkbox} checked={this.state.checked} onChange={this.toggleCheckbox} />
                      {this.props.checkbox}
-                   </p>
+                   </label>
                  }
                </div>
                <div className="modal-footer">
