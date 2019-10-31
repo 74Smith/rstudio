@@ -826,15 +826,15 @@ Error jobToSlurmCommand(
       cmd = &pJob->exe;
    else
       cmd = &pJob->command;
-   pSlurmJob->stdin = "#!/bin/sh\n" + *cmd;
+   pSlurmJob->stdin() = "#!/bin/sh\n" + *cmd;
 
    for (std::string arg: pJob->args)
-      pSlurmJob->stdin += " " + arg;
+      pSlurmJob->stdin() += " " + arg;
 
 
    if (!pJob->stdin.empty())
-      pSlurmJob->stdin +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
-   pSlurmJob->stdin += "\necho \"" kStreamEndMagic "\"";
+      pSlurmJob->stdin() +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
+   pSlurmJob->stdin() += "\necho \"" kStreamEndMagic "\"";
 
    // We give the name a prefix, a unique portion and compress it.
    Error error = makeJobName(pJob, pFullName);
@@ -843,11 +843,11 @@ Error jobToSlurmCommand(
 
    // The limit for job name length is 1025.
    if (pFullName->size() <= 1025)
-      pSlurmJob->args.push_back(BatchOptions::JobName.toString(*pFullName));
+      pSlurmJob->args().push_back(BatchOptions::JobName.toString(*pFullName));
    else if (pFullName->size() <= 2050) // The limit for comment is 1025.
    {
-      pSlurmJob->args.push_back(BatchOptions::JobName.toString(pFullName->substr(0, 1024)));
-      pSlurmJob->args.push_back(BatchOptions::Comment.toString(pFullName->substr(1024)));
+      pSlurmJob->args().push_back(BatchOptions::JobName.toString(pFullName->substr(0, 1024)));
+      pSlurmJob->args().push_back(BatchOptions::Comment.toString(pFullName->substr(1024)));
    }
    else
    {
@@ -858,7 +858,7 @@ Error jobToSlurmCommand(
    }
 
    if (setUser)
-      pSlurmJob->args.push_back(BatchOptions::User.toString(pJob->user));
+      pSlurmJob->args().push_back(BatchOptions::User.toString(pJob->user));
 
    if (!pJob->queues.empty())
    {
@@ -870,11 +870,11 @@ Error jobToSlurmCommand(
          else
             partitionArg = "," + queue;
       }
-      pSlurmJob->args.push_back(BatchOptions::Partitions.toString(partitionArg));
+      pSlurmJob->args().push_back(BatchOptions::Partitions.toString(partitionArg));
    }
 
    if (!pJob->workingDirectory.empty())
-      pSlurmJob->args.push_back(BatchOptions::WorkingDir.toString(pJob->workingDirectory));
+      pSlurmJob->args().push_back(BatchOptions::WorkingDir.toString(pJob->workingDirectory));
 
    if (!pJob->resourceLimits.empty())
    {
@@ -890,9 +890,9 @@ Error jobToSlurmCommand(
 
          // All memory resource limit values are indicated in MB.
          if (limit.type == ResourceLimit::Type::CpuCount)
-            pSlurmJob->args.push_back(BatchOptions::CpuCount.toString(value));
+            pSlurmJob->args().push_back(BatchOptions::CpuCount.toString(value));
          else if (limit.type == ResourceLimit::Type::Memory)
-            pSlurmJob->args.push_back(BatchOptions::Memory.toString(value));
+            pSlurmJob->args().push_back(BatchOptions::Memory.toString(value));
       }
    }
 
@@ -907,8 +907,8 @@ Error jobToSlurmCommand(
    else
       errorFile = formatFilePath(defaultOutputDir, pJob->name + kDefaultErrorFilePostfix);
 
-   pSlurmJob->args.push_back(BatchOptions::Output.toString(outputFile));
-   pSlurmJob->args.push_back(BatchOptions::Error.toString(errorFile));
+   pSlurmJob->args().push_back(BatchOptions::Output.toString(outputFile));
+   pSlurmJob->args().push_back(BatchOptions::Error.toString(errorFile));
 
    return Success();
 }

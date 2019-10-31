@@ -64,7 +64,10 @@ core::ProgramStatus Options::readImpl(
        "the user to run slurm service commands as")
       ("user-storage-path",
        value<std::string>(&userStoragePath_)->default_value(kDefaultStoragePath),
-       "the default storage path for slurm user output");
+       "the default storage path for slurm user output")
+      ("slurm-bin-path",
+       value<std::string>(&slurmBinPath_)->default_value(""),
+       "the absolute path to where the slurm command line utilities are installed");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 
