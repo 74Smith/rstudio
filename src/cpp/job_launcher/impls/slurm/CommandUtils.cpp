@@ -101,7 +101,7 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
                 boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    const std::string empty;
-   std::string processedCommand = slurmCommand.cmd;
+   std::string processedCommand = slurmCommand.command();
 
    std::string realUser = getRealUser(username);
    FilePath userHome;
@@ -123,8 +123,8 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       supervisor,
       true,
       processedCommand,
-      slurmCommand.args,
-      boost::replace_all_copy(slurmCommand.stdin, "\\", "\\\\"),
+      slurmCommand.args(),
+      boost::replace_all_copy(slurmCommand.stdin(), "\\", "\\\\"),
       envCopy.empty() ? environment : envCopy,
       realUser,
       empty,

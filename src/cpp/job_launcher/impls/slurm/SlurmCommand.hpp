@@ -33,18 +33,24 @@ struct SlurmCommand
    SlurmCommand() {};
 
    SlurmCommand(const std::string& command) :
-      cmd(command) {};
+      cmd_(command) {};
 
    SlurmCommand(const std::string& command, const std::vector<std::string>& args) :
-      cmd(command),
-      args(args)
+      cmd_(command),
+      args_(args)
    { };
 
-   std::string cmd;
-   std::vector<std::string> args;
-   std::string stdin;
-
+   std::string command() const;
+   std::vector<std::string>& args();
+   const std::vector<std::string>& args() const;
+   std::string& stdin();
+   const std::string& stdin() const;
    std::string formatAsString() const;
+
+private:
+   std::string cmd_;
+   std::vector<std::string> args_;
+   std::string stdin_;
 };
 
 struct SlurmCommands
