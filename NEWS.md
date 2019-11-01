@@ -77,6 +77,7 @@
 * Reflow comment has been rebound to 'Ctrl + Shift + /' on macOS. (#2443)
 * Allow fuzzy matches in help topic search (#3316)
 * The diagnostics system better handles missing expressions. (#5660)
+* Keyboard shortcuts for debugging commands can be customized (#3539)
 
 ### Bugfixes
 
@@ -89,9 +90,10 @@
 * Fix an issue where signature tooltips were shown even when disabled by user preference (#5405)
 * Fix an issue where Git did not work within projects whose paths contained multibyte characters (#2194)
 * Fix an issue where RStudio would fail to preview self-contained bookdown books (#5371)
+* Fix modal dialog boundaries extending out of the app window in certain cases (#1605)
 
 ### RStudio Professional
 
 * Logging improvements; log destinations and levels are more configurable and can be changed in real time
 * RStudio Desktop Pro can now function as a client for RStudio Server Pro
-
+* New tools for viewing and managing server users when using named user licensing
