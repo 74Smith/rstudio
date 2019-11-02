@@ -540,7 +540,7 @@ Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
       util::debugLog(
          [result]() { return "Received message while retrieving jobs: " + result.stdErr; });
    if (result.exitStatus)
-      return Error(errc::toSlurmErrorCode(result.stdErr), ERROR_LOCATION);
+      return errc::toSlurmError(result.stdErr, ERROR_LOCATION);
 
    return parseSlurmJobs(result.stdOut, pJobs);
 }
@@ -909,7 +909,7 @@ Error SlurmApi::getJobSummarySync(const std::string& id,
    if (!result.stdErr.empty())
       util::debugLog([result]() { return "Received message while retrieving job summaries: " + result.stdErr; });
    if (result.exitStatus)
-      return Error(errc::toSlurmErrorCode(result.stdErr), ERROR_LOCATION);
+      return errc::toSlurmError(result.stdErr, ERROR_LOCATION);
 
    return parseSlurmJobSummaries(result.stdOut, !shortFormat, pJobSummaries);
 }
@@ -956,9 +956,7 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
       }
 
       if (cmdResult->empty() && exitCode)
-      {
-         err = Error(errc::toSlurmErrorCode(*errorStr), ERROR_LOCATION);
-      }
+         err = errc::toSlurmError(*errorStr, ERROR_LOCATION);
 
       onResult(*cmdResult, err);
    };
