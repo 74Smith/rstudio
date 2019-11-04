@@ -464,15 +464,17 @@ void Api::submitJob(uint64_t requestId,
                     const std::string& username,
                     JobPtr pJob)
 {
+   std::string jobUser = pJob->user;
+
    std::vector<core::system::group::Group> groups;
-   if (!getUserGroups(requestId, username, &groups))
+   if (!getUserGroups(requestId, jobUser, &groups))
       return;
 
    if (!pJob->container || pJob->container.get().image.empty())
    {
       // no container image specified - stamp the default if there is one
       // if not, error out since we cannot start a job without a container image
-      std::string defaultImage = userProfiles_->defaultContainerImage(groups, username);
+      std::string defaultImage = userProfiles_->defaultContainerImage(groups, jobUser);
       if (!defaultImage.empty())
       {
          if (!pJob->container)
@@ -496,10 +498,10 @@ void Api::submitJob(uint64_t requestId,
    }
 
    // check user profiles to ensure that the user has selected a valid image
-   bool allowUnknownImages = userProfiles_->allowUnknownImages(groups, username);
+   bool allowUnknownImages = userProfiles_->allowUnknownImages(groups, jobUser);
    if (!allowUnknownImages)
    {
-      std::set<std::string> allowedImages = userProfiles_->containerImages(groups, username);
+      std::set<std::string> allowedImages = userProfiles_->containerImages(groups, jobUser);
       if (allowedImages.count(pJob->container.get().image) == 0)
       {
          comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
@@ -510,7 +512,7 @@ void Api::submitJob(uint64_t requestId,
    }
 
    // check to ensure chosen placement constraints are allowed
-   std::set<PlacementConstraint> allowedConstraints = userProfiles_->placementConstraints(groups, username);
+   std::set<PlacementConstraint> allowedConstraints = userProfiles_->placementConstraints(groups, jobUser);
    for (const PlacementConstraint& constraint : pJob->placementConstraints)
    {
       // key and value match exactly
@@ -542,8 +544,8 @@ void Api::submitJob(uint64_t requestId,
    bool cpuLimitSpecified = false;
    bool memoryLimitSpecified = false;
 
-   double cpuLimit = userProfiles_->cpuLimit(groups, username);
-   double memoryLimit = userProfiles_->memoryLimit(groups, username);
+   double cpuLimit = userProfiles_->cpuLimit(groups, jobUser);
+   double memoryLimit = userProfiles_->memoryLimit(groups, jobUser);
 
    // check to ensure requested cpu and memory limits are within permissable range
    for (const ResourceLimit& limit : pJob->resourceLimits)
@@ -567,7 +569,7 @@ void Api::submitJob(uint64_t requestId,
    // stamp default limits if none were specified
    if (!cpuLimitSpecified)
    {
-      double defaultCpu = userProfiles_->defaultCpu(groups, username);
+      double defaultCpu = userProfiles_->defaultCpu(groups, jobUser);
       if (defaultCpu != 0.0)
       {
          pJob->resourceLimits.emplace_back(ResourceLimit::Type::CpuCount,
@@ -577,7 +579,7 @@ void Api::submitJob(uint64_t requestId,
 
    if (!memoryLimitSpecified)
    {
-      double defaultMemory = userProfiles_->defaultMemory(groups, username);
+      double defaultMemory = userProfiles_->defaultMemory(groups, jobUser);
       if (defaultMemory != 0.0)
       {
          pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory,
