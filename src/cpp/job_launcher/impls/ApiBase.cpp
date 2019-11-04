@@ -885,11 +885,6 @@ bool ApiBase::getUserGroups(uint64_t requestId,
                             const std::string& username,
                             std::vector<system::group::Group>* pGroups)
 {
-   // if auth is disabled or the super user is making the request,
-   // we do not care about groups - they have no limits
-   if (username == "*")
-      return true;
-
    Error error = system::group::userGroups(username, pGroups);
    if (error)
    {
