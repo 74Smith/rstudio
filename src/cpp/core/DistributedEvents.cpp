@@ -39,7 +39,7 @@ Error fireDistributedEventImpl(const std::string& requestBody,
    json::Value eventVal;
 
    // parse event value object from the request
-   if (eventVal.parse(requestBody) || eventVal.isObject())
+   if (eventVal.parse(requestBody) || !eventVal.isObject())
       return Error(json::errc::ParseError, ERROR_LOCATION);
 
    // read the event from the object
