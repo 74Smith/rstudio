@@ -102,25 +102,30 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
                 boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    const std::string empty;
-   std::string processedCommand = slurmCommand.cmd;
+   std::string processedCommand = slurmCommand.command();
 
    std::string realUser = getRealUser(username);
    FilePath userHome;
+   std::string workingDir;
    Error error = getUserHomeDir(realUser, &userHome);
-   if (error)
-      return error;
-   std::string workingDir = userHome.absolutePath();
+   // I thought about logging this as a debug level message, but it would happen for every service
+   // command and there's no way to set the log level to WARNING or something, only OFF or DEBUG.
+   std::vector<std::pair<std::string, std::string>> envCopy;
+   if (!error)
+   {
+      workingDir = userHome.absolutePath();
 
-   // Copy and modify the environment
-   std::vector<std::pair<std::string, std::string>> envCopy = environment;
-   envCopy.push_back(std::make_pair("HOME", workingDir));
+      // Copy and modify the environment
+      envCopy = environment;
+      envCopy.emplace_back("HOME", workingDir);
+   }
 
    return process_spawning::runCommandAsync(
       supervisor,
       true,
       processedCommand,
-      slurmCommand.args,
-      boost::replace_all_copy(slurmCommand.stdin, "\\", "\\\\"),
+      slurmCommand.args(),
+      boost::replace_all_copy(slurmCommand.stdin(), "\\", "\\\\"),
       envCopy.empty() ? environment : envCopy,
       realUser,
       empty,

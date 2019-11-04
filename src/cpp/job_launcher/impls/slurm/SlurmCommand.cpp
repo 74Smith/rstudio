@@ -15,7 +15,10 @@
 
 #include "SlurmCommand.hpp"
 
+#include <core/FilePath.hpp>
+
 #include "SlurmApi.hpp"
+#include "Options.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -57,10 +60,40 @@ const SlurmOption QueueOptions::JobId        = SlurmOption("--jobs");
 
 const SlurmOption StatOptions::Job           = SlurmOption("--job");
 
+std::string SlurmCommand::command() const
+{
+   using rstudio::core::FilePath;
+   FilePath slurmBinPath = options().slurmBinPath();
+   if (!slurmBinPath.empty())
+      return slurmBinPath.complete(cmd_).absolutePath();
+
+   return cmd_;
+}
+
+std::vector<std::string>& SlurmCommand::args()
+{
+   return args_;
+}
+
+const std::vector<std::string>& SlurmCommand::args() const
+{
+   return args_;
+}
+
+std::string& SlurmCommand::stdin()
+{
+   return stdin_;
+}
+
+const std::string& SlurmCommand::stdin() const
+{
+   return stdin_;
+}
+
 std::string SlurmCommand::formatAsString() const
 {
    std::string output;
-   for (std::string arg: args)
+   for (std::string arg: args())
    {
       if (output.empty())
          output = arg;
@@ -69,18 +102,18 @@ std::string SlurmCommand::formatAsString() const
    }
 
    if (!output.empty())
-      output = cmd + " with arguments [" + output + "]";
+      output = command() + " with arguments [" + output + "]";
    else
-      output = cmd;
+      output = command();
 
-   if (!stdin.empty())
+   if (!stdin().empty())
    {
-      if (!args.empty())
+      if (!args().empty())
          output += " and";
       else
          output += " with";
 
-      output += " input \"" + stdin + "\"";
+      output += " input \"" + stdin() + "\"";
    }
 
    return output;

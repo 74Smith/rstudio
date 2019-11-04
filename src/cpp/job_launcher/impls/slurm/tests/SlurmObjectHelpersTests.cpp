@@ -559,7 +559,7 @@ context("SlurmObjectHelpersTests")
 
       if (!error)
       {
-         CHECK("sbatch" == command.cmd);
+         CHECK("sbatch" == command.command());
 
          std::vector<std::string> expectedArgs = {
             "--ntasks=1",
@@ -569,8 +569,8 @@ context("SlurmObjectHelpersTests")
             "--job-name=" + fullName,
             "--output=launcher job-%j.out",
             "--error=launcher job-%j.err"};
-         CHECK(expectedArgs.size() == command.args.size());
-         for (std::string arg: command.args)
+         CHECK(expectedArgs.size() == command.args().size());
+         for (std::string arg: command.args())
          {
             bool found = std::find(expectedArgs.begin(), expectedArgs.end(), arg) != expectedArgs.end();
             CHECK(found);
@@ -578,7 +578,7 @@ context("SlurmObjectHelpersTests")
                std::cout << "Actual arg: " << arg << std::endl;
          }
 
-         CHECK("#!/bin/sh\nsrun cat -E <<SrunStdInEscape\nTo be cat-ed.\nSrunStdInEscape" == command.stdin);
+         CHECK("#!/bin/sh\nsrun cat -E <<SrunStdInEscape\nTo be cat-ed.\nSrunStdInEscape" == command.stdin());
 
          // Convert a simple job summary back to the orginal to validate correct job name generation.
          std::string summaryStr = "JobId=33 JobName=" + fullName + " UserId=slurmUser3";
@@ -615,7 +615,7 @@ context("SlurmObjectHelpersTests")
       REQUIRE(!error);
       if (!error)
       {
-         CHECK("sbatch" == command.cmd);
+         CHECK("sbatch" == command.command());
 
          std::vector<std::string> expectedArgs = {
             "--ntasks=1",
@@ -626,8 +626,8 @@ context("SlurmObjectHelpersTests")
             "--uid=slurmUser3",
             "--output=some-job-%j.out",
             "--error=some-job-%j.err"};
-         CHECK(expectedArgs.size() == command.args.size());
-         for (std::string arg: command.args)
+         CHECK(expectedArgs.size() == command.args().size());
+         for (std::string arg: command.args())
          {
             bool found = std::find(expectedArgs.begin(), expectedArgs.end(), arg) != expectedArgs.end();
             CHECK(found);
@@ -635,7 +635,7 @@ context("SlurmObjectHelpersTests")
                std::cout << "Actual arg: " << arg << std::endl;
          }
 
-         CHECK("#!/bin/sh\nsrun cat -E -F" == command.stdin);
+         CHECK("#!/bin/sh\nsrun cat -E -F" == command.stdin());
 
          // Convert a simple job summary back to the orginal to validate correct job name generation.
          std::string summaryStr = "JobId=33 JobName=" + fullName + " UserId=slurmUser3";

@@ -306,32 +306,34 @@ void SlurmApi::checkVersion()
    static const std::string kSupportedVersionMsg = "Supported version: " + kSupportedVersion + ". Using another version of Slurm may result in unexpected behaviour.";
 
    SlurmCommand verCommand = SlurmCommands::Control;
-   verCommand.args.push_back(ControlOptions::Version.toString());
-   Error error = doExecCmd(
-      verCommand,
-      "*",
-      [](const std::string& verStr, Error error)
-      {
-         std::string trimmedVerStr = boost::trim_copy(verStr);
-         if (error)
-         {
-            LOG_ERROR(error);
-            LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
-         }
-         else if (verStr.empty())
-         {
-            LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
-         }
-         else if (trimmedVerStr != kSupportedVersion)
-         {
-            LOG_WARNING_MESSAGE("The current version of Slurm (" + trimmedVerStr + ") is unsupported. " + kSupportedVersionMsg);
-         }
-      });
+   verCommand.args().push_back(ControlOptions::Version.toString());
 
+   ProcessResult result;
+   Error error = command_utils::runCommand(verCommand.command(), "*", verCommand.args(), &result);
+
+   bool noVersion = false;
    if (error)
    {
       LOG_ERROR(error);
       LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+      noVersion = true;
+   }
+   if (!result.stdErr.empty())
+   {
+      LOG_WARNING_MESSAGE("Error while checking Slurm version: " + result.stdErr);
+      noVersion = true;
+   }
+   if (noVersion)
+      return;
+
+   std::string trimmedVerStr = boost::trim_copy(result.stdOut);
+   if (trimmedVerStr.empty())
+   {
+      LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+   }
+   else if (trimmedVerStr != kSupportedVersion)
+   {
+      LOG_WARNING_MESSAGE("The current version of Slurm (" + trimmedVerStr + ") is unsupported. " + kSupportedVersionMsg);
    }
 }
 
@@ -349,8 +351,8 @@ void SlurmApi::suspendJob(
    const ControlResponseHandler& onResult)
 {
    SlurmCommand suspendCmd = SlurmCommands::Control;
-   suspendCmd.args.push_back(ControlOptions::Suspend.toString());
-   suspendCmd.args.push_back(id);
+   suspendCmd.args().push_back(ControlOptions::Suspend.toString());
+   suspendCmd.args().push_back(id);
 
    Error error = doExecCmd(
       suspendCmd,
@@ -372,8 +374,8 @@ void SlurmApi::resumeJob(
    const ControlResponseHandler& onResult)
 {
    SlurmCommand resumeCmd = SlurmCommands::Control;
-   resumeCmd.args.push_back(ControlOptions::Resume.toString());
-   resumeCmd.args.push_back(id);
+   resumeCmd.args().push_back(ControlOptions::Resume.toString());
+   resumeCmd.args().push_back(id);
 
    Error error = doExecCmd(
       resumeCmd,
@@ -416,8 +418,8 @@ Error SlurmApi::getNodes(
    const GetNodeHandler& onResult)
 {
    SlurmCommand showNodeCmd = SlurmCommands::Control;
-   showNodeCmd.args.push_back(ControlOptions::Show.toString());
-   showNodeCmd.args.push_back(ControlOptions::Node.toString(pJob->host));
+   showNodeCmd.args().push_back(ControlOptions::Show.toString());
+   showNodeCmd.args().push_back(ControlOptions::Node.toString(pJob->host));
 
    return doExecCmd(
       showNodeCmd,
@@ -456,7 +458,7 @@ Error SlurmApi::getMetrics(
    const GetMetricsHandler& onResult)
 {
    SlurmCommand statCmd = SlurmCommands::Stat;
-   statCmd.args.push_back(StatOptions::Job.toString(id + ".batch"));
+   statCmd.args().push_back(StatOptions::Job.toString(id + ".batch"));
 
    return doExecCmd(
       statCmd,
@@ -478,8 +480,8 @@ Error SlurmApi::getJob(
    const GetJobHandler& onResult)
 {
    SlurmCommand getJobCmd = SlurmCommands::Control;
-   getJobCmd.args.push_back(ControlOptions::Show.toString());
-   getJobCmd.args.push_back(ControlOptions::Jobs.toString(id));
+   getJobCmd.args().push_back(ControlOptions::Show.toString());
+   getJobCmd.args().push_back(ControlOptions::Jobs.toString(id));
 
    return doExecCmd(
       getJobCmd,
@@ -525,11 +527,11 @@ Error SlurmApi::getJob(
 Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
 {
    SlurmCommand jobsCmd = SlurmCommands::Control;
-   jobsCmd.args.push_back(ControlOptions::Show.toString());
-   jobsCmd.args.push_back(ControlOptions::Jobs.toString());
+   jobsCmd.args().push_back(ControlOptions::Show.toString());
+   jobsCmd.args().push_back(ControlOptions::Jobs.toString());
 
    ProcessResult result;
-   Error error = command_utils::runCommand(jobsCmd.cmd, username, jobsCmd.args, &result);
+   Error error = command_utils::runCommand(jobsCmd.command(), username, jobsCmd.args(), &result);
 
    if (error)
       return error;
@@ -804,10 +806,10 @@ void SlurmApi::doCancelJob(
    const std::string& stateFilter)
 {
    SlurmCommand cancelCommand = SlurmCommands::Cancel;
-   cancelCommand.args.push_back(id);
+   cancelCommand.args().push_back(id);
    if (!stateFilter.empty())
    {
-      cancelCommand.args.push_back(CancelOptions::State.toString(stateFilter));
+      cancelCommand.args().push_back(CancelOptions::State.toString(stateFilter));
    }
 
    Error error = doExecCmd(
@@ -848,14 +850,14 @@ Error SlurmApi::getJobSummary(const std::string& id,
                               const GetJobsHandler& onResult)
 {
    SlurmCommand queueCmd = SlurmCommands::Queue;
-   queueCmd.args.push_back(shortFormat ?
+   queueCmd.args().push_back(shortFormat ?
        QueueOptions::ShortFormat.toString() :
        QueueOptions::LongFormat.toString());
 
    if (!id.empty())
-      queueCmd.args.push_back(QueueOptions::JobId.toString(id));
+      queueCmd.args().push_back(QueueOptions::JobId.toString(id));
    if (username != "*")
-      queueCmd.args.push_back(QueueOptions::User.toString(username));
+      queueCmd.args().push_back(QueueOptions::User.toString(username));
 
    return doExecCmd(
       queueCmd,
@@ -889,17 +891,17 @@ Error SlurmApi::getJobSummarySync(const std::string& id,
                                   JobList* pJobSummaries)
 {
    SlurmCommand queueCmd = SlurmCommands::Queue;
-   queueCmd.args.push_back(shortFormat ?
+   queueCmd.args().push_back(shortFormat ?
                            QueueOptions::ShortFormat.toString() :
                            QueueOptions::LongFormat.toString());
 
    if (!id.empty())
-      queueCmd.args.push_back(QueueOptions::JobId.toString(id));
+      queueCmd.args().push_back(QueueOptions::JobId.toString(id));
    if (username != "*")
-      queueCmd.args.push_back(QueueOptions::User.toString(username));
+      queueCmd.args().push_back(QueueOptions::User.toString(username));
 
    ProcessResult result;
-   Error error = command_utils::runCommand(queueCmd.cmd, username, queueCmd.args, &result);
+   Error error = command_utils::runCommand(queueCmd.command(), username, queueCmd.args(), &result);
 
    if (error)
       return error;
