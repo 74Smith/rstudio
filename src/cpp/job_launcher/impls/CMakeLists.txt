@@ -46,6 +46,7 @@ include_directories(
 
 # define static library
 add_library(rstudio-launcher-impls-lib STATIC ${JOB_LAUNCHER_IMPLS_SOURCE_FILES} ${JOB_LAUNCHER_IMPLS_HEADER_FILES})
+define_source_file_names(rstudio-launcher-impls-lib)
 target_link_libraries(rstudio-launcher-impls-lib
    rstudio-core
    rstudio-launcher-lib

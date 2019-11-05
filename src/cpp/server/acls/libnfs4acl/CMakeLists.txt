@@ -52,6 +52,7 @@ include_directories(
 )
 
 add_library(nfs4acl ${LIBNFS4ACL_SOURCE_FILES} ${LIBNFS4ACL_HEADER_FILES})
+define_source_file_names(nfs4acl)
 
 # set link dependencies
 target_link_libraries(nfs4acl 

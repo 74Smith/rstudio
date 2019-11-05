@@ -53,6 +53,7 @@ include_directories(
 
 # define static library
 add_library(rstudio-launcher-lib STATIC ${JOB_LAUNCHER_LIB_SOURCE_FILES} ${JOB_LAUNCHER_HEADER_FILES})
+define_source_file_names(rstudio-launcher-lib)
 target_link_libraries(rstudio-launcher-lib
    rstudio-core
    rstudio-server-core
