@@ -176,7 +176,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     }
 
     const rStudioHeader = (
-      <div id="rStudioHeader">
+      <div id="rStudioHeader" role="banner">
         <CSSLoader />
         <div className="band">
           <div className="innards bandContent">
@@ -224,7 +224,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     );
 
     const modelJobsErrors = model.jobs_error == null ? null : (
-      <div className="job-error alert alert-warning">
+      <div className="job-error alert alert-warning" role="region">
         <span className="glyphicon glyphicon-warning-sign" />
         &nbsp;&nbsp;
         {errorHeadline}
@@ -272,7 +272,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const sessionsTitle = (
       <div className="sectionTitle flex">
-        <div>Sessions</div>
+        <div role="heading" aria-level={2}>Sessions</div>
         {sessionsTitleButtons}
       </div>
     );
@@ -290,13 +290,13 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     const jobsTitle = (
       <div className="flexSpaceBetween flexAlignBaseline">
         <div className="sectionTitle flex">
-          <div>Jobs</div>
+          <div id="jobsRadioGroupLabel" role="heading" aria-level={2}>Jobs</div>
         </div>
-        <div>
-          <input id="currentJobsRadio" className="jobsRadioInput" type="radio" name="current" value="current"
+        <div role="radiogroup" aria-labelledby="jobsRadioGroupLabel">
+          <input id="currentJobsRadio" className="jobsRadioInput" type="radio" name="jobsradio" value="current"
             onClick={this.setJobShow} checked={this.state.jobShow === "current"} />
           <label id="currentJobsRadioLabel" className="jobsRadioLabel" htmlFor="currentJobsRadio">Current</label>
-          <input id="completedJobsRadio" className="jobsRadioInput" type="radio" name="completed" value="completed"
+          <input id="completedJobsRadio" className="jobsRadioInput" type="radio" name="jobsradio" value="completed"
             onClick={this.setJobShow} checked={this.state.jobShow === "completed"} />
           <label id="completedJobsRadioLabel" className="jobsRadioInput" htmlFor="completedJobsRadio">Completed</label>
         </div>
@@ -343,7 +343,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const projectsTitle = (
       <div className="sectionTitle small flex">
-        <div>Projects</div>
+        <div role="heading" aria-level={2}>Projects</div>
         {projectsTitleButtons}
       </div>
     );
@@ -358,7 +358,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     }
 
     const footer = (
-      <div id="rStudioFooter" className="band">
+      <div id="rStudioFooter" className="band" role="contentinfo">
         <div className="bandContent verticalPadding">
           <div id="versionInfo">
             RStudio Server Pro {model.version}, "{model.release_name}" ({model.short_commit})
@@ -383,8 +383,8 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         <div className="band pushFooter">
         <div className="bandContent mainPage dontPadExtra">
         {modelJobsErrors}
-        <div className="splitColumns withMobileMargins">
-
+        <div className="splitColumns withMobileMargins" role="main">
+           <div className="visuallyHidden" role="heading" aria-level={1}>RStudio Server Home</div>
           {/* Left column */}
           <div className="column50">
             {/* Sessions  */}
