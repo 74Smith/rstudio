@@ -19,6 +19,15 @@
 #include <boost/system/error_code.hpp>
 
 namespace rstudio {
+namespace core {
+
+class Error;
+class ErrorLocation;
+
+} // namespace core
+} // namespace rstudio
+
+namespace rstudio {
 namespace job_launcher {
 namespace impls {
 namespace slurm {
@@ -35,7 +44,7 @@ enum errc_t
    UnknownError = 6
 };
 
-errc_t toSlurmErrorCode(const std::string& errorMessage);
+core::Error toSlurmError(const std::string& errorMessage, const core::ErrorLocation& errorLocation);
 
 }
 } // namespace slurm
