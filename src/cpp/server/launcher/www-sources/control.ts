@@ -17,6 +17,7 @@ abstract class LauncherControl {
    make(options: LauncherUIOptions): HTMLElement {
       this.uiOptions = options;
       this.formControl = new LabeledFormControl(options, this.label());
+      this.controlId = this.formControl.controlId;
 
       // Create the host host for the control
       let col = document.createElement('div');
@@ -37,6 +38,7 @@ abstract class LauncherControl {
    abstract label(): string;
    private formControl: LabeledFormControl;
    protected uiOptions: LauncherUIOptions;
+   protected controlId: string;
 }
 
 

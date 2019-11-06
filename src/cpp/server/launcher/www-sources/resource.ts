@@ -68,6 +68,7 @@ class ResourceControl extends LauncherControl {
       let groupTableRow: HTMLTableRowElement;
       if (this.uiOptions.table_layout) {
          groupTable = document.createElement('table');
+         groupTable.setAttribute("role", "presentation");
          groupTable.style.setProperty("cellspacing", "0");
          groupTable.style.setProperty("cellpadding", "0");
          groupTableRow = groupTable.createTBody().insertRow();
@@ -78,6 +79,7 @@ class ResourceControl extends LauncherControl {
       let input = document.createElement('input');
       input.type = "text";
       input.className = this.uiOptions.textbox_class;
+      input.id = this.controlId;
       controlParent.appendChild(input);
 
       // Add the units if we have them

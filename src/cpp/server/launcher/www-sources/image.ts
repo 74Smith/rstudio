@@ -65,6 +65,7 @@ class ImageControl extends LauncherControl {
       // If we have a list of images, build a selectbox
       this.select = document.createElement('select');
       this.select.className = this.uiOptions.select_class;
+      this.select.id = this.controlId;
 
       // If the default is unspecified, create a default option so users can start jobs without
       // specifying the image
@@ -111,6 +112,7 @@ class ImageControl extends LauncherControl {
       this.input = document.createElement('input');
       this.input.type = "text";
       this.input.className = this.uiOptions.textbox_class;
+      this.input.id = this.controlId;
       this.group.appendChild(this.input);
 
       if (this.images && this.images.length > 0) {
