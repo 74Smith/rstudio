@@ -29,10 +29,15 @@ class LabeledFormControl {
       // where is next control element inserted?
       this.controlParent = this.host;
 
+      // generate an element id; the form control added via addControl must query
+      // for this and use it as its id
+      this.controlId = LabeledFormControl.idFromLabel(labelText);
+
       // label
       let label = document.createElement('label');
       label.innerText = labelText;
       label.className = uiOptions.label_class;
+      label.htmlFor = this.controlId;
 
       // Allow word-breaking (labels are arbitrary and unbroken words can create very unsightly
       // layouts)
@@ -40,6 +45,7 @@ class LabeledFormControl {
 
       if (uiOptions.table_layout) {
          this.groupTable = document.createElement('table');
+         this.groupTable.setAttribute("role", "presentation");
          this.groupTable.style.setProperty("cellspacing", "0");
          this.groupTable.style.setProperty("cellpadding", "0");
          this.row = this.groupTable.createTBody().insertRow();
@@ -67,9 +73,39 @@ class LabeledFormControl {
       this.controlParent = null;
    }
 
+   /**
+    * Modify a string so it can be used as part of an element identifier
+    *
+    * @param text
+    */
+   private static idSafeString(text: string): string {
+      // replace all non-alphanumerics with underscores
+      var id = text.replace(/[^a-zA-Z0-9]/g, "_");
+
+      // collapse multiple underscores to a single underscore
+      id = id.replace(/_+/g, "_");
+
+      // clean up leading/trailing underscores
+      id = id.replace(/^_+/g, "");
+      id = id.replace(/_+$/g, "");
+
+      // convert to lowercase and return
+      return id.toLowerCase();
+   }
+
+   /**
+    * Create an element identifier based on a label string
+    *
+    * @param label
+    */
+   private static idFromLabel(label: string): string {
+      return "rstudio_label_" + LabeledFormControl.idSafeString(label);
+   }
+
    public host: HTMLDivElement;
    private groupTable: HTMLTableElement;
    private row: HTMLTableRowElement;
    private controlParent: HTMLElement;
+   readonly controlId: string;
 }
 

@@ -161,6 +161,7 @@ class LauncherUI {
       nameInput.placeholder = uiOptions.job_name_placeholder;
       nameInput.maxLength = 30;
       nameInput.className = this.uiOptions.textbox_class;
+      nameInput.id = nameControl.controlId;
       nameHost.appendChild(nameInput);
 
       this.name = nameInput;
@@ -181,6 +182,7 @@ class LauncherUI {
       let workbenchHost = document.createElement('div');
       workbenchHost.className = "col-sm-6 input-group";
       this.workbench = document.createElement('select');
+      this.workbench.id = workbenchControl.controlId;
 
       if (!this.input.show_workbenches) {
         workbenchControl.host.style.display = "none";
@@ -232,6 +234,7 @@ class LauncherUI {
       let clusterHost = document.createElement('div');
       clusterHost.className = "col-sm-6 input-group";
       this.cluster = document.createElement('select');
+      this.cluster.id = clusterControl.controlId;
       this.cluster.className = this.uiOptions.select_class;
 
       // populate the available clusters for the default workbench

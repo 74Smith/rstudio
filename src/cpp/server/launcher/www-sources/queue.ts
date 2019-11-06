@@ -23,6 +23,7 @@ class QueueControl extends LauncherControl {
    create(column: HTMLElement, group: HTMLElement): void {
       this.select = document.createElement('select');
       this.select.className = this.uiOptions.select_class;
+      this.select.id = this.controlId;
       for (let val of this.queues) {
          let option = <HTMLOptionElement> document.createElement('option');
          option.value = val;
