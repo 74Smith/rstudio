@@ -20,20 +20,27 @@
 
 #include <boost/regex.hpp>
 
+#include <shared_core/Error.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
 namespace slurm {
 namespace errc {
 
-errc_t toSlurmErrorCode(const std::string& errorMessage)
+core::Error toSlurmError(const std::string& errorMessage, const core::ErrorLocation& errorLocation)
 {
    static const boost::regex reqNodeConfigExpr("Requested node configuration is not available");
 
    if (boost::regex_search(errorMessage, reqNodeConfigExpr))
-      return errc::InvalidRequest;
+      return core::Error(errc::InvalidRequest, errorLocation);
 
-   return errc::UnknownError;
+   if (!errorMessage.empty())
+      return core::Error(errc::UnknownError,
+                         slurmErrorCategory().message(errc::UnknownError) + ": " + errorMessage,
+                         errorLocation);
+
+   return core::Error(errc::UnknownError, errorLocation);
 }
 
 } // namespace errc
