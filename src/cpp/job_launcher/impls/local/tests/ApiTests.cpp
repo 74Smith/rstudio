@@ -225,10 +225,9 @@ test_context("LocalLauncherApiTests")
       process_spawning::setUnprivilegedMode(true);
 
       // enable diagnostic logging
-      core::log::setLogLevel(core::log::LogLevel::DEBUG);
       core::log::setProgramId("rstudio-local-launcher");
       core::log::addLogDestination(std::shared_ptr<core::log::ILogDestination>(
-         new core::log::FileLogDestination(3, "rstudio-local-launcher", s_testDir)));
+         new core::log::FileLogDestination(3, core::log::LogLevel::DEBUG, "rstudio-local-launcher", s_testDir)));
    }
 
    test_that("Can initialize")

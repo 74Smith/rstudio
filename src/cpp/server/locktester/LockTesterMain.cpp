@@ -61,7 +61,6 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
       rstudio::core::log::setProgramId("locktester");
       rstudio::core::system::initializeStderrLog("locktester", rstudio::core::log::LogLevel::WARN);
 

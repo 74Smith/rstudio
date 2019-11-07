@@ -105,8 +105,12 @@ Error parseMetrics(const std::string& body, T* pMetrics)
 class MonitorLogDestination : public log::FileLogDestination
 {
 public:
-   explicit MonitorLogDestination(const FilePath& logDirectory)
-      : log::FileLogDestination(38, kMonitorLogFileStem, log::FileLogOptions(logDirectory))
+   explicit MonitorLogDestination(const FilePath& logDirectory) :
+      log::FileLogDestination(
+         38,
+         log::LogLevel::WARN,
+         kMonitorLogFileStem,
+         log::FileLogOptions(logDirectory))
    {
    }
 };

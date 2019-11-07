@@ -58,7 +58,6 @@ int main(int argc, char * const argv[])
          return EXIT_FAILURE;
       }
 
-      core::log::setLogLevel(core::log::LogLevel::WARN);
       core::log::setProgramId(exePath.getStem());
       core::system::initializeSystemLog(exePath.getStem(), core::log::LogLevel::WARN);
 

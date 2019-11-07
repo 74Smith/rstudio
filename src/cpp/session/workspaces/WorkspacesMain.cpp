@@ -61,7 +61,6 @@ int main(int argc, char * const argv[])
    {
       // initialize log
       std::string programId = "rworkspaces-" + core::system::username();
-      core::log::setLogLevel(core::log::LogLevel::WARN);
       core::log::setProgramId(programId);
       core::system::initializeSystemLog(programId, core::log::LogLevel::WARN);
 
@@ -111,7 +110,8 @@ int main(int argc, char * const argv[])
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options.monitorSharedSecret(),
                                        server().ioService());
-      core::log::addLogDestination(monitor::client().createLogDestination(options.programIdentity()));
+      core::log::addLogDestination(
+         monitor::client().createLogDestination(core::log::LogLevel::WARN, options.programIdentity()));
 
       // ensure we aren't being started as a low (priviliged) account
       if (core::system::currentUserIsPrivilleged(options.minimumUserId()))

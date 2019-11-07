@@ -119,7 +119,6 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
       rstudio::core::log::setProgramId("rsandbox");
       rstudio::core::system::initializeStderrLog("rsandbox", rstudio::core::log::LogLevel::WARN);
 

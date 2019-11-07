@@ -206,7 +206,6 @@ int main(int argc, char * const argv[])
    try
    {
       // initialize log
-      core::log::setLogLevel(core::log::LogLevel::WARN);
       core::log::setProgramId(kProgramIdentity);
       core::system::initializeSystemLog(kProgramIdentity, core::log::LogLevel::WARN);
 

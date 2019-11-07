@@ -64,7 +64,6 @@ bool loadServerOptions(char * const argv[])
 
 int main(int argc, char * const argv[]) 
 {
-   rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
    rstudio::core::log::setProgramId("rpcsend");
    rstudio::core::system::initializeStderrLog("rpcsend", rstudio::core::log::LogLevel::WARN);
 

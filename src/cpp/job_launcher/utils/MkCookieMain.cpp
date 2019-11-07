@@ -24,7 +24,6 @@ using namespace system;
 
 int main(int argc, char** argv)
 {
-   log::setLogLevel(log::LogLevel::INFO);
    log::setProgramId("mkcookie");
    initializeStderrLog("mkcookie", log::LogLevel::INFO);
 

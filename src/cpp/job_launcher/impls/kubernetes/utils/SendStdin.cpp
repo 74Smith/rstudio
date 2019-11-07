@@ -49,7 +49,6 @@ websocketpp::lib::shared_ptr<boost::asio::ssl::context> tlsInit(websocketpp::con
 
 int main(int argc, char** argv)
 {
-   log::setLogLevel(log::LogLevel::INFO);
    log::setProgramId("wsexec");
    initializeStderrLog("wsexec", log::LogLevel::INFO);
 
