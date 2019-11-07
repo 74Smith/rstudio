@@ -386,6 +386,8 @@ In order to customize it, you can create any of the following three files. Each 
 * `/etc/rstudio/nginx.server.conf` - allows you to add additional nginx directives under the `server` node, and should be used for altering basic server settings
 * `/etc/rstudio/nginx.site.conf` - allows you to add additional nginx directives under the `location /` node, and should be used for altering responses sent from RStudio
 
+Simply add the desired nginx configuration in the files above to modify the desired section - the contents of each file is copied into the `rserver-http.conf` template verbatim.
+
 In most cases, you should not need to create these files and modify the nginx template that is provided.
 
 
