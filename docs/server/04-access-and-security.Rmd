@@ -376,8 +376,16 @@ www-address=127.0.0.1
 Note that you may need to create this config file if it doesn't already
 exist.
 
+### Customizing Default Proxy
 
+RStudio Server Pro exposes itself over TCP by means of an nginx proxy instance that runs as the `rserver-http` process on the local machine. In some cases, this proxy instance may need to be tweaked, such as to add headers or provide other desired customization.
 
+In order to customize it, you can create any of the following three files. Each file modifies the nginx configuration at `/usr/lib/rstudio-server/conf/rserver-http.conf` in the following way:
 
+* `/etc/rstudio/nginx.http.conf` - allows you to add additional nginx directives under the root `http` node, and should be used for altering basic HTTP settings
+* `/etc/rstudio/nginx.server.conf` - allows you to add additional nginx directives under the `server` node, and should be used for altering basic server settings
+* `/etc/rstudio/nginx.site.conf` - allows you to add additional nginx directives under the `location /` node, and should be used for altering responses sent from RStudio
+
+In most cases, you should not need to create these files and modify the nginx template that is provided.
 
 
