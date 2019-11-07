@@ -4,6 +4,7 @@ declare abstract class LauncherControl {
     abstract label(): string;
     private formControl;
     protected uiOptions: LauncherUIOptions;
+    protected controlId: string;
 }
 declare class ImageControl extends LauncherControl {
     readonly images: Array<Image>;
@@ -165,10 +166,13 @@ declare class LabeledFormControl {
     readonly uiOptions: LauncherUIOptions;
     constructor(uiOptions: LauncherUIOptions, labelText: string);
     addControl(controlElement: HTMLElement): void;
+    private static idSafeString(text);
+    private static idFromLabel(label);
     host: HTMLDivElement;
     private groupTable;
     private row;
     private controlParent;
+    readonly controlId: string;
 }
 declare class LauncherUI {
     readonly host: HTMLElement;

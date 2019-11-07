@@ -36,7 +36,6 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
       rstudio::core::log::setProgramId("lbtester");
       rstudio::core::system::initializeStderrLog("lbtester", rstudio::core::log::LogLevel::WARN);
 

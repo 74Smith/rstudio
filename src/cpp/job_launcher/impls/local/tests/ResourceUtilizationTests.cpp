@@ -67,7 +67,6 @@ test_context("ResourceUtilizationTests")
 {
    test_that("Initialize")
    {
-      core::log::setLogLevel(core::log::LogLevel::INFO);
       core::log::setProgramId("local-launcher-tests");
       core::system::initializeStderrLog("local-launcher-tests", core::log::LogLevel::INFO);
    }

@@ -20,6 +20,7 @@ import com.google.inject.Inject;
 import com.google.inject.assistedinject.Assisted;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.a11y.A11y;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.widget.ToolbarButton;
@@ -100,6 +101,7 @@ public class LauncherJobItem extends Composite implements JobItemView
       
       name_.setText(job.name);
       spinner_.setResource(new ImageResource2x(RESOURCES.jobSpinner()));
+      A11y.setDecorativeImage(spinner_.getElement());
       jobDetail_.setText(job.cluster);
       
       ImageResource2x detailsImage = new ImageResource2x(RESOURCES.jobSelect());
@@ -109,6 +111,7 @@ public class LauncherJobItem extends Composite implements JobItemView
       }
       
       select_.setResource(detailsImage);
+      select_.setAltText("Select Job");
 
       ClickHandler selectJob = evt ->
       {

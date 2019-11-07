@@ -95,7 +95,6 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
       rstudio::core::log::setProgramId(kProgramIdentity);
       rstudio::core::system::initializeStderrLog(kProgramIdentity, rstudio::core::log::LogLevel::WARN);
 

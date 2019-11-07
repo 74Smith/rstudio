@@ -322,7 +322,6 @@ void runIoService()
 
 int main(int argc, char** argv)
 {
-   core::log::setLogLevel(core::log::LogLevel::INFO);
    core::log::setProgramId("launcher-load-test");
    core::system::initializeStderrLog("launcher-load-test", core::log::LogLevel::INFO);
 

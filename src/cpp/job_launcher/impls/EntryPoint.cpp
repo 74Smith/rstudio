@@ -79,7 +79,6 @@ ProgramStatus initialize(
       LOG_ERROR(error);
 
    // initialize system log so we capture all errors including ones which occur reading the config file
-   log::setLogLevel(log::LogLevel::INFO);
    log::setProgramId(pluginName);
    initializeSystemLog(pluginName, log::LogLevel::INFO);
 
@@ -87,7 +86,7 @@ ProgramStatus initialize(
    // this ensures that any configuration-related error information
    // is delivered to the job launcher service so the user can see it
    // afterwards, we will disable it to continue logging to syslog
-   std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination());
+   std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(log::LogLevel::INFO));
    log::addLogDestination(stderrLogDest);
 
    std::ostringstream osWarnings;
@@ -106,10 +105,9 @@ ProgramStatus initialize(
    // initialize debug logging if requested
    if (options->enableDebugLogging())
    {
-      log::setLogLevel(log::LogLevel::DEBUG);
       // Only one file log per plugin, ID can't be 0 or 1 since those are used for stderr and syslog.
       log::addLogDestination(std::shared_ptr<log::ILogDestination>(
-         new log::FileLogDestination(3, pluginName, options->scratchPath())));
+         new log::FileLogDestination(3, log::LogLevel::DEBUG, pluginName, options->scratchPath())));
    }
 
    comms.reset(new impls::FrameworkCommunicator(

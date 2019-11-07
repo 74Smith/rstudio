@@ -31,13 +31,13 @@
     
     .succeeded .state
     {
-        color: #3db057;
+        color: #0c8828;
     }
     
     .cancelled .state,
     .failed .state
     {
-        color: #ee6366;
+        color: #da2c30;
     }
     
     .pending .state

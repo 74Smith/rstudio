@@ -404,7 +404,6 @@ int main(int argc, char * const argv[])
    try
    {
       // initialize log
-      core::log::setLogLevel(core::log::LogLevel::WARN);
       core::log::setProgramId(kProgramIdentity);
       system::initializeSystemLog(kProgramIdentity, core::log::LogLevel::WARN);
 
@@ -464,7 +463,8 @@ int main(int argc, char * const argv[])
          monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                           options.monitorSharedSecret(),
                                           server.ioService());
-         core::log::addLogDestination(monitor::client().createLogDestination(kProgramIdentity));
+         core::log::addLogDestination(
+            monitor::client().createLogDestination(core::log::LogLevel::WARN, kProgramIdentity));
 
          // run single threaded HTTP server
          error = server.run();

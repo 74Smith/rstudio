@@ -229,7 +229,6 @@ int main(int argc, char * const argv[])
    { 
       // initialize log
       const char * const kProgramIdentity = "rserver-admin";
-      rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
       rstudio::core::log::setProgramId(kProgramIdentity);
       rstudio::core::system::initializeSystemLog(
          kProgramIdentity,
@@ -277,7 +276,10 @@ int main(int argc, char * const argv[])
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options.monitorSharedSecret(),
                                        s_pHttpServer->ioService());
-      rstudio::core::log::addLogDestination(monitor::client().createLogDestination(kProgramIdentity));
+      rstudio::core::log::addLogDestination(
+         monitor::client().createLogDestination(
+            rstudio::core::log::LogLevel::WARN,
+            kProgramIdentity));
 
       // perform init
       ExecBlock initBlock;

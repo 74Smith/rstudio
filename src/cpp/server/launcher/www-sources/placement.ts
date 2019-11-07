@@ -32,6 +32,7 @@ class PlacementControl extends LauncherControl {
          // Constraint is a list; create a select box listing each constraint value
          let select = <HTMLSelectElement>document.createElement('select');
          select.className = this.uiOptions.select_class;
+         select.id = this.controlId;
          let defaultVal = <HTMLOptionElement> document.createElement('option');
          defaultVal.value = "";    // Provide a default (empty) choice
          defaultVal.text = "Default";
@@ -50,6 +51,7 @@ class PlacementControl extends LauncherControl {
          this.input = <HTMLInputElement>document.createElement('input');
          this.input.type = "text";
          this.input.className = this.uiOptions.textbox_class;
+         this.input.id = this.controlId;
          group.appendChild(this.input);
       }
    }

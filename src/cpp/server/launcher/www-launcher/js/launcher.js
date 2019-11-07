@@ -14,6 +14,7 @@ var LauncherControl = (function () {
     LauncherControl.prototype.make = function (options) {
         this.uiOptions = options;
         this.formControl = new LabeledFormControl(options, this.label());
+        this.controlId = this.formControl.controlId;
         var col = document.createElement('div');
         col.className = "col-sm-6";
         var group = document.createElement('div');
@@ -51,6 +52,7 @@ var ImageControl = (function (_super) {
         this.clear();
         this.select = document.createElement('select');
         this.select.className = this.uiOptions.select_class;
+        this.select.id = this.controlId;
         if (!this.defaultImage) {
             var def = document.createElement('option');
             def.value = "";
@@ -87,6 +89,7 @@ var ImageControl = (function (_super) {
         this.input = document.createElement('input');
         this.input.type = "text";
         this.input.className = this.uiOptions.textbox_class;
+        this.input.id = this.controlId;
         this.group.appendChild(this.input);
         if (this.images && this.images.length > 0) {
             var more = document.createElement('a');
@@ -247,6 +250,7 @@ var QueueControl = (function (_super) {
     QueueControl.prototype.create = function (column, group) {
         this.select = document.createElement('select');
         this.select.className = this.uiOptions.select_class;
+        this.select.id = this.controlId;
         for (var _i = 0, _a = this.queues; _i < _a.length; _i++) {
             var val = _a[_i];
             var option = document.createElement('option');
@@ -289,6 +293,7 @@ var PlacementControl = (function (_super) {
         if (this.values.length > 0) {
             var select = document.createElement('select');
             select.className = this.uiOptions.select_class;
+            select.id = this.controlId;
             var defaultVal = document.createElement('option');
             defaultVal.value = "";
             defaultVal.text = "Default";
@@ -307,6 +312,7 @@ var PlacementControl = (function (_super) {
             this.input = document.createElement('input');
             this.input.type = "text";
             this.input.className = this.uiOptions.textbox_class;
+            this.input.id = this.controlId;
             group.appendChild(this.input);
         }
     };
@@ -383,6 +389,7 @@ var ResourceControl = (function (_super) {
         var groupTableRow;
         if (this.uiOptions.table_layout) {
             groupTable = document.createElement('table');
+            groupTable.setAttribute("role", "presentation");
             groupTable.style.setProperty("cellspacing", "0");
             groupTable.style.setProperty("cellpadding", "0");
             groupTableRow = groupTable.createTBody().insertRow();
@@ -391,6 +398,7 @@ var ResourceControl = (function (_super) {
         var input = document.createElement('input');
         input.type = "text";
         input.className = this.uiOptions.textbox_class;
+        input.id = this.controlId;
         controlParent.appendChild(input);
         if (units !== "") {
             if (this.uiOptions.table_layout) {
@@ -428,12 +436,15 @@ var LabeledFormControl = (function () {
         this.host = document.createElement('div');
         this.host.className = uiOptions.form_group_class;
         this.controlParent = this.host;
+        this.controlId = LabeledFormControl.idFromLabel(labelText);
         var label = document.createElement('label');
         label.innerText = labelText;
         label.className = uiOptions.label_class;
+        label.htmlFor = this.controlId;
         label.style.wordWrap = "break-word";
         if (uiOptions.table_layout) {
             this.groupTable = document.createElement('table');
+            this.groupTable.setAttribute("role", "presentation");
             this.groupTable.style.setProperty("cellspacing", "0");
             this.groupTable.style.setProperty("cellpadding", "0");
             this.row = this.groupTable.createTBody().insertRow();
@@ -454,6 +465,16 @@ var LabeledFormControl = (function () {
             this.host.appendChild(this.groupTable);
         }
         this.controlParent = null;
+    };
+    LabeledFormControl.idSafeString = function (text) {
+        var id = text.replace(/[^a-zA-Z0-9]/g, "_");
+        id = id.replace(/_+/g, "_");
+        id = id.replace(/^_+/g, "");
+        id = id.replace(/_+$/g, "");
+        return id.toLowerCase();
+    };
+    LabeledFormControl.idFromLabel = function (label) {
+        return "rstudio_label_" + LabeledFormControl.idSafeString(label);
     };
     return LabeledFormControl;
 }());
@@ -552,6 +573,7 @@ var LauncherUI = (function () {
         nameInput.placeholder = uiOptions.job_name_placeholder;
         nameInput.maxLength = 30;
         nameInput.className = this.uiOptions.textbox_class;
+        nameInput.id = nameControl.controlId;
         nameHost.appendChild(nameInput);
         this.name = nameInput;
         nameControl.addControl(nameHost);
@@ -564,6 +586,7 @@ var LauncherUI = (function () {
         var workbenchHost = document.createElement('div');
         workbenchHost.className = "col-sm-6 input-group";
         this.workbench = document.createElement('select');
+        this.workbench.id = workbenchControl.controlId;
         if (!this.input.show_workbenches) {
             workbenchControl.host.style.display = "none";
         }
@@ -598,6 +621,7 @@ var LauncherUI = (function () {
         var clusterHost = document.createElement('div');
         clusterHost.className = "col-sm-6 input-group";
         this.cluster = document.createElement('select');
+        this.cluster.id = clusterControl.controlId;
         this.cluster.className = this.uiOptions.select_class;
         this.populateAvailableClusters(workbenchName);
         this.cluster.addEventListener("change", function (evt) {

@@ -1681,7 +1681,6 @@ int main (int argc, char * const argv[])
       // reading the config file (if we are in desktop mode then the log
       // will get re-initialized below)
       std::string programId = "rsession-" + core::system::username();
-      core::log::setLogLevel(core::log::LogLevel::WARN);
       core::log::setProgramId(programId);
       core::system::initializeSystemLog(programId, core::log::LogLevel::WARN);
 
@@ -1714,7 +1713,7 @@ int main (int argc, char * const argv[])
       // fix up HOME / R_USER environment variables
       // (some users on Windows report these having trailing
       // slashes, which confuses a number of RStudio routines)
-      boost::regex reTrailing("[/\\]+$");
+      boost::regex reTrailing("[/\\\\]+$");
       for (const std::string& envvar : {"HOME", "R_USER"})
       {
          std::string oldVal = core::system::getenv(envvar);
@@ -1756,7 +1755,8 @@ int main (int argc, char * const argv[])
 
       // reflect stderr logging
       if (options.logStderr())
-         log::addLogDestination(std::shared_ptr<log::ILogDestination>(new log::StderrLogDestination()));
+         log::addLogDestination(
+            std::shared_ptr<log::ILogDestination>(new log::StderrLogDestination(log::LogLevel::WARN)));
 
       // initialize monitor
       initMonitorClient();
@@ -1764,11 +1764,12 @@ int main (int argc, char * const argv[])
       // register monitor log writer (but not in standalone mode)
       if (!options.standalone())
       {
-         core::log::addLogDestination(monitor::client().createLogDestination(options.programIdentity()));
+         core::log::addLogDestination(
+            monitor::client().createLogDestination(log::LogLevel::WARN, options.programIdentity()));
       }
 
       // initialize file lock config
-      FileLock::initialize();
+      FileLock::initialize(desktopMode ? FileLock::LOCKTYPE_ADVISORY : FileLock::LOCKTYPE_LINKBASED);
 
       // re-initialize log for desktop mode
       if (desktopMode)

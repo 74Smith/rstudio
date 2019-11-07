@@ -18,7 +18,6 @@ void onSignal(boost::asio::io_service* pIoService,
 
 int main(int argc, char** argv)
 {
-   log::setLogLevel(log::LogLevel::INFO);
    log::setProgramId("podwatch");
    initializeStderrLog("podwatch", log::LogLevel::INFO);
 
