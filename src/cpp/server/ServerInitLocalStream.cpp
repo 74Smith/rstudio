@@ -26,12 +26,13 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace server {
 
-http::AsyncServer* httpServerCreate()
+http::AsyncServer* httpServerCreate(const http::Headers& additionalHeaders)
 {
    return new http::LocalStreamAsyncServer("RStudio",
                                            std::string(),
                                            rstudio::core::system::EveryoneReadWriteMode,
-                                           options().wwwDisableOriginCheck());
+                                           options().wwwDisableOriginCheck(),
+                                           additionalHeaders);
 }
 
 Error httpServerInit(http::AsyncServer* pAsyncServer)
