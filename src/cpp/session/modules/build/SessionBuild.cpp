@@ -1187,6 +1187,23 @@ private:
       if (type == kTestShinyFile) {
         shinyTestName = shinyPath.filename();
         shinyPath = shinyPath.parent().parent();
+        if (shinyPath.filename() == "shinytests")
+        {
+           // In newer versions of shinytest, tests are stored in a "shinytests" folder under the
+           // "tests" folder.
+           shinyPath = shinyPath.parent();
+        }
+        if (shinyPath.filename() == "tests")
+        {
+           // Move up from the tests folder to the app folder.
+           shinyPath = shinyPath.parent();
+        }
+        else
+        {
+           // If this doesn't look like it's in a tests directory, bail out.
+           terminateWithError("Could not find Shiny app for test in " + 
+              shinyPath.absolutePath());
+        }
       }
 
       // get temp path to store rds results
