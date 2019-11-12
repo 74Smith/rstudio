@@ -695,7 +695,8 @@ private:
       std::string cookieName = cookie.name().toStdString();
       if (cookieName == "user-id" ||
           cookieName == kCSRFTokenCookie ||
-          cookieName == "persist-auth")
+          cookieName == "persist-auth" ||
+          cookieName == "user-list-id")
       {
          RECURSIVE_LOCK_MUTEX(mutex_)
          {
@@ -725,7 +726,8 @@ private:
       std::string cookieName = cookie.name().toStdString();
       if (cookieName == "user-id" ||
           cookieName == kCSRFTokenCookie ||
-          cookieName == "persist-auth")
+          cookieName == "persist-auth" ||
+          cookieName == "user-list-id")
       {
          RECURSIVE_LOCK_MUTEX(mutex_)
          {
