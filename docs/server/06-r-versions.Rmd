@@ -182,7 +182,7 @@ To specify extended format information, modify the `/etc/rstudio/r-versions` fil
 
 |                      |                                                    |
 | -------------------- | -------------------------------------------------- |
-| Path                 | (Required) The root directory of the location of the R installation. |
+| Path                 | (Required if Module not specified, see [Modules]) The root directory of the location of the R installation. |
 | Label                | (Optional) The user-friendly name for the R version that will be displayed to users in the UI. |
 | Module               | (Optional) The name of an environment module to load for the R version. This is loaded by running the command `module load [module]` after sourcing the user's .bashrc file. |
 | Script               | (Optional) A script to run once the environment has been loaded but before the session process has been launched. |
@@ -200,6 +200,9 @@ Script: ~/rload.sh
 Path: /opt/R/R-2.15.3-alternate
 Label: My special R Version 2
 
+Module: r/latest
+Label: Latest version of R
+
 /opt/misc/R/SpecialR1
 /opt/misc/R/SpecialR2
 /opt/mic/R/AltnerateR
@@ -208,6 +211,20 @@ Label: My special R Version 2
 It is important that each entry consists of the fields as specified above. Each field must go on its own line. There should be no empty lines between field definitions. 
 
 Each R entry must be separated by one full blank line (two new-line `\n` characters). If only the path is being specified, with no label, script, or module, you may simply list the path to the installation (as in previous versions). Paths are not separated by a blank line, but they must be separate from extended definitions by a blank line (as in the above example).
+
+##### Modules
+
+By setting the name of a module in an environment definition, that version of R will be loaded entirely by module. When a module is defined and the `Path` is not specified, the default `R` binary on the path will be used once the module is loaded. Otherwise, if `Path` is specified, that specific binary will be used.
+
+If you do not specify a `Path` to the R installation, you must ensure that RStudio Server can load the module by specfying the location of the module shell initialization script for `sh`. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+modules-bin-path=/usr/local/Modules/3.2.9/init/sh
+```
+
+Failure to do so will result in RStudio Server being unable to verify the version, which will cause it to be unavailable for use.
 
 #### Reloading Configuration
 
