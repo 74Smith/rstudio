@@ -32,6 +32,7 @@
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/ShellUtils.hpp>
 
 namespace rstudio {
 namespace core {
@@ -460,14 +461,15 @@ std::string createSourcedCommand(const std::string& prelaunchScript,
 
    if (!module.empty() && !moduleBinaryPath.isEmpty())
    {
-      fullCommand += ". " + moduleBinaryPath.getAbsolutePath() +
-                " > /dev/null 2>&1; module load " + module +
+      fullCommand += ". " + shell_utils::escape(moduleBinaryPath.getAbsolutePath()) +
+                " > /dev/null 2>&1; module load " + shell_utils::escape(module) +
                 " > /dev/null 2>&1; ";
    }
 
+   // don't attempt to load the prelaunch script if it is a user script
    if (!prelaunchScript.empty())
    {
-      fullCommand += ". " + prelaunchScript + " > /dev/null 2>&1; ";
+      fullCommand += ". " + shell_utils::escape(prelaunchScript) + " > /dev/null 2>&1; ";
    }
 
    return fullCommand + command;

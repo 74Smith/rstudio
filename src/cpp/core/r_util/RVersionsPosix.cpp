@@ -206,14 +206,14 @@ std::vector<RVersion> enumerateRVersions(
       }
       else
       {
-         std::string rVersion = "R version ";
+         std::string rVersion;
 
          if (!rEntry.module().empty())
-            rVersion += "module " + rEntry.module();
+            rVersion += " module " + rEntry.module();
          if (!rScriptPath.getAbsolutePath().empty())
             rVersion += " at " + rScriptPath.getAbsolutePath();
 
-         LOG_ERROR_MESSAGE("Error scanning R version " + rVersion + ": " + errMsg);
+         LOG_ERROR_MESSAGE("Error scanning R version" + rVersion + ": " + errMsg);
       }
    }
 
