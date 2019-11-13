@@ -113,7 +113,7 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "Valid distros (all are x86_64):\n"
     echo -e "precise"
     echo -e "centos6"
-    echo -e "fedora28"
+    echo -e "centos8"
     echo -e "opensuse"
     echo -e "opensuse15"
     echo -e "debian9"
