@@ -56,7 +56,7 @@ FilePath userConfFile()
 {
    return core::system::userSettingsPath(core::system::userHomePath(),
                                          "R",
-                                         false).completePath("session-servers.conf");
+                                         true).completePath("session-servers.conf");
 }
 
 SessionLocation sessionLocationFromStr(const std::string& str)
