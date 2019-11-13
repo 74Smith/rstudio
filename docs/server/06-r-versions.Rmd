@@ -187,7 +187,7 @@ To specify extended format information, modify the `/etc/rstudio/r-versions` fil
 | Module               | (Optional) The name of an environment module to load for the R version. This is loaded by running the command `module load [module]` after sourcing the user's .bashrc file. |
 | Script               | (Optional) A script to run once the environment has been loaded but before the session process has been launched. |
 | Repo                 | (Optional) A string representing a CRAN Repository URL or a repos.conf file which lists multiple package repositories. See [CRAN Repositories] for more information |
-| Library              | (Optional) A `:` separated list of directories which house the desired R packages for the particular R version. Modifies the `R_LIBS` environment variable. This will be combined with any `R_LIBS_USER` setting when locating packages. |
+| Library              | (Optional) A `:` separated list of directories which house the desired R packages for the particular R version. Modifies the `R_LIBS` environment variable. This will be combined with any `R_LIBS_USER` and `R_LIBS_SITE` settings when locating packages. |
 
 An example `/etc/rstudio/r-versions` file is shown below.
 
