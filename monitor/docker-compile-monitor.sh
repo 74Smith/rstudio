@@ -84,8 +84,8 @@ case "$IMAGE_SHORT" in
       CONTAINER_OS="centos6"
       CONTAINER_ARCH="x86_64"
       ;;
-   fedora28)
-      CONTAINER_OS="fedora28"
+   centos8)
+      CONTAINER_OS="centos8"
       CONTAINER_ARCH="x86_64"
       ;;
    opensuse)

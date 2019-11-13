@@ -99,7 +99,7 @@ if [[ -n "$${EMPTY}{RSTUDIO_R_MODULE}" ]]; then
       source ~/.bashrc
       emitDiagnostic "---- sourced ~/.bashrc ----"
    fi
-   module load $${EMPTY}{RSTUDIO_R_MODULE}
+   module load "$${EMPTY}{RSTUDIO_R_MODULE}"
    emitDiagnostic "---- loaded module $RSTUDIO_R_MODULE ----"
 fi
 
@@ -108,9 +108,9 @@ if [[ -n "$${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}" ]]; then
    # expand the prelaunch script as it is possible it could point
    # to an aliased home path
    RSTUDIO_R_PRELAUNCH_SCRIPT="$${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT/#\~/$HOME}"
-   if test -e $${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}
+   if test -e "$${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}"
    then
-      source $${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}
+      source "$${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}"
       emitDiagnostic "---- sourced prelaunch script $RSTUDIO_R_PRELAUNCH_SCRIPT ----"
    fi
 fi

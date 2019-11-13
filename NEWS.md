@@ -80,12 +80,15 @@
 * Keyboard shortcuts for debugging commands can be customized (#3539)
 * Update SumatraPDF to version 3.1.2 (#3155)
 * RStudio Server runtime files are stored in `/var/run`, or another configurable location, instead of `/tmp` (#4666)
+* Errors encountered when attempting to find Rtools installations are handled more gracefully (#5720)
+* Enable copying images to the clipboard from the Plots pane (#3142)
 
 ### Bugfixes
 
 * Fix issue where calling `install.packages()` without arguments would fail (#5154)
 * Fix issue where C code in packages would incorrectly be diagnosed as C++ (#5418)
 * Fix plot history when plot() called immediately after dev.off() (#3117)
+* Fix debug stopping past breakpoint when source windows are open (#3683)
 * Fix diagnostics error with multibyte characters in R Markdown documents on Windows (#1866)
 * Fix stale processes when invoking child R processes with large command lines (#3414)
 * Fix an issue where help tooltips could become corrupt when using prettycode (#5561)

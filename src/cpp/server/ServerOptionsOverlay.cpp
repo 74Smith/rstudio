@@ -238,6 +238,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerRVersionsScan])
                                                    ->default_value("1"),
        "scan for available R versions on the system")
+      (kServerModulesBinPath,
+       value<std::string>(&overlayOptions_[kServerModulesBinPath])
+                                                 ->default_value(""),
+       "path to modules sh init binary")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),

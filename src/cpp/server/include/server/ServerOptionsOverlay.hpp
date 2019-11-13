@@ -89,6 +89,7 @@
 #define kRVersionsPath                             "r-versions-path"
 #define kServerRVersionsMultiple                   "r-versions-multiple"
 #define kServerRVersionsScan                       "r-versions-scan"
+#define kServerModulesBinPath                      "modules-bin-path"
 
 #define kServerAclsHelperPath                      "server-acls-helper-path"
 #define kSharedStoragePath                         "server-shared-storage-path"
