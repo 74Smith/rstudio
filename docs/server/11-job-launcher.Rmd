@@ -15,7 +15,7 @@ The RStudio Job Launcher provides the ability for various RStudio applications, 
 
 Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html) for supported configuration options.
 
-The Launcher configuration parameter `admin-group` should be configured to the group value of the RStudio Server Pro server user, specified in the `server-user` configuration paremter in `rserver.conf` (which defaults to  rstudio-server). This makes the server user a Job Launcher admin, which is necessary to properly launch sessions on behalf of other users.
+The Launcher configuration parameter `admin-group` should be configured to the group value of the RStudio Server Pro server user, specified in the `server-user` configuration parameter in `rserver.conf` (which defaults to  rstudio-server). This makes the server user a Job Launcher admin, which is necessary to properly launch sessions on behalf of other users.
 
 ### RStudio Server Pro Integration
 
