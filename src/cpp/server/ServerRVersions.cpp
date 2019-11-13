@@ -83,7 +83,8 @@ Error scanRVersions()
                                     options().rldpathPath(),
                                     options().rsessionLdLibraryPath(),
                                     user_profiles::defaultRVersion(),
-                                    user_profiles::rHomeDirs()));
+                                    user_profiles::rHomeDirs(),
+                                    getServerStringOption(kServerModulesBinPath)));
 
       // scan for available R versions
       std::vector<r_util::RVersion> versions = s_scanner->getRVersions();
