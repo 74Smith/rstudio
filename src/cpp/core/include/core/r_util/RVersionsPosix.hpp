@@ -98,7 +98,7 @@ public:
    void setLibrary(const std::string& library)
    {
       library_ = library;
-      core::system::setenv(&environment_, "R_LIBS", library);
+      core::system::setenv(&environment_, "R_LIBS_SITE", library);
    }
 
    bool operator<(const RVersion& other) const
