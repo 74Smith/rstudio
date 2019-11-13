@@ -103,7 +103,8 @@ void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
    std::string cookieName = cookie.name().toStdString();
    if (cookieName == "user-id" ||
        cookieName == "csrf-token" ||
-       cookieName == "persist-auth")
+       cookieName == "persist-auth" ||
+       cookieName == "user-list-id")
    {
       authCookies_[cookieName] = cookie;
    }

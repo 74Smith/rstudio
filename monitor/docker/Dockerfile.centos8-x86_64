@@ -1,17 +1,23 @@
-FROM fedora:28
+FROM centos:8
+
+RUN set -x \
+      && yum install epel-release -y \
+      && yum install dnf-plugins-core -y \
+      && yum config-manager --set-enabled PowerTools \
+      && yum update -y
 
 RUN yum install -y \
     bzip2 \
     gcc \
     gcc-c++ \
+    glib2-devel \
     libuuid-devel \
     make \
     openssl-devel \
     pam-devel \
     sudo \
     wget \
-    zlib-devel \
-    libuser-devel
+    zlib-devel
 
 # install cmake
 COPY package/linux/install-dependencies /tmp/
@@ -21,6 +27,12 @@ RUN bash /tmp/install-dependencies
 ## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
 COPY dependencies/common/install-boost /tmp/
 RUN bash /tmp/install-boost || bash /tmp/install-boost
+
+# get libuser header files (libuser-devel not currently available on centos8)
+RUN wget https://pagure.io/libuser/archive/libuser-0.62/libuser-libuser-0.62.tar.gz
+RUN tar zxvf libuser-libuser-0.62.tar.gz
+RUN mkdir -p /usr/include/libuser
+RUN cp libuser-libuser-0.62/lib/*.h /usr/include/libuser
 
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999
