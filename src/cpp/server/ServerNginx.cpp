@@ -314,9 +314,9 @@ Error initialize()
       error = core::readStringFromFile(httpDirectivesFile,
                                        &httpDirectives);
       if (error)
-         return error;
-
-      vars["http-directives"] = httpDirectives;
+         LOG_ERROR(error);
+      else
+         vars["http-directives"] = httpDirectives;
    }
 
    if (serverDirectivesFile.exists())
@@ -325,9 +325,9 @@ Error initialize()
       error = core::readStringFromFile(serverDirectivesFile,
                                        &serverDirectives);
       if (error)
-         return error;
-
-      vars["server-directives"] = serverDirectives;
+         LOG_ERROR(error);
+      else
+         vars["server-directives"] = serverDirectives;
    }
 
    if (siteDirectivesFile.exists())
@@ -336,9 +336,9 @@ Error initialize()
       error = core::readStringFromFile(siteDirectivesFile,
                                        &siteDirectives);
       if (error)
-         return error;
-
-      vars["site-directives"] = siteDirectives;
+         LOG_ERROR(error);
+      else
+         vars["site-directives"] = siteDirectives;
    }
 
    std::string nginxConfig;
