@@ -299,6 +299,48 @@ Error initialize()
       vars["access-log"] = "access_log " + path + " rstudio;";
    }
 
+   // user-override directives
+   FilePath httpDirectivesFile = getServerPathOption(kServerNginxHttpDirectivesPathOption);
+   FilePath serverDirectivesFile = getServerPathOption(kServerNginxServerDirectivesPathOption);
+   FilePath siteDirectivesFile = getServerPathOption(kServerNginxSiteDirectivesPathOption);
+
+   vars["http-directives"] = "";
+   vars["server-directives"] = "";
+   vars["site-directives"] = "";
+
+   if (httpDirectivesFile.exists())
+   {
+      std::string httpDirectives;
+      error = core::readStringFromFile(httpDirectivesFile,
+                                       &httpDirectives);
+      if (error)
+         LOG_ERROR(error);
+      else
+         vars["http-directives"] = httpDirectives;
+   }
+
+   if (serverDirectivesFile.exists())
+   {
+      std::string serverDirectives;
+      error = core::readStringFromFile(serverDirectivesFile,
+                                       &serverDirectives);
+      if (error)
+         LOG_ERROR(error);
+      else
+         vars["server-directives"] = serverDirectives;
+   }
+
+   if (siteDirectivesFile.exists())
+   {
+      std::string siteDirectives;
+      error = core::readStringFromFile(siteDirectivesFile,
+                                       &siteDirectives);
+      if (error)
+         LOG_ERROR(error);
+      else
+         vars["site-directives"] = siteDirectives;
+   }
+
    std::string nginxConfig;
    error = core::readStringFromFile(confTemplatePath.completeChildPath(kNginxConf),
                                     text::TemplateFilter(vars),

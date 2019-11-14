@@ -174,6 +174,18 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerNginxAccessLog])
                                ->default_value("0"),
        "write http access log to /var/log/rstudio-server")
+      (kServerNginxHttpDirectivesPathOption,
+       value<std::string>(&overlayOptions_[kServerNginxHttpDirectivesPathOption])
+                              ->default_value("/etc/rstudio/nginx.http.conf"),
+       "path to custom nginx http directives")
+      (kServerNginxServerDirectivesPathOption,
+       value<std::string>(&overlayOptions_[kServerNginxServerDirectivesPathOption])
+                              ->default_value("/etc/rstudio/nginx.server.conf"),
+       "path to custom nginx server directives")
+      (kServerNginxSiteDirectivesPathOption,
+       value<std::string>(&overlayOptions_[kServerNginxSiteDirectivesPathOption])
+                              ->default_value("/etc/rstudio/nginx.site.conf"),
+       "path to custom nginx site directives")
       (kServerUpstreamVersionPathOption,
        value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])
                                ->default_value("UPSTREAM_VERSION"),
