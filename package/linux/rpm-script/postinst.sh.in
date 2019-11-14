@@ -97,8 +97,11 @@ then
 
 fi
 
-# initialize license manager
-${CMAKE_INSTALL_PREFIX}/bin/rstudio-server license-manager initialize
+if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
+then
+   # initialize license manager
+   ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server license-manager initialize
+fi
 
 # determine which init system is in use
 # a variation on:
@@ -134,11 +137,15 @@ then
    systemctl daemon-reload
 
    systemctl enable rstudio-server.service
-   systemctl start rstudio-server.service
-   # note: we do not automatically enable/start the launcher as most configurations will not use it
 
-   sleep 1
-   systemctl --no-pager status rstudio-server.service
+   if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
+   then
+      systemctl start rstudio-server.service
+      # note: we do not automatically enable/start the launcher as most configurations will not use it
+
+      sleep 1
+      systemctl --no-pager status rstudio-server.service
+   fi
 elif test "$INIT_SYSTEM" = "upstart"
 then
    # remove any previously existing init.d based scheme
@@ -152,8 +159,12 @@ then
 
    initctl reload-configuration
    initctl stop rstudio-server 2>/dev/null
-   initctl start rstudio-server
-   # note: we do not automatically enable/start the launcher as most configurations will not use it
+
+   if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
+   then
+      initctl start rstudio-server
+      # note: we do not automatically enable/start the launcher as most configurations will not use it
+   fi
 else
    if test -f /etc/SuSE-release
    then
@@ -166,10 +177,15 @@ else
    chmod +x /etc/init.d/rstudio-server
    chmod +x /etc/init.d/rstudio-launcher
    chkconfig --add rstudio-server
+   
    service rstudio-server stop 2>/dev/null
    killall rrdtool 2>/dev/null
-   service rstudio-server start
-   # note: we do not automatically enable/start the launcher as most configurations will not use it
+   
+   if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
+   then
+      service rstudio-server start
+      # note: we do not automatically enable/start the launcher as most configurations will not use it
+   fi
 fi
 
 # add pam profile

@@ -120,6 +120,13 @@ void VerifyConfig::setLicenseMode(const std::string& mode)
    settings_.endUpdate();
 }
 
+void VerifyConfig::setTrialStarted()
+{
+   settings_.beginUpdate();
+   settings_.set("TrialStarted", true);
+   settings_.endUpdate();
+}
+
 std::string VerifyConfig::proxy() const
 {
    return settings_.get("proxy", "");
@@ -138,6 +145,11 @@ bool VerifyConfig::userspace() const
 std::string VerifyConfig::licenseMode() const
 {
    return settings_.get(kLicenseModeSetting, kLicenseModeUnknown);
+}
+
+bool VerifyConfig::trialStarted() const
+{
+   return settings_.getBool("TrialStarted", false);
 }
 
 FilePath VerifyConfig::getVerifyConfigPath(bool userspaceInit)

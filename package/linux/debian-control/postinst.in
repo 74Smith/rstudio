@@ -90,8 +90,11 @@ elif ps -p1 | grep init > /dev/null 2>&1; then
     fi
 fi
 
-# initialize license manager
-sudo ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server license-manager initialize
+if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
+then
+   # initialize license manager
+   sudo ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server license-manager initialize
+fi
 
 # add systemd, upstart, or init.d script and start the server
 if test "$INIT_SYSTEM" = "systemd"
@@ -106,21 +109,28 @@ then
 
    systemctl daemon-reload
    systemctl enable rstudio-server.service
-   systemctl start rstudio-server.service
-   # note: we do not automatically enable/start the launcher as most configurations will not use it
 
-   sleep 1
-   systemctl --no-pager status rstudio-server.service
+   if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
+   then
+      systemctl start rstudio-server.service
+      # note: we do not automatically enable/start the launcher as most configurations will not use it
+
+      sleep 1
+      systemctl --no-pager status rstudio-server.service
+   fi
 elif test $LSB_RELEASE = "Ubuntu" && test "$INIT_SYSTEM" = "upstart"
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/upstart/rstudio-server.conf /etc/init/
    cp ${CMAKE_INSTALL_PREFIX}/extras/upstart/rstudio-launcher.conf /etc/init/
 
    initctl reload-configuration
-
    initctl stop rstudio-server 2>/dev/null
-   initctl start rstudio-server
-   # note: we do not automatically enable/start the launcher as most configurations will not use it
+
+   if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
+   then
+      initctl start rstudio-server
+      # note: we do not automatically enable/start the launcher as most configurations will not use it  
+   fi
 else
    cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/debian/rstudio-server /etc/init.d/
    chmod +x /etc/init.d/rstudio-server
@@ -129,8 +139,12 @@ else
 
    update-rc.d rstudio-server defaults
    /etc/init.d/rstudio-server stop  2>/dev/null
-   /etc/init.d/rstudio-server start
-   # note: we do not automatically enable/start the launcher as most configurations will not use it
+
+   if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
+   then   
+      /etc/init.d/rstudio-server start
+      # note: we do not automatically enable/start the launcher as most configurations will not use it
+   fi
 fi
 
 # clear error termination state

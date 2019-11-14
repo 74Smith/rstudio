@@ -52,10 +52,13 @@ public:
 
    void setLicenseMode(const std::string& mode);
 
+   void setTrialStarted();
+
    std::string proxy() const;
    bool offline() const;
    bool userspace() const;
    std::string licenseMode() const;
+   bool trialStarted() const;
 
    // Output info about verify-config file to stdout, as JSON. Examples:
    //
