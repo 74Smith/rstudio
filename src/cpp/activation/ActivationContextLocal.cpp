@@ -26,6 +26,8 @@
 
 #include <core/http/Util.hpp>
 
+#include <core/system/System.hpp>
+
 #include <limelm/TurboActivate.h>
 
 #include "ActivationOptions.hpp"
@@ -207,9 +209,8 @@ core::activation::LicenseError ActivationContextLocal::getLicenseError(HRESULT s
 
       case TA_E_MUST_SPECIFY_TRIAL_TYPE:
          return core::activation::LicenseError(core::activation::LicError::MUST_SPECIFY_TRIAL_TYPE,
-                "You must specify the trial type (TA_UNVERIFIED_TRIAL or "
-                "TA_VERIFIED_TRIAL).  And you can't use both flags. Choose one "
-                "or the other. We recommend TA_VERIFIED_TRIAL.");
+                "You must specify the trial type (TA_VERIFIED_TRIAL). "
+                "We only support TA_VERIFIED_TRIAL.");
 
       case TA_E_MUST_USE_TRIAL:
          return core::activation::LicenseError(core::activation::LicError::MUST_USE_TRIAL,
@@ -399,28 +400,13 @@ bool ActivationContextLocal::prepareForActivation(
 
 HRESULT ActivationContextLocal::trialDaysRemaining(uint32_t* pDaysRemaining)
 {
-   HRESULT hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, pDaysRemaining);
-   if (hr == TA_E_MUST_USE_TRIAL && trialFlags_ == TA_VERIFIED_TRIAL)
-   {
-      // no verified trial -- how about an unverified trial?
-      trialFlags_ = TA_UNVERIFIED_TRIAL;
-      hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, pDaysRemaining);
-
-      // didn't help, reset trial flags
-      if (hr != TA_OK)
-         trialFlags_ = TA_VERIFIED_TRIAL;
-
-      // if a verified trial already existed, reset result code as well
-      if (hr == TA_E_ALREADY_VERIFIED_TRIAL)
-         hr = TA_E_MUST_USE_TRIAL;
-   }
-   return hr;
+   return ::TA_TrialDaysRemaining(handle(), trialFlags_, pDaysRemaining);
 }
 
 HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRemaining)
 {
    HRESULT hr = trialDaysRemaining(pDaysRemaining);
-   if (hr == TA_E_MUST_USE_TRIAL && retry)
+   if ((hr == TA_FAIL || hr == TA_E_MUST_USE_TRIAL) && retry)
    {
       // we need to initialize to go further, and we need root access to
       // initialize
@@ -433,31 +419,31 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
          return TA_FAIL;
       }
 
-      // this indicates that the trial hasn't actually started yet, so try to
+      // the trial may not have been started yet, so try to
       // initialize the license manager to get the trial running
       hr = beginTrial();
+
+      if (hr == TA_E_TRIAL_EXPIRED)
+      {
+         // if the trial has expired, we consider this call a success
+         // and return 0 days remaining to preserve backwards compatibility
+         // with previous behavior we used with older versions of LimeLM
+         *pDaysRemaining = 0;
+         return TA_OK;
+      }
 
       if (hr != TA_OK)
          return hr;
 
-      // we initialized, so try again (only once, a second failure with the
-      // same code does not bode well)
-      return trialDaysRemaining(false /* don't retry */, pDaysRemaining);
-   }
-   else if (hr != TA_OK && retry)
-   {
-      if (hr == TA_FAIL)
+      // we initialized, so try again (only once, a second failure does not bode well)
+      hr = trialDaysRemaining(false /* don't retry */, pDaysRemaining);
+      if (hr != TA_OK)
       {
-         // Starting in version 4.1, LimeLM is known to return the generic failure code for machines
-         // with expired trials. If we couldn't find a valid trial or meaningful error code, treat
-         // it as an expired trial.
-         *pDaysRemaining = 0;
-         return TA_OK;
+         std::stringstream msg;
+         msg << "Error checking trial days remaining ("
+             << getLicenseError(hr).message << ")";
+         reportError("trial days", core::activation::LicError::FAIL, msg.str());
       }
-      std::stringstream msg;
-      msg << "Error checking trial days remaining ("
-          << getLicenseError(hr).message << ")";
-      reportError("trial days", core::activation::LicError::FAIL, msg.str());
    }
    return hr;
 }
@@ -548,24 +534,16 @@ HRESULT ActivationContextLocal::beginTrial()
    ::TA_CheckAndSavePKey(handle(), nullptr, flags);
 
    // initialize trial context; try for a verified trial
-   HRESULT hr = ::TA_UseTrial(handle(), flags | trialFlags_, nullptr);
+   HRESULT result = ::TA_UseTrial(handle(), flags | trialFlags_, nullptr);
 
-   // if we failed due to network connectivity, fall back to an unverified
-   // trial (note that this will fail if a verified trial was established
-   // at some point in the past)
-   if (hr == TA_E_INET && trialFlags_ == TA_VERIFIED_TRIAL)
+   if (result == TA_OK || result == TA_E_TRIAL_EXPIRED)
    {
-      trialFlags_ = TA_UNVERIFIED_TRIAL;
-      hr = ::TA_UseTrial(handle(),
-            flags | trialFlags_ | TA_DISALLOW_VM,
-            nullptr);
-
-      // restore trial flags if not successful
-      if (hr != TA_OK)
-         trialFlags_ = TA_VERIFIED_TRIAL;
+      // the trial has either been started, or has already expired
+      // in either case, make sure that we mark that the trial has begun
+      verifyConfig().setTrialStarted();
    }
 
-   return hr;
+   return result;
 }
 
 int ActivationContextLocal::initialize()
@@ -682,48 +660,35 @@ int ActivationContextLocal::status()
 int ActivationContextLocal::extendEvaluation(
       const std::string& key, bool offline)
 {
-   // check trial days remaining; this has the side effect of loading trialFlags_ with the correct
-   // type of trial
-   uint32_t daysRemaining = 0;
-   HRESULT hr = trialDaysRemaining(&daysRemaining);
-
    // ensure there's a trial to extend
-   if (hr == TA_E_MUST_USE_TRIAL)
+   if (!verifyConfig().trialStarted())
    {
       std::string msg = "There is currently no trial on this machine to extend. Run the 'initialize' "
                         "command as a privileged user to create one.";
-      reportFailed("extend evaluation", getLicenseError(hr).licError, msg);
+      reportFailed("extend evaluation", core::activation::LicError::MUST_USE_TRIAL, msg);
       return EXIT_FAILURE;
    }
 
+   uint32_t daysRemaining = 0;
+   HRESULT hr = trialDaysRemaining(&daysRemaining);
+
    if (offline)
    {
-      if (trialFlags_ & TA_VERIFIED_TRIAL)
-      {
-         // can't extend a verified trial until it has expired
-         if (daysRemaining > 0)
-         {
-            std::stringstream msg;
-            msg << "There are " << daysRemaining << " days left in the trial. You cannot "
-                   "extend this trial until it has expired.";
-            reportFailed("extend offline evaluation", getLicenseError(hr).licError, msg.str());
-            return EXIT_FAILURE;
-         }
-
-         // verified trials do not support offline extensions, but we can try to begin a new
-         // trial with the given "extension" key (which should be a file)
-         return beginEvaluationOffline("extending evaluation", key);
-      }
-      // not a verified trial, so should be a long base 64 key for extending offline unverified
-      // trials; validate key size
-      if (key.length() < 35)
+      // can't extend a verified trial until it has expired
+      if (daysRemaining > 0)
       {
          std::stringstream msg;
-         msg << "Invalid key for offline evaluation extension : " << key;
-         reportFailed("extend evaluation", core::activation::LicError::PKEY, msg.str());
+         msg << "There are " << daysRemaining << " days left in the trial. You cannot "
+                "extend this trial until it has expired.";
+         reportFailed("extend offline evaluation", getLicenseError(hr).licError, msg.str());
          return EXIT_FAILURE;
       }
+
+      // verified trials do not support offline extensions, but we can try to begin a new
+      // trial with the given "extension" key (which should be a file)
+      return beginEvaluationOffline("extending evaluation", key);
    }
+
    if (!offline && (key.length() > 34))
    {
       std::stringstream msg;
@@ -747,25 +712,18 @@ int ActivationContextLocal::extendEvaluation(
 
 int ActivationContextLocal::extendEvaluationRequest()
 {
-   uint32_t daysRemaining = 0;
-   HRESULT hr = trialDaysRemaining(&daysRemaining);
-   if (hr == TA_E_MUST_USE_TRIAL)
+   if (!verifyConfig().trialStarted())
    {
-      reportFailed("evaluation", getLicenseError(hr).licError,
+      reportFailed("evaluation", core::activation::LicError::MUST_USE_TRIAL,
             "There is no trial on this machine to extend. You can begin one using the "
             "'initialize' command as a privileged user.");
       return EXIT_FAILURE;
    }
-   else if (hr == TA_OK)
+
+   uint32_t daysRemaining = 0;
+   HRESULT hr = trialDaysRemaining(&daysRemaining);
+   if (hr == TA_OK)
    {
-      if (trialFlags_ & TA_UNVERIFIED_TRIAL)
-      {
-         reportFailed("evaluation", core::activation::LicError::FAIL,
-                      "This type of trial can't be extended with the 'extend-evaluation-request' "
-                      "command. Request an offline trial extension key from customer support and "
-                      "use the 'extend-evaluation-offline' command instead.");
-         return EXIT_FAILURE;
-      }
       if (daysRemaining > 0)
       {
          std::stringstream msg;
@@ -775,6 +733,7 @@ int ActivationContextLocal::extendEvaluationRequest()
          reportError("evaluation", core::activation::LicError::ALREADY_VERIFIED_TRIAL, msg.str());
       }
    }
+
    // This is similar to beginEvaluationRequest; the primary difference is that it doesn't refuse to
    // run if a trial is already on the machine. This is required to support offline extensions for
    // verified trials (which can only be extended by starting a "new" trial over an expired one).
@@ -817,9 +776,7 @@ int ActivationContextLocal::activateOfflineRequest(const std::string& key)
 int ActivationContextLocal::beginEvaluationRequest()
 {
    // ensure that we don't already have a trial
-   uint32_t daysRemaining = 0;
-   HRESULT hr = trialDaysRemaining(&daysRemaining);
-   if (hr == TA_E_MUST_USE_TRIAL)
+   if (!verifyConfig().trialStarted())
    {
       return generateOfflineRequest("evaluation", boost::bind(
                ::TA_UseTrialVerifiedRequest, handle(), _1,
@@ -1046,13 +1003,13 @@ HRESULT ActivationContextLocal::trialDays(uint32_t* pDaysRemaining)
 
 std::string ActivationContextLocal::trialType()
 {
-   return trialFlags_ == TA_VERIFIED_TRIAL ?  "Verified" : "Unverified";
+   // we now only supported verified trials
+   return "Verified";
 }
 
 bool ActivationContextLocal::hasTrial()
 {
-   uint32_t daysRemaining = 0;
-   return trialDaysRemaining(&daysRemaining) != TA_E_MUST_USE_TRIAL;
+   return verifyConfig().trialStarted();
 }
 
 double ActivationContextLocal::expirationTime()
