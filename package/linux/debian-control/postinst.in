@@ -109,11 +109,12 @@ then
 
    systemctl daemon-reload
    systemctl enable rstudio-server.service
+   systemctl enable rstudio-launcher.service
 
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
    then
       systemctl start rstudio-server.service
-      # note: we do not automatically enable/start the launcher as most configurations will not use it
+      systemctl start rstudio-launcher.service
 
       sleep 1
       systemctl --no-pager status rstudio-server.service
@@ -125,11 +126,12 @@ then
 
    initctl reload-configuration
    initctl stop rstudio-server 2>/dev/null
+   initctl stop rstudio-launcher 2>/dev/null
 
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
    then
       initctl start rstudio-server
-      # note: we do not automatically enable/start the launcher as most configurations will not use it  
+      initctl start rstudio-launcher
    fi
 else
    cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/debian/rstudio-server /etc/init.d/
@@ -138,12 +140,15 @@ else
    chmod +x /etc/init.d/rstudio-launcher
 
    update-rc.d rstudio-server defaults
-   /etc/init.d/rstudio-server stop  2>/dev/null
+   /etc/init.d/rstudio-server stop 2>/dev/null
+
+   update-rc.d rstudio-launcher defaults
+   /etc/init.d/rstudio-launcher stop 2>/dev/null
 
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
    then   
       /etc/init.d/rstudio-server start
-      # note: we do not automatically enable/start the launcher as most configurations will not use it
+      /etc/init.d/rstudio-launcher start
    fi
 fi
 

@@ -137,11 +137,12 @@ then
    systemctl daemon-reload
 
    systemctl enable rstudio-server.service
+   systemctl enable rstudio-launcher.service
 
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
    then
       systemctl start rstudio-server.service
-      # note: we do not automatically enable/start the launcher as most configurations will not use it
+      systemctl start rstudio-launcher.service
 
       sleep 1
       systemctl --no-pager status rstudio-server.service
@@ -159,11 +160,12 @@ then
 
    initctl reload-configuration
    initctl stop rstudio-server 2>/dev/null
+   initctl stop rstudio-launcher 2>/dev/null
 
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
    then
       initctl start rstudio-server
-      # note: we do not automatically enable/start the launcher as most configurations will not use it
+      initctl start rstudio-launcher
    fi
 else
    if test -f /etc/SuSE-release
@@ -177,14 +179,16 @@ else
    chmod +x /etc/init.d/rstudio-server
    chmod +x /etc/init.d/rstudio-launcher
    chkconfig --add rstudio-server
-   
+   chkconfig --add rstudio-launcher
+
    service rstudio-server stop 2>/dev/null
+   service rstudio-launcher stop 2>/dev/null
    killall rrdtool 2>/dev/null
    
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
    then
       service rstudio-server start
-      # note: we do not automatically enable/start the launcher as most configurations will not use it
+      service rstudio-launcher start
    fi
 fi
 
