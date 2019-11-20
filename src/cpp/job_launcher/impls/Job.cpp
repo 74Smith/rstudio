@@ -198,7 +198,6 @@ Error JobConfig::fromJson(const json::Object &json, JobConfig *pOut)
 
    error = json::getOptionalParam(json, "valueType", std::string(), &pOut->valueType);
    return parseError("jobConfig", json, error);
-   return parseError("jobConfig", json, error);
 }
 
 json::Object JobConfig::toJson() const
