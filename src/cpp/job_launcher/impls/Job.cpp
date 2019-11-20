@@ -192,8 +192,12 @@ Error JobConfig::fromJson(const json::Object &json, JobConfig *pOut)
 {
    Error error = json::readObject(json,
                                   "name", &pOut->name,
-                                  "valueType", &pOut->valueType,
                                   "value", &pOut->value);
+   if (error)
+      return parseError("jobConfig", json, error);
+
+   error = json::getOptionalParam(json, "valueType", std::string(), &pOut->valueType);
+   return parseError("jobConfig", json, error);
    return parseError("jobConfig", json, error);
 }
 
@@ -201,7 +205,8 @@ json::Object JobConfig::toJson() const
 {
    json::Object object;
    object["name"] = name;
-   object["valueType"] = valueType;
+   if (!valueType.empty())
+      object["valueType"] = valueType;
    if (!value.empty())
       object["value"] = value;
    return object;
