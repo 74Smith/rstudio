@@ -23,6 +23,7 @@ enable-debug-logging | A 0 or 1 indicating whether or not debug logging should b
 scratch-path | The path assigned by the Job Launcher that the plugin is allowed to write to. This is where the plugin may store temporary data, such as cached information about jobs.
 heartbeat-interval-seconds | The number of seconds in between heartbeats. If this is 0, then heartbeats should be disabled. If the plugin misses 3 heartbeats in a row, the Job Launcher considers it to be in an invalid state and will kill and restart the plugin. For more information, see the subsequent section on heartbeat messages.
 config-file | Path to the configuration file for this plugin (user-specified). This should override any default configuration file provided by the plugin. If the default file should be used, this argument will not be present.
+launcher-config-file | Path to the Job Launcher's configuration file. This is not needed by the vast majority of plugins.
 
 Each plugin should also allow for configuration overrides of these values and any additional necessary configuration via file, located at `/etc/rstudio/launcher.<plugin name>.conf`. Note that this should be overrideable, as specified in the `config-file` argument mentioned above.
 
