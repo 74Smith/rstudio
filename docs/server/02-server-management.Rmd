@@ -139,6 +139,8 @@ When the server is once again available you should issue this command:
 $ sudo rstudio-server online
 ```
 
+When the server is taken offline all R sessions will be suspended and no new sessions can be started. Session data will be saved but any running computations will be terminated.
+
 ### Upgrading to a New Version
 
 If you perform an upgrade of RStudio Server and an existing version of the server is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version. This includes the following behavior:
