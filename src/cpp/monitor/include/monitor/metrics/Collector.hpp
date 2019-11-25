@@ -8,6 +8,8 @@
 #ifndef MONITOR_METRICS_COLLECTOR_HPP
 #define MONITOR_METRICS_COLLECTOR_HPP
 
+#include <boost/asio/io_service.hpp>
+
 #include <monitor/metrics/Metric.hpp>
 #include <monitor/metrics/Utilization.hpp>
 
@@ -48,7 +50,8 @@ core::Error systemMemoryData(SystemMemoryData* pMemoryData);
 
 void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler);
 
-void collectRSessionMetrics(const MetricHandler& metricHandler,
+void collectRSessionMetrics(boost::asio::io_service& ioService,
+                            const MetricHandler& metricHandler,
                             const MultiMetricHandler& multiMetricHandler);
 
 

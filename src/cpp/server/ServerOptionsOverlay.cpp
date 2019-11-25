@@ -458,6 +458,10 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kMonitorDataPath])
                             ->default_value(kMonitorDefaultDataPath),
          "path to write log and rrd database files to")
+         (kMonitorRStudioSessionMetrics,
+          value<std::string>(&overlayOptions_[kMonitorRStudioSessionMetrics])
+                            ->default_value("1"),
+          "whether or not to collect metrics about session utilization per user")
          (kMonitorRrdRrdtoolBinary,
           value<std::string>(&overlayOptions_[kMonitorRrdRrdtoolBinary])
                                 ->default_value(kMonitorDefaultRrdBinaryPath),
