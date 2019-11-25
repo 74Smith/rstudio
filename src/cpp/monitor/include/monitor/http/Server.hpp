@@ -63,6 +63,8 @@ public:
    // run the server (doesn't return)
    core::Error run();
 
+   boost::asio::io_service& ioService() { return httpServer_.ioService(); }
+
 private:
 
    core::http::UriHandlerFunction secureHandler(
