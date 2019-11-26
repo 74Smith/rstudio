@@ -13,7 +13,7 @@ The RStudio Job Launcher provides the ability for various RStudio applications, 
 
 ### Job Launcher Configuration
 
-Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html) for supported configuration options.
+Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html) for supported configuration options. If the Launcher was installed with RStudio Server Pro, a default working configuration that uses the Local plugin is installed for your convenience.
 
 The Launcher configuration parameter `admin-group` should be configured to the group value of the RStudio Server Pro server user, specified in the `server-user` configuration parameter in `rserver.conf` (which defaults to  rstudio-server). This makes the server user a Job Launcher admin, which is necessary to properly launch sessions on behalf of other users.
 
@@ -30,10 +30,10 @@ The RStudio Server process `rserver` must be configured to communicate with the 
 Config Option | Description | Required (Y/N) | Default Value
 ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------
 launcher-sessions-enabled | Enables launching of rsession processes via the Job Launcher. This must be enabled to use the Job Launcher. | **N** | 0
-launcher-address | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf` configuration value) | **Y** |
-launcher-port | Port that the launcher is listening on. Only required if not using unix domain sockets. | **Y** |
-launcher-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **Y** | 
-launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing and launcher features. This is required if using plugins that do not use containers, as project sharing is not yet supported for containerized sessions, or if you will be submitting Launcher ad-hoc jobs from launcher sessions. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. See example config below for more details. | **N** |
+launcher-address | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf` configuration value). If using the default launcher configuration that ships with RStudio, this should be `localhost` (assuming you run the launcher side-by-side with RStudio Server). | **Y** |
+launcher-port | Port that the launcher is listening on. Only required if not using unix domain sockets. If using the default launcher configuration that ships with RStudio, this should be `5559`. | **Y** |
+launcher-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **N** | 
+launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing and launcher features. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. See example config below for more details. | **Y** |
 launcher-use-ssl | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets. | **N** | 0
 launcher-sessions-clusters | Whitelist of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N** | 
 launcher-adhoc-clusters | Whitelist of clusters to allow for submitting adhoc jobs from the Launcher pane. The default allows all job launcher clusters to run adhoc jobs. | **N** | 

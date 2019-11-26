@@ -68,7 +68,7 @@ There should be one [cluster] section in the configuration file per cluster to c
 address=127.0.0.1
 port=5559
 server-user=rstudio-server
-admin-group=devops
+admin-group=rstudio-server
 authorization-enabled=1
 thread-pool-size=4
 enable-debug-logging=1
@@ -329,9 +329,7 @@ Below is an example of a launcher configuration which might be used in this scen
 address=127.0.0.1
 port=5559
 server-user=rstudio-server
-admin-group=devops
-authorization-enabled=1
-thread-pool-size=4
+admin-group=rstudio-server
 enable-debug-logging=1
 
 [cluster]
@@ -381,7 +379,7 @@ Once configured, you can run the Job Launcher via service by executing the comma
 
 If the Job Launcher service fails to start and continue running, one of its plugins exited in failure and is likely not configured properly. It is often easier to run the Job Launcher in the terminal directly when getting it set up for the first time so you can more easily see any reported errors and more quickly test configuration changes. In order to run from the console, execute the command `sudo /usr/lib/rstudio-server/rstudio-launcher`. If you are still having troubles starting the service, see [Logging and Troubleshooting].
 
-The service is not automatically configured to start on system startup, and you must enable this manually if desired by using the following commands:
+If the Launcher was installed from outside of RStudio Server Pro, the Launcher service is not automatically configured to start on system startup, and you must enable this manually if desired by using the following commands:
 
 *systemd*
 
