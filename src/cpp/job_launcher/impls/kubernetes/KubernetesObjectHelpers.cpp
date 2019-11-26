@@ -405,6 +405,33 @@ void jobToKubernetesJobObject(JobPtr pJob,
       envObj["value"] = env.second;
       envArray.push_back(envObj);
    }
+
+   // build container secrets (which is tacked onto the environment)
+   // secrets gauranteed to be well-formed since we are past upstream validation
+   for (const JobConfig& config : pJob->config)
+   {
+      if (config.name == "secret")
+      {
+         std::string packedSecret = config.value;
+
+         std::vector<std::string> unpackedSecret;
+         boost::split(unpackedSecret, packedSecret, boost::is_any_of(":"));
+
+         json::Object envObj;
+         envObj["name"] = unpackedSecret[2];
+
+         json::Object secretKeyRef;
+         secretKeyRef["name"] =  unpackedSecret[0];
+         secretKeyRef["key"] = unpackedSecret[1];
+
+         json::Object valueFrom;
+         valueFrom["secretKeyRef"] = secretKeyRef;
+
+         envObj["valueFrom"] = valueFrom;
+         envArray.push_back(envObj);
+      }
+   }
+
    container["env"] = envArray;
 
    // build container ports
@@ -836,15 +863,48 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
             const json::Object& envObj = val.getObject();
 
-            std::string name, value;
+            std::string name;
             error = json::readObject(envObj,
-                                     "name", &name,
-                                     "value", &value);
+                                     "name", &name);
 
             if (error)
                return error;
 
-            pJob->environment.emplace_back(name, value);
+            // environment variable can either be a regular env var or a secret
+            std::string value;
+            error = json::getOptionalParam(envObj, "value", std::string(), &value);
+            if (error)
+               return error;
+
+            if (!value.empty())
+            {
+               // regular env var
+               pJob->environment.emplace_back(name, value);
+            }
+            else
+            {
+               // secret
+               json::Object valueFrom;
+               error = json::readObject(envObj,
+                                        "valueFrom", &valueFrom);
+               if (error)
+                  return error;
+
+               json::Object secretKeyRef;
+               error = json::readObject(valueFrom,
+                                        "secretKeyRef", &secretKeyRef);
+               if (error)
+                  return error;
+
+               std::string secretKeyName, key;
+               error = json::readObject(secretKeyRef,
+                                        "name", &secretKeyName,
+                                        "key", &key);
+               if (error)
+                  return error;
+
+               pJob->config.push_back(JobConfig("secret", std::string(), secretKeyName + ":" + key + ":" + name));
+            }
          }
 
          json::Object resources;

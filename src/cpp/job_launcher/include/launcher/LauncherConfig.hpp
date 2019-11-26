@@ -76,12 +76,14 @@ public:
    core::FilePath secureCookieKeyFile() const;
    const std::vector<boost::shared_ptr<Cluster> >& clusters() const;
 
+   virtual std::string configSource() const = 0;
 };
 
 class FileConfig : public Config
 {
 public:
    FileConfig(const std::string& file) : file_(file) {}
+   virtual std::string configSource() const { return file_; }
 
 private:
    virtual core::Error load(std::vector<std::string>* pLines);
@@ -93,6 +95,7 @@ class MemoryConfig : public Config
 {
 public:
    MemoryConfig(const std::string& configStr) : config_(configStr) {}
+   virtual std::string configSource() const { return std::string(); }
 
 private:
    virtual core::Error load(std::vector<std::string>* pLines);

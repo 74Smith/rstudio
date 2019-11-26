@@ -455,8 +455,11 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
       containerImagesArray.push_back(json::Value(image));
    }
 
+   json::Array configParams;
+   configParams.push_back(JobConfig("secret", "string").toJson());
+
    ClusterInfoResponse response(requestId, nextResponseId(), true, json::Array(),
-                                json::Array(), resourceLimits, containerImagesArray,
+                                configParams, resourceLimits, containerImagesArray,
                                 defaultImage, allowUnknownImages, placementConstraintsArray);
    comms_->sendResponse(response);
 }
@@ -539,6 +542,27 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
                                                constraint.name + ":" + constraint.value + " - must be one of " +
                                                placementConstraintsStr(allowedConstraints)));
          return;
+      }
+   }
+
+   // validate any specified secrets
+   for (const JobConfig& config : pJob->config)
+   {
+      if (config.name == "secret")
+      {
+         std::string packedSecret = config.value;
+
+         std::vector<std::string> unpackedSecret;
+         boost::split(unpackedSecret, packedSecret, boost::is_any_of(":"));
+
+         if (unpackedSecret.size() != 3)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidRequest,
+                                               "Invalid secret: " + packedSecret + " - must be in the form "
+                                               "of [Secret name]:[Secret key]:[Environment var name]"));
+            return;
+         }
       }
    }
 

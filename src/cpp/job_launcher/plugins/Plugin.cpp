@@ -246,6 +246,13 @@ std::vector<std::string> Plugin::buildProcessArgs()
       args.push_back(cluster_->configFile());
    }
 
+   FilePath launcherConfigFile(config.configSource());
+   if (launcherConfigFile.exists())
+   {
+      args.push_back(kConfigOption kConfigLauncherConfigFile);
+      args.push_back(launcherConfigFile.getAbsolutePath());
+   }
+
    return args;
 }
 

@@ -45,6 +45,7 @@ namespace job_launcher {
 #define kConfigMaxMessageSize           "max-message-size"
 #define kConfigSecureCookieKeyFile      "secure-cookie-key-file"
 #define kConfigJobExpiryHours           "job-expiry-hours"
+#define kConfigLauncherConfigFile       "launcher-config-file"
 
 } // namespace job_launcher
 } // namespace rstudio
