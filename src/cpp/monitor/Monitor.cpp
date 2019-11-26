@@ -612,10 +612,11 @@ Error run(const std::string& socketPath,
                           false);
    if (rstudioSessionMetrics)
    {
-      server.addPeriodicWork(boost::bind(collectRSessionMetrics,
-                              recordMetric, recordMultiMetric),
-                              boost::posix_time::seconds(60),
-                              false);
+      server.addPeriodicWork(boost::bind(
+                                collectRSessionMetrics, boost::ref(server.ioService()),
+                                recordMetric, recordMultiMetric),
+                             boost::posix_time::seconds(60),
+                             false);
    }
 #endif
 

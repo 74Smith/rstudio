@@ -20,7 +20,7 @@
 #include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Log.hpp>
-#include <core/BoostThread.hpp>
+#include <core/Thread.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
@@ -289,78 +289,94 @@ void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
    multiMetricHandler(swapmemMetric);
 }
 
-void collectRSessionMetrics(const MetricHandler& metricHandler,
+void collectRSessionMetrics(boost::asio::io_service& ioService,
+                            const MetricHandler& metricHandler,
                             const MultiMetricHandler& multiMetricHandler)
 {
-   // get processes by user
-   ProcessesByUser processesByUser = getProcessesByUser("rsession");
-
-   size_t totalSessions = 0;
-   BOOST_FOREACH(const ProcessesByUser::value_type& pair, processesByUser)
+   // get processes by user - this is done on a separate thread because
+   // walking the entire process tree for the system can potentially
+   // be extremely expensive
+   //
+   // if we perform this on the main thread we will stall all incoming requests,
+   // which can be disastrous because the session process blocks until calls to
+   // log_console_action return a response
+   core::thread::safeLaunchThread([&ioService, metricHandler, multiMetricHandler]()
    {
-      // get processes for user
-      std::string username = pair.first;
-      const std::vector<ProcessInfo>& processes = pair.second;
+      ProcessesByUser processesByUser = getProcessesByUser("rsession");
 
-      // increment total sessions
-      totalSessions += processes.size();
-
-      // aggregate user data accross sessions
-      size_t userSessions = processes.size();
-      double userCpuPercent = 0;
-      MemoryInfo userMemInfo;
-      BOOST_FOREACH(const ProcessInfo& proc, processes)
+      size_t totalSessions = 0;
+      BOOST_FOREACH(const ProcessesByUser::value_type& pair, processesByUser)
       {
-         // get the cpu percent
-         double cpuPercent;
-         Error error = proc.cpuPercent(boost::posix_time::milliseconds(100),
-                                       &cpuPercent);
-         if (error)
-         {
-            ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
-            continue;
-         }
-         userCpuPercent += cpuPercent;
+         // get processes for user
+         std::string username = pair.first;
+         const std::vector<ProcessInfo>& processes = pair.second;
 
-         // get the memory usage
-         MemoryInfo memInfo;
-         error = proc.memoryInfo(&memInfo);
-         if (error)
+         // increment total sessions
+         totalSessions += processes.size();
+
+         // aggregate user data accross sessions
+         size_t userSessions = processes.size();
+         double userCpuPercent = 0;
+         MemoryInfo userMemInfo;
+         BOOST_FOREACH(const ProcessInfo& proc, processes)
          {
-            ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
-            continue;
+            // get the cpu percent
+            double cpuPercent;
+            Error error = proc.cpuPercent(boost::posix_time::milliseconds(100),
+                                          &cpuPercent);
+            if (error)
+            {
+               ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
+               continue;
+            }
+            userCpuPercent += cpuPercent;
+
+            // get the memory usage
+            MemoryInfo memInfo;
+            error = proc.memoryInfo(&memInfo);
+            if (error)
+            {
+               ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
+               continue;
+            }
+            userMemInfo.rss += memInfo.rss;
+            userMemInfo.vms += memInfo.vms;
          }
-         userMemInfo.rss += memInfo.rss;
-         userMemInfo.vms += memInfo.vms;
+
+         // report user sessions
+         Metric sessionsMetric("rsession." + username + ".sessions",
+                               MetricData("count", userSessions));
+         metricHandler(sessionsMetric);
+
+         // report cpu usage for user
+         Metric cpuMetric("rsession." + username + ".cpu",
+                          MetricData("usage", userCpuPercent),
+                          "gauge",
+                          "percent");
+         metricHandler(cpuMetric);
+
+         // report memory usage for user
+         std::vector<MetricData> memData;
+         memData.push_back(MetricData("rss", userMemInfo.rss));
+         memData.push_back(MetricData("vms", userMemInfo.vms));
+         MultiMetric memMetric("rsession." + username + ".memory",
+                               memData,
+                               "gauge",
+                               "Bytes");
+
+         // handle the metric on the main thread - we do this because
+         // metric writing is NOT thread-safe
+         ioService.post([=](){ multiMetricHandler(memMetric); });
       }
 
-      // report user sessions
-      Metric sessionsMetric("rsession." + username + ".sessions",
-                            MetricData("count", userSessions));
-      metricHandler(sessionsMetric);
+      // report total number of sessions
+      Metric sessionsMetric("rsessions",
+                            MetricData("count", totalSessions));
 
-      // report cpu usage for user
-      Metric cpuMetric("rsession." + username + ".cpu",
-                       MetricData("usage", userCpuPercent),
-                       "gauge",
-                       "percent");
-      metricHandler(cpuMetric);
-
-      // report memory usage for user
-      std::vector<MetricData> memData;
-      memData.push_back(MetricData("rss", userMemInfo.rss));
-      memData.push_back(MetricData("vms", userMemInfo.vms));
-      MultiMetric memMetric("rsession." + username + ".memory",
-                            memData,
-                            "gauge",
-                            "Bytes");
-      multiMetricHandler(memMetric);
-   }
-
-   // report total number of sessions
-   Metric sessionsMetric("rsessions",
-                         MetricData("count", totalSessions));
-   metricHandler(sessionsMetric);
+      // handle the metric on the main thread - we do this because
+      // metric writing is NOT thread-safe
+      ioService.post([=](){ metricHandler(sessionsMetric); });
+   });
 }
 
 } // namespace metrics
