@@ -20,6 +20,7 @@
 #include <core/ProgramOptions.hpp>
 
 #include <launcher/ConfigConstants.hpp>
+#include <launcher/LauncherConfig.hpp>
 #include <launcher/plugins/Plugin.hpp>
 
 #include <impls/Constants.hpp>
@@ -47,6 +48,7 @@ core::ProgramStatus Options::readImpl(
 {
    using namespace boost::program_options;
 
+   std::string launcherConfigFile;
    program.add_options()
       ("rsandbox-path",
        value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
@@ -63,7 +65,10 @@ core::ProgramStatus Options::readImpl(
       ("node-connection-timeout-seconds",
        value<int>(&nodeConnectionTimeoutSeconds_)->default_value(3),
        "amount of seconds to allow for outgoing connections to other nodes in a load balanced cluster "
-       "or 0 to use the system default");
+       "or 0 to use the system default")
+      (kConfigLauncherConfigFile,
+       value<std::string>(&launcherConfigFile)->default_value(""),
+       "path to launcher config file");
 
    program_options::OptionsDescription optionsDesc("rstudio-local-launcher", configFile);
 
@@ -81,6 +86,20 @@ core::ProgramStatus Options::readImpl(
    {
       osWarnings << "Required executable rsandbox not found at: " << rsandboxPath_;
       return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
+   }
+
+   // parse launcher config so we can determine which port we need to use
+   // for inter-plugin communication (for load balanced setups)
+   if (!launcherConfigFile.empty())
+   {
+      job_launcher::useFileConfig(launcherConfigFile);
+      rstudio::job_launcher::Config& config = rstudio::job_launcher::config();
+      Error error = config.read();
+      if (error)
+      {
+         LOG_ERROR(error);
+         return ProgramStatus(true, EXIT_FAILURE);
+      }
    }
 
    return status;
