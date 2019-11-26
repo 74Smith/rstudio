@@ -33,12 +33,12 @@ then
       # rstudio-server
       systemctl stop rstudio-server.service 2>/dev/null
       systemctl disable rstudio-server.service 2>/dev/null
-      rm -rf /etc/systemd/system/rstudio-server.service
+      rm -rf /lib/systemd/system/rstudio-server.service
 
       # rstudio-launcher
       systemctl stop rstudio-launcher.service 2>/dev/null
       systemctl disable rstudio-launcher.service 2>/dev/null
-      rm -rf /etc/systemd/system/rstudio-launcher.service
+      rm -rf /lib/systemd/system/rstudio-launcher.service
 
       systemctl daemon-reload
    fi
