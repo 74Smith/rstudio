@@ -14,7 +14,6 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
-import org.rstudio.core.client.SessionServer;
 import org.rstudio.studio.client.launcher.model.JobContainerUser;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;

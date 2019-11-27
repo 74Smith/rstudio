@@ -31,7 +31,6 @@ import org.rstudio.studio.client.launcher.model.LauncherJob;
 import com.google.gwt.user.client.ui.Widget;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 
 public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 {
