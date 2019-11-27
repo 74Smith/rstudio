@@ -269,6 +269,9 @@ public abstract class
    public abstract AppCommand layoutZoomVcs();
    public abstract AppCommand vcsResolve();
    
+   // Tutorial
+   public abstract AppCommand layoutZoomTutorial();
+   
    // PDF
    public abstract AppCommand showPdfExternal();
    
@@ -614,5 +617,6 @@ public abstract class
 
    // Accessibility
    public abstract AppCommand toggleScreenReaderSupport();
+   public abstract AppCommand toggleTabKeyMovesFocus();
    public abstract AppCommand showAccessibilityOptions();
 }
