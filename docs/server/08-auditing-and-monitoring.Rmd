@@ -303,7 +303,7 @@ You can customize this template to return an alternate format (e.g. XML or JSON)
 </health-check>
 ```
 
-Or a Prometheus endpoint:
+Or a [Prometheus](https://prometheus.io/docs/introduction/overview/) endpoint:
 
 */etc/rstudio/health-check*
 
