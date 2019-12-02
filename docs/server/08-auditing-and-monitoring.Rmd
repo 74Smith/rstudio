@@ -287,7 +287,7 @@ swap-percent: #swap-percent#
 load-average: #load-average#
 ```
 
-You can customize this template to return an alternate format (e.g. XML or JSON) that is parse-able by an external monitoring system. To do this you simply create a template and copy it to **`/etc/rstudio/health-check`** For example:
+You can customize this template to return an alternate format (e.g. XML or JSON) that is parse-able by an external monitoring system. To do this you simply create a template and copy it to **`/etc/rstudio/health-check`** For example, an XML format:
 
 */etc/rstudio/health-check*
 
@@ -301,6 +301,31 @@ You can customize this template to return an alternate format (e.g. XML or JSON)
   <swap-percent>#swap-percent#</swap-percent>
   <load-average>#load-average#</load-average>
 </health-check>
+```
+
+Or a [Prometheus](https://prometheus.io/docs/introduction/overview/) endpoint. Prometheus is an open-source systems monitoring and alerting toolkit with a custom input format:
+
+*/etc/rstudio/health-check*
+
+```
+# HELP active_sessions health_check metric Active RStudio sessions
+# TYPE active_sessions gauge
+active_sessions #active-sessions#
+# HELP idle_seconds health_check metric Time since active RStudio sessions
+# TYPE idle_seconds gauge
+idle_seconds #idle-seconds#
+# HELP cpu_percent health_check metric cpu (percentage)
+# TYPE cpu_percent gauge
+cpu_percent #cpu-percent#
+# HELP memory_percent health_check metric memory used (percentage)
+# TYPE memory_percent gauge
+memory_percent #memory-percent#
+# HELP swap_percent health_check metric swap used (percentage)
+# TYPE swap_percent gauge
+swap_percent #swap-percent#
+# HELP load_average health_check metric cpu load average
+# TYPE load_average gauge
+load_average #load-average#
 ```
 
 ### Changing the URL
