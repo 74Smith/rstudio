@@ -188,7 +188,7 @@ sudo rm -rf /tmp/rstudio-rserver
 sudo useradd --system rs-user
 ```
 
-Then'd edit the `/etc/rstudio/rserver.conf` configuration file as follows:
+Then edit the `/etc/rstudio/rserver.conf` configuration file as follows:
 
 */etc/rstudio/rserver.conf*
 
