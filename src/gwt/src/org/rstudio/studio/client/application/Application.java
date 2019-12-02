@@ -985,10 +985,7 @@ public class Application implements ApplicationEventHandlers
          commands_.importDatasetFromSAV().setVisible(false);
          commands_.importDatasetFromSAS().setVisible(false);
          commands_.importDatasetFromStata().setVisible(false);
-         commands_.importDatasetFromXML().setVisible(false);
-         commands_.importDatasetFromODBC().setVisible(false);
-         commands_.importDatasetFromJDBC().setVisible(false);
-         
+
          try
          {
             String rVersion = sessionInfo.getRVersionsInfo().getRVersion();
@@ -1001,28 +998,11 @@ public class Application implements ApplicationEventHandlers
                commands_.importDatasetFromSAV().setVisible(true);
                commands_.importDatasetFromSAS().setVisible(true);
                commands_.importDatasetFromStata().setVisible(true);
-               
-               commands_.importDatasetFromXML().setVisible(true);
-            }
-            if (ApplicationUtils.compareVersions(rVersion, "3.0.0") >= 0)
-            {
-               commands_.importDatasetFromODBC().setVisible(true);
-            }
-            if (ApplicationUtils.compareVersions(rVersion, "2.4.0") >= 0)
-            {
-               commands_.importDatasetFromJDBC().setVisible(true);
             }
          }
          catch (Exception e)
          {
          }
-         
-         // Removing data import dialogs that are NYI
-         commands_.importDatasetFromXML().remove();
-         commands_.importDatasetFromJSON().remove();
-         commands_.importDatasetFromJDBC().remove();
-         commands_.importDatasetFromODBC().remove();
-         commands_.importDatasetFromMongo().remove();
       }
       else
       {
@@ -1033,11 +1013,6 @@ public class Application implements ApplicationEventHandlers
          commands_.importDatasetFromSAS().remove();
          commands_.importDatasetFromStata().remove();
          commands_.importDatasetFromXLS().remove();
-         commands_.importDatasetFromXML().remove();
-         commands_.importDatasetFromJSON().remove();
-         commands_.importDatasetFromJDBC().remove();
-         commands_.importDatasetFromODBC().remove();
-         commands_.importDatasetFromMongo().remove();
       }
 
       if (userPrefs_.get().ariaApplicationRole().getValue())
