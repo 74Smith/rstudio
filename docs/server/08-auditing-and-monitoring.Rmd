@@ -287,7 +287,7 @@ swap-percent: #swap-percent#
 load-average: #load-average#
 ```
 
-You can customize this template to return an alternate format (e.g. XML or JSON) that is parse-able by an external monitoring system. To do this you simply create a template and copy it to **`/etc/rstudio/health-check`** For example, XML:
+You can customize this template to return an alternate format (e.g. XML or JSON) that is parse-able by an external monitoring system. To do this you simply create a template and copy it to **`/etc/rstudio/health-check`** For example, an XML format:
 
 */etc/rstudio/health-check*
 
@@ -303,7 +303,7 @@ You can customize this template to return an alternate format (e.g. XML or JSON)
 </health-check>
 ```
 
-Or a [Prometheus](https://prometheus.io/docs/introduction/overview/) endpoint:
+Or a [Prometheus](https://prometheus.io/docs/introduction/overview/) endpoint. Prometheus is an open-source systems monitoring and alerting toolkit with a custom input format:
 
 */etc/rstudio/health-check*
 
