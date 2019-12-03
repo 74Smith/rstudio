@@ -59,7 +59,10 @@ core::ProgramStatus OptionsBase::read(
        "total number of threads to use for thread pool")
       (kConfigHeartbeatIntervalSeconds,
        value<unsigned int>(&heartbeatIntervalSeconds_)->default_value(DEFAULT_HEARTBEAT_INTERVAL_SECONDS),
-       "heartbeat interval in seconds - 0 to disable");
+       "heartbeat interval in seconds - 0 to disable")
+      (kConfigLauncherConfigFile,
+       value<std::string>(&launcherConfigFile_)->default_value(""),
+       "path to launcher config file");
 
    std::string configFile = getConfigFileOption(argc, argv);
    // define program options

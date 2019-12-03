@@ -48,6 +48,7 @@ public:
    bool enableDebugLogging() const { return enableDebugLogging_; }
    unsigned int threadPoolSize() const { return threadPoolSize_; }
    unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
+   const std::string& launcherConfigFile() const { return launcherConfigFile_; }
 
 protected:
    OptionsBase(std::string defaultConfigFile) :
@@ -69,6 +70,7 @@ private:
    bool enableDebugLogging_;
    unsigned int threadPoolSize_;
    unsigned int heartbeatIntervalSeconds_;
+   std::string launcherConfigFile_;
 
 };
 

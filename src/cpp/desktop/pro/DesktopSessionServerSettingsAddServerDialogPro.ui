@@ -167,7 +167,7 @@
         <string>Add a session launch server</string>
        </property>
        <property name="text">
-        <string>Add</string>
+        <string>Add...</string>
        </property>
       </widget>
       <widget class="QPushButton" name="modifyButton">
@@ -186,7 +186,7 @@
         <string>Modify a session launch server</string>
        </property>
        <property name="text">
-        <string>Modify</string>
+        <string>Modify...</string>
        </property>
       </widget>
       <widget class="QPushButton" name="removeButton">
@@ -223,6 +223,15 @@
    </layout>
   </widget>
  </widget>
+ <tabstops>
+  <tabstop>lineEditServerName</tabstop>
+  <tabstop>lineEditServerUrl</tabstop>
+  <tabstop>checkBox</tabstop>
+  <tabstop>mappingsList</tabstop>
+  <tabstop>addButton</tabstop>
+  <tabstop>modifyButton</tabstop>
+  <tabstop>removeButton</tabstop>
+ </tabstops>
  <resources/>
  <connections>
   <connection>
