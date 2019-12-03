@@ -53,7 +53,7 @@
     <set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set>
    </property>
   </widget>
-  <widget class="QWidget" name="">
+  <widget class="QWidget" name="layoutWidget">
    <property name="geometry">
     <rect>
      <x>10</x>
@@ -134,6 +134,12 @@
    </layout>
   </widget>
  </widget>
+ <tabstops>
+  <tabstop>radioLocally</tabstop>
+  <tabstop>radioServer</tabstop>
+  <tabstop>comboBoxServers</tabstop>
+  <tabstop>buttonSettings</tabstop>
+ </tabstops>
  <resources/>
  <connections>
   <connection>
