@@ -172,6 +172,7 @@ public class ElementIds
    // FindInFilesDialog
    public final static String FIND_FILES_TEXT = "find_files_text";
    public static String getFindFilesText() { return getElementId(FIND_FILES_TEXT); }
+   public final static String FIND_FILES_PATTERN_EXAMPLE = "find_files_pattern_example";
 
    // ImportFileSettingsDialog
    public final static String IMPORT_FILE_NAME = "import_file_name";
@@ -284,4 +285,8 @@ public class ElementIds
    public static String getDataImportCsvGroupingMark() { return getElementId(DATA_IMPORT_CSV_GROUPING_MARK); }
    public final static String DATA_IMPORT_CSV_TZ = "data_import_csv_tz";
    public static String getDataImportCsvTz() { return getElementId(DATA_IMPORT_CSV_TZ); }
+
+   // AboutDialogContents
+   public final static String ABOUT_LICENSE_INFO = "about_license_info";
+   public static String getAboutLicenseInfo() { return getElementId(ABOUT_LICENSE_INFO); }
 }
