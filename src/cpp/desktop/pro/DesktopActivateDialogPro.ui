@@ -51,6 +51,9 @@
        <property name="openExternalLinks">
         <bool>true</bool>
        </property>
+       <property name="textInteractionFlags">
+        <set>Qt::LinksAccessibleByKeyboard|Qt::LinksAccessibleByMouse</set>
+       </property>
       </widget>
      </item>
      <item>
@@ -75,6 +78,9 @@
            <width>325</width>
            <height>0</height>
           </size>
+         </property>
+         <property name="accessibleName">
+          <string>License Key</string>
          </property>
         </widget>
        </item>

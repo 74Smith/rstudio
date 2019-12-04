@@ -24,6 +24,9 @@
        <property name="wordWrap">
         <bool>true</bool>
        </property>
+       <property name="textInteractionFlags">
+        <set>Qt::LinksAccessibleByKeyboard|Qt::LinksAccessibleByMouse</set>
+       </property>
       </widget>
      </item>
      <item>
@@ -48,6 +51,9 @@
            <width>425</width>
            <height>0</height>
           </size>
+         </property>
+         <property name="accessibleName">
+          <string>Proxy</string>
          </property>
         </widget>
        </item>

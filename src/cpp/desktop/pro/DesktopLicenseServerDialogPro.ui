@@ -31,6 +31,9 @@
      <property name="openExternalLinks">
       <bool>true</bool>
      </property>
+     <property name="textInteractionFlags">
+      <set>Qt::LinksAccessibleByKeyboard|Qt::LinksAccessibleByMouse</set>
+     </property>
     </widget>
    </item>
    <item>
@@ -55,6 +58,9 @@
          <width>379</width>
          <height>0</height>
         </size>
+       </property>
+       <property name="accessibleName">
+        <string>License Server Address</string>
        </property>
        <property name="placeholderText">
         <string>server-hostname-or-ip[:port]</string>

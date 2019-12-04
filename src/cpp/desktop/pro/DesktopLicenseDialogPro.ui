@@ -206,6 +206,9 @@
              <property name="openExternalLinks">
               <bool>true</bool>
              </property>
+             <property name="textInteractionFlags">
+              <set>Qt::LinksAccessibleByKeyboard|Qt::LinksAccessibleByMouse</set>
+             </property>
             </widget>
            </item>
           </layout>
@@ -559,6 +562,9 @@
              <height>0</height>
             </size>
            </property>
+           <property name="accessibleName">
+            <string>Proxy</string>
+           </property>
            <property name="readOnly">
             <bool>true</bool>
            </property>
@@ -603,11 +609,17 @@
              <height>0</height>
             </size>
            </property>
+           <property name="accessibleName">
+            <string>Diagnostics</string>
+           </property>
            <property name="readOnly">
             <bool>true</bool>
            </property>
            <property name="plainText">
             <string/>
+           </property>
+           <property name="textInteractionFlags">
+            <set>Qt::TextSelectableByKeyboard|Qt::TextSelectableByMouse</set>
            </property>
            <property name="placeholderText">
             <string>Loading...</string>
