@@ -30,6 +30,9 @@
    </item>
    <item>
     <widget class="QLabel" name="labelBottom">
+     <property name="accessibleName">
+      <string>Elapsed Time</string>
+     </property>
      <property name="text">
       <string/>
      </property>
