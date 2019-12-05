@@ -342,11 +342,32 @@ int main(int argc, char * const argv[])
                   continue;
                }
 
-               // delete the session data
-               Error error = activeSession->destroy();
-               if (error)
+               // delete the session data, but only if we are not in single session mode
+               // otherwise, deleting it would clean out project settings as well, which we want
+               // to maintain
+               if (options.multiSession())
                {
-                  LOG_ERROR(error);
+                  Error error = activeSession->destroy();
+                  if (error)
+                  {
+                     LOG_ERROR(error);
+                  }
+               }
+               else
+               {
+                  // for single session mode, we just want to ensure that we set the abend flag to false
+                  // since the session was purposely, forcefully stopped and did not crash
+                  Settings sessionSettings;
+                  FilePath settingsPath = activeSession->scratchPath().completeChildPath("session-persistent-state");
+                  Error error = sessionSettings.initialize(settingsPath);
+                  if (error)
+                  {
+                     LOG_ERROR(error);
+                  }
+                  else
+                  {
+                     sessionSettings.set("abend", false);
+                  }
                }
 
                error = session->destroy();
