@@ -257,7 +257,7 @@ Error initialize()
             groupName = group.name;
          }
       }
-      boost::format fmt("user %1% %2%;");
+      boost::format fmt("user \"%1%\" \"%2%\";");
       vars["user-directive"] = boost::str(fmt % options.serverUser() 
                                               % groupName);
    }
