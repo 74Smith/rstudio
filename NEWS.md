@@ -86,6 +86,7 @@
 * Enable copying images to the clipboard from the Plots pane (#3142)
 * Update minimum supported browser versions (#5593)
 * Automatic refresh of the Git pane can now be enabled / disabled as required. (#4368)
+* Target directory can be changed from within the 'Upload Files' dialog (RStudio Server)
 
 ### Bugfixes
 
@@ -100,6 +101,7 @@
 * Fix an issue where Git did not work within projects whose paths contained multibyte characters (#2194)
 * Fix an issue where RStudio would fail to preview self-contained bookdown books (#5371)
 * Fix modal dialog boundaries extending out of the app window in certain cases (#1605)
+* Fix issue where session restore could fail when using multiple user libraries
 * Fix issue where library paths were not forwarded when building package documentation
 * Restore ability to select and copy text in version control diffs (#4734)
 
