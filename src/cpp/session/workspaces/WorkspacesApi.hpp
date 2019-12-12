@@ -47,7 +47,8 @@ core::Error createNewSession(const std::string& hostPageUrl,
                              const std::string& path,
                              const std::string& name,
                              std::string* pNewSessionUrl,
-                             std::string* pNewSessionId);
+                             std::string* pNewSessionId,
+                             std::string* pNewProjectId);
 
 core::Error updateSessionLaunchParams(const std::string& sessionId,
                           const core::json::Value& launchParams);
@@ -88,6 +89,8 @@ std::ostream& operator<<(std::ostream& os, const ChangeType& type);
 
 void monitorChanges(
     boost::function<void(const std::vector<ChangeType>&)> onChanges);
+
+core::FilePath copyFirstProjectTemplate();
 
 } // namespace api
 } // namespace workspaces

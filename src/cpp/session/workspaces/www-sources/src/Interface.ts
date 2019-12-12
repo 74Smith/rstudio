@@ -58,6 +58,7 @@ interface INewSessionRequest {
 interface INewSession {
    url: string;
    id: string;
+   project_id: string;
    when: number;
 }
 
