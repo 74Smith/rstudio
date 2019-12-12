@@ -126,7 +126,7 @@ std::vector<std::string> readIpRules()
 }
 
 Error createDir(const std::string& dir,
-                bool recurse)
+                bool recursivelyChown)
 {
    FilePath directory(dir);
 
@@ -134,7 +134,7 @@ Error createDir(const std::string& dir,
    if (error)
       return error;
 
-   return file_utils::changeOwnership(directory, options().serverUser(), recurse);
+   return file_utils::changeOwnership(directory, options().serverUser(), recursivelyChown);
 }
 
 std::string loadBalancerIpRules()
@@ -163,6 +163,10 @@ Error initialize()
    // since this is merly a convenience
    if (core::system::effectiveUserIsRoot())
    {
+      // create directories, and update their owner to the server user
+      // only the log directory is recursively chowned because it only contains
+      // files within the directory that should be updated - other directories
+      // may have files that need to be owned by users themselves
       ExecBlock dirBlock;
       dirBlock.addFunctions()
          (boost::bind(createDir, "/var/run/rstudio-server", false))

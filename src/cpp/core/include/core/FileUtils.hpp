@@ -17,6 +17,7 @@
 #define CORE_FILEUTILS_HPP
 
 #include <string>
+#include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 
 namespace rstudio {
