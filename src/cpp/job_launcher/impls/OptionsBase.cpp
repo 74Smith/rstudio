@@ -19,7 +19,8 @@
 
 #include <shared_core/FilePath.hpp>
 #include <core/ProgramOptions.hpp>
-#include <core/system/FileMode.hpp>
+#include <core/system/PosixSystem.hpp>
+#include <core/FileUtils.hpp>
 
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/plugins/PluginHeartbeatTimer.hpp>
@@ -72,38 +73,7 @@ core::ProgramStatus OptionsBase::read(
       configFile = defaultConfigPath.exists() ? defaultConfigPath.getAbsolutePath() : "";
    }
 
-   ProgramStatus status = readImpl(argc, argv, configFile, osWarnings, program);
-   if (status.exit())
-   {
-      return status;
-   }
-
-   if (!scratchPath().exists())
-   {
-      // ensure scratch path exists
-      Error error = scratchPath().ensureDirectory();
-      if (error)
-      {
-         // if the scratch path does not exist, fail out
-         osWarnings << "Invalid scratch path - please ensure that it exists" << std::endl;
-         return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
-      }
-
-      // set default permissions to rwxr-xr-x to allow everyone to read/traverse
-      // but give full access to the server user
-      error = core::system::changeFileMode(scratchPath(),
-                                           core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
-      if (error)
-      {
-         osWarnings << "Could not set permissions on scratch path ("
-                    << scratchPath().getAbsolutePath()
-                    << ")- it is recommended to set them to rwxr-xr-x"
-                    << std::endl;
-         return ProgramStatus(true, error.getCode());
-      }
-   }
-
-   return status;
+   return readImpl(argc, argv, configFile, osWarnings, program);
 }
 
 } // namspace impls

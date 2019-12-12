@@ -19,6 +19,7 @@
 
 #include <core/CrashHandler.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #include <shared_core/FileLogDestination.hpp>
@@ -98,6 +99,58 @@ ProgramStatus initialize(
 
    if (status.exit())
       return status;
+
+   // ensure scratch path exists
+   if (!options->scratchPath().exists())
+   {
+      error = options->scratchPath().ensureDirectory();
+      if (error)
+      {
+         osWarnings << "Invalid scratch path - please ensure that it exists" << std::endl;
+         return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
+      }
+   }
+   else
+   {
+      // scratch path already exists - we need to make sure that the server user
+      // is the owner of the directory
+      if (realUserIsRoot())
+      {
+         error = restoreRoot();
+         if (error)
+         {
+            osWarnings << "Could not restore root privilege" << std::endl;
+            return ProgramStatus(true, error.getCode());
+         }
+
+         error = file_utils::changeOwnership(options->scratchPath(), options->serverUser());
+         if (error)
+         {
+            osWarnings << "Could not change ownership of scratch path to server user" << std::endl;
+            return ProgramStatus(true, error.getCode());
+         }
+
+         error = temporarilyDropPriv(options->serverUser());
+         if (error)
+         {
+            osWarnings << "Could not lower privilege" << std::endl;
+            return ProgramStatus(true, error.getCode());
+         }
+      }
+   }
+
+   // set scratch path default permissions to rwxr-xr-x to allow everyone to read/traverse
+   // but give full access to the server user
+   error = core::system::changeFileMode(options->scratchPath(),
+                                        core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
+   if (error)
+   {
+      osWarnings << "Could not set permissions on scratch path ("
+                 << options->scratchPath().getAbsolutePath()
+                 << ")- it is recommended to set them to rwxr-xr-x"
+                 << std::endl;
+      return ProgramStatus(true, error.getCode());
+   }
 
    // disable stderr logging and just log to syslog now
    log::removeLogDestination(stderrLogDest->getId());

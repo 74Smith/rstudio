@@ -125,9 +125,16 @@ std::vector<std::string> readIpRules()
    }
 }
 
-Error createDir(const std::string& dir)
+Error createDir(const std::string& dir,
+                bool recurse)
 {
-   return FilePath(dir).ensureDirectory();
+   FilePath directory(dir);
+
+   Error error = directory.ensureDirectory();
+   if (error)
+      return error;
+
+   return file_utils::changeOwnership(directory, options().serverUser(), recurse);
 }
 
 std::string loadBalancerIpRules()
@@ -158,13 +165,13 @@ Error initialize()
    {
       ExecBlock dirBlock;
       dirBlock.addFunctions()
-         (boost::bind(createDir, "/var/run/rstudio-server"))
-         (boost::bind(createDir, "/var/lock/rstudio-server"))
-         (boost::bind(createDir, "/var/log/rstudio-server"))
-         (boost::bind(createDir, "/var/lib/rstudio-server"))
-         (boost::bind(createDir, "/var/lib/rstudio-server/conf"))
-         (boost::bind(createDir, "/var/lib/rstudio-server/body"))
-         (boost::bind(createDir, "/var/lib/rstudio-server/proxy"));
+         (boost::bind(createDir, "/var/run/rstudio-server", false))
+         (boost::bind(createDir, "/var/lock/rstudio-server", false))
+         (boost::bind(createDir, "/var/log/rstudio-server", true))
+         (boost::bind(createDir, "/var/lib/rstudio-server", false))
+         (boost::bind(createDir, "/var/lib/rstudio-server/conf", false))
+         (boost::bind(createDir, "/var/lib/rstudio-server/body", false))
+         (boost::bind(createDir, "/var/lib/rstudio-server/proxy", false));
       Error error = dirBlock.execute();
       if (error)
          LOG_ERROR(error);
