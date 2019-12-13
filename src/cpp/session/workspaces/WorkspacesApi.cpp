@@ -662,7 +662,8 @@ Error createNewSession(const std::string& hostPageUrl,
                        const std::string& path,
                        const std::string& name,
                        std::string* pNewSessionUrl,
-                       std::string* pNewSessionId)
+                       std::string* pNewSessionId,
+                       std::string* pNewProjectId)
 {
    std::string sessionId;
    r_util::SessionScope scope;
@@ -689,17 +690,43 @@ Error createNewSession(const std::string& hostPageUrl,
       using namespace r_util;
       ActiveSessions sessions(options().userScratchPath());
 
-      // use the working dir as the project directory (this is the only config supported by the home
-      // page). use the special project "none" for the special empty project.
-      std::string project = projectId == kProjectNoneId ? kProjectNone : workingDir;
+      // use the working dir as the project directory by default
+      // use the special project "none" for the special empty project.
+      std::string workingDirectory = workingDir;
+      std::string project = projectId == kProjectNoneId ? kProjectNone : workingDirectory;
+
+      // check if this is a new user, and if so, save first project template if available
+      // and override starting project
+      bool createProjectScope = false;
+      FilePath firstProjectTemplate = copyFirstProjectTemplate();
+      if (!firstProjectTemplate.isEmpty())
+      {
+         project = FilePath::createAliasedPath(firstProjectTemplate.getParent(),
+                                               options().userHomePath());
+         workingDirectory = project;
+         createProjectScope = true;
+      }
 
       // allocate a new session for the project
-      Error error = sessions.create(project, workingDir, launchParams, true, &sessionId);
+      Error error = sessions.create(project, workingDirectory, launchParams, true, &sessionId);
       if (error)
          return error;
 
       // get the session scope
-      scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
+      if (createProjectScope)
+      {
+         scope = r_util::SessionScope::fromProject(
+                       project,
+                       sessionId,
+                       filePathToProjectId(options().userScratchPath(),
+                                           options().sharedStoragePath()));
+         *pNewProjectId = scope.projectId().asString();
+      }
+      else
+      {
+         *pNewProjectId = projectId;
+         scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
+      }
    }
 
    // return the url
@@ -1061,6 +1088,69 @@ void monitorChanges(
    registerFileMonitor(recentlyPublishedDir(), false, cb);
 }
 
+FilePath copyFirstProjectTemplate()
+{
+   bool newUser = false;
+
+   FilePath userScratchPath = options().userScratchPath();
+   if (userScratchPath.exists())
+   {
+      // if the lists directory has not yet been created,
+      // this is a new user
+      FilePath listsPath = userScratchPath.completeChildPath("monitored/lists");
+      if (!listsPath.exists())
+         newUser = true;
+      else
+      {
+         // it's possible for the lists path to be created but have no children,
+         // aside from the Jupyter list - this is possible if the user has only
+         // used Jupyter but not logged into RStudio
+         std::vector<FilePath> children;
+         listsPath.getChildren(children);
+         if (children.empty() || (children.size() == 1 && children.at(0).getFilename() == "notebooks"))
+            newUser = true;
+      }
+   }
+   else
+   {
+      // create the scratch path
+      Error error = userScratchPath.ensureDirectory();
+      if (error)
+         LOG_ERROR(error);
+
+      newUser = true;
+   }
+
+   if (newUser)
+   {
+      // this is a brand new user
+      // check to see if there is a first project template
+      if (!options().firstProjectTemplatePath().empty())
+      {
+         // copy the project template to the user's home dir
+         FilePath templatePath = FilePath(options().firstProjectTemplatePath());
+         if (templatePath.exists())
+         {
+            Error error = templatePath.copyDirectoryRecursive(
+                     options().userHomePath().completeChildPath(templatePath.getFilename()));
+            if (error)
+               LOG_ERROR(error);
+            else
+            {
+               FilePath firstProjPath = options().userHomePath().completeChildPath(
+                        templatePath.getFilename()).completeChildPath(templatePath.getFilename() + ".Rproj");
+               if (firstProjPath.exists())
+                  return firstProjPath;
+               else
+                  LOG_WARNING_MESSAGE("Could not find first project path " + firstProjPath.getAbsolutePath() +
+                                      ". Please ensure the template contains an Rproj file.");
+            }
+         }
+      }
+   }
+
+   return FilePath();
+}
 
 } // namespace api
 } // namespace workspaces

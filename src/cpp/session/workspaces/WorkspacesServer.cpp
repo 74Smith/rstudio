@@ -34,6 +34,7 @@
 #include <session/SessionConstants.hpp>
 #include <session/projects/ProjectsSettings.hpp>
 
+#include "WorkspacesApi.hpp"
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesHome.hpp"
 
@@ -271,62 +272,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    TRACE("Project: " + projectId.asString());
 
    // determine if this is a new user and get the first project path if so
-   std::string firstProjectPath = "";
-   bool newUser = false;
-
-   FilePath userScratchPath = options().userScratchPath();
-   if (userScratchPath.exists())
-   {
-      // if the lists directory has not yet been created,
-      // this is a new user
-      FilePath listsPath = userScratchPath.completeChildPath("monitored/lists");
-      if (!listsPath.exists())
-         newUser = true;
-      else
-      {
-         // it's possible for the lists path to be created but have no children,
-         // aside from the Jupyter list - this is possible if the user has only
-         // used Jupyter but not logged into RStudio
-         std::vector<FilePath> children;
-         listsPath.getChildren(children);
-         if (children.empty() || (children.size() == 1 && children.at(0).getFilename() == "notebooks"))
-            newUser = true;
-      }
-   }
-   else
-   {
-      // create the scratch path
-      Error error = userScratchPath.ensureDirectory();
-      if (error)
-         LOG_ERROR(error);
-
-      newUser = true;
-   }
-
-   if (newUser)
-   {
-      // this is a brand new user
-      // check to see if there is a first project template
-      if (!options().firstProjectTemplatePath().empty())
-      {
-         // copy the project template to the user's home dir
-         FilePath templatePath = FilePath(options().firstProjectTemplatePath());
-         if (templatePath.exists())
-         {
-            Error error = templatePath.copyDirectoryRecursive(options().userHomePath().completeChildPath(templatePath.getFilename()));
-            if (error)
-               LOG_ERROR(error);
-            else
-            {
-               FilePath firstProjPath = options().userHomePath().completeChildPath(templatePath.getFilename()).completeChildPath(templatePath.getFilename() + ".Rproj");
-               if (firstProjPath.exists())
-                  firstProjectPath = firstProjPath.getAbsolutePath();
-               else
-                  LOG_WARNING_MESSAGE("Could not find first project path " + firstProjPath.getAbsolutePath() + ". Please ensure the template contains an Rproj file.");
-            }
-         }
-      }
-   }
+   std::string firstProjectPath = api::copyFirstProjectTemplate().getAbsolutePath();
 
    // get all the active sessions
    ActiveSessions activeSessions(options().userScratchPath());
