@@ -208,7 +208,27 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 | default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                               | **N**          | 0.0 (infinite - managed by Kubernetes) |
 | max-cpus          | Maximum number of CPUs available to a job.                                                                                   | **N**          | 0.0 (infinite - managed by Kubernetes) |
 | max-mem-mb        | Maximum number of MB of RAM available to a job.                                                                              | **N**          | 0.0 (infinite - managed by Kubernetes) |
+| job-json-overrides | JSON path overrides of the generated Kubernetes Job JSON. See [Modifying Jobs].                                             | **N**          |                    |
 
+#### Modifying Jobs
+
+Whenever a job is submitted to the Kubernetes Launcher plugin, a JSON job object is generated and sent to Kubernetes. In some cases, it may be desireable to add additional fields to this automatically generated JSON blob.
+
+In order to do that, you may specify `job-json-overrides` within the profiles file. The form of the value should be `"{json path}":"{quote-escaped json value}","{json path 2}":"{quote-escaped json value 2}",...`.
+
+The JSON path should be a valid JSON path pointer as specified in the [JSON Pointer RFC](https://tools.ietf.org/html/rfc6901).
+
+The JSON value specified must have its quotes escaped, since it is itself contained within a quoted string. For example, to add [Host Aliases](https://kubernetes.io/docs/concepts/services-networking/add-entries-to-pod-etc-hosts-with-host-aliases/) to all submitted jobs:
+
+**/etc/rstudio/launcher.kubernetes.profiles.conf**
+
+```ini
+job-json-overrides="/spec/template/spec/hostAliases":"[{\"ip\": \"10.2.141.12\", \"hostnames\": [\"db01\"]}, {\"ip\": \"10.2.141.13\", \"hostnames\": [\"db02\"]}]"
+```
+
+Because the pod itself is nested within the Kubernetes Job object, it is located at the path `/spec/template/spec`. In the example above, we simply add a JSON object representing the `HostAlias` array as defined by the Kubernetes API. See the [Kubernetes API Documentation](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.10/) for an exhaustive list of fields that can be set.
+
+Note that the Kubernetes Launcher plugin requires certain fields to be set in order to properly parse saved job data. It is **strongly** recommended you use the `job-json-overrides` feature sparingly, and only use it to *add* additional fields to the automatically generated job object when necessary.
 
 ##### Kubernetes Cluster Requirements
 

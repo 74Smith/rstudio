@@ -23,6 +23,7 @@
 
 #include <core/ConfigProfile.hpp>
 #include <shared_core/FilePath.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/system/PosixGroup.hpp>
 
 #include <impls/Job.hpp>
@@ -40,29 +41,33 @@ public:
 
    core::Error load(const std::string& file);
 
-   std::set<std::string> containerImages(const std::vector<core::system::group::Group> groups,
+   std::set<std::string> containerImages(const std::vector<core::system::group::Group>& groups,
                                          const std::string& userName) const;
 
-   std::string defaultContainerImage(const std::vector<core::system::group::Group> groups,
+   std::string defaultContainerImage(const std::vector<core::system::group::Group>& groups,
                                      const std::string& userName) const;
 
-   bool allowUnknownImages(const std::vector<core::system::group::Group> groups,
+   bool allowUnknownImages(const std::vector<core::system::group::Group>& groups,
                            const std::string& userName) const;
 
-   std::set<PlacementConstraint> placementConstraints(const std::vector<core::system::group::Group> groups,
+   std::set<PlacementConstraint> placementConstraints(const std::vector<core::system::group::Group>& groups,
                                                       const std::string& userName) const;
 
-   double defaultCpu(const std::vector<core::system::group::Group> groups,
+   double defaultCpu(const std::vector<core::system::group::Group>& groups,
                      const std::string& userName) const;
 
-   double defaultMemory(const std::vector<core::system::group::Group> groups,
+   double defaultMemory(const std::vector<core::system::group::Group>& groups,
                         const std::string& userName) const;
 
-   double cpuLimit(const std::vector<core::system::group::Group> groups,
+   double cpuLimit(const std::vector<core::system::group::Group>& groups,
                    const std::string& userName) const;
 
-   double memoryLimit(const std::vector<core::system::group::Group> groups,
+   double memoryLimit(const std::vector<core::system::group::Group>& groups,
                       const std::string& userName) const;
+
+   std::vector<std::pair<std::string, core::json::Value>>
+   jobJsonOverrides(const std::vector<core::system::group::Group>& groups,
+                    const std::string& userName) const;
 
 
 private:
