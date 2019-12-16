@@ -16,7 +16,6 @@
 #include "UserProfiles.hpp"
 
 #include <boost/algorithm/string.hpp>
-#include <boost/regex.hpp>
 
 #include <core/Log.hpp>
 
@@ -37,114 +36,6 @@ using namespace core;
 #define kMemoryDefault                "default-mem-mb"
 #define kCpuLimit                     "max-cpus"
 #define kMemoryLimit                  "max-mem-mb"
-#define kJobJsonOverrides             "job-json-overrides"
-
-namespace {
-
-Error parseJobJsonOverrides(const std::string& overridesStr,
-                            std::vector<std::pair<std::string, json::Value>>* pOverrides)
-{
-   if (overridesStr.empty())
-      return Success();
-
-   size_t strPos = 0;
-   while (strPos < overridesStr.size() - 1)
-   {
-      // ensure first character is a starting " to enclose JSON path
-      if (overridesStr.size() <= strPos || overridesStr.at(strPos) != '"')
-      {
-         Error error(boost::system::errc::invalid_argument,
-                     "Could not find begining \" for JSON path",
-                     ERROR_LOCATION);
-         error.addProperty("pos", strPos);
-         return error;
-      }
-
-      // search for closing "
-      size_t pos = overridesStr.find('"', strPos + 1);
-      if (pos == std::string::npos)
-      {
-         Error error(boost::system::errc::invalid_argument,
-                     "Could not find closing \" for JSON path",
-                     ERROR_LOCATION);
-         error.addProperty("pos", strPos);
-         return error;
-      }
-
-      // form the json path from within the start and ending ", (non-inclusive)
-      std::string jsonPath = overridesStr.substr(strPos + 1, pos - strPos - 1);
-
-      // ensure that the next character is a colon
-      if (overridesStr.size() <= ++pos || overridesStr.at(pos) != ':')
-      {
-         Error error(boost::system::errc::invalid_argument,
-                     "Could not find colon delimiter between JSON path and value",
-                     ERROR_LOCATION);
-         error.addProperty("pos", pos);
-         return error;
-      }
-      ++pos;
-
-      // ensure the next character is a starting "
-      if (overridesStr.size() <= pos || overridesStr.at(pos) != '"')
-      {
-         Error error(boost::system::errc::invalid_argument,
-                     "Could not find beginning \" for JSON value",
-                     ERROR_LOCATION);
-         error.addProperty("pos", pos);
-         return error;
-      }
-      ++pos;
-
-      // get the enclosed json value by skipping to the next unescaped "
-      boost::regex re("[^\\\\]\"");
-      boost::match_results<const char*> results;
-      if (!boost::regex_search(overridesStr.c_str() + pos, results, re))
-      {
-         Error error(boost::system::errc::invalid_argument,
-                     "Could not find closing \" for JSON value",
-                     ERROR_LOCATION);
-         error.addProperty("pos", pos);
-         return error;
-      }
-
-      std::string jsonValue = overridesStr.substr(pos, results.position() + 1);
-
-      // unescape quotes in the json value so it parses properly
-      boost::regex reReplace("\\\\\"");
-      jsonValue = boost::regex_replace(jsonValue, reReplace, "\"");
-
-      // parse json string into json value
-      json::Value val;
-      Error parseError = val.parse(jsonValue);
-      if (parseError)
-      {
-         parseError.addProperty("pos", pos);
-         return parseError;
-      }
-
-      pOverrides->push_back({jsonPath, val});
-
-      // skip to next character
-      pos = pos + results.position() + 2;
-
-      // ensure this is the end of the string or a , delimiter
-      if (overridesStr.size() > pos && overridesStr.at(pos) != ',')
-      {
-         Error error(boost::system::errc::invalid_argument,
-                     "Could not find delimiting , character",
-                     ERROR_LOCATION);
-         error.addProperty("pos", pos);
-         return error;
-      }
-
-      strPos = ++pos;
-   }
-
-   return Success();
-}
-
-} // anonymous namespace
 
 UserProfiles::UserProfiles()
 {
@@ -162,8 +53,7 @@ UserProfiles::UserProfiles()
                       kCpuDefault, 0.0,
                       kMemoryDefault, 0.0,
                       kCpuLimit, 0.0,
-                      kMemoryLimit, 0.0,
-                      kJobJsonOverrides, std::string());
+                      kMemoryLimit, 0.0);
 
    profile_.addValidators(kPlacementConstraints,
     [](const std::string& placementStr, std::string* pErrorStr)
@@ -175,22 +65,6 @@ UserProfiles::UserProfiles()
           LOG_ERROR(error);
           *pErrorStr = "Placement constraints must be in the form key1[:value1],key2[:value2],... "
                        "where missing values represent a constraint with an open-ended value.";
-          return false;
-       }
-
-       return true;
-    });
-
-   profile_.addValidators(kJobJsonOverrides,
-    [](const std::string& overridesStr, std::string* pErrorStr)
-    {
-       std::vector<std::pair<std::string, json::Value>> overrides;
-       Error error = parseJobJsonOverrides(overridesStr, &overrides);
-       if (error)
-       {
-          LOG_ERROR(error);
-          *pErrorStr = "Job JSON overrides must be in the form \"{json path}\":\"{json value}\","
-                       "\"{json path 2}\":\"{json value 2}\",... See docs for more info";
           return false;
        }
 
@@ -210,7 +84,7 @@ Error UserProfiles::load(const std::string& file)
    return Success();
 }
 
-std::set<std::string> UserProfiles::containerImages(const std::vector<core::system::group::Group>& groups,
+std::set<std::string> UserProfiles::containerImages(const std::vector<core::system::group::Group> groups,
                                                     const std::string& userName) const
 {
    std::set<std::string> imagesSet;
@@ -236,7 +110,7 @@ std::set<std::string> UserProfiles::containerImages(const std::vector<core::syst
    return imagesSet;
 }
 
-std::string UserProfiles::defaultContainerImage(const std::vector<core::system::group::Group>& groups,
+std::string UserProfiles::defaultContainerImage(const std::vector<core::system::group::Group> groups,
                                                 const std::string& userName) const
 {
    std::string defaultImage;
@@ -252,7 +126,7 @@ std::string UserProfiles::defaultContainerImage(const std::vector<core::system::
    return defaultImage;
 }
 
-bool UserProfiles::allowUnknownImages(const std::vector<core::system::group::Group>& groups,
+bool UserProfiles::allowUnknownImages(const std::vector<core::system::group::Group> groups,
                                       const std::string& userName) const
 {
    bool allowUnknownImages = false;
@@ -269,7 +143,7 @@ bool UserProfiles::allowUnknownImages(const std::vector<core::system::group::Gro
 }
 
 std::set<PlacementConstraint>
-UserProfiles::placementConstraints(const std::vector<core::system::group::Group>& groups,
+UserProfiles::placementConstraints(const std::vector<core::system::group::Group> groups,
                                    const std::string& userName) const
 {
    std::string placementConstraintsStr;
@@ -295,7 +169,7 @@ UserProfiles::placementConstraints(const std::vector<core::system::group::Group>
    return placementConstraintsSet;
 }
 
-double UserProfiles::defaultCpu(const std::vector<core::system::group::Group>& groups,
+double UserProfiles::defaultCpu(const std::vector<core::system::group::Group> groups,
                                 const std::string& userName) const
 {
    double defaultCpu = 0.0;
@@ -311,7 +185,7 @@ double UserProfiles::defaultCpu(const std::vector<core::system::group::Group>& g
    return defaultCpu;
 }
 
-double UserProfiles::defaultMemory(const std::vector<core::system::group::Group>& groups,
+double UserProfiles::defaultMemory(const std::vector<core::system::group::Group> groups,
                                    const std::string& userName) const
 {
    double defaultMemory = 0.0;
@@ -327,7 +201,7 @@ double UserProfiles::defaultMemory(const std::vector<core::system::group::Group>
    return defaultMemory;
 }
 
-double UserProfiles::cpuLimit(const std::vector<core::system::group::Group>& groups,
+double UserProfiles::cpuLimit(const std::vector<core::system::group::Group> groups,
                               const std::string& userName) const
 {
    double cpuLimit = 0.0;
@@ -343,7 +217,7 @@ double UserProfiles::cpuLimit(const std::vector<core::system::group::Group>& gro
    return cpuLimit;
 }
 
-double UserProfiles::memoryLimit(const std::vector<core::system::group::Group>& groups,
+double UserProfiles::memoryLimit(const std::vector<core::system::group::Group> groups,
                                  const std::string& userName) const
 {
    double memoryLimit = 0.0;
@@ -357,31 +231,6 @@ double UserProfiles::memoryLimit(const std::vector<core::system::group::Group>& 
    }
 
    return memoryLimit;
-}
-
-std::vector<std::pair<std::string, json::Value>>
-UserProfiles::jobJsonOverrides(const std::vector<system::group::Group>& groups,
-                               const std::string& userName) const
-{
-   std::vector<std::pair<std::string, json::Value>> overrides;
-   std::string overridesStr;
-
-   Error error = profile_.getParam(
-      kJobJsonOverrides,
-      &overridesStr,
-      createUserProfileLevels(groups, userName));
-   if (error)
-   {
-      LOG_ERROR(error);
-   }
-
-   error = parseJobJsonOverrides(overridesStr, &overrides);
-   if (error)
-   {
-      LOG_ERROR(error);
-   }
-
-   return overrides;
 }
 
 } // namespace kubernetes

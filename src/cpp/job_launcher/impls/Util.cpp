@@ -52,7 +52,7 @@ std::string getConfigFileOption(int argc, char * const argv[])
    return configFile;
 }
 
-std::vector<ConfigProfile::Level> createUserProfileLevels(const std::vector<system::group::Group>& groups,
+std::vector<ConfigProfile::Level> createUserProfileLevels(const std::vector<system::group::Group> groups,
                                                           const std::string& userName)
 {
    std::vector<ConfigProfile::Level> levels = {{0, std::string()},
