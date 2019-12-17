@@ -384,6 +384,7 @@ void handleLocalhostError(
       http::Response& response = ptrConnection->response();
       response.setStatusCode(http::status::ServiceUnavailable);
       ptrConnection->writeResponse();
+      return;
    }
 
    if (handleLicenseError(ptrConnection, error))

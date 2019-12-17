@@ -119,9 +119,7 @@ private:
                              const Error& error)
    {
       LOG_ERROR(error);
-
       ptrConnection->writeError(error);
-      ptrConnection->close();
    }
 
    boost::shared_ptr<http::TcpIpAsyncServer> pServer_;
