@@ -126,7 +126,9 @@ ProgramStatus initialize(
          error = file_utils::changeOwnership(options->scratchPath(), options->serverUser());
          if (error)
          {
-            osWarnings << "Could not change ownership of scratch path to server user" << std::endl;
+            osWarnings << "Could not change ownership of scratch path to server user: "
+                       << options->scratchPath().getAbsolutePath()
+                       << std::endl;
             return ProgramStatus(true, error.getCode());
          }
 

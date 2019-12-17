@@ -169,7 +169,6 @@ Error initialize()
       // may have files that need to be owned by users themselves
       ExecBlock dirBlock;
       dirBlock.addFunctions()
-         (boost::bind(createDir, "/var/run/rstudio-server", false))
          (boost::bind(createDir, "/var/lock/rstudio-server", false))
          (boost::bind(createDir, "/var/log/rstudio-server", true))
          (boost::bind(createDir, "/var/lib/rstudio-server", false))
