@@ -18,6 +18,7 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/regex.hpp>
 
+#include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 
 #include <impls/Util.hpp>
@@ -96,13 +97,13 @@ Error parseJobJsonOverrides(const std::string& overridesStr,
       }
       ++pos;
 
-      // get the enclosed json value by skipping to the next unescaped "
+      // get the enclosed json value file by skipping to the next unescaped "
       boost::regex re("[^\\\\]\"");
       boost::match_results<const char*> results;
       if (!boost::regex_search(overridesStr.c_str() + pos, results, re))
       {
          Error error(boost::system::errc::invalid_argument,
-                     "Could not find closing \" for JSON value",
+                     "Could not find closing \" for JSON value file path",
                      ERROR_LOCATION);
          error.addProperty("pos", pos);
          return error;
@@ -110,17 +111,31 @@ Error parseJobJsonOverrides(const std::string& overridesStr,
 
       std::string jsonValue = overridesStr.substr(pos, results.position() + 1);
 
-      // unescape quotes in the json value so it parses properly
-      boost::regex reReplace("\\\\\"");
-      jsonValue = boost::regex_replace(jsonValue, reReplace, "\"");
-
-      // parse json string into json value
-      json::Value val;
-      Error parseError = val.parse(jsonValue);
-      if (parseError)
+      // check to ensure the file exists, and that its contents are valid
+      FilePath jsonValueFile(jsonValue);
+      if (!jsonValueFile.exists())
       {
-         parseError.addProperty("pos", pos);
-         return parseError;
+         Error error(boost::system::errc::no_such_file_or_directory,
+                     "Could not load JSON value file " + jsonValue,
+                     ERROR_LOCATION);
+         error.addProperty("pos", pos);
+         return error;
+      }
+
+      std::string fileContents;
+      Error error = readStringFromFile(jsonValueFile, &fileContents);
+      if (error)
+      {
+         error.addProperty("description", "Could not read JSON value file " + jsonValue);
+         return error;
+      }
+
+      json::Value val;
+      error = val.parse(fileContents);
+      if (error)
+      {
+         error.addProperty("description", "JSON value file contains invalid JSON");
+         return error;
       }
 
       pOverrides->push_back({jsonPath, val});
