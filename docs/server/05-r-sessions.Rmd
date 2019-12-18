@@ -97,6 +97,7 @@ rsession-exec-command=nice -n 10
 This example uses the `nice` command to run all R sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using user and group profiles (and even specify a custom priority level per user or group). See the [User and Group Profiles] section for more details.
 
 ### Diagnosing Session Launch Failures
+
 RStudio Server Pro allows you to launch sessions in a diagnostics mode to capture extended session launch information in the event that you run into problems when starting sessions. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes. To enable collection of this diagnostic data, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
 
 */etc/rstudio/rserver.conf*
@@ -130,13 +131,15 @@ We recommend that you send these files to RStudio support to aid in troubleshoot
 
 When an R session starts up, the following scripts are run:
 
-1. Any PAM session modules{.pro-feature}
-2. The startup script for the R version in use{.pro-feature}
-3. The `/etc/rstudio/rsession-profile` script{.pro-feature}
-4. System and user shell profile scripts, such as `.bash_profile`{.pro-feature}
-5. `.Rprofile` and other R initialization scripts; see [Initialization at the Start of a Session](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) for details
-6. RStudio-internal session startup scripts
-7. The `rstudio.sessionInit` hook
+1. Any PAM session modules [Pro]{.pro-feature}
+2. The startup script for the R version in use; see [Extended R Version Definitions] [Pro]{.pro-feature}
+3. The `/etc/rstudio/rsession-profile` script [Pro]{.pro-feature}
+4. System and user shell profile scripts, such as `.bash_profile` [Pro]{.pro-feature}
+5. The environment module for the R version in use; see [Extended R Version Definitions] [Pro]{.pro-feature}
+6. The R session itself, inside any supervisor specified by `rsession-exec-command` [Pro]{.pro-feature}
+7. `.Rprofile` and other R initialization scripts; see [Initialization at the Start of a Session](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) for details
+8. RStudio-internal session startup scripts
+9. The `rstudio.sessionInit` hook
 
 The very last of these provides a way to run code after the R session is fully booted and ready to use; since it only runs in RStudio it can be used to finalize R sessions in RStudio-specific ways, using for example methods in the `rstudioapi` package. Here is an example that prints the RStudio version in new R sessions:
 
