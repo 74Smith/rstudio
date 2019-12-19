@@ -185,8 +185,12 @@ var LimitInput = (function () {
         this.clearHint();
     }
     LimitInput.prototype.formatNumber = function (num) {
-        var regexp = new RegExp("\.0+$", "m");
-        return num.replace(regexp, ".0");
+        try {
+            return parseFloat(num).toString();
+        }
+        catch (_a) {
+            return num;
+        }
     };
     LimitInput.prototype.clearHint = function () {
         this.input.className = this.uiOptions.textbox_class;
