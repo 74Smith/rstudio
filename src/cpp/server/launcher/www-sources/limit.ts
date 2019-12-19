@@ -40,10 +40,12 @@ class LimitInput {
    }
 
    formatNumber(num: string): string {
-      // Strip trailing zeroes from the number for cleaner display; e.g.:
-      // 1024.0000 => 1024.0 
-      let regexp = new RegExp("\.0+$", "m");
-      return num.replace(regexp, ".0");
+      try {
+         return parseFloat(num).toString();
+      }
+      catch {
+         return num;
+      }
    }
 
    clearHint(): void {
