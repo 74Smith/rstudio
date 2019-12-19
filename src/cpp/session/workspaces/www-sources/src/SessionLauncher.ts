@@ -85,6 +85,7 @@ export default class SessionLauncher {
             this.launchSession({
                id: session.id,
                url: session.url,
+               project_id: session.project_id,
                when: Date.now()
             }, "RStudio", false, forceNav);
          }

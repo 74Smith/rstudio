@@ -1151,12 +1151,16 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
-    * Whether to automatically close the Terminal tab.
+    * Whether to close the terminal pane after the shell exits.
     */
-   public PrefValue<Boolean> terminalAutoClose()
+   public PrefValue<String> terminalCloseBehavior()
    {
-      return bool("terminal_auto_close", true);
+      return string("terminal_close_behavior", "always");
    }
+
+   public final static String TERMINAL_CLOSE_BEHAVIOR_ALWAYS = "always";
+   public final static String TERMINAL_CLOSE_BEHAVIOR_CLEAN = "clean";
+   public final static String TERMINAL_CLOSE_BEHAVIOR_NEVER = "never";
 
    /**
     * Whether to track and save changes to system environment variables in the Terminal.
@@ -1625,6 +1629,18 @@ public class UserPrefsAccessor extends Prefs
       return bool("auto_save_on_blur", false);
    }
 
+   /**
+    * Initial directory for new terminals.
+    */
+   public PrefValue<String> terminalInitialDirectory()
+   {
+      return string("terminal_initial_directory", "project");
+   }
+
+   public final static String TERMINAL_INITIAL_DIRECTORY_PROJECT = "project";
+   public final static String TERMINAL_INITIAL_DIRECTORY_CURRENT = "current";
+   public final static String TERMINAL_INITIAL_DIRECTORY_HOME = "home";
+
    public void syncPrefs(String layer, JsObject source)
    {
       if (source.hasKey("run_rprofile_on_resume"))
@@ -1871,8 +1887,8 @@ public class UserPrefsAccessor extends Prefs
          terminalLocalEcho().setValue(layer, source.getBool("terminal_local_echo"));
       if (source.hasKey("terminal_websockets"))
          terminalWebsockets().setValue(layer, source.getBool("terminal_websockets"));
-      if (source.hasKey("terminal_auto_close"))
-         terminalAutoClose().setValue(layer, source.getBool("terminal_auto_close"));
+      if (source.hasKey("terminal_close_behavior"))
+         terminalCloseBehavior().setValue(layer, source.getString("terminal_close_behavior"));
       if (source.hasKey("terminal_track_environment"))
          terminalTrackEnvironment().setValue(layer, source.getBool("terminal_track_environment"));
       if (source.hasKey("terminal_bell_style"))
@@ -1975,6 +1991,8 @@ public class UserPrefsAccessor extends Prefs
          autoSaveIdleMs().setValue(layer, source.getInteger("auto_save_idle_ms"));
       if (source.hasKey("auto_save_on_blur"))
          autoSaveOnBlur().setValue(layer, source.getBool("auto_save_on_blur"));
+      if (source.hasKey("terminal_initial_directory"))
+         terminalInitialDirectory().setValue(layer, source.getString("terminal_initial_directory"));
    }
    
 

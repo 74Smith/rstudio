@@ -39,12 +39,14 @@ import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.WorkbenchServerOperations;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
 import org.rstudio.studio.client.workbench.ui.FontSizeManager;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
+import org.rstudio.studio.client.workbench.views.console.Console;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.NewWorkingCopyEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.SwitchToTerminalEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.TerminalSessionStartedEvent;
@@ -88,6 +90,7 @@ public class TerminalPane extends WorkbenchPane
                           Commands commands,
                           UserPrefs uiPrefs,
                           Provider<FontSizeManager> pFontSizeManager,
+                          WorkbenchContext workbenchContext,
                           WorkbenchServerOperations server)
    {
       super("Terminal");
@@ -96,6 +99,7 @@ public class TerminalPane extends WorkbenchPane
       commands_ = commands;
       uiPrefs_ = uiPrefs;
       pFontSizeManager_ = pFontSizeManager;
+      workbenchContext_ = workbenchContext;
       server_ = server;
       events_.addHandler(TerminalSessionStartedEvent.TYPE, this);
       events_.addHandler(TerminalSessionStoppedEvent.TYPE, this);
@@ -155,6 +159,7 @@ public class TerminalPane extends WorkbenchPane
       toolbar.addRightWidget(closeButton_);
 
       updateTerminalToolbar();
+      commands_.setTerminalToCurrentDirectory().setEnabled(false);
       commands_.previousTerminal().setEnabled(false);
       commands_.nextTerminal().setEnabled(false);
       commands_.closeTerminal().setEnabled(false);
@@ -290,7 +295,7 @@ public class TerminalPane extends WorkbenchPane
       if (terminals_.terminalCount() == 0)
       {
          // No terminals at all, create a new one
-         createTerminal(postCreateText);
+         createTerminal(postCreateText, null);
          return;
       }
 
@@ -314,14 +319,15 @@ public class TerminalPane extends WorkbenchPane
    }
 
    @Override
-   public void createTerminal(final String postCreateText)
+   public void createTerminal(String postCreateText, String initialDirectory)
    {
       if (creatingTerminal_)
          return;
 
       creatingTerminal_ = true;
       ConsoleProcessInfo info = ConsoleProcessInfo.createNewTerminalInfo(
-            uiPrefs_.terminalTrackEnvironment().getValue());
+            uiPrefs_.terminalTrackEnvironment().getValue(),
+            initialDirectory == null ? "" : initialDirectory);
       terminalSessionsPanel_.addNewTerminalPanel(info, defaultTerminalOptions(),
                                                  uiPrefs_.tabKeyMoveFocus().getValue(),
                                                  false /*createdByApi*/, session ->
@@ -614,6 +620,23 @@ public class TerminalPane extends WorkbenchPane
       });
    }
 
+   @Override
+   public void goToCurrentDirectory()
+   {
+      final TerminalSession visibleTerminal = getSelectedTerminal();
+      if (visibleTerminal == null)
+         return;
+
+      String command = "cd ";
+
+      if (visibleTerminal.isPosixShell())
+         command += StringUtil.escapeBashPath(workbenchContext_.getCurrentWorkingDir().getPath(), false);
+      else
+         command += "\"" + workbenchContext_.getCurrentWorkingDir().getPath() + "\"";
+      command += "\n";
+      sendToTerminal(command, true);
+   }
+
    private String debug_dumpTerminalContext()
    {
       StringBuilder dump = new StringBuilder();
@@ -734,15 +757,21 @@ public class TerminalPane extends WorkbenchPane
          int autoCloseMode = terminals_.autoCloseForHandle(handle);
          if (autoCloseMode == ConsoleProcessInfo.AUTOCLOSE_DEFAULT)
          {
-            if (uiPrefs_.terminalAutoClose().getValue())
+            // map default to current user preference setting
+            String autoCloseSetting = uiPrefs_.terminalCloseBehavior().getValue();
+            if (autoCloseSetting == UserPrefs.TERMINAL_CLOSE_BEHAVIOR_ALWAYS)
                autoCloseMode = ConsoleProcessInfo.AUTOCLOSE_ALWAYS;
+            else if (autoCloseSetting == UserPrefs.TERMINAL_CLOSE_BEHAVIOR_NEVER)
+               autoCloseMode = ConsoleProcessInfo.AUTOCLOSE_NEVER;
+            else if (autoCloseSetting == UserPrefs.TERMINAL_CLOSE_BEHAVIOR_CLEAN)
+               autoCloseMode = ConsoleProcessInfo.AUTOCLOSE_CLEAN_EXIT;
             else
                autoCloseMode = ConsoleProcessInfo.AUTOCLOSE_NEVER;
          }
 
-         // always keep pane open for non-zero exit code so user can see what happened
-         if (exitCode != 0)
+         if (exitCode != 0 && autoCloseMode == ConsoleProcessInfo.AUTOCLOSE_CLEAN_EXIT)
          {
+            // keep pane open for non-zero exit code so user can see what happened
             autoCloseMode = ConsoleProcessInfo.AUTOCLOSE_NEVER;
          }
 
@@ -1134,4 +1163,5 @@ public class TerminalPane extends WorkbenchPane
    private final WorkbenchServerOperations server_;
    private final Provider<FontSizeManager> pFontSizeManager_;
    private final UserPrefs uiPrefs_;
+   private final WorkbenchContext workbenchContext_;
 }

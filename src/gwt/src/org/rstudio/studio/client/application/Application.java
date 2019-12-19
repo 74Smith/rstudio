@@ -28,8 +28,6 @@ import com.google.gwt.dom.client.Style.Display;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.logical.shared.CloseEvent;
 import com.google.gwt.event.logical.shared.CloseHandler;
-import com.google.gwt.event.logical.shared.ValueChangeEvent;
-import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.http.client.URL;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Timer;
@@ -161,6 +159,8 @@ public class Application implements ApplicationEventHandlers
       events.addHandler(SwitchToRVersionEvent.TYPE, this);
       events.addHandler(SessionInitEvent.TYPE, this);
       events.addHandler(FileUploadEvent.TYPE, this);
+      events.addHandler(AriaLiveStatusEvent.TYPE, this);
+      events.addHandler(AriaLiveClearStatusEvent.TYPE, this);
       
       // register for uncaught exceptions
       uncaughtExHandler.register();
@@ -325,6 +325,12 @@ public class Application implements ApplicationEventHandlers
    }
    
    @Handler
+   public void onFocusMainToolbar()
+   {
+      view_.focusToolbar();
+   }
+
+   @Handler
    void onShowAboutDialog()
    {
       server_.getProductInfo(new ServerRequestCallback<ProductInfo>()
@@ -361,6 +367,7 @@ public class Application implements ApplicationEventHandlers
       }
    }
    
+   @Override
    public void onUnauthorized(UnauthorizedEvent event)
    {
       // if the user is currently uploading a file (which potentially takes a long time)
@@ -372,17 +379,32 @@ public class Application implements ApplicationEventHandlers
       }
    }
 
+   @Override
    public void onFileUpload(FileUploadEvent event)
    {
       fileUploadInProgress_ = event.inProgress();
    }
    
+   @Override
+   public void onAriaLiveStatus(AriaLiveStatusEvent event)
+   {
+      view_.reportStatus(event.getMessage());
+   }
+
+   @Override
+   public void onAriaLiveClearStatus(AriaLiveClearStatusEvent event)
+   {
+      view_.clearStatus();
+   }
+
+   @Override
    public void onServerOffline(ServerOfflineEvent event)
    {
       cleanupWorkbench();
       view_.showApplicationOffline();
    }
     
+   @Override
    public void onLogoutRequested(LogoutRequestedEvent event)
    {
       cleanupWorkbench();
@@ -499,6 +521,7 @@ public class Application implements ApplicationEventHandlers
       SuperDevMode.reload();
    }
    
+   @Override
    public void onSessionSerialization(SessionSerializationEvent event)
    {
       switch(event.getAction().getType())
@@ -545,6 +568,7 @@ public class Application implements ApplicationEventHandlers
       }
    }
 
+   @Override
    public void onSessionRelaunch(SessionRelaunchEvent event)
    {
       switch (event.getType())
@@ -579,6 +603,7 @@ public class Application implements ApplicationEventHandlers
       }
    }
    
+   @Override
    public void onServerUnavailable(ServerUnavailableEvent event)
    {
       view_.hideSerializationProgress();
@@ -605,6 +630,7 @@ public class Application implements ApplicationEventHandlers
       });
    }
 
+   @Override
    public void onReload(ReloadEvent event)
    {
       cleanupWorkbench();
@@ -612,6 +638,7 @@ public class Application implements ApplicationEventHandlers
       reloadWindowWithDelay(false);
    }
    
+   @Override
    public void onReloadWithLastChanceSave(ReloadWithLastChanceSaveEvent event)
    {
       Barrier barrier = new Barrier();
@@ -649,6 +676,7 @@ public class Application implements ApplicationEventHandlers
       }
    }
    
+   @Override
    public void onQuit(QuitEvent event)
    {
       cleanupWorkbench();
@@ -734,18 +762,21 @@ public class Application implements ApplicationEventHandlers
       }.schedule(100);
    }
    
+   @Override
    public void onSuicide(SuicideEvent event)
    { 
       cleanupWorkbench();
       view_.showApplicationSuicide(event.getMessage());
    }
    
+   @Override
    public void onClientDisconnected(ClientDisconnectedEvent event)
    {
       cleanupWorkbench();
       view_.showApplicationDisconnected();
    }
    
+   @Override
    public void onInvalidClientVersion(InvalidClientVersionEvent event)
    {
       cleanupWorkbench();
@@ -753,6 +784,7 @@ public class Application implements ApplicationEventHandlers
    }
    
 
+   @Override
    public void onInvalidSession(InvalidSessionEvent event)
    {
       // calculate the url without the scope
@@ -777,6 +809,7 @@ public class Application implements ApplicationEventHandlers
       navigateWindowWithDelay(baseURL);
    }
 
+   @Override
    public void onSessionAbendWarning(SessionAbendWarningEvent event)
    {
       view_.showSessionAbendWarning();
@@ -1084,17 +1117,11 @@ public class Application implements ApplicationEventHandlers
       
       // toolbar (must be after call to showWorkbenchView because
       // showing the toolbar repositions the workbench view widget)
-      showToolbar( userPrefs_.get().toolbarVisible().getValue());
+      showToolbar(userPrefs_.get().toolbarVisible().getValue(), false);
       
       // sync to changes in the toolbar visibility state
       userPrefs_.get().toolbarVisible().addValueChangeHandler(
-                                          new ValueChangeHandler<Boolean>() {
-         @Override
-         public void onValueChange(ValueChangeEvent<Boolean> event)
-         {
-            showToolbar(event.getValue());
-         }
-      });
+            valueChangeEvent -> showToolbar(valueChangeEvent.getValue(), true));
    
       clientStateUpdaterInstance_ = clientStateUpdater_.get();
       
@@ -1164,10 +1191,10 @@ public class Application implements ApplicationEventHandlers
       userPrefs_.get().writeUserPrefs();
    }
    
-   private void showToolbar(boolean showToolbar)
+   private void showToolbar(boolean showToolbar, boolean announce)
    {
       // show or hide the toolbar
-      view_.showToolbar(showToolbar);
+      view_.showToolbar(showToolbar, announce);
          
       // manage commands
       commands_.showToolbar().setVisible(!showToolbar);
@@ -1205,6 +1232,11 @@ public class Application implements ApplicationEventHandlers
       commands_.interruptTerminal().remove();
       commands_.sendTerminalToEditor().remove();
       commands_.sendToTerminal().remove();
+      commands_.showTerminalOptions().remove();
+      commands_.openNewTerminalAtEditorLocation().remove();
+      commands_.sendFilenameToTerminal().remove();
+      commands_.openNewTerminalAtFilePaneLocation().remove();
+      commands_.setTerminalToCurrentDirectory().remove();
    }
 
    private void removeProjectCommands()

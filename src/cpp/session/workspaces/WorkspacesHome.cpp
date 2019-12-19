@@ -741,6 +741,7 @@ void newSessionRequestHandler(
                                              std::string(),
                                              std::string(),
                                              &newSessionURL,
+                                             nullptr,
                                              nullptr);
    if (error)
    {
@@ -824,8 +825,9 @@ void newSessionUrlRequestHandler(
    // allocate the new session
    std::string newSessionURL;
    std::string newSessionId;
+   std::string newSessionProjectId;
    core::Error error = api::createNewSession(hostPageUrl, projectId,
-         workingDir, launchParams, workbench, path, name, &newSessionURL, &newSessionId);
+         workingDir, launchParams, workbench, path, name, &newSessionURL, &newSessionId, &newSessionProjectId);
    if (error)
    {
       showErrorPage(error, request, *pResponse);
@@ -844,6 +846,7 @@ void newSessionUrlRequestHandler(
    json::Object result;
    result["url"] = newSessionURL;
    result["id"] = newSessionId;
+   result["project_id"] = newSessionProjectId;
 
    // return the new URL and ID
    pResponse->setNoCacheHeaders();
