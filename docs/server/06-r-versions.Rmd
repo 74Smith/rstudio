@@ -220,7 +220,7 @@ Each R entry must be separated by one full blank line (two new-line `\n` charact
 
 By setting the name of a module in an environment definition, that version of R will be loaded entirely by module. When a module is defined and the `Path` is not specified, the default `R` binary on the path will be used once the module is loaded. Otherwise, if `Path` is specified, that specific binary will be used.
 
-If you do not specify a `Path` to the R installation, you must ensure that RStudio Server can load the module by specfying the location of the module shell initialization script for `sh`. For example:
+If you do not specify a `Path` to the R installation, you must ensure that RStudio Server can load the module by specifying the location of the module shell initialization script for `sh`. For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -301,7 +301,7 @@ Note that via [User and Group Profiles] you could also have a subset of R users 
 
 ## Session Initialization
 
-In the preceeding sections, we described how to allow the server to discover multiple versions of R to be used by the user. The R environment is loaded before the session begins execution, and several files are executed along the way that can cause problems with your R Environment if any variables are incorrectly set.
+In the preceding sections, we described how to allow the server to discover multiple versions of R to be used by the user. The R environment is loaded before the session begins execution, and several files are executed along the way that can cause problems with your R Environment if any variables are incorrectly set.
 
 When a session is launched, the following steps occur:
 
