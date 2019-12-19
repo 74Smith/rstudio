@@ -345,37 +345,29 @@ private:
 
       // ensure that our scratch path exists
       FilePath scratchPath(scratchPath_);
-      if (!scratchPath.exists())
+      error = scratchPath.ensureDirectory();
+      if (error)
       {
-         // create the directory
-         error = scratchPath.ensureDirectory();
-         if (error)
-         {
-            LOG_ERROR_MESSAGE("Could not create scratch path: " + scratchPath.getAbsolutePath() + ". "
-                              "Please create it and ensure the server user has full (rwx) access.");
-            return error;
-         }
+         LOG_ERROR_MESSAGE("Could not create scratch path: " + scratchPath.getAbsolutePath() + ". "
+                           "Please create it and ensure the server user has full (rwx) access.");
+         return error;
+      }
 
-         // change the owner of the directory to the server user
-         // we only attempt to do this if we are root, otherwise the command would fail
-         if (core::system::effectiveUserIsRoot())
-         {
-            int res = ::chown(scratchPath.getAbsolutePath().c_str(), serverUser.getUserId(), serverUser.getGroupId());
-            if (res == -1)
-            {
-               error = systemError(errno, ERROR_LOCATION);
-               error.addProperty("path", scratchPath.getAbsolutePath());
-               return error;
-            }
-         }
-
-         // set default permissions to rwxr-xr-x to allow everyone to read/traverse
-         // but give full access to the server user
-         error = core::system::changeFileMode(
-                  scratchPath, core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
+      // change the owner of the directory to the server user
+      // we only attempt to do this if we are root, otherwise the command would fail
+      if (core::system::effectiveUserIsRoot())
+      {
+         error = file_utils::changeOwnership(scratchPath, serverUser_);
          if (error)
             return error;
       }
+
+      // set default permissions to rwxr-xr-x to allow everyone to read/traverse
+      // but give full access to the server user
+      error = core::system::changeFileMode(
+               scratchPath, core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
+      if (error)
+         return error;
 
       return Success();
    }

@@ -82,7 +82,7 @@ int main(int argc, char** argv)
       // this primes us to be able to effectively change users later
       // this is necessary because the dropPriv and restorePriv functions maintain state
       // and expect the effective user to start as root - in this case, our effective user
-      // is whatever the launcher framework launched as us, so we need to set it to root first
+      // is whatever the launcher framework launched us as, so we need to set it to root first
       // before using the other privilege functions
       Error error = restoreRoot();
       if (error)
@@ -99,6 +99,40 @@ int main(int argc, char** argv)
 
    if (!options.unprivilegedMode())
    {
+      // fix up directory owner for specific folders to ensure server user is the owner
+      FilePath rootJobsDir = options.scratchPath().completeChildPath("jobs");
+      FilePath jobsDir = rootJobsDir.completeChildPath(hostname);
+      FilePath commandsDir = options.scratchPath().completeChildPath("commands");
+      FilePath outputDir = options.scratchPath().completeChildPath("output");
+
+      if (rootJobsDir.exists())
+      {
+         error = file_utils::changeOwnership(rootJobsDir, options.serverUser());
+         if (error)
+            return exitFailure(error, ERROR_LOCATION);
+      }
+
+      if (jobsDir.exists())
+      {
+         error = file_utils::changeOwnership(jobsDir, options.serverUser(), true);
+         if (error)
+            return exitFailure(error, ERROR_LOCATION);
+      }
+
+      if (commandsDir.exists())
+      {
+         error = file_utils::changeOwnership(commandsDir, options.serverUser(), true);
+         if (error)
+            return exitFailure(error, ERROR_LOCATION);
+      }
+
+      if (outputDir.exists())
+      {
+         error = file_utils::changeOwnership(outputDir, options.serverUser());
+         if (error)
+            return exitFailure(error, ERROR_LOCATION);
+      }
+
       // give up root privilege if requested
       const std::string& runAsUser = options.serverUser();
       if (!runAsUser.empty())
