@@ -705,6 +705,14 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * The maximum number of console actions to store and display in the console scrollback buffer.
+    */
+   public PrefValue<Integer> consoleMaxLines()
+   {
+      return integer("console_max_lines", 1000);
+   }
+
+   /**
     * How to treat ANSI escape codes in the console.
     */
    public PrefValue<String> ansiConsoleMode()
@@ -1007,6 +1015,14 @@ public class UserPrefsAccessor extends Prefs
    public final static String SHINY_VIEWER_TYPE_PANE = "pane";
    public final static String SHINY_VIEWER_TYPE_WINDOW = "window";
    public final static String SHINY_VIEWER_TYPE_BROWSER = "browser";
+
+   /**
+    * Whether to run Shiny applications as background jobs.
+    */
+   public PrefValue<Boolean> shinyBackgroundJobs()
+   {
+      return bool("shiny_background_jobs", false);
+   }
 
    /**
     * Where to display Shiny applications when they are run.
@@ -1783,6 +1799,8 @@ public class UserPrefsAccessor extends Prefs
          highlightRFunctionCalls().setValue(layer, source.getBool("highlight_r_function_calls"));
       if (source.hasKey("console_line_length_limit"))
          consoleLineLengthLimit().setValue(layer, source.getInteger("console_line_length_limit"));
+      if (source.hasKey("console_max_lines"))
+         consoleMaxLines().setValue(layer, source.getInteger("console_max_lines"));
       if (source.hasKey("ansi_console_mode"))
          ansiConsoleMode().setValue(layer, source.getString("ansi_console_mode"));
       if (source.hasKey("show_inline_toolbar_for_r_code_chunks"))
@@ -1855,6 +1873,8 @@ public class UserPrefsAccessor extends Prefs
          showInternalFunctions().setValue(layer, source.getBool("show_internal_functions"));
       if (source.hasKey("shiny_viewer_type"))
          shinyViewerType().setValue(layer, source.getString("shiny_viewer_type"));
+      if (source.hasKey("shiny_background_jobs"))
+         shinyBackgroundJobs().setValue(layer, source.getBool("shiny_background_jobs"));
       if (source.hasKey("plumber_viewer_type"))
          plumberViewerType().setValue(layer, source.getString("plumber_viewer_type"));
       if (source.hasKey("document_author"))
