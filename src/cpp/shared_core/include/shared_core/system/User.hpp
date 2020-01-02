@@ -180,6 +180,13 @@ public:
    const std::string& getUsername() const;
 
    /**
+    * @brief Returns the login shell of this user.
+    *
+    * @return The login shell of this user.
+    */
+   const std::string& getShell() const;
+
+   /**
     * @brief Overloaded assignment operator.
     *
     * @param in_other   The user to copy to this one.

@@ -90,7 +90,12 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "user id of the user to create")
       (kLauncherContainerGroupGid,
        value<std::string>(&containerUserGid_)->default_value(""),
-       "group id of the user to create");
+       "group id of the user to create")
+      (kLauncherContainerUserHomeDir,
+       value<std::string>(&containerUserHomeDir_)->default_value(""),
+       "home directory of the user to create")
+      (kLauncherContainerUserShell,
+       value<std::string>(&containerUserShell_)->default_value(""));
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

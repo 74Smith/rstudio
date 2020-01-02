@@ -25,6 +25,8 @@ namespace user {
 core::Error createUser(const std::string& username,
                        uint32_t uid,
                        uint32_t gid,
+                       const std::string& homeDir,
+                       const std::string& shell,
                        bool overrideExisting = false);
 
 #endif // !__APPLE__
