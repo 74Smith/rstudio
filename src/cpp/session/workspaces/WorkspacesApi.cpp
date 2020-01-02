@@ -720,11 +720,15 @@ Error createNewSession(const std::string& hostPageUrl,
                        sessionId,
                        filePathToProjectId(options().userScratchPath(),
                                            options().sharedStoragePath()));
-         *pNewProjectId = scope.projectId().asString();
+
+         if (pNewProjectId != nullptr)
+            *pNewProjectId = scope.projectId().asString();
       }
       else
       {
-         *pNewProjectId = projectId;
+         if (pNewProjectId != nullptr)
+            *pNewProjectId = projectId;
+
          scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
       }
    }
