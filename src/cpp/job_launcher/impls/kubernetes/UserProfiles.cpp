@@ -18,6 +18,7 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/Log.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <impls/Util.hpp>
 
@@ -36,6 +37,8 @@ using namespace core;
 #define kMemoryDefault                "default-mem-mb"
 #define kCpuLimit                     "max-cpus"
 #define kMemoryLimit                  "max-mem-mb"
+#define kCpuRequestRatio              "cpu-request-ratio"
+#define kMemoryRequestRatio           "memory-request-ratio"
 
 UserProfiles::UserProfiles()
 {
@@ -53,7 +56,9 @@ UserProfiles::UserProfiles()
                       kCpuDefault, 0.0,
                       kMemoryDefault, 0.0,
                       kCpuLimit, 0.0,
-                      kMemoryLimit, 0.0);
+                      kMemoryLimit, 0.0,
+                      kCpuRequestRatio, 1.0,
+                      kMemoryRequestRatio, 1.0);
 
    profile_.addValidators(kPlacementConstraints,
     [](const std::string& placementStr, std::string* pErrorStr)
@@ -70,6 +75,20 @@ UserProfiles::UserProfiles()
 
        return true;
     });
+
+   auto ratioValidator = [](const std::string& ratioStr, std::string* pErrorStr)
+   {
+      boost::optional<double> ratio = safe_convert::stringTo<double>(ratioStr);
+      if (!ratio.has_value() || ratio.get() <= 0.0 || ratio.get() > 1.0)
+      {
+         *pErrorStr = "Specified request ratio " + ratioStr + " is not a valid double in the range (0.0, 1.0]";
+         return false;
+      }
+
+      return true;
+   };
+
+   profile_.addValidators(kCpuRequestRatio, ratioValidator, kMemoryRequestRatio, ratioValidator);
 }
 
 Error UserProfiles::load(const std::string& file)
@@ -231,6 +250,38 @@ double UserProfiles::memoryLimit(const std::vector<core::system::group::Group> g
    }
 
    return memoryLimit;
+}
+
+double UserProfiles::cpuRequestRatio(const std::vector<core::system::group::Group> groups,
+                                     const std::string& userName) const
+{
+   double cpuRequestRatio = 1.0;
+   Error error = profile_.getParam(
+      kCpuRequestRatio,
+      &cpuRequestRatio,
+      createUserProfileLevels(groups, userName));
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   return cpuRequestRatio;
+}
+
+double UserProfiles::memoryRequestRatio(const std::vector<core::system::group::Group> groups,
+                                        const std::string& userName) const
+{
+   double memoryRequestRatio = 1.0;
+   Error error = profile_.getParam(
+      kMemoryRequestRatio,
+      &memoryRequestRatio,
+      createUserProfileLevels(groups, userName));
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   return memoryRequestRatio;
 }
 
 } // namespace kubernetes

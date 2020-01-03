@@ -261,6 +261,8 @@ Error fillJobWithKubernetesServiceData(JobPtr pJob,
 }
 
 void jobToKubernetesJobObject(JobPtr pJob,
+                              double cpuRequestRatio,
+                              double memoryRequestRatio,
                               json::Object* pKubernetesJobObj)
 {
    // jobs are keyed by name in kubernetes
@@ -450,22 +452,39 @@ void jobToKubernetesJobObject(JobPtr pJob,
    }
    container["ports"] = portsArray;
 
-   // build container resource limits
+   // build container resource requests and limits
    const std::vector<ResourceLimit>& resourceLimits = pJob->resourceLimits;
    json::Object resources;
    json::Object limits;
+   json::Object requests;
    for (const ResourceLimit& limit : resourceLimits)
    {
       if (limit.type == ResourceLimit::Type::CpuCount)
       {
          limits["cpu"] = limit.value;
+
+         if (cpuRequestRatio != 1.0)
+         {
+            double cpuRequest = safe_convert::stringTo(limit.value, 0.0) * cpuRequestRatio;
+            if (cpuRequest != 0.0)
+               requests["cpu"] = safe_convert::numberToString(cpuRequest);
+         }
       }
       else if (limit.type == ResourceLimit::Type::Memory)
       {
          // all memory resource limit values are indicated in MB
          limits["memory"] = limit.value + "M";
+
+         if (memoryRequestRatio != 1.0)
+         {
+            double memoryRequest = safe_convert::stringTo(limit.value, 0.0) * memoryRequestRatio;
+            if (memoryRequest != 0.0)
+               requests["memory"] = safe_convert::numberToString(memoryRequest) + "M";
+         }
       }
    }
+   if (!requests.isEmpty())
+      resources["requests"] = requests;
    resources["limits"] = limits;
    container["resources"] = resources;
 
