@@ -1,7 +1,7 @@
 /*
  * GeneralPreferencesPane.java
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -95,6 +95,7 @@ public class GeneralPreferencesPane extends PreferencesPane
                });
          rVersion_.setWidth("100%");
          rVersion_.setText("Loading...");
+         rVersion_.getElement().getStyle().setMarginLeft(2, Unit.PX);
          Desktop.getFrame().getRVersion(version -> {
             rVersion_.setText(version);
          });
