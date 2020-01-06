@@ -164,6 +164,13 @@ public:
     * @return The ID of this user's primary group.
     */
    GidType getGroupId() const;
+   
+   /**
+    * @brief Returns the login shell of this user.
+    *
+    * @return The login shell of this user.
+    */
+   const std::string& getShell() const;
 
    /**
     * @brief Gets the ID of this user.
@@ -178,13 +185,6 @@ public:
     * @return The name of this user ("*" for all users).
     */
    const std::string& getUsername() const;
-
-   /**
-    * @brief Returns the login shell of this user.
-    *
-    * @return The login shell of this user.
-    */
-   const std::string& getShell() const;
 
    /**
     * @brief Overloaded assignment operator.
