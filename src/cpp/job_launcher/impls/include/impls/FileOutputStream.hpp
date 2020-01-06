@@ -29,6 +29,8 @@
 
 #include <impls/OutputStream.hpp>
 
+#include <launcher/Util.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -77,12 +79,13 @@ private:
 
    static void reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,
                                     ProcessOutputType outputType, const std::string& output);
-   static void onExitCallback(const boost::weak_ptr<FileOutputStream>& weak,
-                              ProcessOutputType whichExited, int exitCode);
-   void onExit(ProcessOutputType whichExited, int exitCode);
    void stopChildProcesses();
-
    std::string buildTailCommand(const std::string& file);
+
+   WEAK_CALLBACK_DECL(FileOutputStream,
+                      onExit,
+                      ProcessOutputType, outputType,
+                      int, exitCode);
 };
 
 } // namespace impls

@@ -26,6 +26,8 @@
 
 #include <impls/ResourceUtilizationStream.hpp>
 
+#include <launcher/Util.hpp>
+
 #include "ResourceUtilization.hpp"
 
 namespace rstudio {
@@ -55,9 +57,10 @@ private:
    boost::asio::deadline_timer timer_;
 
    void startTimer();
-   static void onTimerCallback(const boost::weak_ptr<LocalResourceUtilizationStream>& instance,
-                               const boost::system::error_code& ec);
-   void onTimer(const boost::system::error_code& ec);
+
+   WEAK_CALLBACK_DECL(LocalResourceUtilizationStream,
+                      onTimer,
+                      const boost::system::error_code&, ec);
 };
 
 } // namespace local

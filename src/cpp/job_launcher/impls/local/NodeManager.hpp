@@ -28,6 +28,8 @@
 #include <impls/JobRepository.hpp>
 #include <impls/JobStatusNotifier.hpp>
 
+#include <launcher/Util.hpp>
+
 #include "FileUtils.hpp"
 #include "NetworkStateListener.hpp"
 
@@ -108,24 +110,6 @@ private:
 
    void registerFileMonitor();
 
-   static void pollFileMonitorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                       const boost::system::error_code& ec = boost::system::error_code());
-   void pollFileMonitor(const boost::system::error_code& ec = boost::system::error_code());
-
-   static void onFileMonitorRegisteredCallback(const boost::weak_ptr<NodeManager>& weak,
-                                               core::system::file_monitor::Handle handle,
-                                               const tree<core::FileInfo>& files);
-   void onFileMonitorRegistered(core::system::file_monitor::Handle handle,
-                                const tree<core::FileInfo>& files);
-
-   static void onFileMonitorErrorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                          const core::Error& error);
-   void onFileMonitorError(const core::Error& error);
-
-   static void onFilesChangedCallback(const boost::weak_ptr<NodeManager>& weak,
-                                      const std::vector<core::system::FileChangeEvent>& events);
-   void onFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
-
    void updateNetworkFromFile(const core::FilePath& file,
                               bool removed = false);
 
@@ -144,13 +128,6 @@ private:
 
    void startJobStatusStream(const std::string& node);
 
-   static void onJobStatusStreamErrorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                              const core::Error& error,
-                                              const std::string& node);
-
-   void onJobStatusStreamError(const core::Error& error,
-                               const std::string& node);
-
    static bool onJobStatusStreamChunkCallback(const boost::weak_ptr<NodeManager>& weak,
                                               const core::http::Response& response,
                                               const std::string& chunk,
@@ -163,42 +140,56 @@ private:
    void getJob(const std::string& node,
                const std::string& jobId);
 
-   static void onGetJobResponseCallback(const boost::weak_ptr<NodeManager>& weak,
-                                        const core::http::Response& response,
-                                        const std::string& node,
-                                        std::uintmax_t connectionId,
-                                        const std::string& jobId);
 
-   void onGetJobResponse(const core::http::Response& response,
-                         const std::string& node,
-                         std::uintmax_t connectionId,
-                         const std::string& jobId);
-
-   static void onGetJobErrorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                     const core::Error& error,
-                                     const std::string& node,
-                                     std::uintmax_t connectionId,
-                                     const std::string& jobId);
-
-   void onGetJobError(const core::Error& error,
-                      const std::string& node,
-                      std::uintmax_t connectionId,
-                      const std::string& jobId);
-
-   static void onNetworkStateChangedCallback(const boost::weak_ptr<NodeManager>& weak);
-   void onNetworkStateChanged();
 
    void connectToNextAddress(const boost::shared_ptr<ConnectionState>& state);
 
-   static void onConnectionErrorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                         const core::Error& error,
-                                         const boost::shared_ptr<ConnectionState>& state);
-
-   void onConnectionError(const core::Error& error,
-                          const boost::shared_ptr<ConnectionState>& state);
-
    std::string createLauncherAuthCookie(const std::string& username,
                                         const core::http::Request& request);
+
+   WEAK_CALLBACK_DECL(NodeManager,
+                      pollFileMonitor,
+                      const boost::system::error_code&, ec);
+
+   WEAK_CALLBACK_DECL(NodeManager,
+                      onFileMonitorRegistered,
+                      core::system::file_monitor::Handle, handle,
+                      const tree<core::FileInfo>&, files);
+
+   WEAK_CALLBACK_DECL(NodeManager,
+                      onFileMonitorError,
+                      const core::Error&, error);
+
+   WEAK_CALLBACK_DECL(NodeManager,
+                      onFilesChanged,
+                      const std::vector<core::system::FileChangeEvent>&, events);
+
+   WEAK_CALLBACK_DECL(NodeManager,
+                      onJobStatusStreamError,
+                      const core::Error&, error,
+                      const std::string&, node);
+
+   WEAK_CALLBACK_DECL(NodeManager,
+                      onGetJobResponse,
+                      const core::http::Response&, response,
+                      const std::string&, node,
+                      std::uintmax_t, connectionId,
+                      const std::string&, jobId);
+
+   WEAK_CALLBACK_DECL(NodeManager,
+                      onGetJobError,
+                      const core::Error&, error,
+                      const std::string&, node,
+                      std::uintmax_t, connectionId,
+                      const std::string&, jobId);
+
+   WEAK_CALLBACK_DECL(NodeManager,
+                      onNetworkStateChanged);
+
+   WEAK_CALLBACK_DECL(NodeManager,
+                      onConnectionError,
+                      const core::Error&, error,
+                      const boost::shared_ptr<ConnectionState>&, state);
 };
 
 } // namespace local

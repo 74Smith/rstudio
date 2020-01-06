@@ -368,17 +368,6 @@ void ApiBase::handleGetJobStatus(boost::shared_ptr<JobStatusRequest> request)
    startJobStatusStream(requestId, username, jobId);
 }
 
-void ApiBase::onJobStatusDataCallback(const boost::weak_ptr<ApiBase>& weak,
-                                      const std::vector<plugins::StreamSequence>& sequences,
-                                      json::Object& object)
-{
-   // only invoke callback if the instance is still alive
-   if (boost::shared_ptr<ApiBase> instance = weak.lock())
-   {
-      instance->onJobStatusData(sequences, object);
-   }
-}
-
 void ApiBase::onJobStatusData(const std::vector<plugins::StreamSequence>& sequences,
                               json::Object& object)
 {
@@ -649,19 +638,6 @@ void ApiBase::handleGetJobResourceUtilization(boost::shared_ptr<JobResourceUtili
    }
 }
 
-void ApiBase::onResourceDataCallback(const boost::weak_ptr<ApiBase>& weak,
-                                     uint64_t requestId,
-                                     const std::string& jobId,
-                                     const std::vector<plugins::StreamSequence>& sequences,
-                                     json::Object& object, bool complete)
-{
-   // only ivoke instance method if instance has not been freed
-   if (boost::shared_ptr<ApiBase> instance = weak.lock())
-   {
-      instance->onResourceData(requestId, jobId, sequences, object, complete);
-   }
-}
-
 void ApiBase::onResourceData(uint64_t requestId, const std::string& jobId,
                              const std::vector<StreamSequence>& sequences,
                              json::Object &object, bool complete)
@@ -751,19 +727,6 @@ ApiBase::createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& reques
 {
    LOG_ERROR_MESSAGE("createJobOutputStream not implemented");
    return boost::shared_ptr<OutputStream>();
-}
-
-void ApiBase::onOutputDataCallback(boost::weak_ptr<ApiBase> weak,
-                                   uint64_t requestId,
-                                   const std::string& jobId,
-                                   json::Object& outputObj,
-                                   bool complete)
-{
-   // only ivoke instance method if instance has not been freed
-   if (boost::shared_ptr<ApiBase> instance = weak.lock())
-   {
-      instance->onOutputData(requestId, jobId, outputObj, complete);
-   }
 }
 
 void ApiBase::onOutputData(uint64_t requestId,

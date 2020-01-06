@@ -138,16 +138,6 @@ void FileOutputStream::emitOutput(ProcessOutputType outputType, const std::strin
    reportOutput(outputType, output);
 }
 
-void FileOutputStream::onExitCallback(const boost::weak_ptr<FileOutputStream>& weak,
-                                       ProcessOutputType whichExited, int exitCode)
-{
-   // invoke method if instance is still alive
-   if (boost::shared_ptr<FileOutputStream> instance = weak.lock())
-   {
-      instance->onExit(whichExited, exitCode);
-   }
-}
-
 void FileOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
 {
    boost::unique_lock<boost::mutex> lock(mutex_);

@@ -72,16 +72,6 @@ Error ProxiedResourceUtilizationStream::init()
    return Success();
 }
 
-void ProxiedResourceUtilizationStream::onErrorCallback(
-      const boost::weak_ptr<ProxiedResourceUtilizationStream>& weak,
-      const Error& error)
-{
-   if (boost::shared_ptr<ProxiedResourceUtilizationStream> instance = weak.lock())
-   {
-      instance->onError(error);
-   }
-}
-
 void ProxiedResourceUtilizationStream::onError(const Error& error)
 {
    LOG_ERROR(error);

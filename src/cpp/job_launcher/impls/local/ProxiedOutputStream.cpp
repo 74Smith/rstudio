@@ -74,16 +74,6 @@ Error ProxiedOutputStream::init()
    return Success();
 }
 
-void ProxiedOutputStream::onErrorCallback(
-      const boost::weak_ptr<ProxiedOutputStream>& weak,
-      const Error& error)
-{
-   if (boost::shared_ptr<ProxiedOutputStream> instance = weak.lock())
-   {
-      instance->onError(error);
-   }
-}
-
 void ProxiedOutputStream::onError(const Error& error)
 {
    LOG_ERROR(error);

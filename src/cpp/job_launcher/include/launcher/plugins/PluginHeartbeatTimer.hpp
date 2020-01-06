@@ -24,6 +24,8 @@
 #include <boost/thread/mutex.hpp>
 #include <boost/enable_shared_from_this.hpp>
 
+#include <launcher/Util.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace plugins {
@@ -64,13 +66,13 @@ private:
    bool stopped_;
    boost::mutex mutex_;
 
-   static void onSendHeartbeatTimeoutCallback(const boost::weak_ptr<PluginHeartbeatTimer>& instance,
-                                              const boost::system::error_code& ec);
-   void onSendHeartbeatTimeout(const boost::system::error_code& ec);
+   WEAK_CALLBACK_DECL(PluginHeartbeatTimer,
+                      onSendHeartbeatTimeout,
+                      const boost::system::error_code&, ec);
 
-   static void onReceiveHeartbeatTimeoutCallback(const boost::weak_ptr<PluginHeartbeatTimer>& instance,
-                                                 const boost::system::error_code& ec);
-   void onReceiveHeartbeatTimeout(const boost::system::error_code& ec);
+   WEAK_CALLBACK_DECL(PluginHeartbeatTimer,
+                      onReceiveHeartbeatTimeout,
+                      const boost::system::error_code&, ec);
 };
 
 } // namespace plugins
