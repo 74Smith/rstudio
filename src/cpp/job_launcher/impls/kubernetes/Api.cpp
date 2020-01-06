@@ -612,6 +612,9 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
       }
    }
 
+   double cpuRequestRatio = userProfiles_->cpuRequestRatio(groups, username);
+   double memoryRequestRatio = userProfiles_->memoryRequestRatio(groups, username);
+
    // set submission time of the job
    // this will eventually be overwritten by when Kubernetes received it
    // but we stamp this here so we have an initial value
@@ -619,7 +622,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
 
    // translate the incoming job request to a kubernetes job object
    json::Object kubernetesJob;
-   jobToKubernetesJobObject(pJob, &kubernetesJob);
+   jobToKubernetesJobObject(pJob, cpuRequestRatio, memoryRequestRatio, &kubernetesJob);
 
    // post job to kubernetes api
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());

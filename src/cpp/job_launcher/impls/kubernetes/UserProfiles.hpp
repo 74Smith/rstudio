@@ -64,6 +64,12 @@ public:
    double memoryLimit(const std::vector<core::system::group::Group> groups,
                       const std::string& userName) const;
 
+   double cpuRequestRatio(const std::vector<core::system::group::Group> groups,
+                          const std::string& userName) const;
+
+   double memoryRequestRatio(const std::vector<core::system::group::Group> groups,
+                             const std::string& userName) const;
+
 
 private:
    core::ConfigProfile profile_;
