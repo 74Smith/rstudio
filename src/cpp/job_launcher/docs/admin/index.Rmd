@@ -212,7 +212,7 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 
 #### Modifying Jobs
 
-Whenever a job is submitted to the Kubernetes Launcher plugin, a JSON job object is generated and sent to Kubernetes. In some cases, it may be desireable to add additional fields to this automatically generated JSON blob.
+Whenever a job is submitted to the Kubernetes Launcher plugin, a JSON job object is generated and sent to Kubernetes. In some cases, it may be desireable to add or modify fields within this automatically generated JSON blob.
 
 In order to do that, you may specify `job-json-overrides` within the profiles file. The form of the value should be `"{json path}":"{path to json value file}","{json path 2}":"{path to json value file 2}",...`.
 
@@ -244,7 +244,7 @@ job-json-overrides="/spec/template/spec/hostAliases":"/etc/rstudio/kube-host-ali
 
 Because the pod itself is nested within the Kubernetes Job object, it is located at the path `/spec/template/spec`. In the example above, we simply add a JSON object representing the `HostAlias` array as defined by the Kubernetes API. See the [Kubernetes API Documentation](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.10/) for an exhaustive list of fields that can be set.
 
-Note that the Kubernetes Launcher plugin requires certain fields to be set in order to properly parse saved job data. It is **strongly** recommended you use the `job-json-overrides` feature sparingly, and only use it to *add* additional fields to the automatically generated job object when necessary.
+Any `job-json-overrides`-specified fields will overwrite already existing fields in the auto-generated job spec. Note that the Kubernetes Launcher plugin requires certain fields to be set in order to properly parse saved job data. It is **strongly** recommended you use the `job-json-overrides` feature sparingly, and only use it to *add* additional fields to the automatically generated job object when necessary. 
 
 ##### Kubernetes Cluster Requirements
 
