@@ -1,7 +1,7 @@
 /*
  * JobLauncherEnvironmentControls.java
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.resources.client.CssResource;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FileChooserTextBox;
@@ -45,11 +46,13 @@ public class JobLauncherEnvironmentControls extends Composite
    
    public JobLauncherEnvironmentControls(boolean browseButtonDisabled)
    {
-      file_ = new FileChooserTextBox("R Script", null, browseButtonDisabled, null,
+      file_ = new FileChooserTextBox("R Script", null, ElementIds.TextBoxButtonId.PRO_JOB_SCRIPT,
+            browseButtonDisabled, null,
             () -> RStudioGinjector.INSTANCE.getEventBus().fireEvent(
                   new LauncherJobScriptSelectedEvent(file_.getText())));
       
-      dir_ = new DirectoryChooserTextBox("Working Directory", browseButtonDisabled, null);
+      dir_ = new DirectoryChooserTextBox("Working Directory", 
+            ElementIds.TextBoxButtonId.PRO_JOB_DIR, browseButtonDisabled, null);
 
       initWidget(uiBinder.createAndBindUi(this));
    }
