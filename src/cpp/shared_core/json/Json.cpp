@@ -699,7 +699,7 @@ Error Value::parseAndValidate(const std::string& in_jsonStr, const std::string& 
    return validate(in_schema);
 }
 
-Error Value::setPointerValue(const std::string& in_pointerPath,
+Error Value::setValueAtPointerPath(const std::string& in_pointerPath,
                             const json::Value& in_value)
 {
    JsonPointer pointer(in_pointerPath.c_str());

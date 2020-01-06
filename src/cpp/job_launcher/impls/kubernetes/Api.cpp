@@ -627,7 +627,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    for (const std::pair<std::string, json::Value>& override : jobOverrides)
    {
       LOG_DEBUG_MESSAGE("Applying job json override: " + override.first);
-      Error error = kubernetesJob.setPointerValue(override.first, override.second);
+      Error error = kubernetesJob.setValueAtPointerPath(override.first, override.second);
       if (error)
       {
          LOG_ERROR(error);

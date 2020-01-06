@@ -1022,7 +1022,7 @@ TEST_CASE("Json")
 
       obj["c"] = cArray;
 
-      REQUIRE_FALSE(obj.setPointerValue("/d", json::Value(4)));
+      REQUIRE_FALSE(obj.setValueAtPointerPath("/d", json::Value(4)));
 
       json::Object eObj;
       eObj["param1"] = "param1";
@@ -1032,15 +1032,21 @@ TEST_CASE("Json")
       param3Obj["nested"] = "nestedValue";
       eObj["param3"] = param3Obj;
 
-      REQUIRE_FALSE(obj.setPointerValue("/e", eObj));
-      REQUIRE_FALSE(obj.setPointerValue("/c/3", json::Value("4")));
-      REQUIRE_FALSE(obj.setPointerValue("/e/param3/nested2", json::Value("nestedValue2")));
+      REQUIRE_FALSE(obj.setValueAtPointerPath("/e", eObj));
+      REQUIRE_FALSE(obj.setValueAtPointerPath("/c/3", json::Value("4")));
+      REQUIRE_FALSE(obj.setValueAtPointerPath("/e/param3/nested2", json::Value("nestedValue2")));
 
       REQUIRE(obj["c"].getArray().getSize() == 4);
       REQUIRE(obj["c"].getArray()[3].getString() == "4");
       REQUIRE(obj["d"].getInt() == 4);
       REQUIRE(obj["e"].getObject()["param3"].getObject()["nested"].getString() == "nestedValue");
       REQUIRE(obj["e"].getObject()["param3"].getObject()["nested2"].getString() == "nestedValue2");
+   }
+
+   SECTION("Invalid pointer path returns error on set")
+   {
+      json::Object obj;
+      REQUIRE(obj.setValueAtPointerPath("path must begin with a /", json::Value(1)));
    }
 }
 

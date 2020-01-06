@@ -514,7 +514,7 @@ public:
     *
     * @return Success if the pointer is valid; Error otherwise.
     */
-   Error setPointerValue(const std::string& in_pointerPath, const json::Value& in_value);
+   Error setValueAtPointerPath(const std::string& in_pointerPath, const json::Value& in_value);
 
    /**
     * @brief Validates this JSON value against a schema.
