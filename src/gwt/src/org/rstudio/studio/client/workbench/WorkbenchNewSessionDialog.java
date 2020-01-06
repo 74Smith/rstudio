@@ -1,7 +1,7 @@
 /*
  * WorkbenchNewSessionDialog.java
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,6 +18,7 @@ package org.rstudio.studio.client.workbench;
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.VerticalPanel;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.js.JsObject;
@@ -159,6 +160,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       
       // working dir ui
       workingDirChooser_ = new DirectoryChooserTextBox(null,
+            ElementIds.TextBoxButtonId.PRO_NEW_SESSION_DIR,
             null,
             RStudioGinjector.INSTANCE.getFileDialogs(), 
             RStudioGinjector.INSTANCE.getRemoteFileSystemContext());
