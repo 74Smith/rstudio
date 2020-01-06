@@ -303,7 +303,12 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
 
       if (createUser)
       {
-         Error error = server_core::system::user::createUser(profile.context.username, uid, gid, true);
+         Error error = server_core::system::user::createUser(profile.context.username,
+                                                             uid,
+                                                             gid,
+                                                             options().containerUserHomeDir(),
+                                                             options().containerUserShell(),
+                                                             true);
          if (!error)
          {
             LOG_INFO_MESSAGE("Successfully created user and group");

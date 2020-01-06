@@ -124,6 +124,16 @@ public:
       return containerUserGid_;
    }
 
+   std::string containerUserHomeDir() const
+   {
+      return containerUserHomeDir_;
+   }
+
+   std::string containerUserShell() const
+   {
+      return containerUserShell_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -139,6 +149,8 @@ private:
    bool createContainerUser_;
    std::string containerUserUid_;
    std::string containerUserGid_;
+   std::string containerUserHomeDir_;
+   std::string containerUserShell_;
 };
 
 } // namespace launcher

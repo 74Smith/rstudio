@@ -97,6 +97,12 @@ public:
           return error;
 
       error = core::system::loadSymbol(pHandle_,
+                                       "lu_ent_set_string",
+                                       reinterpret_cast<void**>(&lu_ent_set_string));
+      if (error)
+         return error;
+
+      error = core::system::loadSymbol(pHandle_,
                                        "lu_error_free",
                                        reinterpret_cast<void**>(&lu_error_free));
       if (error)
@@ -221,6 +227,13 @@ public:
                const GValueArray* values)
    {
       lu_ent_set(pEnt.get(), attr, values);
+   }
+
+   void EntSetString(const LuEntPtr& pEnt,
+                     const char* attr,
+                     const std::string& value)
+   {
+      lu_ent_set_string(pEnt.get(), attr, value.c_str());
    }
 
    Error GroupAdd(const LuEntPtr& pEnt)
@@ -348,6 +361,9 @@ private:
    void (*lu_ent_set)(struct lu_ent* ent,
                       const char* attr,
                       const GValueArray* values);
+   void (*lu_ent_set_string)(struct lu_ent* ent,
+                             const char* attr,
+                             const char* value);
    void (*lu_error_free)(struct lu_error** error);
    gboolean (*lu_group_add)(struct lu_context* context,
                             struct lu_ent* ent,
@@ -459,6 +475,8 @@ Error deleteGroup(LibUser& libUser,
 Error createUser(const std::string& username,
                  uint32_t uid,
                  uint32_t gid,
+                 const std::string& homeDir,
+                 const std::string& shell,
                  bool overrideExisting)
 {
    // initialize gtype - this must be called when running older versions of the library
@@ -511,6 +529,8 @@ Error createUser(const std::string& username,
    libUser.UserDefault(username.c_str(), false, pUserEntry);
    libUser.EntSet(pUserEntry, LU_UIDNUMBER, gUids.get());
    libUser.EntSet(pUserEntry, LU_GIDNUMBER, gGids.get());
+   libUser.EntSetString(pUserEntry, LU_HOMEDIRECTORY, homeDir);
+   libUser.EntSetString(pUserEntry, LU_LOGINSHELL, shell);
 
    return libUser.UserAdd(pUserEntry);
 }
