@@ -166,7 +166,7 @@ const SlurmOption& QueueOptions::ShortFormat()
 // MAINTENANCE NOTE: Updating LongFormat requires an update to parseLongSummary in SlurmObjectHelpers.cpp
 const SlurmOption& QueueOptions::LongFormat()
 {
-   static const SlurmOption longFormat = SlurmOption("--Format=jobid,name:500,username,state,reason:50,submittime,eligibletime,lastschedeval,starttime,endtime,exit_code:10,nodelist");
+   static const SlurmOption longFormat = SlurmOption("--Format=jobid,name:500,username,state,reason:50,submittime,eligibletime,lastschedeval,starttime,endtime,exit_code:10,nodelist,stdout:500");
    return longFormat;
 }
 
