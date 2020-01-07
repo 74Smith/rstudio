@@ -49,7 +49,7 @@ public:
        bool saveUnspecifiedOutput,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
-       boost::shared_ptr<IFrameworkCommunicator> comms,
+       const boost::shared_ptr<IFrameworkCommunicator>& comms,
        core::system::AsioProcessSupervisor& supervisor,
        const boost::posix_time::time_duration& nodeConnectionTimeout = boost::posix_time::pos_infin);
 
@@ -114,27 +114,19 @@ private:
 
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
-   static void onProxiedJobControlErrorCallback(const boost::weak_ptr<Api>& weak,
-                                                const core::Error& error,
-                                                uint64_t requestId,
-                                                const std::string& jobId,
-                                                const std::string& uri);
+   WEAK_CALLBACK_DECL(Api,
+                      onProxiedJobControlError,
+                      const core::Error&, error,
+                      uint64_t, requestId,
+                      const std::string&, jobId,
+                      const std::string&, uri);
 
-   void onProxiedJobControlError(const core::Error& error,
-                                 uint64_t requestId,
-                                 const std::string& jobId,
-                                 const std::string& uri);
-
-   static void onProxiedJobControlResponseCallback(const boost::weak_ptr<Api>& weak,
-                                                   const core::http::Response& response,
-                                                   uint64_t requestId,
-                                                   const std::string& jobId,
-                                                   const std::string& uri);
-
-   void onProxiedJobControlResponse(const core::http::Response& response,
-                                    uint64_t requestId,
-                                    const std::string& jobId,
-                                    const std::string& uri);
+   WEAK_CALLBACK_DECL(Api,
+                      onProxiedJobControlResponse,
+                      const core::http::Response&, response,
+                      uint64_t, requestId,
+                      const std::string&, jobId,
+                      const std::string&, uri);
 };
 
 } // namespace local

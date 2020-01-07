@@ -168,16 +168,7 @@ void NodeManager::registerFileMonitor()
    }
    END_LOCK_MUTEX
 
-   pollFileMonitor();
-}
-
-void NodeManager::onFileMonitorErrorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                             const Error& error)
-{
-   if (boost::shared_ptr<NodeManager> instance = weak.lock())
-   {
-      instance->onFileMonitorError(error);
-   }
+   pollFileMonitor(boost::system::error_code());
 }
 
 void NodeManager::onFileMonitorError(const Error& error)
@@ -219,15 +210,6 @@ void NodeManager::onFileMonitorError(const Error& error)
    timer->async_wait(onTimerExpiration);
 }
 
-void NodeManager::pollFileMonitorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                          const boost::system::error_code& ec)
-{
-   if (boost::shared_ptr<NodeManager> instance = weak.lock())
-   {
-      instance->pollFileMonitor(ec);
-   }
-}
-
 void NodeManager::pollFileMonitor(const boost::system::error_code& ec)
 {
    if (ec == boost::asio::error::operation_aborted)
@@ -246,16 +228,6 @@ void NodeManager::pollFileMonitor(const boost::system::error_code& ec)
    END_LOCK_MUTEX
 }
 
-void NodeManager::onFileMonitorRegisteredCallback(const boost::weak_ptr<NodeManager>& weak,
-                                                  file_monitor::Handle handle,
-                                                  const tree<FileInfo>& files)
-{
-   if (boost::shared_ptr<NodeManager> instance = weak.lock())
-   {
-      instance->onFileMonitorRegistered(handle, files);
-   }
-}
-
 void NodeManager::onFileMonitorRegistered(file_monitor::Handle handle,
                                           const tree<FileInfo>& files)
 {
@@ -268,15 +240,6 @@ void NodeManager::onFileMonitorRegistered(file_monitor::Handle handle,
    for (const FileInfo& fileInfo : files)
    {
       updateNetworkFromFile(FilePath(fileInfo.absolutePath()));
-   }
-}
-
-void NodeManager::onFilesChangedCallback(const boost::weak_ptr<NodeManager>& weak,
-                                         const std::vector<FileChangeEvent>& events)
-{
-   if (boost::shared_ptr<NodeManager> instance = weak.lock())
-   {
-      instance->onFilesChanged(events);
    }
 }
 
@@ -478,18 +441,6 @@ void NodeManager::getJob(const std::string& node,
    connectToNextAddress(connectionState);
 }
 
-void NodeManager::onGetJobErrorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                        const Error& error,
-                                        const std::string& node,
-                                        std::uintmax_t connectionId,
-                                        const std::string& jobId)
-{
-   if (boost::shared_ptr<NodeManager> instance = weak.lock())
-   {
-      instance->onGetJobError(error, node, connectionId, jobId);
-   }
-}
-
 void NodeManager::onGetJobError(const Error& error,
                                 const std::string& node,
                                 std::uintmax_t connectionId,
@@ -534,18 +485,6 @@ void NodeManager::onGetJobError(const Error& error,
    };
 
    timer->async_wait(onTimerExpiration);
-}
-
-void NodeManager::onGetJobResponseCallback(const boost::weak_ptr<NodeManager>& weak,
-                                           const http::Response& response,
-                                           const std::string& node,
-                                           uintmax_t connectionId,
-                                           const std::string& jobId)
-{
-   if (boost::shared_ptr<NodeManager> instance = weak.lock())
-   {
-      instance->onGetJobResponse(response, node, connectionId, jobId);
-   }
 }
 
 void NodeManager::onGetJobResponse(const http::Response& response,
@@ -744,16 +683,6 @@ void NodeManager::startJobStatusStream(const std::string& node)
    connectToNextAddress(state);
 }
 
-void NodeManager::onJobStatusStreamErrorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                                 const Error& error,
-                                                 const std::string& node)
-{
-   if (boost::shared_ptr<NodeManager> instance = weak.lock())
-   {
-      instance->onJobStatusStreamError(error, node);
-   }
-}
-
 void NodeManager::onJobStatusStreamError(const Error& error,
                                          const std::string& node)
 {
@@ -899,14 +828,6 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
    return true;
 }
 
-void NodeManager::onNetworkStateChangedCallback(const boost::weak_ptr<NodeManager>& weak)
-{
-   if (boost::shared_ptr<NodeManager> instance = weak.lock())
-   {
-      instance->onNetworkStateChanged();
-   }
-}
-
 void NodeManager::onNetworkStateChanged()
 {
    // update IP addresses
@@ -1002,16 +923,6 @@ void NodeManager::connectToNextAddress(const boost::shared_ptr<ConnectionState>&
                         boost::weak_ptr<NodeManager>(shared_from_this()),
                         _1, state),
             state->onChunk);
-}
-
-void NodeManager::onConnectionErrorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                            const Error& error,
-                                            const boost::shared_ptr<ConnectionState>& state)
-{
-   if (boost::shared_ptr<NodeManager> instance = weak.lock())
-   {
-      instance->onConnectionError(error, state);
-   }
 }
 
 void NodeManager::onConnectionError(const Error& error,

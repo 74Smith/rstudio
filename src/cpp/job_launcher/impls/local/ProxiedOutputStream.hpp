@@ -16,11 +16,13 @@
 #ifndef LAUNCHER_IMPLS_PROXIED_OUTPUT_STREAM_HPP
 #define LAUNCHER_IMPLS_PROXIED_OUTPUT_STREAM_HPP
 
+#include <impls/OutputStream.hpp>
+
 #include <boost/enable_shared_from_this.hpp>
 
 #include <shared_core/Error.hpp>
 
-#include <impls/OutputStream.hpp>
+#include <launcher/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -58,15 +60,15 @@ private:
 
    void connectToStream();
 
-   static void onErrorCallback(const boost::weak_ptr<ProxiedOutputStream>& weak,
-                               const core::Error& error);
-   void onError(const core::Error& error);
-
    static bool onChunkCallback(const boost::weak_ptr<ProxiedOutputStream>& weak,
                                const core::http::Response& response,
                                const std::string& chunk);
    bool onChunk(const core::http::Response& response,
                 const std::string& chunk);
+
+   WEAK_CALLBACK_DECL(ProxiedOutputStream,
+                      onError,
+                      const core::Error&, error);
 };
 
 } // namespace local

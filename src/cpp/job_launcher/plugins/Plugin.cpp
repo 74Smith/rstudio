@@ -192,17 +192,6 @@ Error Plugin::bootstrap()
       return Success();
 }
 
-void Plugin::onSendHeartbeatTimerCallback(const boost::weak_ptr<Plugin>& instance)
-{
-   // check to make sure the instance is still alive
-   // if not, we just ignore this callback as it is stale, with no object alive to service it
-   if (boost::shared_ptr<Plugin> impl = instance.lock())
-   {
-      // invoke the actual method on the shared ptr
-      impl->onSendHeartbeatTimer();
-   }
-}
-
 void Plugin::onSendHeartbeatTimer()
 {
    // exclusively acquire the mutex for the entire heartbeat operation
@@ -267,17 +256,6 @@ Plugin::createChildProcess(boost::asio::io_service& ioService, const std::string
    return boost::shared_ptr<IAsioAsyncChildProcess>(new AsioAsyncChildProcess(ioService, exePath, args, options));
 }
 
-void Plugin::onExitCallback(const boost::weak_ptr<Plugin>& instance, int exitCode)
-{
-   // check to make sure the instance is still alive
-   // if not, we just ignore this callback as it is stale, with no object alive to service it
-   if (boost::shared_ptr<Plugin> impl = instance.lock())
-   {
-      // invoke the actual method on the shared ptr
-      impl->onExit(exitCode);
-   }
-}
-
 void Plugin::onExit(int exitCode)
 {
    LOG_INFO_MESSAGE("Plugin " + cluster_->name() +
@@ -304,17 +282,6 @@ void Plugin::onExit(int exitCode)
       // as it is possible that while invoking the callback, we are destroyed
       const boost::function<void(int)>& onExit = callbacks_.onExit;
       ioService_.post([onExit, exitCode]{onExit(exitCode);});
-   }
-}
-
-void Plugin::onStdoutCallback(const boost::weak_ptr<Plugin>& instance, const std::string& output)
-{
-   // check to make sure the instance is still alive
-   // if not, we just ignore this callback as it is stale, with no object alive to service it
-   if (boost::shared_ptr<Plugin> impl = instance.lock())
-   {
-      // invoke the actual method on the shared ptr
-      impl->onStdout(output);
    }
 }
 
@@ -349,17 +316,6 @@ void Plugin::onStdout(const std::string& output)
       ioService_.post([this, instance, message] {
          parseMessage(instance, message);
       });
-   }
-}
-
-void Plugin::onStderrCallback(const boost::weak_ptr<Plugin>& instance, const std::string& output)
-{
-   // check to make sure the instance is still alive
-   // if not, we just ignore this callback as it is stale, with no object alive to service it
-   if (boost::shared_ptr<Plugin> impl = instance.lock())
-   {
-      // invoke the actual method on the shared ptr
-      impl->onStderr(output);
    }
 }
 

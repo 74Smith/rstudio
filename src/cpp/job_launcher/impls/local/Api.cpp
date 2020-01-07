@@ -139,7 +139,7 @@ Api::Api(const std::string& hostname,
          bool saveUnspecifiedOutput,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,
-         boost::shared_ptr<IFrameworkCommunicator> comms,
+         const boost::shared_ptr<IFrameworkCommunicator>& comms,
          core::system::AsioProcessSupervisor& supervisor,
          const boost::posix_time::time_duration& nodeConnectionTimeout) :
    ApiBase(comms),
@@ -667,18 +667,6 @@ void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request,
                                            true));
 }
 
-void Api::onProxiedJobControlResponseCallback(const boost::weak_ptr<Api>& weak,
-                                              const http::Response& response,
-                                              uint64_t requestId,
-                                              const std::string& jobId,
-                                              const std::string& uri)
-{
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onProxiedJobControlResponse(response, requestId, jobId, uri);
-   }
-}
-
 void Api::onProxiedJobControlResponse(const http::Response& response,
                                       uint64_t requestId,
                                       const std::string& jobId,
@@ -744,18 +732,6 @@ void Api::onProxiedJobControlResponse(const http::Response& response,
                                               nextResponseId(),
                                               statusMessage,
                                               operationComplete));
-   }
-}
-
-void Api::onProxiedJobControlErrorCallback(const boost::weak_ptr<Api>& weak,
-                                           const Error& error,
-                                           uint64_t requestId,
-                                           const std::string& jobId,
-                                           const std::string& uri)
-{
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onProxiedJobControlError(error, requestId, jobId, uri);
    }
 }
 

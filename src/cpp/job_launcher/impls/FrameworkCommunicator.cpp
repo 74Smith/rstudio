@@ -81,9 +81,11 @@ void FrameworkCommunicator::runServiceThread()
 void FrameworkCommunicator::startHeartbeating()
 {
    heartbeatTimer_.reset(
-            new PluginHeartbeatTimer(ioService_, heartbeatIntervalSeconds_,
-                                     boost::bind(&FrameworkCommunicator::onSendHeartbeatTimer,
-                                                 shared_from_this())));
+            new PluginHeartbeatTimer(ioService_,
+               heartbeatIntervalSeconds_,
+               boost::bind(&FrameworkCommunicator::onSendHeartbeatTimerCallback,
+                           boost::weak_ptr<FrameworkCommunicator>(
+                              boost::static_pointer_cast<FrameworkCommunicator>(shared_from_this())))));
    heartbeatTimer_->start();
 }
 
@@ -134,14 +136,17 @@ void FrameworkCommunicator::onSendHeartbeatTimer()
 
 void FrameworkCommunicator::beginReadStdIn()
 {
-   return stdinStream_.async_read_some(boost::asio::buffer(stdinBuff_, 1024),
-                                       boost::bind(&FrameworkCommunicator::onStdin,
-                                                   shared_from_this(),
-                                                   boost::asio::placeholders::error,
-                                                   _2));
+   return stdinStream_.async_read_some(
+            boost::asio::buffer(stdinBuff_, 1024),
+            boost::bind(&FrameworkCommunicator::onStdinCallback,
+                        boost::weak_ptr<FrameworkCommunicator>(
+                           boost::static_pointer_cast<FrameworkCommunicator>(shared_from_this())),
+                        boost::asio::placeholders::error,
+                        _2));
 }
 
-void FrameworkCommunicator::onStdin(const boost::system::error_code& ec, size_t bytesRead)
+void FrameworkCommunicator::onStdin(const boost::system::error_code& ec,
+                                    size_t bytesRead)
 {
    // if we were aborted, simply return as we should not be reading anymore
    if (ec == boost::asio::error::operation_aborted) return;
@@ -178,8 +183,9 @@ void FrameworkCommunicator::onStdin(const boost::system::error_code& ec, size_t 
    // parsing is done on the thread pool because it is an expensive operation
    BOOST_FOREACH(const std::string& message, messages)
    {
-      ioService_.post(boost::bind(&FrameworkCommunicator::onMessage,
-                                  shared_from_this(),
+      ioService_.post(boost::bind(&FrameworkCommunicator::onMessageCallback,
+                                  boost::weak_ptr<FrameworkCommunicator>(
+                                     boost::static_pointer_cast<FrameworkCommunicator>(shared_from_this())),
                                   message));
    }
 
@@ -400,10 +406,13 @@ void FrameworkCommunicator::writeNext(const boost::unique_lock<boost::mutex>& lo
    std::vector<boost::asio::const_buffer> buffers;
    buffers.emplace_back(dataStr.c_str(), dataStr.size());
 
-   boost::asio::async_write(stdoutStream_, buffers,
-                            boost::bind(&FrameworkCommunicator::onWrite,
-                                        shared_from_this(),
-                                        boost::asio::placeholders::error));
+   boost::asio::async_write(
+            stdoutStream_,
+            buffers,
+            boost::bind(&FrameworkCommunicator::onWriteCallback,
+                        boost::weak_ptr<FrameworkCommunicator>(
+                           boost::static_pointer_cast<FrameworkCommunicator>(shared_from_this())),
+                        boost::asio::placeholders::error));
 }
 
 void FrameworkCommunicator::onWrite(const boost::system::error_code& ec)

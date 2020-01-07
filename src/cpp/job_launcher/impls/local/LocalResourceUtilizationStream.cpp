@@ -53,16 +53,6 @@ void LocalResourceUtilizationStream::startTimer()
                                  boost::asio::placeholders::error));
 }
 
-void LocalResourceUtilizationStream::onTimerCallback(
-      const boost::weak_ptr<LocalResourceUtilizationStream>& instance, const boost::system::error_code& ec)
-{
-   // invoke instance method if pointer is still alive
-   if (boost::shared_ptr<LocalResourceUtilizationStream> stream = instance.lock())
-   {
-      stream->onTimer(ec);
-   }
-}
-
 void LocalResourceUtilizationStream::onTimer(const boost::system::error_code& ec)
 {
    if (ec == boost::asio::error::operation_aborted)

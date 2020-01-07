@@ -31,6 +31,7 @@
 #include <launcher/plugins/PluginHeartbeatTimer.hpp>
 #include <launcher/plugins/PluginMessageHandler.hpp>
 #include <launcher/plugins/PluginResponse.hpp>
+#include <launcher/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -121,19 +122,6 @@ private:
    unsigned int jobExpiryHours_;
    boost::shared_ptr<PluginHeartbeatTimer> heartbeatTimer_;
 
-   // internal callbacks
-   static void onExitCallback(const boost::weak_ptr<Plugin>& instance, int exitCode);
-   void onExit(int exitCode);
-
-   static void onStdoutCallback(const boost::weak_ptr<Plugin>& instance, const std::string& output);
-   void onStdout(const std::string& output);
-
-   static void onStderrCallback(const boost::weak_ptr<Plugin>& instance, const std::string& output);
-   void onStderr(const std::string& output);
-
-   static void onSendHeartbeatTimerCallback(const boost::weak_ptr<Plugin>& instance);
-   void onSendHeartbeatTimer();
-
    static void parseMessage(const boost::weak_ptr<Plugin>& instance, const std::string& message);
    void parseMessage(const std::string& message);
 
@@ -147,6 +135,22 @@ private:
    void handleError(const core::Error& error);
    void sendHeartbeat(const PluginRequest& hb);
    void sendRequestImpl(const PluginRequest& request, bool updateHearteatTime = true);
+
+   // internal callbacks
+   WEAK_CALLBACK_DECL(Plugin,
+                      onExit,
+                      int, exitCode);
+
+   WEAK_CALLBACK_DECL(Plugin,
+                      onStdout,
+                      const std::string&, output);
+
+   WEAK_CALLBACK_DECL(Plugin,
+                      onStderr,
+                      const std::string&, output);
+
+   WEAK_CALLBACK_DECL(Plugin,
+                      onSendHeartbeatTimer);
 };
 
 } // namespace plugins

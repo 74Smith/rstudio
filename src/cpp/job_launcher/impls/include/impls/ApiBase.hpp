@@ -30,6 +30,7 @@
 #include <impls/OutputStream.hpp>
 #include <impls/ResourceUtilizationStream.hpp>
 
+#include <launcher/Util.hpp>
 #include <launcher/plugins/PluginRequest.hpp>
 
 namespace rstudio {
@@ -138,37 +139,9 @@ protected:
       }
    }
 
-   static void onResourceDataCallback(const boost::weak_ptr<ApiBase>& weak,
-                                      uint64_t requestId,
-                                      const std::string& jobId,
-                                      const std::vector<plugins::StreamSequence>& sequences,
-                                      core::json::Object& object, bool complete);
-
-   void onResourceData(uint64_t requestId, const std::string& jobId,
-                       const std::vector<plugins::StreamSequence>&sequences,
-                       core::json::Object& object, bool complete);
-
-   static void onOutputDataCallback(boost::weak_ptr<ApiBase> weak,
-                                    uint64_t requestId,
-                                    const std::string& jobId,
-                                    core::json::Object& outputObj,
-                                    bool complete);
-
-   void onOutputData(uint64_t requestId,
-                     const std::string& jobId,
-                     core::json::Object& outputObj,
-                     bool complete);
-
    static void onOutputErrorCallback(boost::weak_ptr<ApiBase> weak,
                                      uint64_t requestId,
                                      const std::string& jobId);
-
-   static void onJobStatusDataCallback(const boost::weak_ptr<ApiBase>& weak,
-                                       const std::vector<plugins::StreamSequence>& sequences,
-                                       core::json::Object& object);
-
-   void onJobStatusData(const std::vector<plugins::StreamSequence>&sequences,
-                        core::json::Object& object);
 
    template <typename T>
    void logStreamFree(const std::string& jobId);
@@ -186,6 +159,26 @@ protected:
                       double limit,
                       const std::string& requestedLimit,
                       const std::string& limitName);
+
+   WEAK_CALLBACK_DECL(ApiBase,
+                      onResourceData,
+                      uint64_t, requestId,
+                      const std::string&, jobId,
+                      const std::vector<plugins::StreamSequence>&, sequences,
+                      core::json::Object&, object,
+                      bool, complete);
+
+   WEAK_CALLBACK_DECL(ApiBase,
+                      onOutputData,
+                      uint64_t, requestId,
+                      const std::string&, jobId,
+                      core::json::Object&, outputObj,
+                      bool, complete);
+
+   WEAK_CALLBACK_DECL(ApiBase,
+                      onJobStatusData,
+                      const std::vector<plugins::StreamSequence>&, sequences,
+                      core::json::Object&, object);
 
 private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;

@@ -23,6 +23,7 @@
 #include <boost/thread/thread.hpp>
 #include <boost/variant.hpp>
 
+#include <launcher/Util.hpp>
 #include <launcher/plugins/PluginHeartbeatTimer.hpp>
 #include <launcher/plugins/PluginMessageHandler.hpp>
 #include <launcher/plugins/PluginRequest.hpp>
@@ -138,21 +139,20 @@ private:
    void startThreads();
    void runServiceThread();
    void startHeartbeating();
-
-   void onSendHeartbeatTimer();
-
    void beginReadStdIn();
-   void onStdin(const boost::system::error_code& error, size_t bytesRead);
-
    void writeNext(const boost::unique_lock<boost::mutex>& lock);
-   void onWrite(const boost::system::error_code& ec);
-
-   void onMessage(const std::string& message);
    core::Error parseMessage(const std::string& message,
                             boost::shared_ptr<PluginRequest>* pOutRequest);
    void notifyRequestReceived(const boost::shared_ptr<plugins::PluginRequest>& request);
-
    void reportError(const core::Error& error);
+
+   WEAK_CALLBACK_DECL(FrameworkCommunicator, onWrite, const boost::system::error_code&, ec);
+   WEAK_CALLBACK_DECL(FrameworkCommunicator, onMessage, const std::string&, message);
+   WEAK_CALLBACK_DECL(FrameworkCommunicator, onSendHeartbeatTimer);
+   WEAK_CALLBACK_DECL(FrameworkCommunicator,
+                      onStdin,
+                      const boost::system::error_code&, error,
+                      size_t, bytesRead);
 };
 
 } // namespace impl
