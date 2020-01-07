@@ -397,6 +397,17 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    if (job[JobField::ExitCode].size() == 20)
       return Error(errc::Truncation, ERROR_LOCATION);
 
+   job[JobField::OutputFile] = boost::trim_copy(jobStr.substr(740, 500));
+   if (job[JobField::OutputFile].size() == 500)
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   if (!encodedName)
+   {
+      Error error = populateJobMetadata(&job);
+      if (error)
+         log::logErrorAsWarning(error);
+   }
+
    *pJob = job;
    return Success();
 }
