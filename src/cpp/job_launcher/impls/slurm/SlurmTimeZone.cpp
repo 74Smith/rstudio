@@ -159,9 +159,9 @@ Error SlurmTimeZone::getTzFromDiff(boost::posix_time::time_duration* pTdiff)
    // Second best way is to get the current time on the system from the first line of
    // `scontrol show config` and calculate the difference. This is a little less accurate and
    // will require some rounding probably.
-   SlurmCommand configCmd = SlurmCommands::Control;
-   configCmd.args().push_back(ControlOptions::Show.toString());
-   configCmd.args().push_back(ControlOptions::Config.toString());
+   SlurmCommand configCmd = SlurmCommands::Control();
+   configCmd.args().push_back(ControlOptions::Show().toString());
+   configCmd.args().push_back(ControlOptions::Config().toString());
 
    ProcessResult result;
    Error error = command_utils::runCommand(
