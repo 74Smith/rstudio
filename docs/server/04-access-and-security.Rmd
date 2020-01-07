@@ -171,20 +171,14 @@ The user account that RStudio Server runs under in the normal course of operatio
 
 You can configure RStudio Server so that it will run from an alternate account with the following steps:
 
-1. Recursively delete the `/var/log/rstudio-server`, `/var/lib/rstudio-server`, and `/tmp/rstudio-rserver` directories (they contain files and directories owned by the default rstudio server user)
-2. Create a new system user (if the one you want to use doesn't already exist)
-3. Assign this user to the `server-user` option in the `/etc/rstudio/rserver.conf` configuration file (see example below)
-4. Restart RStudio Server
+1. Create a new system user (if the one you want to use doesn't already exist)
+2. Assign this user to the `server-user` option in the `/etc/rstudio/rserver.conf` configuration file (see example below)
+3. Restart RStudio Server
 
-Note that the removal of the `/var/*/rstudio-server` directories will reset any already stored metrics and log files.
-
-For example, to shutdown the server, cleanup files owned by the previous rstudio user, and create a new system user named `rs-user` you'd use the following commands:
+For example, to shutdown the server and create a new system user named `rs-user` you'd use the following commands:
 
 ```bash
 sudo rstudio-server stop
-sudo rm -rf /var/log/rstudio-server
-sudo rm -rf /var/lib/rstudio-server
-sudo rm -rf /tmp/rstudio-rserver
 sudo useradd --system rs-user
 ```
 

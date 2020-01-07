@@ -209,6 +209,10 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 | max-cpus          | Maximum number of CPUs available to a job.                                                                                   | **N**          | 0.0 (infinite - managed by Kubernetes) |
 | max-mem-mb        | Maximum number of MB of RAM available to a job.                                                                              | **N**          | 0.0 (infinite - managed by Kubernetes) |
 | job-json-overrides | JSON path overrides of the generated Kubernetes Job JSON. See [Modifying Jobs].                                             | **N**          |                    |
+| cpu-request-ratio | Ratio within the range (0.0, 1.0] representing the Kubernetes container resource `request` to set for the CPU. This will be the ratio of the `limit` amount specified by the user when creating the job. | **N** | 1.0
+| memory-request-ratio | Ratio within the range (0.0, 1.0] representing the Kubernetes container resource `request` to set for the memory. This will be the ratio of the `limit` amount specified by the user when creating the job. | **N** | 1.0
+
+Note that resource limits correspond to the Kubernetes container resource limits, which represent hard caps for the resources a job can use. Kubernetes allows jobs to `request` less resources and occasionally burst up to the `limit` amount, and this can be controlled by setting the `cpu-request-ratio` and `memory-request-ratio` settings as detailed above. Note that resource management in Kubernetes is a complex topic, and in general you should simply leave these to the default value of `1.0` unless you understand the implications of using both `requests` and `limits`. See [here](https://kubernetes.io/docs/concepts/configuration/manage-compute-resources-container) for more information.
 
 #### Modifying Jobs
 
@@ -437,18 +441,14 @@ The user account that the Job Launcher runs under in normal course of operations
 
 You can configure the Job Launcher so that it will run from an alternate account with the following steps:
 
-1. Recursively delete the `/var/lib/rstudio-launcher` directory, or the `scratch-path` directory if you have modified it in `/etc/rstudio/launcher.conf`
-2. Create a new system user (if the one you want to use doesn't already exist) 
-3. Assign this user to the `server-user` option in the `/etc/rstudio/launcher.conf` configuration file
-4. Restart the Job Launcher service
+1. Create a new system user (if the one you want to use doesn't already exist) 
+2. Assign this user to the `server-user` option in the `/etc/rstudio/launcher.conf` configuration file
+3. Restart the Job Launcher service
 
-Note that the removal of the `/var/lib/rstudio-launcher` directory will reset any already stored state and log files.
-
-For example, to shutdown the server, cleanup files owned by the previous Launcher user, and create a new system user named `rs-user`, you'd use the following commands:
+For example, to shutdown the server and create a new system user named `rs-user`, you'd use the following commands:
 
 ```r
 sudo rstudio-launcher stop
-sudo rm -rf /var/lib/rstudio-launcher
 sudo useradd --system rs-user
 ```
 

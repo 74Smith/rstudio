@@ -1188,7 +1188,8 @@ void constructJob(const std::string& sessionUrl,
    {
       if (getServerBoolOption(kLauncherSessionsCreateContainerUser))
       {
-         // create user within the container
+         // create user within the container with the same uid and gid
+         // as seen by this process
          std::string uid = safe_convert::numberToString(user.getUserId());
          std::string gid = safe_convert::numberToString(user.getGroupId());
 
@@ -1200,6 +1201,23 @@ void constructJob(const std::string& sessionUrl,
 
          pJob->args.push_back("--" kLauncherContainerGroupGid);
          pJob->args.push_back(gid);
+
+         // create the user's home directory at the same location it is
+         // seen as by this process - if for some reason it is not set, we
+         // default to the old hardcoded /home path
+         std::string homePath = user.getHomePath().getAbsolutePath();
+         if (homePath.empty())
+            homePath = "/home/" + user.getUsername();
+         pJob->args.push_back("--" kLauncherContainerUserHomeDir);
+         pJob->args.push_back(homePath);
+
+         // specify the user's default login shell - default to regular
+         // /bin/sh if not specified
+         std::string shell = user.getShell();
+         if (shell.empty())
+            shell = "/bin/sh";
+         pJob->args.push_back("--" kLauncherContainerUserShell);
+         pJob->args.push_back(shell);
       }
 
       std::string containerImage = launchParams.containerImage();

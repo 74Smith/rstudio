@@ -39,21 +39,15 @@ namespace monitor {
 namespace {
 
 void changeOwnerToServerUser(const FilePath& filePath,
-                             const core::system::User& user,
                              core::system::FileMode mode)
 {
    // change owner
-   std::string path = filePath.getAbsolutePath();
-   int res = ::chown(path.c_str(), user.getUserId(), user.getGroupId());
-   if (res == -1)
-   {
-      Error error = systemError(errno, ERROR_LOCATION);
-      error.addProperty("path", path);
+   Error error = file_utils::changeOwnership(filePath, server::options().serverUser(), true);
+   if (error)
       LOG_ERROR(error);
-   }
 
    // change permissions
-   Error error = core::system::changeFileMode(filePath, mode);
+   error = core::system::changeFileMode(filePath, mode);
    if (error)
       LOG_ERROR(error);
 }
@@ -67,19 +61,8 @@ void ensureMonitorDataDirectory(const FilePath& dataPath)
 
    if (core::system::effectiveUserIsRoot())
    {
-      using core::system::User;
-      User user;
-      Error error = User::getUserFromIdentifier(server::options().serverUser(), user);
-      if (!error)
-      {
-         changeOwnerToServerUser(dataPath,
-                                 user,
-                                 core::system::UserReadWriteExecuteMode);
-      }
-      else
-      {
-         LOG_ERROR(error);
-      }
+      changeOwnerToServerUser(dataPath,
+                              core::system::UserReadWriteExecuteMode);
    }
 }
 
@@ -102,32 +85,20 @@ void ensureMonitorDataDirectories()
    FilePath rrdPath = dataPath.completeChildPath(kMonitorRrdDir);
    if (core::system::effectiveUserIsRoot())
    {
-      using core::system::User;
-      User user;
-      Error error = User::getUserFromIdentifier(server::options().serverUser(), user);
+      std::vector<FilePath> rrdFiles;
+      Error error = rrdPath.getChildren(rrdFiles);
       if (!error)
       {
-         std::vector<FilePath> rrdFiles;
-         error = rrdPath.getChildren(rrdFiles);
-         if (!error)
-         {
-            std::for_each(rrdFiles.begin(),
-                          rrdFiles.end(),
-                          boost::bind(changeOwnerToServerUser,
-                             _1, user, core::system::UserReadWriteMode));
-         }
-         else
-         {
-            LOG_ERROR(error);
-         }
+         std::for_each(rrdFiles.begin(),
+                       rrdFiles.end(),
+                       boost::bind(changeOwnerToServerUser,
+                          _1, core::system::UserReadWriteMode));
       }
       else
       {
          LOG_ERROR(error);
       }
    }
-
-
 }
 
 void forwardOption(const std::string& option, std::vector<std::string>* pArgs)

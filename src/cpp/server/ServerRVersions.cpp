@@ -167,17 +167,7 @@ Error initialize()
    {
       // ensure versions file is owned by the server user
       // this ensures that it can be written to even when we drop privilege
-      core::system::User serverUser;
-      error = core::system::User::getUserFromIdentifier(options().serverUser(), serverUser);
-      if (error)
-         return error;
-
-      error = core::system::posixCall<int>(
-               boost::bind(::chown,
-                           server::getServerPathOption(kRVersionsPath).getAbsolutePath().c_str(),
-                           serverUser.getUserId(),
-                           serverUser.getGroupId()),
-               ERROR_LOCATION);
+      file_utils::changeOwnership(server::getServerPathOption(kRVersionsPath), options().serverUser());
       if (error)
          return error;
    }
