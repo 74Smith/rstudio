@@ -181,7 +181,7 @@ UserProfiles::UserProfiles()
                       kMemoryDefault, 0.0,
                       kCpuLimit, 0.0,
                       kMemoryLimit, 0.0,
-                      kJobJsonOverrides, std::string());
+                      kJobJsonOverrides, std::string(),
                       kCpuRequestRatio, 1.0,
                       kMemoryRequestRatio, 1.0);
 
