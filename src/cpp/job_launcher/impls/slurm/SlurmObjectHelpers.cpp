@@ -224,19 +224,19 @@ Error parseJobName(const std::string& jobName, JobDesc* job)
 
    // Ignore the first part - it's the entire matched string.
    // The second part is the job name.
-   (*job)[JobField::Name] = match.str(1);
+   (*pJob)[JobField::Name] = match.str(1);
 
    // The third part is whether this is a command or an exe.
    // The fourth part is the command/exe itself.
    if (match.str(2) == "cmd")
    {
-      (*job)[JobField::Command] = match.str(3);
-      (*job)[JobField::Exe] = "";
+      (*pJob)[JobField::Command] = match.str(3);
+      (*pJob)[JobField::Exe] = "";
    }
    else if (match.str(2) == "exe")
    {
-      (*job)[JobField::Command] = "";
-      (*job)[JobField::Exe] = match.str(3);
+      (*pJob)[JobField::Command] = "";
+      (*pJob)[JobField::Exe] = match.str(3);
    }
    else
    {
@@ -250,15 +250,56 @@ Error parseJobName(const std::string& jobName, JobDesc* job)
    }
 
    // The fifth part is the arguments.
-   (*job)[JobField::Arguments] = match.str(4);
+   (*pJob)[JobField::Arguments] = match.str(4);
 
    // The sixth part is the input.
-   (*job)[JobField::Input] = match.str(5);
+   (*pJob)[JobField::Input] = match.str(5);
 
    // The last part is the tags.
-   (*job)[JobField::Tags] = match.str(6);
+   (*pJob)[JobField::Tags] = match.str(6);
 
    return Success();
+}
+
+Error populateJobMetadata(JobDesc* pJob)
+{
+   FilePath outputFile = FilePath((*pJob)[JobField::OutputFile]);
+   if (!outputFile.exists())
+      return Error(
+         errc::OutputFileNotFound,
+         slurmErrorCategory().name(),
+         "Output file \"" + (*pJob)[JobField::OutputFile] + "\" not found for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
+         ERROR_LOCATION);
+
+   std::shared_ptr<std::istream> outputFileStream;
+   Error error = outputFile.openForRead(outputFileStream);
+   if (error)
+      return error;
+
+   std::string line;
+   while (std::getline(*outputFileStream, line))
+   {
+      if (line == kStreamEndMagic)
+         return Success();
+
+      if (boost::starts_with(line, kArgsStart))
+         (*pJob)[JobField::Arguments] = boost::replace_all_copy(line, kArgsStart, "");
+
+      if (boost::starts_with(line, kCmdStart))
+         (*pJob)[JobField::Command] = boost::replace_all_copy(line, kCmdStart, "");
+
+      if (boost::starts_with(line, kExeStart))
+         (*pJob)[JobField::Exe] = boost::replace_all_copy(line, kExeStart, "");
+
+      if (boost::starts_with(line, kTagsStart))
+         (*pJob)[JobField::Tags] = boost::replace_all_copy(line, kTagsStart, "");
+   }
+
+   return Error(
+      errc::Truncation,
+      slurmErrorCategory().name(),
+      "Job " + (*pJob)[JobField::Id] + " output was missing separator - some job metadata may be missing.",
+      ERROR_LOCATION);
 }
 
 void parseCommaList(const std::string& strList, std::vector<std::string>* pList)
@@ -302,28 +343,48 @@ Error parseSlurmNode(const std::string& nodeStr, NodeDesc* node)
    return Success();
 }
 
-Error doParseJob(const std::string& jobStr, JobDesc* job)
+Error doParseJob(const std::string& jobStr, JobDesc* pJob)
 {
-   doParseControlResponse(jobStr, job);
+   doParseControlResponse(jobStr, pJob);
 
    // These three fields are in every job regardless.
-   if (!containsField(kJobResp, *job, JobField::Id, "an ID") ||
-       !containsField(kJobResp, *job, JobField::Name, "a name") ||
-       !containsField(kJobResp, *job, JobField::User, "a user"))
+   if (!containsField(kJobResp, *pJob, JobField::Id, "an ID") ||
+       !containsField(kJobResp, *pJob, JobField::Name, "a name") ||
+       !containsField(kJobResp, *pJob, JobField::User, "a user"))
    {
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
 
-   std::string jobName = (*job)[JobField::Name];
-   if (job->find(JobField::Comment) != job->end())
+   std::string jobName = (*pJob)[JobField::Name];
+   if (pJob->find(JobField::Comment) != pJob->end())
    {
-      jobName += (*job)[JobField::Comment];
-      (*job)[JobField::Comment] = "";
+      jobName += (*pJob)[JobField::Comment];
+      (*pJob)[JobField::Comment] = "";
    }
 
-   Error error = parseJobName(jobName, job);
-   if (error)
-      return error;
+   // First check if the job name matches our expectation. Strip the prefix if it does.
+   if (boost::starts_with(jobName, kSlurmJobNamePrefix))
+   {
+      (*pJob)[JobField::Name] = boost::algorithm::replace_all_copy(jobName, kSlurmJobNamePrefix, "");
+
+      // Short job summaries will not contain this.
+      if (containsField(kJobResp, *pJob, JobField::OutputFile, "an output file"))
+      {
+         Error error = populateJobMetadata(pJob);
+         if (error)
+            log::logErrorAsWarning(error);
+      }
+   }
+   else
+   {
+      Error error = parseJobName(jobName, pJob);
+      if (error)
+      {
+         std::string jobId = (*pJob)[JobField::Id];
+         util::debugLog([jobId](){ return "Job " + jobId + " is not an RStudio launcher job."; });
+         return error;
+      }
+   }
 
    return Success();
 }
