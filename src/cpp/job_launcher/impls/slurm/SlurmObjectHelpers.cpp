@@ -832,7 +832,7 @@ Error jobToSlurmCommand(
 
    if (!pJob->stdin.empty())
       pSlurmJob->stdin() +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
-   pSlurmJob->stdin() += "\necho \"" kStreamEndMagic "\"";
+   pSlurmJob->stdin() += "\necho \"\n" kStreamEndMagic "\"";
 
    // We give the name a prefix, a unique portion and compress it.
    Error error = makeJobName(pJob, pFullName);
