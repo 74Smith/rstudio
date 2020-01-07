@@ -624,6 +624,19 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    json::Object kubernetesJob;
    jobToKubernetesJobObject(pJob, cpuRequestRatio, memoryRequestRatio, &kubernetesJob);
 
+   // apply user-specified job JSON overrides (if applicable)
+   std::vector<std::pair<std::string, json::Value>> jobOverrides =
+         userProfiles_->jobJsonOverrides(groups, username);
+   for (const std::pair<std::string, json::Value>& override : jobOverrides)
+   {
+      LOG_DEBUG_MESSAGE("Applying job json override: " + override.first);
+      Error error = kubernetesJob.setValueAtPointerPath(override.first, override.second);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+   }
+
    // post job to kubernetes api
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
    kubernetesApi_->createJob(kubernetesJob,

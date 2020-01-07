@@ -208,10 +208,47 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 | default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                               | **N**          | 0.0 (infinite - managed by Kubernetes) |
 | max-cpus          | Maximum number of CPUs available to a job.                                                                                   | **N**          | 0.0 (infinite - managed by Kubernetes) |
 | max-mem-mb        | Maximum number of MB of RAM available to a job.                                                                              | **N**          | 0.0 (infinite - managed by Kubernetes) |
+| job-json-overrides | JSON path overrides of the generated Kubernetes Job JSON. See [Modifying Jobs].                                             | **N**          |                    |
 | cpu-request-ratio | Ratio within the range (0.0, 1.0] representing the Kubernetes container resource `request` to set for the CPU. This will be the ratio of the `limit` amount specified by the user when creating the job. | **N** | 1.0
 | memory-request-ratio | Ratio within the range (0.0, 1.0] representing the Kubernetes container resource `request` to set for the memory. This will be the ratio of the `limit` amount specified by the user when creating the job. | **N** | 1.0
 
 Note that resource limits correspond to the Kubernetes container resource limits, which represent hard caps for the resources a job can use. Kubernetes allows jobs to `request` less resources and occasionally burst up to the `limit` amount, and this can be controlled by setting the `cpu-request-ratio` and `memory-request-ratio` settings as detailed above. Note that resource management in Kubernetes is a complex topic, and in general you should simply leave these to the default value of `1.0` unless you understand the implications of using both `requests` and `limits`. See [here](https://kubernetes.io/docs/concepts/configuration/manage-compute-resources-container) for more information.
+
+#### Modifying Jobs
+
+Whenever a job is submitted to the Kubernetes Launcher plugin, a JSON job object is generated and sent to Kubernetes. In some cases, it may be desireable to add or modify fields within this automatically generated JSON blob.
+
+In order to do that, you may specify `job-json-overrides` within the profiles file. The form of the value should be `"{json path}":"{path to json value file}","{json path 2}":"{path to json value file 2}",...`.
+
+The JSON path should be a valid JSON path pointer as specified in the [JSON Pointer RFC](https://tools.ietf.org/html/rfc6901).
+
+The JSON value path specified must be a file readable by the service user, and must contain valid JSON. For example, to add [Host Aliases](https://kubernetes.io/docs/concepts/services-networking/add-entries-to-pod-etc-hosts-with-host-aliases/) to all submitted jobs:
+
+**/etc/rstudio/launcher.kubernetes.profiles.conf**
+
+```ini
+job-json-overrides="/spec/template/spec/hostAliases":"/etc/rstudio/kube-host-aliases"
+```
+
+**/etc/rstudio/kube-host-aliases**
+
+```json
+[
+  {
+    "ip": "10.2.141.12",
+    "hostnames": ["db01"]
+  },
+  {
+    "ip": "10.2.141.13",
+    "hostnames": ["db02"]
+  }
+]
+
+```
+
+Because the pod itself is nested within the Kubernetes Job object, it is located at the path `/spec/template/spec`. In the example above, we simply add a JSON object representing the `HostAlias` array as defined by the Kubernetes API. See the [Kubernetes API Documentation](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.10/) for an exhaustive list of fields that can be set.
+
+Any `job-json-overrides`-specified fields will overwrite already existing fields in the auto-generated job spec. Note that the Kubernetes Launcher plugin requires certain fields to be set in order to properly parse saved job data. It is **strongly** recommended you use the `job-json-overrides` feature sparingly, and only use it to *add* additional fields to the automatically generated job object when necessary. 
 
 ##### Kubernetes Cluster Requirements
 
@@ -442,4 +479,3 @@ The Job Launcher can be load balanced. It is recommended that you use an active/
 The ability for the Job Launcher to be load balanced effectively depends on each plugin's individual design and whether or not it effectively supports load balancing. All RStudio-developed plugins will work properly when used in a load balancing setup, but RStudio cannot provide load balancing guarantees for third-party plugins.
 
 The `/status` endpoint of the Job Launcher can be used to get the current health status and other connection information. Unlike other Job Launcher endpoints, this endpoint does not require authorization and may be queried by any monitoring or load balancing software to determine the health of a specific Job Launcher node. The `status` field indicates whether a node is experiencing no issues ("Green"), one or more plugins are restarting or unavailable ("Yellow") or all plugins have failed and service shutdown is imminent ("Red"). It is recommended that you reroute traffic to another launcher node if you receive a "Yellow" or "Red" status, or if the page fails to load.
-

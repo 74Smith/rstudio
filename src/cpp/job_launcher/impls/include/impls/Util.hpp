@@ -28,7 +28,7 @@ namespace impls {
 std::string getConfigFileOption(int argc, char * const argv[]);
 
 std::vector<rstudio::core::ConfigProfile::Level>
-createUserProfileLevels(const std::vector<rstudio::core::system::group::Group> groups,
+createUserProfileLevels(const std::vector<rstudio::core::system::group::Group>& groups,
                         const std::string& userName);
 
 } // namespace impls
