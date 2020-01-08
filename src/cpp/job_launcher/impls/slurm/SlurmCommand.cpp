@@ -43,16 +43,22 @@ const SlurmCommand& SlurmCommands::Control()
    return control;
 }
 
+const SlurmCommand& SlurmCommands::Partitions()
+{
+   static const SlurmCommand partitions = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
+   return partitions;
+}
+
 const SlurmCommand& SlurmCommands::Queue()
 {
    static const SlurmCommand queue = SlurmCommand("squeue", { "--noheader", "--state=all" });
    return queue;
 }
 
-const SlurmCommand& SlurmCommands::Partitions()
+const SlurmCommand& SlurmCommands::Run()
 {
-   static const SlurmCommand partitions = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
-   return partitions;
+   static const SlurmCommand run = SlurmCommand("srun");
+   return run;
 }
 
 const SlurmCommand& SlurmCommands::Stat()
