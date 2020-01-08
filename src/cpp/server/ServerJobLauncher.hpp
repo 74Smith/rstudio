@@ -47,7 +47,10 @@ enum class WorkbenchScope
    ANY,
    RSTUDIO,
    JUPYTER_LAB,
-   JUPYTER_NOTEBOOK
+   JUPYTER_NOTEBOOK,
+
+   // to-do: make generic
+   VS_CODE
 };
 
 // representation of a configured launcher mount

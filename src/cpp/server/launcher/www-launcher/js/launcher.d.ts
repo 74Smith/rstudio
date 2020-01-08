@@ -84,7 +84,7 @@ interface ErrorResult {
 declare enum ShowClusterType {
     All = "all",
     Interactive = "interactive",
-    NonInteractive = "non-interactive",
+    NonInteractive = "non-interactive"
 }
 interface LaunchInput {
     default_names: Array<string>;
@@ -166,8 +166,8 @@ declare class LabeledFormControl {
     readonly uiOptions: LauncherUIOptions;
     constructor(uiOptions: LauncherUIOptions, labelText: string);
     addControl(controlElement: HTMLElement): void;
-    private static idSafeString(text);
-    private static idFromLabel(label);
+    private static idSafeString;
+    private static idFromLabel;
     host: HTMLDivElement;
     private groupTable;
     private row;
@@ -178,7 +178,7 @@ declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string;
     readonly input: LaunchInput;
-    uiOptions: LauncherUIOptions;
+    uiOptions?: LauncherUIOptions;
     constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions);
     initialize(): void;
     renderError(error: ServerError): void;

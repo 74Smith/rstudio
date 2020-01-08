@@ -30,6 +30,8 @@
 #include <core/SocketRpc.hpp>
 
 #include <session/SessionWorkspaces.hpp>
+
+#include <server_core/launcher/LauncherConstants.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "WorkspacesApi.hpp"
@@ -465,6 +467,17 @@ private:
             api::jupyterSessionsFromJobs(jobsValue.getArray(), hostPageUrl, &jupyterSessions);
             for (const json::Value& val : jupyterSessions)
                result["sessions"].getArray().push_back(val);
+
+            // add other external workbench sessions
+            // to-do: make generic
+            json::Array vscodeSessions;
+            api::externalWorkbenchSessionsFromJobs(jobsValue.getArray(),
+                                                   hostPageUrl,
+                                                   kLauncherExternalWorkbenchSessionTag,
+                                                   api::ModifySessionFunc(),
+                                                   &vscodeSessions);
+            for (const json::Value& val : vscodeSessions)
+               result["sessions"].getArray().push_back(val);
          }
          else
          {
@@ -647,6 +660,10 @@ private:
       if (options().jupyterNotebooksEnabled())
          workbenches.push_back(json::Value(kWorkbenchJupyterNotebook));
 
+      // to-do: make generic
+      if (options().externalWorkbenchesEnabled())
+         workbenches.push_back(json::Value(kWorkbenchVSCode));
+
       modelJson["workbenches"] = workbenches;
 
       return modelJson;
@@ -800,7 +817,7 @@ void newSessionUrlRequestHandler(
          launchParams = (*it).getValue();
       }
 
-      // determine if this is an R or Jupyter session (defaulting to R session)
+      // determine workbench type (defaulting to R session)
       it = paramObj.find("workbench");
       if (it != paramObj.end())
       {

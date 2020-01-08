@@ -142,7 +142,7 @@ Host | The NFS host name for the NFS mount. Only used if the mount is NFS. | **N
 MountPath | The path within the container that the directory will be mounted to. | **Y** |
 ReadOnly | Whether or not the mount is read only. Can be true or false. | **N** | false
 JobType | What type of jobs the mount is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
-WorkbenchType | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
+Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
 Cluster | The specific cluster that this mount applies to. Applies to all clusters if not specified. | **N** |
 
 Additionally, paths may contain the special variable `{USER}` to indicate that the user's name be substituted, enabling you to mount user-specific paths.
@@ -207,7 +207,7 @@ To specify environment overrides, modify the `/etc/rstudio/launcher-env` file to
 Field | Description | Required (Y/N) | Default Value
 ---------------- | -------------------------------------------------- | --- | --------
 JobType | What type of jobs the environment value(s) is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
-WorkbenchType | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
+Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
 Cluster | The specific cluster that the environment applies to. Applies to all clusters if not specified. | **N** |
 Environment | The environment variables to set, one per line (each subsequent line must be indented with an arbitrary amount of spaces or tabs), in the form of `KEY=VALUE` pairs. | **N** |
 
@@ -249,7 +249,7 @@ To specify exposed ports, modify the `/etc/rstudio/launcher-ports` file to consi
 Field | Description | Required (Y/N) | Default Value
 ---------------- | -------------------------------------------------- | --- | --------
 JobType | What type of jobs the port(s) is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
-WorkbenchType | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
+Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
 Cluster | The specific cluster that this set of ports applies to. Applies to all clusters if not specified. | **N** |
 Ports | The ports to expose, one per line (each subsequent line must be indented with an arbitrary amount of spaces or tabs). | **N** |
 

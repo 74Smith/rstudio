@@ -103,6 +103,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("jupyter-notebooks-enabled",
           value<std::string>(&jupyterNotebooksEnabled_)->default_value("0"),
           "whether or not jupyter notebook jobs are enabled")
+         ("external-workbenches-enabled",
+          value<std::string>(&externalWorkbenchesEnabled_)->default_value("0"),
+          "whether or not additional external workbenches are enabled")
          ("use-secure-cookies",
           value<bool>(&useSecureCookies_)->default_value(false),
           "whether to mark cookies as secure");

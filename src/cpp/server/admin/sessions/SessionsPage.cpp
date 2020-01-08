@@ -406,7 +406,7 @@ void terminateSessionHandler(boost::shared_ptr<core::http::AsyncConnection> pCon
    std::string workbench = pConnection->request().queryParamValue("workbench");
    if (workbench != kWorkbenchRStudio && admin::options().launcherSessions())
    {
-      // Jupyter sessions must be forcefully (sig)killed - there is no abort method
+      // external workbench sessions must be forcefully (sig)killed - there is no abort method
       json::Array params;
       params.push_back(json::Value(pConnection->request().queryParamValue("sessionId")));
       params.push_back(json::Value(pConnection->request().queryParamValue("username")));

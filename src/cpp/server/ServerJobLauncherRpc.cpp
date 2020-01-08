@@ -33,6 +33,7 @@
 #include <server/ServerSessionManager.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
+#include <server/ServerWorkbenches.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -594,6 +595,7 @@ void getSessions(const std::string& username,
 
 void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
                              const std::vector<std::string>& supportedJupyterClusters,
+                             const std::vector<std::string>& supportedExternalWorkbenchClusters,
                              const std::string& jsonAttributeName,
                              json::Array& clusters)
 {
@@ -612,23 +614,31 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
 
       bool rSupported;
       bool jupyterSupported;
+      bool externalWorkbenchesSupported;
 
       if (error)
       {
          LOG_ERROR(error);
          rSupported = false;
          jupyterSupported = false;
+         externalWorkbenchesSupported = false;
       }
       else
       {
          rSupported = supportedRClusters.empty() ||
-                         std::find(supportedRClusters.begin(),
-                                   supportedRClusters.end(),
-                                   name) != supportedRClusters.end();
+               std::find(supportedRClusters.begin(),
+                         supportedRClusters.end(),
+                         name) != supportedRClusters.end();
          jupyterSupported = supportedJupyterClusters.empty() ||
-                               std::find(supportedJupyterClusters.begin(),
-                                         supportedJupyterClusters.end(),
-                                         name) != supportedJupyterClusters.end();
+               std::find(supportedJupyterClusters.begin(),
+                         supportedJupyterClusters.end(),
+                         name) != supportedJupyterClusters.end();
+
+         // to-do: make generic
+         externalWorkbenchesSupported = supportedExternalWorkbenchClusters.empty() ||
+               std::find(supportedExternalWorkbenchClusters.begin(),
+                         supportedExternalWorkbenchClusters.end(),
+                         name) != supportedExternalWorkbenchClusters.end();
       }
 
       if (!clusterObj.hasMember("workbenches"))
@@ -659,6 +669,15 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
          json::Object workbench = workbenches[kWorkbenchJupyterNotebook].getObject();
          workbench[jsonAttributeName] = jupyterSupported;
       }
+
+      if (workbenches::options().enabled())
+      {
+         if (!workbenches.hasMember(kWorkbenchVSCode))
+            workbenches[kWorkbenchVSCode] = json::Object();
+
+         json::Object workbench = workbenches[kWorkbenchVSCode].getObject();
+         workbench[jsonAttributeName] = externalWorkbenchesSupported;
+      }
    }
 }
 
@@ -669,7 +688,11 @@ void markInteractiveSessionClusters(json::Array& clusters)
    if (!listedClusters.empty())
       boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
-   markWhitelistedClusters(supportedClusters, jupyter::sessionClusters(), "supports_interactive_sessions", clusters);
+   markWhitelistedClusters(supportedClusters,
+                           jupyter::sessionClusters(),
+                           workbenches::workbenchSessionClusters(),
+                           "supports_interactive_sessions",
+                           clusters);
 }
 
 void markAdhocJobsClusters(json::Array& clusters)
@@ -679,13 +702,18 @@ void markAdhocJobsClusters(json::Array& clusters)
    if (!listedClusters.empty())
       boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
-   markWhitelistedClusters(supportedClusters, jupyter::adhocClusters(), "supports_adhoc_jobs", clusters);
+   markWhitelistedClusters(supportedClusters,
+                           jupyter::adhocClusters(),
+                           std::vector<std::string>(), // external workbenches do not support adhoc jobs
+                           "supports_adhoc_jobs",
+                           clusters);
 }
 
 void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                                 const std::set<std::string>& adhocImages,
                                 const std::set<std::string>& jupyterSessionImages,
                                 const std::set<std::string>& jupyterAdhocImages,
+                                const std::set<std::string>& externalWorkbenchSessionImages,
                                 json::Array& clusters)
 {
    for (const json::Value& val : clusters)
@@ -720,6 +748,8 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
          bool supportsRAdhoc = (adhocImages.empty() || adhocImages.count(image) > 0);
          bool supportsJupyterSessions = (jupyterSessionImages.empty() || jupyterSessionImages.count(image) > 0);
          bool supportsJupyterAdhoc = (jupyterAdhocImages.empty() || jupyterAdhocImages.count(image) > 0);
+         bool supportsExternalWorkbenches = (externalWorkbenchSessionImages.empty() ||
+                                             externalWorkbenchSessionImages.count(image) > 0);
 
          // construct a new image object for each image entry that contains
          // information about the supported job types for that image
@@ -744,6 +774,15 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
             if (jupyter::options().notebooksEnabled())
                workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
+         }
+
+         if (workbenches::options().enabled())
+         {
+            // to-do: make generic
+            json::Object externalWorkbench;
+            externalWorkbench["supports_interactive_sessions"] = supportsExternalWorkbenches;
+            externalWorkbench["supports_adhoc_jobs"] = false;
+            workbenches[kWorkbenchVSCode] = externalWorkbench;
          }
 
          imageObj["workbenches"] = workbenches;
@@ -783,6 +822,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
                                  job_launcher::getConfiguredAdhocJobContainerImages(),
                                  jupyter::sessionContainerImages(),
                                  jupyter::adhocJobContainerImages(),
+                                 workbenches::workbenchSessionContainerImages(),
                                  clusters);
 
       json::JsonRpcResponse response;
@@ -806,6 +846,15 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
             workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
          if (jupyter::options().notebooksEnabled())
             workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
+      }
+
+      // to-do: make generic
+      if (workbenches::options().enabled())
+      {
+         json::Object externalWorkbench;
+         externalWorkbench["default_cluster"] = workbenches::options().defaultSessionCluster();
+         externalWorkbench["default_image"] = workbenches::options().defaultSessionContainerImage();
+         workbenches[kWorkbenchVSCode] = externalWorkbench;
       }
 
       response.setField("workbenches", workbenches);

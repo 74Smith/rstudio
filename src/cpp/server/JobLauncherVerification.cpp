@@ -254,6 +254,10 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
             case job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK:
                workbenchStr = "Jupyter Notebook";
                break;
+            case job_launcher::WorkbenchScope::VS_CODE:
+               // to-do: make generic
+               workbenchStr = "VS Code";
+               break;
          }
 
          return systemError(boost::system::errc::protocol_error,

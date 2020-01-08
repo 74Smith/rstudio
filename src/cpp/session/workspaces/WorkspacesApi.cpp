@@ -165,9 +165,16 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             hostPageUrl);
 }
 
-void jupyterSessionsFromJobs(const json::Array& jobs,
-                             const std::string& hostPageUrl,
-                             json::Array* jupyterSessions)
+bool hasTag(const std::string& tagToFind, const std::string& actualTag)
+{
+   return actualTag.find(tagToFind) != std::string::npos;
+}
+
+void externalWorkbenchSessionsFromJobs(const json::Array& jobs,
+                                       const std::string& hostPageUrl,
+                                       const std::string& sessionTag,
+                                       const ModifySessionFunc& modifySession,
+                                       json::Array* sessions)
 {
    using namespace core::r_util;
 
@@ -190,19 +197,14 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
       std::vector<std::string> tags;
       tagsArray.toVectorString(tags);
 
-      auto hasTag = [](const std::string& tagToFind, const std::string& actualTag)
-      {
-         return actualTag.find(tagToFind) != std::string::npos;
-      };
-
-      bool isJupyterSession = std::find_if(tags.begin(),
-                                           tags.end(),
-                                           boost::bind<bool>(hasTag, kLauncherJupyterSessionTag, _1)) != tags.end();
-      if (!isJupyterSession)
+      bool isSession = std::find_if(tags.begin(),
+                                    tags.end(),
+                                    boost::bind<bool>(hasTag, sessionTag, _1)) != tags.end();
+      if (!isSession)
          continue;
 
-      // we only want to return Jupyter sessions if they are running, since such sessions
-      // do not support suspend/resume semantics
+      // we only want to return external workbench sessions (e.g. Jupyter) if they are running,
+      // since such sessions do not support suspend/resume semantics
       std::string status;
       error = json::readObject(jobObj,
                                "status", &status);
@@ -249,32 +251,13 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
                           boost::bind<bool>(hasTag, kLauncherRSessionNameTag, _1));
       if (iter == tags.end())
       {
-         LOG_ERROR_MESSAGE("Jupyter Session missing missing name tag: " + val.write());
+         LOG_ERROR_MESSAGE("Session job missing missing name tag: " + val.write());
          continue;
       }
 
       std::string nameTag = *iter;
       std::string sessionName = nameTag.substr(nameTag.find(":") + 1);
-
-      // get the notebook path, if applicable
-      std::string notebook;
-      iter = std::find_if(tags.begin(),
-                          tags.end(),
-                          boost::bind<bool>(hasTag, kLauncherJupyterNotebookTag, _1));
-      if (iter != tags.end())
-      {
-         notebook = (*iter).substr((*iter).find(":") + 1);
-      }
-
-      // create session url, including the notebook path if applicable
       std::string url = createSessionUrl(hostPageUrl, scope);
-      if (!notebook.empty())
-      {
-         if (scope.isJupyterNotebook())
-            url += "notebooks/" + notebook;
-         else
-            url += "lab/tree/" + notebook;
-      }
 
       // create session json
       core::json::Object sessionJson;
@@ -286,9 +269,49 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
       sessionJson["workbench"] = scope.workbench();
       sessionJson["display_name"] = sessionName;
 
+      if (modifySession)
+         modifySession(tags, scope, sessionJson);
+
       // add the session to the array
-      jupyterSessions->push_back(sessionJson);
+      sessions->push_back(sessionJson);
    }
+}
+
+void jupyterSessionsFromJobs(const json::Array& jobs,
+                             const std::string& hostPageUrl,
+                             json::Array* jupyterSessions)
+{
+   using namespace core::r_util;
+
+   auto overrideSessionObject = [](const std::vector<std::string>& tags,
+                                   const SessionScope& sessionScope,
+                                   core::json::Object& sessionJson)
+   {
+      // get the notebook path, if applicable
+      std::string notebook;
+      auto iter = std::find_if(tags.begin(),
+                               tags.end(),
+                               boost::bind<bool>(hasTag, kLauncherJupyterNotebookTag, _1));
+      if (iter != tags.end())
+      {
+         notebook = (*iter).substr((*iter).find(":") + 1);
+      }
+
+      //append notebook path to URL if applicable
+      if (!notebook.empty())
+      {
+         if (sessionScope.isJupyterNotebook())
+            sessionJson["url"] = sessionJson["url"].getString() + "notebooks/" + notebook;
+         else
+            sessionJson["url"] = sessionJson["url"].getString() + "lab/tree/" + notebook;
+      }
+   };
+
+   externalWorkbenchSessionsFromJobs(jobs,
+                                     hostPageUrl,
+                                     kLauncherJupyterSessionTag,
+                                     overrideSessionObject,
+                                     jupyterSessions);
 }
 
 Error getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
@@ -670,6 +693,7 @@ Error createNewSession(const std::string& hostPageUrl,
 
    bool isJupyter = false;
 
+   // to-do: make generic
    if (workbench == kWorkbenchJupyterLab)
    {
       // jupyter sessions do not store metadata on disk
@@ -683,6 +707,11 @@ Error createNewSession(const std::string& hostPageUrl,
       sessionId = r_util::generateScopeId();
       scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
       isJupyter = true;
+   }
+   else if (workbench == kWorkbenchVSCode)
+   {
+      sessionId = r_util::generateScopeId();
+      scope = r_util::SessionScope::vscodeSession(sessionId);
    }
    else // default to RStudio workbench
    {

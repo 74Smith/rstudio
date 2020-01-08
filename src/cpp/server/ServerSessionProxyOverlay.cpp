@@ -160,6 +160,9 @@ private:
 const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSession;
 const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 
+const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
+const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
+const char* s_vscodePortRegex = "Server listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n"; // to-do: make this generic
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)\n");
 boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
 
@@ -176,7 +179,8 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
    std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
    http::Response& response = pContext->connection()->response();
 
-   if (!pContext->context().scope.isJupyter())
+   if (!pContext->context().scope.isJupyter() &&
+       !pContext->context().scope.isExternalWorkbench())
    {
       // regular R IDE sesisons redirect via a JSON RPC mechanism
       core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
@@ -185,7 +189,7 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
    }
    else
    {
-      // Jupyter sessions have no RStudio IDE code running, so we just redirect the browser
+      // other sessions have no RStudio IDE code running, so we just redirect the browser
       // directly back to the home page
       response.setMovedTemporarily(pContext->connection()->request(), homeUrl);
       response.setHeader(kRStudioNoTransformRedirect, "1");
@@ -286,7 +290,8 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
    sessionManager().removePendingLaunch(pContext->context());
 
    // write the response
-   if (pContext->context().scope.isJupyter())
+   if (pContext->context().scope.isJupyter() ||
+       pContext->context().scope.isExternalWorkbench())
    {
       // check for upgrade to websockets
       if (response.statusCode() == http::status::SwitchingProtocols ||
@@ -306,8 +311,8 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
       }
       else
       {
-         // when proxying Jupyter URLs we need to make sure not to rewrite redirects
-         // to ensure that Jupyter traffic is successfully proxied
+         // when proxying Jupyter/Workbench URLs we need to make sure not to rewrite redirects
+         // to ensure that the traffic is successfully proxied
          http::Response alteredResponse;
          alteredResponse.assign(response);
          alteredResponse.setHeader(kRStudioNoTransformRedirect, "1");
@@ -332,14 +337,15 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          }
 
          // copy over auth cookies that were refreshed
-         // we do this for JupyterLab because the notebook plugin handles refreshing auth credentials
-         // currently there is no JupyterLab plugin, so for now we just always refresh auth when the user
-         // has a JupyterLab session open (it never expires), as we have no effective way to determine
+         // we do this for JupyterLab/Workbenches because the notebook plugin handles refreshing auth credentials
+         // currently there is no JupyterLab/Workbenches plugin, so for now we just always refresh auth when the user
+         // has a JupyterLab/Workbenches session open (it never expires), as we have no effective way to determine
          // if the session is in use, and we do not want to force users to log in again while using the session
          // we also do this for Jupyter Notebook sessions that were authorized that did not present with a user id cookie
          // this can only occur in proxied auth, and this works around the case where the user id cookie will mysteriously
          // disappear during startup of a Jupyter Notebook
-         bool copyAuthCookies = pContext->context().scope.isJupyterLab() ||
+         bool copyAuthCookies = (pContext->context().scope.isJupyterLab() ||
+                                 pContext->context().scope.isExternalWorkbench()) ||
                (pContext->context().scope.isJupyterNotebook() &&
                 pContext->request()->cookieValue(kUserIdCookie).empty());
          http::Headers extraHeaders = copyAuthCookies ?
@@ -422,10 +428,10 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    // the purpose of the connection timeout is to prevent unreachable hosts from stalling
    // connections for lengthy periods of time (as the default connection timeout on most systems is very long)
    boost::shared_ptr<http::IAsyncClient> pClient;
-   if (pContext->context().scope.isJupyter() &&
+   if ((pContext->context().scope.isJupyter() || pContext->context().scope.isExternalWorkbench()) &&
        http::util::isWSUpgradeRequest(*pContext->request().get()))
    {
-      // Jupyter sessions use websockets in their normal communication path
+      // Jupyter/Workbenches sessions can use websockets in their normal communication path
       // for R sessions, these are handled in proxyLocalHostRequest, but here we need
       // to explicitly use a LocalhostAsyncClient to ensure that the connection
       // is kept open so the websocket traffic can flow
@@ -455,7 +461,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    // assign request
    pClient->request().assign(*pContext->request());
 
-   if (!pContext->context().scope.isJupyter())
+   if (!pContext->context().scope.isJupyter() && !pContext->context().scope.isExternalWorkbench())
    {
       // sign the request - will be verified by the session process that the message belongs to the user
       // and that it is reputable
@@ -688,6 +694,19 @@ Error launchSessionJob(const boost::shared_ptr<AsyncConnectionContext>& pContext
    });
 }
 
+boost::regex getPortRegexForScope(const r_util::SessionScope& scope)
+{
+   boost::regex portRegex;
+   if (scope.isJupyter())
+      portRegex = s_jupyterPortRegex;
+   else if (scope.isExternalWorkbench())
+      portRegex = s_vscodePortRegex; // to-do: make this generic
+   else
+      portRegex = s_portRegex;
+
+   return portRegex;
+}
+
 void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                             const http::ErrorHandler& errorHandler)
 {
@@ -871,12 +890,14 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
       emitConnectionStatusInfo(pContext->clientInitId(),
                                "Determining session's network address");
 
-      Error error = job_launcher::launcherClient()->getSessionEndpoints(pContext->sessionIdentifier(),
-                                                                        kContainerSessionDefaultPort,
-                                                                        pContext->context().username,
-                                                                        onSessionEndpoints,
-                                                                        onSessionEndpointsError,
-                                                                        true);
+      Error error = job_launcher::launcherClient()->getSessionEndpoints(
+               pContext->sessionIdentifier(),
+               kContainerSessionDefaultPort,
+               pContext->context().username,
+               getPortRegexForScope(pContext->context().scope),
+               onSessionEndpoints,
+               onSessionEndpointsError,
+               true);
       if (error)
       {
          errorHandler(error);
@@ -1076,7 +1097,8 @@ Error getSessionProxyPort(
 
       if (isContainerized)
       {
-         Error error = job_launcher::launcherClient()->getSessionEndpoints(sessionId, kSessionProxyDefaultPort, username,
+         Error error = job_launcher::launcherClient()->getSessionEndpoints(
+          sessionId, kSessionProxyDefaultPort, username, s_proxyPortRegex,
           [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
           {
              if (endpoints.size() == 0)
@@ -1155,6 +1177,63 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
    // create connection context associated with the request
    boost::shared_ptr<AsyncConnectionContext> pContext =
          boost::make_shared<AsyncConnectionContext>(RequestType::Jupyter,
+                                                    pRequest,
+                                                    context,
+                                                    ptrConnection);
+
+   // proxy the request
+   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   if (job_launcher::getCachedSessionEndpoint(pContext->sessionIdentifier(), context.username, &sessionEndpoint))
+   {
+      boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
+               new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
+
+      proxyToLauncherSession(pContext, pSessionEndpoints,
+       [=](const Error& error)
+       {
+          if (error.getCode() == boost::system::errc::connection_refused ||
+              error.getCode() == boost::system::errc::timed_out ||
+              error.getCode() == boost::system::errc::host_unreachable)
+          {
+             // could not connect to the cached endpoint
+             // involve the job launcher APIs and fetch the other available endpoints
+             // and attempt to proxy to them
+             proxyToLauncherSession(pContext, errorHandler);
+          }
+          else
+          {
+             // error indicates that we had successfully connected, but something went wrong
+             // (like the connection was closed) - in this case, we don't want to reproxy the request
+             // but instead invoke the original error handler
+             errorHandler(error);
+          }
+       }, false);
+   }
+   else
+   {
+      proxyToLauncherSession(pContext, errorHandler);
+   }
+}
+
+void proxyWorkbenchRequest(const r_util::SessionContext& context,
+                           boost::shared_ptr<http::AsyncConnection> ptrConnection,
+                           const http::ErrorHandler& errorHandler)
+{
+   // construct request
+   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+   pRequest->assign(ptrConnection->request());
+
+   // rewrite the URL to not include the workbench prefix, which we artificially added
+   // ourselves within this process to facilitate with routing the request to the correct module
+   std::string uri = pRequest->uri();
+
+   // to-do: make this generic
+   boost::erase_first(uri, "/vscode");
+   pRequest->setUri(uri.empty() ? "/" : uri);
+
+   // create connection context associated with the request
+   boost::shared_ptr<AsyncConnectionContext> pContext =
+         boost::make_shared<AsyncConnectionContext>(RequestType::ExternalWorkbench,
                                                     pRequest,
                                                     context,
                                                     ptrConnection);
