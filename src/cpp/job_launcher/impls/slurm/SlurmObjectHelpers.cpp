@@ -46,8 +46,12 @@ namespace slurm {
 namespace {
 
 // Miscellaneous constants
+// Deprecated values - kept to parse old job in case they're still around after upgrade.
 const std::string kSlurmJobPrefix = "rsl-";
 const boost::regex kRStudioJobNameExpr("^" + kSlurmJobPrefix + "(.+?)-(cmd|exe)=(.+?)-args=(.*?)-in=(.*?)-tags=(.*?)-us=[a-f\\d]{32}$");
+
+// New job name prefix.
+const std::string kSlurmJobNamePrefix = "[RStudio Launcher] ";
 
 const std::string kDefaultOutputFilePostfix = "-%j.out";
 const std::string kDefaultErrorFilePostfix = "-%j.err";
@@ -55,10 +59,13 @@ const std::string kStdinEscape = "SrunStdInEscape";
 const std::string kStdinEscapeStart = " <<" + kStdinEscape + "\n";
 const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 
-const std::string kArgsStart = "-args=";
-const std::string kCmdStart = "-cmd=";
-const std::string kExeStart = "-exe=";
-const std::string kTagsStart = "-tags=";
+const std::string kArgsStart = "args=";
+const std::string kCmdStart = "cmd=";
+const std::string kCpuStart = "cpu=";
+const std::string kExeStart = "exe=";
+const std::string kMemStart = "mem=";
+const std::string kStdInStart = "stdin=";
+const std::string kTagsStart = "tags=";
 
 const std::string kJobResp = "Job";
 const std::string kNodeResp = "Node";
@@ -134,66 +141,14 @@ std::string& unescapeValue(std::string& value)
 Error makeJobName(JobPtr pJob, std::string* pName)
 {
    // Build the name.
-   std::string commandStr;
-   if (!pJob->command.empty())
-      commandStr = kCmdStart + pJob->command;
-   else
-      commandStr = kExeStart + pJob->exe;
-
-   std::string argsStr;
-   for (std::string arg: pJob->args)
-   {
-      // Args themselves can be comma separated lists of things, so enclose them in brackets
-      if (argsStr.empty())
-         argsStr = arg;
-      else
-         argsStr += "," + escapeValue(arg) + "";
-   }
-
-   std::string tagsStr;
-   for (std::string tag: pJob->tags)
-   {
-      if (tagsStr.empty())
-         tagsStr = tag;
-      else
-         tagsStr += "," + escapeValue(tag);
-   }
-
-   std::string fullName = kSlurmJobPrefix +
-                          pJob->name +
-                          commandStr +
-                          kArgsStart + argsStr +
-                          "-in=" + pJob->stdin +
-                          kTagsStart + tagsStr +
-                          "-us=" + system::generateUuid(false);
-
-
-   // Compress & base64 encode it.
-   std::vector<unsigned char> compressedName;
-   Error error = zlib::compressString(fullName, &compressedName);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("An error occurred while compressing job name \"" + pJob->name + "\"");
-      LOG_ERROR(error);
-      return error;
-   }
-
-   std::string encodedName;
-   error = system::crypto::base64Encode(compressedName, &encodedName);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("An error occurred while base64 encoding job name \"" + pJob->name + "\"");
-      LOG_ERROR(error);
-      return error;
-   }
-
-   *pName = encodedName;
+   *pName = kSlurmJobNamePrefix + pJob->name;
    return Success();
 }
 
-Error parseJobName(const std::string& jobName, JobDesc* job)
+Error parseJobName(const std::string& jobName, JobDesc* pJob)
 {
-   std::string jobId = (*job)[JobField::Id];
+   std::string jobId = (*pJob)[JobField::Id];
+
    // base64 decode and then decompress it.
    std::vector<unsigned char> decodedName;
    Error error = system::crypto::base64Decode(jobName, &decodedName);
@@ -276,6 +231,10 @@ Error populateJobMetadata(JobDesc* pJob)
    if (error)
       return error;
 
+   // Clear out any previously parsed resources as they aren't useful.
+   if (!(*pJob)[JobField::Resources].empty())
+      (*pJob)[JobField::Resources] = "";
+
    std::string line;
    while (std::getline(*outputFileStream, line))
    {
@@ -288,11 +247,31 @@ Error populateJobMetadata(JobDesc* pJob)
       if (boost::starts_with(line, kCmdStart))
          (*pJob)[JobField::Command] = boost::replace_all_copy(line, kCmdStart, "");
 
+      if (boost::starts_with(line, kCpuStart))
+      {
+         if ((*pJob)[JobField::Resources].empty())
+            (*pJob)[JobField::Resources] = line;
+         else
+            (*pJob)[JobField::Resources] += "," + line;
+      }
+
       if (boost::starts_with(line, kExeStart))
          (*pJob)[JobField::Exe] = boost::replace_all_copy(line, kExeStart, "");
 
+      if (boost::starts_with(line, kMemStart))
+      {
+         if ((*pJob)[JobField::Resources].empty())
+            (*pJob)[JobField::Resources] = line;
+         else
+            (*pJob)[JobField::Resources] += "," + line;
+      }
+
       if (boost::starts_with(line, kTagsStart))
          (*pJob)[JobField::Tags] = boost::replace_all_copy(line, kTagsStart, "");
+
+      if (boost::starts_with(line, kStdInStart))
+         (*pJob)[JobField::Input] = boost::replace_all_copy(line, kStdInStart, "");
+
    }
 
    return Error(
@@ -414,9 +393,16 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    std::string fullName = boost::trim_copy(jobStr.substr(20, 500));
    if (fullName.size() == 500)
       return Error(errc::Truncation, ERROR_LOCATION);
-   Error error = parseJobName(fullName, &job);
-   if (error)
-      return error;
+
+   bool encodedName = !boost::starts_with(fullName, kSlurmJobNamePrefix);
+   if (!encodedName)
+      job[JobField::Name] = boost::replace_all_copy(fullName, kSlurmJobNamePrefix, "");
+   else
+   {
+      Error error = parseJobName(fullName, &job);
+      if (error)
+         return error;
+   }
 
    job[JobField::User] = boost::trim_copy(jobStr.substr(520, 20));
    if (job[JobField::User].size() == 20)
@@ -890,21 +876,66 @@ Error jobToSlurmCommand(
    assert(pSlurmJob);
    *pSlurmJob = SlurmCommands::Batch();
 
+   // Build the run command for echoing the job metadata. Request a very small amount of resources so it should always
+   // be able to find a viable compute node.
+   SlurmCommand runJobMetadata = SlurmCommands::Run();
+   runJobMetadata.args().push_back(BatchOptions::CpuCount().toString("1"));
+   runJobMetadata.args().push_back(BatchOptions::Memory().toString("1"));
+
+   std::string echoJobMetadataCmd = "echo \"" +
+      (pJob->args.empty() ? "" : kArgsStart + boost::replace_all_copy(boost::algorithm::join(pJob->args, ","), "\n", "\\n") + "\n") +
+      (pJob->command.empty() ? "" : kCmdStart + boost::replace_all_copy(pJob->command, "\n", "\\n") + "\n") +
+      (pJob->exe.empty() ? "" : kExeStart + boost::replace_all_copy(pJob->exe, "\n", "\\n") + "\n")  +
+      (pJob->stdin.empty() ? "" : kStdInStart + boost::replace_all_copy(pJob->stdin, "\n", "\\n") + "\n") +
+      (pJob->tags.empty() ? "" : kTagsStart + boost::replace_all_copy(boost::algorithm::join(pJob->tags, ","), "\n", "\\n") + "\n");
+
+   SlurmCommand runJob = SlurmCommands::Run();
+
+   if (!pJob->resourceLimits.empty())
+   {
+      for (ResourceLimit limit: pJob->resourceLimits)
+      {
+         // Slurm does not accept fractional values - floor the value.
+         // TODO log warning if 0 != fractional part?
+         std::string value;
+         if (limit.value.find('.') != std::string::npos)
+            value = limit.value.substr(0, limit.value.find('.'));
+         else
+            value = limit.value;
+
+         // All memory resource limit values are indicated in MB. If there are multiple (somehow) the last one will be
+         // used.
+         if (limit.type == ResourceLimit::Type::CpuCount)
+         {
+            runJob.args().push_back(BatchOptions::CpuCount().toString(value));
+            echoJobMetadataCmd += kCpuStart + value + "\n";
+         }
+         else if (limit.type == ResourceLimit::Type::Memory)
+         {
+            runJob.args().push_back(BatchOptions::Memory().toString(value));
+            echoJobMetadataCmd += kMemStart + value + "\n";
+         }
+      }
+   }
+
+   // We've recorded resource limits, so add the last part of the echo and add it to the srun command arguments.
+   echoJobMetadataCmd  += kStreamEndMagic "\n\"";
+   runJobMetadata.args().push_back(echoJobMetadataCmd);
+
+   // Arguments are set, so add the actual command.
+   runJob.args().push_back(pJob->exe.empty() ? pJob->command : pJob->exe);
+
+   // Set up a job step to echo a stream end notification.
+   SlurmCommand runJobEnd = SlurmCommands::Run();
+   runJobEnd.args().push_back(BatchOptions::CpuCount().toString("1"));
+   runJobEnd.args().push_back(BatchOptions::Memory().toString("1"));
+   runJobEnd.args().push_back("echo \"\n" kStreamEndMagic "\"");
+
    // Set up the sh script as stdIn.
-   std::string* cmd;
-   if (!pJob->exe.empty())
-      cmd = &pJob->exe;
-   else
-      cmd = &pJob->command;
-   pSlurmJob->stdin() = "#!/bin/sh\n" + *cmd;
-
-   for (std::string arg: pJob->args)
-      pSlurmJob->stdin() += " " + arg;
-
-
-   if (!pJob->stdin.empty())
-      pSlurmJob->stdin() +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
-   pSlurmJob->stdin() += "\necho \"\n" kStreamEndMagic "\"";
+   pSlurmJob->stdin() = "#!/bin/sh\n" +
+      runJobMetadata.command() + " " + boost::algorithm::join(runJobMetadata.args(), " ") + "\n" +
+      runJob.command() + " " + boost::algorithm::join(runJob.args(), " ") + (pJob->stdin.empty() ? "" : kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd) + "\n" +
+      runJobEnd.command() + " " + boost::algorithm::join(runJobEnd.args(), " ");
 
    // We give the name a prefix, a unique portion and compress it.
    Error error = makeJobName(pJob, pFullName);
@@ -946,25 +977,6 @@ Error jobToSlurmCommand(
    if (!pJob->workingDirectory.empty())
       pSlurmJob->args().push_back(BatchOptions::WorkingDir().toString(pJob->workingDirectory));
 
-   if (!pJob->resourceLimits.empty())
-   {
-      for (ResourceLimit limit: pJob->resourceLimits)
-      {
-         // Slurm does not accept fractional values - floor the value.
-         // TODO log warning if 0 != fractional part?
-         std::string value;
-         if (limit.value.find('.') != std::string::npos)
-            value = limit.value.substr(0, limit.value.find('.'));
-         else
-            value = limit.value;
-
-         // All memory resource limit values are indicated in MB.
-         if (limit.type == ResourceLimit::Type::CpuCount)
-            pSlurmJob->args().push_back(BatchOptions::CpuCount().toString(value));
-         else if (limit.type == ResourceLimit::Type::Memory)
-            pSlurmJob->args().push_back(BatchOptions::Memory().toString(value));
-      }
-   }
 
    std::string outputFile, errorFile;
    if (!pJob->stdoutFile.empty())
