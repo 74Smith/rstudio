@@ -255,6 +255,9 @@ bool reloadConfiguration()
    if (!load_balancer::reloadConfiguration())
       success = false;
 
+   if (!nginx::reloadConfiguration())
+      success = false;
+
    if (!r_versions::reloadConfiguration())
       success = false;
 
