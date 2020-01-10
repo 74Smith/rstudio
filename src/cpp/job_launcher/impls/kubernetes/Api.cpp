@@ -139,17 +139,18 @@ Error Api::init()
       return error;
 
    // initialize job pruner
-   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+   boost::weak_ptr<Api> weak(boost::static_pointer_cast<Api>(shared_from_this()));
    jobPruner_.reset(
       new JobPruner(comms_->ioService(),
                     jobRepository(),
                     jobExpirationTime_,
                     jobPruneCheckTime_,
-                    [instance](const JobPtr& pJob,
+                    [weak](const JobPtr& pJob,
                                const DeleteHandler& onDelete,
                                const http::ErrorHandler& onError)
                     {
-                        instance->kubernetesApi_->fullyDeleteJob(pJob->id, onDelete, onError);
+                        if (SharedThis instance = weak.lock())
+                           instance->kubernetesApi_->fullyDeleteJob(pJob->id, onDelete, onError);
                     }));
 
    // bootstrap jobs - pull kubernetes jobs into memory for quick caching
