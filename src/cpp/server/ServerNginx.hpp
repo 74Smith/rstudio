@@ -21,6 +21,7 @@ namespace server {
 namespace nginx {
 
 core::Error initialize();
+bool reloadConfiguration();
 
 } // namespace nginx
 } // namespace server
