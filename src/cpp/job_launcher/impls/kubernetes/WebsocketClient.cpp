@@ -57,6 +57,9 @@ void WebsocketClient<ssl>::close()
 template <bool ssl>
 void WebsocketClient<ssl>::cleanup()
 {
+   // free the client to ensure that its closures to us are deleted
+   pClient_.reset();
+
    // free the existing closures
    // this will prevent the closures from keeping a strong reference to this instance
    // and preventing it from being freed
