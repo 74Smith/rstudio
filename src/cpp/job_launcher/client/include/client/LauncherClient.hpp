@@ -27,14 +27,20 @@ namespace rstudio {
 namespace job_launcher {
 namespace client {
 
-typedef std::pair<std::string, std::string> SessionEndpoint;
+struct SessionEndpoint
+{
+   std::string host;
+   std::string port;
+   std::string protocol;
+};
+
 typedef std::list<SessionEndpoint> SessionEndpoints;
 
 typedef boost::function<void(const core::json::Object&)> GetInfoCompletionHandler;
 typedef boost::function<void(const core::json::Object&)> GetClusterCompletionHandler;
 typedef boost::function<void(const core::json::Object&)> GetUserCompletionHandler;
 typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
-typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
+typedef boost::function<void(const std::string&, bool)> GetSessionPortCompletionHandler;
 typedef boost::function<void(const impls::JobPtr&)> GetJobCompletionHandler;
 typedef boost::function<void(const std::vector<impls::JobPtr>&)> GetJobsCompletionHandler;
 typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsCompletionHandler;

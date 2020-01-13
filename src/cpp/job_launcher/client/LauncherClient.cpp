@@ -288,7 +288,7 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
 
        // get the port that the session has bound to
        instance->getSessionPort(jobId, username, portRegex,
-        [=](const std::string& port)
+        [=](const std::string& port, bool https)
         {
            if (port.empty())
            {
@@ -302,7 +302,7 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
            SessionEndpoints endpoints;
            for (const std::string& ipAddress : ipAddresses)
            {
-              endpoints.push_back(std::make_pair(ipAddress, port));
+              endpoints.push_back(SessionEndpoint{ipAddress, port, https ? "https" : "http"});
            }
 
            onComplete(endpoints);
@@ -335,7 +335,7 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
        SessionEndpoints endpoints;
        for (const std::string& ipAddress : ipAddresses)
        {
-          endpoints.push_back(std::make_pair(ipAddress, publishedPort));
+          endpoints.push_back({ipAddress, publishedPort, "http"});
        }
 
        if (requirePortBound)
@@ -346,7 +346,7 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
           // where the connection can be hung if the application is not listening on the other end
           // (instead of receiving ECONNREFUSED)
           instance->getSessionPort(jobId, username, portRegex,
-           [=](const std::string& port)
+           [=](const std::string& port, bool https)
            {
               if (port.empty())
               {
@@ -357,7 +357,16 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
                  return;
               }
 
-              onComplete(endpoints);
+              SessionEndpoints modifiedEndpoints = endpoints;
+
+              if (https)
+              {
+                 // fix up previously created endpoints to ensure https
+                 for (SessionEndpoint& endpoint : modifiedEndpoints)
+                    endpoint.protocol = "https";
+              }
+
+              onComplete(modifiedEndpoints);
            }, onError);
        }
        else
@@ -664,8 +673,11 @@ void LauncherClient::sendRequestToEndpoints(const boost::shared_ptr<SessionEndpo
    pEndpoints->pop_front();
 
    // create async client
-   boost::shared_ptr<http::IAsyncClient> pClient(
-            new http::TcpIpAsyncClient(ioService_, endpoint.first, endpoint.second));
+   boost::shared_ptr<http::IAsyncClient> pClient;
+   if (endpoint.protocol == "https")
+      pClient.reset(new http::TcpIpAsyncClientSsl(ioService_, endpoint.host, endpoint.port, true));
+   else
+      pClient.reset(new http::TcpIpAsyncClient(ioService_, endpoint.host, endpoint.port));
 
    pClient->request().assign(*pRequest);
 
@@ -1324,7 +1336,10 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
        if (boost::regex_search(*pOutput, matches, portRegex))
        {
           std::string port = matches[1];
-          onComplete(port);
+          auto range = boost::make_iterator_range(pOutput->begin(),
+                                                  pOutput->begin() + matches.position(1));
+          bool https = !boost::find_last(range, "https").empty();
+          onComplete(port, https);
           return false;
        }
 

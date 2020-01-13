@@ -23,6 +23,8 @@
 #include <core/http/Cookie.hpp>
 #include <core/http/ChunkProxy.hpp>
 #include <core/http/SocketProxy.hpp>
+#include <core/http/TcpIpAsyncClient.hpp>
+#include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/collection/LruCache.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
@@ -440,9 +442,19 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       // for R sessions, these are handled in proxyLocalHostRequest, but here we need
       // to explicitly use a LocalhostAsyncClient to ensure that the connection
       // is kept open so the websocket traffic can flow
-      pClient.reset(new server_core::http::LocalhostAsyncClient(pContext->connection()->ioService(),
-                                                                endpoint.first,
-                                                                endpoint.second));
+      if (endpoint.protocol == "https")
+      {
+         pClient.reset(new server_core::http::LocalhostAsyncClientSsl(pContext->connection()->ioService(),
+                                                                      endpoint.host,
+                                                                      endpoint.port,
+                                                                      false));
+      }
+      else
+      {
+         pClient.reset(new server_core::http::LocalhostAsyncClient(pContext->connection()->ioService(),
+                                                                   endpoint.host,
+                                                                   endpoint.port));
+      }
    }
    else
    {
@@ -450,16 +462,39 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       if (connectionTimeout != 0)
       {
          boost::posix_time::seconds timeoutSeconds(connectionTimeout);
-         pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
-                                                  endpoint.first,
-                                                  endpoint.second,
-                                                  timeoutSeconds));
+         if (endpoint.protocol == "https")
+         {
+            pClient.reset(new http::TcpIpAsyncClientSsl(pContext->connection()->ioService(),
+                                                        endpoint.host,
+                                                        endpoint.port,
+                                                        true,
+                                                        std::string(),
+                                                        timeoutSeconds));
+         }
+         else
+         {
+            pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
+                                                     endpoint.host,
+                                                     endpoint.port,
+                                                     timeoutSeconds));
+         }
+
       }
       else
       {
-         pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
-                                                  endpoint.first,
-                                                  endpoint.second));
+         if (endpoint.protocol == "https")
+         {
+            pClient.reset(new http::TcpIpAsyncClientSsl(pContext->connection()->ioService(),
+                                                        endpoint.host,
+                                                        endpoint.port,
+                                                        true));
+         }
+         else
+         {
+            pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
+                                                     endpoint.host,
+                                                     endpoint.port));
+         }
       }
    }
 
@@ -480,7 +515,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
 
    // proxy the request
    emitConnectionStatusInfo(pContext->clientInitId(),
-                            "Connecting to session at " + endpoint.first + ":" + endpoint.second);
+                            "Connecting to session at " + endpoint.host + ":" + endpoint.port);
    boost::shared_ptr<http::ChunkProxy> chunkProxy;
    if (!pContext->context().scope.isVSCode())
    {
@@ -1131,7 +1166,7 @@ Error getSessionProxyPort(
                 return;
              }
 
-             const std::string& exposedPort = endpoints.front().second;
+             const std::string& exposedPort = endpoints.front().port;
              s_sessionProxyPortCache.insert(key, exposedPort);
 
              onComplete(false, exposedPort);
@@ -1285,7 +1320,7 @@ bool proxyLocalhostRequest(
        [=](bool fromCache, const std::string& proxyPort)
        {
           // set the host
-          pRequest->setHost(sessionEndpoint.first + ":" + proxyPort);
+          pRequest->setHost(sessionEndpoint.host + ":" + proxyPort);
 
           // set the proxying port so the session proxy knows where to forward the request
           pRequest->setHeader(kRStudioSessionProxyPort, port);
@@ -1294,7 +1329,7 @@ bool proxyLocalhostRequest(
           // that is running this particular session
          boost::shared_ptr<http::IAsyncClient> pClient(
                    new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(),
-                                                               sessionEndpoint.first,
+                                                               sessionEndpoint.host,
                                                                proxyPort));
           pClient->request().assign(*pRequest);
 
@@ -1312,7 +1347,7 @@ bool proxyLocalhostRequest(
           }
 
           // execute request
-          const std::string& baseAddress= sessionEndpoint.first;
+          const std::string& baseAddress= sessionEndpoint.host;
           pClient->execute(boost::bind(responseHandler, _1, baseAddress, pClient), onError);
        }, errorHandler);
 
