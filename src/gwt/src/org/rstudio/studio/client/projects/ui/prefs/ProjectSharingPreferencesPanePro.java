@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.projects.ui.prefs;
 
+import com.google.inject.Provider;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.prefs.RestartRequirement;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -30,14 +31,18 @@ import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.user.client.ui.Label;
 import com.google.inject.Inject;
+import org.rstudio.studio.client.workbench.model.Session;
 
 public class ProjectSharingPreferencesPanePro 
              extends ProjectSharingPreferencesPane
 {
+
    @Inject
    public ProjectSharingPreferencesPanePro(ProjectsServerOperations server,
-         GlobalDisplay display)
+                                           GlobalDisplay display,
+                                           Provider<Session> session)
    {
+      session_ = session;
       server_ = server;
       display_ = display;
    }
@@ -46,6 +51,10 @@ public class ProjectSharingPreferencesPanePro
    @Override
    protected void initialize(RProjectOptions prefs)
    {
+      // do not attempt initialization if project sharing is disabled
+      if (!session_.get().getSessionInfo().projectSupportsSharing())
+         return;
+
       final String initFailedMsg = "RStudio could not retrieve project " +
              "sharing settings.";
       // consider: we could do this when the pane is shown rather than on init
@@ -174,6 +183,7 @@ public class ProjectSharingPreferencesPanePro
    
    private final ProjectsServerOperations server_;
    private final GlobalDisplay display_;
+   private final Provider<Session> session_;
    private ProjectSharing contents_;
    private JsArray<ProjectUserRole> initialUsers_;
 }
