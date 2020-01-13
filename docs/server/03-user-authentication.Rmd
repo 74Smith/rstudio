@@ -293,7 +293,7 @@ When proxying pre-authenticated traffic to RStudio Server you need to include a 
 X-RStudio-Username: jsmith
 ```
 
-It's also possible to specify both a system username and a display username (in the case where system accounts are dynamically provisioned and don't convey actual user identity). For example, if the system user were `ruser24` but the displayed username were `jsmith`, you could use:
+It's also possible to specify both a system username and a display username (in the case where system accounts are dynamically provisioned and don't convey actual user identity). For example, if the system user is `ruser24` but the displayed username is `jsmith`, you could use:
 
 ```ini
 X-RStudio-Username: rsuser24/jsmith
