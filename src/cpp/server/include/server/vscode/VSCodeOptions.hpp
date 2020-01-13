@@ -1,5 +1,5 @@
 /*
- * ServerWorkbenchesOptions.hpp
+ * VSCodeOptions.hpp
  *
  * Copyright (C) 2020 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SERVER_WORKBENCHES_OPTIONS_HPP
-#define SERVER_WORKBENCHES_OPTIONS_HPP
+#ifndef SERVER_VSCODE_OPTIONS_HPP
+#define SERVER_VSCODE_OPTIONS_HPP
 
 #include <boost/utility.hpp>
 
@@ -22,7 +22,7 @@
 
 namespace rstudio {
 namespace server {
-namespace workbenches {
+namespace vscode {
 
 // singleton
 class Options;
@@ -47,11 +47,14 @@ public:
 
    const std::string& exe() const { return exe_; }
    const std::string& args() const { return args_; }
+   const std::string& vscodeSessionPath() const { return vscodeSessionPath_; }
 
    const std::string& defaultSessionCluster() const { return defaultSessionCluster_; }
    const std::string& sessionClusters() const { return sessionClusters_; }
    const std::string& defaultSessionContainerImage() const { return defaultSessionContainerImage_; }
    const std::string& sessionContainerImages() const { return sessionContainerImages_; }
+
+   bool sessionNoProfile() const { return sessionNoProfile_; }
 
 private:
    bool enabled_;
@@ -63,11 +66,14 @@ private:
    std::string sessionClusters_;
    std::string defaultSessionContainerImage_;
    std::string sessionContainerImages_;
+
+   std::string vscodeSessionPath_;
+   bool sessionNoProfile_;
 };
 
-} // namespace workbenches
+} // namespace vscode
 } // namespace server
 } // namespace rstudio
 
-#endif // SERVER_WORKBENCHES_OPTIONS_HPP
+#endif // SERVER_VSCODE_OPTIONS_HPP
 

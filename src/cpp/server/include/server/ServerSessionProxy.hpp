@@ -44,7 +44,7 @@ struct RequestType
       Events,
       ClientInit,
       Jupyter,
-      ExternalWorkbench
+      VSCode
    };
 };
 
@@ -85,7 +85,7 @@ void proxyJupyterRequest(
       const std::string& username,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
-void proxyWorkbenchRequest(
+void proxyVSCodeRequest(
       const std::string& username,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
    

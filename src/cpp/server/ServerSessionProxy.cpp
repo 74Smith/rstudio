@@ -95,9 +95,9 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
                          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                          const http::ErrorHandler& errorHandler);
 
-void proxyWorkbenchRequest(const r_util::SessionContext& context,
-                           boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                           const http::ErrorHandler& errorHandler);
+void proxyVSCodeRequest(const r_util::SessionContext& context,
+                        boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                        const http::ErrorHandler& errorHandler);
 
 bool proxyLocalhostRequest(http::Request& request,
                            const std::string& port,
@@ -948,7 +948,7 @@ void proxyJupyterRequest(
                                 boost::bind(handleContentError, ptrConnection, context, _1));
 }
 
-void proxyWorkbenchRequest(
+void proxyVSCodeRequest(
       const std::string& username,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
@@ -957,9 +957,9 @@ void proxyWorkbenchRequest(
    if (!sessionContextForRequest(ptrConnection, username, &context))
       return;
 
-   overlay::proxyWorkbenchRequest(context,
-                                  ptrConnection,
-                                  boost::bind(handleContentError, ptrConnection, context, _1));
+   overlay::proxyVSCodeRequest(context,
+                               ptrConnection,
+                               boost::bind(handleContentError, ptrConnection, context, _1));
 }
 
 void proxyLocalhostRequest(

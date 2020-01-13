@@ -162,7 +162,7 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 
 const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
 const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
-const char* s_vscodePortRegex = "Server listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n"; // to-do: make this generic
+const char* s_vscodePortRegex = "Server listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)\n");
 boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
 
@@ -180,7 +180,7 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
    http::Response& response = pContext->connection()->response();
 
    if (!pContext->context().scope.isJupyter() &&
-       !pContext->context().scope.isExternalWorkbench())
+       !pContext->context().scope.isVSCode())
    {
       // regular R IDE sesisons redirect via a JSON RPC mechanism
       core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
@@ -287,11 +287,11 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
 
    // now that the endpoint is cached, actually handle the response
    // if there was a launch pending then remove it
-   sessionManager().removePendingLaunch(pContext->context());
+   sessionManager().removePendingLaunch(pContext->context());   
 
    // write the response
    if (pContext->context().scope.isJupyter() ||
-       pContext->context().scope.isExternalWorkbench())
+       pContext->context().scope.isVSCode())
    {
       // check for upgrade to websockets
       if (response.statusCode() == http::status::SwitchingProtocols ||
@@ -311,11 +311,16 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
       }
       else
       {
-         // when proxying Jupyter/Workbench URLs we need to make sure not to rewrite redirects
+         // when proxying Jupyter/VS Code URLs we need to make sure not to rewrite redirects
          // to ensure that the traffic is successfully proxied
          http::Response alteredResponse;
          alteredResponse.assign(response);
          alteredResponse.setHeader(kRStudioNoTransformRedirect, "1");
+
+         // remove transfer-encoding if present, since we are delivering this response in one-shot
+         // (regardless of whether or not upstream sent it to us chunked)
+         if (boost::iequals(alteredResponse.headerValue("Transfer-Encoding"), "chunked"))
+            alteredResponse.removeHeader("Transfer-Encoding");
 
          std::string baseAddress = pContext->request()->headerValue(kSessionBaseUrlHeader);
          if (!baseAddress.empty())
@@ -337,15 +342,15 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          }
 
          // copy over auth cookies that were refreshed
-         // we do this for JupyterLab/Workbenches because the notebook plugin handles refreshing auth credentials
-         // currently there is no JupyterLab/Workbenches plugin, so for now we just always refresh auth when the user
-         // has a JupyterLab/Workbenches session open (it never expires), as we have no effective way to determine
+         // we do this for JupyterLab/VSCode because the notebook plugin handles refreshing auth credentials
+         // currently there is no JupyterLab/VSCode plugin, so for now we just always refresh auth when the user
+         // has a JupyterLab/VSCode session open (it never expires), as we have no effective way to determine
          // if the session is in use, and we do not want to force users to log in again while using the session
          // we also do this for Jupyter Notebook sessions that were authorized that did not present with a user id cookie
          // this can only occur in proxied auth, and this works around the case where the user id cookie will mysteriously
          // disappear during startup of a Jupyter Notebook
          bool copyAuthCookies = (pContext->context().scope.isJupyterLab() ||
-                                 pContext->context().scope.isExternalWorkbench()) ||
+                                 pContext->context().scope.isVSCode()) ||
                (pContext->context().scope.isJupyterNotebook() &&
                 pContext->request()->cookieValue(kUserIdCookie).empty());
          http::Headers extraHeaders = copyAuthCookies ?
@@ -428,10 +433,10 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    // the purpose of the connection timeout is to prevent unreachable hosts from stalling
    // connections for lengthy periods of time (as the default connection timeout on most systems is very long)
    boost::shared_ptr<http::IAsyncClient> pClient;
-   if ((pContext->context().scope.isJupyter() || pContext->context().scope.isExternalWorkbench()) &&
+   if ((pContext->context().scope.isJupyter() || pContext->context().scope.isVSCode()) &&
        http::util::isWSUpgradeRequest(*pContext->request().get()))
    {
-      // Jupyter/Workbenches sessions can use websockets in their normal communication path
+      // Jupyter/VSCode sessions can use websockets in their normal communication path
       // for R sessions, these are handled in proxyLocalHostRequest, but here we need
       // to explicitly use a LocalhostAsyncClient to ensure that the connection
       // is kept open so the websocket traffic can flow
@@ -461,7 +466,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    // assign request
    pClient->request().assign(*pContext->request());
 
-   if (!pContext->context().scope.isJupyter() && !pContext->context().scope.isExternalWorkbench())
+   if (!pContext->context().scope.isJupyter() && !pContext->context().scope.isVSCode())
    {
       // sign the request - will be verified by the session process that the message belongs to the user
       // and that it is reputable
@@ -476,8 +481,17 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    // proxy the request
    emitConnectionStatusInfo(pContext->clientInitId(),
                             "Connecting to session at " + endpoint.first + ":" + endpoint.second);
-   boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(pContext->connection()));
-   chunkProxy->proxy(pClient);
+   boost::shared_ptr<http::ChunkProxy> chunkProxy;
+   if (!pContext->context().scope.isVSCode())
+   {
+      // code-server sends all of its regular traffic via chunked encoding, which can cause us problems
+      // because we need to modify headers on the response, and our chunked encoding support
+      // assumes that the response headers are written as is
+      // to work around this, we simply resend traffic as non-chunked responses, and thus do not
+      // create a chunk proxy for vscode sessions
+      chunkProxy.reset(new http::ChunkProxy(pContext->connection()));
+      chunkProxy->proxy(pClient);
+   }
    pClient->setConnectHandler(boost::bind(&AsyncConnectionContext::invokeClientHandler, pContext, pClient));
    pClient->execute(boost::bind(handleLauncherProxyResponse, pContext, pClient, _1, endpoint),
    [=](const Error& error)
@@ -699,8 +713,8 @@ boost::regex getPortRegexForScope(const r_util::SessionScope& scope)
    boost::regex portRegex;
    if (scope.isJupyter())
       portRegex = s_jupyterPortRegex;
-   else if (scope.isExternalWorkbench())
-      portRegex = s_vscodePortRegex; // to-do: make this generic
+   else if (scope.isVSCode())
+      portRegex = s_vscodePortRegex;
    else
       portRegex = s_portRegex;
 
@@ -915,6 +929,34 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
    exponentialBackoff->next();
 }
 
+void implicitlyProxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pContext,
+                                      const boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints>& pSessionEndpoints,
+                                      const http::ErrorHandler& errorHandler)
+{
+   // proxy request to launcher session, implicitly launching a session if
+   // it does not already exist as a job
+   proxyToLauncherSession(pContext, pSessionEndpoints,
+    [=](const Error& error)
+    {
+       if (error.getCode() == boost::system::errc::connection_refused ||
+           error.getCode() == boost::system::errc::timed_out ||
+           error.getCode() == boost::system::errc::host_unreachable)
+       {
+          // could not connect to the cached endpoint
+          // involve the job launcher APIs and fetch the other available endpoints
+          // and attempt to proxy to them
+          proxyToLauncherSession(pContext, errorHandler);
+       }
+       else
+       {
+          // error indicates that we had successfully connected, but something went wrong
+          // (like the connection was closed) - in this case, we don't want to reproxy the request
+          // but instead invoke the original error handler
+          errorHandler(error);
+       }
+    }, false);
+}
+
 void writeRpcError(const Error& error,
                    const boost::shared_ptr<http::AsyncConnection>& pConnection)
 {
@@ -1043,26 +1085,7 @@ bool proxyRequest(
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
 
-      proxyToLauncherSession(pContext, pSessionEndpoints,
-       [=](const Error& error)
-       {
-          if (error.getCode() == boost::system::errc::connection_refused ||
-              error.getCode() == boost::system::errc::timed_out ||
-              error.getCode() == boost::system::errc::host_unreachable)
-          {
-             // could not connect to the cached endpoint
-             // involve the job launcher APIs and fetch the other available endpoints
-             // and attempt to proxy to them
-             proxyToLauncherSession(pContext, errorHandler);
-          }
-          else
-          {
-             // error indicates that we had successfully connected, but something went wrong
-             // (like the connection was closed) - in this case, we don't want to reproxy the request
-             // but instead invoke the original error handler
-             errorHandler(error);
-          }
-       }, false);
+      implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
    }
    else
    {
@@ -1188,26 +1211,7 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
 
-      proxyToLauncherSession(pContext, pSessionEndpoints,
-       [=](const Error& error)
-       {
-          if (error.getCode() == boost::system::errc::connection_refused ||
-              error.getCode() == boost::system::errc::timed_out ||
-              error.getCode() == boost::system::errc::host_unreachable)
-          {
-             // could not connect to the cached endpoint
-             // involve the job launcher APIs and fetch the other available endpoints
-             // and attempt to proxy to them
-             proxyToLauncherSession(pContext, errorHandler);
-          }
-          else
-          {
-             // error indicates that we had successfully connected, but something went wrong
-             // (like the connection was closed) - in this case, we don't want to reproxy the request
-             // but instead invoke the original error handler
-             errorHandler(error);
-          }
-       }, false);
+      implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
    }
    else
    {
@@ -1215,25 +1219,23 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
    }
 }
 
-void proxyWorkbenchRequest(const r_util::SessionContext& context,
-                           boost::shared_ptr<http::AsyncConnection> ptrConnection,
-                           const http::ErrorHandler& errorHandler)
+void proxyVSCodeRequest(const r_util::SessionContext& context,
+                        boost::shared_ptr<http::AsyncConnection> ptrConnection,
+                        const http::ErrorHandler& errorHandler)
 {
    // construct request
    boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
    pRequest->assign(ptrConnection->request());
 
-   // rewrite the URL to not include the workbench prefix, which we artificially added
+   // rewrite the URL to not include the vscode prefix, which we artificially added
    // ourselves within this process to facilitate with routing the request to the correct module
    std::string uri = pRequest->uri();
-
-   // to-do: make this generic
    boost::erase_first(uri, "/vscode");
    pRequest->setUri(uri.empty() ? "/" : uri);
 
    // create connection context associated with the request
    boost::shared_ptr<AsyncConnectionContext> pContext =
-         boost::make_shared<AsyncConnectionContext>(RequestType::ExternalWorkbench,
+         boost::make_shared<AsyncConnectionContext>(RequestType::VSCode,
                                                     pRequest,
                                                     context,
                                                     ptrConnection);
@@ -1245,26 +1247,7 @@ void proxyWorkbenchRequest(const r_util::SessionContext& context,
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
 
-      proxyToLauncherSession(pContext, pSessionEndpoints,
-       [=](const Error& error)
-       {
-          if (error.getCode() == boost::system::errc::connection_refused ||
-              error.getCode() == boost::system::errc::timed_out ||
-              error.getCode() == boost::system::errc::host_unreachable)
-          {
-             // could not connect to the cached endpoint
-             // involve the job launcher APIs and fetch the other available endpoints
-             // and attempt to proxy to them
-             proxyToLauncherSession(pContext, errorHandler);
-          }
-          else
-          {
-             // error indicates that we had successfully connected, but something went wrong
-             // (like the connection was closed) - in this case, we don't want to reproxy the request
-             // but instead invoke the original error handler
-             errorHandler(error);
-          }
-       }, false);
+      implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
    }
    else
    {

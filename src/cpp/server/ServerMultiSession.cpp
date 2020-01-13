@@ -246,7 +246,7 @@ void sessionContextRequestFilter(
       {
          // re-write the uri
          if (context.scope.isJupyter() ||
-             context.scope.isExternalWorkbench())
+             context.scope.isVSCode())
          {
             // if we have a referer, we want to determine its base address
             // when rewriting URLs we need to ensure they are redirected back to
@@ -271,7 +271,6 @@ void sessionContextRequestFilter(
 
             std::string trimmedPrefix = boost::trim_right_copy_if(context.uriPrefix, boost::is_any_of("/"));
 
-            // to-do: make generic
             if (context.scope.isJupyter())
                pRequest->setUri("/jupyter" + baseAddress + trimmedPrefix + context.uriWithoutContext);
             else

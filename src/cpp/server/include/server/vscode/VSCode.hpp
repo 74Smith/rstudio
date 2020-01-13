@@ -1,5 +1,5 @@
 /*
- * ServerWorkbenches.hpp
+ * VSCode.hpp
  *
  * Copyright (C) 2020 by RStudio, Inc.
  *
@@ -13,12 +13,12 @@
  *
  */
 
-#ifndef SERVER_WORKBENCHES_HPP
-#define SERVER_WORKBENCHES_HPP
+#ifndef SERVER_VSCODE_HPP
+#define SERVER_VSCODE_HPP
 
 #include <core/system/Types.hpp>
 
-#include <server/ServerWorkbenchesOptions.hpp>
+#include <server/vscode/VSCodeOptions.hpp>
 
 namespace rstudio {
 namespace core {
@@ -30,17 +30,17 @@ class Error;
 
 namespace rstudio {
 namespace server {
-namespace workbenches {
+namespace vscode {
 
-core::system::Options workbenchOptions();
-std::vector<std::string> workbenchSessionClusters();
-std::set<std::string> workbenchSessionContainerImages();
+core::system::Options vscodeOptions();
+std::vector<std::string> sessionClusters();
+std::set<std::string> sessionContainerImages();
 
 core::Error initialize();
 
-} // namespace workbenches
+} // namespace vscode
 } // namespace server
 } // namespace rstudio
 
-#endif // SERVER_WORKBENCHES_HPP
+#endif // SERVER_VSCODE_HPP
 

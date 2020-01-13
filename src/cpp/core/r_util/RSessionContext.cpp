@@ -140,9 +140,8 @@ bool SessionScope::isJupyterNotebook() const
    return project_.id() == kJupyterNotebookId;
 }
 
-bool SessionScope::isExternalWorkbench() const
+bool SessionScope::isVSCode() const
 {
-   // to-do: make generic
    return project_.id() == kVSCodeId;
 }
 
@@ -150,8 +149,8 @@ std::string SessionScope::workbench() const
 {
    if (isJupyter())
       return isJupyterLab() ? kWorkbenchJupyterLab : kWorkbenchJupyterNotebook;
-   else if (isExternalWorkbench())
-      return kWorkbenchVSCode; // to-do: make generic
+   else if (isVSCode())
+      return kWorkbenchVSCode;
    else
       return kWorkbenchJupyterNotebook;
 }

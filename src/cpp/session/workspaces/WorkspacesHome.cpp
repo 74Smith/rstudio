@@ -469,11 +469,10 @@ private:
                result["sessions"].getArray().push_back(val);
 
             // add other external workbench sessions
-            // to-do: make generic
             json::Array vscodeSessions;
             api::externalWorkbenchSessionsFromJobs(jobsValue.getArray(),
                                                    hostPageUrl,
-                                                   kLauncherExternalWorkbenchSessionTag,
+                                                   kLauncherVSCodeSessionTag,
                                                    api::ModifySessionFunc(),
                                                    &vscodeSessions);
             for (const json::Value& val : vscodeSessions)
@@ -660,8 +659,7 @@ private:
       if (options().jupyterNotebooksEnabled())
          workbenches.push_back(json::Value(kWorkbenchJupyterNotebook));
 
-      // to-do: make generic
-      if (options().externalWorkbenchesEnabled())
+      if (options().vscodeEnabled())
          workbenches.push_back(json::Value(kWorkbenchVSCode));
 
       modelJson["workbenches"] = workbenches;

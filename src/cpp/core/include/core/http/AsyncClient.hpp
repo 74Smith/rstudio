@@ -42,8 +42,6 @@
 #include <core/http/SocketUtils.hpp>
 #include <core/http/ConnectionRetryProfile.hpp>
 
-#include <core/FileSerializer.hpp>
-
 #include <shared_core/Error.hpp>
 
 // special version of unexpected exception handler which makes
@@ -680,7 +678,6 @@ private:
       for (auto iter = chunks.begin(); iter != chunks.end();)
       {
          boost::shared_ptr<std::string> chunk = *iter;
-         core::writeStringToFile(FilePath("/tmp/chunks.out"), *chunk + "\n", string_utils::LineEndingPassthrough, false);
 
          if (chunkHandler_)
          {

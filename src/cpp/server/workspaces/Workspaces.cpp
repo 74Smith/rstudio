@@ -26,7 +26,7 @@
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerWorkbenches.hpp>
+#include <server/vscode/VSCode.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
 #include "../ServerJobLauncher.hpp"
@@ -89,7 +89,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
       // additional workbenches
       pProfile->config.args.push_back(
-         std::make_pair("--external-workbenches-enabled", workbenches::options().enabled() ? "1" : "0"));
+         std::make_pair("--vscode-enabled", vscode::options().enabled() ? "1" : "0"));
 
       // use secure cookies if configured
       bool useSecureCookies = options().authCookiesForceSecure() ||

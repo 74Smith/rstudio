@@ -1,5 +1,5 @@
 /*
- * ServerWorkbenches.cpp
+ * VSCode.cpp
  *
  * Copyright (C) 2020 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include <server/ServerWorkbenches.hpp>
+#include <server/vscode/VSCode.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
@@ -34,7 +34,7 @@ using namespace rstudio::core ;
 
 namespace rstudio {
 namespace server {
-namespace workbenches {
+namespace vscode {
 
 namespace {
 
@@ -60,19 +60,19 @@ core::system::Options parseOptionsFromString(const std::string& optionsStr)
 
 void parseOptions()
 {
-   s_options = parseOptionsFromString(workbenches::options().args());
+   s_options = parseOptionsFromString(vscode::options().args());
 }
 
 void parseSessionClusters()
 {
-   std::string clustersStr = workbenches::options().sessionClusters();
+   std::string clustersStr = vscode::options().sessionClusters();
    if (!clustersStr.empty())
       boost::algorithm::split(s_sessionClusters, clustersStr, boost::is_any_of(","));
 }
 
 void parseSessionsContainerImages()
 {
-   std::string imagesStr = workbenches::options().sessionContainerImages();
+   std::string imagesStr = vscode::options().sessionContainerImages();
    if (!imagesStr.empty())
       boost::algorithm::split(s_sessionContainerImages, imagesStr, boost::is_any_of(","));
 }
@@ -94,24 +94,24 @@ void handleInvalidAuth(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
 } // anonymous namespace
 
-core::system::Options workbenchOptions()
+core::system::Options vscodeOptions()
 {
    return s_options;
 }
 
-std::vector<std::string> workbenchSessionClusters()
+std::vector<std::string> sessionClusters()
 {
    return s_sessionClusters;
 }
 
-std::set<std::string> workbenchSessionContainerImages()
+std::set<std::string> sessionContainerImages()
 {
    return s_sessionContainerImages;
 }
 
 Error initialize()
 {
-   ProgramStatus status = workbenches::options().read();
+   ProgramStatus status = vscode::options().read();
    if (status.exit())
       return systemError(boost::system::errc::protocol_error, ERROR_LOCATION);
 
@@ -119,11 +119,10 @@ Error initialize()
    parseSessionClusters();
    parseSessionsContainerImages();
 
-   if (workbenches::options().enabled())
+   if (vscode::options().enabled())
    {
-      // for now, just hardcode vscode - will make this more generic in the future
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
-      uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyWorkbenchRequest,
+      uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,
                                                                             authFunc,
                                                                             true));
    }
@@ -131,6 +130,6 @@ Error initialize()
    return Success();
 }
 
-} // namespace workbenches
+} // namespace vscode
 } // namespace server
 } // namespace rstudio

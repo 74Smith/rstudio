@@ -255,7 +255,6 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
                workbenchStr = "Jupyter Notebook";
                break;
             case job_launcher::WorkbenchScope::VS_CODE:
-               // to-do: make generic
                workbenchStr = "VS Code";
                break;
          }

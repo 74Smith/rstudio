@@ -1,5 +1,5 @@
 /*
- * ServerWorkbenchesOptions.cpp
+ * VSCodeOptions.cpp
  *
  * Copyright (C) 2020 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include <server/ServerWorkbenchesOptions.hpp>
+#include <server/vscode/VSCodeOptions.hpp>
 
 #include <shared_core/FilePath.hpp>
 
@@ -23,7 +23,7 @@ using namespace rstudio::core ;
 
 namespace rstudio {
 namespace server {
-namespace workbenches {
+namespace vscode {
 
 Options& options()
 {
@@ -38,11 +38,14 @@ ProgramStatus Options::read()
    // verify installation flag
    options_description options("options");
    options.add_options()
+     ("enabled",
+      value<bool>(&enabled_)->default_value(false),
+      "whether vscode integration is enabled")
      ("exe",
       value<std::string>(&exe_)->default_value("/opt/code-server/code-server"),
       "path to the workbench executable")
      ("args",
-      value<std::string>(&args_)->default_value("--host=0.0.0.0 --port=0 --auth=none"),
+      value<std::string>(&args_)->default_value("--host=0.0.0.0 --auth=none"),
       "additional arguments passed to executale")
      ("session-clusters",
       value<std::string>(&sessionClusters_)->default_value(""),
@@ -55,12 +58,18 @@ ProgramStatus Options::read()
       "the default container image to use when launching a containerized session job")
      ("session-container-images",
       value<std::string>(&sessionContainerImages_)->default_value(""),
-      "comma-delimited list of images that may be used for running sessions");
+      "comma-delimited list of images that may be used for running sessions")
+     ("vscode-session-path",
+      value<std::string>(&vscodeSessionPath_)->default_value("/usr/lib/rstudio-server/bin/vscode-session-run"),
+      "path to vscode session executable")
+     ("session-no-profile",
+      value<bool>(&sessionNoProfile_)->default_value(false),
+      "whether to disable running of bash profile scripts when starting vscode sessions");
 
    // define program options
-   FilePath defaultConfigPath("/etc/rstudio/workbenches.conf");
+   FilePath defaultConfigPath("/etc/rstudio/vscode.conf");
    std::string configFile = defaultConfigPath.exists() ? defaultConfigPath.getAbsolutePath() : "";
-   program_options::OptionsDescription optionsDesc("workbenches", configFile);
+   program_options::OptionsDescription optionsDesc("vscode", configFile);
 
    optionsDesc.commandLine.add(options);
    optionsDesc.configFile.add(options);
@@ -73,22 +82,20 @@ ProgramStatus Options::read()
                                                       argv,
                                                       &help);
 
-   // forcefully disable additional workbenches integration if the Job Launcher is not
+   // forcefully disable vscode integration if the Job Launcher is not
    // properly configured (we only support running additional workbenches via the Launcher)
    if (!job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_MINIMAL)
-       && !exe_.empty())
+       && enabled_)
    {
-      LOG_WARNING_MESSAGE("Additional workbench sessions may only be used with the Job Launcher. "
-                          "Disabling workbenches integration");
+      LOG_WARNING_MESSAGE("VSCode sessions may only be used with the Job Launcher. "
+                          "Disabling VSCode integration");
       enabled_ = false;
    }
-
-   enabled_ = !exe_.empty();
 
    // return status
    return status;
 }
 
-} // namespace workbenches
+} // namespace vscode
 } // namespace server
 } // namespace rstudio

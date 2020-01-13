@@ -36,7 +36,7 @@
 #define kWorkbenchRStudio          "RStudio"
 #define kWorkbenchJupyterLab       "JupyterLab"
 #define kWorkbenchJupyterNotebook  "Jupyter Notebook"
-#define kWorkbenchVSCode           "VS Code" // to-do: make generic
+#define kWorkbenchVSCode           "VS Code"
 
 #ifdef _WIN32
 typedef unsigned int uid_t;
@@ -168,7 +168,7 @@ public:
    bool isJupyter() const;
    bool isJupyterLab() const;
    bool isJupyterNotebook() const;
-   bool isExternalWorkbench() const;
+   bool isVSCode() const;
 
    std::string workbench() const;
 

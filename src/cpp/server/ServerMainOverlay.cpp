@@ -60,8 +60,8 @@
 #include "workspaces/Workspaces.hpp"
 
 #include <server/jupyter/Jupyter.hpp>
+#include <server/vscode/VSCode.hpp>
 #include <server/ServerUriHandlers.hpp>
-#include <server/ServerWorkbenches.hpp>
 
 #include "google_auth/ServerGoogleOAuth.hpp"
 
@@ -226,7 +226,7 @@ Error initialize()
       (server::distributed_events::initialize)
       (server::job_launcher::initialize)
       (server::jupyter::initialize)
-      (server::workbenches::initialize);
+      (server::vscode::initialize);
    return exec.execute();
 }
 

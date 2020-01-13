@@ -42,7 +42,7 @@
 #include <server_core/launcher/LauncherConstants.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
-#include <server/ServerWorkbenches.hpp>
+#include <server/vscode/VSCode.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -105,8 +105,7 @@ const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
 
 WorkbenchScope workbenchScopeFromSessionScope(const r_util::SessionScope& scope)
 {
-   // to-do: make generic
-   if (scope.isExternalWorkbench())
+   if (scope.isVSCode())
       return WorkbenchScope::VS_CODE;
    else
       return (!scope.isJupyter() ? WorkbenchScope::RSTUDIO :
@@ -143,7 +142,6 @@ Error parseWorkbenchTypeString(const std::string& workbenchType,
                                WorkbenchScope defaultType,
                                WorkbenchScope* pScope)
 {
-   // to-do: make generic
    std::string workbenchTypeLower = string_utils::toLower(workbenchType);
    if (workbenchTypeLower.empty())
       *pScope = defaultType;
@@ -1051,11 +1049,11 @@ void setProfile(const std::string& sessionUrl,
       return;
    }
 
-   if (pProfile->context.scope.isExternalWorkbench())
+   if (pProfile->context.scope.isVSCode())
    {
-      pProfile->executablePath = workbenches::options().exe();
+      pProfile->executablePath = vscode::options().vscodeSessionPath();
 
-      core::system::Options args = workbenches::workbenchOptions();
+      core::system::Options args = vscode::vscodeOptions();
 
       // if running a container session, we need to bind to a specific port
       if (isContainerSession)
@@ -1169,7 +1167,7 @@ void constructJob(const std::string& sessionUrl,
                   rstudio::job_launcher::impls::Job* pJob)
 {
    bool isJupyter = profile.context.scope.isJupyter();
-   bool isExternalWorkbench = profile.context.scope.isExternalWorkbench();
+   bool isVSCode = profile.context.scope.isVSCode();
    WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
 
    // create default job name; we embed a lot of metadata here to make it easy to find the job on
@@ -1198,9 +1196,9 @@ void constructJob(const std::string& sessionUrl,
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
    }
-   else if (isExternalWorkbench)
+   else if (isVSCode)
    {
-      pJob->tags.push_back(kLauncherExternalWorkbenchSessionTag);
+      pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
    }
 
@@ -1282,13 +1280,13 @@ void constructJob(const std::string& sessionUrl,
 
       pJob->container = container;
 
-      if (!isJupyter && !isExternalWorkbench)
+      if (!isJupyter && !isVSCode)
          replaceArg("--" kServerProjectSharing, "0", &pJob->args);
 
       applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
    }
 
-   if (!isJupyter && !isExternalWorkbench)
+   if (!isJupyter && !isVSCode)
    {
       // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
       pJob->environment.push_back(

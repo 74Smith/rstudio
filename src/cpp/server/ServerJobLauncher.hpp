@@ -48,8 +48,6 @@ enum class WorkbenchScope
    RSTUDIO,
    JUPYTER_LAB,
    JUPYTER_NOTEBOOK,
-
-   // to-do: make generic
    VS_CODE
 };
 

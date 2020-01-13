@@ -33,7 +33,7 @@
 #include <server/ServerSessionManager.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
-#include <server/ServerWorkbenches.hpp>
+#include <server/vscode/VSCode.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -595,7 +595,7 @@ void getSessions(const std::string& username,
 
 void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
                              const std::vector<std::string>& supportedJupyterClusters,
-                             const std::vector<std::string>& supportedExternalWorkbenchClusters,
+                             const std::vector<std::string>& supportedVSCodeClusters,
                              const std::string& jsonAttributeName,
                              json::Array& clusters)
 {
@@ -614,14 +614,14 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
 
       bool rSupported;
       bool jupyterSupported;
-      bool externalWorkbenchesSupported;
+      bool vscodeSupported;
 
       if (error)
       {
          LOG_ERROR(error);
          rSupported = false;
          jupyterSupported = false;
-         externalWorkbenchesSupported = false;
+         vscodeSupported = false;
       }
       else
       {
@@ -633,12 +633,10 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
                std::find(supportedJupyterClusters.begin(),
                          supportedJupyterClusters.end(),
                          name) != supportedJupyterClusters.end();
-
-         // to-do: make generic
-         externalWorkbenchesSupported = supportedExternalWorkbenchClusters.empty() ||
-               std::find(supportedExternalWorkbenchClusters.begin(),
-                         supportedExternalWorkbenchClusters.end(),
-                         name) != supportedExternalWorkbenchClusters.end();
+         vscodeSupported = supportedVSCodeClusters.empty() ||
+               std::find(supportedVSCodeClusters.begin(),
+                         supportedVSCodeClusters.end(),
+                         name) != supportedVSCodeClusters.end();
       }
 
       if (!clusterObj.hasMember("workbenches"))
@@ -670,13 +668,13 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
          workbench[jsonAttributeName] = jupyterSupported;
       }
 
-      if (workbenches::options().enabled())
+      if (vscode::options().enabled())
       {
          if (!workbenches.hasMember(kWorkbenchVSCode))
             workbenches[kWorkbenchVSCode] = json::Object();
 
          json::Object workbench = workbenches[kWorkbenchVSCode].getObject();
-         workbench[jsonAttributeName] = externalWorkbenchesSupported;
+         workbench[jsonAttributeName] = vscodeSupported;
       }
    }
 }
@@ -690,7 +688,7 @@ void markInteractiveSessionClusters(json::Array& clusters)
 
    markWhitelistedClusters(supportedClusters,
                            jupyter::sessionClusters(),
-                           workbenches::workbenchSessionClusters(),
+                           vscode::sessionClusters(),
                            "supports_interactive_sessions",
                            clusters);
 }
@@ -713,7 +711,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                                 const std::set<std::string>& adhocImages,
                                 const std::set<std::string>& jupyterSessionImages,
                                 const std::set<std::string>& jupyterAdhocImages,
-                                const std::set<std::string>& externalWorkbenchSessionImages,
+                                const std::set<std::string>& vscodeSessionImages,
                                 json::Array& clusters)
 {
    for (const json::Value& val : clusters)
@@ -748,8 +746,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
          bool supportsRAdhoc = (adhocImages.empty() || adhocImages.count(image) > 0);
          bool supportsJupyterSessions = (jupyterSessionImages.empty() || jupyterSessionImages.count(image) > 0);
          bool supportsJupyterAdhoc = (jupyterAdhocImages.empty() || jupyterAdhocImages.count(image) > 0);
-         bool supportsExternalWorkbenches = (externalWorkbenchSessionImages.empty() ||
-                                             externalWorkbenchSessionImages.count(image) > 0);
+         bool supportsVsCodeSessions = (vscodeSessionImages.empty() || vscodeSessionImages.count(image) > 0);
 
          // construct a new image object for each image entry that contains
          // information about the supported job types for that image
@@ -776,13 +773,12 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
          }
 
-         if (workbenches::options().enabled())
+         if (vscode::options().enabled())
          {
-            // to-do: make generic
-            json::Object externalWorkbench;
-            externalWorkbench["supports_interactive_sessions"] = supportsExternalWorkbenches;
-            externalWorkbench["supports_adhoc_jobs"] = false;
-            workbenches[kWorkbenchVSCode] = externalWorkbench;
+            json::Object vscodeWorkbench;
+            vscodeWorkbench["supports_interactive_sessions"] = supportsVsCodeSessions;
+            vscodeWorkbench["supports_adhoc_jobs"] = false;
+            workbenches[kWorkbenchVSCode] = vscodeWorkbench;
          }
 
          imageObj["workbenches"] = workbenches;
@@ -822,7 +818,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
                                  job_launcher::getConfiguredAdhocJobContainerImages(),
                                  jupyter::sessionContainerImages(),
                                  jupyter::adhocJobContainerImages(),
-                                 workbenches::workbenchSessionContainerImages(),
+                                 vscode::sessionContainerImages(),
                                  clusters);
 
       json::JsonRpcResponse response;
@@ -848,13 +844,12 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
             workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
       }
 
-      // to-do: make generic
-      if (workbenches::options().enabled())
+      if (vscode::options().enabled())
       {
-         json::Object externalWorkbench;
-         externalWorkbench["default_cluster"] = workbenches::options().defaultSessionCluster();
-         externalWorkbench["default_image"] = workbenches::options().defaultSessionContainerImage();
-         workbenches[kWorkbenchVSCode] = externalWorkbench;
+         json::Object vscodeWorkbench;
+         vscodeWorkbench["default_cluster"] = vscode::options().defaultSessionCluster();
+         vscodeWorkbench["default_image"] = vscode::options().defaultSessionContainerImage();
+         workbenches[kWorkbenchVSCode] = vscodeWorkbench;
       }
 
       response.setField("workbenches", workbenches);

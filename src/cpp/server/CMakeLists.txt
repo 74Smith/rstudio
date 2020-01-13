@@ -71,8 +71,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncher.cpp
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
-   ServerWorkbenches.cpp
-   ServerWorkbenchesOptions.cpp
    auth/ServerAuthHandlerOverlay.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
@@ -87,6 +85,8 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/NodeSelector.cpp
    load_balancer/NodeStatus.cpp
    load_balancer/SessionProxy.cpp
+   vscode/VSCode.cpp
+   vscode/VSCodeOptions.cpp
    workspaces/Workspaces.cpp
 )
 

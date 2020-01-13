@@ -693,7 +693,6 @@ Error createNewSession(const std::string& hostPageUrl,
 
    bool isJupyter = false;
 
-   // to-do: make generic
    if (workbench == kWorkbenchJupyterLab)
    {
       // jupyter sessions do not store metadata on disk
