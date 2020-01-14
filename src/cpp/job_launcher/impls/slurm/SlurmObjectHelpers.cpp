@@ -331,9 +331,10 @@ void parseCommaList(const std::string& strList, std::vector<std::string>* pList)
 {
    std::vector<std::string> split;
    boost::split(split, strList, boost::is_any_of(","));
-   for (std::string value: split)
+   for (const std::string& value: split)
    {
-      pList->push_back(unescapeValue(value));
+      if (!value.empty())
+         pList->push_back(unescapeValue(value));
    }
 }
 
