@@ -15,6 +15,8 @@
 
 #include "SlurmCommand.hpp"
 
+#include <core/system/ShellUtils.hpp>
+
 #include <shared_core/FilePath.hpp>
 
 #include "SlurmApi.hpp"
@@ -211,6 +213,20 @@ std::vector<std::string>& SlurmCommand::args()
 const std::vector<std::string>& SlurmCommand::args() const
 {
    return args_;
+}
+
+std::string SlurmCommand::escapedArgs() const
+{
+   std::string result;
+   for (const std::string& arg: args_)
+   {
+      if (!result.empty())
+         result += " ";
+
+      result += core::shell_utils::escape(arg);
+   }
+
+   return result;
 }
 
 std::string& SlurmCommand::stdin()

@@ -21,11 +21,13 @@
 #include <boost/range/algorithm/replace_if.hpp>
 #include <boost/regex.hpp>
 
-#include <shared_core/FilePath.hpp>
-#include <shared_core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/ShellUtils.hpp>
 #include <core/system/System.hpp>
 #include <core/zlib/zlib.hpp>
+
+#include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -109,28 +111,44 @@ std::string& escapeValue(std::string& value)
    // Replace ',' with %c
    boost::replace_all(value, ",", "%c");
 
+   // Replace ';' with %c
+   boost::replace_all(value, ",", "%s");
+
    return value;
+}
+
+std::string escapeValue(const std::string& value)
+{
+   std::string result = value;
+   return escapeValue(result);
 }
 
 std::string& unescapeValue(std::string& value)
 {
    // Any % which is preceded by (1 + n*2) '\\'s should not be processed.
-   size_t pos = value.find("%");
-   while (pos != std::string::npos)
-   {
-      size_t currPos = pos;
-      if (value[pos + 1] == 'c')
-      {
-         // Find the number of consecutive %'s.
-         while (value[--currPos] == '%');
+   size_t pos = value.find('%');
 
-         // If there's an even number of %'s before this %, then this % isn't escaped. If there's an
-         // odd number, this % must be escaped.
-         if (((pos - (currPos + 1)) % 2) == 0)
+   // If this % is the last character in the string, there's no point checking whether it escapse something.
+   while ((pos != std::string::npos) && (pos < (value.size() - 1)))
+   {
+      size_t currPos = pos - 1;
+
+      // Find the number of consecutive %'s. If there's an even number of %'s before this %, then this % isn't escaped,
+      // so the letter after it must be. If there's an odd number, this % must be escaped and the letter after it isn't.
+      while ((currPos >= 0) && (value[currPos--] == '%'));
+      bool isPercentEscaped = ((pos - (currPos + 1)) % 2) == 0;
+
+      if (!isPercentEscaped)
+      {
+         if (value[pos + 1] == 'c')
             value.replace(pos, 2, ",");
+         else if (value[pos + 1] == 's')
+            value.replace(pos, 2, ";");
+         else
+            value.replace(pos, 2, std::string(1, value[pos + 1])); // This isn't a special character, just replace it with itself.
       }
 
-      pos = value.find("%", pos + 1);
+      pos = value.find('%', pos + 1);
    }
 
    // Now any %'s should be escaped by %.
@@ -232,8 +250,7 @@ Error populateJobMetadata(JobDesc* pJob)
       return error;
 
    // Clear out any previously parsed resources as they aren't useful.
-   if (!(*pJob)[JobField::Resources].empty())
-      (*pJob)[JobField::Resources] = "";
+   (*pJob)[JobField::Resources] = "";
 
    std::string line;
    while (std::getline(*outputFileStream, line))
@@ -881,13 +898,33 @@ Error jobToSlurmCommand(
    SlurmCommand runJobMetadata = SlurmCommands::Run();
    runJobMetadata.args().push_back(BatchOptions::CpuCount().toString("1"));
    runJobMetadata.args().push_back(BatchOptions::Memory().toString("1"));
+   runJobMetadata.args().emplace_back("echo");
+   runJobMetadata.args().emplace_back("-E");
 
-   std::string echoJobMetadataCmd = "echo \"" +
-      (pJob->args.empty() ? "" : kArgsStart + boost::replace_all_copy(boost::algorithm::join(pJob->args, ","), "\n", "\\n") + "\n") +
-      (pJob->command.empty() ? "" : kCmdStart + boost::replace_all_copy(pJob->command, "\n", "\\n") + "\n") +
-      (pJob->exe.empty() ? "" : kExeStart + boost::replace_all_copy(pJob->exe, "\n", "\\n") + "\n")  +
-      (pJob->stdin.empty() ? "" : kStdInStart + boost::replace_all_copy(pJob->stdin, "\n", "\\n") + "\n") +
-      (pJob->tags.empty() ? "" : kTagsStart + boost::replace_all_copy(boost::algorithm::join(pJob->tags, ","), "\n", "\\n") + "\n");
+   std::string cmdArgs;
+   for (const std::string& arg : pJob->args)
+   {
+      if (!cmdArgs.empty())
+         cmdArgs += ",";
+
+      cmdArgs += escapeValue(arg);
+   }
+
+   std::string cmdTags;
+   for (const std::string& tag: pJob->tags)
+   {
+      if (!cmdTags.empty())
+         cmdTags += ",";
+
+      cmdTags += escapeValue(tag);
+   }
+
+   std::string jobMetadata =
+      (pJob->args.empty() ? "" : kArgsStart + cmdArgs + ";") +
+      (pJob->command.empty() ? "" : kCmdStart + escapeValue(pJob->command) + ";") +
+      (pJob->exe.empty() ? "" : kExeStart + escapeValue(pJob->exe + ";")) +
+      (pJob->stdin.empty() ? "" : kStdInStart + escapeValue(pJob->stdin) + ";") +
+      (pJob->tags.empty() ? "" : kTagsStart + cmdTags + ";");
 
    SlurmCommand runJob = SlurmCommands::Run();
 
@@ -908,34 +945,43 @@ Error jobToSlurmCommand(
          if (limit.type == ResourceLimit::Type::CpuCount)
          {
             runJob.args().push_back(BatchOptions::CpuCount().toString(value));
-            echoJobMetadataCmd += kCpuStart + value + "\n";
+            jobMetadata += kCpuStart + value + ";";
          }
          else if (limit.type == ResourceLimit::Type::Memory)
          {
             runJob.args().push_back(BatchOptions::Memory().toString(value));
-            echoJobMetadataCmd += kMemStart + value + "\n";
+            jobMetadata += kMemStart + value + ";";
          }
       }
    }
 
-   // We've recorded resource limits, so add the last part of the echo and add it to the srun command arguments.
-   echoJobMetadataCmd  += kStreamEndMagic "\n\"";
-   runJobMetadata.args().push_back(echoJobMetadataCmd);
+   // We've recorded resource limits, so base64 encode it and add it to the srun command arguments.
+   std::string encodedMetadata;
+   std::vector<unsigned char> data;
+   std::copy(jobMetadata.begin(), jobMetadata.end(), std::back_inserter(data));
+   system::crypto::base64Encode(data, &encodedMetadata);
+
+   runJobMetadata.args().push_back(encodedMetadata);
 
    // Arguments are set, so add the actual command.
    runJob.args().push_back(pJob->exe.empty() ? pJob->command : pJob->exe);
+   runJob.args().insert(runJob.args().end(), pJob->args.begin(), pJob->args.end());
 
    // Set up a job step to echo a stream end notification.
    SlurmCommand runJobEnd = SlurmCommands::Run();
    runJobEnd.args().push_back(BatchOptions::CpuCount().toString("1"));
    runJobEnd.args().push_back(BatchOptions::Memory().toString("1"));
-   runJobEnd.args().push_back("echo \"\n" kStreamEndMagic "\"");
+   runJobEnd.args().emplace_back("echo");
+   runJobEnd.args().emplace_back("-e");
+   runJobEnd.args().emplace_back(kStreamEndMagic);
 
-   // Set up the sh script as stdIn.
+   // Set up the sh script as stdIn. Because this is being sent through R sandbox as part of the launch profile, we need
+   // to change the escaped \\\n to \\n so it will be sent correctly.
+   std::string jobStdin = (pJob->stdin.empty() ? "" : kStdinEscapeStart + shell_utils::escape(pJob->stdin) + kStdinEscapeEnd);
    pSlurmJob->stdin() = "#!/bin/sh\n" +
-      runJobMetadata.command() + " " + boost::algorithm::join(runJobMetadata.args(), " ") + "\n" +
-      runJob.command() + " " + boost::algorithm::join(runJob.args(), " ") + (pJob->stdin.empty() ? "" : kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd) + "\n" +
-      runJobEnd.command() + " " + boost::algorithm::join(runJobEnd.args(), " ");
+      runJobMetadata.command() + " " + runJobMetadata.escapedArgs() + "\n" +
+      runJob.command() + " " + boost::replace_all_copy(runJob.escapedArgs(), "\\\n", "\\n")+ jobStdin + "\n" +
+      runJobEnd.command() + " " + runJobEnd.escapedArgs();
 
    // We give the name a prefix, a unique portion and compress it.
    Error error = makeJobName(pJob, pFullName);

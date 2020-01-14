@@ -43,6 +43,7 @@ struct SlurmCommand
    std::string command() const;
    std::vector<std::string>& args();
    const std::vector<std::string>& args() const;
+   std::string escapedArgs() const;
    std::string& stdin();
    const std::string& stdin() const;
    std::string formatAsString() const;
