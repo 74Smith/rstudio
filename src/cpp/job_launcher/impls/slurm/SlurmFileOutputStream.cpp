@@ -39,6 +39,7 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
                                              OnOutputStreamErrorFunc onError) :
    FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, onData, onError),
    ioService_(ioService),
+   pastMetadata_(false),
    streamFinished_(false)
 {
 }
@@ -69,18 +70,41 @@ void SlurmFileOutputStream::endStream()
 void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string& output)
 {
    boost::regex streamEndExpr(kStreamEndMagic "$");
-
-   if ((type != ProcessOutputType::Stderr) && boost::regex_search(output, streamEndExpr))
-   {
-      FileOutputStream::emitOutput(type, output.substr(0, output.length() - strlen(kStreamEndMagic)));
-
-      boost::unique_lock<boost::mutex> lock(mutex_);
-      streamFinished_ = true;
-      if (streamEndTimer_.get() != nullptr)
-         streamEndTimer_->cancel();
-   }
-   else
+   bool foundStreamEnd = boost::regex_search(output, streamEndExpr);
+   // If this is the stderr file or we're past the metadata section but haven't found the stream end separator, just
+   // emit the output
+   if ((type == ProcessOutputType::Stderr) || (pastMetadata_ && !foundStreamEnd))
       FileOutputStream::emitOutput(type, output);
+   else
+   {
+      bool streamFinished = false;
+      size_t startPos = 0, endPos = output.size();
+      if (!pastMetadata_)
+      {
+         size_t pos = output.find('\n');
+         if (pos != std::string::npos)
+         {
+            startPos = pos + strlen("\n");
+            pastMetadata_ = true;
+         }
+      }
+
+      if (foundStreamEnd)
+         endPos -= strlen(kStreamEndMagic);
+
+      // Emit output, if any.
+      if (startPos < endPos)
+         FileOutputStream::emitOutput(type, output.substr(startPos, endPos));
+
+      // After output has been emitted, notify that the stream is finished in a threadsafe way, if necessary.
+      if (streamFinished)
+      {
+         boost::unique_lock<boost::mutex> lock(mutex_);
+         streamFinished_ = true;
+         if (streamEndTimer_.get() != nullptr)
+            streamEndTimer_->cancel();
+      }
+   }
 }
 
 void SlurmFileOutputStream::endStreamCallback(const boost::system::error_code&)
