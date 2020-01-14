@@ -156,6 +156,12 @@ std::string& unescapeValue(std::string& value)
    return value;
 }
 
+std::string unescapeValue(const std::string& value)
+{
+   std::string valueCopy = value;
+   return unescapeValue(valueCopy);
+}
+
 Error makeJobName(JobPtr pJob, std::string* pName)
 {
    // Build the name.
