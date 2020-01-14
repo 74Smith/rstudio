@@ -981,7 +981,7 @@ Error jobToSlurmCommand(
    pSlurmJob->stdin() = "#!/bin/sh\n" +
       runJobMetadata.command() + " " + runJobMetadata.escapedArgs() + "\n" +
       runJob.command() + " " + boost::replace_all_copy(runJob.escapedArgs(), "\\\n", "\\n")+ jobStdin + "\n" +
-      runJobEnd.command() + " " + runJobEnd.escapedArgs();
+      runJobEnd.command() + " " +boost::replace_all_copy( runJobEnd.escapedArgs(), "\\\n", "\\n");
 
    // We give the name a prefix, a unique portion and compress it.
    Error error = makeJobName(pJob, pFullName);
