@@ -90,11 +90,11 @@ void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string
       }
 
       if (foundStreamEnd)
-         endPos -= strlen(kStreamEndMagic);
+         endPos -= strlen(kStreamEndMagic) + 1;
 
       // Emit output, if any.
       if (startPos < endPos)
-         FileOutputStream::emitOutput(type, output.substr(startPos, endPos));
+         FileOutputStream::emitOutput(type, output.substr(startPos, endPos - startPos));
 
       // After output has been emitted, notify that the stream is finished in a threadsafe way, if necessary.
       if (streamFinished)
