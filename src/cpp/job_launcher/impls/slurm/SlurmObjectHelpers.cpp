@@ -464,7 +464,11 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    if (job[JobField::ExitCode].size() == 20)
       return Error(errc::Truncation, ERROR_LOCATION);
 
-   job[JobField::OutputFile] = boost::trim_copy(jobStr.substr(740, 500));
+   // squeue doesn't replace the %j with the actual job ID
+   job[JobField::OutputFile] = boost::replace_all_copy(
+      boost::trim_copy(jobStr.substr(740, 500)),
+      "%j",
+      job[JobField::Id]);
    if (job[JobField::OutputFile].size() == 500)
       return Error(errc::Truncation, ERROR_LOCATION);
 
