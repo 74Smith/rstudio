@@ -396,7 +396,7 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    // length 10.
    // Total length is (20 * 9) + 500 + 50 + 10 = 740
    JobDesc job;
-   if (jobStr.size() != 740)
+   if (jobStr.size() != 1240)
       return Error(errc::InvalidResponse, ERROR_LOCATION);
 
    // If any single field takes up the full space, there's a possible truncation. We can't know if
