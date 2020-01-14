@@ -1466,10 +1466,11 @@ Error runVerifyInstallationSession(core::system::User& user,
    {
       if (test != "r-sessions" &&
           test != "adhoc-jobs" &&
-          test != "jupyter-sessions")
+          test != "jupyter-sessions" &&
+          test != "vscode-sessions")
       {
          std::cout << "Invalid test specified. " << std::endl <<
-                      "Available tests: r-sessions adhoc-jobs jupyter-sessions" << std::endl;
+                      "Available tests: r-sessions adhoc-jobs jupyter-sessions vscode-sessions" << std::endl;
          return Success();
       }
    }

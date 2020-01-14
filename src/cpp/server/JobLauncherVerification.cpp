@@ -20,6 +20,7 @@
 #include <core/system/PosixUser.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
+#include <server/vscode/VSCode.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
@@ -382,7 +383,7 @@ Error launchSession(const std::string& cluster,
                                                queues);
 
    core::system::Options extraArgs;
-   if (!context.scope.isJupyter())
+   if (!context.scope.isJupyter() && !context.scope.isVSCode())
       extraArgs.push_back(core::system::Option("--" kVerifyInstallationSessionOption, "1"));
 
    r_util::SessionLaunchProfile profile = createSessionLaunchProfile(context, extraArgs);
@@ -414,8 +415,14 @@ Error launchSession(const std::string& cluster,
 
    doJobLauncherOperations(workItem);
 
-   std::string scopeStr = !context.scope.isJupyter() ? "R" :
-                             context.scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
+   std::string scopeStr;
+   if (!context.scope.isJupyter() && !context.scope.isVSCode())
+      scopeStr = "R";
+   else if (context.scope.isJupyter())
+      scopeStr = context.scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
+   else if (context.scope.isVSCode())
+      scopeStr = "VS Code";
+
    if (!error)
    {
       std::cout << "Launched " << scopeStr << " session job for cluster " << cluster;
@@ -539,7 +546,7 @@ Error waitForJob(const rstudio::job_launcher::impls::JobPtr& pJob)
    return error;
 }
 
-Error waitForJupyterJob(const rstudio::job_launcher::impls::JobPtr& pJob)
+Error waitForExternalWorkbenchJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    Error error = Success();
    auto workItem = createJobLauncherWork();
@@ -733,7 +740,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
        if (outputObj.isEmpty())
        {
           error = systemError(boost::system::errc::protocol_error,
-                              "Jupyter Session failed to run",
+                              "Session failed to run",
                               ERROR_LOCATION);
           *pOutput = jobErr;
           return false;
@@ -779,7 +786,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
    return error;
 }
 
-void killJupyterJob(const rstudio::job_launcher::impls::JobPtr& pJob)
+void killExternalWorkbenchJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    auto workItem = createJobLauncherWork();
 
@@ -856,7 +863,7 @@ Error verifyJupyterSession(const std::string& cluster,
    if (error)
       return error;
 
-   error = waitForJupyterJob(pJob);
+   error = waitForExternalWorkbenchJob(pJob);
    if (error)
    {
       // simply log error here instead of returning because we want to get the job output
@@ -875,7 +882,45 @@ Error verifyJupyterSession(const std::string& cluster,
    else
       std::cout << "Jupyter session is running successfully" << std::endl;
 
-   killJupyterJob(pJob);
+   killExternalWorkbenchJob(pJob);
+   return Success();
+}
+
+Error verifyVSCodeSession(const std::string& cluster,
+                          const std::string& image,
+                          job_launcher::WorkbenchScope workbenchScope)
+{
+   std::string sessionId = r_util::generateScopeId();
+
+   r_util::SessionScope scope = r_util::SessionScope::vscodeSession(sessionId);
+
+   rstudio::job_launcher::impls::JobPtr pJob;
+   r_util::SessionContext context(s_userInfo.getUsername(), scope);
+
+   Error error = launchSession(cluster, image, context, &pJob);
+   if (error)
+      return error;
+
+   error = waitForExternalWorkbenchJob(pJob);
+   if (error)
+   {
+      // simply log error here instead of returning because we want to get the job output
+      LOG_ERROR(error);
+   }
+
+   std::string errMsg;
+   error = hasJobOutput(pJob, "Server listening", &errMsg);
+   if (error)
+   {
+      std::cout << "VS Code session failed to run. Job output: " << std::endl <<
+                   "---------------------------------------------------"
+                << std::endl << errMsg << std::endl;
+      return error;
+   }
+   else
+      std::cout << "VS Code session is running successfully" << std::endl;
+
+   killExternalWorkbenchJob(pJob);
    return Success();
 }
 
@@ -1024,6 +1069,55 @@ Error verifyJupyterSessionJobs(const std::set<std::string>& sessionClusters,
       {
          // verify non-container session
          Error error = verifyJupyterSession(cluster, std::string(), scope);
+         if (error)
+            return error;
+      }
+   }
+
+   return Success();
+}
+
+Error verifyVSCodeSessionJobs(const std::set<std::string>& sessionClusters,
+                              const std::set<std::string>& containerClusters,
+                              job_launcher::WorkbenchScope scope)
+{
+   for (const std::string& cluster : sessionClusters)
+   {
+      // determine if we should start a container for this job
+      bool useContainer = (containerClusters.count(cluster) > 0);
+
+      if (useContainer)
+      {
+         // determine which images we should launch test jobs for
+         std::set<std::string> imagesToLaunch;
+         std::string defaultImage = vscode::options().defaultSessionContainerImage();
+         if (!defaultImage.empty())
+            imagesToLaunch.insert(defaultImage);
+
+         std::set<std::string> sessionImages = vscode::sessionContainerImages();
+         for (const std::string& sessionImage : sessionImages)
+            imagesToLaunch.insert(sessionImage);
+
+         if (imagesToLaunch.size() == 0)
+         {
+            std::cout << "Cluster " << cluster << " does not have any VS Code session images explicitly configured"
+                         " in /etc/rstudio/vscode.conf - Skipping launch of test"
+                         " job since we do not know which images we can use" << std::endl;
+            continue;
+         }
+
+         // verify sessions for each configured session image
+         for (const std::string& image : imagesToLaunch)
+         {
+            Error error = verifyVSCodeSession(cluster, image, scope);
+            if (error)
+               return error;
+         }
+      }
+      else
+      {
+         // verify non-container session
+         Error error = verifyVSCodeSession(cluster, std::string(), scope);
          if (error)
             return error;
       }
@@ -1242,6 +1336,60 @@ Error verifyJobLauncher(const std::string& test)
          if (error)
             return error;
       }
+   }
+
+   // check VS Code configuration
+   bool vscodeEnabled = vscode::options().enabled();
+   if (vscodeEnabled && (test.empty() || test == "vscode-sessions"))
+   {
+      std::vector<std::string> vscodeVec = vscode::sessionClusters();
+      std::set<std::string> vscodeClusters;
+      if (vscodeVec.empty())
+      {
+         // all clusters can be used to launch VS Code sessions
+         vscodeClusters = clusters;
+      }
+      else
+      {
+         std::copy(vscodeVec.begin(), vscodeVec.end(), std::inserter(vscodeClusters, vscodeClusters.begin()));
+      }
+
+      if (vscodeClusters.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "VS Code sessions are enabled, but no clusters are defined to run them",
+                            ERROR_LOCATION);
+      }
+
+      if (!containerClusters.empty())
+      {
+         // ensure we have a home mount for Jupyter sessions
+         std::vector<job_launcher::MountConfigEntry> mounts = job_launcher::getConfiguredMounts();
+         if (mounts.empty())
+         {
+            return systemError(boost::system::errc::protocol_error,
+                               "At least one cluster is configured to launch VS Code session jobs"
+                                  " but no mounts are configured in /etc/rstudio/launcher-mounts."
+                                  " A home directory mount must be configured",
+                               ERROR_LOCATION);
+         }
+
+         std::set<std::string> vscodeContainerClusters;
+         std::set_intersection(vscodeClusters.begin(),
+                               vscodeClusters.end(),
+                               containerClusters.begin(),
+                               containerClusters.end(),
+                               std::inserter(vscodeContainerClusters, vscodeContainerClusters.begin()));
+
+         error = verifyClusterMounts(vscodeContainerClusters, mounts, job_launcher::WorkbenchScope::VS_CODE);
+         if (error)
+            return error;
+      }
+
+      // attempt to launch VS Code sessions
+      error = verifyVSCodeSessionJobs(vscodeClusters, containerClusters, job_launcher::WorkbenchScope::VS_CODE);
+      if (error)
+         return error;
    }
 
    std::cout << "No errors" << std::endl;
