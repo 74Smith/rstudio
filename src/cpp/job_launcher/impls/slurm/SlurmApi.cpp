@@ -799,6 +799,35 @@ Error SlurmApi::submitJob(
    });
 }
 
+Error SlurmApi::readJobMetadata(const std::string& username,
+                                const FilePath& outputFile,
+                                std::string* pEncodedJobMetadata)
+{
+   std::string command = "head";
+   std::vector<std::string> args = { "-n1", outputFile.getAbsolutePath() };
+
+   ProcessResult result;
+
+   command_utils::runCommand(command, username, args, &result);
+
+   if (result.exitStatus != 0)
+   {
+      std::string errorMessage = "Failed to open output file \"" +
+         outputFile.getAbsolutePath() +
+         "\" for user " +
+         username;
+      if (!result.stdErr.empty())
+         errorMessage += " with message: " + result.stdErr;
+
+      return systemError(result.exitStatus, errorMessage, ERROR_LOCATION);
+   }
+   else
+      *pEncodedJobMetadata = result.stdOut;
+
+   return Success();
+}
+
+
 void SlurmApi::doCancelJob(
    const std::string& id,
    const std::string& username,
