@@ -376,8 +376,7 @@ Error doParseJob(const std::string& jobStr, JobDesc* pJob)
    // These three fields are in every job regardless.
    if (!containsField(kJobResp, *pJob, JobField::Id, "an ID") ||
        !containsField(kJobResp, *pJob, JobField::Name, "a name") ||
-       !containsField(kJobResp, *pJob, JobField::User, "a user") ||
-       !containsField(kJobResp, *pJob, JobField::OutputFile, "an output file"))
+       !containsField(kJobResp, *pJob, JobField::User, "a user"))
    {
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
@@ -394,9 +393,13 @@ Error doParseJob(const std::string& jobStr, JobDesc* pJob)
    {
       (*pJob)[JobField::Name] = jobName.substr(kSlurmJobNamePrefix.size());
 
-      Error error = populateJobMetadata(pJob);
-      if (error)
-         log::logErrorAsWarning(error);
+      // Short job summaries do not contain this field.
+      if (containsField(kJobResp, *pJob, JobField::OutputFile, "an output file"))
+      {
+         Error error = populateJobMetadata(pJob);
+         if (error)
+            log::logErrorAsWarning(error);
+      }
    }
    else
    {
