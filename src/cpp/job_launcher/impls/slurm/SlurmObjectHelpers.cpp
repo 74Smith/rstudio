@@ -242,66 +242,89 @@ Error parseJobName(const std::string& jobName, JobDesc* pJob)
 
 Error populateJobMetadata(JobDesc* pJob)
 {
-   FilePath outputFile = FilePath((*pJob)[JobField::OutputFile]);
-   if (!outputFile.exists())
+   // Get the real username.
+   boost::smatch match;
+   if (!boost::regex_search((*pJob)[JobField::User], match, boost::regex("([^\(]*)")) || match.size() < 2)
       return Error(
-         errc::OutputFileNotFound,
-         slurmErrorCategory().name(),
-         "Output file \"" + (*pJob)[JobField::OutputFile] + "\" not found for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
+         errc::ParseError,
+         "Failed to parse username for job " + (*pJob)[JobField::Id] + " while reading job metadata. Some job details"
+                                                                       " may be missing.",
          ERROR_LOCATION);
 
-   std::shared_ptr<std::istream> outputFileStream;
-   Error error = outputFile.openForRead(outputFileStream);
+   // Get the job metadata from the output file. This needs to be done as the job user since that user owns the output
+   // file.
+   std::string encodedJobMetadata;
+   Error error = SlurmApi::readJobMetadata(
+      match[1].str(),
+      FilePath((*pJob)[JobField::OutputFile]),
+      &encodedJobMetadata);
    if (error)
-      return error;
+      return Error(
+         errc::OutputFileNotFound,
+         "Failed to get job metadata line for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
+         error,
+         ERROR_LOCATION);
 
-   // Clear out any previously parsed resources as they aren't useful.
+   // Clear out any previously parsed resources as they aren't useful and ensure all fields which may be empty but are
+   // required still appear in the job desc.
+   (*pJob)[JobField::Arguments] = "";
    (*pJob)[JobField::Resources] = "";
+   (*pJob)[JobField::Tags] = "";
 
-   std::string line;
-   while (std::getline(*outputFileStream, line))
+   if (encodedJobMetadata.empty())
+      return Error(
+         errc::ParseError,
+         "Failed to get job metadata line for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
+         ERROR_LOCATION);
+
+   std::vector<unsigned char> decodedMetadata;
+   error = system::crypto::base64Decode(encodedJobMetadata, &decodedMetadata);
+   if (error)
+      return Error(
+         errc::ParseError,
+         "Failed to get job metadata line for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
+         error,
+         ERROR_LOCATION);
+
+   std::string jobMetadata(reinterpret_cast<char *>(&decodedMetadata[0]), decodedMetadata.size());
+   std::vector<std::string> metadataFields;
+   boost::split(metadataFields, jobMetadata, boost::is_any_of(";"));
+   for (const std::string& field: metadataFields)
    {
-      if (line == kStreamEndMagic)
-         return Success();
+      std::string fieldName = field.substr(0, field.find('=') + 1);
+      std::string fieldValue = unescapeValue(field.substr(field.find('=') + 1));
 
-      if (boost::starts_with(line, kArgsStart))
-         (*pJob)[JobField::Arguments] = boost::replace_all_copy(line, kArgsStart, "");
-
-      if (boost::starts_with(line, kCmdStart))
-         (*pJob)[JobField::Command] = boost::replace_all_copy(line, kCmdStart, "");
-
-      if (boost::starts_with(line, kCpuStart))
+      if (fieldName == kArgsStart)
+         (*pJob)[JobField::Arguments] = fieldValue;
+      else if (fieldName == kCmdStart)
+         (*pJob)[JobField::Command] = fieldValue;
+      else if (fieldName == kCpuStart)
       {
          if ((*pJob)[JobField::Resources].empty())
-            (*pJob)[JobField::Resources] = line;
+            (*pJob)[JobField::Resources] = fieldValue;
          else
-            (*pJob)[JobField::Resources] += "," + line;
+            (*pJob)[JobField::Resources] += "," + fieldValue;
       }
-
-      if (boost::starts_with(line, kExeStart))
-         (*pJob)[JobField::Exe] = boost::replace_all_copy(line, kExeStart, "");
-
-      if (boost::starts_with(line, kMemStart))
+      else if (fieldName == kExeStart)
+         (*pJob)[JobField::Exe] = fieldValue;
+      else if (fieldName == kMemStart)
       {
          if ((*pJob)[JobField::Resources].empty())
-            (*pJob)[JobField::Resources] = line;
+            (*pJob)[JobField::Resources] = fieldValue;
          else
-            (*pJob)[JobField::Resources] += "," + line;
+            (*pJob)[JobField::Resources] += "," + fieldValue;
       }
-
-      if (boost::starts_with(line, kTagsStart))
-         (*pJob)[JobField::Tags] = boost::replace_all_copy(line, kTagsStart, "");
-
-      if (boost::starts_with(line, kStdInStart))
-         (*pJob)[JobField::Input] = boost::replace_all_copy(line, kStdInStart, "");
-
+      else if (fieldName == kTagsStart)
+         (*pJob)[JobField::Tags] = boost::replace_all_copy(fieldValue, kTagsStart, "");
+      else if (fieldName == kStdInStart)
+         (*pJob)[JobField::Input] = boost::replace_all_copy(fieldValue, kStdInStart, "");
+      else if (!fieldName.empty() && fieldValue.empty())
+         log::logWarningMessage(
+            "Unexpected field in job metadata with name \"" + fieldName + "\" and value \"" + fieldValue + "\".",
+            ERROR_LOCATION);
    }
 
-   return Error(
-      errc::Truncation,
-      slurmErrorCategory().name(),
-      "Job " + (*pJob)[JobField::Id] + " output was missing separator - some job metadata may be missing.",
-      ERROR_LOCATION);
+   return Success();
 }
 
 void parseCommaList(const std::string& strList, std::vector<std::string>* pList)
