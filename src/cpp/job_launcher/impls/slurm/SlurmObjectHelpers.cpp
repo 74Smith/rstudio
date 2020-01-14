@@ -242,9 +242,18 @@ Error parseJobName(const std::string& jobName, JobDesc* pJob)
 
 Error populateJobMetadata(JobDesc* pJob)
 {
+
+   // Clear out any previously parsed resources as they aren't useful and ensure all fields which appear in the job desc.
+   (*pJob)[JobField::Arguments] = "";
+   (*pJob)[JobField::Command] = "";
+   (*pJob)[JobField::Exe] = "";
+   (*pJob)[JobField::Input] = "";
+   (*pJob)[JobField::Resources] = "";
+   (*pJob)[JobField::Tags] = "";
+
    // Get the real username.
    boost::smatch match;
-   if (!boost::regex_search((*pJob)[JobField::User], match, boost::regex("([^\(]*)")) || match.size() < 2)
+   if (!boost::regex_search((*pJob)[JobField::User], match, boost::regex("([^(]*)")) || match.size() < 2)
       return Error(
          errc::ParseError,
          "Failed to parse username for job " + (*pJob)[JobField::Id] + " while reading job metadata. Some job details"
@@ -264,12 +273,6 @@ Error populateJobMetadata(JobDesc* pJob)
          "Failed to get job metadata line for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
          error,
          ERROR_LOCATION);
-
-   // Clear out any previously parsed resources as they aren't useful and ensure all fields which may be empty but are
-   // required still appear in the job desc.
-   (*pJob)[JobField::Arguments] = "";
-   (*pJob)[JobField::Resources] = "";
-   (*pJob)[JobField::Tags] = "";
 
    if (encodedJobMetadata.empty())
       return Error(
@@ -671,15 +674,6 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
    // Replace '(null)' hostname with empty string.
    if ((*pJobDesc)[JobField::NodeList] == "(null)")
       (*pJobDesc)[JobField::NodeList] = "";
-
-   // These fields should be on the job now.
-   if (!containsField(kJobResp, *pJobDesc, JobField::Arguments, "arguments") ||
-       !containsField(kJobResp, *pJobDesc, JobField::Command, "a command") ||
-       !containsField(kJobResp, *pJobDesc, JobField::Exe, "an exe") ||
-       !containsField(kJobResp, *pJobDesc, JobField::Tags, "tags"))
-   {
-      return Error(errc::ParseError, ERROR_LOCATION);
-   }
 
    return Success();
 }
