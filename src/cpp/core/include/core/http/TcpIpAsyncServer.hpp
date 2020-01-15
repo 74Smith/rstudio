@@ -31,8 +31,9 @@ public:
    TcpIpAsyncServer(const std::string& serverName,
                     const std::string& baseUri = std::string(),
                     bool disableOriginCheck = true,
+                    const std::vector<std::string> allowedOrigins = std::vector<std::string>(),
                     const Headers& additionalHeaders = Headers())
-      : AsyncServerImpl<boost::asio::ip::tcp>(serverName, baseUri, disableOriginCheck, additionalHeaders)
+      : AsyncServerImpl<boost::asio::ip::tcp>(serverName, baseUri, disableOriginCheck, allowedOrigins, additionalHeaders)
    {
    }
    

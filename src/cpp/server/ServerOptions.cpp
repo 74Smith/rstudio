@@ -262,7 +262,10 @@ ProgramStatus Options::read(int argc,
          "allowed origin for hosting frame")
       ("www-disable-origin-check",
          value<bool>(&wwwDisableOriginCheck_)->default_value(false),
-         "disable check that ensures request origin is from the host domain");
+         "disable check that ensures request origin is from the host domain")
+      ("www-allow-origin",
+         value<std::vector<std::string>>(&wwwAllowedOrigins_)->default_value(std::vector<std::string>{})->multitoken(),
+         "allows requests from this origin, even if it does not match the host domain");
 
    // rsession
    Deprecated dep;

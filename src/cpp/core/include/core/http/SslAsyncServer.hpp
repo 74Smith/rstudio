@@ -34,8 +34,9 @@ public:
    SslAsyncServer(const std::string& serverName,
                   const std::string& baseUri = std::string(),
                   bool disableOriginCheck = true,
+                  const std::vector<std::string>& allowedOrigins = std::vector<std::string>(),
                   const Headers& additionalHeaders = Headers())
-      : AsyncServerImpl(serverName, baseUri, disableOriginCheck, additionalHeaders)
+      : AsyncServerImpl(serverName, baseUri, disableOriginCheck, allowedOrigins, additionalHeaders)
    {
    }
    

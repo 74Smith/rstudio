@@ -35,8 +35,9 @@ public:
                           const std::string& baseUri,
                           core::system::FileMode fileMode,
                           bool disableOriginCheck = true,
+                          const std::vector<std::string>& allowedOrigins = std::vector<std::string>(),
                           const Headers& additionalHeaders = Headers())
-      : AsyncServerImpl<boost::asio::local::stream_protocol>(serverName, baseUri, disableOriginCheck, additionalHeaders),
+      : AsyncServerImpl<boost::asio::local::stream_protocol>(serverName, baseUri, disableOriginCheck, allowedOrigins, additionalHeaders),
         fileMode_(fileMode)
    {
    }

@@ -153,6 +153,11 @@ public:
       return wwwDisableOriginCheck_;
    }
 
+   std::vector<std::string> wwwAllowedOrigins()
+   {
+      return wwwAllowedOrigins_;
+   }
+
    // auth
    bool authNone()
    {
@@ -326,6 +331,7 @@ private:
    bool wwwProxyLocalhost_;
    bool wwwVerifyUserAgent_;
    bool wwwDisableOriginCheck_;
+   std::vector<std::string> wwwAllowedOrigins_;
    bool authNone_;
    bool authValidateUsers_;
    int authStaySignedInDays_;
