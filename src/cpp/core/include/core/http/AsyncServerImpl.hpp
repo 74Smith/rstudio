@@ -74,13 +74,13 @@ public:
    AsyncServerImpl(const std::string& serverName,
                    const std::string& baseUri = std::string(),
                    bool disableOriginCheck = true,
-                   const std::vector<std::string>& allowedOrigins = std::vector<std::string>(),
+                   const std::vector<boost::regex>& allowedOrigins = std::vector<boost::regex>(),
                    const Headers& additionalResponseHeaders = Headers())
       : abortOnResourceError_(false),
         serverName_(serverName),
         baseUri_(baseUri),
         originCheckDisabled_(disableOriginCheck),
-        allowedOrigins_(allowedOrigins.begin(), allowedOrigins.end()),
+        allowedOrigins_(allowedOrigins),
         additionalResponseHeaders_(additionalResponseHeaders),
         acceptorService_(),
         scheduledCommandInterval_(boost::posix_time::seconds(3)),
@@ -441,7 +441,18 @@ private:
                {
                   // origin does not match destination, but that might be okay
                   // we will not reject the request if the originator matches an allowed origin
-                  if (allowedOrigins_.count(originator) == 0)
+                  bool originMatches = false;
+                  for (const boost::regex& re : allowedOrigins_)
+                  {
+                     boost::smatch match;
+                     if (boost::regex_match(originator, re))
+                     {
+                        originMatches = true;
+                        break;
+                     }
+                  }
+
+                  if (!originMatches)
                   {
                      LOG_ERROR_MESSAGE("Rejecting request with mismatched originator " + originator + " - "
                                        "expected: " + host + " for URI " + pRequest->uri());
@@ -677,7 +688,7 @@ private:
    std::string serverName_;
    std::string baseUri_;
    bool originCheckDisabled_;
-   std::set<std::string> allowedOrigins_;
+   std::vector<boost::regex> allowedOrigins_;
    Headers additionalResponseHeaders_;
    boost::shared_ptr<boost::asio::ssl::context> sslContext_;
    boost::shared_ptr<AsyncConnectionImpl<typename ProtocolType::socket> > ptrNextConnection_;

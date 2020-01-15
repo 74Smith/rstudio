@@ -20,6 +20,7 @@
 #include <map>
 #include <iosfwd>
 
+#include <boost/regex.hpp>
 #include <boost/utility.hpp>
 
 #include <shared_core/FilePath.hpp>
@@ -153,7 +154,7 @@ public:
       return wwwDisableOriginCheck_;
    }
 
-   std::vector<std::string> wwwAllowedOrigins()
+   std::vector<boost::regex> wwwAllowedOrigins()
    {
       return wwwAllowedOrigins_;
    }
@@ -331,7 +332,7 @@ private:
    bool wwwProxyLocalhost_;
    bool wwwVerifyUserAgent_;
    bool wwwDisableOriginCheck_;
-   std::vector<std::string> wwwAllowedOrigins_;
+   std::vector<boost::regex> wwwAllowedOrigins_;
    bool authNone_;
    bool authValidateUsers_;
    int authStaySignedInDays_;

@@ -79,8 +79,10 @@ You may wish to consider some origins to be safe in all cases, causing RStudio t
 
 ```ini
 www-allow-origin=mysubdomain.mydomain.com
-www-allow-origin=mysubdomain2.mydomain.com
+www-allow-origin=*.mydomain2.com
 ``` 
+
+Note that wildcards (*) are accepted and will match any character.
 
 ## Additional Headers
 
