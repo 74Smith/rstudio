@@ -437,7 +437,6 @@ private:
                      host = pRequest->headerValue("Host");
                }
 
-
                if (!originator.empty() && originator != host)
                {
                   // origin does not match destination, but that might be okay
