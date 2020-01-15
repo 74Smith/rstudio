@@ -103,63 +103,55 @@ inline std::string formatFilePath(const std::string& defaultRootPath, const std:
    }
 }
 
-std::string& escapeValue(std::string& value)
-{
-   // Escape '%' as '%%'.
-   boost::replace_all(value, "%", "%%");
-
-   // Replace ',' with %c
-   boost::replace_all(value, ",", "%c");
-
-   // Replace ';' with %c
-   boost::replace_all(value, ",", "%s");
-
-   return value;
-}
-
 std::string escapeValue(const std::string& value)
 {
-   std::string result = value;
-   return escapeValue(result);
+   // Escape '%' as '%%'.
+   std::string result = boost::replace_all_copy(value, "%", "%%");
+
+   // Replace ',' with %c
+   boost::replace_all(result, ",", "%c");
+
+   // Replace ';' with %c
+   boost::replace_all(result, ",", "%s");
+
+   return result;
 }
 
-std::string& unescapeValue(std::string& value)
+std::string unescapeValue(const std::string& value)
 {
    // Any % which is preceded by (1 + n*2) '\\'s should not be processed.
-   size_t pos = value.find('%');
+   std::string valueCopy = value;
+   size_t pos = valueCopy.find('%');
 
    // If this % is the last character in the string, there's no point checking whether it escapse something.
-   while ((pos != std::string::npos) && (pos < (value.size() - 1)))
+   while ((pos != std::string::npos) && (pos < (valueCopy.size() - 1)))
    {
       size_t currPos = pos - 1;
 
       // Find the number of consecutive %'s. If there's an even number of %'s before this %, then this % isn't escaped,
       // so the letter after it must be. If there's an odd number, this % must be escaped and the letter after it isn't.
-      while ((currPos >= 0) && (value[currPos--] == '%'));
+      while ((currPos >= 0) && (valueCopy[currPos--] == '%'));
       bool isPercentEscaped = ((pos - (currPos + 1)) % 2) == 0;
 
       if (!isPercentEscaped)
       {
-         if (value[pos + 1] == 'c')
-            value.replace(pos, 2, ",");
-         else if (value[pos + 1] == 's')
-            value.replace(pos, 2, ";");
+         if (valueCopy[pos + 1] == 'c')
+            valueCopy.replace(pos, 2, ",");
+         else if (valueCopy[pos + 1] == 's')
+            valueCopy.replace(pos, 2, ";");
          else
-            value.replace(pos, 2, std::string(1, value[pos + 1])); // This isn't a special character, just replace it with itself.
+            valueCopy.replace(pos, 2, std::string(1, valueCopy[pos + 1])); // This isn't a special character, just replace it with itself.
+
+         // We just turned 2 characters into 1, so go back one and start searching from there.
+         --pos;
       }
 
-      pos = value.find('%', pos + 1);
+      pos = valueCopy.find('%', pos + 1);
    }
 
    // Now any %'s should be escaped by %.
-   boost::replace_all(value, "%%", "%");
-   return value;
-}
-
-std::string unescapeValue(const std::string& value)
-{
-   std::string valueCopy = value;
-   return unescapeValue(valueCopy);
+   boost::replace_all(valueCopy, "%%", "%");
+   return valueCopy;
 }
 
 Error makeJobName(JobPtr pJob, std::string* pName)
