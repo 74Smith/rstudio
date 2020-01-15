@@ -997,7 +997,7 @@ Error jobToSlurmCommand(
 
    // Set up the sh script as stdIn. Because this is being sent through R sandbox as part of the launch profile, we need
    // to change the escaped \\\n to \\n so it will be sent correctly.
-   std::string jobStdin = (pJob->stdin.empty() ? "" : kStdinEscapeStart + shell_utils::escape(pJob->stdin) + kStdinEscapeEnd);
+   std::string jobStdin = (pJob->stdin.empty() ? "" : kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd);
    pSlurmJob->stdin() = "#!/bin/sh\n" +
       runJobMetadata.command() + " " + runJobMetadata.escapedArgs() + "\n" +
       runJob.command() + " " + boost::replace_all_copy(runJob.escapedArgs(), "\\\n", "\\n")+ jobStdin + "\n" +
