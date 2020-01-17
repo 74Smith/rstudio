@@ -480,7 +480,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          {
             new JobLauncherDialogPro("Run Selection as Launcher Job",
                   JobLauncherDialog.JobSource.Selection,
-                  session_.getSessionInfo().getUserIdentity(),
+                  session_.getSessionInfo().getSystemUsername(),
                   path,
                   workingDir,
                   code,
@@ -501,7 +501,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          {
             new JobLauncherDialogPro("Run Script as Launcher Job",
                   JobLauncherDialog.JobSource.Script,
-                  session_.getSessionInfo().getUserIdentity(),
+                  session_.getSessionInfo().getSystemUsername(),
                   path,
                   this::submitJob).showModal();
          }
