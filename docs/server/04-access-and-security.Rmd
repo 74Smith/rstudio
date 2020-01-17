@@ -82,7 +82,7 @@ www-allow-origin=mysubdomain.mydomain.com
 www-allow-origin=*.mydomain2.com
 ``` 
 
-Note that wildcards (*) are accepted and will match any character.
+Note that wildcards (`*`) are accepted and will match any character, including hostname separators. For instance, the previous example of `*.mydomain2.com` will match both `foo.bar.mydomain2.com` and `foo.mydomain2.com`.
 
 ## Additional Headers
 
