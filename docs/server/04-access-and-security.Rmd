@@ -73,6 +73,17 @@ To help mitigate against CSRF attacks, RStudio Server automatically rejects any 
 www-disable-origin-check=1
 ```
 
+You may wish to consider some origins to be safe in all cases, causing RStudio to consider such `Origin` or `Referer` values to be allowed instead of being rejected, even if they do not match a Host header. To specify such origins, add each of them as a `www-allow-origin` setting in `rserver.conf`. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-allow-origin=mysubdomain.mydomain.com
+www-allow-origin=*.mydomain2.com
+``` 
+
+Note that wildcards (`*`) are accepted and will match any character, including hostname separators. For instance, the previous example of `*.mydomain2.com` will match both `foo.bar.mydomain2.com` and `foo.mydomain2.com`.
+
 ## Additional Headers
 
 In some cases, you may need to have RStudio Server set additional headers on client responses. To do this, simply specify `server-add-header` for each header that you need to add, in the form `Header Name:Header Value`. For example, to have the server set a few extra custom headers:
