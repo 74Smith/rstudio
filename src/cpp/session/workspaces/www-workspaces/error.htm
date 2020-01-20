@@ -22,11 +22,11 @@
       cssLink.rel = "stylesheet";
 
       var bootstrapLink = document.createElement("link");
-      bootstrapLink.href = getBaseUri() + "/workspaces/bootstrap-3.3.6/css/bootstrap.min.css";
+      bootstrapLink.href = getBaseUri() + "/workspaces/bootstrap/css/bootstrap.min.css";
       bootstrapLink.rel = "stylesheet";
 
       var jsLink = document.createElement("script");
-      jsLink.src = getBaseUri() + "/workspaces/static/js/jquery-1.12.4.min.js";
+      jsLink.src = getBaseUri() + "/workspaces/static/js/jquery.min.js";
 
       document.getElementsByTagName("head")[0].appendChild(bootstrapLink);
       document.getElementsByTagName("head")[0].appendChild(jsLink);
@@ -75,7 +75,7 @@
       document.getElementById("signOutForm").action = getBaseUri() + "../../../auth-sign-out";
    </script>
 
-   <script src="#!workspaces_url#static/js/jquery-1.12.4.min.js"></script>
+   <script src="#!workspaces_url#static/js/jquery.min.js"></script>
    </div>
 
 </body>
