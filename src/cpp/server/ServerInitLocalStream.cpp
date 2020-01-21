@@ -32,6 +32,7 @@ http::AsyncServer* httpServerCreate(const http::Headers& additionalHeaders)
                                            std::string(),
                                            rstudio::core::system::EveryoneReadWriteMode,
                                            options().wwwDisableOriginCheck(),
+                                           options().wwwAllowedOrigins(),
                                            additionalHeaders);
 }
 
