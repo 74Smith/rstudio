@@ -247,6 +247,11 @@ void Options::addOverlayOptions(
                                                  ->default_value("0"),
        "allow access to admin")
 
+      (kSamlPath,
+       value<std::string>(&overlayOptions_[kSamlPath])
+                                          ->default_value("bin/rserver-saml"),
+       "path to SAML binary")
+
       (kAdminPath,
        value<std::string>(&overlayOptions_[kAdminPath])
                                           ->default_value("bin/rserver-admin"),

@@ -51,6 +51,10 @@
 #define kRSessionDiagnosticsStraceEnabled          "rsession-diagnostics-strace-enabled"
 #define kRSessionDiagnosticsLibSegFault            "rsession-diagnostics-libsegfault"
 
+#define kSamlPath                                 "saml-path"
+#define kAuthSaml                                 "auth-saml"
+#define kAuthSamlSignInUrl                        "auth-saml-sign-in-url"
+
 #define kAdminEnabled                              "admin-enabled"
 #define kAdminPath                                 "admin-path"
 #define kAdminGroup                                "admin-group"
