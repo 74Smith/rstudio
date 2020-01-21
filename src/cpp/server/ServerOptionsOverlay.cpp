@@ -338,7 +338,13 @@ void Options::addOverlayOptions(
       (kLauncherAdhocJobsContainerImages,
        value<std::string>(&overlayOptions_[kLauncherAdhocJobsContainerImages])
                                    ->default_value(""),
-       "list of available container images for launching ad-hoc jobs (or all images if empty)");
+       "list of available container images for launching ad-hoc jobs (or all images if empty)")
+      (kLauncherSessionsForwardContainerEnvironment,
+       value<std::string>(&overlayOptions_[kLauncherSessionsForwardContainerEnvironment])
+                                  ->default_value("1"),
+       "whether or not to forward the existing container environment variables to the session");
+
+
    pRSession->add_options()
        (kRSessionExecCommand,
         value<std::string>(&overlayOptions_[kRSessionExecCommand])
