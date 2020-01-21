@@ -184,6 +184,7 @@ interface IRpcError {
 
 interface IModel {
    username: string;
+   systemUsername: string;
    sessions: ISession[];
    shared_projects: ISharedProject[];
    projects: IRecentProject[];

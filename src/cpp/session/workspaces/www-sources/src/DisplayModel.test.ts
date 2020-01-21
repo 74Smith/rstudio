@@ -134,6 +134,7 @@ const exampleModel: IModel = {
     ],
     "shared_projects" : [
     ],
+    "systemUsername": "jmcphers",
     "timestamp" : 1544221527642.000,
     "username" : "jmcphers",
     "version" : "99.9.9",
