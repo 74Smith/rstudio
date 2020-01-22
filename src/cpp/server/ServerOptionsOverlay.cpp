@@ -387,6 +387,18 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])
                              ->default_value(""),
          "override redirect uri for google auth (needed if running behind a proxy)")
+        (kAuthSaml,
+         value<std::string>(&overlayOptions_[kAuthSaml])
+                             ->default_value("0"),
+        "authenticate using SAML SSO")
+        (kAuthSamlSignInUrl,
+         value<std::string>(&overlayOptions_[kAuthSamlSignInUrl])
+                             ->default_value("saml"),
+        "url to sign in page for SAML SSO authentication scheme")
+       (kSamlPath,
+        value<std::string>(&overlayOptions_[kSamlPath])
+                                      ->default_value("bin/rserver-saml"),
+        "path to SAML binary")
         (kAuthProxy,
          value<std::string>(&overlayOptions_[kAuthProxy])
                              ->default_value("0"),
@@ -658,6 +670,24 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       *pErrMsg =
          "You have specified two types of custom authentication scheme (" +
          std::string(kAuthProxy) + " and " + std::string(kAuthGoogleAccounts) +
+         "). Only one custom authentication scheme can be enabled.";
+      return false;
+   }
+   if (getServerBoolOption(kAuthSaml) &&
+       getServerBoolOption(kAuthGoogleAccounts))
+   {
+      *pErrMsg =
+         "You have specified two types of custom authentication scheme (" +
+         std::string(kAuthSaml) + " and " + std::string(kAuthGoogleAccounts) +
+         "). Only one custom authentication scheme can be enabled.";
+      return false;
+   }
+   if (getServerBoolOption(kAuthProxy) &&
+       getServerBoolOption(kAuthSaml))
+   {
+      *pErrMsg =
+         "You have specified two types of custom authentication scheme (" +
+         std::string(kAuthProxy) + " and " + std::string(kAuthSaml) +
          "). Only one custom authentication scheme can be enabled.";
       return false;
    }
@@ -948,6 +978,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kServerWorkspacesPath]);
    resolvePath(installPath_,
                &overlayOptions_[kWorkspacesWwwPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kSamlPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAdminPath]);
    resolvePath(installPath_,

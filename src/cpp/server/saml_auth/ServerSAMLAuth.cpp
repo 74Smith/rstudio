@@ -213,7 +213,7 @@ void signOut(const core::http::Request& request,
 void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
                    const http::Response& response)
 {
-   ptrConnection->writeResponse(response, true, ptrConnection->response().headers());
+   ptrConnection->writeResponse(response);
 }
 
 void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
@@ -260,6 +260,8 @@ Error initialize()
 
       // add uri handlers
       uri_handlers::add("/saml", proxySamlRequest);
+      uri_handlers::add("/saml/metadata", proxySamlRequest);
+      uri_handlers::add("/saml/acs", proxySamlRequest);
 
       // args
       std::vector<std::string> args;
