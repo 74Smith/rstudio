@@ -14,6 +14,10 @@ properties([
                 ])
 ])
 
+
+def registry_url = parameters.get('registry_url', 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com')
+def registry_credentials = parameters.get('registry_credentials', 'ecr:us-east-1:jenkins-aws')
+
 def jenkins_user_build_args() {
   def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
   def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
@@ -64,6 +68,24 @@ try {
           [os: 'centos8', arch: 'x86_64'],
           [os: 'debian9', arch: 'x86_64']
         ]
+
+        // build each container image
+        def parallel_images = [:]
+        for (int i = 0; i < containers.size(); i++) {
+            def current_container = containers[i]
+            parallel_images["${containers[j].os}-${containers[j].arch}"] = {
+                node('docker') {
+                    pullBuildPush(image_name: 'jenkins/ide',
+                        image_tag: "monitor-${current_container.os}",
+                        dockerfile: "monitor/docker/Dockerfile.${current_container.os}-${current_container.arch}",
+                        build_args: jenkins_user_build_args())
+
+                }
+            }
+        }
+        parallel parallel_images
+
+        // build all the products 
         def parallel_containers = [:]
         for (int i = 0; i < products.size(); i++) {
             def product = products[i]
@@ -74,10 +96,11 @@ try {
                     node('docker') {
                         stage('prepare ws/container') {
                             prepareWorkspace()
-                            container = pullBuildPush(image_name: 'jenkins/ide',
-                                                      image_tag: "monitor-${current_container.os}",
-                                                      dockerfile: "monitor/docker/Dockerfile.${current_container.os}-${current_container.arch}",
-                                                      build_args: jenkins_user_build_args())
+                            // pull the container image from the registry
+                            docker.withRegistry(registry_url, registry_credentials) {
+                                container = docker.image("jenkins/ide:monitor-${current_container.os}")
+                                container.pull()
+                            }
                         }
                         stage('build monitor package') {
                             container.inside() {
