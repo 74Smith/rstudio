@@ -103,13 +103,15 @@ try {
                         }
                         stage('build monitor package') {
                             prepareWorkspace()
-                            current_image.inside() {
-                                def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port} "
-                                // add version suffix if present
-                                if (params.RSTUDIO_VERSION_SUFFIX != 0) {
-                                    env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
+                                current_image.inside() {
+                                    def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port} "
+                                    // add version suffix if present
+                                    if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+                                        env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                                    }
+                                    sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
                                 }
-                                sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
                             }
                         }
                         stage('upload monitor') {
