@@ -23,6 +23,7 @@
 #include <core/system/Crypto.hpp>
 #include <core/DateTime.hpp>
 #include <core/RegexUtils.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <monitor/MonitorClient.hpp>
 #include <session/SessionConstants.hpp>
@@ -65,14 +66,28 @@ void redirectToSignInPage(const http::Request& request,
 
 void setUserListCookie(const core::http::Request& request,
                        http::Response* pResponse,
-                       bool secureCookie)
+                       bool secureCookie,
+                       bool reuseCsrf = false)
 {
+   std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie) : std::string();
+   bool staySignedIn = false;
+
    // set a cookie that is tied to the specific user list we have written
    // if the user list ever has conflicting changes (e.g. a user is locked),
    // the user will be forced to sign back in
    if (server::options().authTimeoutMinutes() == 0)
    {
+      // legacy auth expiration - users do not idle
+      // and stay signed in for multiple days
+      // not very secure, but maintained for those users that want this
+      // optional persistance beyond the browser session
       int staySignedInDays = server::options().authStaySignedInDays();
+      boost::optional<boost::gregorian::days> expiry;
+      if (staySignedIn)
+         expiry = boost::gregorian::days(staySignedInDays);
+      else
+         expiry = boost::none;
+
       core::http::secure_cookie::set(kUserListCookie,
                                      auth::handler::overlay::getUserListCookieValue(),
                                      request,
@@ -85,9 +100,19 @@ void setUserListCookie(const core::http::Request& request,
                                      pResponse,
                                      secureCookie);
 
+      // add cross site request forgery detection cookie
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
    }
    else
    {
+      // new auth expiration - users are forced to sign in
+      // after being idle for authTimeoutMinutes amount
+      boost::optional<boost::posix_time::time_duration> expiry;
+      if (staySignedIn)
+         expiry = boost::posix_time::minutes(server::options().authTimeoutMinutes());
+      else
+         expiry = boost::none;
+
       core::http::secure_cookie::set(kUserListCookie,
                                      auth::handler::overlay::getUserListCookieValue(),
                                      request,
@@ -96,12 +121,16 @@ void setUserListCookie(const core::http::Request& request,
                                      "/",
                                      pResponse,
                                      secureCookie);
+
+      // add cross site request forgery detection cookie
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
    }
 }
 
 void setAuthCookie(const core::http::Request& request,
                    const std::string& username,
-                   http::Response* pResponse)
+                   http::Response* pResponse,
+                   bool reuseCsrf = false)
 {
    bool secureCookie = options().authCookiesForceSecure() ||
                        options().getOverlayOption("ssl-enabled") == "1" ||
@@ -116,7 +145,7 @@ void setAuthCookie(const core::http::Request& request,
                                   pResponse,
                                   secureCookie);
 
-   setUserListCookie(request, pResponse, secureCookie);
+   setUserListCookie(request, pResponse, secureCookie, reuseCsrf);
 }
 
 std::string getUserIdentifier(const http::Request& request, http::Response* pResponse)
@@ -210,9 +239,66 @@ void signOut(const core::http::Request& request,
 
 } // anonymous namespace
 
+void showErrorPage(const std::string& userIdentifier,
+                   const std::string& errorDescription,
+                   const std::string& errorMessage,
+                   int statusCode,
+                   const core::http::Request& request,
+                   core::http::Response& response)
+{
+   std::ostringstream os;
+   std::map<std::string, std::string> vars;
+   vars["username"] = request.headerValue(userIdentifier);
+   vars["error_message"] = errorMessage;
+   vars["error_description"] = errorDescription;
+   vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
+
+   FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).completeChildPath("error.htm");
+   core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
+   if (err)
+   {
+      // if we cannot display the error page
+      // simply display the textual representation of the error
+      // note: this should never happen in a proper deployment
+      response.setError(http::status::InternalServerError, errorMessage);
+      return;
+   }
+
+   std::string body = os.str();
+
+   response.setStatusCode(statusCode);
+   response.setContentType("text/html");
+   response.setBodyUnencoded(body);
+}
+
 void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
                    const http::Response& response)
 {
+   const std::string url = ptrConnection->request().uri();
+   if (boost::algorithm::ends_with(url, "/saml")) {
+      if (response.statusCode() == http::status::Ok) {
+         http::Response newResponse;
+         json::Value samlResponse;
+         if (samlResponse.parse(response.body()) ||
+            !json::isType<json::Object>(samlResponse))
+         {
+            LOG_ERROR_MESSAGE("Invalid json for SAML: " + response.body());
+            showErrorPage("<unknown>", "Failed to login", "Invalid SSO response: " + response.body(),
+                        http::status::InternalServerError, ptrConnection->request(), newResponse);
+         } else {
+            json::Object saml = samlResponse.getObject();
+            json::Object attributes = saml["attributes"].getObject();
+            std::string username = attributes["Username"].getString();
+            setAuthCookie(ptrConnection->request(), username, &newResponse);
+
+            // redirect
+            newResponse.setMovedTemporarily(ptrConnection->request(), "/");
+            newResponse.addHeader(kRStudioNoTransformRedirect, "1");
+         }
+         ptrConnection->writeResponse(newResponse);
+         return;
+      }
+   }
    ptrConnection->writeResponse(response);
 }
 
@@ -255,7 +341,7 @@ Error initialize()
       handler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
       handler.signIn = signIn;
       handler.signOut = signOut;
-      handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _4);
+      handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _4, true);
       auth::handler::registerHandler(handler);
 
       // add uri handlers
