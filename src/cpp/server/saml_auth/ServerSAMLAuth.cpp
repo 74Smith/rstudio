@@ -292,7 +292,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
             setAuthCookie(ptrConnection->request(), username, &newResponse);
 
             // redirect
-            newResponse.setMovedTemporarily(ptrConnection->request(), "/");
+            newResponse.setMovedTemporarily(ptrConnection->request(), "/home");
             newResponse.addHeader(kRStudioNoTransformRedirect, "1");
          }
          ptrConnection->writeResponse(newResponse);
