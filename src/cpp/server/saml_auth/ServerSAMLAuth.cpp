@@ -14,6 +14,7 @@
 #include <boost/regex.hpp>
 
 #include <shared_core/Error.hpp>
+#include <core/http/URL.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/CSRFToken.hpp>
@@ -38,7 +39,11 @@
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
+#include "../ServerLoginPages.hpp"
+
 #define kSamlSocket "saml.socket"
+#define kAuthSamlSignIn "auth-saml-sign-in"
+#define kAppUri "appUri"
 
 using namespace rstudio::core;
 
@@ -48,20 +53,35 @@ namespace saml_auth {
 
 namespace {
 
-void redirectToSignInPage(const http::Request& request,
-                          http::Response* pResponse)
+std::string applicationSignInPath(const std::string& appUri,
+                                  ErrorType error = kErrorNone)
 {
-   // clear any existing auth cookie to ensure that invalid auth cookies
-   // are not resent continuously by the browser
-   core::http::secure_cookie::remove(request,
-                                     kUserIdCookie,
-                                     "/",
-                                     pResponse,
-                                     boost::algorithm::starts_with(request.absoluteUri(), "https"));
+   // build fields
+   http::Fields fields ;
+   fields.push_back(std::make_pair(kAppUri, appUri));
+   if (error != kErrorNone)
+     fields.push_back(std::make_pair(kErrorParam, safe_convert::numberToString(error)));
 
+   // build query string
+   std::string queryString ;
+   if (!fields.empty())
+     http::util::buildQueryString(fields, &queryString);
+
+   // generate url
+   std::string signInPath = auth::handler::kSignIn;
+   if (!queryString.empty())
+     signInPath += ("?" + queryString);
+   return signInPath;
+}
+
+void redirectToLoginPage(const http::Request& request,
+                         const std::string& appUri,
+                         ErrorType error,
+                         http::Response* pResponse)
+{
    pResponse->setMovedTemporarily(
-                     request,
-                     server::getServerStringOption(kAuthSamlSignInUrl));
+                         request,
+                         applicationSignInPath(appUri, error));
 }
 
 void setUserListCookie(const core::http::Request& request,
@@ -158,35 +178,40 @@ std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
    return userIdentifier;
 }
 
-bool mainPageFilter(const http::Request& request, http::Response* pResponse)
+bool mainPageFilter(const http::Request& request,
+                    http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
    std::string userIdentifier = getUserIdentifier(request, pResponse);
    if (userIdentifier.empty())
    {
-      redirectToSignInPage(request, pResponse);
+      // otherwise redirect to sign-in
+      pResponse->setMovedTemporarily(request,
+                                     applicationSignInPath(request.uri()));
       return false;
    }
-   return true;
+   else
+   {
+      return true;
+   }
 }
 
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
-   redirectToSignInPage(request, pResponse);
+   pResponse->setMovedTemporarily(request,
+                                  applicationSignInPath(request.uri()));
 }
 
 void refreshCredentialsThenContinue(
             boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   redirectToSignInPage(pConnection->request(),
-                        &(pConnection->response()));
-   pConnection->writeResponse();
-}
+   // no silent refresh possible so delegate to sign-in and continue
+   signInThenContinue(pConnection->request(),
+                      &(pConnection->response()));
 
-void signIn(const http::Request& request, http::Response* pResponse)
-{
-   redirectToSignInPage(request, pResponse);
+   // write response
+   pConnection->writeResponse();
 }
 
 void removeUserIdentifier(const http::Request& request,
@@ -206,6 +231,29 @@ void removeUserIdentifier(const http::Request& request,
                                         pResponse,
                                         boost::algorithm::starts_with(request.absoluteUri(), "https"));
    }
+}
+
+void signIn(const core::http::Request& request,
+            core::http::Response* pResponse)
+{
+   // clear cookies
+   removeUserIdentifier(request, pResponse);
+
+   // get the path to the login file
+   Options& options = server::options();
+   FilePath wwwPath(options.wwwLocalPath());
+   FilePath signInFilePath = wwwPath.completePath(
+                                    "templates/saml-auth-sign-in.htm");
+
+   // setup template variables
+   std::map<std::string,std::string> variables;
+   fillLoginFields(request, &variables); 
+
+   // return login (processing template)
+   pResponse->setNoCacheHeaders();
+   text::TemplateFilter templateFilter(variables);
+   pResponse->setFile(signInFilePath, request, templateFilter);
+   pResponse->setContentType("text/html");
 }
 
 void signOut(const core::http::Request& request,
@@ -234,7 +282,11 @@ void signOut(const core::http::Request& request,
    // invalidate the auth cookie so that it can no longer be used
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
-   redirectToSignInPage(request, pResponse);
+   // redirect to login page
+   redirectToLoginPage(request,
+                       "", // default app uri
+                       kErrorNone,
+                       pResponse);
 }
 
 } // anonymous namespace
@@ -316,6 +368,46 @@ void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
         boost::bind(&http::AsyncConnection::writeError, ptrConnection, _1));
 }
 
+void samlSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
+{
+   const http::Request& request = pConn->request();
+   http::Response& response = pConn->response();
+
+   // encode state
+   std::string appUri = request.formFieldValue("appUri");
+
+   // strip off preceding / in the appUri path param
+   // for some reason google does not like this, and will infinitely redirect back to the login page
+   boost::trim_left_if(appUri, boost::is_any_of("/"));
+
+   // fix up the redirect uri to be the original uri replaced with the redirect uri
+   std::string originalUri = pConn->originalUri();
+   boost::replace_all(originalUri, kAuthSamlSignIn, appUri);
+   http::URL uri(originalUri);
+   appUri = uri.path();
+
+   // again, we need to trim off preceding / characters
+   boost::trim_left_if(appUri, boost::is_any_of("/"));
+
+   std::string staySignedIn = request.formFieldValue("staySignedIn");
+   if (staySignedIn != "1")
+      staySignedIn = "0";
+   std::string state = staySignedIn + ":" + appUri;
+
+   // build query string
+   core::http::Fields queryParams;
+   queryParams.push_back(std::make_pair("state", state));
+    std::string queryString;
+   core::http::util::buildQueryString(queryParams, &queryString);
+
+   // build url
+   std::string url = "/saml?" + queryString;
+
+   // redirect
+   response.setMovedTemporarily(request, url);
+   pConn->writeResponse();
+}
+
 Error initialize()
 {
    // register ourselves as the auth handler if requested
@@ -345,6 +437,7 @@ Error initialize()
       auth::handler::registerHandler(handler);
 
       // add uri handlers
+      uri_handlers::add("/" kAuthSamlSignIn, samlSignIn);
       uri_handlers::add("/saml", proxySamlRequest);
       uri_handlers::add("/saml/metadata", proxySamlRequest);
       uri_handlers::add("/saml/acs", proxySamlRequest);
