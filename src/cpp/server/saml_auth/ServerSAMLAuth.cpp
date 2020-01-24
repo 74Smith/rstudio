@@ -53,6 +53,25 @@ namespace saml_auth {
 
 namespace {
 
+struct AuthState
+{
+   AuthState() : staySignedIn(false) {}
+   std::string appUri;
+   bool staySignedIn;
+};
+
+AuthState parseState(const std::string& state)
+{
+   std::size_t pos = state.find(':');
+   if (pos == std::string::npos)
+      return AuthState();
+
+   AuthState authState;
+   authState.appUri = state.substr(pos + 1);
+   authState.staySignedIn = state.substr(0, pos) == "1";
+   return authState;
+}
+
 std::string applicationSignInPath(const std::string& appUri,
                                   ErrorType error = kErrorNone)
 {
@@ -87,10 +106,10 @@ void redirectToLoginPage(const http::Request& request,
 void setUserListCookie(const core::http::Request& request,
                        http::Response* pResponse,
                        bool secureCookie,
+                       bool staySignedIn,
                        bool reuseCsrf = false)
 {
    std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie) : std::string();
-   bool staySignedIn = false;
 
    // set a cookie that is tied to the specific user list we have written
    // if the user list ever has conflicting changes (e.g. a user is locked),
@@ -149,6 +168,7 @@ void setUserListCookie(const core::http::Request& request,
 
 void setAuthCookie(const core::http::Request& request,
                    const std::string& username,
+                   bool staySignedIn,
                    http::Response* pResponse,
                    bool reuseCsrf = false)
 {
@@ -165,7 +185,7 @@ void setAuthCookie(const core::http::Request& request,
                                   pResponse,
                                   secureCookie);
 
-   setUserListCookie(request, pResponse, secureCookie, reuseCsrf);
+   setUserListCookie(request, pResponse, secureCookie, staySignedIn, reuseCsrf);
 }
 
 std::string getUserIdentifier(const http::Request& request, http::Response* pResponse)
@@ -326,8 +346,10 @@ void showErrorPage(const std::string& userIdentifier,
 void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
                    const http::Response& response)
 {
-   const std::string url = ptrConnection->request().uri();
-   if (boost::algorithm::ends_with(url, "/saml")) {
+   const http::URL url(ptrConnection->request().absoluteUri());
+   std::string path, query;
+   url.split(&path, &query);
+   if (boost::algorithm::ends_with(path, "/saml")) {
       if (response.statusCode() == http::status::Ok) {
          http::Response newResponse;
          json::Value samlResponse;
@@ -341,10 +363,11 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
             json::Object saml = samlResponse.getObject();
             json::Object attributes = saml["attributes"].getObject();
             std::string username = attributes["Username"].getString();
-            setAuthCookie(ptrConnection->request(), username, &newResponse);
+            AuthState state = parseState(saml["state"].getString());
 
             // redirect
-            newResponse.setMovedTemporarily(ptrConnection->request(), "/home");
+            setAuthCookie(ptrConnection->request(), username, state.staySignedIn, &newResponse);
+            newResponse.setMovedTemporarily(ptrConnection->request(), state.appUri);
             newResponse.addHeader(kRStudioNoTransformRedirect, "1");
          }
          ptrConnection->writeResponse(newResponse);
@@ -433,7 +456,7 @@ Error initialize()
       handler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
       handler.signIn = signIn;
       handler.signOut = signOut;
-      handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _4, true);
+      handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
 
       // add uri handlers
