@@ -382,7 +382,7 @@ public class SessionOpenerPro extends SessionOpener
    
    private static String userIdentity()
    {
-      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserIdentity();
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getSystemUsername();
    }
    
    private static String currentSessionId()

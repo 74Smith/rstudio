@@ -95,7 +95,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        value<std::string>(&containerUserHomeDir_)->default_value(""),
        "home directory of the user to create")
       (kLauncherContainerUserShell,
-       value<std::string>(&containerUserShell_)->default_value(""));
+       value<std::string>(&containerUserShell_)->default_value(""))
+      (kLauncherForwardEnvironment,
+       value<bool>(&forwardEnvironment_)->default_value(false),
+       "whether or not to forward environment variables when launching the session");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

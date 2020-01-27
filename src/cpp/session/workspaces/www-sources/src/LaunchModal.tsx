@@ -142,7 +142,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       }
       
       const sessionLauncher = new SessionLauncher(this.props.remote, workbench, params, 
-         this.props.display.model.username, projectId, workingDir, path, name);
+         this.props.display.model.systemUsername, projectId, workingDir, path, name);
 
       if (this.session === null) {
          sessionLauncher.launch(this.props.forceNav);
