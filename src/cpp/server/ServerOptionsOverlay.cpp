@@ -588,10 +588,10 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
       if (getServerStringOption(kSharedStoragePath).empty())
       {
-         osWarnings <<
-           "The " << kSharedStoragePath << " option must be specified in a "
-           "load balanced configuration in order to enable project sharing. "
-           "Disabling project sharing." << std::endl;
+         *pErrMsg =
+           "The " + std::string(kSharedStoragePath) + " option must be specified in a "
+           "load balanced configuration.";
+         return false;
       }
    }
    else if (getServerStringOption(kSharedStoragePath).empty())
@@ -822,8 +822,9 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    if (server::options().authRevocationListDir() == server::options().serverDataDir())
    {
       // the default location was specified - the default for pro
-      // should be the shared storage path
-      server::options().authRevocationListDir_ = sharedStorageDir;
+      // should be the shared storage path, but only if it's defined
+      if (!sharedStorageDir.empty())
+         server::options().authRevocationListDir_ = sharedStorageDir;
    }
 
    // check appropriate usage of revocation list in load balanced environment
