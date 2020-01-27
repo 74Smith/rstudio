@@ -75,34 +75,36 @@ void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string
    // emit the output
    if ((type == ProcessOutputType::Stderr) || (pastMetadata_ && !foundStreamEnd))
       FileOutputStream::emitOutput(type, output);
-   else
+   else if (pastMetadata_)
    {
-      bool streamFinished = false;
-      size_t startPos = 0, endPos = output.size();
-      if (!pastMetadata_)
+      size_t endPos = output.size();
+      if (foundStreamEnd)
       {
-         size_t pos = output.find('\n');
-         if (pos != std::string::npos)
-         {
-            startPos = pos + strlen("\n");
-            pastMetadata_ = true;
-         }
+         endPos -= strlen(kStreamEndMagic) + 1;
+         streamFinished_ = true;
       }
 
-      if (foundStreamEnd)
-         endPos -= strlen(kStreamEndMagic) + 1;
-
       // Emit output, if any.
-      if (startPos < endPos)
-         FileOutputStream::emitOutput(type, output.substr(startPos, endPos - startPos));
+      if (0 < endPos)
+         FileOutputStream::emitOutput(type, output.substr(0, endPos));
 
       // After output has been emitted, notify that the stream is finished in a threadsafe way, if necessary.
-      if (streamFinished)
+      if (streamFinished_)
       {
          boost::unique_lock<boost::mutex> lock(mutex_);
          streamFinished_ = true;
          if (streamEndTimer_.get() != nullptr)
             streamEndTimer_->cancel();
+      }
+   }
+   else
+   {
+      size_t metadataEnd = output.find('\n');
+      if (metadataEnd != std::string::npos)
+      {
+         pastMetadata_ = true;
+         if ((metadataEnd + 1) < output.size())
+            emitOutput(type, output.substr(metadataEnd + 1));
       }
    }
 }
