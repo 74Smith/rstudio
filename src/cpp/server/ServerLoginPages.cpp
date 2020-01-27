@@ -55,6 +55,10 @@ std::string loginErrorMessage(ErrorType error)
          return "Unexpected HTTP status returned from Google.";
       case kErrorGoogleAuthResponse:
          return "Unexpected authentication resonse from Google.";
+      case kErrorSamlInvalid:
+         return "Unexpected response returned from the SAML Identity Provider.";
+      case kErrorSamlNoUser:
+         return "No user attribute returned from the SAML Identity Provider.";
    }
    return "";
 }

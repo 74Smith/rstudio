@@ -43,6 +43,8 @@ enum ErrorType
    kErrorGoogleCommunication,
    kErrorGoogleStatus,
    kErrorGoogleAuthResponse,
+   kErrorSamlInvalid,
+   kErrorSamlNoUser,
 };
 
 void fillLoginFields(const core::http::Request& request,

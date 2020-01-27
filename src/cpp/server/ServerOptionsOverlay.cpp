@@ -391,10 +391,6 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthSaml])
                              ->default_value("0"),
         "authenticate using SAML SSO")
-        (kAuthSamlSignInUrl,
-         value<std::string>(&overlayOptions_[kAuthSamlSignInUrl])
-                             ->default_value("saml"),
-        "url to sign in page for SAML SSO authentication scheme")
        (kSamlPath,
         value<std::string>(&overlayOptions_[kSamlPath])
                                       ->default_value("bin/rserver-saml"),

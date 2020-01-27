@@ -37,6 +37,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
+#include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
 #include "../ServerLoginPages.hpp"
@@ -101,6 +102,15 @@ void redirectToLoginPage(const http::Request& request,
    pResponse->setMovedTemporarily(
                          request,
                          applicationSignInPath(appUri, error));
+}
+
+void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
+                const AuthState& authState,
+                ErrorType error)
+{
+   http::Response response;
+   redirectToLoginPage(pConn->request(), authState.appUri, error, &response);
+   pConn->writeResponse(response);
 }
 
 void setUserListCookie(const core::http::Request& request,
@@ -311,36 +321,32 @@ void signOut(const core::http::Request& request,
 
 } // anonymous namespace
 
-void showErrorPage(const std::string& userIdentifier,
-                   const std::string& errorDescription,
-                   const std::string& errorMessage,
-                   int statusCode,
-                   const core::http::Request& request,
-                   core::http::Response& response)
-{
-   std::ostringstream os;
-   std::map<std::string, std::string> vars;
-   vars["username"] = request.headerValue(userIdentifier);
-   vars["error_message"] = errorMessage;
-   vars["error_description"] = errorDescription;
-   vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
+ErrorType checkUser(const std::string& username) {
+    // ensure user is valid
+    if (!server::auth::validateUser(username))
+    {
+       return kErrorUserUnauthorized;
+    }
 
-   FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).completeChildPath("error.htm");
-   core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
-   if (err)
-   {
-      // if we cannot display the error page
-      // simply display the textual representation of the error
-      // note: this should never happen in a proper deployment
-      response.setError(http::status::InternalServerError, errorMessage);
-      return;
-   }
+    // ensure user is not throttled from logging in
+    if (auth::handler::isUserSignInThrottled(username))
+    {
+       return kErrorServer;
+    }
 
-   std::string body = os.str();
+    // ensure user is licensed to use the product
+    bool isLicensed = false;
+    Error error = auth::handler::overlay::isUserLicensed(username, &isLicensed);
+    if (error)
+    {
+       return kErrorUserLicenseSystemUnavailable;
+    }
 
-   response.setStatusCode(statusCode);
-   response.setContentType("text/html");
-   response.setBodyUnencoded(body);
+    if (!isLicensed)
+    {
+       return kErrorUserLicenseLimitReached;
+    }
+    return kErrorNone;
 }
 
 void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
@@ -349,39 +355,66 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    const http::URL url(ptrConnection->request().absoluteUri());
    std::string path, query;
    url.split(&path, &query);
-   if (boost::algorithm::ends_with(path, "/saml")) {
-      if (response.statusCode() == http::status::Ok) {
-         http::Response newResponse;
-         json::Value samlResponse;
-         if (samlResponse.parse(response.body()) ||
-            !json::isType<json::Object>(samlResponse))
-         {
-            LOG_ERROR_MESSAGE("Invalid json for SAML: " + response.body());
-            showErrorPage("<unknown>", "Failed to login", "Invalid SSO response: " + response.body(),
-                        http::status::InternalServerError, ptrConnection->request(), newResponse);
-         } else {
-            json::Object saml = samlResponse.getObject();
-            json::Object attributes = saml["attributes"].getObject();
-            std::string username = attributes["Username"].getString();
-            AuthState state = parseState(saml["state"].getString());
-
-            // redirect
-            setAuthCookie(ptrConnection->request(), username, state.staySignedIn, &newResponse);
-            newResponse.setMovedTemporarily(ptrConnection->request(), state.appUri);
-            newResponse.addHeader(kRStudioNoTransformRedirect, "1");
-         }
-         ptrConnection->writeResponse(newResponse);
-         return;
-      }
+   if (!boost::algorithm::ends_with(path, "/saml") || response.statusCode() != http::status::Ok) {
+      ptrConnection->writeResponse(response);
    }
-   ptrConnection->writeResponse(response);
+   
+   json::Value samlResponse;
+   if (samlResponse.parse(response.body()) ||
+      !json::isType<json::Object>(samlResponse) ||
+      !samlResponse.getObject().hasMember("attributes") ||
+      !samlResponse.getObject().hasMember("state"))
+   {
+      LOG_ERROR_MESSAGE("Invalid json for SAML: " + response.body());
+      writeError(ptrConnection, AuthState{}, kErrorSamlInvalid);
+      return;
+   }
+   
+   json::Object saml = samlResponse.getObject();
+   AuthState state = parseState(saml["state"].getString());
+   json::Object attributes = saml["attributes"].getObject();
+   if (!attributes.hasMember("Username")) {
+      AuthState state;
+      LOG_ERROR_MESSAGE("Invalid json for SAML: " + response.body());
+      writeError(ptrConnection, state, kErrorSamlNoUser);
+      return;
+   }
+
+   std::string username = attributes["Username"].getString();
+   ErrorType error = checkUser(username);
+   if (error != kErrorNone) {
+       // notify monitor of failed login
+       using namespace monitor;
+       client().logEvent(Event(kAuthScope,
+                               kAuthLoginFailedEvent,
+                               "",
+                               username));
+
+       writeError(ptrConnection, state, error);
+       return;
+   }
+
+   // notify monitor of login
+   using namespace monitor;
+   client().logEvent(Event(kAuthScope,
+                           kAuthLoginEvent,
+                           "",
+                           username));
+
+   // redirect
+   http::Response newResponse;
+   setAuthCookie(ptrConnection->request(), username, state.staySignedIn, &newResponse);
+   newResponse.setMovedTemporarily(ptrConnection->request(), state.appUri);
+   newResponse.addHeader(kRStudioNoTransformRedirect, "1");
+   ptrConnection->writeResponse(newResponse);
 }
 
 void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    // create async client
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ptrConnection->ioService(), serverTmpDir().completeChildPath(kSamlSocket)));
+    new http::LocalStreamAsyncClient(ptrConnection->ioService(),
+       serverTmpDir().completeChildPath(kSamlSocket)));
 
    pClient->request().assign(ptrConnection->request());
 
