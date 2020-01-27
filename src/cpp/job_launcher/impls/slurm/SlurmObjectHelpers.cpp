@@ -413,10 +413,10 @@ Error doParseJob(const std::string& jobStr, JobDesc* pJob)
 Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
 {
    // This string has no key names - fields will always been in a specifc order with a set length
-   // Order is ID, Name, User, State, Reason, Submission Time, Eligible Time, Last Checked Time, Start Time, EndTime, ExitCode, NodeList.
-   // All fields are length 20 except Name, which is length 500, Reason, which is length 50, and Exit Code which is
-   // length 10.
-   // Total length is (20 * 9) + 500 + 50 + 10 = 740
+   // Order is ID, Name, User, State, Reason, Submission Time, Eligible Time, Last Checked Time, Start Time, EndTime, ExitCode, NodeList, OutputFile.
+   // All fields are length 20 except Name and OutputFile, which are length 500, Reason, which is length 50, and
+   // Exit Code which is length 10.
+   // Total length is (20 * 9) + 500 + 50 + 10 + 500 = 1240
    JobDesc job;
    if (jobStr.size() != 1240)
       return Error(errc::InvalidResponse, ERROR_LOCATION);
