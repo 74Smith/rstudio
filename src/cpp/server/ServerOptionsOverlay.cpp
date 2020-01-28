@@ -35,6 +35,7 @@
 #include <monitor/audit/AuditConstants.hpp>
 
 #include "admin/include/admin/AdminConstants.hpp"
+#include "saml_auth/SAMLConstants.hpp"
 #include "monitor/MonitorConstants.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 
@@ -391,10 +392,54 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthSaml])
                              ->default_value("0"),
         "authenticate using SAML SSO")
-       (kSamlPath,
-        value<std::string>(&overlayOptions_[kSamlPath])
+        (kSamlPath,
+         value<std::string>(&overlayOptions_[kSamlPath])
                                       ->default_value("bin/rserver-saml"),
         "path to SAML binary")
+        (kSamlMetadataPath,
+         value<std::string>(&overlayOptions_[kSamlMetadataPath])
+                                      ->default_value("/etc/rstudio/metadata.xml"),
+        "path to the XML SAML metadata file (overrides the metada URL option if present)")
+        (kSamlMetadataUrl,
+         value<std::string>(&overlayOptions_[kSamlMetadataUrl])
+                                      ->default_value(""),
+        "location of the XML SAML metadata on the Identity Provider (requires backend connectivity)")
+        (kSamlIdpEntityId,
+         value<std::string>(&overlayOptions_[kSamlIdpEntityId])
+                                      ->default_value(""),
+        "the entity identifier (name or URI) of the Identity Provider (only used if no metadata defined)")
+        (kSamlIdpSsoUrl,
+         value<std::string>(&overlayOptions_[kSamlIdpSsoUrl])
+                                      ->default_value(""),
+        "endpoint able to receive SSO requests on the Identity Provider (only used if no metadata defined)")
+        (kSamlIdpSignCertPath,
+         value<std::string>(&overlayOptions_[kSamlIdpSignCertPath])
+                                      ->default_value("/etc/rstudio/saml-sign.crt"),
+        "path to the PEM certificate file for verifying SAML signatures (only used if no metadata defined)")
+        (kSamlIdpPostBinding,
+         value<std::string>(&overlayOptions_[kSamlIdpPostBinding])
+                                      ->default_value("0"),
+        "when enabled uses HTTP `POST` for SSO, HTTP redirect otherwise (must match metadata if defined)")
+        (kSamlSsoInitiation,
+         value<std::string>(&overlayOptions_[kSamlSsoInitiation])
+                                      ->default_value("both"),
+        "indicates whether \"idp\", \"sp\" or \"both\" can initiate a SAML SSO sequence")
+        (kSamlSpEncryptionKeyPath,
+         value<std::string>(&overlayOptions_[kSamlSpEncryptionKeyPath])
+                                      ->default_value("/etc/rstudio/saml-enc.crt"),
+        "path to the PEM file containing the private key for decrypting SAML messages")
+        (kSamlSpEncryptionCertPath,
+         value<std::string>(&overlayOptions_[kSamlSpEncryptionCertPath])
+                                      ->default_value("/etc/rstudio/saml-enc.key"),
+        "path to the PEM certificate file for encrypted SAML messages")
+        (kSamlNameIdFormat,
+         value<std::string>(&overlayOptions_[kSamlNameIdFormat])
+                                      ->default_value(""),
+        "requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\" (must match metadata if defined)")
+        (kSamlUsernameAttribute,
+         value<std::string>(&overlayOptions_[kSamlUsernameAttribute])
+                                      ->default_value("Username"),
+        "the name of the attribute in the SAML assertion used to define the username")
         (kAuthProxy,
          value<std::string>(&overlayOptions_[kAuthProxy])
                              ->default_value("0"),
@@ -699,6 +744,29 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             " option also be specified.";
          return false;
       }
+   }
+
+   std::string samlNameIdFormat = getServerStringOption(kSamlNameIdFormat);
+   if (samlNameIdFormat != "" &&
+       samlNameIdFormat != kSamlNameIdFormatUnspecified &&
+       samlNameIdFormat != kSamlNameIdFormatEmailAddress &&
+       samlNameIdFormat != kSamlNameIdFormatPersistent &&
+       samlNameIdFormat != kSamlNameIdFormatTransient)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kSamlNameIdFormat) +
+                 " (must be '" kSamlNameIdFormatUnspecified "', '" kSamlNameIdFormatEmailAddress "', " + 
+                 "'" kSamlNameIdFormatPersistent "' , or '" kSamlNameIdFormatTransient "')";
+      return false;
+   }
+
+   std::string samlSsoInitiation = getServerStringOption(kSamlSsoInitiation);
+   if (samlSsoInitiation != kSamlSsoInitiationIdp &&
+       samlSsoInitiation != kSamlSsoInitiationSp &&
+       samlSsoInitiation != kSamlSsoInitiationBoth)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kSamlSsoInitiation) +
+                 " (must be '" kSamlSsoInitiationIdp "', '" kSamlSsoInitiationSp "', or '" kSamlSsoInitiationBoth "')";
+      return false;
    }
 
    // validate that integers were provided for monitor options

@@ -40,11 +40,13 @@
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
+#include "SAMLConstants.hpp"
 #include "../ServerLoginPages.hpp"
 
-#define kSamlSocket "saml.socket"
-#define kAuthSamlSignIn "auth-saml-sign-in"
-#define kAppUri "appUri"
+#define kServerSamlSocketPathEnvVar "RS_SERVER_SAML_SOCKET_PATH"
+#define kServerSamlSocket           "rserver-saml.socket"
+#define kAuthSamlSignIn             "auth-saml-sign-in"
+#define kAppUri                     "appUri"
 
 using namespace rstudio::core;
 
@@ -325,12 +327,20 @@ ErrorType checkUser(const std::string& username) {
     // ensure user is valid
     if (!server::auth::validateUser(username))
     {
+       // notify monitor of failed login
+       using namespace monitor;
+       client().logEvent(Event(kAuthScope,
+                               kAuthLoginFailedEvent,
+                               "",
+                               username));
+
        return kErrorUserUnauthorized;
     }
 
     // ensure user is not throttled from logging in
     if (auth::handler::isUserSignInThrottled(username))
     {
+       // TODO: New error event
        return kErrorServer;
     }
 
@@ -339,11 +349,13 @@ ErrorType checkUser(const std::string& username) {
     Error error = auth::handler::overlay::isUserLicensed(username, &isLicensed);
     if (error)
     {
+       // TODO: New error event
        return kErrorUserLicenseSystemUnavailable;
     }
 
     if (!isLicensed)
     {
+       // TODO: New error event
        return kErrorUserLicenseLimitReached;
     }
     return kErrorNone;
@@ -373,23 +385,17 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    json::Object saml = samlResponse.getObject();
    AuthState state = parseState(saml["state"].getString());
    json::Object attributes = saml["attributes"].getObject();
-   if (!attributes.hasMember("Username")) {
+   std::string usernameAttribute = getServerStringOption(kSamlUsernameAttribute);
+   if (!attributes.hasMember(usernameAttribute)) {
       AuthState state;
       LOG_ERROR_MESSAGE("Invalid json for SAML: " + response.body());
       writeError(ptrConnection, state, kErrorSamlNoUser);
       return;
    }
 
-   std::string username = attributes["Username"].getString();
+   std::string username = attributes[usernameAttribute].getString();
    ErrorType error = checkUser(username);
    if (error != kErrorNone) {
-       // notify monitor of failed login
-       using namespace monitor;
-       client().logEvent(Event(kAuthScope,
-                               kAuthLoginFailedEvent,
-                               "",
-                               username));
-
        writeError(ptrConnection, state, error);
        return;
    }
@@ -414,7 +420,7 @@ void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
    // create async client
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
     new http::LocalStreamAsyncClient(ptrConnection->ioService(),
-       serverTmpDir().completeChildPath(kSamlSocket)));
+       serverTmpDir().completeChildPath(kServerSamlSocket)));
 
    pClient->request().assign(ptrConnection->request());
 
@@ -500,9 +506,32 @@ Error initialize()
 
       // args
       std::vector<std::string> args;
+      args.push_back("--" kSamlMetadataPath);
+      args.push_back(getServerPathOption(kSamlMetadataPath).getAbsolutePath());
+      args.push_back("--" kSamlMetadataUrl);
+      args.push_back(getServerStringOption(kSamlMetadataUrl));
+      args.push_back("--" kSamlIdpEntityId);
+      args.push_back(getServerStringOption(kSamlIdpEntityId));
+      args.push_back("--" kSamlIdpSsoUrl);
+      args.push_back(getServerStringOption(kSamlIdpSsoUrl));
+      args.push_back("--" kSamlIdpSignCertPath);
+      args.push_back(getServerPathOption(kSamlIdpSignCertPath).getAbsolutePath());
+      args.push_back("--" kSamlIdpPostBinding);
+      args.push_back(getServerBoolOption(kSamlIdpPostBinding) ? "1" : "0");
+      args.push_back("--" kSamlSsoInitiation);
+      args.push_back(getServerStringOption(kSamlSsoInitiation));
+      args.push_back("--" kSamlSpEncryptionKeyPath);
+      args.push_back(getServerPathOption(kSamlSpEncryptionKeyPath).getAbsolutePath());
+      args.push_back("--" kSamlSpEncryptionCertPath);
+      args.push_back(getServerPathOption(kSamlSpEncryptionCertPath).getAbsolutePath());
+      args.push_back("--" kSamlNameIdFormat);
+      args.push_back(getServerStringOption(kSamlNameIdFormat));
 
       // environment
       core::system::Options environment;
+      environment.push_back(std::make_pair(
+                                 kServerSamlSocketPathEnvVar,
+                                 serverTmpDir().completeChildPath(kServerSamlSocket).getAbsolutePath()));
 
       // register
       FilePath samlPath = getServerPathOption(kSamlPath);
