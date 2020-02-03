@@ -316,17 +316,6 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
 
 Error getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
 {
-   // get the user's actual username from the auth name passed in
-   core::system::User user;
-   Error error = core::system::User::getUserFromIdentifier(username, user);
-   if (error)
-   {
-      // if we can't get the user details, we can't reliably fetch their session details
-      LOG_ERROR(error);
-      return error;
-   }
-   std::string systemUsername = user.getUsername();
-
    std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
          r_util::ActiveSessions(options().userScratchPath()).list(options().userHomePath(),
                                                                   options().allowProjectSharing());
@@ -342,7 +331,7 @@ Error getActiveSessionObjects(const std::string& username, std::vector<SessionIn
                                                         session->project());
 
       // get the pid for the session
-      pid_t pid = server_core::sessions::findSessionPid(session->id(), systemUsername);
+      pid_t pid = server_core::sessions::findSessionPid(session->id(), username);
       if (pid > 0 )
          sessionInfo.pid = pid;
       else
@@ -545,21 +534,8 @@ Error doSessionOperation(const std::string& sessionId,
 {
    // attempt to find the session's pid
    pid_t pid = -1;
-
    if (!pInfoPtr)
-   {
-      core::system::User user;
-      Error error = core::system::User::getUserFromIdentifier(username, user);
-      if (error)
-      {
-         // if we can't get the user details, we can't reliably fetch their pid info
-         LOG_ERROR(error);
-         return error;
-      }
-      std::string systemUsername = user.getUsername();
-
-      pid = server_core::sessions::findSessionPid(sessionId, systemUsername);
-   }
+      pid = server_core::sessions::findSessionPid(sessionId, username);
    else if (pInfoPtr->pid)
       pid = pInfoPtr->pid.get();
 
@@ -647,8 +623,24 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
    bool launcherSessions = options().launcherSessionsEnabled();
    auto opFunc = launcherSessions ? doLauncherSessionOperation : doSessionOperation;
 
+   // get the user's actual username from the auth name passed in
+   core::system::User user;
+   Error error = core::system::User::getUserFromIdentifier(username, user);
+   if (error)
+   {
+      // fall back to this process user - these should match but
+      // in some cases (proxy auth) they may not be mappable
+      error = core::system::User::getUserFromIdentifier(core::system::effectiveUserId(), user);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return error;
+      }
+   }
+   std::string systemUsername = user.getUsername();
+
    std::vector<SessionInfo> sessions;
-   Error error = getActiveSessionObjects(username, sessions);
+   error = getActiveSessionObjects(systemUsername, sessions);
    if (error)
       return error;
 
@@ -669,7 +661,7 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
       }
 
       // do not return error - actual session operation is best effort
-      error = opFunc(sessionId, currentInfoPtr, opType, username, pConnection);
+      error = opFunc(sessionId, currentInfoPtr, opType, systemUsername, pConnection);
       if (error)
          LOG_ERROR(error);
    }

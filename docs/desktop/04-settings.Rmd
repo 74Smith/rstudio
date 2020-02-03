@@ -9,7 +9,7 @@ All of the settings file locations described in this section conform to the [XDG
 +--------+---------+-----------------------------+-------------------+
 | Scope  | OS      | Default                     | Environment       |
 +:=======+:========+:============================+:==================+
-| User   | Windows | `%APPDATA%\Roaming\RStudio` | `XDG_CONFIG_HOME` |
+| User   | Windows | `%APPDATA%\RStudio`         | `XDG_CONFIG_HOME` |
 +--------+---------+-----------------------------+-------------------+
 | System | Windows | `%PROGRAMDATA%\RStudio`     | `XDG_CONFIG_DIRS` |
 +--------+---------+-----------------------------+-------------------+

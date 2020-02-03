@@ -1443,6 +1443,20 @@ public class RemoteServer implements Server
    }
    
    @Override
+   public void isGitDirectory(String path,
+                              ServerRequestCallback<Boolean> requestCallback)
+   {
+      sendRequest(RPC_SCOPE, IS_GIT_DIRECTORY, path, requestCallback);
+   }
+
+   @Override
+   public void isPackageDirectory(String path,
+                                  ServerRequestCallback<Boolean> requestCallback)
+   {
+      sendRequest(RPC_SCOPE, IS_PACKAGE_DIRECTORY, path, requestCallback);
+   }
+
+   @Override
    public void getFileContents(String path,
                                String encoding,
                                ServerRequestCallback<String> requestCallback)
@@ -4191,6 +4205,34 @@ public class RemoteServer implements Server
    }
    
    @Override
+   public void tutorialStarted(String tutorialName,
+                               String tutorialPackage,
+                               String tutorialUrl,
+                               ServerRequestCallback<Void> requestCallback)
+   {
+      JSONArray params = new JSONArrayBuilder()
+            .add(tutorialName)
+            .add(tutorialPackage)
+            .add(tutorialUrl)
+            .get();
+      
+      sendRequest(RPC_SCOPE, TUTORIAL_STARTED, params, requestCallback);
+   }
+   
+   @Override
+   public void tutorialStop(String tutorialName,
+                            String tutorialPackage,
+                            ServerRequestCallback<Void> requestCallback)
+   {
+      JSONArray params = new JSONArrayBuilder()
+            .add(tutorialName)
+            .add(tutorialPackage)
+            .get();
+      
+      sendRequest(RPC_SCOPE, TUTORIAL_STOP, params, requestCallback);
+   }
+   
+   @Override
    public void getSlideNavigationForFile(
                      String filePath,
                      ServerRequestCallback<SlideNavigation> requestCallback)
@@ -4345,7 +4387,8 @@ public class RemoteServer implements Server
                          boolean regex,
                          boolean ignoreCase,
                          FileSystemItem directory,
-                         JsArrayString filePatterns,
+                         JsArrayString includeFilePatterns,
+                         JsArrayString excludeFilePatterns,
                          ServerRequestCallback<String> requestCallback)
    {
       JSONArray params = new JSONArray();
@@ -4354,7 +4397,8 @@ public class RemoteServer implements Server
       params.set(2, JSONBoolean.getInstance(ignoreCase));
       params.set(3, new JSONString(directory == null ? ""
                                                      : directory.getPath()));
-      params.set(4, new JSONArray(filePatterns));
+      params.set(4, new JSONArray(includeFilePatterns));
+      params.set(5, new JSONArray(excludeFilePatterns));
       sendRequest(RPC_SCOPE, BEGIN_FIND, params, requestCallback);
    }
 
@@ -4376,9 +4420,9 @@ public class RemoteServer implements Server
                               boolean regex,
                               boolean searchIgnoreCase,
                               FileSystemItem directory,
-                              JsArrayString filePatterns,
+                              JsArrayString includeFilePatterns,
+                              JsArrayString excludeFilePatterns,
                               String replaceString,
-                              boolean gitIgnore,
                               ServerRequestCallback<String> requestCallback)
    {
       JSONArray params = new JSONArray();
@@ -4387,9 +4431,9 @@ public class RemoteServer implements Server
       params.set(2, JSONBoolean.getInstance(searchIgnoreCase));
       params.set(3, new JSONString(directory == null ? ""
                                                      : directory.getPath()));
-      params.set(4, new JSONArray(filePatterns));
-      params.set(5, new JSONString(replaceString));
-      params.set(6, JSONBoolean.getInstance(gitIgnore));
+      params.set(4, new JSONArray(includeFilePatterns));
+      params.set(5, new JSONArray(excludeFilePatterns));
+      params.set(6, new JSONString(replaceString));
 
       sendRequest(RPC_SCOPE, PREVIEW_REPLACE, params, requestCallback);
    }
@@ -4399,10 +4443,10 @@ public class RemoteServer implements Server
                                boolean regex,
                                boolean searchIgnoreCase,
                                FileSystemItem directory,
-                               JsArrayString filePatterns,
+                               JsArrayString includeFilePatterns,
+                               JsArrayString excludeFilePatterns,
                                int searchResults,
                                String replaceString,
-                               boolean gitIgnore,
                                ServerRequestCallback<String> requestCallback)
    {
       JSONArray params = new JSONArray();
@@ -4411,10 +4455,10 @@ public class RemoteServer implements Server
       params.set(2, JSONBoolean.getInstance(searchIgnoreCase));
       params.set(3, new JSONString(directory == null ? ""
                                                      : directory.getPath()));
-      params.set(4, new JSONArray(filePatterns));
-      params.set(5, new JSONNumber(searchResults));
-      params.set(6, new JSONString(replaceString));
-      params.set(7, JSONBoolean.getInstance(gitIgnore));
+      params.set(4, new JSONArray(includeFilePatterns));
+      params.set(5, new JSONArray(excludeFilePatterns));
+      params.set(6, new JSONNumber(searchResults));
+      params.set(7, new JSONString(replaceString));
 
       sendRequest(RPC_SCOPE, COMPLETE_REPLACE, params, requestCallback);
    }
@@ -6184,6 +6228,8 @@ public class RemoteServer implements Server
 
    private static final String STAT = "stat";
    private static final String IS_TEXT_FILE = "is_text_file";
+   private static final String IS_GIT_DIRECTORY = "is_git_directory";
+   private static final String IS_PACKAGE_DIRECTORY = "is_package_directory";
    private static final String LIST_FILES = "list_files";
    private static final String LIST_ALL_FILES = "list_all_files";
    private static final String CREATE_FOLDER = "create_folder";
@@ -6347,6 +6393,9 @@ public class RemoteServer implements Server
    private static final String CLOSE_PRESENTATION_PANE = "close_presentation_pane";
    
    private static final String TUTORIAL_QUIZ_RESPONSE = "tutorial_quiz_response";
+   
+   private static final String TUTORIAL_STARTED = "tutorial_started";
+   private static final String TUTORIAL_STOP = "tutorial_stop";
    
    private static final String GET_SLIDE_NAVIGATION_FOR_FILE = "get_slide_navigation_for_file";
    private static final String GET_SLIDE_NAVIGATION_FOR_CODE = "get_slide_navigation_for_code";

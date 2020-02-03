@@ -1,7 +1,7 @@
 /*
  * Commands.java
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -277,9 +277,6 @@ public abstract class
    public abstract AppCommand layoutZoomVcs();
    public abstract AppCommand vcsResolve();
    
-   // Tutorial
-   public abstract AppCommand layoutZoomTutorial();
-   
    // PDF
    public abstract AppCommand showPdfExternal();
    
@@ -441,6 +438,7 @@ public abstract class
    public abstract AppCommand helpBack();
    public abstract AppCommand helpForward();
    public abstract AppCommand helpHome();
+   public abstract AppCommand helpSearch();
    public abstract AppCommand printHelp();
    public abstract AppCommand clearHelpHistory();
    public abstract AppCommand helpPopout();
@@ -463,6 +461,18 @@ public abstract class
    public abstract AppCommand editUserPrefs();
    public abstract AppCommand viewAllPrefs();
    public abstract AppCommand clearUserPrefs();
+   
+   // Tutorial
+   public abstract AppCommand activateTutorial();
+   public abstract AppCommand layoutZoomTutorial();
+   public abstract AppCommand tutorialPopout();
+   public abstract AppCommand tutorialBack(); 
+   public abstract AppCommand tutorialForward();
+   public abstract AppCommand tutorialZoom();
+   public abstract AppCommand tutorialRefresh();
+   public abstract AppCommand tutorialStop();
+   public abstract AppCommand tutorialHome();
+   
    
    // Viewer
    public abstract AppCommand activateViewer();
@@ -612,6 +622,10 @@ public abstract class
    public abstract AppCommand toggleEditorTokenInfo();
    public abstract AppCommand layoutZoomLeftColumn();
    public abstract AppCommand layoutZoomRightColumn();
+   public abstract AppCommand focusLeftSeparator();
+   public abstract AppCommand focusRightSeparator();
+   public abstract AppCommand focusCenterSeparator();
+   
 
    // Main menu (server)
    public abstract AppCommand showFileMenu();
@@ -631,6 +645,7 @@ public abstract class
    public abstract AppCommand toggleTabKeyMovesFocus();
    public abstract AppCommand showAccessibilityOptions();
    public abstract AppCommand focusMainToolbar();
+   public abstract AppCommand speakEditorLocation();
    
    // Internal
    public abstract AppCommand showDomElements();

@@ -121,6 +121,17 @@ void setUserListCookie(const core::http::Request& request,
                                      pResponse,
                                      secureCookie);
    }
+
+   // we must also stamp the user list cookie on the request to ensure that
+   // further auth checks are not failed, causing a potentially infinite redirect
+   // cycle to the auth page
+   auto findHeader = [=](const http::Header& header)
+   {
+      return header.name == "Set-Cookie" && header.value.find(kUserListCookie) == 0;
+   };
+   auto iter = std::find_if(pResponse->headers().begin(), pResponse->headers().end(), findHeader);
+   if (iter != pResponse->headers().end())
+      const_cast<core::http::Request&>(request).addCookie(kUserListCookie, iter->value);
 }
 
 void setUserListCookie(const core::http::Request& request,
@@ -398,6 +409,9 @@ void sessionProxyRequestFilter(core::http::Request* pRequest)
 {
    // get the default user identifier
    std::string defaultUserDisplay = getUserIdentifier(*pRequest);
+
+   // set the actual unix user identifier as a header to forward to rsession
+   pRequest->setHeader(kRStudioSystemUserIdentity, defaultUserDisplay);
 
    // get the auth proxy user header name
    std::string userHeader = options().getOverlayOption(kAuthProxyUserHeader);

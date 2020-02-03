@@ -968,11 +968,6 @@
             "default": 2000,
             "description": "Number of milliseconds to wait after last keystroke before updating live region."
         },
-        "aria_application_role": {
-            "type": "boolean",
-            "default": true,
-            "description": "Whether to tell screen readers that the entire page is an application."
-        },
         "reduced_motion": {
             "type": "boolean",
             "default": false,
@@ -1009,6 +1004,12 @@
             "type": "boolean",
             "default": false,
             "description": "Whether to show the full path to project in desktop window title."
+        },
+        "disabled_aria_live_announcements": {
+            "type": "array",
+            "default": [],
+            "description": "List of aria-live announcements to disable."
         }
     }
 }
+

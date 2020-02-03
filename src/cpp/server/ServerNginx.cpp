@@ -152,34 +152,8 @@ std::string loadBalancerIpRules()
 const char * const kMimeTypes = "mime.types";
 const char * const kNginxConf = "rserver-http.conf";
 
-
-} // anonymous namespace
-
-Error initialize()
+Error writeNginxConfigFile()
 {
-   // auto-create /var/*/rstudio-server directories (allows make install
-   // to work correctly -- these directories are typically created by
-   // post-install scripts). note that we don't fail if an error occurs
-   // since this is merly a convenience
-   if (core::system::effectiveUserIsRoot())
-   {
-      // create directories, and update their owner to the server user
-      // only the log directory is recursively chowned because it only contains
-      // files within the directory that should be updated - other directories
-      // may have files that need to be owned by users themselves
-      ExecBlock dirBlock;
-      dirBlock.addFunctions()
-         (boost::bind(createDir, "/var/lock/rstudio-server", false))
-         (boost::bind(createDir, "/var/log/rstudio-server", true))
-         (boost::bind(createDir, "/var/lib/rstudio-server", false))
-         (boost::bind(createDir, "/var/lib/rstudio-server/conf", false))
-         (boost::bind(createDir, "/var/lib/rstudio-server/body", false))
-         (boost::bind(createDir, "/var/lib/rstudio-server/proxy", false));
-      Error error = dirBlock.execute();
-      if (error)
-         LOG_ERROR(error);
-   }
-
    // get paths
    FilePath nginxPath = getServerPathOption(kServerNginxPathOption);
    FilePath confTemplatePath = getServerPathOption(
@@ -268,7 +242,7 @@ Error initialize()
          }
       }
       boost::format fmt("user \"%1%\" \"%2%\";");
-      vars["user-directive"] = boost::str(fmt % options.serverUser() 
+      vars["user-directive"] = boost::str(fmt % options.serverUser()
                                               % groupName);
    }
    else
@@ -359,11 +333,92 @@ Error initialize()
       return error;
 
    // write it to the destination
-   error = core::writeStringToFile(confPath.completeChildPath(kNginxConf), nginxConfig);
+   FilePath nginxConfFile = confPath.completeChildPath(kNginxConf);
+   return core::writeStringToFile(nginxConfFile, nginxConfig);
+}
+
+} // anonymous namespace
+
+bool reloadConfiguration()
+{
+   LOG_INFO_MESSAGE("Reloading rserver-http configuration...");
+
+   Error error = writeNginxConfigFile();
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Failed to reload rserver-http configuration");
+      LOG_ERROR(error);
+      return false;
+   }
+
+   if (FilePath("/var/run/rstudio-server/rserver-http.pid").exists())
+   {
+      std::vector<std::string> args;
+      args.push_back("-s");
+      args.push_back("reload");
+      core::system::ProcessResult result;
+      FilePath nginxPath = getServerPathOption(kServerNginxPathOption);
+      error = core::system::runProgram(nginxPath.getAbsolutePath(),
+                                       args,
+                                       std::string(),
+                                       core::system::ProcessOptions(),
+                                       &result);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Failed to reload rserver-http configuration - failure invoking nginx");
+         LOG_ERROR(error);
+         return false;
+      }
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("Failed to reload rserver-http configuration - "
+                        "rserver-http does not appear to be running");
+      return false;
+   }
+
+   LOG_INFO_MESSAGE("Successfully reloaded rserver-http configuration");
+   return true;
+}
+
+Error initialize()
+{
+   // auto-create /var/*/rstudio-server directories (allows make install
+   // to work correctly -- these directories are typically created by
+   // post-install scripts). note that we don't fail if an error occurs
+   // since this is merly a convenience
+   if (core::system::effectiveUserIsRoot())
+   {
+      // create directories, and update their owner to the server user
+      // only the log directory is recursively chowned because it only contains
+      // files within the directory that should be updated - other directories
+      // may have files that need to be owned by users themselves
+      ExecBlock dirBlock;
+      dirBlock.addFunctions()
+         (boost::bind(createDir, "/var/lock/rstudio-server", false))
+         (boost::bind(createDir, "/var/log/rstudio-server", true))
+         (boost::bind(createDir, "/var/lib/rstudio-server", false))
+         (boost::bind(createDir, "/var/lib/rstudio-server/conf", false))
+         (boost::bind(createDir, "/var/lib/rstudio-server/body", false))
+         (boost::bind(createDir, "/var/lib/rstudio-server/proxy", false));
+      Error error = dirBlock.execute();
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   Error error = writeNginxConfigFile();
+   if (error)
+      return error;
+
+   // chown the file to the server user to make sure we can reload configuration while running
+   FilePath confPath = getServerPathOption(kServerNginxConfPathOption);
+   FilePath nginxConfFile = confPath.completeChildPath(kNginxConf);
+   error = file_utils::changeOwnership(nginxConfFile, options().serverUser());
    if (error)
       return error;
 
    // run the stop command in case there is an existing instance running
+   FilePath nginxPath = getServerPathOption(kServerNginxPathOption);
 #ifndef __APPLE__
    if (FilePath("/var/run/rstudio-server/rserver-http.pid").exists())
    {

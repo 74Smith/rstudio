@@ -1,6 +1,6 @@
 /* UserPrefValues.hpp
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -300,7 +300,6 @@ namespace prefs {
 #define kDataViewerMaxColumns "data_viewer_max_columns"
 #define kEnableScreenReader "enable_screen_reader"
 #define kTypingStatusDelayMs "typing_status_delay_ms"
-#define kAriaApplicationRole "aria_application_role"
 #define kReducedMotion "reduced_motion"
 #define kTabKeyMoveFocus "tab_key_move_focus"
 #define kAutoSaveOnIdle "auto_save_on_idle"
@@ -314,6 +313,7 @@ namespace prefs {
 #define kTerminalInitialDirectoryCurrent "current"
 #define kTerminalInitialDirectoryHome "home"
 #define kFullProjectPathInWindowTitle "full_project_path_in_window_title"
+#define kDisabledAriaLiveAnnouncements "disabled_aria_live_announcements"
 
 class UserPrefValues: public Preferences
 {
@@ -1340,12 +1340,6 @@ public:
    core::Error setTypingStatusDelayMs(int val);
 
    /**
-    * Whether to tell screen readers that the entire page is an application.
-    */
-   bool ariaApplicationRole();
-   core::Error setAriaApplicationRole(bool val);
-
-   /**
     * Reduce use of animations in the user interface.
     */
    bool reducedMotion();
@@ -1386,6 +1380,12 @@ public:
     */
    bool fullProjectPathInWindowTitle();
    core::Error setFullProjectPathInWindowTitle(bool val);
+
+   /**
+    * List of aria-live announcements to disable.
+    */
+   core::json::Array disabledAriaLiveAnnouncements();
+   core::Error setDisabledAriaLiveAnnouncements(core::json::Array val);
 
 };
 

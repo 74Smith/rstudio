@@ -1258,6 +1258,12 @@ void constructJob(const std::string& sessionUrl,
          pJob->args.push_back(shell);
       }
 
+      if (getServerBoolOption(kLauncherSessionsForwardContainerEnvironment))
+      {
+         pJob->args.push_back("--" kLauncherForwardEnvironment);
+         pJob->args.push_back("1");
+      }
+
       std::string containerImage = launchParams.containerImage();
 
       // build container information

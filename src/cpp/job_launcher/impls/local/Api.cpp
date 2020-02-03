@@ -689,7 +689,7 @@ void Api::onProxiedJobControlResponse(const http::Response& response,
    if (error || !val.isObject())
    {
       // received invalid error response
-      onError(Error(error.getCode(), error.getName(), "Failed to parse proxied job response.", error, ERROR_LOCATION));
+      onError(Error(error.getName(), error.getCode(), "Failed to parse proxied job response.", error, ERROR_LOCATION));
       return;
    }
 

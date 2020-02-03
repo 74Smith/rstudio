@@ -349,7 +349,7 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
       json::Value val;
       Error error = val.parse(response.body());
       if (error)
-         return Error(error.getCode(), error.getName(), "Failed to parse response.", error, ERROR_LOCATION);
+         return Error(error.getName(), error.getCode(), "Failed to parse response.", error, ERROR_LOCATION);
 
       if (!val.isObject())
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);

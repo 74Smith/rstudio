@@ -87,7 +87,7 @@ inline core::Error mergeSettings(const core::FilePath& path, core::json::Object*
       return error;
    error = values.parse(contents);
    if (error)
-      return core::Error(error.getCode(), error.getName(), "Failed to parse settings.", error, ERROR_LOCATION);
+      return core::Error(error.getName(), error.getCode(), "Failed to parse settings.", error, ERROR_LOCATION);
 
    // Extract and merge with settings given
    if (values.isObject())

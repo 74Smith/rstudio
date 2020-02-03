@@ -24,6 +24,7 @@
 #include <core/http/Response.hpp>
 
 #include <shared_core/json/Json.hpp>
+#include <shared_core/system/User.hpp>
 
 #include <core/r_util/RUserData.hpp>
 
@@ -544,6 +545,12 @@ private:
 
       // username and sign-out link
       modelJson["username"] = username;
+
+      // actual system username - not mappable sometimes due to loss of information
+      // in the proxy auth flow
+      core::system::User user;
+      core::system::User::getUserFromIdentifier(core::system::effectiveUserId(), user);
+      modelJson["systemUsername"] = user.getUsername();
 
       // active sessions
       json::Array sessionsJson = api::getActiveSessions(hostPageUrl);

@@ -14,6 +14,7 @@ properties([
                 ])
 ])
 
+
 def jenkins_user_build_args() {
   def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
   def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
@@ -64,6 +65,26 @@ try {
           [os: 'centos8', arch: 'x86_64'],
           [os: 'debian9', arch: 'x86_64']
         ]
+
+        // build each container image
+        def parallel_images = [:]
+        for (int i = 0; i < containers.size(); i++) {
+            def current_image = containers[i]
+            parallel_images["${current_image.os}-${current_image.arch}"] = {
+                node('docker') {
+                    stage('prepare container') {
+                        prepareWorkspace()
+                        pullBuildPush(image_name: 'jenkins/ide',
+                            image_tag: "monitor-${current_image.os}",
+                            dockerfile: "monitor/docker/Dockerfile.${current_image.os}-${current_image.arch}",
+                            build_args: jenkins_user_build_args())
+                    }
+                }
+            }
+        }
+        parallel parallel_images
+
+        // build all the products 
         def parallel_containers = [:]
         for (int i = 0; i < products.size(); i++) {
             def product = products[i]
@@ -71,22 +92,26 @@ try {
                 def index = j
                 parallel_containers["${products[i].product}-${containers[j].os}-${containers[j].arch}"] = {
                     def current_container = containers[index]
+                    def current_image
                     node('docker') {
-                        stage('prepare ws/container') {
-                            prepareWorkspace()
-                            container = pullBuildPush(image_name: 'jenkins/ide',
-                                                      image_tag: "monitor-${current_container.os}",
-                                                      dockerfile: "monitor/docker/Dockerfile.${current_container.os}-${current_container.arch}",
-                                                      build_args: jenkins_user_build_args())
+                        stage('pull container') {
+                            // pull the container image from the registry
+                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
+                                current_image = docker.image("jenkins/ide:monitor-${current_container.os}")
+                                current_image.pull()
+                            }
                         }
                         stage('build monitor package') {
-                            container.inside() {
-                                def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port} "
-                                // add version suffix if present
-                                if (params.RSTUDIO_VERSION_SUFFIX != 0) {
-                                    env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                            prepareWorkspace()
+                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
+                                current_image.inside() {
+                                    def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port} "
+                                    // add version suffix if present
+                                    if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+                                        env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                                    }
+                                    sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
                                 }
-                                sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
                             }
                         }
                         stage('upload monitor') {
@@ -107,3 +132,4 @@ try {
    sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} failed"
    error("failed: ${err}")
 }
+

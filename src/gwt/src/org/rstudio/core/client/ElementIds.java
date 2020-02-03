@@ -111,6 +111,7 @@ public class ElementIds
 
    // global list of specific IDs we assign -- we keep this list centralized in this class as a
    // so that we can be sure an ID is not used elsewhere in the product
+   public final static String RSTUDIO_LOGO = "rstudio_logo";
    public final static String CONSOLE_INPUT = "console_input";
    public final static String CONSOLE_OUTPUT = "console_output";
    public final static String DEPLOY_CONTENT = "deploy_content";
@@ -422,7 +423,10 @@ public class ElementIds
    public final static String SVN_RESOLVE_MINE_ALL_DESC = "svn_resolve_mine_all_desc";
    public final static String SVN_RESOLVE_THEIRS_ALL = "svn_resolve_theirs_all";
    public final static String SVN_RESOLVE_THEIRS_ALL_DESC = "svn_resolve_theirs_all_desc";
-
+   
+   // TutorialPane
+   public final static String TUTORIAL_FRAME = "tutorial_frame";
+   
    // ShowPublicKeyDialog
    public final static String PUBLIC_KEY_TEXT = "public_key_text";
    public final static String PUBLIC_KEY_LABEL = "public_key_label";
@@ -439,4 +443,17 @@ public class ElementIds
    public final static String RSC_ACCOUNT_LIST = "rsc_account_list";
    public static String getRscAccountList() { return getElementId(RSC_ACCOUNT_LIST); }
    public final static String RSC_FILES_LIST_LABEL = "rsc_files_list_label";
+   
+   // WindowFrameButton (combined with unique suffix for each quadrant
+   public final static String FRAME_MIN_BTN = "frame_min_btn";
+   public final static String FRAME_MAX_BTN = "frame_max_btn";
+   public final static String MIN_FRAME_MIN_BTN = "min_frame_min_btn";
+   public final static String MIN_FRAME_MAX_BTN = "min_frame_max_btn";
+
+   // ProgressDialog
+   public final static String PROGRESS_TITLE_LABEL = "progress_title_label";
+
+   // AccessibilityPreferencesPane
+   public final static String A11Y_GENERAL_PREFS = "a11y_general_prefs";
+   public final static String A11Y_ANNOUNCEMENTS_PREFS = "a11y_announcements_prefs";
 }

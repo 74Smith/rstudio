@@ -1,7 +1,7 @@
 /*
  * A11y.java
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -25,11 +25,6 @@ import org.rstudio.core.client.theme.res.ThemeStyles;
  */
 public class A11y
 {
-   public static void setARIADialogModal(Element element)
-   {
-      element.setAttribute("aria-modal", "true");
-   }
-
    /**
     * Flag an image that does not convey content, is decorative, or is
     * redundant (purpose already conveyed in text).
@@ -102,6 +97,15 @@ public class A11y
       el.setAttribute("aria-hidden", "true");
    }
 
+   /**
+    * Make an element visible to screen readers.
+    * @param el
+    */
+   public static void setARIAVisible(Element el)
+   {
+      el.removeAttribute("aria-hidden");
+   }
+
    public static void setVisuallyHidden(Widget widget)
    {
       setVisuallyHidden(widget.getElement());
@@ -120,5 +124,12 @@ public class A11y
    public static void unsetVisuallyHidden(Element el)
    {
       el.removeClassName(ThemeStyles.INSTANCE.visuallyHidden());
+   }
+   
+   public static void setARIANotExpanded(Element el)
+   {
+      // aria best-practices recommends not including aria-expanded property at all instead 
+      // of setting it to false
+      el.removeAttribute("aria-expanded");
    }
 }

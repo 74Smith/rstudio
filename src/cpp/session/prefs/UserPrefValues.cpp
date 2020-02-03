@@ -1,6 +1,6 @@
 /* UserPrefValues.cpp
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -2234,19 +2234,6 @@ core::Error UserPrefValues::setTypingStatusDelayMs(int val)
 }
 
 /**
- * Whether to tell screen readers that the entire page is an application.
- */
-bool UserPrefValues::ariaApplicationRole()
-{
-   return readPref<bool>("aria_application_role");
-}
-
-core::Error UserPrefValues::setAriaApplicationRole(bool val)
-{
-   return writePref("aria_application_role", val);
-}
-
-/**
  * Reduce use of animations in the user interface.
  */
 bool UserPrefValues::reducedMotion()
@@ -2335,6 +2322,19 @@ bool UserPrefValues::fullProjectPathInWindowTitle()
 core::Error UserPrefValues::setFullProjectPathInWindowTitle(bool val)
 {
    return writePref("full_project_path_in_window_title", val);
+}
+
+/**
+ * List of aria-live announcements to disable.
+ */
+core::json::Array UserPrefValues::disabledAriaLiveAnnouncements()
+{
+   return readPref<core::json::Array>("disabled_aria_live_announcements");
+}
+
+core::Error UserPrefValues::setDisabledAriaLiveAnnouncements(core::json::Array val)
+{
+   return writePref("disabled_aria_live_announcements", val);
 }
 
 std::vector<std::string> UserPrefValues::allKeys()
@@ -2510,7 +2510,6 @@ std::vector<std::string> UserPrefValues::allKeys()
       kDataViewerMaxColumns,
       kEnableScreenReader,
       kTypingStatusDelayMs,
-      kAriaApplicationRole,
       kReducedMotion,
       kTabKeyMoveFocus,
       kAutoSaveOnIdle,
@@ -2518,6 +2517,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kAutoSaveOnBlur,
       kTerminalInitialDirectory,
       kFullProjectPathInWindowTitle,
+      kDisabledAriaLiveAnnouncements,
    });
 }
    
