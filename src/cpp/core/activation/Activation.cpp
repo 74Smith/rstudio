@@ -447,10 +447,23 @@ uint32_t sessions()
    return state.sessions;
 }
 
-bool launcherEnabled()
+bool launcherEnabled(int gracePeriodDays)
 {
    LicenseState state = s_licenseState.get();
-   return state.launcherEnabled;
+
+   // allow launcher if license is expired but within grace period
+   // we are unable to actually check if the launcher SHOULD be enabled
+   // (since the regular license is expired), but we want to make sure
+   // that users that could previously use the launcher can still use it
+   // if their license is expired within the grace period
+   if (state.status == LicenseExpired)
+   {
+      return isWithinGracePeriod(state.expiration, gracePeriodDays);
+   }
+   else
+   {
+      return state.launcherEnabled;
+   }
 }
 
 } // namespace activation
