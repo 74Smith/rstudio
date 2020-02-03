@@ -169,6 +169,7 @@ Error initialize()
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/jupyter", auth::secureAsyncHttpHandler(session_proxy::proxyJupyterRequest,
                                                                              authFunc,
+                                                                             true,
                                                                              true));
    }
 
