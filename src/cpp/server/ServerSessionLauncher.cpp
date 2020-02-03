@@ -50,6 +50,7 @@
 
 #include <session/SessionOptionsOverlay.hpp>
 
+#include "ServerActivation.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerJobLauncher.hpp"
 #include "ServerSessionRpc.hpp"
@@ -74,7 +75,7 @@ bool usePamSessions()
 bool useJobLauncher()
 {
    return getServerBoolOption(kLauncherSessionsEnabled) &&
-          activation::launcherEnabled();
+          server::activation::launcherEnabled();
 }
 
 bool launcherSsl()

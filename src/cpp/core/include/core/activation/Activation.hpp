@@ -79,7 +79,7 @@ uint32_t users();
 uint32_t sessions();
 
 // Returns whether or not usage of the Job Launcher is allowed
-bool launcherEnabled();
+bool launcherEnabled(int gracePeriodDays);
 
 } // namespace activation
 } // namespace core
