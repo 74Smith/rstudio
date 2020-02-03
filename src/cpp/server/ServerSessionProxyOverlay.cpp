@@ -15,8 +15,10 @@
 
 #include <queue>
 
+#include <boost/algorithm/hex.hpp>
 #include <boost/algorithm/string.hpp>
 
+#include <core/system/Crypto.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
@@ -167,6 +169,7 @@ const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
 const char* s_vscodePortRegex = "Server listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)\n");
 boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
+boost::regex s_vscodeKeyRegex("(?:No authentication|Password is ([\\w]+)\n)");
 
 boost::mutex s_mutex;
 std::set<std::string> s_quittingSessions;
@@ -175,6 +178,7 @@ std::map<std::string, boost::shared_ptr<http::AsyncConnection>> s_connectionInfo
 collection::LruCache<std::string, std::string> s_sessionProxyPortCache(1000);
 collection::LruCache<std::string, boost::shared_ptr<ConnectionStatus>> s_connectionStatusMessages(1000);
 collection::LruCache<std::string, std::string> s_jupyterSessionTokens(100);
+collection::LruCache<std::string, std::string> s_vscodeSessionKeys(100);
 
 void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContext)
 {
@@ -565,6 +569,42 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pEndpoints =
             boost::make_shared<rstudio::job_launcher::client::SessionEndpoints>(*pSessionEndpoints);
 
+      auto getSessionAuth = [=](const boost::regex& regex, const boost::function<void(const std::string&)>& proxySession)
+      {
+         job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
+                                                       pContext->context().username,
+                                                       false,
+          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+          {
+             boost::shared_ptr<std::string> pOutput(new std::string());
+             job_launcher::launcherClient()->getJobOutput(pJob->id, pContext->context().username,
+              [=](const json::Object& outputJson)
+              {
+                 std::string output;
+                 Error error = json::readObject(outputJson, "output", &output);
+                 if (error)
+                 {
+                    errorHandler(systemError(boost::system::errc::protocol_error,
+                                             "Could not parse output json from job output stream: " +
+                                                outputJson.write(),
+                                             ERROR_LOCATION));
+                    return false;
+                 }
+
+                (*pOutput) += output;
+
+                boost::smatch matches ;
+                if (boost::regex_search(*pOutput, matches, regex))
+                {
+                   proxySession(matches[1]);
+                   return false;
+                }
+
+                return true;
+              }, errorHandler);
+          }, errorHandler);
+      };
+
       // proxy the request
       if (pContext->context().scope.isJupyter())
       {
@@ -590,38 +630,48 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
          }
          else
          {
-            job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
-                                                          pContext->context().username,
-                                                          false,
-             [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-             {
-                boost::shared_ptr<std::string> pOutput(new std::string());
-                job_launcher::launcherClient()->getJobOutput(pJob->id, pContext->context().username,
-                 [=](const json::Object& outputJson)
-                 {
-                    std::string output;
-                    Error error = json::readObject(outputJson, "output", &output);
-                    if (error)
-                    {
-                       errorHandler(systemError(boost::system::errc::protocol_error,
-                                                "Could not parse output json from job output stream: " +
-                                                   outputJson.write(),
-                                                ERROR_LOCATION));
-                       return false;
-                    }
+            getSessionAuth(s_jupyterTokenRegex, proxySession);
+         }
+      }
+      else if (pContext->context().scope.isVSCode())
+      {
+         auto proxySession = [=](const std::string& key, bool transform = true)
+         {
+            std::string authKey = key;
+            if (transform)
+            {
+               Error error = core::system::crypto::sha256(key, &authKey);
+               if (error)
+               {
+                  LOG_ERROR(error);
+               }
+               else
+               {
+                  authKey = boost::algorithm::hex(authKey);
+                  boost::algorithm::to_lower(authKey);
+               }
+            }
 
-                   (*pOutput) += output;
+            // stamp the auth key cookie on the request
+            pContext->request()->addCookie("key", authKey);
 
-                   boost::smatch matches ;
-                   if (boost::regex_search(*pOutput, matches, s_jupyterTokenRegex))
-                   {
-                      proxySession(matches[1]);
-                      return false;
-                   }
+            // cache key for later quick retrieval
+            s_vscodeSessionKeys.insert(pContext->sessionIdentifier(), authKey);
 
-                   return true;
-                 }, errorHandler);
-             }, errorHandler);
+            // perform proxy
+            proxyToLauncherEndpoints(pContext, pEndpoints, errorHandler);
+         };
+
+         // we need to modify the request to ensure it has the correct auth key
+         // we check the cache first, but if it's not available we will have to fetch it from the job's output
+         std::string key;
+         if (s_vscodeSessionKeys.get(pContext->sessionIdentifier(), &key))
+         {
+            proxySession(key, false);
+         }
+         else
+         {
+            getSessionAuth(s_vscodeKeyRegex, proxySession);
          }
       }
       else

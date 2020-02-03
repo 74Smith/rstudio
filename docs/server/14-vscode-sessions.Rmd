@@ -21,7 +21,7 @@ Config Option | Description | Default Value
 ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------
 enabled | Enables launching of VS Code sessions. | 0 (disabled)
 exe | Path to the `code-server` executable. VS Code sessions rely on the open source `code-server` project. For more information, see the [project site](https://github.com/cdr/code-server) | /opt/code-server/code-server
-args | Arguments to be passed to the code-server command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | --host=0.0.0.0 --auth=none
+args | Arguments to be passed to the code-server command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | --host=0.0.0.0
 session-clusters | List of available Job Launcher clusters for launching VS Code sessions. Leave blank to specify all clusters. |
 default-session-cluster | The default Job Launcher cluster to use when launching a VS Code session. |
 default-session-container-image | The default container image to use when launching a containerized VS Code session. |

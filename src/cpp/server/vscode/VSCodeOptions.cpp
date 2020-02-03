@@ -45,7 +45,7 @@ ProgramStatus Options::read()
       value<std::string>(&exe_)->default_value("/opt/code-server/code-server"),
       "path to the workbench executable")
      ("args",
-      value<std::string>(&args_)->default_value("--host=0.0.0.0 --auth=none"),
+      value<std::string>(&args_)->default_value("--host=0.0.0.0"),
       "additional arguments passed to executale")
      ("session-clusters",
       value<std::string>(&sessionClusters_)->default_value(""),
