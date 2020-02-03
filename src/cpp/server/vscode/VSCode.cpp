@@ -124,6 +124,7 @@ Error initialize()
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,
                                                                             authFunc,
+                                                                            true,
                                                                             true));
    }
 
