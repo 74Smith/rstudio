@@ -80,7 +80,7 @@ void parseSessionsContainerImages()
 void handleInvalidAuth(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    // set the URL back to the original incoming URL before it was transformed for routing
-   // this will ensure that if the user needs to sign in due to invalid auth, he is routed
+   // this will ensure that if the user needs to sign in due to invalid auth, they are routed
    // to the correct place
    std::string originalUri = ptrConnection->request().headerValue(kSessionOriginalUri);
    const_cast<http::Request&>(ptrConnection->request()).setUri(originalUri);

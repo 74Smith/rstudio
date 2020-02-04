@@ -1363,7 +1363,7 @@ Error verifyJobLauncher(const std::string& test)
 
       if (!containerClusters.empty())
       {
-         // ensure we have a home mount for Jupyter sessions
+         // ensure we have a home mount for VS Code sessions
          std::vector<job_launcher::MountConfigEntry> mounts = job_launcher::getConfiguredMounts();
          if (mounts.empty())
          {
