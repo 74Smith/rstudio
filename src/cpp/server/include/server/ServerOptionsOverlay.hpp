@@ -1,7 +1,7 @@
 /*
  * ServerOptionsOverlay.hpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -51,26 +51,26 @@
 #define kRSessionDiagnosticsStraceEnabled          "rsession-diagnostics-strace-enabled"
 #define kRSessionDiagnosticsLibSegFault            "rsession-diagnostics-libsegfault"
 
-#define kAuthSaml                                  "auth-saml"
-#define kSamlPath                                  "saml-path"
-#define kSamlMetadataPath                          "saml-metadata-path"
-#define kSamlMetadataUrl                           "saml-metadata-url"
-#define kSamlIdpEntityId                           "saml-idp-entity-id"
-#define kSamlIdpSsoUrl                             "saml-idp-sso-url"
-#define kSamlIdpSignCertPath                       "saml-idp-sign-cert-path"
-#define kSamlIdpPostBinding                        "saml-idp-post-binding"
-#define kSamlSsoInitiation                         "saml-sso-initiation"
-#define kSamlSpEncryptionKeyPath                   "saml-sp-encryption-key-path"
-#define kSamlSpEncryptionCertPath                  "saml-sp-encryption-cert-path"
-#define kSamlNameIdFormat                          "saml-name-id-format"
-#define kSamlUsernameAttribute                     "saml-username-attribute"
-
 #define kAdminEnabled                              "admin-enabled"
 #define kAdminPath                                 "admin-path"
 #define kAdminGroup                                "admin-group"
 #define kAdminSuperuserGroup                       "admin-superuser-group"
 
 #define kAuthStaySignedIn                          "auth-stay-signed-in"
+
+#define kAuthSaml                                  "auth-saml"
+#define kAuthSamlPath                              "auth-saml-path"
+#define kAuthSamlMetadataPath                      "auth-saml-metadata-path"
+#define kAuthSamlMetadataUrl                       "auth-saml-metadata-url"
+#define kAuthSamlIdpEntityId                       "auth-saml-idp-entity-id"
+#define kAuthSamlIdpSsoUrl                         "auth-saml-idp-sso-url"
+#define kAuthSamlIdpSignCertPath                   "auth-saml-idp-sign-cert-path"
+#define kAuthSamlIdpPostBinding                    "auth-saml-idp-post-binding"
+#define kAuthSamlSsoInitiation                     "auth-saml-sso-initiation"
+#define kAuthSamlSpEncryptionKeyPath               "auth-saml-sp-encryption-key-path"
+#define kAuthSamlSpEncryptionCertPath              "auth-saml-sp-encryption-cert-path"
+#define kAuthSamlSpNameIdFormat                    "auth-saml-sp-name-id-format"
+#define kAuthSamlSpAttributeUsername               "auth-saml-sp-attribute-username"
 
 #define kAuthGoogleAccounts                        "auth-google-accounts"
 #define kAuthGoogleAccountsForceLogin              "auth-google-accounts-force-login"

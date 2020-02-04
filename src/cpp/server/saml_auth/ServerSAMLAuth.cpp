@@ -385,7 +385,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    json::Object saml = samlResponse.getObject();
    AuthState state = parseState(saml["state"].getString());
    json::Object attributes = saml["attributes"].getObject();
-   std::string usernameAttribute = getServerStringOption(kSamlUsernameAttribute);
+   std::string usernameAttribute = getServerStringOption(kAuthSamlSpAttributeUsername);
    if (!attributes.hasMember(usernameAttribute)) {
       AuthState state;
       LOG_ERROR_MESSAGE("Invalid json for SAML: " + response.body());
@@ -506,26 +506,54 @@ Error initialize()
 
       // args
       std::vector<std::string> args;
-      args.push_back("--" kSamlMetadataPath);
-      args.push_back(getServerPathOption(kSamlMetadataPath).getAbsolutePath());
-      args.push_back("--" kSamlMetadataUrl);
-      args.push_back(getServerStringOption(kSamlMetadataUrl));
-      args.push_back("--" kSamlIdpEntityId);
-      args.push_back(getServerStringOption(kSamlIdpEntityId));
-      args.push_back("--" kSamlIdpSsoUrl);
-      args.push_back(getServerStringOption(kSamlIdpSsoUrl));
-      args.push_back("--" kSamlIdpSignCertPath);
-      args.push_back(getServerPathOption(kSamlIdpSignCertPath).getAbsolutePath());
-      args.push_back("--" kSamlIdpPostBinding);
-      args.push_back(getServerBoolOption(kSamlIdpPostBinding) ? "1" : "0");
-      args.push_back("--" kSamlSsoInitiation);
-      args.push_back(getServerStringOption(kSamlSsoInitiation));
-      args.push_back("--" kSamlSpEncryptionKeyPath);
-      args.push_back(getServerPathOption(kSamlSpEncryptionKeyPath).getAbsolutePath());
-      args.push_back("--" kSamlSpEncryptionCertPath);
-      args.push_back(getServerPathOption(kSamlSpEncryptionCertPath).getAbsolutePath());
-      args.push_back("--" kSamlNameIdFormat);
-      args.push_back(getServerStringOption(kSamlNameIdFormat));
+      core::FilePath metadataPath = getServerPathOption(kAuthSamlMetadataPath);
+      if (!metadataPath.isEmpty()) {
+         args.push_back("--idp-metadata-path");
+         args.push_back(metadataPath.getAbsolutePath());
+      }
+      std::string url = getServerStringOption(kAuthSamlMetadataUrl);
+      if (url.empty()) {
+         args.push_back("--idp-metadata-url");
+         args.push_back(url);
+      }
+      std::string entityId = getServerStringOption(kAuthSamlIdpEntityId);
+      if (!entityId.empty()) {
+         args.push_back("--idp-entity-id");
+         args.push_back(entityId);
+      }
+      std::string ssoUrl = getServerStringOption(kAuthSamlIdpSsoUrl);
+      if (!ssoUrl.empty()) {
+         args.push_back("--idp-sso-url");
+         args.push_back(ssoUrl);
+      }
+      core::FilePath signCert = getServerPathOption(kAuthSamlIdpSignCertPath);
+      if (!signCert.isEmpty()) {
+         args.push_back("--idp-signing-cert-path");
+         args.push_back(signCert.getAbsolutePath());
+      }
+      if (getServerBoolOption(kAuthSamlIdpPostBinding)) {
+         args.push_back("--idp-post-binding");
+      }
+      std::string ssoInit = getServerStringOption(kAuthSamlSsoInitiation);
+      if (!ssoInit.empty()) {
+         args.push_back("--sso-initiation");
+         args.push_back(ssoInit);
+      }
+      core::FilePath encryptionKey = getServerPathOption(kAuthSamlSpEncryptionKeyPath);
+      if (!encryptionKey.isEmpty()) {
+         args.push_back("--sp-encryption-key-path");
+         args.push_back(encryptionKey.getAbsolutePath());
+      }
+      core::FilePath encryptionCert = getServerPathOption(kAuthSamlSpEncryptionCertPath);
+      if (!encryptionKey.isEmpty()) {
+         args.push_back("--sp-encryption-cert-path");
+         args.push_back(encryptionCert.getAbsolutePath());
+      }
+      std::string nameIdFormat = getServerStringOption(kAuthSamlSpNameIdFormat);
+      if (!nameIdFormat.empty()) {
+         args.push_back("--sp-name-id-format");
+         args.push_back(nameIdFormat);
+      }
 
       // environment
       core::system::Options environment;
@@ -534,7 +562,7 @@ Error initialize()
                                  serverTmpDir().completeChildPath(kServerSamlSocket).getAbsolutePath()));
 
       // register
-      FilePath samlPath = getServerPathOption(kSamlPath);
+      FilePath samlPath = getServerPathOption(kAuthSamlPath);
       processMonitor().registerProcess(samlPath,
                                        args,
                                        environment,
