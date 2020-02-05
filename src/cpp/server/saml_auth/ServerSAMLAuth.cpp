@@ -512,7 +512,7 @@ Error initialize()
          args.push_back(metadataPath.getAbsolutePath());
       }
       std::string url = getServerStringOption(kAuthSamlMetadataUrl);
-      if (url.empty()) {
+      if (!url.empty()) {
          args.push_back("--idp-metadata-url");
          args.push_back(url);
       }
