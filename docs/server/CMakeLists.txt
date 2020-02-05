@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-17 by RStudio, Inc.
+# Copyright (C) 2009-17 by RStudio, PBC
 #
 
 cmake_minimum_required(VERSION 2.6)

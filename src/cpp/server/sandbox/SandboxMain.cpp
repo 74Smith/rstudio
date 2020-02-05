@@ -1,7 +1,7 @@
 /*
  * SandboxMain.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-12 by RStudio, PBC
  *
  * This program implements a sandboxing mechanism similar to the
  * SELinux sandbox (http://linux.die.net/man/8/sandbox) but without

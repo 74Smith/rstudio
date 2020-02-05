@@ -1,7 +1,7 @@
 /*
  * TutorialApi.hpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-15 by RStudio, PBC
  */
 
 #ifndef SESSION_TUTORIAL_API

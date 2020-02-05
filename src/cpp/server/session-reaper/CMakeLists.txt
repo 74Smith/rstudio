@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2017-18 by RStudio, Inc.
+# Copyright (C) 2017-18 by RStudio, PBC
 #
 
 project (SESSION-REAPER)
