@@ -11,6 +11,7 @@
 #include <core/SocketRpc.hpp>
 
 #include <server/jupyter/JupyterOptions.hpp>
+#include <server/vscode/VSCodeOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerSessionManager.hpp>
@@ -40,6 +41,25 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
       pProfile->config.environment.push_back(
          std::make_pair("JUPYTER_PROFILE_OPTIONS", profileOptions));
+
+      return;
+   }
+
+   // VSCode session setup
+   if (pProfile->context.scope.isVSCode())
+   {
+      std::string execCommand = vscode::options().exe();
+      pProfile->config.environment.push_back(
+         std::make_pair("VSCODE_EXEC_COMMAND", execCommand));
+
+      std::string profileOptions;
+
+      bool noProfile = vscode::options().sessionNoProfile();
+      if (noProfile)
+         profileOptions += "--noprofile --norc";
+
+      pProfile->config.environment.push_back(
+         std::make_pair("VSCODE_PROFILE_OPTIONS", profileOptions));
 
       return;
    }
