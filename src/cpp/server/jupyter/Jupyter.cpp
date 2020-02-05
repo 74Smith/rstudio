@@ -1,7 +1,7 @@
 /*
  * Jupyter.cpp
  *
- * Copyright (C) 2019 by RStudio, Inc.
+ * Copyright (C) 2019 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -169,6 +169,7 @@ Error initialize()
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/jupyter", auth::secureAsyncHttpHandler(session_proxy::proxyJupyterRequest,
                                                                              authFunc,
+                                                                             true,
                                                                              true));
    }
 

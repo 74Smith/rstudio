@@ -1,7 +1,7 @@
 /*
  * Activation.hpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -79,7 +79,7 @@ uint32_t users();
 uint32_t sessions();
 
 // Returns whether or not usage of the Job Launcher is allowed
-bool launcherEnabled();
+bool launcherEnabled(int gracePeriodDays);
 
 } // namespace activation
 } // namespace core
