@@ -1,7 +1,7 @@
 /*
  * ServerLicense.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-12 by RStudio, PBC
  *
  */
 

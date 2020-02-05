@@ -1,7 +1,7 @@
 /*
  * Homepage.tsx
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -367,7 +367,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <div id="logos">
             <div id="copyright">
               &copy; 2009 &ndash; {model.copyright_year} &nbsp;
-              <a href="https://www.rstudio.com" target="_blank" rel="noopener noreferrer">RStudio, Inc.</a>
+              <a href="https://www.rstudio.com" target="_blank" rel="noopener noreferrer">RStudio, PBC</a>
             </div>
           </div>
         </div>
