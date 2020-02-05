@@ -93,7 +93,7 @@ For more information, see [Launcher Mounts]. Note that you can specify the `Work
 
 ### Container Configuration
 
-When running VS Code sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch VS Code sessions contain, at mininum, the following:
+When running VS Code sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch VS Code sessions contain, at minimum, the following:
 
 1) code-server installation
 2) RSP session binaries
