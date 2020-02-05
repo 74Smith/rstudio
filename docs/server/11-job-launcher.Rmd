@@ -208,7 +208,7 @@ To specify environment overrides, modify the `/etc/rstudio/launcher-env` file to
 Field | Description | Required (Y/N) | Default Value
 ---------------- | -------------------------------------------------- | --- | --------
 JobType | What type of jobs the environment value(s) is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
-Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
+Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, `vs code`, or `any`. | **N** | any
 Cluster | The specific cluster that the environment applies to. Applies to all clusters if not specified. | **N** |
 Environment | The environment variables to set, one per line (each subsequent line must be indented with an arbitrary amount of spaces or tabs), in the form of `KEY=VALUE` pairs. | **N** |
 

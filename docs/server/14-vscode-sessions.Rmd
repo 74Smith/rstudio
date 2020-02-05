@@ -89,7 +89,7 @@ default-session-container-image=rstudio:vscode-session
 
 When creating containerized VS Code sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
 
-For more information, see [Launcher Mounts]. Note that you can specify the `WorkbenchType` with `VS Code` to configure mount entries that should only be mounted for VS Code sessions.
+For more information, see [Launcher Mounts]. Note that you can specify the `Workbench` with `VS Code` to configure mount entries that should only be mounted for VS Code sessions.
 
 ### Container Configuration
 

@@ -158,7 +158,7 @@ Error parseWorkbenchTypeString(const std::string& workbenchType,
    else
    {
       Error error = systemError(boost::system::errc::protocol_error,
-                                "WorkbenchType must be one of 'any', 'rstudio', 'vs code', "
+                                "Workbench must be one of 'any', 'rstudio', 'vs code', "
                                    "'jupyterlab', or 'jupyter notebook'",
                                 ERROR_LOCATION);
       error.addProperty(kInvalidPropertyError, 1);
