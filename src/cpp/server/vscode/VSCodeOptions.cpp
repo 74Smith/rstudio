@@ -46,7 +46,7 @@ ProgramStatus Options::read()
       "path to the workbench executable")
      ("args",
       value<std::string>(&args_)->default_value("--host=0.0.0.0"),
-      "additional arguments passed to executale")
+      "additional arguments passed to executable")
      ("session-clusters",
       value<std::string>(&sessionClusters_)->default_value(""),
       "available clusters for launching sessions (or all launcher clusters if empty)")
