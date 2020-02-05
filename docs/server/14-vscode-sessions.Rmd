@@ -9,6 +9,51 @@ RStudio Server Pro allows you to launch VS Code sessions from the home page via 
 
 > Before VS Code sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section. 
 
+## Installation
+
+### General Installation
+
+In order to add VS Code integration to RSP, you must first install the open-source `code-server` wrapper, available at https://github.com/cdr/code-server/releases. `code-server` is a wrapper which allows access to Visual Studio code via a webserver in a browser, allowing RSP to create VS Code sessions and proxy them through the browser.
+
+To install, simply download one of the `code-server` Linux distributables `*.tar.gz` files from the Releases page, and extract it to the desired location on the RSP host. If using with the Launcher, you must also install `code-server` on any Launcher nodes and within any containers used (if applicable).
+
+For example, to install `code-server` under `/opt`:
+
+```R
+# create directory to house code-server
+mkdir /opt/code-server
+cd /opt/code-server
+
+# download the code server package
+wget https://github.com/cdr/code-server/releases/download/2.1698/code-server2.1698-vsc1.41.1-linux-x86_64.tar.gz
+
+# extract code-server binary
+tar zxvf code-server2.1698-vsc1.41.1-linux-x86_64.tar.gz
+```
+
+### Installing Language Extensions
+
+`code-server` does not provide access to the official Visual Studio Marketplace. As such, you will need to install any desired language extensions via `code-server`'s hosted repository, build them from source, or installing them via command line after downloading them from the official Visual Studio Code repository.
+
+We recommend installing support for both R and Python. 
+
+To install the Python extension, you can use the `code-server` binary to install the package into a common location, like so:
+
+```R
+# install the Python extension through code-server, since it is available by default
+/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension ms-python.python
+```
+
+To install the R extension, download the extension by opening the following URL in the browser: https://marketplace.visualstudio.com/_apis/public/gallery/publishers/Ikuyadeu/vsextensions/r/1.1.0/vspackage.
+
+Then, simply install the extension:
+
+```R
+/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension /path/to/Ikuyadeu.r-1.1.0.vsix 
+```
+
+Your extensions will now be available, but when configuring `args` in */etc/rstudio/vscode.conf*, make sure to add the `--extensions-dir=` argument to whatever directory you installed your extensions at.
+
 ## Configuration
 
 ### VS Code Configuration
@@ -21,7 +66,7 @@ Config Option | Description | Default Value
 ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------
 enabled | Enables launching of VS Code sessions. | 0 (disabled)
 exe | Path to the `code-server` executable. VS Code sessions rely on the open source `code-server` project. For more information, see the [project site](https://github.com/cdr/code-server) | /opt/code-server/code-server
-args | Arguments to be passed to the code-server command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | --host=0.0.0.0
+args | Arguments to be passed to the code-server command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! In almost all configurations, the `--host=0.0.0.0` configuration should be set! You can supply an `--extensions-dir=` to point to previously installed extensions via this parameter. | --host=0.0.0.0
 session-clusters | List of available Job Launcher clusters for launching VS Code sessions. Leave blank to specify all clusters. |
 default-session-cluster | The default Job Launcher cluster to use when launching a VS Code session. |
 default-session-container-image | The default container image to use when launching a containerized VS Code session. |
