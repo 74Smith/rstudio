@@ -1,7 +1,7 @@
 /*
  * ServerSessionLauncher.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -50,6 +50,7 @@
 
 #include <session/SessionOptionsOverlay.hpp>
 
+#include "ServerActivation.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerJobLauncher.hpp"
 #include "ServerSessionRpc.hpp"
@@ -74,7 +75,7 @@ bool usePamSessions()
 bool useJobLauncher()
 {
    return getServerBoolOption(kLauncherSessionsEnabled) &&
-          activation::launcherEnabled();
+          server::activation::launcherEnabled();
 }
 
 bool launcherSsl()
