@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.launcher.model;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArrayInteger;
 
 public class JobContainerUser extends JavaScriptObject
 {
@@ -32,6 +33,10 @@ public class JobContainerUser extends JavaScriptObject
 
    public final native int runAsGroupId() /*-{
       return this.run_as_group_id;
+   }-*/;
+
+   public final native JsArrayInteger supplementalGroupIds() /*-{
+      return this.supplemental_group_ids;
    }-*/;
 
    public final native String homeDir() /*-{
