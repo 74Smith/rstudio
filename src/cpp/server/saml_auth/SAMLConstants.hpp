@@ -17,7 +17,7 @@
 #define SERVER_SAML_CONSTANTS_HPP
 
 #define kSamlNameIdFormatUnspecified  "unspecified"
-#define kSamlNameIdFormatEmailAddress "emailAddress"
+#define kSamlNameIdFormatEmailAddress "emailaddress"
 #define kSamlNameIdFormatPersistent   "persistent"
 #define kSamlNameIdFormatTransient    "transient"
 
