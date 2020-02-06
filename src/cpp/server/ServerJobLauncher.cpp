@@ -1,7 +1,7 @@
 /*
  * ServerJobLauncher.cpp
  *
- * Copyright (C) 2018-19 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -42,6 +42,7 @@
 #include <server_core/launcher/LauncherConstants.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
+#include <server/vscode/VSCode.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -100,12 +101,17 @@ std::vector<PortConfigEntry> s_ports;
 std::set<std::string> s_sessionContainerImages;
 std::set<std::string> s_adhocJobContainerImages;
 
+const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
+
 WorkbenchScope workbenchScopeFromSessionScope(const r_util::SessionScope& scope)
 {
-   return (!scope.isJupyter() ? WorkbenchScope::RSTUDIO :
-                                (scope.isJupyterLab() ?
-                                    WorkbenchScope::JUPYTER_LAB :
-                                    WorkbenchScope::JUPYTER_NOTEBOOK));
+   if (scope.isVSCode())
+      return WorkbenchScope::VS_CODE;
+   else
+      return (!scope.isJupyter() ? WorkbenchScope::RSTUDIO :
+                                   (scope.isJupyterLab() ?
+                                       WorkbenchScope::JUPYTER_LAB :
+                                       WorkbenchScope::JUPYTER_NOTEBOOK));
 }
 
 Error parseJobTypeString(const std::string& jobType,
@@ -147,10 +153,13 @@ Error parseWorkbenchTypeString(const std::string& workbenchType,
       *pScope = WorkbenchScope::JUPYTER_LAB;
    else if (workbenchTypeLower == "jupyter notebook")
       *pScope = WorkbenchScope::JUPYTER_NOTEBOOK;
+   else if (workbenchTypeLower == "vs code")
+      *pScope = WorkbenchScope::VS_CODE;
    else
    {
       Error error = systemError(boost::system::errc::protocol_error,
-                                "WorkbenchType must be one of 'any', 'rstudio', 'jupyterlab', or 'jupyter notebook'",
+                                "Workbench must be one of 'any', 'rstudio', 'vs code', "
+                                   "'jupyterlab', or 'jupyter notebook'",
                                 ERROR_LOCATION);
       error.addProperty(kInvalidPropertyError, 1);
       return error;
@@ -283,7 +292,10 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
    if (error)
       return error;
 
+   // allow WorkbenchType or Workbench - originally named WorkbenchType, but this was confusing
    std::string workbenchType = getField(fields, "WorkbenchType");
+   if (workbenchType.empty())
+      workbenchType = getField(fields, "Workbench");
    error = parseWorkbenchTypeString(workbenchType, WorkbenchScope::ANY, pWorkbenchScope);
    if (error)
       return error;
@@ -420,7 +432,10 @@ Error parseLauncherEnvironmentFile()
        if (error)
           return error;
 
+       // allow WorkbenchType or Workbench - originally named WorkbenchType, but this was confusing
        std::string workbenchType = getField(fields, "WorkbenchType");
+       if (workbenchType.empty())
+          workbenchType = getField(fields, "Workbench");
        WorkbenchScope workbenchScope;
        error = parseWorkbenchTypeString(workbenchType, WorkbenchScope::ANY, &workbenchScope);
        if (error)
@@ -511,7 +526,10 @@ Error parseLauncherPortsFile()
        if (error)
           return error;
 
+       // allow WorkbenchType or Workbench - originally named WorkbenchType, but this was confusing
        std::string workbenchType = getField(fields, "WorkbenchType");
+       if (workbenchType.empty())
+          workbenchType = getField(fields, "Workbench");
        WorkbenchScope workbenchScope;
        error = parseWorkbenchTypeString(workbenchType, WorkbenchScope::ANY, &workbenchScope);
        if (error)
@@ -985,9 +1003,7 @@ void setProfile(const std::string& sessionUrl,
                 bool isContainerSession,
                 r_util::SessionLaunchProfile* pProfile)
 {
-   bool isJupyter = pProfile->context.scope.isJupyter();
-
-   if (isJupyter)
+   if (pProfile->context.scope.isJupyter())
    {
       pProfile->executablePath = jupyter::options().jupyterSessionPath();
 
@@ -1028,6 +1044,22 @@ void setProfile(const std::string& sessionUrl,
          std::string cullSecondsStr = safe_convert::numberToString(jupyter::options().sessionCullMinutes() * 60);
          args.push_back({"--MappingKernelManager.cull_idle_timeout=" + cullSecondsStr, std::string()});
       }
+
+      pProfile->config.args = args;
+      return;
+   }
+
+   if (pProfile->context.scope.isVSCode())
+   {
+      pProfile->executablePath = vscode::options().vscodeSessionPath();
+
+      core::system::Options args = vscode::vscodeOptions();
+
+      // if running a container session, we need to bind to a specific port
+      if (isContainerSession)
+         args.push_back({"--port=" kContainerSessionDefaultPort, std::string()});
+      else
+         args.push_back({"--port=0", std::string()});
 
       pProfile->config.args = args;
       return;
@@ -1135,6 +1167,7 @@ void constructJob(const std::string& sessionUrl,
                   rstudio::job_launcher::impls::Job* pJob)
 {
    bool isJupyter = profile.context.scope.isJupyter();
+   bool isVSCode = profile.context.scope.isVSCode();
    WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
 
    // create default job name; we embed a lot of metadata here to make it easy to find the job on
@@ -1162,6 +1195,11 @@ void constructJob(const std::string& sessionUrl,
          std::string notebookName = sessionUrl.substr(pos + notebookUrl.size());
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
+   }
+   else if (isVSCode)
+   {
+      pJob->tags.push_back(kLauncherVSCodeSessionTag);
+      pJob->workingDirectory = user.getHomePath().getAbsolutePath();
    }
 
    pJob->user = profile.context.username;
@@ -1220,6 +1258,12 @@ void constructJob(const std::string& sessionUrl,
          pJob->args.push_back(shell);
       }
 
+      if (getServerBoolOption(kLauncherSessionsForwardContainerEnvironment))
+      {
+         pJob->args.push_back("--" kLauncherForwardEnvironment);
+         pJob->args.push_back("1");
+      }
+
       std::string containerImage = launchParams.containerImage();
 
       // build container information
@@ -1242,13 +1286,13 @@ void constructJob(const std::string& sessionUrl,
 
       pJob->container = container;
 
-      if (!isJupyter)
+      if (!isJupyter && !isVSCode)
          replaceArg("--" kServerProjectSharing, "0", &pJob->args);
 
       applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
    }
 
-   if (!isJupyter)
+   if (!isJupyter && !isVSCode)
    {
       // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
       pJob->environment.push_back(
@@ -1335,9 +1379,9 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
          return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
       }
 
-      // extract session url (needed when creating Jupyter sessions to set base url)
+      // extract session url (needed when creating Jupyter/External Workbench sessions to set base url)
       // note: session_url is not specified if implicitly relaunching a session
-      // but since it is only needed for Jupyter sessions, that's okay
+      // but since it is only needed for Jupyter/External Workbench sessions, that's okay
       error = json::getOptionalParam(req.kwparams,
                                      "session_url",
                                      std::string(),
@@ -1417,7 +1461,8 @@ Error sendJobSessionRequest(const http::Request& request,
        [=](const Error&)
        {
           // cached endpoint no longer works - try to get latest endpoints
-          Error error = launcherClient()->getJobEndpoints(pJob->id, kContainerSessionDefaultPort, pJob->user,
+          Error error = launcherClient()->getJobEndpoints(
+           pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(s_portRegex),
            [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
            {
               sendRequest(endpoints, onError);
@@ -1429,7 +1474,8 @@ Error sendJobSessionRequest(const http::Request& request,
    else
    {
       // no cached endpoint so go fetch it
-      error = launcherClient()->getJobEndpoints(pJob->id, kContainerSessionDefaultPort, pJob->user,
+      error = launcherClient()->getJobEndpoints(
+       pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(s_portRegex),
        [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
        {
           sendRequest(endpoints, onError);

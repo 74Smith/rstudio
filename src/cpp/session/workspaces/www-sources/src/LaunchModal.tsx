@@ -1,7 +1,7 @@
 /*
  * LaunchModal.tsx
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -142,7 +142,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       }
       
       const sessionLauncher = new SessionLauncher(this.props.remote, workbench, params, 
-         this.props.display.model.username, projectId, workingDir, path, name);
+         this.props.display.model.systemUsername, projectId, workingDir, path, name);
 
       if (this.session === null) {
          sessionLauncher.launch(this.props.forceNav);

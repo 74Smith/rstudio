@@ -1,7 +1,7 @@
 /*
  * ServerAuthHandler.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-12 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -167,13 +167,17 @@ std::string getUserIdentifier(const core::http::Request& request,
    if (isCookieRevoked(request.cookieValue(kUserIdCookie)))
       return std::string();
 
+   std::string userIdentifier = s_handler.getUserIdentifier(request, pResponse);
+   if (userIdentifier.empty())
+      return std::string();
+
    if (requireUserListCookie)
    {
       if (!overlay::isUserListCookieValid(request.cookieValue(kUserListCookie)))
          return std::string();
    }
 
-   return s_handler.getUserIdentifier(request, pResponse);
+   return userIdentifier;
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)

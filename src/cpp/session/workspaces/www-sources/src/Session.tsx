@@ -1,7 +1,7 @@
 /*
  * Session.tsx
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -95,6 +95,9 @@ export default class Session extends React.Component <ISessionProps> {
     if (!!session.workbench && session.workbench.toLowerCase().indexOf("jupyter") !== -1) {
       iconType = "jupyterNotebook";
     }
+    else if (!!session.workbench && session.workbench.toLowerCase().indexOf("vs") !== -1) {
+      iconType = "vsCode";
+    }
 
     const iconClass = "itemImage " + iconType;
 
@@ -114,7 +117,7 @@ export default class Session extends React.Component <ISessionProps> {
     const nameFormatted = session.display_name_formatted;
     const truncName = getTruncatedString(nameFormatted);
 
-    const lastUsedBlock = !!session.r_version && iconType !== "jupyterNotebook" && 
+    const lastUsedBlock = !!session.r_version && iconType !== "jupyterNotebook" && iconType !== "vsCode" &&
                           !!session.last_used_formatted && session.last_used_formatted.length > 0 ?
       (
         <span className="chunk uppercased">
@@ -146,7 +149,7 @@ export default class Session extends React.Component <ISessionProps> {
               <div className="itemInfo">
                 <span className={`chunk statusTag ${status}`}>{status}</span>
                 <span className="chunk">
-                  {!!session.r_version && iconType !== "jupyterNotebook" &&
+                  {!!session.r_version && iconType !== "jupyterNotebook" && iconType !== "vsCode" &&
                     <span>R {session.r_version}</span>
                   }
                   { session.r_version_label ? "(" + session.r_version_label + ")" : "" }

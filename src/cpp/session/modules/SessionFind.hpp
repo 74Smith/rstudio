@@ -1,7 +1,7 @@
 /*
  * SessionFind.hpp
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -30,6 +30,10 @@ namespace find {
 core::json::Object findInFilesStateAsJson();
 
 core::Error initialize();
+
+boost::regex getGrepOutputRegex(bool isGitGrep);
+
+boost::regex getColorEncodingRegex(bool isGitGrep);
 
 // helper class used to process file replacements
 class Replacer : public boost::noncopyable

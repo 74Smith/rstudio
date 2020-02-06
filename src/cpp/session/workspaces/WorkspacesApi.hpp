@@ -1,7 +1,7 @@
 /*
  * WorkspacesApi.hpp
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -31,9 +31,19 @@ namespace session {
 namespace workspaces {
 namespace api {
 
+typedef boost::function<void(const std::vector<std::string>&,
+                             const core::r_util::SessionScope&,
+                             core::json::Object&)> ModifySessionFunc;
+
 core::json::Object getConfig();
 
 core::json::Array getActiveSessions(const std::string& hostPageUrl);
+
+void externalWorkbenchSessionsFromJobs(const core::json::Array& jobs,
+                                       const std::string& hostPageUrl,
+                                       const std::string& sessionTag,
+                                       const ModifySessionFunc& modifySession,
+                                       core::json::Array* sessions);
 
 void jupyterSessionsFromJobs(const core::json::Array& jobs,
                              const std::string& hostPageUrl,

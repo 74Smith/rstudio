@@ -800,7 +800,7 @@
         },
         "wrap_tab_navigation": {
             "type": "boolean",
-            "default": false,
+            "default": true,
             "description": "Whether to wrap around when going to the previous or next editor tab."
         },
         "global_theme": {
@@ -1004,6 +1004,12 @@
             "type": "boolean",
             "default": false,
             "description": "Whether to show the full path to project in desktop window title."
+        },
+        "disabled_aria_live_announcements": {
+            "type": "array",
+            "default": [],
+            "description": "List of aria-live announcements to disable."
         }
     }
 }
+

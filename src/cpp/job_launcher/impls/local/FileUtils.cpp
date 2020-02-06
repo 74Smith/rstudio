@@ -1,7 +1,7 @@
 /*
  * FileUtils.cpp
  *
- * Copyright (C) 2017-18 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -345,7 +345,7 @@ Error FileUtils::readIpAddressesFromFile(const FilePath& file,
    json::Value value;
    error = value.parse(contents);
    if (error)
-      return Error(error.getCode(), error.getName(), "Failed to parse IP addresses.", error, ERROR_LOCATION);
+      return Error(error.getName(), error.getCode(), "Failed to parse IP addresses.", error, ERROR_LOCATION);
 
    if (!value.isArray())
       return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);

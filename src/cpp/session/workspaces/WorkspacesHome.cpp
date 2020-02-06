@@ -1,7 +1,7 @@
 /*
  * WorkspacesHome.cpp
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -24,12 +24,15 @@
 #include <core/http/Response.hpp>
 
 #include <shared_core/json/Json.hpp>
+#include <shared_core/system/User.hpp>
 
 #include <core/r_util/RUserData.hpp>
 
 #include <core/SocketRpc.hpp>
 
 #include <session/SessionWorkspaces.hpp>
+
+#include <server_core/launcher/LauncherConstants.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "WorkspacesApi.hpp"
@@ -465,6 +468,16 @@ private:
             api::jupyterSessionsFromJobs(jobsValue.getArray(), hostPageUrl, &jupyterSessions);
             for (const json::Value& val : jupyterSessions)
                result["sessions"].getArray().push_back(val);
+
+            // add other external workbench sessions
+            json::Array vscodeSessions;
+            api::externalWorkbenchSessionsFromJobs(jobsValue.getArray(),
+                                                   hostPageUrl,
+                                                   kLauncherVSCodeSessionTag,
+                                                   api::ModifySessionFunc(),
+                                                   &vscodeSessions);
+            for (const json::Value& val : vscodeSessions)
+               result["sessions"].getArray().push_back(val);
          }
          else
          {
@@ -532,6 +545,12 @@ private:
 
       // username and sign-out link
       modelJson["username"] = username;
+
+      // actual system username - not mappable sometimes due to loss of information
+      // in the proxy auth flow
+      core::system::User user;
+      core::system::User::getUserFromIdentifier(core::system::effectiveUserId(), user);
+      modelJson["systemUsername"] = user.getUsername();
 
       // active sessions
       json::Array sessionsJson = api::getActiveSessions(hostPageUrl);
@@ -646,6 +665,9 @@ private:
 
       if (options().jupyterNotebooksEnabled())
          workbenches.push_back(json::Value(kWorkbenchJupyterNotebook));
+
+      if (options().vscodeEnabled())
+         workbenches.push_back(json::Value(kWorkbenchVSCode));
 
       modelJson["workbenches"] = workbenches;
 
@@ -800,7 +822,7 @@ void newSessionUrlRequestHandler(
          launchParams = (*it).getValue();
       }
 
-      // determine if this is an R or Jupyter session (defaulting to R session)
+      // determine workbench type (defaulting to R session)
       it = paramObj.find("workbench");
       if (it != paramObj.end())
       {

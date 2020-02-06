@@ -1,7 +1,7 @@
 /*
  * Error.hpp
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant to the terms of a commercial license agreement
  * with RStudio, then this program is licensed to you under the following terms:
@@ -156,7 +156,7 @@ private:
    // The private implementation of ErrorLocation.
    PRIVATE_IMPL(m_impl);
 };
- 
+
 /**
  * @brief Convenience typedef for error properties.
  */
@@ -228,46 +228,87 @@ public:
    /**
     * @brief Constructor.
     *
-    * @param in_code            The non-zero error code. Note that an error code of zero indicates success. (e.g. 1)
-    * @param in_name            A contextual or categorical name for the error. (e.g. "RequestNotSupported")
+    * @param in_ec              The boost error condition to convert from.
     * @param in_location        The location of the error.
     */
-   Error(int in_code, std::string in_name, const ErrorLocation& in_location);
+   Error(const boost::system::error_condition& in_ec, const ErrorLocation& in_location);
 
    /**
     * @brief Constructor.
     *
-    * @param in_code            The non-zero error code. Note that an error code of zero indicates success. (e.g. 1)
-    * @param in_name            A contextual or categorical name for the error. (e.g. "RequestNotSupported")
+    * @param in_ec              The boost error condition to convert from.
     * @param in_cause           The error which caused this error.
     * @param in_location        The location of the error.
     */
-   Error(int in_code, std::string in_name, const Error& in_cause, const ErrorLocation& in_location);
-
+   Error(const boost::system::error_condition& in_ec, const Error& in_cause, const ErrorLocation& in_location);
 
    /**
     * @brief Constructor.
     *
-    * @param in_code            The non-zero error code. Note that an error code of zero indicates success. (e.g. 1)
-    * @param in_name            A contextual or categorical name for the error. (e.g. "RequestNotSupported")
+    * @param in_ec              The boost error condition to convert from.
     * @param in_message         The detailed error message. (e.g. "The JobNetworkRequest is not supported by this
     *                           plugin.")
     * @param in_location        The location of the error.
     */
-   Error(int in_code, std::string in_name, std::string in_message, const ErrorLocation& in_location);
+   Error(const boost::system::error_condition& in_ec, std::string in_message, const ErrorLocation& in_location);
 
    /**
     * @brief Constructor.
     *
-    * @param in_code            The non-zero error code. Note that an error code of zero indicates success. (e.g. 1)
-    * @param in_name            A contextual or categorical name for the error. (e.g. "RequestNotSupported")
+    * @param in_ec              The boost error condition to convert from.
     * @param in_message         The detailed error message. (e.g. "The JobNetworkRequest is not supported by this
     *                           plugin.")
     * @param in_cause           The error which caused this error.
     * @param in_location        The location of the error.
     */
-   Error(int in_code,
-         std::string in_name,
+   Error(const boost::system::error_condition& in_ec,
+         std::string in_message,
+         const Error& in_cause,
+         const ErrorLocation& in_location);
+
+   /**
+    * @brief Constructor.
+    *
+    * @param in_name            A contextual or categorical name for the error. (e.g. "RequestNotSupported")
+    * @param in_code            The non-zero error code. Note that an error code of zero indicates success. (e.g. 1)
+    * @param in_location        The location of the error.
+    */
+   Error(std::string in_name, int in_code, const ErrorLocation& in_location);
+
+   /**
+    * @brief Constructor.
+    *
+    * @param in_name            A contextual or categorical name for the error. (e.g. "RequestNotSupported")
+    * @param in_code            The non-zero error code. Note that an error code of zero indicates success. (e.g. 1)
+    * @param in_cause           The error which caused this error.
+    * @param in_location        The location of the error.
+    */
+   Error(std::string in_name, int in_code, const Error& in_cause, const ErrorLocation& in_location);
+
+
+   /**
+    * @brief Constructor.
+    *
+    * @param in_name            A contextual or categorical name for the error. (e.g. "RequestNotSupported")
+    * @param in_code            The non-zero error code. Note that an error code of zero indicates success. (e.g. 1)
+    * @param in_message         The detailed error message. (e.g. "The JobNetworkRequest is not supported by this
+    *                           plugin.")
+    * @param in_location        The location of the error.
+    */
+   Error(std::string in_name, int in_code, std::string in_message, const ErrorLocation& in_location);
+
+   /**
+    * @brief Constructor.
+    *
+    * @param in_name            A contextual or categorical name for the error. (e.g. "RequestNotSupported")
+    * @param in_code            The non-zero error code. Note that an error code of zero indicates success. (e.g. 1)
+    * @param in_message         The detailed error message. (e.g. "The JobNetworkRequest is not supported by this
+    *                           plugin.")
+    * @param in_cause           The error which caused this error.
+    * @param in_location        The location of the error.
+    */
+   Error(std::string in_name,
+         int in_code,
          std::string in_message,
          const Error& in_cause,
          const ErrorLocation& in_location);
@@ -537,26 +578,26 @@ Error systemError(int in_code, const Error& in_cause, const ErrorLocation& in_lo
  * @brief Function which creates a system error.
  *
  * @param in_code            The error code. (e.g. 1)
- * @param in_message         The detailed error message. (e.g. "Failed to open socket while attempting to connect to
- *                           Kubernetes.")
+ * @param in_description     A detailed description of the error. (e.g. "Failed to open socket while attempting to
+ *                           connect to Kubernetes.")
  * @param in_location        The location of the error.
  *
  * @return A system error.
  */
-Error systemError(int in_code, const std::string& in_message, const ErrorLocation& in_location);
+Error systemError(int in_code, const std::string& in_description, const ErrorLocation& in_location);
 
 /**
  * @brief Function which creates a system error.
  *
  * @param in_code            The error code. (e.g. 1)
- * @param in_message         The detailed error message. (e.g. "Failed to open socket while attempting to connect to
- *                           Kubernetes.")
+ * @param in_description     A detailed description of the error. (e.g. "Failed to open socket while attempting to
+ *                           connect to Kubernetes.")
  * @param in_cause           The error which caused this error.
  * @param in_location        The location of the error.
  *
  * @return A system error.
  */
-Error systemError(int in_code, const std::string& in_message, const Error& in_cause, const ErrorLocation& in_location);
+Error systemError(int in_code, const std::string& in_description, const Error& in_cause, const ErrorLocation& in_location);
 
 /**
  * @brief Function which creates an unknown error. This should be used only when a specific error code cannot be

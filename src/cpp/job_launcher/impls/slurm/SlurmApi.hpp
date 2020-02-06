@@ -1,7 +1,7 @@
 /*
 * SlurmApi.hpp
 *
-* Copyright (C) 2019 by RStudio, Inc.
+* Copyright (C) 2019 by RStudio, PBC
 *
 * Unless you have received this program directly from RStudio pursuant
 * to the terms of a commercial license agreement with RStudio, then
@@ -117,6 +117,10 @@ public:
    core::Error submitJob(JobPtr pJob,
                          const std::string& username,
                          const SubmitJobHandler& onSubmit);
+
+   static core::Error readJobMetadata(const std::string& username,
+                                      const core::FilePath& outputFile,
+                                      std::string* pEncodedJobMetadata);
 
 private:
    typedef boost::shared_ptr<SlurmApi> SharedThis;

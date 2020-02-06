@@ -1,7 +1,11 @@
 /*
  * ServerOptionsOverlay.cpp
  *
+<<<<<<< HEAD
  * Copyright (C) 2009-20 by RStudio, Inc.
+=======
+ * Copyright (C) 2009-20 by RStudio, PBC
+>>>>>>> eac064977d3e7c1a99830c19155994f72b294023
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -339,7 +343,13 @@ void Options::addOverlayOptions(
       (kLauncherAdhocJobsContainerImages,
        value<std::string>(&overlayOptions_[kLauncherAdhocJobsContainerImages])
                                    ->default_value(""),
-       "list of available container images for launching ad-hoc jobs (or all images if empty)");
+       "list of available container images for launching ad-hoc jobs (or all images if empty)")
+      (kLauncherSessionsForwardContainerEnvironment,
+       value<std::string>(&overlayOptions_[kLauncherSessionsForwardContainerEnvironment])
+                                  ->default_value("1"),
+       "whether or not to forward the existing container environment variables to the session");
+
+
    pRSession->add_options()
        (kRSessionExecCommand,
         value<std::string>(&overlayOptions_[kRSessionExecCommand])
@@ -635,10 +645,10 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
       if (getServerStringOption(kSharedStoragePath).empty())
       {
-         osWarnings <<
-           "The " << kSharedStoragePath << " option must be specified in a "
-           "load balanced configuration in order to enable project sharing. "
-           "Disabling project sharing." << std::endl;
+         *pErrMsg =
+           "The " + std::string(kSharedStoragePath) + " option must be specified in a "
+           "load balanced configuration.";
+         return false;
       }
    }
    else if (getServerStringOption(kSharedStoragePath).empty())
@@ -910,8 +920,9 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    if (server::options().authRevocationListDir() == server::options().serverDataDir())
    {
       // the default location was specified - the default for pro
-      // should be the shared storage path
-      server::options().authRevocationListDir_ = sharedStorageDir;
+      // should be the shared storage path, but only if it's defined
+      if (!sharedStorageDir.empty())
+         server::options().authRevocationListDir_ = sharedStorageDir;
    }
 
    // check appropriate usage of revocation list in load balanced environment

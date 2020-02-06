@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-19 by RStudio, Inc.
+# Copyright (C) 2009-19 by RStudio, PBC
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -85,7 +85,12 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/NodeSelector.cpp
    load_balancer/NodeStatus.cpp
    load_balancer/SessionProxy.cpp
+<<<<<<< HEAD
    saml_auth/ServerSAMLAuth.cpp
+=======
+   vscode/VSCode.cpp
+   vscode/VSCodeOptions.cpp
+>>>>>>> eac064977d3e7c1a99830c19155994f72b294023
    workspaces/Workspaces.cpp
 )
 

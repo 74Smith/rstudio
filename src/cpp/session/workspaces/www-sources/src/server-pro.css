@@ -1537,6 +1537,8 @@ table.contentListing {
     background-image: url(./images/pubJupyterLab.svg); }
   .listItem .itemImage.pubJupyterNotebook {
     background-image: url(./images/pubJupyterNotebook.svg); }
+  .listItem .itemImage.vsCode {
+    background-image: url(./images/vsCode.png); }
 
 .listItem .itemDetails .itemMeta .itemInfo {
   color: #585858;

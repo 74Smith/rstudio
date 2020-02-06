@@ -1,7 +1,7 @@
 /*
  * ApplicationWindow.java
  *
- * Copyright (C) 2009-20 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -28,7 +28,9 @@ import org.rstudio.core.client.a11y.A11y;
 import org.rstudio.core.client.widget.AriaLiveStatusWidget;
 import org.rstudio.core.client.widget.Operation;
 import org.rstudio.studio.client.application.ApplicationView;
-import org.rstudio.studio.client.application.events.AriaLiveStatusEvent;
+import org.rstudio.studio.client.application.AriaLiveService;
+import org.rstudio.studio.client.application.events.AriaLiveStatusEvent.Severity;
+import org.rstudio.studio.client.application.events.AriaLiveStatusEvent.Timing;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.ui.appended.ApplicationEndedPopupPanel;
 import org.rstudio.studio.client.application.ui.serializationprogress.ApplicationSerializationProgress;
@@ -45,12 +47,16 @@ public class ApplicationWindow extends Composite
    public ApplicationWindow(ApplicationHeader applicationHeader,
                             GlobalDisplay globalDisplay,
                             Provider<UserPrefs> pPrefs,
-                            Provider<EventBus> pEvents,
+                            EventBus events,
+                            Provider<WarningBar> pWarningBar,
+                            AriaLiveService ariaLive,
                             CodeSearchLauncher launcher)
    {
       globalDisplay_ = globalDisplay;
+      events_ = events;
       pPrefs_ = pPrefs;
-      pEvents_ = pEvents;
+      pWarningBar_ = pWarningBar;
+      ariaLive_ = ariaLive;
 
       // occupy full client area of the window
       Window.enableScrolling(false);
@@ -85,8 +91,9 @@ public class ApplicationWindow extends Composite
       updateWorkbenchTopBottom();
       applicationPanel_.forceLayout();  
       if (announce && showToolbar != currentVisibility)
-         pEvents_.get().fireEvent(new AriaLiveStatusEvent(
-               showToolbar ? "Main toolbar now visible." : "Main toolbar now hidden."));
+         ariaLive_.announce(AriaLiveService.TOOLBAR_VISIBILITY,
+               showToolbar ? "Main toolbar visible" : "Main toolbar hidden",
+               Timing.IMMEDIATE, Severity.STATUS);
    }
    
    @Override
@@ -100,7 +107,9 @@ public class ApplicationWindow extends Composite
    {
       if (!isToolbarShowing())
       {
-         pEvents_.get().fireEvent(new AriaLiveStatusEvent("Toolbar hidden, unable to focus."));
+         ariaLive_.announce(AriaLiveService.TOOLBAR_VISIBILITY,
+               "Toolbar hidden, unable to focus.",
+               Timing.IMMEDIATE, Severity.STATUS);
          return;
       }
       applicationHeader_.focusToolbar();
@@ -190,7 +199,7 @@ public class ApplicationWindow extends Composite
    {
       if (warningBar_ == null)
       {
-         warningBar_ = new WarningBar();
+         warningBar_ = pWarningBar_.get();
          Roles.getContentinfoRole().set(warningBar_.getElement());
          Roles.getContentinfoRole().setAriaLabelProperty(warningBar_.getElement(), "Warning bar");
          warningBar_.addCloseHandler(warningBarCloseEvent -> hideWarning());
@@ -280,9 +289,9 @@ public class ApplicationWindow extends Composite
    }
    
    @Override
-   public void reportStatus(String message, int delayMs)
+   public void reportStatus(String message, int delayMs, Severity severity)
    {
-      ariaLiveStatusWidget_.announce(message, delayMs);
+      ariaLiveStatusWidget_.reportStatus(message, delayMs, severity);
    }
 
    @Override
@@ -296,7 +305,8 @@ public class ApplicationWindow extends Composite
       
       // create and show progress
       activeSerializationProgress_ = 
-                    new ApplicationSerializationProgress(msg, modal, delayMs);
+                    new ApplicationSerializationProgress(msg, modal, delayMs,
+                          !ariaLive_.isDisabled(AriaLiveService.SESSION_STATE));
       
       // implement timeout for *this* serialization progress instance if 
       // requested (check to ensure the same instance because another 
@@ -346,6 +356,8 @@ public class ApplicationWindow extends Composite
    private final AriaLiveStatusWidget ariaLiveStatusWidget_;
    private int workbenchBottom_ = COMPONENT_SPACING;
    private final GlobalDisplay globalDisplay_;
+   private final EventBus events_;
    private final Provider<UserPrefs> pPrefs_;
-   private final Provider<EventBus> pEvents_;
+   private final AriaLiveService ariaLive_;
+   private final Provider<WarningBar> pWarningBar_;
 }

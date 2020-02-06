@@ -1,7 +1,7 @@
 /*
  * ServerAuthHandlerOverlay.cpp
  *
- * Copyright (C) 2019 by RStudio, Inc.
+ * Copyright (C) 2019 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -489,8 +489,10 @@ Error initializeNamedUsers()
             }
          }
 
-         if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers))
-            syncNamedUsersState(lock);
+
+         // write updated user license file - note we do not attempt a sync here
+         // because we are still initializing and cannot send distributed events yet
+         writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers);
       }
    }
 

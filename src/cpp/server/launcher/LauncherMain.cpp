@@ -1,7 +1,7 @@
 /*
  * LauncherMain.hpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-16 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -202,7 +202,7 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
                   boost::shared_ptr<PAMSession>& pPAM,
                   core::system::ProcessConfigFilter* pProcessConfigFilter)
 {
-   if (!profile.context.scope.isJupyter())
+   if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
    {
       // add process config filter if we aren't in development mode
       *pProcessConfigFilter = session::processConfigFilter(rVersions,
@@ -275,8 +275,6 @@ void launchSession(r_util::SessionLaunchProfile& profile,
 Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                const std::vector<r_util::RVersion>& rVersions)
 {
-   bool isJupyter = profile.context.scope.isJupyter();
-
    // default runAsUser - run as whoever we were launched as
    std::string runAsUser;
 
@@ -329,7 +327,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       }
    }
 
-   if (!isJupyter)
+   if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
    {
       // if we have a profile version of R (from /etc/rstudio/profiles),
       // try to match it and set its environment variables so that the session launches
@@ -351,7 +349,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
          }
 
          // set the version's environment variables to "load" the version
-         for (const std::pair<std::string, std::string>& envVar : profileVersion.environment())
+         for (const core::system::Option& envVar : profileVersion.environment())
          {
             core::system::setenv(&profile.config.environment, envVar.first, envVar.second);
          }
@@ -375,7 +373,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       LOG_ERROR(error);
    }
 
-   if (!isJupyter)
+   if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
    {
       // launch rsession in standalone mode and tell it to bind on all interfaces with the specified port
       // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
@@ -388,6 +386,22 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       {
          profile.config.args.push_back({"--log-stderr", "1"});
       }
+   }
+
+   if (options().forwardEnvironment())
+   {
+      // add desired overridden environment on top of the existing environment
+      // doing it this way ensures that the session env vars overwrite the existing environment
+      // instead of the other way around
+      core::system::Options modifiedEnv;
+      core::system::getModifiedEnv(profile.config.environment, &modifiedEnv);
+      profile.config.environment = modifiedEnv;
+
+      // remove user environment variables here to ensure that they are set properly
+      // if and when we change users when running the session executable
+      core::system::unsetenv(&profile.config.environment, "USER");
+      core::system::unsetenv(&profile.config.environment, "HOME");
+      core::system::unsetenv(&profile.config.environment, "LOGNAME");
    }
 
    // replace this executable with the session itself
@@ -508,7 +522,7 @@ int main(int argc, char * const argv[])
 
          // read R versions only if we are launching an R session
          std::vector<r_util::RVersion> rVersions;
-         if (!profile.context.scope.isJupyter())
+         if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
             rVersions = readRVersions(profile);
 
          error = launchJobLauncherSession(profile, rVersions);

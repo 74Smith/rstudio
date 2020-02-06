@@ -1,7 +1,7 @@
 /*
  * App.tsx
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -85,14 +85,14 @@ class App extends React.Component <IAppProps, IAppState> {
                   }) === -1;
                });
 
-               // if one of the updated sessions was a Jupyter session, we need to forcefully 
+               // if one of the updated sessions was a non-RStudio session, we need to forcefully 
                // repoll the model - this is because workspaces will not automatically send the 
                // latest model if a Job Launcher job is quit - this is only done when an RStudio 
                // session on disk is destroyed
-               const jupyterUpdated = 
+               const externalWorkbenchUpdated = 
                   display.model.sessions.find(elem => elem.workbench !== "RStudio" && 
                      updatedSessions.find(id => id === elem.id) !== undefined) !== undefined;
-               if (jupyterUpdated) {
+               if (externalWorkbenchUpdated) {
                   this.model.reloadModelNow();
                }
             }

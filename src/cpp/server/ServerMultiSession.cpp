@@ -1,7 +1,7 @@
 /*
  * ServerMultiSession.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-12 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -245,10 +245,11 @@ void sessionContextRequestFilter(
       if (!context.uriPrefix.empty())
       {
          // re-write the uri
-         if (context.scope.isJupyter())
+         if (context.scope.isJupyter() ||
+             context.scope.isVSCode())
          {
             // if we have a referer, we want to determine its base address
-            // when rewriting Jupyter URLs we need to ensure they are redirected back to
+            // when rewriting URLs we need to ensure they are redirected back to
             // the refering original base and not the base of rserver-http
             std::string referer = pRequest->headerValue("referer");
             std::string baseAddress = "";
@@ -269,10 +270,14 @@ void sessionContextRequestFilter(
             }
 
             std::string trimmedPrefix = boost::trim_right_copy_if(context.uriPrefix, boost::is_any_of("/"));
-            pRequest->setUri("/jupyter" + baseAddress + trimmedPrefix + context.uriWithoutContext);
+
+            if (context.scope.isJupyter())
+               pRequest->setUri("/jupyter" + baseAddress + trimmedPrefix + context.uriWithoutContext);
+            else
+               pRequest->setUri("/vscode" + context.uriWithoutContext);
 
             // save the base address on the request - we will use this URI
-            // later when proxying Jupyter requests
+            // later when proxying requests
             // to ensure that redirects to the home page are handled correctly
             pRequest->addHeader(kSessionBaseUrlHeader, baseAddress);
 

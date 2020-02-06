@@ -1,7 +1,7 @@
 /*
  * Jupyter.cpp
  *
- * Copyright (C) 2019 by RStudio, Inc.
+ * Copyright (C) 2019 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -106,7 +106,7 @@ void parseAdhocJobsContainerImages()
 void handleInvalidAuth(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    // set the URL back to the original incoming URL before it was transformed for routing
-   // this will ensure that if the user needs to sign in due to invalid auth, he is routed
+   // this will ensure that if the user needs to sign in due to invalid auth, they are routed
    // to the correct place
    std::string originalUri = ptrConnection->request().headerValue(kSessionOriginalUri);
    const_cast<http::Request&>(ptrConnection->request()).setUri(originalUri);
@@ -169,6 +169,7 @@ Error initialize()
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/jupyter", auth::secureAsyncHttpHandler(session_proxy::proxyJupyterRequest,
                                                                              authFunc,
+                                                                             true,
                                                                              true));
    }
 

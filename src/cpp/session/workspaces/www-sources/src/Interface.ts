@@ -1,7 +1,7 @@
 /*
  * Interface.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -184,6 +184,7 @@ interface IRpcError {
 
 interface IModel {
    username: string;
+   systemUsername: string;
    sessions: ISession[];
    shared_projects: ISharedProject[];
    projects: IRecentProject[];

@@ -1,7 +1,7 @@
 /*
  * ElementIds.java
  *
- * Copyright (C) 2009-20 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -111,6 +111,7 @@ public class ElementIds
 
    // global list of specific IDs we assign -- we keep this list centralized in this class as a
    // so that we can be sure an ID is not used elsewhere in the product
+   public final static String RSTUDIO_LOGO = "rstudio_logo";
    public final static String CONSOLE_INPUT = "console_input";
    public final static String CONSOLE_OUTPUT = "console_output";
    public final static String DEPLOY_CONTENT = "deploy_content";
@@ -448,4 +449,11 @@ public class ElementIds
    public final static String FRAME_MAX_BTN = "frame_max_btn";
    public final static String MIN_FRAME_MIN_BTN = "min_frame_min_btn";
    public final static String MIN_FRAME_MAX_BTN = "min_frame_max_btn";
+
+   // ProgressDialog
+   public final static String PROGRESS_TITLE_LABEL = "progress_title_label";
+
+   // AccessibilityPreferencesPane
+   public final static String A11Y_GENERAL_PREFS = "a11y_general_prefs";
+   public final static String A11Y_ANNOUNCEMENTS_PREFS = "a11y_announcements_prefs";
 }

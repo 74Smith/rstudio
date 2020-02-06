@@ -1,7 +1,7 @@
 /*
 * SlurmErrors.hpp
 *
-* Copyright (C) 2019 by RStudio, Inc.
+* Copyright (C) 2019 by RStudio, PBC
 *
 * Unless you have received this program directly from RStudio pursuant
 * to the terms of a commercial license agreement with RStudio, then
@@ -41,7 +41,8 @@ enum errc_t
    InvalidResponse = 3, // Slurm returned an invalid response (e.g. mismatched Job ID)
    InvalidRequest = 4,  // The user submitted invalid parameters.
    Truncation = 5,      // All or part of the response was truncated.
-   UnknownError = 6
+   OutputFileNotFound = 6,
+   UnknownError = 7
 };
 
 core::Error toSlurmError(const std::string& errorMessage, const core::ErrorLocation& errorLocation);

@@ -42,6 +42,7 @@ launcher-sessions-container-images | Comma-separated list of images which may be
 launcher-adhoc-container-images | Comma-separated list of images which may be used for launching adhoc jobs. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running an adhoc job. Leave blank to allow all images to be used. | **N** |
 launcher-sessions-container-run-as-root | Whether or not to run as root within the session container. We recommend you do not use this in most cases. | **N** | 0
 launcher-sessions-create-container-user | Whether or not to create the session user within the container. Only applicable if using container sessions and not running containers as root. The created user will have the same UID, GID, home directory, and login shell as the user that launched the session. It is recommended that this option be used, unless your containers connect to an LDAP service to manage users and groups. | **N** | 1
+launcher-sessions-forward-container-environment | Whether or not to forward any container environment variables to the session. This is useful for example, propogating Kubernetes secrets to the sesion. However, the variables `USER`, `HOME`, and `LOGNAME` are not forwarded, and are loaded from the user's passwd entry. | **N** | 1
 launcher-sessions-connection-timeout-seconds | Number of seconds to allow for making the initial connection to a launcher session. Connection failures are retried automatically - this is simply to prevent unreachable hosts from hanging the retry process as the default connection timeout on most systems is very high. Only change this if you are having trouble connecting to sessions. A value of 0 indicates that there should be no timeout (system default). | **N** | 3
 
 For example, your `rserver.conf` file might look like the following:
@@ -142,7 +143,7 @@ Host | The NFS host name for the NFS mount. Only used if the mount is NFS. | **N
 MountPath | The path within the container that the directory will be mounted to. | **Y** |
 ReadOnly | Whether or not the mount is read only. Can be true or false. | **N** | false
 JobType | What type of jobs the mount is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
-WorkbenchType | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
+Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, `vs code`, or `any`. | **N** | any
 Cluster | The specific cluster that this mount applies to. Applies to all clusters if not specified. | **N** |
 
 Additionally, paths may contain the special variable `{USER}` to indicate that the user's name be substituted, enabling you to mount user-specific paths.
@@ -207,7 +208,7 @@ To specify environment overrides, modify the `/etc/rstudio/launcher-env` file to
 Field | Description | Required (Y/N) | Default Value
 ---------------- | -------------------------------------------------- | --- | --------
 JobType | What type of jobs the environment value(s) is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
-WorkbenchType | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
+Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, `vs code`, or `any`. | **N** | any
 Cluster | The specific cluster that the environment applies to. Applies to all clusters if not specified. | **N** |
 Environment | The environment variables to set, one per line (each subsequent line must be indented with an arbitrary amount of spaces or tabs), in the form of `KEY=VALUE` pairs. | **N** |
 
@@ -249,7 +250,7 @@ To specify exposed ports, modify the `/etc/rstudio/launcher-ports` file to consi
 Field | Description | Required (Y/N) | Default Value
 ---------------- | -------------------------------------------------- | --- | --------
 JobType | What type of jobs the port(s) is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
-WorkbenchType | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, or `any`. | **N** | any
+Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, `vs code`, or `any`. | **N** | any
 Cluster | The specific cluster that this set of ports applies to. Applies to all clusters if not specified. | **N** |
 Ports | The ports to expose, one per line (each subsequent line must be indented with an arbitrary amount of spaces or tabs). | **N** |
 
@@ -307,7 +308,7 @@ Documentation for creating plugins can be found [here](https://docs.rstudio.com/
 
 ## Troubleshooting
 
-If you experience issues related to running Launcher sessions, adhoc jobs, or Jupyter sessions, you can use the Launcher verification tool which will attempt to launch jobs and provide diagnostic output about what could be going wrong. To run the verification process, run the following command:
+If you experience issues related to running Launcher sessions, adhoc jobs, Jupyter sessions, or VS Code sessions, you can use the Launcher verification tool which will attempt to launch jobs and provide diagnostic output about what could be going wrong. To run the verification process, run the following command:
 
 ```ini
 sudo rstudio-server verify-installation --verify-user=user
@@ -319,5 +320,5 @@ Replace the `--verify-user` value with a valid username of a user that is setup 
 sudo rstudio-server verify-installation --verify-user=user --verify-test=r-sessions
 ```
 
-The above example will only test R Sessions, skipping adhoc jobs and Jupyter sessions. The parameter can be one of `r-sessions`, `adhoc-jobs`, or `jupyter-sessions`. If the parameter is unspecified, all tests will be run.
+The above example will only test R Sessions, skipping adhoc jobs and Jupyter/VS Code sessions. The parameter can be one of `r-sessions`, `adhoc-jobs`, `jupyter-sessions`, or `vscode-sessions`. If the parameter is unspecified, all tests will be run.
 

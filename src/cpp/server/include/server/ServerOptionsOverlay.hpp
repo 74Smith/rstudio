@@ -1,7 +1,7 @@
 /*
  * ServerOptionsOverlay.hpp
  *
- * Copyright (C) 2009-20 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -129,6 +129,7 @@
 #define kLauncherAdhocJobsClusters                   "launcher-adhoc-clusters"
 #define kLauncherSessionsContainerImages             "launcher-sessions-container-images"
 #define kLauncherAdhocJobsContainerImages            "launcher-adhoc-container-images"
+#define kLauncherSessionsForwardContainerEnvironment "launcher-sessions-forward-container-environment"
 
 namespace rstudio {
 namespace core {

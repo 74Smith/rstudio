@@ -1,7 +1,7 @@
 /*
  * ModalDialogBase.java
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,7 +13,6 @@
  *
  */
 package org.rstudio.core.client.widget;
-
 
 import com.google.gwt.animation.client.Animation;
 import com.google.gwt.aria.client.DialogRole;
@@ -47,13 +46,13 @@ import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.Point;
 import org.rstudio.core.client.StringUtil;
-import org.rstudio.core.client.a11y.A11y;
 import org.rstudio.core.client.command.ShortcutManager;
 import org.rstudio.core.client.command.ShortcutManager.Handle;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.dom.NativeWindow;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.events.AriaLiveStatusEvent.Severity;
 import org.rstudio.studio.client.application.ui.RStudioThemes;
 import org.rstudio.studio.client.common.Timers;
 
@@ -84,7 +83,6 @@ public abstract class ModalDialogBase extends DialogBox
       // a11y
       role_ = role;
       role_.set(getElement());
-      A11y.setARIADialogModal(getElement());
 
       // main panel used to host UI
       mainPanel_ = new VerticalPanel();
@@ -827,9 +825,9 @@ public abstract class ModalDialogBase extends DialogBox
    }
 
    @Override
-   public void reportStatus(String status, int delayMs)
+   public void reportStatus(String status, int delayMs, Severity severity)
    {
-      ariaLiveStatusWidget_.announce(status, delayMs);
+      ariaLiveStatusWidget_.reportStatus(status, delayMs, severity);
    }
 
    private static Resources RES = GWT.create(Resources.class);

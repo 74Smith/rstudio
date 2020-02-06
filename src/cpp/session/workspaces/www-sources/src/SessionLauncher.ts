@@ -1,7 +1,7 @@
 /*
  * SessionLauncher.ts
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -84,8 +84,8 @@ export default class SessionLauncher {
          success: () => {
             this.launchSession({
                id: session.id,
-               url: session.url,
                project_id: session.project_id,
+               url: session.url,
                when: Date.now()
             }, "RStudio", false, forceNav);
          }

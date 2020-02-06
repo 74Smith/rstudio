@@ -1,7 +1,7 @@
 /*
 * SlurmCommand.hpp
 *
-* Copyright (C) 2019 by RStudio, Inc.
+* Copyright (C) 2019 by RStudio, PBC
 *
 * Unless you have received this program directly from RStudio pursuant
 * to the terms of a commercial license agreement with RStudio, then
@@ -28,21 +28,22 @@ namespace slurm {
 
 struct SlurmCommand
 {
-   friend class SlurmCommands;
+   friend struct SlurmCommands;
 
-   SlurmCommand() {};
+   SlurmCommand() = default;
 
-   SlurmCommand(const std::string& command) :
-      cmd_(command) {};
+   explicit SlurmCommand(std::string command) :
+      cmd_(std::move(command)) {};
 
-   SlurmCommand(const std::string& command, const std::vector<std::string>& args) :
-      cmd_(command),
-      args_(args)
+   SlurmCommand(std::string command, std::vector<std::string> args) :
+      cmd_(std::move(command)),
+      args_(std::move(args))
    { };
 
    std::string command() const;
    std::vector<std::string>& args();
    const std::vector<std::string>& args() const;
+   std::string escapedArgs() const;
    std::string& stdin();
    const std::string& stdin() const;
    std::string formatAsString() const;
@@ -55,21 +56,23 @@ private:
 
 struct SlurmCommands
 {
-   static const SlurmCommand Batch;
-   static const SlurmCommand Cancel;
-   static const SlurmCommand Control;
-   static const SlurmCommand Partitions;
-   static const SlurmCommand Queue;
-   static const SlurmCommand Stat;
+   static const SlurmCommand& Batch();
+   static const SlurmCommand& Cancel();
+   static const SlurmCommand& Control();
+   static const SlurmCommand& Partitions();
+   static const SlurmCommand& Queue();
+   // Note: The run command uses the same options as the batch command.
+   static const SlurmCommand& Run();
+   static const SlurmCommand& Stat();
 };
 
 struct SlurmOption
 {
-   friend class BatchOptions;
-   friend class CancelOptions;
-   friend class ControlOptions;
-   friend class QueueOptions;
-   friend class StatOptions;
+   friend struct BatchOptions;
+   friend struct CancelOptions;
+   friend struct ControlOptions;
+   friend struct QueueOptions;
+   friend struct StatOptions;
 
    const std::string& toString() const
    {
@@ -96,53 +99,52 @@ struct SlurmOption
    }
 
 private:
-   explicit SlurmOption(const std::string& option) :
-      option_(option) {};
+   explicit SlurmOption(std::string option) :
+      option_(std::move(option)) {};
 
    const std::string option_;
 };
 
 struct BatchOptions
 {
-   static const SlurmOption Comment;
-   static const SlurmOption CpuCount;
-   static const SlurmOption Error;
-   static const SlurmOption JobName;
-   static const SlurmOption Memory;
-   static const SlurmOption Output;
-   static const SlurmOption Partitions;
-   static const SlurmOption User;
-   static const SlurmOption WorkingDir;
+   static const SlurmOption& Comment();
+   static const SlurmOption& CpuCount();
+   static const SlurmOption& Error();
+   static const SlurmOption& JobName();
+   static const SlurmOption& Memory();
+   static const SlurmOption& Output();
+   static const SlurmOption& Partitions();
+   static const SlurmOption& User();
+   static const SlurmOption& WorkingDir();
 };
 
 struct CancelOptions
 {
-   static const SlurmOption State;
+   static const SlurmOption& State();
 };
 
 struct ControlOptions
 {
-   static const SlurmOption Config;
-   static const SlurmOption Jobs;
-   static const SlurmOption Node;
-   static const SlurmOption Resume;
-   static const SlurmOption Show;
-   static const SlurmOption Suspend;
-   static const SlurmOption Version;
+   static const SlurmOption& Config();
+   static const SlurmOption& Jobs();
+   static const SlurmOption& Node();
+   static const SlurmOption& Resume();
+   static const SlurmOption& Show();
+   static const SlurmOption& Suspend();
+   static const SlurmOption& Version();
 };
 
 struct QueueOptions
 {
-   static const SlurmOption ShortFormat;
-   static const SlurmOption LongFormat;
-   static const SlurmOption Stream;
-   static const SlurmOption User;
-   static const SlurmOption JobId;
+   static const SlurmOption& ShortFormat();
+   static const SlurmOption& LongFormat();
+   static const SlurmOption& User();
+   static const SlurmOption& JobId();
 };
 
 struct StatOptions
 {
-   static const SlurmOption Job;
+   static const SlurmOption& Job();
 };
 
 

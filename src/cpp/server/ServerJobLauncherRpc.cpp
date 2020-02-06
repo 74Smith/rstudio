@@ -1,7 +1,7 @@
 /*
  * ServerJobLauncherRpc.cpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -33,6 +33,7 @@
 #include <server/ServerSessionManager.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
+#include <server/vscode/VSCode.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -594,6 +595,7 @@ void getSessions(const std::string& username,
 
 void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
                              const std::vector<std::string>& supportedJupyterClusters,
+                             const std::vector<std::string>& supportedVSCodeClusters,
                              const std::string& jsonAttributeName,
                              json::Array& clusters)
 {
@@ -612,23 +614,29 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
 
       bool rSupported;
       bool jupyterSupported;
+      bool vscodeSupported;
 
       if (error)
       {
          LOG_ERROR(error);
          rSupported = false;
          jupyterSupported = false;
+         vscodeSupported = false;
       }
       else
       {
          rSupported = supportedRClusters.empty() ||
-                         std::find(supportedRClusters.begin(),
-                                   supportedRClusters.end(),
-                                   name) != supportedRClusters.end();
+               std::find(supportedRClusters.begin(),
+                         supportedRClusters.end(),
+                         name) != supportedRClusters.end();
          jupyterSupported = supportedJupyterClusters.empty() ||
-                               std::find(supportedJupyterClusters.begin(),
-                                         supportedJupyterClusters.end(),
-                                         name) != supportedJupyterClusters.end();
+               std::find(supportedJupyterClusters.begin(),
+                         supportedJupyterClusters.end(),
+                         name) != supportedJupyterClusters.end();
+         vscodeSupported = supportedVSCodeClusters.empty() ||
+               std::find(supportedVSCodeClusters.begin(),
+                         supportedVSCodeClusters.end(),
+                         name) != supportedVSCodeClusters.end();
       }
 
       if (!clusterObj.hasMember("workbenches"))
@@ -659,6 +667,15 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
          json::Object workbench = workbenches[kWorkbenchJupyterNotebook].getObject();
          workbench[jsonAttributeName] = jupyterSupported;
       }
+
+      if (vscode::options().enabled())
+      {
+         if (!workbenches.hasMember(kWorkbenchVSCode))
+            workbenches[kWorkbenchVSCode] = json::Object();
+
+         json::Object workbench = workbenches[kWorkbenchVSCode].getObject();
+         workbench[jsonAttributeName] = vscodeSupported;
+      }
    }
 }
 
@@ -669,7 +686,11 @@ void markInteractiveSessionClusters(json::Array& clusters)
    if (!listedClusters.empty())
       boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
-   markWhitelistedClusters(supportedClusters, jupyter::sessionClusters(), "supports_interactive_sessions", clusters);
+   markWhitelistedClusters(supportedClusters,
+                           jupyter::sessionClusters(),
+                           vscode::sessionClusters(),
+                           "supports_interactive_sessions",
+                           clusters);
 }
 
 void markAdhocJobsClusters(json::Array& clusters)
@@ -679,13 +700,18 @@ void markAdhocJobsClusters(json::Array& clusters)
    if (!listedClusters.empty())
       boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
-   markWhitelistedClusters(supportedClusters, jupyter::adhocClusters(), "supports_adhoc_jobs", clusters);
+   markWhitelistedClusters(supportedClusters,
+                           jupyter::adhocClusters(),
+                           std::vector<std::string>(), // external workbenches do not support adhoc jobs
+                           "supports_adhoc_jobs",
+                           clusters);
 }
 
 void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                                 const std::set<std::string>& adhocImages,
                                 const std::set<std::string>& jupyterSessionImages,
                                 const std::set<std::string>& jupyterAdhocImages,
+                                const std::set<std::string>& vscodeSessionImages,
                                 json::Array& clusters)
 {
    for (const json::Value& val : clusters)
@@ -720,6 +746,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
          bool supportsRAdhoc = (adhocImages.empty() || adhocImages.count(image) > 0);
          bool supportsJupyterSessions = (jupyterSessionImages.empty() || jupyterSessionImages.count(image) > 0);
          bool supportsJupyterAdhoc = (jupyterAdhocImages.empty() || jupyterAdhocImages.count(image) > 0);
+         bool supportsVsCodeSessions = (vscodeSessionImages.empty() || vscodeSessionImages.count(image) > 0);
 
          // construct a new image object for each image entry that contains
          // information about the supported job types for that image
@@ -744,6 +771,14 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
             if (jupyter::options().notebooksEnabled())
                workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
+         }
+
+         if (vscode::options().enabled())
+         {
+            json::Object vscodeWorkbench;
+            vscodeWorkbench["supports_interactive_sessions"] = supportsVsCodeSessions;
+            vscodeWorkbench["supports_adhoc_jobs"] = false;
+            workbenches[kWorkbenchVSCode] = vscodeWorkbench;
          }
 
          imageObj["workbenches"] = workbenches;
@@ -783,6 +818,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
                                  job_launcher::getConfiguredAdhocJobContainerImages(),
                                  jupyter::sessionContainerImages(),
                                  jupyter::adhocJobContainerImages(),
+                                 vscode::sessionContainerImages(),
                                  clusters);
 
       json::JsonRpcResponse response;
@@ -806,6 +842,14 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
             workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
          if (jupyter::options().notebooksEnabled())
             workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
+      }
+
+      if (vscode::options().enabled())
+      {
+         json::Object vscodeWorkbench;
+         vscodeWorkbench["default_cluster"] = vscode::options().defaultSessionCluster();
+         vscodeWorkbench["default_image"] = vscode::options().defaultSessionContainerImage();
+         workbenches[kWorkbenchVSCode] = vscodeWorkbench;
       }
 
       response.setField("workbenches", workbenches);

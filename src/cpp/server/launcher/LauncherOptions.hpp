@@ -1,7 +1,7 @@
 /*
  * LauncherOptions.hpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-16 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -134,6 +134,11 @@ public:
       return containerUserShell_;
    }
 
+   bool forwardEnvironment() const
+   {
+      return forwardEnvironment_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -151,6 +156,7 @@ private:
    std::string containerUserGid_;
    std::string containerUserHomeDir_;
    std::string containerUserShell_;
+   bool forwardEnvironment_;
 };
 
 } // namespace launcher

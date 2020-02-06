@@ -1,7 +1,7 @@
 /*
 * SlurmCommand.cpp
 *
-* Copyright (C) 2019 by RStudio, Inc.
+* Copyright (C) 2019 by RStudio, PBC
 *
 * Unless you have received this program directly from RStudio pursuant
 * to the terms of a commercial license agreement with RStudio, then
@@ -15,6 +15,8 @@
 
 #include "SlurmCommand.hpp"
 
+#include <core/system/ShellUtils.hpp>
+
 #include <shared_core/FilePath.hpp>
 
 #include "SlurmApi.hpp"
@@ -25,40 +27,173 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-const SlurmCommand SlurmCommands::Batch         = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue" });
-const SlurmCommand SlurmCommands::Cancel        = SlurmCommand("scancel");
-const SlurmCommand SlurmCommands::Control       = SlurmCommand("scontrol", { "--oneliner", });
-const SlurmCommand SlurmCommands::Queue         = SlurmCommand("squeue", { "--noheader", "--state=all" });
-const SlurmCommand SlurmCommands::Partitions    = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
-const SlurmCommand SlurmCommands::Stat          = SlurmCommand("sstat", { "--noheader", "--format=AveCpu,AveVMSize,AveRSS", "--parsable2" });
+const SlurmCommand& SlurmCommands::Batch()
+{
+   static const SlurmCommand batch = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue" });
+   return batch;
+}
 
-const SlurmOption BatchOptions::Comment      = SlurmOption("--comment");
-const SlurmOption BatchOptions::CpuCount     = SlurmOption("--cpus-per-task");
-const SlurmOption BatchOptions::Error        = SlurmOption("--error");
-const SlurmOption BatchOptions::JobName      = SlurmOption("--job-name");
-const SlurmOption BatchOptions::Memory       = SlurmOption("--mem");
-const SlurmOption BatchOptions::Output       = SlurmOption("--output");
-const SlurmOption BatchOptions::Partitions   = SlurmOption("--partition");
-const SlurmOption BatchOptions::User         = SlurmOption("--uid");
-const SlurmOption BatchOptions::WorkingDir   = SlurmOption("--chdir");
+const SlurmCommand& SlurmCommands::Cancel()
+{
+   static const SlurmCommand cancel = SlurmCommand("scancel");
+   return cancel;
+}
 
-const SlurmOption CancelOptions::State       = SlurmOption("--state");
+const SlurmCommand& SlurmCommands::Control()
+{
+   static const SlurmCommand control = SlurmCommand("scontrol", { "--oneliner" });
+   return control;
+}
 
-const SlurmOption ControlOptions::Config     = SlurmOption("config");
-const SlurmOption ControlOptions::Jobs       = SlurmOption("job");
-const SlurmOption ControlOptions::Node       = SlurmOption("node");
-const SlurmOption ControlOptions::Resume     = SlurmOption("resume");
-const SlurmOption ControlOptions::Show       = SlurmOption("show");
-const SlurmOption ControlOptions::Suspend    = SlurmOption("suspend");
-const SlurmOption ControlOptions::Version    = SlurmOption("--version");
+const SlurmCommand& SlurmCommands::Partitions()
+{
+   static const SlurmCommand partitions = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
+   return partitions;
+}
 
-const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u");
+const SlurmCommand& SlurmCommands::Queue()
+{
+   static const SlurmCommand queue = SlurmCommand("squeue", { "--noheader", "--state=all" });
+   return queue;
+}
+
+const SlurmCommand& SlurmCommands::Run()
+{
+   static const SlurmCommand run = SlurmCommand("srun");
+   return run;
+}
+
+const SlurmCommand& SlurmCommands::Stat()
+{
+   static const SlurmCommand stat = SlurmCommand("sstat", { "--noheader", "--format=AveCpu,AveVMSize,AveRSS", "--parsable2" });
+   return stat;
+}
+
+const SlurmOption& BatchOptions::Comment()
+{
+   static const SlurmOption comment = SlurmOption("--comment");
+   return comment;
+}
+
+const SlurmOption& BatchOptions::CpuCount()
+{
+   static const SlurmOption cpuCount = SlurmOption("--cpus-per-task");
+   return cpuCount;
+}
+
+const SlurmOption& BatchOptions::Error()
+{
+   static const SlurmOption error = SlurmOption("--error");
+   return error;
+}
+
+const SlurmOption& BatchOptions::JobName()
+{
+   static const SlurmOption jobName = SlurmOption("--job-name");
+   return jobName;
+
+}
+const SlurmOption& BatchOptions::Memory()
+{
+   static const SlurmOption memory = SlurmOption("--mem");
+   return memory;
+}
+
+const SlurmOption& BatchOptions::Output()
+{
+   static const SlurmOption output = SlurmOption("--output");
+   return output;
+}
+
+const SlurmOption& BatchOptions::Partitions()
+{
+   static const SlurmOption partitions = SlurmOption("--partition");
+   return partitions;
+}
+
+const SlurmOption& BatchOptions::User()
+{
+   static const SlurmOption user = SlurmOption("--uid");
+   return user;
+}
+
+const SlurmOption& BatchOptions::WorkingDir()
+{
+   static const SlurmOption workingDir = SlurmOption("--chdir");
+   return workingDir;
+}
+
+const SlurmOption& CancelOptions::State()
+{
+   static const SlurmOption state = SlurmOption("--state");
+   return state;
+}
+
+const SlurmOption& ControlOptions::Config()
+{
+   static const SlurmOption config = SlurmOption("config");
+   return config;
+}
+const SlurmOption& ControlOptions::Jobs()
+{
+   static const SlurmOption jobs = SlurmOption("job");
+   return jobs;
+}
+const SlurmOption& ControlOptions::Node()
+{
+   static const SlurmOption node = SlurmOption("node");
+   return node;
+}
+const SlurmOption& ControlOptions::Resume()
+{
+   static const SlurmOption resume = SlurmOption("resume");
+   return resume;
+}
+const SlurmOption& ControlOptions::Show()
+{
+   static const SlurmOption show = SlurmOption("show");
+   return show;
+}
+const SlurmOption& ControlOptions::Suspend()
+{
+   static const SlurmOption suspend = SlurmOption("suspend");
+   return suspend;
+}
+const SlurmOption& ControlOptions::Version()
+{
+   static const SlurmOption version = SlurmOption("--version");
+   return version;
+}
+
+const SlurmOption& QueueOptions::ShortFormat()
+{
+   static const SlurmOption shortFormat = SlurmOption("--format=" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u");
+   return shortFormat;
+}
+
 // MAINTENANCE NOTE: Updating LongFormat requires an update to parseLongSummary in SlurmObjectHelpers.cpp
-const SlurmOption QueueOptions::LongFormat   = SlurmOption("--Format=jobid,name:500,username,state,reason:50,submittime,eligibletime,lastschedeval,starttime,endtime,exit_code:10,nodelist");
-const SlurmOption QueueOptions::User         = SlurmOption("--user");
-const SlurmOption QueueOptions::JobId        = SlurmOption("--jobs");
+const SlurmOption& QueueOptions::LongFormat()
+{
+   static const SlurmOption longFormat = SlurmOption("--Format=jobid,name:500,username,state,reason:50,submittime,eligibletime,lastschedeval,starttime,endtime,exit_code:10,nodelist,stdout:500");
+   return longFormat;
+}
 
-const SlurmOption StatOptions::Job           = SlurmOption("--job");
+const SlurmOption& QueueOptions::User()
+{
+   static const SlurmOption user = SlurmOption("--user");
+   return user;
+}
+const SlurmOption& QueueOptions::JobId()
+{
+   static const SlurmOption jobId = SlurmOption("--jobs");
+   return jobId;
+}
+
+const SlurmOption &StatOptions::Job()
+{
+   static const SlurmOption job = SlurmOption("--job");
+   return job;
+}
 
 std::string SlurmCommand::command() const
 {
@@ -80,6 +215,20 @@ const std::vector<std::string>& SlurmCommand::args() const
    return args_;
 }
 
+std::string SlurmCommand::escapedArgs() const
+{
+   std::string result;
+   for (const std::string& arg: args_)
+   {
+      if (!result.empty())
+         result += " ";
+
+      result += core::shell_utils::escape(arg);
+   }
+
+   return result;
+}
+
 std::string& SlurmCommand::stdin()
 {
    return stdin_;
@@ -93,7 +242,7 @@ const std::string& SlurmCommand::stdin() const
 std::string SlurmCommand::formatAsString() const
 {
    std::string output;
-   for (std::string arg: args())
+   for (const std::string& arg: args())
    {
       if (output.empty())
          output = arg;

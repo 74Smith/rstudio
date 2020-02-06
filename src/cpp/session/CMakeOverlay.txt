@@ -1,7 +1,7 @@
 #
 # CMakeOverlay.txt
 #
-# Copyright (C) 2009-19 by RStudio, Inc.
+# Copyright (C) 2009-19 by RStudio, PBC
 #
 
 
@@ -24,5 +24,10 @@ if (RSTUDIO_SERVER)
    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/jupyter-session-run.in
                   ${CMAKE_CURRENT_BINARY_DIR}/jupyter-session-run)
    install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/jupyter-session-run
+           DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/vscode-session-run.in
+                  ${CMAKE_CURRENT_BINARY_DIR}/vscode-session-run)
+   install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/vscode-session-run
            DESTINATION ${RSTUDIO_INSTALL_BIN})
 endif()

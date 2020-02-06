@@ -1,7 +1,7 @@
 /*
 * CommandUtils.cpp
 *
-* Copyright (C) 2018 by RStudio, Inc.
+* Copyright (C) 2018 by RStudio, PBC
 *
 * Unless you have received this program directly from RStudio pursuant
 * to the terms of a commercial license agreement with RStudio, then
@@ -124,7 +124,7 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       true,
       processedCommand,
       slurmCommand.args(),
-      boost::replace_all_copy(slurmCommand.stdin(), "\\", "\\\\"),
+      slurmCommand.stdin(),
       envCopy.empty() ? environment : envCopy,
       realUser,
       empty,

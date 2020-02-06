@@ -1,7 +1,7 @@
 /*
 * SlurmFileOutputStream.hpp
 *
-* Copyright (C) 2019 by RStudio, Inc.
+* Copyright (C) 2019 by RStudio, PBC
 *
 * Unless you have received this program directly from RStudio pursuant
 * to the terms of a commercial license agreement with RStudio, then
@@ -51,6 +51,7 @@ private:
 
    boost::asio::io_service& ioService_;
    boost::shared_ptr<boost::asio::deadline_timer> streamEndTimer_;
+   bool pastMetadata_;
    bool streamFinished_;
 
    void endStreamCallback(const boost::system::error_code& ec);

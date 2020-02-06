@@ -1,7 +1,7 @@
 /*
  * JsonRpc.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -207,9 +207,8 @@ void JsonRpcResponse::setError(const Error& error,
    
    if (error.getName() == json::jsonRpcCategory().name())
    {
-      setError(
-         boost::system::error_code(error.getCode(), json::jsonRpcCategory()),
-         json::Value(includeErrorProperties));
+      setError(boost::system::error_code(error.getCode(), json::jsonRpcCategory()),
+               json::Value());
    }
    else
    {

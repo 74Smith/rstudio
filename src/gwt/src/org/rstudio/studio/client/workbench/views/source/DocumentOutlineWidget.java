@@ -1,7 +1,7 @@
 /*
  * DocumentOutlineWidget.java
  *
- * Copyright (C) 2009-20 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -265,6 +265,11 @@ public class DocumentOutlineWidget extends Composite
          A11y.setARIAVisible(getElement());
       else
          A11y.setARIAHidden(getElement());
+   }
+
+   public void setTabIndex(int index)
+   {
+      tree_.setTabIndex(index);
    }
 
    private void initHandlers()

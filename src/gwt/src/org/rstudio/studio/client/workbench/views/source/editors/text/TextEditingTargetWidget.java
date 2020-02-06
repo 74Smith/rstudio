@@ -1,7 +1,7 @@
 /*
  * TextEditingTargetWidget.java
  *
- * Copyright (C) 2009-20 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -595,6 +595,7 @@ public class TextEditingTargetWidget
    {
       toggleDocOutlineButton_.setLatched(latched);
       docOutlineWidget_.setAriaVisible(latched);
+      docOutlineWidget_.setTabIndex(latched ? 0 : -1);
    }
    
    private ToolbarButton createLatexFormatButton()

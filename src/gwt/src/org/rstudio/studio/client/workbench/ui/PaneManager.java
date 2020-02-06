@@ -1,7 +1,7 @@
 /*
  * PaneManager.java
  *
- * Copyright (C) 2009-20 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -513,6 +513,23 @@ public class PaneManager
       }
    }
    
+   @Handler
+   public void onFocusLeftSeparator()
+   {
+      left_.focusSplitter();
+   }
+   
+   @Handler
+   public void onFocusRightSeparator()
+   {
+      right_.focusSplitter();
+   }
+   
+   @Handler
+   public void onFocusCenterSeparator()
+   {
+      panel_.focusSplitter();
+   }
    
    private void swapConsolePane(PaneConfig paneConfig, int consoleTargetIndex)
    {

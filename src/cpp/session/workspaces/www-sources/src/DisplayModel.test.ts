@@ -1,7 +1,7 @@
 /*
  * DisplayModel.test.ts
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -134,6 +134,7 @@ const exampleModel: IModel = {
     ],
     "shared_projects" : [
     ],
+    "systemUsername": "jmcphers",
     "timestamp" : 1544221527642.000,
     "username" : "jmcphers",
     "version" : "99.9.9",

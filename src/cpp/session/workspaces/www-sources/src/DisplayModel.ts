@@ -1,7 +1,7 @@
 /*
  * DisplayModel.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -430,7 +430,7 @@ export default class DisplayModel {
       else {
          // generate a unique name for each possible workbench
          // we only do this when a project is not specified as the other workbench
-         // types (Jupyter) do not support projects
+         // types do not support projects
          const names = [];
          for (const workbench of workbenches) {
             const name = workbench + " " + base;

@@ -1,7 +1,7 @@
 /*
  * WebApplicationHeader.java
  *
- * Copyright (C) 2009-20 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -124,6 +124,7 @@ public class WebApplicationHeader extends Composite
 
       // link target for logo
       logoAnchor_ = new Anchor();
+      ElementIds.assignElementId(logoAnchor_, ElementIds.RSTUDIO_LOGO);
       Style style = logoAnchor_.getElement().getStyle();
       style.setPosition(Position.ABSOLUTE);
       style.setLeft(18, Unit.PX);

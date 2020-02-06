@@ -1,7 +1,7 @@
 /*
  * LauncherJobManagerPro.java
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -480,7 +480,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          {
             new JobLauncherDialogPro("Run Selection as Launcher Job",
                   JobLauncherDialog.JobSource.Selection,
-                  session_.getSessionInfo().getUserIdentity(),
+                  session_.getSessionInfo().getSystemUsername(),
                   path,
                   workingDir,
                   code,
@@ -501,7 +501,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          {
             new JobLauncherDialogPro("Run Script as Launcher Job",
                   JobLauncherDialog.JobSource.Script,
-                  session_.getSessionInfo().getUserIdentity(),
+                  session_.getSessionInfo().getSystemUsername(),
                   path,
                   this::submitJob).showModal();
          }

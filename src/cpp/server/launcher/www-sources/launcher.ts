@@ -1,7 +1,7 @@
 /*
  * launcher.ts
  *
- * Copyright (C) 2018-19 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -213,7 +213,6 @@ class LauncherUI {
      });
 
       // Default the workbench to RStudio if it is available
-      // when launching Jupyter notebook projects, only Jupyter workbenches are applicable
       let index = this.input.workbenches.indexOf("RStudio");
       if (index == -1) {
          index = 0;

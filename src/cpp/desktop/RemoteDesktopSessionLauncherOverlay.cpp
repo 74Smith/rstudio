@@ -1,7 +1,7 @@
 /*
  * RemoteDesktopSessionLauncherOverlay.cpp
  *
- * Copyright (C) 2019 by RStudio, Inc.
+ * Copyright (C) 2019 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -349,7 +349,7 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
       json::Value val;
       Error error = val.parse(response.body());
       if (error)
-         return Error(error.getCode(), error.getName(), "Failed to parse response.", error, ERROR_LOCATION);
+         return Error(error.getName(), error.getCode(), "Failed to parse response.", error, ERROR_LOCATION);
 
       if (!val.isObject())
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);

@@ -1,7 +1,7 @@
 /*
  * ServerMain.cpp
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -565,6 +565,11 @@ int main(int argc, char * const argv[])
             // don't chown user sockets - they belong to the user
             if (depth == 3 &&
                 boost::ends_with(file.getParent().getParent().getFilename(), "-ds"))
+               return false;
+
+            if (depth == 1 &&
+                (boost::ends_with(file.getFilename(), "-d") ||
+                 boost::ends_with(file.getFilename(), "-d.pid")))
                return false;
 
             return true;

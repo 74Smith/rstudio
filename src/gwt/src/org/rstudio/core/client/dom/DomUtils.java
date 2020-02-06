@@ -1,7 +1,7 @@
 /*
  * DomUtils.java
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -1150,6 +1150,21 @@ public class DomUtils
    public static void setPlaceholder(TextBox w, String placeholder)
    {
       setPlaceholder(w.getElement(), placeholder);
+   }
+
+   /**
+    * Set disabled attribute on an element's child
+    * @param element The parent element
+    * @param ordinal The index representing the child to disable
+    * @param disable Whether we are adding or removing the disable attribute
+    */
+   public static void setOptionDisabled(Element element, int ordinal, boolean disable)
+   {
+      if (disable)
+         ((Element) element.getChild(ordinal))
+            .setAttribute("disabled", "disabled");
+      else
+         ((Element) element.getChild(ordinal)).removeAttribute("disabled");
    }
 
    /**

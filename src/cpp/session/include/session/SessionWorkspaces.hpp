@@ -1,7 +1,7 @@
 /*
  * SessionWorkspaces.hpp
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -87,7 +87,7 @@ inline core::Error mergeSettings(const core::FilePath& path, core::json::Object*
       return error;
    error = values.parse(contents);
    if (error)
-      return core::Error(error.getCode(), error.getName(), "Failed to parse settings.", error, ERROR_LOCATION);
+      return core::Error(error.getName(), error.getCode(), "Failed to parse settings.", error, ERROR_LOCATION);
 
    // Extract and merge with settings given
    if (values.isObject())

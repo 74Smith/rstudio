@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2018 by RStudio, Inc.
+# Copyright (C) 2018 by RStudio, PBC
 #
 
 cmake_minimum_required(VERSION 2.6)

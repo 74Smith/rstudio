@@ -1,7 +1,7 @@
 /*
  * ShinyAsyncJob.cpp
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -82,7 +82,7 @@ void ShinyAsyncJob::onStdout(const std::string& output)
    if (pos != std::string::npos)
    {
       // extract the URL, which is the portion of the output string following the start token
-      url_ = output.substr(pos);
+      url_ = output.substr(pos + std::string(kShinyAppStarted).size() + 1);
 
       // create an event to let the client know to start viewing the running application
       enqueueStateEvent("started");

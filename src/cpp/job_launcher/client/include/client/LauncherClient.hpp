@@ -1,7 +1,7 @@
 /*
  * LauncherClient.hpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -27,14 +27,20 @@ namespace rstudio {
 namespace job_launcher {
 namespace client {
 
-typedef std::pair<std::string, std::string> SessionEndpoint;
+struct SessionEndpoint
+{
+   std::string host;
+   std::string port;
+   std::string protocol;
+};
+
 typedef std::list<SessionEndpoint> SessionEndpoints;
 
 typedef boost::function<void(const core::json::Object&)> GetInfoCompletionHandler;
 typedef boost::function<void(const core::json::Object&)> GetClusterCompletionHandler;
 typedef boost::function<void(const core::json::Object&)> GetUserCompletionHandler;
 typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
-typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
+typedef boost::function<void(const std::string&, bool)> GetSessionPortCompletionHandler;
 typedef boost::function<void(const impls::JobPtr&)> GetJobCompletionHandler;
 typedef boost::function<void(const std::vector<impls::JobPtr>&)> GetJobsCompletionHandler;
 typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsCompletionHandler;
@@ -150,6 +156,7 @@ public:
    core::Error getSessionEndpoints(const std::string& sessionIdentifier,
                                    const std::string& containerPort,
                                    const std::string& username,
+                                   const boost::regex& portRegex,
                                    const GetSessionEndpointsCompletionHandler& onComplete,
                                    const ErrorHandler& onError,
                                    bool requirePortBound = false);
@@ -157,6 +164,7 @@ public:
    core::Error getJobEndpoints(const std::string& jobId,
                                const std::string& publishedPort,
                                const std::string& username,
+                               const boost::regex& portRegex,
                                const GetSessionEndpointsCompletionHandler& onComplete,
                                const ErrorHandler& onError,
                                bool requirePortBound = false);
@@ -278,17 +286,20 @@ private:
 
    core::Error getSessionPort(const std::string& jobId,
                               const std::string& username,
+                              const boost::regex& portRegex,
                               const GetSessionPortCompletionHandler& onComplete,
                               const ErrorHandler& onError);
 
    core::Error getJobSessionEndpoints(const std::string& jobId,
                                       const std::string& username,
+                                      const boost::regex& portRegex,
                                       const GetSessionEndpointsCompletionHandler& onComplete,
                                       const ErrorHandler& onError);
 
    core::Error getJobSessionEndpoints(const std::string& jobId,
                                       const std::string& publishedPort,
                                       const std::string& username,
+                                      const boost::regex& portRegex,
                                       const GetSessionEndpointsCompletionHandler& onComplete,
                                       const ErrorHandler& onError,
                                       bool requirePortBound = false);
@@ -296,6 +307,7 @@ private:
    void getEndpoints(const job_launcher::impls::JobPtr& pJob,
                      const std::string& containerPort,
                      const std::string& username,
+                     const boost::regex& portRegex,
                      const GetSessionEndpointsCompletionHandler& onComplete,
                      const ErrorHandler& onError,
                      bool requirePortBound);
