@@ -321,6 +321,11 @@ definitions:
         type: "integer"
         format: "int32"
         description: "The group ID to run as within the container. Defaults to the container specified gid"
+      supplementalGroupIds:
+        type: "array"
+        items:
+          type: "int"
+        description: "Supplemental group IDs to provide to the running user within the container."
   Cluster:
     type: "object"
     required:
