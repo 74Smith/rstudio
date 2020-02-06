@@ -1,7 +1,7 @@
 /*
  * ServerSAMLAuth.cpp
  *
- * Copyright (C) 2009-20 by RStudio, Inc.
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  */
 
