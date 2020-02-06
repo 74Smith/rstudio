@@ -1,11 +1,7 @@
 /*
  * ServerOptionsOverlay.cpp
  *
-<<<<<<< HEAD
- * Copyright (C) 2009-20 by RStudio, Inc.
-=======
  * Copyright (C) 2009-20 by RStudio, PBC
->>>>>>> eac064977d3e7c1a99830c19155994f72b294023
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
