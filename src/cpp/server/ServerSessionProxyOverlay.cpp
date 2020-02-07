@@ -1269,6 +1269,12 @@ bool proxyLocalhostRequest(
    return true;
 }
 
+void proxyVSCodeRequest(const r_util::SessionContext& context,
+                        boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                        const http::ErrorHandler& errorHandler)
+{
+}
+
 Error runVerifyInstallationSession(core::system::User& user,
                                    bool* pHandled)
 {

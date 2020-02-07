@@ -72,13 +72,13 @@ Error validateProjectPath(const json::JsonRpcRequest& request,
 
 // TODO: how to handle on Windows?
 #ifndef _WIN32
-      error = core::system::isFileWriteable(projectFilePath, &writeable);
+      error = projectFilePath.isWriteable(writeable);
       if (error)
          return error;
 
       if (writeable)
       {
-         error = core::system::isFileWriteable(projectFilePath.getParent(), &writeable);
+         error = projectFilePath.getParent().isWriteable(writeable);
          if (error)
             return error;
       }
@@ -441,7 +441,7 @@ json::Object projectVcsContextJson()
    json::Array applicableJson;
    for (const std::string& vcs : vcsContext.applicableVcs)
    {
-      applicableJson.push_back(json::Value(vcs));
+      applicableJson.push_back(vcs);
    }
    contextJson["applicable_vcs"] = applicableJson;
 
