@@ -501,7 +501,7 @@ Error initialize()
       handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
 
-      auto samlSecret = core::system::generateUuid();
+      std::string samlSecret = core::system::generateUuid();
 
       // add uri handlers
       uri_handlers::add("/" kAuthSamlSignIn, samlSignIn);
