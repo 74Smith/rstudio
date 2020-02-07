@@ -134,7 +134,12 @@ Error createDir(const std::string& dir,
    if (error)
       return error;
 
-   return file_utils::changeOwnership(directory, options().serverUser(), recursivelyChown);
+   system::User serverUser;
+   error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
+   if (error)
+      return error;
+
+   return directory.changeOwnership(serverUser, recursivelyChown);
 }
 
 std::string loadBalancerIpRules()
@@ -410,10 +415,15 @@ Error initialize()
    if (error)
       return error;
 
+   system::User serverUser;
+   error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
+   if (error)
+      return error;
+
    // chown the file to the server user to make sure we can reload configuration while running
    FilePath confPath = getServerPathOption(kServerNginxConfPathOption);
    FilePath nginxConfFile = confPath.completeChildPath(kNginxConf);
-   error = file_utils::changeOwnership(nginxConfFile, options().serverUser());
+   error = nginxConfFile.changeOwnership(serverUser);
    if (error)
       return error;
 

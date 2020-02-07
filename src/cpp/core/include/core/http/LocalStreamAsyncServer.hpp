@@ -33,7 +33,7 @@ class LocalStreamAsyncServer
 public:
    LocalStreamAsyncServer(const std::string& serverName,
                           const std::string& baseUri,
-                          core::system::FileMode fileMode,
+                          core::FileMode fileMode,
                           bool disableOriginCheck = true,
                           const std::vector<boost::regex>& allowedOrigins = std::vector<boost::regex>(),
                           const Headers& additionalHeaders = Headers())
@@ -118,7 +118,7 @@ private:
    }
    
 private:
-   core::system::FileMode fileMode_;
+   core::FileMode fileMode_;
    core::FilePath localStreamPath_;
 
 };

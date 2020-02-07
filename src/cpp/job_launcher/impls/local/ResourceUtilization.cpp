@@ -20,7 +20,6 @@
 #include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <shared_core/SafeConvert.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #define VIRTUAL_MEMORY  0
@@ -77,7 +76,7 @@ Error ResourceUtilization::readStatFields(const FilePath& statFile, unsigned int
    }
 
    bool readable = false;
-   Error error = core::system::isFileReadable(statFile, &readable);
+   Error error = statFile.isReadable(readable);
    if (error)
       return error;
 

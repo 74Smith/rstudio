@@ -452,7 +452,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
          continue;
 
       bool writeable = false;
-      Error error = system::isFileWriteable(projPath, &writeable);
+      Error error = projPath.isWriteable(writeable);
 
       if (error)
          LOG_ERROR(error);

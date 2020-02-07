@@ -30,7 +30,7 @@ http::AsyncServer* httpServerCreate(const http::Headers& additionalHeaders)
 {
    return new http::LocalStreamAsyncServer("RStudio",
                                            std::string(),
-                                           rstudio::core::system::EveryoneReadWriteMode,
+                                           rstudio::core::FileMode::ALL_READ_WRITE,
                                            options().wwwDisableOriginCheck(),
                                            options().wwwAllowedOrigins(),
                                            additionalHeaders);

@@ -301,12 +301,12 @@ int main(int argc, char * const argv[])
 
       pid_t pid = 0;
       int fdInput[2] = {0,0};
-      error = rstudio::core::system::posixCall<int>(boost::bind(::pipe, fdInput), ERROR_LOCATION);
+      error = rstudio::core::system::posix::posixCall<int>(boost::bind(::pipe, fdInput), ERROR_LOCATION);
       if (error) {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      error = rstudio::core::system::posixCall<pid_t>(::fork, ERROR_LOCATION, &pid);
+      error = rstudio::core::system::posix::posixCall<pid_t>(::fork, ERROR_LOCATION, &pid);
       if (error) {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }

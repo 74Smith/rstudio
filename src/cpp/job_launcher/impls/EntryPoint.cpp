@@ -19,7 +19,6 @@
 
 #include <core/CrashHandler.hpp>
 #include <core/ProgramOptions.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #include <shared_core/FileLogDestination.hpp>
@@ -123,7 +122,18 @@ ProgramStatus initialize(
             return ProgramStatus(true, error.getCode());
          }
 
-         error = file_utils::changeOwnership(options->scratchPath(), options->serverUser());
+         system::User serverUser;
+         error = system::User::getUserFromIdentifier(options->serverUser(), serverUser);
+         if (error)
+         {
+            osWarnings << "Could not retrieve server user details. Please ensure that the server user \""
+                       << options->serverUser()
+                       << "\" exists"
+                       << std::endl;
+            return ProgramStatus(true, error.getCode());
+         }
+
+         error = options->scratchPath().changeOwnership(serverUser);
          if (error)
          {
             osWarnings << "Could not change ownership of scratch path to server user: "
@@ -143,8 +153,7 @@ ProgramStatus initialize(
 
    // set scratch path default permissions to rwxr-xr-x to allow everyone to read/traverse
    // but give full access to the server user
-   error = core::system::changeFileMode(options->scratchPath(),
-                                        core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
+   error = options->scratchPath().changeFileMode(core::FileMode::USER_READ_WRITE_EXECUTE_ALL_READ_EXECUTE);
    if (error)
    {
       osWarnings << "Could not set permissions on scratch path ("

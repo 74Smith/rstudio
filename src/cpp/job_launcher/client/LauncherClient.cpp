@@ -23,7 +23,6 @@
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <shared_core/SafeConvert.hpp>
-#include <core/system/FileMode.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/SessionSignature.hpp>

@@ -22,7 +22,6 @@
 #include <core/FileLock.hpp>
 #include <core/Exec.hpp>
 #include <core/system/FileMonitor.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/system/FileScanner.hpp>
 #include <core/ColorUtils.hpp>
 
@@ -199,8 +198,7 @@ Error writeUserFile(const std::string& editFilePath,
 
       // attempt to allow everyone to write this file (so they can attempt to
       // acquire a lock on it -- don't fail hard if this fails
-      error = core::system::changeFileMode(lockFileFromSentry(s_userFile),
-                                        core::system::EveryoneReadWriteMode);
+      error = lockFileFromSentry(s_userFile).changeFileMode(core::FileMode::ALL_READ_WRITE);
       if (error)
       {
          LOG_ERROR(error);
@@ -218,8 +216,7 @@ Error writeUserFile(const std::string& editFilePath,
    // project users can read its contents
    if (createdUserFile)
    {
-      Error error = core::system::changeFileMode(s_userFile,
-                                        core::system::EveryoneReadWriteMode);
+      Error error = s_userFile.changeFileMode(core::FileMode::ALL_READ_WRITE);
 
       if (error)
          return error;

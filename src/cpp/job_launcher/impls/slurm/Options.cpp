@@ -15,15 +15,8 @@
 
 #include "Options.hpp"
 
-#include <boost/thread.hpp>
-
 #include <core/ProgramOptions.hpp>
-#include <core/system/FileMode.hpp>
 
-#include <launcher/ConfigConstants.hpp>
-#include <launcher/plugins/Plugin.hpp>
-
-#include <impls/ProcessSpawning.hpp>
 #include <impls/Util.hpp>
 
 #include "Constants.hpp"

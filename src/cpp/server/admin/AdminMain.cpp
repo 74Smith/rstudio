@@ -255,7 +255,7 @@ int main(int argc, char * const argv[])
       s_pHttpServer.reset(new http::LocalStreamAsyncServer(
                                               "RStudio Admin",
                                               std::string(),
-                                              rstudio::core::system::UserReadWriteMode));
+                                              rstudio::core::FileMode::USER_READ_WRITE));
       error = s_pHttpServer->init(FilePath(system::getenv(kServerAdminSocketPathEnvVar)));
       if (error)
       {

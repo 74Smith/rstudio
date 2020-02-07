@@ -20,7 +20,6 @@
 #include <core/json/JsonRpc.hpp>
 
 #include <core/system/Environment.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/system/PosixUser.hpp>
 
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -60,7 +59,7 @@ Server::Server(
       boost::function<void(r_util::SessionLaunchProfile&)> onLaunch,
       boost::function<void()> onSIGCHILD) :
         httpServer_("RStudio Launcher", std::string(), 
-                    core::system::UserReadWriteMode), 
+                    core::FileMode::USER_READ_WRITE),
         signalSet_(httpServer_.ioService(), SIGCHLD),
         onLaunch_(onLaunch),
         onSIGCHILD_(onSIGCHILD)

@@ -167,7 +167,10 @@ Error initialize()
    {
       // ensure versions file is owned by the server user
       // this ensures that it can be written to even when we drop privilege
-      file_utils::changeOwnership(server::getServerPathOption(kRVersionsPath), options().serverUser());
+      system::User serverUser;
+      error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
+
+      server::getServerPathOption(kRVersionsPath).changeOwnership(serverUser);
       if (error)
          return error;
    }

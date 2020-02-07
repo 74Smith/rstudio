@@ -166,7 +166,7 @@ Server::Server(const std::string& name,
                const core::FilePath& rrdDataPath)
    : httpServer_(name,
                  std::string(),
-                 core::system::EveryoneReadWriteMode),
+                 core::FileMode::ALL_READ_WRITE),
      localStreamPath_(localStreamPath),
      sharedSecret_(sharedSecret),
      metricHandler_(metricHandler),

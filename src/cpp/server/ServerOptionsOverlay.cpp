@@ -24,7 +24,6 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
 
-#include <core/system/FileMode.hpp>
 #include <core/system/System.hpp>
 
 #include <server/ServerOptions.hpp>
@@ -805,8 +804,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       if ((st.st_mode & desiredMode) != desiredMode)
       {
          // if it doesn't, try to change them
-         Error error = core::system::changeFileMode(sharedStoragePath,
-                            core::system::EveryoneReadWriteExecuteMode,  true);
+         Error error = sharedStoragePath.changeFileMode(core::FileMode::ALL_READ_WRITE_EXECUTE, true);
          if (error)
          {
             *pErrMsg = "Specified '" kSharedStoragePath "' directory (" +

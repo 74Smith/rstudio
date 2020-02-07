@@ -33,9 +33,6 @@
 
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
-#ifndef _WIN32
-#include <core/system/FileMode.hpp>
-#endif
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
@@ -425,8 +422,7 @@ int ActivationContextFile::activateFile(const std::string& path)
 #ifndef _WIN32
    // on posix platforms, attempt to set file permissions; this may not be
    // necessary depending on configuration, so don't fail hard if we can't
-   error = core::system::changeFileMode(
-            destFile, core::system::UserReadWriteGroupEveryoneReadMode);
+   error = destFile.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
    if (error) 
    {
       std::stringstream msg;

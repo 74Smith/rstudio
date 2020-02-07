@@ -187,12 +187,12 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
       return error;
 
    // change modes so public key is readable by all
-   error = changeFileMode(publicKeyPath, core::system::UserReadWriteGroupEveryoneReadMode);
+   error = publicKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
    if (error)
       return error;
 
    // change mode so private key is only readable by user
-   error = changeFileMode(privateKeyPath, core::system::UserReadWriteMode);
+   error = privateKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE);
    if (error)
       return error;
 
@@ -220,12 +220,12 @@ Error loadLauncherKeys()
    }
 
    // ensure the private key is only user-readable
-   FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
-   Error error = getFileMode(privateKey, &fileMode);
+   FileMode fileMode = FileMode::USER_READ_WRITE_ALL_READ;
+   Error error = privateKey.getFileMode(fileMode);
    if (error && (error.getCode() != boost::system::errc::not_supported))
       return error;
 
-   if (fileMode != UserReadWriteMode)
+   if (fileMode != FileMode::USER_READ_WRITE)
    {
       return systemError(
          boost::system::errc::permission_denied,
