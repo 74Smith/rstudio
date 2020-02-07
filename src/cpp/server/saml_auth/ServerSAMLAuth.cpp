@@ -43,6 +43,7 @@
 #include "SAMLConstants.hpp"
 #include "../ServerLoginPages.hpp"
 
+#define kServerSamlSecretEnvVar     "RS_SERVER_SAML_SECRET"
 #define kServerSamlSocketPathEnvVar "RS_SERVER_SAML_SOCKET_PATH"
 #define kServerSamlSocket           "rserver-saml.socket"
 #define kAuthSamlSignIn             "auth-saml-sign-in"
@@ -369,6 +370,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    url.split(&path, &query);
    if (!boost::algorithm::ends_with(path, "/saml") || response.statusCode() != http::status::Ok) {
       ptrConnection->writeResponse(response);
+      return;
    }
    
    json::Value samlResponse;
@@ -415,7 +417,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    ptrConnection->writeResponse(newResponse);
 }
 
-void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
+void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, const std::string& samlSecret)
 {
    // create async client
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
@@ -423,10 +425,11 @@ void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
        serverTmpDir().completeChildPath(kServerSamlSocket)));
 
    pClient->request().assign(ptrConnection->request());
+   pClient->request().addHeader("X-Saml-Secret", samlSecret);
 
    // execute
    pClient->execute(
-        boost::bind(writeResponse,ptrConnection, _1),
+        boost::bind(writeResponse, ptrConnection, _1),
         boost::bind(&http::AsyncConnection::writeError, ptrConnection, _1));
 }
 
@@ -498,11 +501,13 @@ Error initialize()
       handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
 
+      auto samlSecret = core::system::generateUuid();
+
       // add uri handlers
       uri_handlers::add("/" kAuthSamlSignIn, samlSignIn);
-      uri_handlers::add("/saml", proxySamlRequest);
-      uri_handlers::add("/saml/metadata", proxySamlRequest);
-      uri_handlers::add("/saml/acs", proxySamlRequest);
+      uri_handlers::add("/saml", boost::bind(proxySamlRequest, _1, samlSecret));
+      uri_handlers::add("/saml/metadata", boost::bind(proxySamlRequest, _1, samlSecret));
+      uri_handlers::add("/saml/acs", boost::bind(proxySamlRequest, _1, samlSecret));
 
       // args
       std::vector<std::string> args;
@@ -560,6 +565,9 @@ Error initialize()
       environment.push_back(std::make_pair(
                                  kServerSamlSocketPathEnvVar,
                                  serverTmpDir().completeChildPath(kServerSamlSocket).getAbsolutePath()));
+      environment.push_back(std::make_pair(
+                                 kServerSamlSecretEnvVar,
+                                 samlSecret));                                 
 
       // register
       FilePath samlPath = getServerPathOption(kAuthSamlPath);
