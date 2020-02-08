@@ -1,7 +1,7 @@
 /*
  * RStudioGinModuleOverlay.java
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -57,7 +57,7 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       bind(ApplicationTutorialApi.class).to(ApplicationTutorialApiPro.class);
       bind(WorkbenchNewSession.class).to(WorkbenchNewSessionPro.class);
       bind(ProductEditionInfo.class).to(ProductEditionInfoPro.class);
-      bind(LauncherJobManager.class).to(LauncherJobManagerPro.class);
+      bind(LauncherJobManager.class).to(LauncherJobManagerPro.class).asEagerSingleton();
       bind(RemoteServer.class).to(RemoteServerPro.class);
       bind(JobLauncherServerOperationsPro.class).to(RemoteServerPro.class);
       bind(SessionOpener.class).to(SessionOpenerPro.class);
