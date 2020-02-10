@@ -1,7 +1,7 @@
 /*
  * ServerLoginPages.cpp
  *
- * Copyright (C) 2009-18 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -55,6 +55,10 @@ std::string loginErrorMessage(ErrorType error)
          return "Unexpected HTTP status returned from Google.";
       case kErrorGoogleAuthResponse:
          return "Unexpected authentication resonse from Google.";
+      case kErrorSamlInvalid:
+         return "Unexpected response returned from the SAML Identity Provider.";
+      case kErrorSamlNoUser:
+         return "No user attribute returned from the SAML Identity Provider.";
    }
    return "";
 }

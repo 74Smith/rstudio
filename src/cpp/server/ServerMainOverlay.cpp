@@ -64,6 +64,7 @@
 #include <server/ServerUriHandlers.hpp>
 
 #include "google_auth/ServerGoogleOAuth.hpp"
+#include "saml_auth/ServerSAMLAuth.hpp"
 
 using namespace rstudio::core ;
 
@@ -218,6 +219,7 @@ Error initialize()
       (server::session_launcher::initialize)
       (server::proxy_auth::initialize)
       (server::google_auth::oauth::initialize)
+      (server::saml_auth::initialize)
       (server::session_exec::initialize)
       (server::shared_storage::initialize)
       (server::user_profiles::initialize)

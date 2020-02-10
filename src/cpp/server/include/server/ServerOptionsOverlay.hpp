@@ -1,7 +1,7 @@
 /*
  * ServerOptionsOverlay.hpp
  *
- * Copyright (C) 2009-16 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -57,6 +57,20 @@
 #define kAdminSuperuserGroup                       "admin-superuser-group"
 
 #define kAuthStaySignedIn                          "auth-stay-signed-in"
+
+#define kAuthSaml                                  "auth-saml"
+#define kAuthSamlPath                              "auth-saml-path"
+#define kAuthSamlMetadataPath                      "auth-saml-metadata-path"
+#define kAuthSamlMetadataUrl                       "auth-saml-metadata-url"
+#define kAuthSamlIdpEntityId                       "auth-saml-idp-entity-id"
+#define kAuthSamlIdpSsoUrl                         "auth-saml-idp-sso-url"
+#define kAuthSamlIdpSignCertPath                   "auth-saml-idp-sign-cert-path"
+#define kAuthSamlIdpPostBinding                    "auth-saml-idp-post-binding"
+#define kAuthSamlSsoInitiation                     "auth-saml-sso-initiation"
+#define kAuthSamlSpEncryptionKeyPath               "auth-saml-sp-encryption-key-path"
+#define kAuthSamlSpEncryptionCertPath              "auth-saml-sp-encryption-cert-path"
+#define kAuthSamlSpNameIdFormat                    "auth-saml-sp-name-id-format"
+#define kAuthSamlSpAttributeUsername               "auth-saml-sp-attribute-username"
 
 #define kAuthGoogleAccounts                        "auth-google-accounts"
 #define kAuthGoogleAccountsForceLogin              "auth-google-accounts-force-login"

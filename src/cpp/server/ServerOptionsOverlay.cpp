@@ -35,6 +35,7 @@
 #include <monitor/audit/AuditConstants.hpp>
 
 #include "admin/include/admin/AdminConstants.hpp"
+#include "saml_auth/SAMLConstants.hpp"
 #include "monitor/MonitorConstants.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 
@@ -388,6 +389,58 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])
                              ->default_value(""),
          "override redirect uri for google auth (needed if running behind a proxy)")
+        (kAuthSaml,
+         value<std::string>(&overlayOptions_[kAuthSaml])
+                             ->default_value("0"),
+        "authenticate using SAML SSO")
+        (kAuthSamlPath,
+         value<std::string>(&overlayOptions_[kAuthSamlPath])
+                                      ->default_value("bin/rserver-saml"),
+        "path to SAML binary")
+        (kAuthSamlMetadataPath,
+         value<std::string>(&overlayOptions_[kAuthSamlMetadataPath])
+                                      ->default_value(""),
+        "path to the XML SAML metadata file (overrides the metada URL option if present)")
+        (kAuthSamlMetadataUrl,
+         value<std::string>(&overlayOptions_[kAuthSamlMetadataUrl])
+                                      ->default_value(""),
+        "location of the XML SAML metadata on the Identity Provider (requires backend connectivity)")
+        (kAuthSamlIdpEntityId,
+         value<std::string>(&overlayOptions_[kAuthSamlIdpEntityId])
+                                      ->default_value(""),
+        "the entity identifier (name or URI) of the Identity Provider (only used if no metadata defined)")
+        (kAuthSamlIdpSsoUrl,
+         value<std::string>(&overlayOptions_[kAuthSamlIdpSsoUrl])
+                                      ->default_value(""),
+        "endpoint able to receive SSO requests on the Identity Provider (only used if no metadata defined)")
+        (kAuthSamlIdpSignCertPath,
+         value<std::string>(&overlayOptions_[kAuthSamlIdpSignCertPath])
+                                      ->default_value(""),
+        "path to the PEM certificate file for verifying SAML signatures (only used if no metadata defined)")
+        (kAuthSamlIdpPostBinding,
+         value<std::string>(&overlayOptions_[kAuthSamlIdpPostBinding])
+                                      ->default_value("0"),
+        "when enabled uses HTTP `POST` for SSO, HTTP redirect otherwise (must match metadata if defined)")
+        (kAuthSamlSsoInitiation,
+         value<std::string>(&overlayOptions_[kAuthSamlSsoInitiation])
+                                      ->default_value("both"),
+        "indicates whether \"idp\", \"sp\" or \"both\" can initiate a SAML SSO sequence")
+        (kAuthSamlSpEncryptionKeyPath,
+         value<std::string>(&overlayOptions_[kAuthSamlSpEncryptionKeyPath])
+                                      ->default_value(""),
+        "path to the PEM file containing the private key for decrypting SAML messages")
+        (kAuthSamlSpEncryptionCertPath,
+         value<std::string>(&overlayOptions_[kAuthSamlSpEncryptionCertPath])
+                                      ->default_value(""),
+        "path to the PEM certificate file for encrypted SAML messages")
+        (kAuthSamlSpNameIdFormat,
+         value<std::string>(&overlayOptions_[kAuthSamlSpNameIdFormat])
+                                      ->default_value(""),
+        "requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\" (must match metadata if defined)")
+        (kAuthSamlSpAttributeUsername,
+         value<std::string>(&overlayOptions_[kAuthSamlSpAttributeUsername])
+                                      ->default_value("Username"),
+        "the name of the attribute in the SAML assertion used to define the username")
         (kAuthProxy,
          value<std::string>(&overlayOptions_[kAuthProxy])
                              ->default_value("0"),
@@ -662,6 +715,24 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          "). Only one custom authentication scheme can be enabled.";
       return false;
    }
+   if (getServerBoolOption(kAuthSaml) &&
+       getServerBoolOption(kAuthGoogleAccounts))
+   {
+      *pErrMsg =
+         "You have specified two types of custom authentication scheme (" +
+         std::string(kAuthSaml) + " and " + std::string(kAuthGoogleAccounts) +
+         "). Only one custom authentication scheme can be enabled.";
+      return false;
+   }
+   if (getServerBoolOption(kAuthProxy) &&
+       getServerBoolOption(kAuthSaml))
+   {
+      *pErrMsg =
+         "You have specified two types of custom authentication scheme (" +
+         std::string(kAuthProxy) + " and " + std::string(kAuthSaml) +
+         "). Only one custom authentication scheme can be enabled.";
+      return false;
+   }
 
    // if proxy auth is enabled then verify it has all required settings
    if (getServerBoolOption(kAuthProxy))
@@ -674,6 +745,29 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             " option also be specified.";
          return false;
       }
+   }
+
+   std::string samlNameIdFormat = getServerStringOption(kAuthSamlSpNameIdFormat);
+   if (samlNameIdFormat != "" &&
+       samlNameIdFormat != kSamlNameIdFormatUnspecified &&
+       samlNameIdFormat != kSamlNameIdFormatEmailAddress &&
+       samlNameIdFormat != kSamlNameIdFormatPersistent &&
+       samlNameIdFormat != kSamlNameIdFormatTransient)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kAuthSamlSpNameIdFormat) +
+                 " (must be '" kSamlNameIdFormatUnspecified "', '" kSamlNameIdFormatEmailAddress "', " + 
+                 "'" kSamlNameIdFormatPersistent "' , or '" kSamlNameIdFormatTransient "')";
+      return false;
+   }
+
+   std::string samlSsoInitiation = getServerStringOption(kAuthSamlSsoInitiation);
+   if (samlSsoInitiation != kSamlSsoInitiationIdp &&
+       samlSsoInitiation != kSamlSsoInitiationSp &&
+       samlSsoInitiation != kSamlSsoInitiationBoth)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kAuthSamlSsoInitiation) +
+                 " (must be '" kSamlSsoInitiationIdp "', '" kSamlSsoInitiationSp "', or '" kSamlSsoInitiationBoth "')";
+      return false;
    }
 
    // validate that integers were provided for monitor options
@@ -950,6 +1044,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kServerWorkspacesPath]);
    resolvePath(installPath_,
                &overlayOptions_[kWorkspacesWwwPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kAuthSamlPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAdminPath]);
    resolvePath(installPath_,

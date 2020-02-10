@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+<meta charset="UTF-8" />
+<title>RStudio SSO Sign In</title>
+<link rel="shortcut icon" href="images/favicon.ico" />
+
+<link rel="stylesheet" href="rstudio.css" type="text/css"/>
+
+<style type="text/css">
+
+body, td {
+   font-size: 12px;
+}
+
+#caption {
+  text-align: center;
+  font-size: 14px;
+  margin-right: 0;
+  width: 100%;
+}
+
+input[type=text], input[type=password] {
+  width: 262px;
+  border: 1px solid #aaa;
+  font-size: 14px;
+  padding: 3px;
+  -moz-border-radius: 4px;
+  -webkit-border-radius: 4px;
+  outline: none;
+}
+
+#buttonpanel {
+  text-align: center;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  font-size: 16px;
+}
+
+#detail {
+  text-align: center;
+}
+
+#staySignedIn {
+  text-align: center;
+  font-size: 12px;
+}
+
+#errorpanel {
+  text-align: center;
+  padding: 0 25% 0 25%;
+  color: red;
+  display: #errorDisplay#;
+  font-weight: bold;
+}
+
+</style>
+
+</head>
+
+<body onLoad="document.login_form.signinbutton.focus()">
+
+<h3 id="banner">
+  <div id="logo">
+    <a href="https://www.rstudio.com/"><img src="images/rstudio.png" width="78" height="27" title="RStudio"/></a>
+  </div>
+  <div id="licensed-to">
+    <span id="license-prefix">#licensePrefix#</span>
+    <span id="licensee">#licensee#</span>
+  </div>
+</h3>
+
+<div id="errorpanel">
+<p>Error: #errorMessage#</p>
+</div>
+
+
+<form name='login_form' action='auth-saml-sign-in'
+      method='POST' enctype='application/x-www-form-urlencoded'
+      onsubmit='return verifyMe();'>
+
+<table id="border" align="center">
+  <tr>
+    <td>
+      <h2 id="caption">Sign into RStudio with SAML SSO</h2>
+       <input type="checkbox" name="staySignedIn" value="1"/>
+       <label id="staySignedIn" for="staySignedIn">
+            Remember me on this computer
+       </label>
+      <input type='hidden' name='appUri' value='#appUri#'/>
+      <div id="buttonpanel">
+           <button id="signinbutton">Sign in with SAML</button>
+      </div>
+    </td>
+  </tr>
+</table>
+
+
+<div id="login-html">
+#!loginPageHtml#
+</div>
+
+
+</body>
+
+</html>
