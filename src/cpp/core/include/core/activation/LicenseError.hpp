@@ -90,7 +90,9 @@ enum class LicError
    BROKEN_WMI                 = 58,
    BAD_HOST_ADDRESS           = 59,
    CLIENT_IPC                 = 60,
-   SERVER_UUID_MISMATCH       = 61
+   SERVER_UUID_MISMATCH       = 61,
+   LEASE_DROPPED              = 62,
+   LEASE_DROPPED_SLEEP        = 63
 };
 
 struct LicenseError
