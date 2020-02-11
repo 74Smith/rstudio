@@ -15,6 +15,27 @@
  */
 
 // ---------------------------------------------------------------------------
+// QUnit-based tests for filebase.js and underlying Firebase emulator
+//
+// To run these tests:
+//
+// 1. Build RStudio Pro
+// 
+// 2. Navigate to the folder containing the 'filebase' executable. In an 
+//    installed version, this executable is in:
+//
+//    /usr/lib/rstudio-server/bin/filebase
+//
+// 3. Start the filebase executable on port 8788. Changing the log level is 
+//    also helpful for debugging.
+//
+//    ./filebase --port 8788 --log-level 2
+//
+// 4. Open a web browser and navigate to filebase-tests.html on your local
+//    file system (e.g. file:///home/user/...)
+//
+// The tests will automatically run when the page is loaded.
+// ---------------------------------------------------------------------------
 QUnit.module("Remote filebase", {
   beforeEach: function() {
     this.base = new Filebase("ws://localhost:8788");
