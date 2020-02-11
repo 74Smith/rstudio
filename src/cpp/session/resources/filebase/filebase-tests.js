@@ -2,7 +2,7 @@
 /*
  * filebase-tests.js
  *
- * Copyright (C) 2009-15 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -72,7 +72,7 @@ QUnit.test("server timestamps are issued", function(assert) {
     assert.ok(data.val() > 1024);
     done();
   });
-  this.base.child("test").set(Firebase.ServerValue.TIMESTAMP);
+  this.base.child("test").set(firebase.database.ServerValue.TIMESTAMP);
 });
 
 QUnit.test("start queries return only matching nodes", function(assert) {
