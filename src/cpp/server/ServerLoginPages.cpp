@@ -56,9 +56,11 @@ std::string loginErrorMessage(ErrorType error)
       case kErrorGoogleAuthResponse:
          return "Unexpected authentication resonse from Google.";
       case kErrorSamlInvalid:
-         return "Unexpected response returned from the SAML Identity Provider.";
+         return "Internal SAML error. Please contact RStudio support.";
+      case kErrorSamlBadStatus:
+         return "SAML authenticaton failed. Please contact an administrator.";
       case kErrorSamlNoUser:
-         return "No user attribute returned from the SAML Identity Provider.";
+         return "SAML returned no user identification. Please contact an administrator.";
    }
    return "";
 }

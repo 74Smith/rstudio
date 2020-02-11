@@ -44,6 +44,7 @@ enum ErrorType
    kErrorGoogleStatus,
    kErrorGoogleAuthResponse,
    kErrorSamlInvalid,
+   kErrorSamlBadStatus,
    kErrorSamlNoUser,
 };
 

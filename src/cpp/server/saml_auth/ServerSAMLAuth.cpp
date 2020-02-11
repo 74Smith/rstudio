@@ -368,7 +368,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    const http::URL url(ptrConnection->request().absoluteUri());
    std::string path, query;
    url.split(&path, &query);
-   if (!boost::algorithm::ends_with(path, "/saml") || response.statusCode() != http::status::Ok) {
+   if (!boost::algorithm::ends_with(path, "/saml/acs") || response.statusCode() != http::status::Ok) {
       ptrConnection->writeResponse(response);
       return;
    }
@@ -377,20 +377,30 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    if (samlResponse.parse(response.body()) ||
       !json::isType<json::Object>(samlResponse) ||
       !samlResponse.getObject().hasMember("attributes") ||
-      !samlResponse.getObject().hasMember("state"))
+      !samlResponse.getObject().hasMember("state") ||
+      !samlResponse.getObject().hasMember("error"))
    {
-      LOG_ERROR_MESSAGE("Invalid json for SAML: " + response.body());
+      LOG_ERROR_MESSAGE("Invalid JSON response for SAML: " + response.body());
       writeError(ptrConnection, AuthState{}, kErrorSamlInvalid);
       return;
    }
    
    json::Object saml = samlResponse.getObject();
-   AuthState state = parseState(saml["state"].getString());
+   std::string samlError = saml["error"].getString();
+   if (!samlError.empty()) {
+      AuthState state;
+      LOG_ERROR_MESSAGE("SAML failed with error: " + samlError);
+      writeError(ptrConnection, state, kErrorSamlBadStatus);
+      return;
+   }
+
+   std::string samlState = saml["state"].getString();
+   AuthState state = parseState(samlState);
    json::Object attributes = saml["attributes"].getObject();
    std::string usernameAttribute = getServerStringOption(kAuthSamlSpAttributeUsername);
    if (!attributes.hasMember(usernameAttribute)) {
       AuthState state;
-      LOG_ERROR_MESSAGE("Invalid json for SAML: " + response.body());
+      LOG_ERROR_MESSAGE("Configured username attribute is not present in the SAML assertion: " + usernameAttribute);
       writeError(ptrConnection, state, kErrorSamlNoUser);
       return;
    }
@@ -412,7 +422,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    // redirect
    http::Response newResponse;
    setAuthCookie(ptrConnection->request(), username, state.staySignedIn, &newResponse);
-   newResponse.setMovedTemporarily(ptrConnection->request(), state.appUri);
+   newResponse.setMovedTemporarily(ptrConnection->request(), state.appUri.empty() ? "/" : state.appUri);
    newResponse.addHeader(kRStudioNoTransformRedirect, "1");
    ptrConnection->writeResponse(newResponse);
 }
