@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.launcher.model;
 
+import com.google.gwt.core.client.JsArrayInteger;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
@@ -23,4 +24,5 @@ public class Container
    public String image;
    public int runAsGroupId;
    public int runAsUserId;
+   public JsArrayInteger supplementalGroupIds;
 }

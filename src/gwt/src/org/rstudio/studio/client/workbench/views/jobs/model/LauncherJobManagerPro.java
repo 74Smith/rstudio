@@ -15,6 +15,7 @@
 
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
+import com.google.gwt.core.client.JsArrayInteger;
 import com.google.gwt.core.client.JsonUtils;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.studio.client.application.Desktop;
@@ -294,7 +295,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
                if (launcherJob_ != null)
                {
-                  submitContainerJob(launcherJob_, user.runAsUserId(), user.runAsGroupId(), user.homeDir());
+                  submitContainerJob(launcherJob_, user.runAsUserId(), user.runAsGroupId(), user.supplementalGroupIds(), user.homeDir());
                   launcherJob_ = null;
                }
                else if (pendingJobLauncherDialogInfo_ != null)
@@ -440,7 +441,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
             @Override
             public void onResponseReceived(JobContainerUser response) {
-               submitContainerJob(launcherJob, response.runAsUserId(), response.runAsGroupId(), response.homeDir());
+               submitContainerJob(launcherJob, response.runAsUserId(), response.runAsGroupId(), response.supplementalGroupIds(), response.homeDir());
             }
 
             @Override
@@ -452,10 +453,11 @@ public class LauncherJobManagerPro extends LauncherJobManager
       }
    }
 
-   private void submitContainerJob(LauncherJob launcherJob, int userId, int groupId, String homeDir)
+   private void submitContainerJob(LauncherJob launcherJob, int userId, int groupId, JsArrayInteger supplementalGroupIds, String homeDir)
    {
       launcherJob.container.runAsUserId = userId;
       launcherJob.container.runAsGroupId = groupId;
+      launcherJob.container.supplementalGroupIds = supplementalGroupIds;
 
       // container won't have a $HOME, we assume it is mounted in same location in
       // container as on the session's machine/container; we believe this will cover the 99%

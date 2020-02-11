@@ -839,4 +839,34 @@ TURBOFLOAT_API HRESULT TF_CC TF_GetVersion(uint32_t * MajorVersion, uint32_t * M
 */
 #define TF_CB_LEASE_DROPPED ((HRESULT)0x00000003UL)
 
+/* Called when the lease has been dropped because the system has entered
+   sleep or hibernation mode. You should disable your app immediately when
+   this return code is called. Of course give your user a way to save the
+   current state of their data and/or request a lease renewal from the server.
+
+   In other words, don't make the user mad. Make sure you test this
+   extensively with real end-users so you get the best behavior.
+
+   When / if the system is resumed, TurboFloat will automatically attempt
+   to request the lease again. If it's successful the LeaseCallback
+   will be TF_CB_LEASE_REGAINED.
+*/
+#define TF_CB_LEASE_DROPPED_SLEEP ((HRESULT)0x00000004UL)
+
+/* Called when the lease has been regained after having been
+   dropped from TF_CB_LEASE_DROPPED_SLEEP.
+
+   If the lease request is attempted and fails, this will
+   never be called.
+
+   The best real-world usage of this is when the lease
+   callback function drops the lease (or the lease expires)
+   show a user-prompt for the customer (whether via a dialog
+   box or other interactive method) and if this "TF_CB_LEASE_REGAINED"
+   is called, then hide that re-attempt dialog and re-enable your
+   app.
+*/
+#define TF_CB_LEASE_REGAINED ((HRESULT)0x00000005UL)
+
+
 #endif /* TURBOFLOAT_H_INCLUDED */

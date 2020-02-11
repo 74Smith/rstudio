@@ -32,6 +32,7 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/PosixGroup.hpp>
 #include <core/text/DcfParser.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
@@ -1282,6 +1283,25 @@ void constructJob(const std::string& sessionUrl,
          // if creating the container user, we need root privilege to do so
          container.runAsUserId = user.getUserId();
          container.runAsGroupId = user.getGroupId();
+
+         // add supplemental groups if requested
+         if (getServerBoolOption(kLauncherSessionsContainerForwardGroups))
+         {
+            std::vector<group::Group> groups;
+            Error error = group::userGroups(user.getUsername(), &groups);
+            if (error)
+            {
+               // could not get user's supplemental groups - we do not consider this a hard error
+               // since these are generally not critical, so just log it
+               LOG_ERROR_MESSAGE("Cannot get user's supplemental groups for user " + user.getUsername());
+               LOG_ERROR(error);
+            }
+            else
+            {
+               for (const group::Group& group : groups)
+                  container.supplementalGroupIds.push_back(group.groupId);
+            }
+         }
       }
 
       pJob->container = container;

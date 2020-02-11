@@ -343,7 +343,11 @@ void Options::addOverlayOptions(
       (kLauncherSessionsForwardContainerEnvironment,
        value<std::string>(&overlayOptions_[kLauncherSessionsForwardContainerEnvironment])
                                   ->default_value("1"),
-       "whether or not to forward the existing container environment variables to the session");
+       "whether or not to forward the existing container environment variables to the session")
+      (kLauncherSessionsContainerForwardGroups,
+       value<std::string>(&overlayOptions_[kLauncherSessionsContainerForwardGroups])
+                                  ->default_value("1"),
+       "whether or not to forward the user's supplemental groups to the container");
 
 
    pRSession->add_options()

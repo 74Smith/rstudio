@@ -1,7 +1,7 @@
 /*
  * ActivationContextRemote.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -441,6 +441,21 @@ void ActivationContextRemote::leaseCallback(uint32_t status)
           // begin attempting to re-acquire the lease (no-op if retries are
           // disabled)
           setRetryTimer(true /* reset retry counter */);
+          break;
+
+       case TF_CB_LEASE_DROPPED:
+          // called when lease has been dropped by the license server
+          notifyExpired(core::activation::LicError::LEASE_DROPPED);
+          break;
+
+       case TF_CB_LEASE_DROPPED_SLEEP:
+          // called when lease has been dropped because the device went to sleep
+          notifyExpired(core::activation::LicError::LEASE_DROPPED_SLEEP);
+          break;
+
+       case TF_CB_LEASE_REGAINED:
+          // called when lease has automatically been renewed
+          notifyActivated();
           break;
 
        case TF_CB_FEATURES_CHANGED:
