@@ -12,6 +12,7 @@ git clean -dfx
 # Use this commit
 git checkout 8f57459
 
+# Works best with Node 10 (as of 2020-01-10 Firepad does not work with Node 12)
 npm install
 
 git merge origin/feature/ace-boot-nonempty -m "merge branches"
