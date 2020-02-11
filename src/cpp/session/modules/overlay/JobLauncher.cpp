@@ -25,6 +25,7 @@
 #include <core/PeriodicCommand.hpp>
 
 #ifndef _WIN32
+#include <core/system/PosixGroup.hpp>
 #include <core/system/PosixUser.hpp>
 #endif
 
@@ -752,6 +753,23 @@ Error getJobContainerUser(const json::JsonRpcRequest& request,
    containerUser["run_as_user_id"] =  static_cast<int>(user.getUserId());
    containerUser["run_as_group_id"] = static_cast<int>(user.getGroupId());
    containerUser["home_dir"] = user.getHomePath().getAbsolutePath();
+
+   std::vector<core::system::group::Group> groups;
+   error = core::system::group::userGroups(user.getUsername(), &groups);
+   if (error)
+   {
+      // could not get user's supplemental groups - we do not consider this a hard error
+      // since these are generally not critical, so just log it
+      LOG_ERROR_MESSAGE("Cannot get user's supplemental groups for user " + user.getUsername());
+      LOG_ERROR(error);
+   }
+   else
+   {
+      json::Array supplementalGroups;
+      for (const core::system::group::Group& group : groups)
+         supplementalGroups.push_back(json::Value(static_cast<int>(group.groupId)));
+      containerUser["supplemental_group_ids"] = supplementalGroups;
+   }
 
    pResponse->setResult(containerUser);
    return Success();

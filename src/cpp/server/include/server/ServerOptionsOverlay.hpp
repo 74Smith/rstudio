@@ -116,6 +116,7 @@
 #define kLauncherSessionsContainerImages             "launcher-sessions-container-images"
 #define kLauncherAdhocJobsContainerImages            "launcher-adhoc-container-images"
 #define kLauncherSessionsForwardContainerEnvironment "launcher-sessions-forward-container-environment"
+#define kLauncherSessionsContainerForwardGroups      "launcher-sessions-container-forward-groups"
 
 namespace rstudio {
 namespace core {
