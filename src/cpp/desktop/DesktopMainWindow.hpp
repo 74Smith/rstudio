@@ -111,6 +111,8 @@ private:
    void onUrlChanged(QUrl url);
    void onLoadFinished(bool ok);
 
+   void saveRemoteCookies();
+
 private:
    bool isRemoteDesktop_;
    bool quitConfirmed_ = false;

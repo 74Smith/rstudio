@@ -898,9 +898,13 @@ private:
                                const std::string& method,
                                http::Request* pRequest)
    {
-      constructRequest(uri, method, pRequest);
+      http::URL url(sessionServer_->url());
+      std::string fullUri = url.path();
+      fullUri += uri;
 
-      pRequest->setHost(http::URL(sessionServer_->url()).hostname());
+      constructRequest(fullUri, method, pRequest);
+
+      pRequest->setHost(url.host());
       for (const auto& pair : authCookies_)
       {
          if (boost::starts_with(pair.first, sessionServer_->label() + "."))
@@ -915,9 +919,14 @@ private:
                                http::Request* pRequest)
    {
       pRequest->assign(requestToCopy);
-      pRequest->setUri(uri);
 
-      pRequest->setHost(http::URL(sessionServer_->url()).hostname());
+      http::URL url(sessionServer_->url());
+      std::string fullUri = url.path();
+      fullUri += uri;
+
+      pRequest->setUri(fullUri);
+
+      pRequest->setHost(http::URL(sessionServer_->url()).host());
       for (const auto& pair : authCookies_)
       {
          if (boost::starts_with(pair.first, sessionServer_->label() + "."))
@@ -934,7 +943,7 @@ private:
       constructRequest(uri, method, pRequest);
 
       std::string loadedUrl = pMainWindow_->webView()->url().toString().toStdString();
-      pRequest->setHost(http::URL(loadedUrl).hostname());
+      pRequest->setHost(http::URL(loadedUrl).host());
 
       for (const auto& pair : localSessionAuthCookies_)
       {

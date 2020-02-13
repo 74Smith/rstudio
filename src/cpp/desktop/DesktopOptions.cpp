@@ -533,5 +533,15 @@ void Options::setLastRemoteSessionUrl(const QString& serverUrl, const QString& s
    settings_.endGroup();
 }
 
+QStringList Options::cookies() const
+{
+   return settings_.value(QString::fromUtf8("cookies"), QStringList()).toStringList();
+}
+
+void Options::setCookies(const QStringList& cookies)
+{
+   settings_.setValue(QString::fromUtf8("cookies"), cookies);
+}
+
 } // namespace desktop
 } // namespace rstudio

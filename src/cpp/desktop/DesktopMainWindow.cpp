@@ -21,6 +21,7 @@
 #include <boost/bind.hpp>
 #include <boost/format.hpp>
 
+#include <core/FileSerializer.hpp>
 #include <core/Macros.hpp>
 #include <core/text/TemplateFilter.hpp>
 
@@ -194,8 +195,23 @@ void MainWindow::launchRStudio(const std::vector<std::string> &args,
     pAppLauncher_->launchRStudio(args, initialDir);
 }
 
+void MainWindow::saveRemoteCookies()
+{
+   std::map<std::string, QNetworkCookie> cookies = pRemoteSessionLauncher_->getCookies();
+
+   QStringList cookieList;
+   for (const std::pair<std::string, QNetworkCookie>& pair : cookies)
+   {
+      cookieList.push_back(QString::fromStdString(pair.second.toRawForm().toStdString()));
+   }
+
+   options().setCookies(cookieList);
+}
+
 void MainWindow::launchRemoteRStudio()
 {
+   saveRemoteCookies();
+
    std::vector<std::string> args;
    args.push_back(kSessionServerOption);
    args.push_back(pRemoteSessionLauncher_->sessionServer().url());
@@ -205,6 +221,8 @@ void MainWindow::launchRemoteRStudio()
 
 void MainWindow::launchRemoteRStudioProject(const QString& projectUrl)
 {
+   saveRemoteCookies();
+
    std::vector<std::string> args;
    args.push_back(kSessionServerOption);
    args.push_back(pRemoteSessionLauncher_->sessionServer().url());

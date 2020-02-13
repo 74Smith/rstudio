@@ -17,6 +17,8 @@
 
 #include <QWebEngineCookieStore>
 
+#include <core/StringUtils.hpp>
+
 #include <core/http/TcpIpBlockingClient.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/http/URL.hpp>
@@ -83,6 +85,23 @@ void RemoteDesktopSessionLauncher::onLaunchFirstSession()
       connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
               this, &RemoteDesktopSessionLauncher::onCookieAdded);
 
+      // load cookies from options first, if we have them
+      // these are saved whenever a new launch is requested from an existing remote desktop instance
+      if (!options().cookies().isEmpty())
+      {
+         for (const QString& cookieStr : options().cookies())
+         {
+            QByteArray cookieArr = QByteArray::fromStdString(cookieStr.toStdString());
+            QList<QNetworkCookie> cookies = QNetworkCookie::parseCookies(cookieArr);
+            for (const QNetworkCookie& cookie : cookies)
+            {
+               pProfile->cookieStore()->setCookie(cookie);
+            }
+         }
+      }
+
+      // also load cookies from the persisted cookie store (maintained by Qt)
+      // these should always be newer, as they are saved on exit
       pProfile->cookieStore()->loadAllCookies();
 
       finalPlatformInitialize(pMainWindow_);
@@ -98,6 +117,17 @@ void RemoteDesktopSessionLauncher::onLaunchFirstSession()
    qApp->setQuitOnLastWindowClosed(true);
 }
 
+std::map<std::string, QNetworkCookie> RemoteDesktopSessionLauncher::getCookies()
+{
+   LOCK_MUTEX(mutex_)
+   {
+      return authCookies_;
+   }
+   END_LOCK_MUTEX
+
+   return std::map<std::string, QNetworkCookie>();
+}
+
 void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
 {
    std::string cookieName = cookie.name().toStdString();
@@ -106,10 +136,21 @@ void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
        cookieName == "persist-auth" ||
        cookieName == "user-list-id")
    {
-      authCookies_[cookieName] = cookie;
+      LOCK_MUTEX(mutex_)
+      {
+         authCookies_[cookieName] = cookie;
+      }
+      END_LOCK_MUTEX
    }
 
-   if (signingIn_ && authCookies_.count("user-id") > 0)
+   bool hasAuthCookies = false;
+   LOCK_MUTEX(mutex_)
+   {
+      hasAuthCookies = authCookies_.count("user-id") > 0;
+   }
+   END_LOCK_MUTEX
+
+   if (signingIn_ && hasAuthCookies)
    {
       signingIn_ = false;
 
@@ -242,10 +283,14 @@ void RemoteDesktopSessionLauncher::createRequest(const std::string& uri,
    pRequest->setUri(uri);
    pRequest->setMethod("GET");
 
-   for (const auto& pair : authCookies_)
+   LOCK_MUTEX(mutex_)
    {
-      pRequest->addCookie(pair.first, pair.second.value().toStdString());
+      for (const auto& pair : authCookies_)
+      {
+         pRequest->addCookie(pair.first, pair.second.value().toStdString());
+      }
    }
+   END_LOCK_MUTEX
 }
 
 void RemoteDesktopSessionLauncher::showUserSignInPage(const http::Response& response)
@@ -264,14 +309,16 @@ WorkspacesRequestState RemoteDesktopSessionLauncher::getWorkspacesUrl()
       return WorkspacesRequestState(true, workspacesUrl_);
    }
 
-   std::string url = server_.url();
-   if (!boost::ends_with(url, "/"))
-      url += "/";
+   http::URL url(server_.url());
+   std::string path = url.path();
 
-   std::string homeUrl = url + "/home";
+   if (!boost::ends_with(path, "/"))
+      path += "/";
+
+   std::string homeUri = path + "home";
 
    http::Request request;
-   createRequest("/home", &request);
+   createRequest(homeUri, &request);
 
    http::Response response;
    Error error = sendRequest(request, &response);

@@ -121,6 +121,9 @@ public:
    QString lastRemoteSessionUrl(const QString& serverUrl);
    void setLastRemoteSessionUrl(const QString& serverUrl, const QString& sessionUrl);
 
+   QStringList cookies() const;
+   void setCookies(const QStringList& cookies);
+
 private:
    Options() : settings_(FORMAT, QSettings::UserScope,
                          QString::fromUtf8("RStudio"),
