@@ -516,8 +516,6 @@ Error initialize()
       // add uri handlers
       uri_handlers::add("/" kAuthSamlSignIn, samlSignIn);
       uri_handlers::add("/saml", boost::bind(proxySamlRequest, _1, samlSecret));
-      uri_handlers::add("/saml/metadata", boost::bind(proxySamlRequest, _1, samlSecret));
-      uri_handlers::add("/saml/acs", boost::bind(proxySamlRequest, _1, samlSecret));
 
       // args
       std::vector<std::string> args;
