@@ -421,6 +421,17 @@ public:
       return SessionServer("", "");
    }
 
+   std::map<std::string, QNetworkCookie> getCookies()
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         return authCookies_;
+      }
+      END_LOCK_MUTEX
+
+      return std::map<std::string, QNetworkCookie>();
+   }
+
 private:
    Error ensureSessionServerSet()
    {
@@ -899,6 +910,7 @@ private:
                                http::Request* pRequest)
    {
       http::URL url(sessionServer_->url());
+
       std::string fullUri = url.path();
       fullUri += uri;
 
@@ -927,6 +939,25 @@ private:
       pRequest->setUri(fullUri);
 
       pRequest->setHost(http::URL(sessionServer_->url()).host());
+      for (const auto& pair : authCookies_)
+      {
+         if (boost::starts_with(pair.first, sessionServer_->label() + "."))
+         {
+            addRequestCookie(pair.second, pRequest);
+         }
+      }
+   }
+
+   void constructRemoteDistributedEventRequest(const std::string& baseUrl,
+                                               const std::string& uri,
+                                               const std::string& method,
+                                               http::Request* pRequest)
+   {
+      http::URL url(baseUrl);
+
+      constructRequest(uri, method, pRequest);
+
+      pRequest->setHost(url.host());
       for (const auto& pair : authCookies_)
       {
          if (boost::starts_with(pair.first, sessionServer_->label() + "."))
@@ -1000,7 +1031,7 @@ private:
       if (localSession_)
          constructLocalRequest(basePath + kDistributedEventsEndpoint, "POST", pRequest);
       else
-         constructRemoteRequest(basePath + kDistributedEventsEndpoint, "POST", pRequest);
+         constructRemoteDistributedEventRequest(baseUrl, basePath + kDistributedEventsEndpoint, "POST", pRequest);
 
       pRequest->setBody(distributedEventObj.write());
    }
@@ -1230,6 +1261,11 @@ int JobLauncher::getProxyPortNumber()
 SessionServer JobLauncher::getLauncherServer()
 {
    return pImpl_->getLauncherServer();
+}
+
+std::map<std::string, QNetworkCookie> JobLauncher::getCookies()
+{
+   return pImpl_->getCookies();
 }
 
 } // namespace desktop

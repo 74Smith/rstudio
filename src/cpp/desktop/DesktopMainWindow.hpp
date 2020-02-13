@@ -32,6 +32,7 @@ namespace rstudio {
 namespace desktop {
 
 class SessionLauncher;
+class JobLauncher;
 class RemoteDesktopSessionLauncher;
 
 class MainWindow : public GwtWindow
@@ -51,6 +52,8 @@ public:
    void launchRemoteRStudioProject(const QString& projectUrl);
 
    RemoteDesktopSessionLauncher* getRemoteDesktopSessionLauncher();
+   JobLauncher* getJobLauncher();
+
    QWebEngineProfile* getPageProfile();
    WebView* getWebView();
    bool workbenchInitialized();
@@ -124,6 +127,7 @@ private:
    RemoteDesktopSessionLauncher* pRemoteSessionLauncher_;
    ApplicationLaunch *pAppLauncher_;
    QProcess* pCurrentSessionProcess_;
+   JobLauncher* pLauncher_;
 
 #ifdef _WIN32
    HWINEVENTHOOK eventHook_;
