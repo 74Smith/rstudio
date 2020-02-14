@@ -14,6 +14,8 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import com.google.gwt.dom.client.Style.Cursor;
+import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 import org.rstudio.core.client.SessionServer;
@@ -292,20 +294,21 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       switch (event.eventType())
       {
          case ServerConnectSucceeded:
-            list_.empty_.setText("No jobs are currently running");
-            onServerAuth();
+            setLabelText("No jobs are currently running", false);
+            switchLauncherServer();
             break;
 
          case ServerConnectFailed:
-            list_.empty_.setText("Jobs are currently unavailable for this server");
+            setSignInLabel();
             display_.showErrorMessage("Sign in failure",
                                       "Failed to sign in to " + server_.getName() +
                                          ". The server's jobs will be unavailable until signed in.");
-            onServerAuth();
+            switchLauncherServer();
             break;
 
          case JobsDisabled:
-            list_.empty_.setText("The Jobs feature is not available for this server");
+            setLabelText("The Jobs feature is not available for this server", false);
+            switchLauncherServer();
             break;
       }
    }
@@ -316,45 +319,66 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       // which will handle initial authorization and determining if the
       // launcher is supported - we are notified of completion via a desktop hook
       Desktop.getFrame().setLauncherServer(server, isConnected -> {
-         SessionServer oldServer = server_;
-         String noJobsText = list_.empty_.getText();
          server_ = server;
 
          if (!isConnected)
          {
-            list_.empty_.setText("Jobs are currently unavailable for this server");
-
-            // prompt the user if they would like to auth with the server
-            display_.showYesNoMessage(GlobalDisplay.MSG_QUESTION,
-                                      "Sign in to server",
-                                      "You must sign in to " + server.getName() + " to view its jobs. " +
-                                         "Would you like to sign in now?",
-                                      false,
-                                      operation -> { Desktop.getFrame().connectToLauncherServer(); },
-                                      operation -> { if(oldServer != null) {
-                                         serverSelectionMenu_.setCheckedServer(oldServer);
-                                         list_.empty_.setText(noJobsText);
-                                      }},
-                                      true);
+            setSignInLabel();
+            updateLauncherServerDropdown();
          }
          else
          {
-            list_.empty_.setText("No jobs are currently running");
-            onServerAuth();
+            setLabelText("No jobs are currently running", false);
+            switchLauncherServer();
          }
       });
    }
 
-   private void onServerAuth()
+   private void setSignInLabel()
+   {
+      list_.reset(server_);
+      setLabelText("You must sign in to " + server_.getName() + " to view its jobs.", true);
+
+      handlerRegistration_ = list_.empty_.addClickHandler(event ->
+      {
+         Desktop.getFrame().connectToLauncherServer();
+      });
+   }
+
+   private void setLabelText(String text, boolean isLink)
+   {
+      if (isLink)
+      {
+         list_.empty_.addStyleName("rstudio-HyperlinkLabel");
+      }
+      else
+      {
+         list_.empty_.removeStyleName("rstudio-HyperlinkLabel");
+
+         if (handlerRegistration_ != null)
+         {
+            handlerRegistration_.removeHandler();
+            handlerRegistration_ = null;
+         }
+      }
+
+      list_.empty_.getElement().getStyle().setCursor(isLink ? Cursor.POINTER : Cursor.DEFAULT);
+      list_.empty_.setText(text);
+   }
+
+   private void switchLauncherServer()
    {
       // reset all internal launcher state since we are switching servers
       list_.reset(server_);
+      updateLauncherServerDropdown();
+   }
 
+   private void updateLauncherServerDropdown()
+   {
       // update the dropdown to indicate where we are connected to
       String serverName = StringUtil.truncate(server_.getName(), 15, "...");
       serverSelectionButton_.setText("Showing jobs on " + serverName);
    }
-
 
    // widgets
    private JobOutputPanel output_;
@@ -368,6 +392,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    // internal state
    private String current_;
    private SessionServer server_;
+   private HandlerRegistration handlerRegistration_;
    
    // injected
    private final Commands commands_;

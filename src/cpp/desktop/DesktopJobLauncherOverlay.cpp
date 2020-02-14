@@ -367,6 +367,9 @@ public:
 
          // open a browser window and navigate to the sign in url so that
          // future requests to the server are properly authenticated
+         // we stop any existing view first to make sure we don't destroy it from under itself
+         if (pAuthWindow_)
+            pAuthWindow_->stop();
          pAuthWindow_ = boost::make_shared<WebView>(&profile_, QStringLiteral("Sign in"), nullptr, true);
 
          connect(pAuthWindow_.get(),
