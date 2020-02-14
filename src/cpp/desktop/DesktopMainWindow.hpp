@@ -55,7 +55,7 @@ public:
    JobLauncher* getJobLauncher();
 
    QWebEngineProfile* getPageProfile();
-   WebView* getWebView();
+   boost::shared_ptr<WebView> getWebView();
    bool workbenchInitialized();
 
 public Q_SLOTS:

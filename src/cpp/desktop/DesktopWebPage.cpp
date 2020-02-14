@@ -225,7 +225,7 @@ QWebEnginePage* WebPage::createWindow(QWebEnginePage::WebWindowType type)
       pWindow = s_windowTracker.getWindow(name);
       if (pWindow)
       {
-         return pWindow->webView()->webPage();
+         return pWindow->webView()->webPage().get();
       }
    }
 
@@ -318,7 +318,7 @@ QWebEnginePage* WebPage::createWindow(QWebEnginePage::WebWindowType type)
    // show and return the browser
    if (show)
       pWindow->show();
-   return pWindow->webView()->webPage();
+   return pWindow->webView()->webPage().get();
 }
 
 void WebPage::closeRequested()
