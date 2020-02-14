@@ -299,11 +299,11 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
             break;
 
          case ServerConnectFailed:
-            setSignInLabel();
             display_.showErrorMessage("Sign in failure",
                                       "Failed to sign in to " + server_.getName() +
                                          ". The server's jobs will be unavailable until signed in.");
             switchLauncherServer();
+            setSignInLabel();
             break;
 
          case JobsDisabled:
@@ -337,9 +337,9 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    private void setSignInLabel()
    {
       list_.reset(server_);
-      setLabelText("You must sign in to " + server_.getName() + " to view its jobs.", true);
+      setLabelText("You must sign in to " + server_.getName() + " to view its jobs", true);
 
-      handlerRegistration_ = list_.empty_.addClickHandler(event ->
+      list_.signinLabel_.setClickHandler(() ->
       {
          Desktop.getFrame().connectToLauncherServer();
       });
@@ -349,21 +349,16 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    {
       if (isLink)
       {
-         list_.empty_.addStyleName("rstudio-HyperlinkLabel");
+         list_.empty_.setVisible(false);
+         list_.signinLabel_.setVisible(true);
+         list_.signinLabel_.setText(text);
       }
       else
       {
-         list_.empty_.removeStyleName("rstudio-HyperlinkLabel");
-
-         if (handlerRegistration_ != null)
-         {
-            handlerRegistration_.removeHandler();
-            handlerRegistration_ = null;
-         }
+         list_.empty_.setVisible(true);
+         list_.signinLabel_.setVisible(false);
+         list_.empty_.setText(text);
       }
-
-      list_.empty_.getElement().getStyle().setCursor(isLink ? Cursor.POINTER : Cursor.DEFAULT);
-      list_.empty_.setText(text);
    }
 
    private void switchLauncherServer()
@@ -392,7 +387,6 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    // internal state
    private String current_;
    private SessionServer server_;
-   private HandlerRegistration handlerRegistration_;
    
    // injected
    private final Commands commands_;

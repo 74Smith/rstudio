@@ -21,6 +21,7 @@ import java.util.List;
 import com.google.inject.Inject;
 import org.rstudio.core.client.DebouncedCommand;
 import org.rstudio.core.client.SessionServer;
+import org.rstudio.core.client.widget.HyperlinkLabel;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
@@ -290,6 +291,7 @@ public class LauncherJobsList extends Composite
  
    @UiField VerticalPanel list_;
    @UiField Label empty_;
+   @UiField HyperlinkLabel signinLabel_;
    @UiField ScrollPanel scroll_;
    
    private final JobsListViewImpl listImpl_;
