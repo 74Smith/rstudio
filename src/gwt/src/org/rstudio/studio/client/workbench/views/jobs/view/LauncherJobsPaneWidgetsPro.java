@@ -296,6 +296,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
          case ServerConnectSucceeded:
             setLabelText("No jobs are currently running", false);
             switchLauncherServer();
+            Desktop.getFrame().validateJobsConfig();
             break;
 
          case ServerConnectFailed:
@@ -330,6 +331,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
          {
             setLabelText("No jobs are currently running", false);
             switchLauncherServer();
+            Desktop.getFrame().validateJobsConfig();
          }
       });
    }
