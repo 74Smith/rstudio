@@ -34,6 +34,7 @@ import org.rstudio.studio.client.application.events.LauncherServerHandler;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.icons.StandardIcons;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
@@ -54,7 +55,8 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
                                      EventBus events,
                                      LauncherJobsList list,
                                      LauncherJobSortMenu sortMenu,
-                                     LauncherJobServerSelectionMenu serverSelectionMenu)
+                                     LauncherJobServerSelectionMenu serverSelectionMenu,
+                                     Session session)
    {
       commands_ = commands;
       display_ = display;
@@ -62,6 +64,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       list_ = list;
       sortMenu_ = sortMenu;
       serverSelectionMenu_ = serverSelectionMenu;
+      session_ = session;
 
       events_.addHandler(LauncherServerEvent.TYPE, this);
 
@@ -294,7 +297,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       switch (event.eventType())
       {
          case ServerConnectSucceeded:
-            setLabelText("No jobs are currently running", false);
+            setLabelText(NO_JOBS_RUNNING, false);
             switchLauncherServer();
             Desktop.getFrame().validateJobsConfig();
             break;
@@ -308,7 +311,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
             break;
 
          case JobsDisabled:
-            setLabelText("The Jobs feature is not available for this server", false);
+            setLabelText(JOBS_FEATURE_UNAVAILABLE, false);
             switchLauncherServer();
             break;
       }
@@ -329,9 +332,23 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
          }
          else
          {
-            setLabelText("No jobs are currently running", false);
-            switchLauncherServer();
-            Desktop.getFrame().validateJobsConfig();
+            Desktop.getFrame().getSessionServer(sessionServer ->
+            {
+               if (sessionServer.getName() == server.getName() && !session_.getSessionInfo().getLauncherJobsEnabled())
+               {
+                  // if we are connected to the session server and have its job pane loaded
+                  // then it is possible it is not configured for running jobs, and so we
+                  // should specifically mention that
+                  setLabelText(JOBS_FEATURE_UNAVAILABLE, false);
+               }
+               else
+               {
+                  setLabelText(NO_JOBS_RUNNING, false);
+               }
+
+               switchLauncherServer();
+               Desktop.getFrame().validateJobsConfig();
+            });
          }
       });
    }
@@ -377,6 +394,9 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       serverSelectionButton_.setText("Showing jobs on " + serverName);
    }
 
+   private static final String JOBS_FEATURE_UNAVAILABLE = "The Jobs feature is not available for this server";
+   private static final String NO_JOBS_RUNNING = "No jobs are currently running";
+
    // widgets
    private JobOutputPanel output_;
    private SlidingLayoutPanel panel_;
@@ -397,4 +417,5 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    private final LauncherJobsList list_;
    private final LauncherJobSortMenu sortMenu_;
    private final LauncherJobServerSelectionMenu serverSelectionMenu_;
+   private final Session session_;
 }
