@@ -110,16 +110,11 @@ bool handleNotFoundResponse(const std::string& jobId,
 
 } // anonymous namespace
 
-const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
-const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
-
 LauncherClient::LauncherClient(boost::asio::io_service& ioService_,
                                const std::string& unixSocketAddress) :
    ioService_(ioService_),
    address_(unixSocketAddress),
-   socketType_(UnixSocket),
-   portRegex_(s_portRegex),
-   jupyterRegex_(s_jupyterPortRegex)
+   socketType_(UnixSocket)
 {
 }
 
@@ -130,9 +125,7 @@ LauncherClient::LauncherClient(boost::asio::io_service& ioService_,
    ioService_(ioService_),
    address_(tcpAddress),
    port_(port),
-   socketType_(useSsl ? SslSocket : TcpSocket),
-   portRegex_(s_portRegex),
-   jupyterRegex_(s_jupyterPortRegex)
+   socketType_(useSsl ? SslSocket : TcpSocket)
 {
 }
 
@@ -192,6 +185,7 @@ Error LauncherClient::getSessionJob(const std::string& sessionIdentifier,
 void LauncherClient::getEndpoints(const JobPtr& pJob,
                                   const std::string& containerPort,
                                   const std::string& username,
+                                  const boost::regex& portRegex,
                                   const GetSessionEndpointsCompletionHandler& onComplete,
                                   const ErrorHandler& onError,
                                   bool requirePortBound)
@@ -225,19 +219,21 @@ void LauncherClient::getEndpoints(const JobPtr& pJob,
       getJobSessionEndpoints(pJob->id,
                              safe_convert::numberToString(publishedPort.get()),
                              username,
+                             portRegex,
                              onComplete,
                              onError,
                              requirePortBound);
    }
    else
    {
-      getJobSessionEndpoints(pJob->id, username, onComplete, onError);
+      getJobSessionEndpoints(pJob->id, username, portRegex, onComplete, onError);
    }
 }
 
 Error LauncherClient::getJobEndpoints(const std::string& jobId,
                                       const std::string& containerPort,
                                       const std::string& username,
+                                      const boost::regex& portRegex,
                                       const GetSessionEndpointsCompletionHandler& onComplete,
                                       const ErrorHandler& onError,
                                       bool requirePortBound)
@@ -247,13 +243,14 @@ Error LauncherClient::getJobEndpoints(const std::string& jobId,
    return getJobState(jobId, {"container", "exposedPorts", "id"}, username,
     [=](const JobPtr& pJob)
     {
-       instance->getEndpoints(pJob, containerPort, username, onComplete, onError, requirePortBound);
+       instance->getEndpoints(pJob, containerPort, username, portRegex, onComplete, onError, requirePortBound);
     }, onError);
 }
 
 Error LauncherClient::getSessionEndpoints(const std::string& sessionIdentifier,
                                           const std::string& containerPort,
                                           const std::string& username,
+                                          const boost::regex& portRegex,
                                           const GetSessionEndpointsCompletionHandler& onComplete,
                                           const ErrorHandler& onError,
                                           bool requirePortBound)
@@ -264,12 +261,13 @@ Error LauncherClient::getSessionEndpoints(const std::string& sessionIdentifier,
    return getSessionJob(sessionIdentifier, username, false,
     [=](const JobPtr& pJob)
     {
-       instance->getEndpoints(pJob, containerPort, username, onComplete, onError, requirePortBound);
+       instance->getEndpoints(pJob, containerPort, username, portRegex, onComplete, onError, requirePortBound);
     }, onError);
 }
 
 Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
                                              const std::string& username,
+                                             const boost::regex& portRegex,
                                              const GetSessionEndpointsCompletionHandler& onComplete,
                                              const ErrorHandler& onError)
 {
@@ -288,8 +286,8 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
        }
 
        // get the port that the session has bound to
-       instance->getSessionPort(jobId, username,
-        [=](const std::string& port)
+       instance->getSessionPort(jobId, username, portRegex,
+        [=](const std::string& port, bool https)
         {
            if (port.empty())
            {
@@ -303,7 +301,7 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
            SessionEndpoints endpoints;
            for (const std::string& ipAddress : ipAddresses)
            {
-              endpoints.push_back(std::make_pair(ipAddress, port));
+              endpoints.push_back(SessionEndpoint{ipAddress, port, https ? "https" : "http"});
            }
 
            onComplete(endpoints);
@@ -314,6 +312,7 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
 Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
                                              const std::string& publishedPort,
                                              const std::string& username,
+                                             const boost::regex& portRegex,
                                              const GetSessionEndpointsCompletionHandler& onComplete,
                                              const ErrorHandler& onError,
                                              bool requirePortBound)
@@ -335,7 +334,7 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
        SessionEndpoints endpoints;
        for (const std::string& ipAddress : ipAddresses)
        {
-          endpoints.push_back(std::make_pair(ipAddress, publishedPort));
+          endpoints.push_back({ipAddress, publishedPort, "http"});
        }
 
        if (requirePortBound)
@@ -345,8 +344,8 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
           // before it is actually available - works around an issue in Kubernetes services
           // where the connection can be hung if the application is not listening on the other end
           // (instead of receiving ECONNREFUSED)
-          instance->getSessionPort(jobId, username,
-           [=](const std::string& port)
+          instance->getSessionPort(jobId, username, portRegex,
+           [=](const std::string& port, bool https)
            {
               if (port.empty())
               {
@@ -357,7 +356,16 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
                  return;
               }
 
-              onComplete(endpoints);
+              SessionEndpoints modifiedEndpoints = endpoints;
+
+              if (https)
+              {
+                 // fix up previously created endpoints to ensure https
+                 for (SessionEndpoint& endpoint : modifiedEndpoints)
+                    endpoint.protocol = "https";
+              }
+
+              onComplete(modifiedEndpoints);
            }, onError);
        }
        else
@@ -664,8 +672,11 @@ void LauncherClient::sendRequestToEndpoints(const boost::shared_ptr<SessionEndpo
    pEndpoints->pop_front();
 
    // create async client
-   boost::shared_ptr<http::IAsyncClient> pClient(
-            new http::TcpIpAsyncClient(ioService_, endpoint.first, endpoint.second));
+   boost::shared_ptr<http::IAsyncClient> pClient;
+   if (endpoint.protocol == "https")
+      pClient.reset(new http::TcpIpAsyncClientSsl(ioService_, endpoint.host, endpoint.port, true));
+   else
+      pClient.reset(new http::TcpIpAsyncClient(ioService_, endpoint.host, endpoint.port));
 
    pClient->request().assign(*pRequest);
 
@@ -1295,6 +1306,7 @@ void LauncherClient::handleControlJobResponse(const http::Response& response,
 
 Error LauncherClient::getSessionPort(const std::string& jobId,
                                      const std::string& username,
+                                     const boost::regex& portRegex,
                                      const GetSessionPortCompletionHandler& onComplete,
                                      const ErrorHandler& onError)
 {
@@ -1320,16 +1332,13 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
        (*pOutput) += output;
 
        boost::smatch matches ;
-       if (boost::regex_search(*pOutput, matches, instance->portRegex_))
+       if (boost::regex_search(*pOutput, matches, portRegex))
        {
           std::string port = matches[1];
-          onComplete(port);
-          return false;
-       }
-       else if (boost::regex_search(*pOutput, matches, instance->jupyterRegex_))
-       {
-          std::string port = matches[1];
-          onComplete(port);
+          auto range = boost::make_iterator_range(pOutput->begin(),
+                                                  pOutput->begin() + matches.position(1));
+          bool https = !boost::find_last(range, "https").empty();
+          onComplete(port, https);
           return false;
        }
 

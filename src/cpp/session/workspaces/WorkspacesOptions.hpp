@@ -136,7 +136,10 @@ public:
       return jupyterNotebooksEnabled_ == "1";
    }
 
-
+   bool vscodeEnabled() const
+   {
+      return vscodeEnabled_ == "1";
+   }
 
 private:
    std::string programIdentity_;
@@ -158,6 +161,8 @@ private:
 
    std::string jupyterLabsEnabled_;
    std::string jupyterNotebooksEnabled_;
+
+   std::string vscodeEnabled_;
 };
 
 } // namespace workspaces

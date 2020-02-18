@@ -392,24 +392,24 @@ Error initialize()
    Error error = rootDir.ensureDirectory();
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not create revocation list directory " + rootDir.getAbsolutePath());
+      error.addProperty("description", "Could not create revocation list directory " + rootDir.getAbsolutePath());
       return error;
    }
 
    core::system::User serverUser;
-   error = core::system::User::getUserFromIdentifier(options().serverUser(), serverUser);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("Could not get server user details");
-      return error;
-   }
-
    if (core::system::effectiveUserIsRoot())
    {
+      error = core::system::User::getUserFromIdentifier(options().serverUser(), serverUser);
+      if (error)
+      {
+         error.addProperty("description", "Could not get server user details");
+         return error;
+      }
+
       error = rootDir.changeOwnership(serverUser);
       if (error)
       {
-         LOG_ERROR_MESSAGE("Could not change ownership of revocation list directory " + rootDir.getAbsolutePath());
+         error.addProperty("description", "Could not change ownership of revocation list directory " + rootDir.getAbsolutePath());
          return error;
       }
    }
@@ -439,7 +439,7 @@ Error initialize()
       error = s_revocationList.ensureFile();
       if (error)
       {
-         LOG_ERROR_MESSAGE("Could not create revocation list");
+         error.addProperty("description", "Could not create revocation list");
          return error;
       }
 
@@ -457,7 +457,7 @@ Error initialize()
       error = s_revocationList.changeFileMode(core::FileMode::USER_READ_WRITE);
       if (error)
       {
-         LOG_ERROR_MESSAGE("Could not set revocation file permissions");
+         error.addProperty("description", "Could not set revocation file permissions");
          return error;
       }
 
@@ -466,7 +466,7 @@ Error initialize()
       error = readRevocationList(&revokedCookies);
       if (error)
       {
-         LOG_ERROR_MESSAGE("Could not read revocation list");
+         error.addProperty("description", "Could not read revocation list");
          return error;
       }
 

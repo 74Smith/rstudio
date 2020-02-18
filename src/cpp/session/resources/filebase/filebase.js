@@ -154,9 +154,7 @@ function Filebase(url, onOpened, onError) {
     self.val = function() {
       return data;
     };
-    self.key = function() {
-      return key;
-    };
+    self.key = key;
     self.child = function(key) {
       if (data !== null && data.hasOwnProperty(key)) {
         return new DataSnapshot(key, data[key]);
@@ -184,7 +182,7 @@ function Filebase(url, onOpened, onError) {
   }
 
   // the core data structure in the API: a reference to a particular point
-  // in the server's data heirarchy. parameters:
+  // in the server's data hierarchy. parameters:
   // parent:   this reference's parent (if any)
   // key:      this reference's name (e.g. for /foo/bar/baz, "baz")
   // path:     the full path to this reference
@@ -410,13 +408,9 @@ function Filebase(url, onOpened, onError) {
       }
     };
 
-    self.root = function() {
-      return root;
-    };
+    self.root = root;
 
-    self.key = function() {
-      return key;
-    };
+    self.key = key;
 
     self.parent = function() {
       return parent;
@@ -544,9 +538,7 @@ function Filebase(url, onOpened, onError) {
   this.child = root.child;
   this.push  = root.push;
 
-  this.root = function() {
-    return root;
-  };
+  this.root = root;
 
   this.close = function() {
     // close the connection if it's currently open
@@ -560,9 +552,11 @@ function Filebase(url, onOpened, onError) {
 }
 
 // Exports
-window.Firebase = {
-  ServerValue: {
-    TIMESTAMP: "_filebase_timestamp"
+window.firebase = {
+  database: {
+    ServerValue: {
+      TIMESTAMP: "_filebase_timestamp"
+    }
   }
 };
 window.Filebase = Filebase;

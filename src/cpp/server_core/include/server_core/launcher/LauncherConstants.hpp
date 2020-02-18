@@ -31,4 +31,5 @@
 #define kSessionIdTag                           "rstudio-r-session-id"
 #define kLauncherRSessionNameTag                "rstudio-r-session-name"
 #define kLauncherJupyterSessionTag              "rstudio-jupyter-session"
+#define kLauncherVSCodeSessionTag               "rstudio-vscode-session"
 #define kLauncherJupyterNotebookTag             "jupyter-notebook"

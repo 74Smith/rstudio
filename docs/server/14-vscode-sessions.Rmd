@@ -1,0 +1,106 @@
+---
+knit: bookdown::preview_chapter
+---
+# Visual Studio Code Sessions {.pro-header}
+ 
+## Overview
+
+RStudio Server Pro allows you to launch VS Code sessions from the home page via the Job Launcher, if configured. Users can start VS Code sessions that allow them to work with Visual Studio Code while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc. 
+
+> Before VS Code sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section. 
+
+## Installation
+
+### General Installation
+
+In order to add VS Code integration to RSP, you must first install the open-source `code-server` wrapper, available at https://github.com/cdr/code-server/releases. `code-server` is a wrapper which allows access to Visual Studio code via a webserver in a browser, allowing RSP to create VS Code sessions and proxy them through the browser.
+
+To install, simply download one of the `code-server` Linux distributables `*.tar.gz` files from the Releases page, and extract it to the desired location on the RSP host. If using with the Launcher, you must also install `code-server` on any Launcher nodes and within any containers used (if applicable).
+
+For example, to install `code-server` under `/opt`:
+
+```R
+# create directory to house code-server
+mkdir /opt/code-server
+cd /opt/code-server
+
+# download the code server package
+wget https://github.com/cdr/code-server/releases/download/2.1698/code-server2.1698-vsc1.41.1-linux-x86_64.tar.gz
+
+# extract code-server binary
+tar zxvf code-server2.1698-vsc1.41.1-linux-x86_64.tar.gz
+```
+
+### Installing Language Extensions
+
+`code-server` does not provide access to the official Visual Studio Marketplace. As such, you will need to install any desired language extensions via `code-server`'s hosted repository, build them from source, or installing them via command line after downloading them from the official Visual Studio Code repository.
+
+We recommend installing support for both R and Python. 
+
+To install the Python extension, you can use the `code-server` binary to install the package into a common location, like so:
+
+```R
+# install the Python extension through code-server, since it is available by default
+/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension ms-python.python
+```
+
+To install the R extension, download the extension by opening the following URL in the browser: https://marketplace.visualstudio.com/_apis/public/gallery/publishers/Ikuyadeu/vsextensions/r/1.1.0/vspackage.
+
+Then, simply install the extension:
+
+```R
+/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension /path/to/Ikuyadeu.r-1.1.0.vsix 
+```
+
+Your extensions will now be available, but when configuring `args` in */etc/rstudio/vscode.conf*, make sure to add the `--extensions-dir=` argument to whatever directory you installed your extensions at.
+
+## Configuration
+
+### VS Code Configuration
+
+Configuration of the VS Code feature is handled via the config file `/etc/rstudio/vscode.conf`. Note that this file is not automatically created by RStudio, and must be created before being configured, and the VS Code feature is disabled by default. The following table lists the various configuration options that are available to be specified in the `vscode.conf` configuration file:
+
+**/etc/rstudio/vscode.conf**
+
+Config Option | Description | Default Value
+------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------
+enabled | Enables launching of VS Code sessions. | 0 (disabled)
+exe | Path to the `code-server` executable. VS Code sessions rely on the open source `code-server` project. For more information, see the [project site](https://github.com/cdr/code-server) | /opt/code-server/code-server
+args | Arguments to be passed to the code-server command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! In almost all configurations, the `--host=0.0.0.0` configuration should be set! You can supply an `--extensions-dir=` to point to previously installed extensions via this parameter. | --host=0.0.0.0
+session-clusters | List of available Job Launcher clusters for launching VS Code sessions. Leave blank to specify all clusters. |
+default-session-cluster | The default Job Launcher cluster to use when launching a VS Code session. |
+default-session-container-image | The default container image to use when launching a containerized VS Code session. |
+session-container-images | Comma-delimited list of images that may be used for running VS Code sessions. |
+vscode-session-path | Path to the VS Code Session launcher executable/script. It is recommended that you do not change this unless you know what you're doing, and you need to point to a different script. | /usr/lib/rstudio-server/bin/vscode-session-run
+session-no-profile | Enables/disables running of bash profile scripts when starting VS Code sessions. | 0 (run profile scripts)
+
+For example, your `vscode.conf` file might look like the following:
+
+**/etc/rstudio/vscode.conf**
+
+```ini
+exe=/usr/bin/code-server
+enabled=1
+default-session-cluster=Kubernetes
+default-session-container-image=rstudio:vscode-session
+```
+
+### Launcher Configuration
+
+When creating containerized VS Code sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
+
+For more information, see [Launcher Mounts]. Note that you can specify the `Workbench` with `VS Code` to configure mount entries that should only be mounted for VS Code sessions.
+
+### Container Configuration
+
+When running VS Code sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch VS Code sessions contain, at minimum, the following:
+
+1) code-server installation
+2) RSP session binaries
+3) If creating container users (see [Server Configuration]), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools. 
+
+For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any VS Code session images you intend to create.
+
+## Troubleshooting
+
+If you experience issues related to running VS Code sessions, you can use the Launcher verification tool which will attempt to launch VS Code sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](#troubleshooting-1) section for the Job Launcher integration documentation.

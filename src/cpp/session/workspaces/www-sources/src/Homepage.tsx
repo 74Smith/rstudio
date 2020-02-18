@@ -617,7 +617,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.props.remote.newSessionUrl({
         launch_parameters: null,
         project_id: projectId,
-        workbench: "RStudio", // Jupyter sessions require the launcher
+        workbench: "RStudio", // external workbench sessions require the launcher
         working_directory: workingDir
       }, 
         (newSession: INewSession) => {

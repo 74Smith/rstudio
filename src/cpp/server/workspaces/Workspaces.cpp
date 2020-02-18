@@ -26,6 +26,7 @@
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/vscode/VSCode.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
 #include "../ServerJobLauncher.hpp"
@@ -85,6 +86,10 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          std::make_pair("--jupyter-labs-enabled", jupyter::options().labsEnabled() ? "1" : "0"));
       pProfile->config.args.push_back(
          std::make_pair("--jupyter-notebooks-enabled", jupyter::options().notebooksEnabled() ? "1" : "0"));
+
+      // additional workbenches
+      pProfile->config.args.push_back(
+         std::make_pair("--vscode-enabled", vscode::options().enabled() ? "1" : "0"));
 
       // use secure cookies if configured
       bool useSecureCookies = options().authCookiesForceSecure() ||

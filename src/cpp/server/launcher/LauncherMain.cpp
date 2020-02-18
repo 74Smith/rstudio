@@ -202,7 +202,7 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
                   boost::shared_ptr<PAMSession>& pPAM,
                   core::system::ProcessConfigFilter* pProcessConfigFilter)
 {
-   if (!profile.context.scope.isJupyter())
+   if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
    {
       // add process config filter if we aren't in development mode
       *pProcessConfigFilter = session::processConfigFilter(rVersions,
@@ -275,8 +275,6 @@ void launchSession(r_util::SessionLaunchProfile& profile,
 Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                const std::vector<r_util::RVersion>& rVersions)
 {
-   bool isJupyter = profile.context.scope.isJupyter();
-
    // default runAsUser - run as whoever we were launched as
    std::string runAsUser;
 
@@ -329,7 +327,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       }
    }
 
-   if (!isJupyter)
+   if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
    {
       // if we have a profile version of R (from /etc/rstudio/profiles),
       // try to match it and set its environment variables so that the session launches
@@ -375,7 +373,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       LOG_ERROR(error);
    }
 
-   if (!isJupyter)
+   if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
    {
       // launch rsession in standalone mode and tell it to bind on all interfaces with the specified port
       // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
@@ -524,7 +522,7 @@ int main(int argc, char * const argv[])
 
          // read R versions only if we are launching an R session
          std::vector<r_util::RVersion> rVersions;
-         if (!profile.context.scope.isJupyter())
+         if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
             rVersions = readRVersions(profile);
 
          error = launchJobLauncherSession(profile, rVersions);

@@ -85,6 +85,9 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/NodeSelector.cpp
    load_balancer/NodeStatus.cpp
    load_balancer/SessionProxy.cpp
+   saml_auth/ServerSAMLAuth.cpp
+   vscode/VSCode.cpp
+   vscode/VSCodeOptions.cpp
    workspaces/Workspaces.cpp
 )
 

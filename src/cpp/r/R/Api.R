@@ -597,7 +597,7 @@
             "win-ps", "win-git-bash", "win-wsl-bash", "ps-core", "custom")
    }      
    if (!validShellType)
-      stop("'shellType' must be NULL, or one of 'default', 'win-cmd', 'win-ps', 'win-git-bash', 'win-wsl-bash', 'ps-core', or 'custom'.") 
+      stop("'shellType' must be NULL, or one of 'default', 'win-cmd', 'win-ps', 'win-git-bash', 'win-wsl-bash', 'ps-core', 'bash', 'zsh', or 'custom'.") 
 
    .Call("rs_terminalCreate", caption, show, shellType)
 })
@@ -825,8 +825,8 @@ options(terminal.manager = list(terminalActivate = .rs.api.terminalActivate,
 })
 
 # return system username 
-.rs.addApiFunction("systemUser", function() {
-   .Call("rs_systemUser", PACKAGE = "(embedding)")
+.rs.addApiFunction("systemUsername", function() {
+   .Call("rs_systemUsername", PACKAGE = "(embedding)")
 })
 
 # Tutorial ----

@@ -158,6 +158,7 @@ struct Container
    std::string image;
    boost::optional<int> runAsUserId;
    boost::optional<int> runAsGroupId;
+   std::vector<int> supplementalGroupIds;
 };
 
 struct PlacementConstraint
