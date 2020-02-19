@@ -54,21 +54,21 @@ SecondaryWindow::SecondaryWindow(bool showToolbar, QString name, QUrl baseUrl,
    back_ = pToolbar_->addAction(icon("back"), QString::fromUtf8("Back"));
    back_->setToolTip(QString::fromUtf8("Back"));
    connect(back_, SIGNAL(triggered()),
-           webView().get(), SLOT(back()));
+           webView(), SLOT(back()));
 
    forward_ = pToolbar_->addAction(icon("forward"), QString::fromUtf8("Forward"));
    forward_->setToolTip(QString::fromUtf8("Forward"));
    connect(forward_, SIGNAL(triggered()),
-           webView().get(), SLOT(forward()));
+           webView(), SLOT(forward()));
 
    reload_ = pToolbar_->addAction(icon("reload"), QString::fromUtf8("Reload"));
    reload_->setToolTip(QString::fromUtf8("Reload"));
    connect(reload_, SIGNAL(triggered()),
-           webView().get(), SLOT(reload()));
+           webView(), SLOT(reload()));
 
-   connect(webView().get(), SIGNAL(loadStarted()),
+   connect(webView(), SIGNAL(loadStarted()),
            this, SLOT(manageCommandState()));
-   connect(webView().get(), SIGNAL(urlChanged(QUrl)),
+   connect(webView(), SIGNAL(urlChanged(QUrl)),
            this, SLOT(manageCommandState()));
 
    manageCommandState();
@@ -82,7 +82,7 @@ SecondaryWindow::SecondaryWindow(bool showToolbar, QString name, QUrl baseUrl,
       resize(size);
    }
 
-   connect(webView().get(), SIGNAL(onCloseWindowShortcut()),
+   connect(webView(), SIGNAL(onCloseWindowShortcut()),
            this, SLOT(onCloseWindowShortcut()));
 }
 
@@ -91,7 +91,7 @@ void SecondaryWindow::finishLoading(bool ok)
    BrowserWindow::finishLoading(ok);
 
    if (ok)
-      connect(webView().get(), SIGNAL(onCloseWindowShortcut()), this,
+      connect(webView(), SIGNAL(onCloseWindowShortcut()), this,
               SLOT(onCloseWindowShortcut()));
 }
 

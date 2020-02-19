@@ -15,8 +15,6 @@
 
 #include "DesktopWebView.hpp"
 
-#include <boost/make_shared.hpp>
-
 #include <QApplication>
 #include <QClipboard>
 #include <QMenu>
@@ -83,7 +81,7 @@ WebView::WebView(QUrl baseUrl, QWidget *parent, bool allowExternalNavigate) :
     baseUrl_(baseUrl)
 {
 
-   pWebPage_ = boost::make_shared<WebPage>(baseUrl, this, allowExternalNavigate);
+   pWebPage_ = new WebPage(baseUrl, this, allowExternalNavigate);
    init();
 }
 
@@ -94,7 +92,7 @@ WebView::WebView(QWebEngineProfile *profile,
    QWebEngineView(parent),
    baseUrl_(baseUrl)
 {
-   pWebPage_ = boost::make_shared<WebPage>(profile, baseUrl, parent, allowExternalNavigate);
+   pWebPage_ = new WebPage(profile, baseUrl, parent, allowExternalNavigate);
    init();
 }
 
@@ -109,7 +107,7 @@ void WebView::init()
    }
 #endif
 
-   setPage(pWebPage_.get());
+   setPage(pWebPage_);
 }
 
 void WebView::setBaseUrl(const QUrl& baseUrl)
@@ -368,11 +366,11 @@ void WebView::contextMenuEvent(QContextMenuEvent* event)
          devToolsPage = devToolsWindow->webPage();
          webPage()->setDevToolsPage(devToolsPage);
          
-         s_devToolsWindows[webPage().get()] = devToolsWindow;
+         s_devToolsWindows[webPage()] = devToolsWindow;
       }
       
       // make sure the devtools window is showing and focused
-      DevToolsWindow* devToolsWindow = s_devToolsWindows[webPage().get()];
+      DevToolsWindow* devToolsWindow = s_devToolsWindows[webPage()];
       
       devToolsWindow->show();
       devToolsWindow->raise();

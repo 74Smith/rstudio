@@ -15,8 +15,6 @@
 
 #include "DesktopBrowserWindow.hpp"
 
-#include <boost/make_shared.hpp>
-
 #include <QAccessibleWidget>
 #include <QApplication>
 #include <QToolBar>
@@ -34,7 +32,7 @@ namespace {
 
 void initializeWebchannel(BrowserWindow* pWindow)
 {
-   boost::shared_ptr<WebPage> page = pWindow->webView()->webPage();
+   auto* page = pWindow->webView()->webPage();
    
    // create web channel
    auto* channel = new QWebChannel(pWindow);
@@ -119,7 +117,7 @@ public:
       BrowserWindow *bw = qobject_cast<BrowserWindow *>(widget());
       if (iface == QAccessible::queryAccessibleInterface(bw->webView()->focusWidget()))
       {
-         QAccessibleInterface *viewInterface = QAccessible::queryAccessibleInterface(bw->webView().get());
+         QAccessibleInterface *viewInterface = QAccessible::queryAccessibleInterface(bw->webView());
          return findFocusChild(viewInterface->child(0));
       }
 
@@ -163,10 +161,10 @@ BrowserWindow::BrowserWindow(bool showToolbar,
    adjustTitle_ = adjustTitle;
    progress_ = 0;
 
-   pView_ = boost::make_shared<WebView>(baseUrl, this, allowExternalNavigate);
-   connect(pView_.get(), SIGNAL(titleChanged(QString)), SLOT(adjustTitle()));
-   connect(pView_.get(), SIGNAL(loadProgress(int)), SLOT(setProgress(int)));
-   connect(pView_.get(), SIGNAL(loadFinished(bool)), SLOT(finishLoading(bool)));
+   pView_ = new WebView(baseUrl, this, allowExternalNavigate);
+   connect(pView_, SIGNAL(titleChanged(QString)), SLOT(adjustTitle()));
+   connect(pView_, SIGNAL(loadProgress(int)), SLOT(setProgress(int)));
+   connect(pView_, SIGNAL(loadFinished(bool)), SLOT(finishLoading(bool)));
    
    initializeWebchannel(this);
    
@@ -180,7 +178,7 @@ BrowserWindow::BrowserWindow(bool showToolbar,
    pToolbar_ = showToolbar ? addToolBar(tr("Navigation")) : new QToolBar();
    pToolbar_->setMovable(false);
 
-   setCentralWidget(pView_.get());
+   setCentralWidget(pView_);
 
    desktop::enableFullscreenMode(this, false);
 }
@@ -264,7 +262,7 @@ void BrowserWindow::finishLoading(bool succeeded)
    }
 }
 
-boost::shared_ptr<WebView> BrowserWindow::webView()
+WebView* BrowserWindow::webView()
 {
    return pView_;
 }
@@ -282,7 +280,7 @@ QWidget* BrowserWindow::asWidget()
    return this;
 }
 
-boost::shared_ptr<WebPage> BrowserWindow::webPage()
+WebPage* BrowserWindow::webPage()
 {
    return webView()->webPage();
 }
@@ -303,7 +301,7 @@ QString BrowserWindow::getName()
    return name_;
 }
 
-boost::shared_ptr<WebPage> BrowserWindow::opener()
+WebPage* BrowserWindow::opener()
 {
    return pOpener_;
 }

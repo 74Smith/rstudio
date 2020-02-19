@@ -666,7 +666,7 @@ void GwtCallback::openMinimalWindow(QString name,
       // create the new browser window; pass along our own base URL so that the new window's
       // WebProfile knows how to apply the appropriate headers
       browser = new BrowserWindow(false, !isViewerZoomWindow, name, 
-            pMainWindow_->webView()->baseUrl(), nullptr, pMainWindow_->webPage().get());
+            pMainWindow_->webView()->baseUrl(), nullptr, pMainWindow_->webPage());
       
       browser->setAttribute(Qt::WA_DeleteOnClose, true);
       browser->setAttribute(Qt::WA_QuitOnClose, true);
@@ -739,7 +739,7 @@ void GwtCallback::activateSatelliteWindow(QString name)
 
 void GwtCallback::copyPageRegionToClipboard(int left, int top, int width, int height)
 {
-   auto view = pMainWindow_->webView();
+   auto* view = pMainWindow_->webView();
 
    double scale = view->zoomFactor();
    left = left * scale;
@@ -762,7 +762,7 @@ void GwtCallback::exportPageRegionToFile(QString targetPath,
    targetPath = desktop::resolveAliasedPath(targetPath);
 
    // get the pixmap
-   QPixmap pixmap = QPixmap::grabWidget(pMainWindow_->webView().get(),
+   QPixmap pixmap = QPixmap::grabWidget(pMainWindow_->webView(),
                                         left,
                                         top,
                                         width,

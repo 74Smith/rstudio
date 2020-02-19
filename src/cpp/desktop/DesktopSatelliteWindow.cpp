@@ -64,7 +64,7 @@ void SatelliteWindow::finishLoading(bool ok)
    if (ok)
    {
       avoidMoveCursorIfNecessary();
-      connect(webView().get(), SIGNAL(onCloseWindowShortcut()), this,
+      connect(webView(), SIGNAL(onCloseWindowShortcut()), this,
               SLOT(onCloseWindowShortcut()));
    }
 }

@@ -36,7 +36,7 @@ public:
                            QWidget *parent = nullptr,
                            WebPage *pOpener = nullptr,
                            bool allowExternalNavigate = false);
-    boost::shared_ptr<WebView> webView();
+    WebView* webView();
 
 protected Q_SLOTS:
 
@@ -48,14 +48,14 @@ public:
      void avoidMoveCursorIfNecessary();
 
      QWidget* asWidget();
-     boost::shared_ptr<WebPage> webPage();
+     WebPage* webPage();
      void postWebViewEvent(QEvent *event);
      void triggerPageAction(QWebEnginePage::WebAction action);
      void closeEvent(QCloseEvent *event) override;
-     boost::shared_ptr<WebPage> opener();
+     WebPage* opener();
 
 protected:
-     boost::shared_ptr<WebView> pView_;
+     WebView* pView_;
      QToolBar* pToolbar_;
      QString getName();
 
@@ -63,7 +63,7 @@ private:
      int progress_;
      bool adjustTitle_;
      QString name_;
-     boost::shared_ptr<WebPage> pOpener_;
+     WebPage* pOpener_;
 };
 
 } // namespace desktop

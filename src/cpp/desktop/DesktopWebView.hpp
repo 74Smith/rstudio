@@ -48,7 +48,7 @@ public:
 
    bool event(QEvent* event) override;
 
-   boost::shared_ptr<WebPage> webPage() const { return pWebPage_; }
+   WebPage* webPage() const { return pWebPage_; }
 
    void contextMenuEvent(QContextMenuEvent* event) override;
 
@@ -71,7 +71,7 @@ private:
    void init();
 
    QUrl baseUrl_;
-   boost::shared_ptr<WebPage> pWebPage_;
+   WebPage* pWebPage_;
 };
 
 } // namespace desktop

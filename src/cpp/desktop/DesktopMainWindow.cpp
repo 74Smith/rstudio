@@ -63,8 +63,8 @@ MainWindow::MainWindow(QUrl url,
       gwtCallback_(this, this, isRemoteDesktop),
       pSessionLauncher_(nullptr),
       pRemoteSessionLauncher_(nullptr),
-      pCurrentSessionProcess_(nullptr),
-      pLauncher_(new JobLauncher(this))
+      pLauncher_(new JobLauncher(this)),
+      pCurrentSessionProcess_(nullptr)
 {
    RCommandEvaluator::setMainWindow(this);
    pToolbar_->setVisible(false);
@@ -126,16 +126,16 @@ MainWindow::MainWindow(QUrl url,
    connect(&gwtCallback_, SIGNAL(sessionQuit()),
            this, SLOT(onSessionQuit()));
 
-   connect(webView().get(), SIGNAL(onCloseWindowShortcut()),
+   connect(webView(), SIGNAL(onCloseWindowShortcut()),
            this, SLOT(onCloseWindowShortcut()));
 
-   connect(webView().get(), &WebView::urlChanged,
+   connect(webView(), &WebView::urlChanged,
            this, &MainWindow::onUrlChanged);
 
-   connect(webView().get(), &WebView::loadFinished,
+   connect(webView(), &WebView::loadFinished,
            this, &MainWindow::onLoadFinished);
 
-   connect(webPage().get(), &QWebEnginePage::loadFinished,
+   connect(webPage(), &QWebEnginePage::loadFinished,
            &menuCallback_, &MenuCallback::cleanUpActions);
 
    connect(&desktopInfo(), &DesktopInfo::fixedWidthFontListChanged, [this]() {
@@ -213,13 +213,13 @@ void MainWindow::saveRemoteCookies()
    QStringList cookieList;
 
    std::map<std::string, QNetworkCookie> cookies = pRemoteSessionLauncher_->getCookies();
-   for (const auto& pair : cookies)
+   for (const std::pair<std::string, QNetworkCookie>& pair : cookies)
    {
       cookieList.push_back(QString::fromStdString(pair.second.toRawForm().toStdString()));
    }
 
    cookies = pLauncher_->getCookies();
-   for (const auto& pair : cookies)
+   for (const std::pair<std::string, QNetworkCookie>& pair : cookies)
    {
       cookieList.push_back(QString::fromStdString(pair.second.toRawForm().toStdString()));
    }
@@ -588,7 +588,7 @@ void MainWindow::onLoadFinished(bool ok)
       loadHtml(QString::fromStdString(oss.str()));
 }
 
-boost::shared_ptr<WebView> MainWindow::getWebView()
+WebView* MainWindow::getWebView()
 {
    return webView();
 }
