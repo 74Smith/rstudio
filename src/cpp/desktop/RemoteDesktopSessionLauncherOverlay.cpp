@@ -125,6 +125,7 @@ std::map<std::string, QNetworkCookie> RemoteDesktopSessionLauncher::getCookies()
    }
    END_LOCK_MUTEX
 
+   // keep compiler happy
    return std::map<std::string, QNetworkCookie>();
 }
 

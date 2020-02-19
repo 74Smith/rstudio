@@ -432,6 +432,7 @@ public:
       }
       END_LOCK_MUTEX
 
+      // keep compiler happy
       return std::map<std::string, QNetworkCookie>();
    }
 
