@@ -125,12 +125,7 @@ public:
    void setCookies(const QStringList& cookies);
 
 private:
-   Options() : settings_(FORMAT, QSettings::UserScope,
-                         QString::fromUtf8("RStudio"),
-                         QString::fromUtf8("desktop")),
-               runDiagnostics_(false)
-   {
-   }
+   Options();
    friend Options& options();
 
    void setFont(QString key, QString font);

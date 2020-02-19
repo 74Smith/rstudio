@@ -125,9 +125,9 @@ private:
    GwtCallback gwtCallback_;
    SessionLauncher* pSessionLauncher_;
    RemoteDesktopSessionLauncher* pRemoteSessionLauncher_;
+   JobLauncher* pLauncher_;
    ApplicationLaunch *pAppLauncher_;
    QProcess* pCurrentSessionProcess_;
-   JobLauncher* pLauncher_;
 
 #ifdef _WIN32
    HWINEVENTHOOK eventHook_;
