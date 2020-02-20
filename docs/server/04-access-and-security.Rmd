@@ -164,7 +164,7 @@ Note that changes to the configuration will not take effect until the server is 
 
 ### Strict Transport Security
 
-When SSL is enabled, RStudio Server sends a HTTP Strict Transport Security (HSTS) header, `Strict-Transport-Security`, by default on outbound responses. This header tells the browser to forbid all HTTP connections to the domain for a period of time.
+When SSL is enabled, RStudio Server sends an HTTP Strict Transport Security (HSTS) header, `Strict-Transport-Security`, by default on outbound responses. This header tells the browser to forbid all HTTP connections to the domain for a period of time.
 
 RStudio Server sets this period of time to 1 day (84600 seconds) by default, because if HTTPS issues arise it can be difficult to address them when the browser is locked to HTTPS because of HSTS. Once you are confident that your HTTPS setup is correct, you can increase the period by specifying the desired number of seconds in the `ssl-hsts-max-age` option. For example, to lock browsers to HTTPS for one year:
 
@@ -174,7 +174,7 @@ RStudio Server sets this period of time to 1 day (84600 seconds) by default, bec
 ssl-hsts-max-age=31536000
 ```
 
-If all subdomains of the server on which RStudio Server is hosted support HSTS, you can extend HSTS protection to them as well with the `ssl-hsts-include-subdomains` option. This doesn't happen by default since RStudio Server does not know what other services it's sharing a domain with, but it's a recommend security best practice, so you should turn it on if you can.
+If all subdomains of the server on which RStudio Server is hosted support HSTS, you can extend HSTS protection to them as well with the `ssl-hsts-include-subdomains` option. This doesn't happen by default since RStudio Server does not know what other services it's sharing a domain with, but it's a recommended security best practice, so you should turn it on if you can.
 
 */etc/rstudio/rserver.conf*
 
