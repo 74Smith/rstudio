@@ -42,6 +42,11 @@ void RemoteDesktopSessionLauncher::launchFirstSession(const core::FilePath& inst
    activation().getInitialLicense(arguments, installPath, devMode);
 }
 
+std::map<std::string, QNetworkCookie> RemoteDesktopSessionLauncher::getCookies()
+{
+   return std::map<std::string, QNetworkCookie>();
+}
+
 void RemoteDesktopSessionLauncher::onLaunchError(QString message)
 {
    qApp->setQuitOnLastWindowClosed(true);

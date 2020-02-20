@@ -1223,5 +1223,10 @@ SessionServer JobLauncher::getLauncherServer()
    return pImpl_->getLauncherServer();
 }
 
+std::map<std::string, QNetworkCookie> JobLauncher::getCookies()
+{
+   return std::map<std::string, QNetworkCookie>();
+}
+
 } // namespace desktop
 } // namespace rstudio
