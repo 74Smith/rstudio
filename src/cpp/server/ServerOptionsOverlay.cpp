@@ -453,6 +453,18 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kSslRedirectHttp])
                              ->default_value("1"),
           "redirect http requests to https")
+         (kSslHsts,
+          value<std::string>(&overlayOptions_[kSslHsts])
+                             ->default_value("1"),
+          "enable strict transport security when SSL is in use")
+         (kSslHstsMaxAge,
+          value<std::string>(&overlayOptions_[kSslHstsMaxAge])
+                             ->default_value("86400"),
+          "maximum age for strict transport security")
+         (kSslHstsIncludeSubdomains,
+          value<std::string>(&overlayOptions_[kSslHstsIncludeSubdomains])
+                             ->default_value("0"),
+          "whether to include subdomains in HSTS protection")
          (kSpdyEnabled,
           value<std::string>(&overlayOptions_[kSpdyEnabled])->default_value("0"),
           "enable spdy")
