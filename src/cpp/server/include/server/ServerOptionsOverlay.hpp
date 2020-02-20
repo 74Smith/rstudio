@@ -1,7 +1,7 @@
 /*
  * ServerOptionsOverlay.hpp
  *
- * Copyright (C) 2009-16 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -81,6 +81,9 @@
 #define kSslCertificateKey                         "ssl-certificate-key"
 #define kSslProtocols                              "ssl-protocols"
 #define kSslRedirectHttp                           "ssl-redirect-http"
+#define kSslHsts                                   "ssl-hsts"
+#define kSslHstsMaxAge                             "ssl-hsts-max-age"
+#define kSslHstsIncludeSubdomains                  "ssl-hsts-include-subdomains"
 
 #define kSpdyEnabled                               "spdy-enabled"
 #define kSpdyHeadersComp                           "spdy-headers-comp"
