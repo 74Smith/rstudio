@@ -18,6 +18,8 @@
 
 #include <string>
 
+#include <QNetworkCookie>
+
 #include <core/http/AsyncClient.hpp>
 #include <shared_core/json/Json.hpp>
 
