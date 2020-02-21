@@ -49,7 +49,6 @@ private:
 
    boost::mutex mutex_;
 
-   boost::asio::io_service& ioService_;
    boost::shared_ptr<boost::asio::deadline_timer> streamEndTimer_;
    bool streamFinished_;
 

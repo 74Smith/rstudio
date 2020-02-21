@@ -15,7 +15,6 @@
 
 #include <impls/FileOutputStream.hpp>
 
-#include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
 #include <shared_core/SafeConvert.hpp>
@@ -34,9 +33,11 @@ FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
                                    const std::string& user,
                                    const FilePath& stdoutFile,
                                    const FilePath& stderrFile,
+                                   boost::asio::io_service& ioService,
                                    OnOutputStreamDataFunc onData,
                                    OnOutputStreamErrorFunc onError) :
    OutputStream(onData, onError),
+   ioService_(ioService),
    supervisor_(supervisor),
    stream_(stream),
    user_(user),
@@ -204,6 +205,28 @@ void FileOutputStream::cleanup()
 }
 
 void FileOutputStream::endStream()
+{
+   // we were told to end the stream, indicating that the process has terminated
+   // however, we have no way of knowing when the job's final output will actually be available
+   // to be read and delivered by our tail processes - simply wait around for a few more seconds
+   // to give them some time to report the final output
+   boost::shared_ptr<boost::asio::deadline_timer> timer =
+         boost::make_shared<boost::asio::deadline_timer>(ioService_);
+   timer->expires_from_now(boost::posix_time::seconds(2));
+   timer->async_wait(boost::bind(&FileOutputStream::endStreamTimerCallback,
+                                 shared_from_this(),
+                                 timer));
+}
+
+void FileOutputStream::endStreamTimerCallback(boost::shared_ptr<boost::asio::deadline_timer>& timer)
+{
+   // we capture the deadline_timer ptr to ensure it stays alive so it can tick down
+   timer.reset();
+
+   endStreamImpl();
+}
+
+void FileOutputStream::endStreamImpl()
 {
    stopChildProcesses();
    completeStream();
