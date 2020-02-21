@@ -1,7 +1,7 @@
 /*
  * ServerNginx.cpp
  *
- * Copyright (C) 2009-17 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -214,9 +214,23 @@ Error writeNginxConfigFile()
 
       vars["ssl-directives"] = ostr.str();
 
+      // Set a header indicating that we originated as HTTPS (for http downstream)
       std::ostringstream headers;
-      headers << "proxy_set_header X-Forwarded-Proto https;" << std::endl
-              << "add_header Strict-Transport-Security max-age=86400;";
+      headers << "proxy_set_header X-Forwarded-Proto https;" << std::endl;
+
+      // Turn on HSTS if desired (ensures no HTTP access)
+      if (getServerBoolOption(kSslHsts))
+      {
+         headers << "add_header Strict-Transport-Security max-age="
+                 << getServerStringOption(kSslHstsMaxAge);
+         if (getServerBoolOption(kSslHstsIncludeSubdomains))
+         {
+            headers << "; includeSubDomains";
+         }
+
+         headers << ";";
+      }
+
       vars["ssl-headers"] = headers.str();
    }
 

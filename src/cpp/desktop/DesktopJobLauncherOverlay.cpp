@@ -367,6 +367,9 @@ public:
 
          // open a browser window and navigate to the sign in url so that
          // future requests to the server are properly authenticated
+         // we stop any existing view first to make sure we don't destroy it from under itself
+         if (pAuthWindow_)
+            pAuthWindow_->stop();
          pAuthWindow_ = boost::make_shared<WebView>(&profile_, QStringLiteral("Sign in"), nullptr, true);
 
          connect(pAuthWindow_.get(),
@@ -419,6 +422,18 @@ public:
       END_LOCK_MUTEX
 
       return SessionServer("", "");
+   }
+
+   std::map<std::string, QNetworkCookie> getCookies()
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         return authCookies_;
+      }
+      END_LOCK_MUTEX
+
+      // keep compiler happy
+      return std::map<std::string, QNetworkCookie>();
    }
 
 private:
@@ -898,9 +913,14 @@ private:
                                const std::string& method,
                                http::Request* pRequest)
    {
-      constructRequest(uri, method, pRequest);
+      http::URL url(sessionServer_->url());
 
-      pRequest->setHost(http::URL(sessionServer_->url()).hostname());
+      std::string fullUri = url.path();
+      fullUri += uri;
+
+      constructRequest(fullUri, method, pRequest);
+
+      pRequest->setHost(url.host());
       for (const auto& pair : authCookies_)
       {
          if (boost::starts_with(pair.first, sessionServer_->label() + "."))
@@ -915,9 +935,33 @@ private:
                                http::Request* pRequest)
    {
       pRequest->assign(requestToCopy);
-      pRequest->setUri(uri);
 
-      pRequest->setHost(http::URL(sessionServer_->url()).hostname());
+      http::URL url(sessionServer_->url());
+      std::string fullUri = url.path();
+      fullUri += uri;
+
+      pRequest->setUri(fullUri);
+
+      pRequest->setHost(http::URL(sessionServer_->url()).host());
+      for (const auto& pair : authCookies_)
+      {
+         if (boost::starts_with(pair.first, sessionServer_->label() + "."))
+         {
+            addRequestCookie(pair.second, pRequest);
+         }
+      }
+   }
+
+   void constructRemoteDistributedEventRequest(const std::string& baseUrl,
+                                               const std::string& uri,
+                                               const std::string& method,
+                                               http::Request* pRequest)
+   {
+      http::URL url(baseUrl);
+
+      constructRequest(uri, method, pRequest);
+
+      pRequest->setHost(url.host());
       for (const auto& pair : authCookies_)
       {
          if (boost::starts_with(pair.first, sessionServer_->label() + "."))
@@ -934,7 +978,7 @@ private:
       constructRequest(uri, method, pRequest);
 
       std::string loadedUrl = pMainWindow_->webView()->url().toString().toStdString();
-      pRequest->setHost(http::URL(loadedUrl).hostname());
+      pRequest->setHost(http::URL(loadedUrl).host());
 
       for (const auto& pair : localSessionAuthCookies_)
       {
@@ -991,7 +1035,7 @@ private:
       if (localSession_)
          constructLocalRequest(basePath + kDistributedEventsEndpoint, "POST", pRequest);
       else
-         constructRemoteRequest(basePath + kDistributedEventsEndpoint, "POST", pRequest);
+         constructRemoteDistributedEventRequest(baseUrl, basePath + kDistributedEventsEndpoint, "POST", pRequest);
 
       pRequest->setBody(distributedEventObj.write());
    }
@@ -1221,6 +1265,11 @@ int JobLauncher::getProxyPortNumber()
 SessionServer JobLauncher::getLauncherServer()
 {
    return pImpl_->getLauncherServer();
+}
+
+std::map<std::string, QNetworkCookie> JobLauncher::getCookies()
+{
+   return pImpl_->getCookies();
 }
 
 } // namespace desktop

@@ -347,12 +347,6 @@ public class LauncherJobManagerPro extends LauncherJobManager
             }
             break;
 
-         case JobsDisabled:
-            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-                  GlobalDisplay.MSG_ERROR,
-                  "Job Error",
-                  "Jobs cannot be started on this server");
-            break;
          case LauncherServerSettingsChanged:
             Desktop.getFrame().getLauncherServer(server ->
             {

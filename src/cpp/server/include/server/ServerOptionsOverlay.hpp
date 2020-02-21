@@ -95,6 +95,9 @@
 #define kSslCertificateKey                         "ssl-certificate-key"
 #define kSslProtocols                              "ssl-protocols"
 #define kSslRedirectHttp                           "ssl-redirect-http"
+#define kSslHsts                                   "ssl-hsts"
+#define kSslHstsMaxAge                             "ssl-hsts-max-age"
+#define kSslHstsIncludeSubdomains                  "ssl-hsts-include-subdomains"
 
 #define kSpdyEnabled                               "spdy-enabled"
 #define kSpdyHeadersComp                           "spdy-headers-comp"
