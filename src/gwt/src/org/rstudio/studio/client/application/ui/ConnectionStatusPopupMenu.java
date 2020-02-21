@@ -16,6 +16,7 @@ package org.rstudio.studio.client.application.ui;
 
 import java.util.function.Consumer;
 
+import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.resources.client.ClientBundle;
@@ -73,6 +74,7 @@ public class ConnectionStatusPopupMenu extends ScrollableToolbarPopupMenu
       clearItems();
 
       toolbarButton_.setText("Local");
+      Roles.getButtonRole().setAriaLabelProperty(toolbarButton_.getElement(), "Connected to Local Desktop Session");
 
       Desktop.getFrame().getSessionServer(connectedServer -> {
          if (connectedServer.getName() != null) {
@@ -81,8 +83,8 @@ public class ConnectionStatusPopupMenu extends ScrollableToolbarPopupMenu
             toolbarButton_.setLeftImage(isHttps ?
                   RESOURCES.connectionStatusRemoteHttps() :
                   RESOURCES.connectionStatusRemoteHttp());
-            toolbarButton_.setText("Connected to " +
-                  StringUtil.truncate(connectedServer.getName(), 10, "..."));
+            toolbarButton_.setText(StringUtil.truncate(connectedServer.getName(), 25, "..."));
+            Roles.getButtonRole().setAriaLabelProperty(toolbarButton_.getElement(), "Connected to " + connectedServer.getName());
          }
 
          Desktop.getFrame().getSessionServers(servers -> {
