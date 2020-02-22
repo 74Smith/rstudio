@@ -701,8 +701,8 @@ void Api::onProxiedJobControlResponse(const http::Response& response,
       int errorCode = ResponseError::UnknownError;
       std::string errorMessage;
       error = json::readObject(obj,
-                               "errorCode", &errorCode,
-                               "errorMessage", &errorMessage);
+                               "errorCode", errorCode,
+                               "errorMessage", errorMessage);
       if (error)
       {
          onError(error);
@@ -720,8 +720,8 @@ void Api::onProxiedJobControlResponse(const http::Response& response,
       std::string statusMessage;
       bool operationComplete = false;
       error = json::readObject(obj,
-                               "statusMessage", &statusMessage,
-                               "operationComplete", &operationComplete);
+                               "statusMessage", statusMessage,
+                               "operationComplete", operationComplete);
       if (error)
       {
          onError(error);

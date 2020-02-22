@@ -134,7 +134,7 @@ Error ensureServerUserIsLauncherAdmin()
     [workItem, &error](const json::Object& user) mutable
     {
        bool isAdmin;
-       Error err = json::readObject(user, "isAdmin", &isAdmin);
+       Error err = json::readObject(user, "isAdmin", isAdmin);
        if (err)
        {
           LOG_ERROR_MESSAGE("Unable to determine if server user is a Job Launcher admin - "
@@ -175,7 +175,7 @@ Error fetchClusters(std::set<std::string>* pClusters,
     [workItem, &error, &pClusters, &pContainerClusters](const json::Object& info) mutable
     {
        json::Array clustersArray;
-       json::readObject(info, "clusters", &clustersArray);
+       json::readObject(info, "clusters", clustersArray);
        if (clustersArray.getSize() == 0)
        {
           error = systemError(boost::system::errc::protocol_error,
@@ -193,8 +193,8 @@ Error fetchClusters(std::set<std::string>* pClusters,
           std::string name;
           bool supportsContainers;
           Error err = json::readObject(cluster,
-                                       "name", &name,
-                                       "supportsContainers", &supportsContainers);
+                                       "name", name,
+                                       "supportsContainers", supportsContainers);
           if (err)
           {
              error = err;
@@ -688,7 +688,7 @@ std::string getJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob)
           return false;
 
        std::string outputType, output;
-       Error error = json::readObject(outputObj, "outputType", &outputType, "output", &output);
+       Error error = json::readObject(outputObj, "outputType", outputType, "output", output);
        if (error)
        {
           LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
@@ -747,7 +747,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
        }
 
        std::string outputType, output;
-       error = json::readObject(outputObj, "outputType", &outputType, "output", &output);
+       error = json::readObject(outputObj, "outputType", outputType, "output", output);
        if (error)
        {
           error = systemError(boost::system::errc::protocol_error,

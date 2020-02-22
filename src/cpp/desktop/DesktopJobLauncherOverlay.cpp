@@ -112,7 +112,7 @@ public:
          auto onJobStatusObject = [=](const json::Object& jobStatusObject)
          {
             std::string jobId;
-            Error error = json::readObject(jobStatusObject, "jobId", &jobId);
+            Error error = json::readObject(jobStatusObject, "jobId", jobId);
             if (error)
             {
                LOG_ERROR(error);

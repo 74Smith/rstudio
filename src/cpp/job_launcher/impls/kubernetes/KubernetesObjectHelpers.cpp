@@ -216,12 +216,12 @@ Error fillJobWithKubernetesServiceData(JobPtr pJob,
                                        const json::Object& kubernetesService)
 {
    json::Object spec;
-   Error error = json::readObject(kubernetesService, "spec", &spec);
+   Error error = json::readObject(kubernetesService, "spec", spec);
    if (error)
       return error;
 
    json::Array ports;
-   error = json::readObject(spec, "ports", &ports);
+   error = json::readObject(spec, "ports", ports);
    if (error)
       return error;
 
@@ -234,9 +234,9 @@ Error fillJobWithKubernetesServiceData(JobPtr pJob,
       int targetPort, nodePort;
       std::string protocol;
       error = json::readObject(port,
-                               "targetPort", &targetPort,
-                               "nodePort", &nodePort,
-                               "protocol", &protocol);
+                               "targetPort", targetPort,
+                               "nodePort", nodePort,
+                               "protocol", protocol);
       if (error)
          return error;
 
@@ -525,15 +525,15 @@ Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
                                     boost::posix_time::ptime* pCreationTime)
 {
    json::Object jobMetadata;
-   Error error = json::readObject(kubernetesResponse, "metadata", &jobMetadata);
+   Error error = json::readObject(kubernetesResponse, "metadata", jobMetadata);
    if (error)
       return error;
 
    std::string creationTime;
    error = json::readObject(jobMetadata,
-                            "name", pJobName,
-                            "uid", pUid,
-                            "creationTimestamp", &creationTime);
+                            "name", *pJobName,
+                            "uid", *pUid,
+                            "creationTimestamp", creationTime);
    if (error)
       return error;
 
@@ -550,16 +550,16 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    pJob->container = Container();
 
    json::Object jobMetadata;
-   Error error = json::readObject(kubernetesJobObj, "metadata", &jobMetadata);
+   Error error = json::readObject(kubernetesJobObj, "metadata", jobMetadata);
    if (error)
       return error;
 
    std::string creationTime;
    std::string uid;
    error = json::readObject(jobMetadata,
-                            "name", &pJob->id,
-                            "creationTimestamp", &creationTime,
-                            "uid", &uid);
+                            "name", pJob->id,
+                            "creationTimestamp", creationTime,
+                            "uid", uid);
    if (error)
       return error;
 
@@ -570,22 +570,22 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       return error;
 
    json::Object jobSpec;
-   error = json::readObject(kubernetesJobObj, "spec", &jobSpec);
+   error = json::readObject(kubernetesJobObj, "spec", jobSpec);
    if (error)
       return error;
 
    json::Object jobTemplate;
-   error = json::readObject(jobSpec, "template", &jobTemplate);
+   error = json::readObject(jobSpec, "template", jobTemplate);
    if (error)
       return error;
 
    json::Object jobTemplateMetadata;
-   error = json::readObject(jobTemplate, "metadata", &jobTemplateMetadata);
+   error = json::readObject(jobTemplate, "metadata", jobTemplateMetadata);
    if (error)
       return error;
 
    json::Object jobAnnotations;
-   error = json::readObject(jobTemplateMetadata, "annotations", &jobAnnotations);
+   error = json::readObject(jobTemplateMetadata, "annotations", jobAnnotations);
    if (error)
       return error;
 
@@ -648,7 +648,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    }
 
    json::Object jobTemplateSpec;
-   error = json::readObject(jobTemplate, "spec", &jobTemplateSpec);
+   error = json::readObject(jobTemplate, "spec", jobTemplateSpec);
    if (error)
       return error;
 
@@ -666,7 +666,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       const json::Object& volume = val.getObject();
 
       std::string name;
-      error = json::readObject(volume, "name", &name);
+      error = json::readObject(volume, "name", name);
       if (error)
          return error;
 
@@ -685,7 +685,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          Mount mount;
          HostMount hMount;
 
-         error = json::readObject(hostPath, "path", &hMount.path);
+         error = json::readObject(hostPath, "path", hMount.path);
          if (error)
             return error;
 
@@ -698,8 +698,8 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          NfsMount nfsMount;
 
          error = json::readObject(nfs,
-                                  "path", &nfsMount.path,
-                                  "server", &nfsMount.host);
+                                  "path", nfsMount.path,
+                                  "server", nfsMount.host);
          if (error)
             return error;
 
@@ -759,7 +759,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    }
 
    json::Array containers;
-   error = json::readObject(jobTemplateSpec, "containers", &containers);
+   error = json::readObject(jobTemplateSpec, "containers", containers);
    if (error)
       return error;
 
@@ -772,7 +772,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
          json::Array commandArray, args;
          error = json::readObject(container,
-                                  "image", &pJob->container.get().image);
+                                  "image", pJob->container.get().image);
          if (error)
             return error;
 
@@ -833,8 +833,8 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
             std::string name, mountPath;
             error = json::readObject(volumeMount,
-                                     "name", &name,
-                                     "mountPath", &mountPath);
+                                     "name", name,
+                                     "mountPath", mountPath);
             if (error)
                return error;
 
@@ -867,8 +867,8 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
             int hostPort, containerPort;
             std::string protocol;
             error = json::readObject(port,
-                                     "containerPort", &containerPort,
-                                     "protocol", &protocol);
+                                     "containerPort", containerPort,
+                                     "protocol", protocol);
             if (error)
                return error;
 
@@ -896,7 +896,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
             std::string name;
             error = json::readObject(envObj,
-                                     "name", &name);
+                                     "name", name);
 
             if (error)
                return error;
@@ -917,20 +917,20 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
                // secret
                json::Object valueFrom;
                error = json::readObject(envObj,
-                                        "valueFrom", &valueFrom);
+                                        "valueFrom", valueFrom);
                if (error)
                   return error;
 
                json::Object secretKeyRef;
                error = json::readObject(valueFrom,
-                                        "secretKeyRef", &secretKeyRef);
+                                        "secretKeyRef", secretKeyRef);
                if (error)
                   return error;
 
                std::string secretKeyName, key;
                error = json::readObject(secretKeyRef,
-                                        "name", &secretKeyName,
-                                        "key", &key);
+                                        "name", secretKeyName,
+                                        "key", key);
                if (error)
                   return error;
 
@@ -996,7 +996,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
             std::string type;
             error = json::readObject(condition,
-                                     "type", &type);
+                                     "type", type);
             if (error)
                return error;
 
@@ -1044,7 +1044,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
             return error;
 
          std::string startTime;
-         error = json::readObject(status, "startTime", &startTime);
+         error = json::readObject(status, "startTime", startTime);
          if (error)
             return error;
 
@@ -1067,27 +1067,27 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 Error getPodNameFromPodObject(const json::Object& pod, std::string* pOut)
 {
    json::Object metadata;
-   Error error = json::readObject(pod, "metadata", &metadata);
+   Error error = json::readObject(pod, "metadata", metadata);
    if (error)
       return error;
 
-   return json::readObject(metadata, "name", pOut);
+   return json::readObject(metadata, "name", *pOut);
 }
 
 Error getJobNameFromKubernetesObject(const json::Object& object,
                                      std::string* pOut)
 {
    json::Object metadata;
-   Error error = json::readObject(object, "metadata", &metadata);
+   Error error = json::readObject(object, "metadata", metadata);
    if (error)
       return error;
 
    json::Object labels;
-   error = json::readObject(metadata, "labels", &labels);
+   error = json::readObject(metadata, "labels", labels);
    if (error)
       return error;
 
-   return json::readObject(labels, "job-name", pOut);
+   return json::readObject(labels, "job-name", *pOut);
 }
 
 double getKubernetesMultiplier(const std::string& multiplierStr)
@@ -1136,7 +1136,7 @@ std::vector<std::string> getIpAddressesForNode(const json::Array& nodes,
 
       json::Object status;
       Error error = json::readObject(nodeObj,
-                                     "status", &status);
+                                     "status", status);
       if (error)
       {
          LOG_ERROR(error);
@@ -1145,7 +1145,7 @@ std::vector<std::string> getIpAddressesForNode(const json::Array& nodes,
 
       json::Array addresses;
       error = json::readObject(status,
-                               "addresses", &addresses);
+                               "addresses", addresses);
       if (error)
       {
          LOG_ERROR(error);
@@ -1164,8 +1164,8 @@ std::vector<std::string> getIpAddressesForNode(const json::Array& nodes,
 
          std::string type, address;
          error = json::readObject(addressObject,
-                                  "type", &type,
-                                  "address", &address);
+                                  "type", type,
+                                  "address", address);
 
          // skip hostnames - we are only interested in IP addresses
          if (type == "Hostname")

@@ -47,10 +47,10 @@ Error metricBaseFromJson(const json::Object& metricJson,
                          double* pTimestamp)
 {
    return json::readObject(metricJson,
-                          "scope", pScope,
-                          "type", pType,
-                          "unit", pUnit,
-                          "ts", pTimestamp);
+                          "scope", *pScope,
+                          "type", *pType,
+                          "unit", *pUnit,
+                          "ts", *pTimestamp);
 }
 
 json::Value toMetricDataJson(const MetricData& data)

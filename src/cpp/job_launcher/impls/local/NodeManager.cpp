@@ -785,8 +785,8 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
       // from what we have in memory
       std::string jobId, status;
       error = json::readObject(statusObj,
-                               "id", &jobId,
-                               "status", &status);
+                               "id", jobId,
+                               "status", status);
       if (error)
       {
          onJobStatusStreamError(systemError(boost::system::errc::protocol_error,

@@ -618,7 +618,7 @@ Error LauncherClient::getJobStatus(const std::string& jobId,
       }
 
       std::string status;
-      Error error = json::readObject(streamObject, "status", &status);
+      Error error = json::readObject(streamObject, "status", status);
       if (error)
       {
          onError(error);
@@ -1153,7 +1153,7 @@ void LauncherClient::handleGetClustersResponse(const std::string& clusterName,
       const json::Object& clusterObj = cluster.getObject();
 
       std::string name;
-      Error error = json::readObject(clusterObj, "name", &name);
+      Error error = json::readObject(clusterObj, "name", name);
       if (error)
       {
          Error clientErr = clientError(errc::InvalidResponse,
@@ -1317,7 +1317,7 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
     [=](const json::Object& outputJson)
     {
        std::string output;
-       Error error = json::readObject(outputJson, "output", &output);
+       Error error = json::readObject(outputJson, "output", output);
        if (error)
        {
           Error clientErr = clientError(errc::InvalidResponse,

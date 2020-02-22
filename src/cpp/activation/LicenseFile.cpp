@@ -114,7 +114,7 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file,
 
    // figure out what kind of license we're dealing with
    std::string licenseType;
-   error = json::readObject(licenseData.getObject(), "type", &licenseType);
+   error = json::readObject(licenseData.getObject(), "type", licenseType);
    if (error) 
    {
       return LF_E_FIELDS;
@@ -145,8 +145,8 @@ HRESULT LicenseFile::loadLicenseData(const json::Object& data)
 
    // extract the shared license object
    Error error = json::readObject(data, 
-         "license",   &licenseContents,
-         "signature", &signature_);
+         "license",   licenseContents,
+         "signature", signature_);
    if (error)
    {
       return LF_E_FIELDS;
@@ -154,12 +154,12 @@ HRESULT LicenseFile::loadLicenseData(const json::Object& data)
 
    // read the top-level licensing fields
    error = json::readObject(licenseContents,
-         "product_name",    &productName_, 
-         "product_guid",    &productGuid_,
-         "issue_code",      &issueCode_,
-         "issue_date",      &issueDate,
-         "expiration_date", &expirationString_,
-         "licensee",        &licensee_);
+         "product_name",    productName_,
+         "product_guid",    productGuid_,
+         "issue_code",      issueCode_,
+         "issue_date",      issueDate,
+         "expiration_date", expirationString_,
+         "licensee",        licensee_);
    if (error)
    {
       return LF_E_FIELDS;

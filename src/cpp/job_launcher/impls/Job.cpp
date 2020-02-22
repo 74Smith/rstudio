@@ -67,7 +67,7 @@ Error parseError(const std::string& objectName,
 Error ExposedPort::fromJson(const json::Object &json, ExposedPort* pOut)
 {
    Error error = json::readObject(json,
-                                  "targetPort", &pOut->targetPort);
+                                  "targetPort", pOut->targetPort);
    if (error)
       return parseError("exposedPort", json, error);
 
@@ -99,7 +99,7 @@ json::Object ExposedPort::toJson() const
 Error Mount::fromJson(const json::Object &json, Mount *pOut)
 {
    Error error = json::readObject(json,
-                                  "mountPath", &pOut->mountPath);
+                                  "mountPath", pOut->mountPath);
 
    if (error)
       return error;
@@ -161,7 +161,7 @@ json::Object Mount::toJson() const
 Error HostMount::fromJson(const json::Object &json, HostMount *pOut)
 {
    Error error = json::readObject(json,
-                                  "path", &pOut->path);
+                                  "path", pOut->path);
    return parseError("hostMount", json, error);
 }
 
@@ -175,8 +175,8 @@ json::Object HostMount::toJson() const
 Error NfsMount::fromJson(const json::Object &json, NfsMount *pOut)
 {
    Error error = json::readObject(json,
-                                  "host", &pOut->host,
-                                  "path", &pOut->path);
+                                  "host", pOut->host,
+                                  "path", pOut->path);
    return parseError("nfsMount", json, error);
 }
 
@@ -191,8 +191,8 @@ json::Object NfsMount::toJson() const
 Error JobConfig::fromJson(const json::Object &json, JobConfig *pOut)
 {
    Error error = json::readObject(json,
-                                  "name", &pOut->name,
-                                  "value", &pOut->value);
+                                  "name", pOut->name,
+                                  "value", pOut->value);
    if (error)
       return parseError("jobConfig", json, error);
 
@@ -214,8 +214,8 @@ json::Object JobConfig::toJson() const
 Error ResourceLimit::fromJson(const json::Object &json, ResourceLimit *pOut)
 {
    Error error = json::readObject(json,
-                                  "type", &pOut->type,
-                                  "value", &pOut->value);
+                                  "type", pOut->type,
+                                  "value", pOut->value);
    return parseError("resourceLimit", json, error);
 }
 
@@ -235,7 +235,7 @@ json::Object ResourceLimit::toJson() const
 
 Error Container::fromJson(const json::Object& json, Container* pOut)
 {
-   Error error = json::readObject(json, "image", &pOut->image);
+   Error error = json::readObject(json, "image", pOut->image);
    if (error)
       return parseError("container", json, error);
 
@@ -290,7 +290,7 @@ json::Object Container::toJson() const
 Error PlacementConstraint::fromJson(const json::Object& json,
                                     PlacementConstraint* pConstraint)
 {
-   Error error = json::readObject(json, "name", &pConstraint->name);
+   Error error = json::readObject(json, "name", pConstraint->name);
    if (error)
       return parseError("placementConstraint", json, error);
 
@@ -354,7 +354,7 @@ Error Job::fromJson(const json::Object &jobJson,
    {
       // when validating a job object, the job name is required
       Error error = json::readObject(jobJson,
-                                     "name", &job->name);
+                                     "name", job->name);
       if (error)
          return error;
    }
@@ -495,7 +495,7 @@ Error Job::fromJson(const json::Object &jobJson,
       std::string name;
       std::string value;
 
-      error = json::readObject(obj, "name", &name, "value", &value);
+      error = json::readObject(obj, "name", name, "value", value);
       if (error)
          return error;
 

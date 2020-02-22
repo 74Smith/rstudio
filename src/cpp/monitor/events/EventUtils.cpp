@@ -38,12 +38,12 @@ Error eventFromJson(const json::Object& eventJson,
    PidType pid;
    double timestamp;
    Error error = json::readObject(eventJson,
-                                  "scope", &scope,
-                                  "id", &id,
-                                  "data", &data,
-                                  "username", &username,
-                                  "pid", &pid,
-                                  "ts", &timestamp);
+                                  "scope", scope,
+                                  "id", id,
+                                  "data", data,
+                                  "username", username,
+                                  "pid", pid,
+                                  "ts", timestamp);
    if (error)
       return error;
 

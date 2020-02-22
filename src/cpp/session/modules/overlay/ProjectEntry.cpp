@@ -66,8 +66,8 @@ Error createUserShareList(const FilePath& projectEntry,
           entryObj.isObject())
       {
          json::readObject(entryObj.getObject(),
-                          kProjectEntrySharedWith, &existingUsers,
-                          kProjectEntryShareTimes, &shareTimes);
+                          kProjectEntrySharedWith, existingUsers,
+                          kProjectEntryShareTimes, shareTimes);
       }
    }
 
@@ -97,8 +97,7 @@ Error createUserShareList(const FilePath& projectEntry,
          std::string userName;
          if (!shareTimes[idx].isObject())
             continue;
-         json::readObject(shareTimes[idx].getObject(), kProjectEntryShareUser,
-                          &userName);
+         json::readObject(shareTimes[idx].getObject(), kProjectEntryShareUser, userName);
          if (userName == user)
             break;
       }

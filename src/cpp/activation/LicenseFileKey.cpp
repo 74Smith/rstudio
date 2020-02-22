@@ -46,10 +46,10 @@ HRESULT LicenseFileKey::loadLicenseData(const json::Object& data)
    // read the top-level licensing fields
    json::Array fields;
    Error error = json::readObject(data,
-         "fields",         &fields, 
-         "product_key",    &productKey_,
-         "created_date",   &createdDate_,
-         "customer_email", &customerEmail_);
+         "fields",         fields,
+         "product_key",    productKey_,
+         "created_date",   createdDate_,
+         "customer_email", customerEmail_);
    if (error)
    {
       return LF_E_FIELDS;
@@ -62,8 +62,8 @@ HRESULT LicenseFileKey::loadLicenseData(const json::Object& data)
          continue;
       std::string name, value;
       error = json::readObject(val.getObject(),
-         "name",  &name,
-         "value", &value);
+         "name",  name,
+         "value", value);
       if (error)
          continue;
 

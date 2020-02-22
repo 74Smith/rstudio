@@ -187,18 +187,18 @@ LicenseState parseLicenseState(const std::string& output)
    // read licensee if it exists; this doesn't exist for all license types so its omission is not an
    // error
    std::string licensee;
-   json::readObject(statusJson, "licensee", &licensee);
+   json::readObject(statusJson, "licensee", licensee);
 
    // read result code if it exists
    LicError code = LicError::OK;
    int licResult;
-   error = json::readObject(statusJson, "result", &licResult);
+   error = json::readObject(statusJson, "result", licResult);
    if (!error)
       code = static_cast<activation::LicError>(licResult);
 
    // read the timestamp
    double ts;
-   error = json::readObject(statusJson, "ts", &ts);
+   error = json::readObject(statusJson, "ts", ts);
    if (error)
    {
       LOG_ERROR(error);
@@ -217,13 +217,13 @@ LicenseState parseLicenseState(const std::string& output)
    // read the (optional) expiration field
    boost::posix_time::ptime expiration;
    double exp;
-   error = json::readObject(statusJson, "expiration", &exp);
+   error = json::readObject(statusJson, "expiration", exp);
    if (!error)
       expiration = timeFromMillisecondsSinceEpoch(gsl::narrow_cast<int64_t>(exp));
 
    // read the status
    std::string status;
-   error = json::readObject(statusJson, "status", &status);
+   error = json::readObject(statusJson, "status", status);
    if (error)
    {
       LOG_ERROR(error);
@@ -234,7 +234,7 @@ LicenseState parseLicenseState(const std::string& output)
    {
       // read days left
       int daysLeft = 0;
-      error = json::readObject(statusJson, "days-left", &daysLeft);
+      error = json::readObject(statusJson, "days-left", daysLeft);
       if (error)
       {
          LOG_ERROR(error);

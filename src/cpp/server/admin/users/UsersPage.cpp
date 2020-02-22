@@ -188,8 +188,8 @@ void usersDataSourceHandler(
 
          std::string username, status;
          error = json::readObject(userObj,
-                                  "username", &username,
-                                  "status", &status);
+                                  "username", username,
+                                  "status", status);
          if (error)
          {
             pConnection->writeError(error);

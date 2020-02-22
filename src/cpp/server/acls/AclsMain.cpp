@@ -615,7 +615,7 @@ Error executeAclJob(uid_t requestUid,
    const json::Object& spec = jobSpec.getObject();
 
    std::string operation;
-   error = json::readObject(spec, kAclOperation, &operation);
+   error = json::readObject(spec, kAclOperation, operation);
    if (error)
    {
       return error;
@@ -624,7 +624,7 @@ Error executeAclJob(uid_t requestUid,
    // read the NFSv4 domain so we know what kind of ACL provider to use for
    // this job
    std::string domain;
-   error = json::readObject(spec, kAclDomain, &domain);
+   error = json::readObject(spec, kAclDomain, domain);
    if (error)
       return error;
 

@@ -47,9 +47,9 @@ Error fireDistributedEventImpl(const std::string& requestBody,
    std::string eventOrigin;
    json::Object eventData;
    Error error = json::readObject(eventVal.getObject(),
-                                  kDistEvtEventType, &eventType,
-                                  kDistEvtEventData, &eventData,
-                                  kDistEvtOrigin,    &eventOrigin);
+                                  kDistEvtEventType, eventType,
+                                  kDistEvtEventData, eventData,
+                                  kDistEvtOrigin,    eventOrigin);
    if (error)
       return error;
 

@@ -177,12 +177,12 @@ private:
       // read the rest of the node status from the json
       json::Array sessionsJson;
       Error error = json::readObject(statusJson.getObject(),
-                              "online", &(pStatus->online),
-                              "cores", &(pStatus->cores),
-                              "load1", &(pStatus->load1),
-                              "load5", &(pStatus->load5),
-                              "load15", &(pStatus->load15),
-                              "sessions", &sessionsJson);
+                              "online", pStatus->online,
+                              "cores", pStatus->cores,
+                              "load1", pStatus->load1,
+                              "load5", pStatus->load5,
+                              "load15", pStatus->load15,
+                              "sessions", sessionsJson);
       if (error)
          return error;
 
@@ -197,8 +197,8 @@ private:
          core::system::ProcessInfo pi;
          const json::Object& sessionJson = valueJson.getObject();
          Error error = json::readObject(sessionJson,
-                                        "pid", &(pi.pid),
-                                        "username", &(pi.username));
+                                        "pid", pi.pid,
+                                        "username", pi.username);
          if (error)
          {
             LOG_ERROR(error);

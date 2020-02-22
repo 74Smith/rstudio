@@ -318,7 +318,7 @@ void getLauncherSessions(boost::function<void(std::vector<server_core::sessions:
 
           server_core::sessions::SessionInfo info;
 
-          Error error = json::readObject(jobObj, "user", &info.username);
+          Error error = json::readObject(jobObj, "user", info.username);
           if (error)
           {
              onError(error);
