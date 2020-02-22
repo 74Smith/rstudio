@@ -85,11 +85,11 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
    json::Array limits;
    json::Array queues;
    Error error = json::readObject(params,
-         "cluster",               &(pOut->cluster_),
-         "name",                  &(pOut->name_),
-         "resource_limits",       &limits,
-         "placement_constraints", &constraints,
-         "queues",                &queues);
+         "cluster",               (pOut->cluster_),
+         "name",                  (pOut->name_),
+         "resource_limits",       limits,
+         "placement_constraints", constraints,
+         "queues",                queues);
 
    if (error)
       return error;

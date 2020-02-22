@@ -109,9 +109,9 @@ void handleDistributedEvent(const DistributedEvent& event)
       // decrypt password and store it in the cache
       std::string username, iv, payload;
       Error error = json::readObject(data,
-                                     "username", &username,
-                                     "iv", &iv,
-                                     "payload", &payload);
+                                     "username", username,
+                                     "iv", iv,
+                                     "payload", payload);
 
       if (error)
       {
@@ -136,7 +136,7 @@ void handleDistributedEvent(const DistributedEvent& event)
       // remove user's password from the cache
       std::string username;
       Error error = json::readObject(data,
-                                     "username", &username);
+                                     "username", username);
 
       if (error)
       {

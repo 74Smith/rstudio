@@ -71,8 +71,8 @@ void GetJobOutputStreamTestAction::start(boost::shared_ptr<client::LauncherClien
 
       std::string outputType, outputStr;
       core::Error error = core::json::readObject(json,
-                                                 "outputType", &outputType,
-                                                 "output", &outputStr);
+                                                 "outputType", outputType,
+                                                 "output", outputStr);
       if (error)
       {
          onFailure(BASE_THIS(), error);

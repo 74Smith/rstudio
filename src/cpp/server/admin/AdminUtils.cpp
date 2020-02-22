@@ -195,10 +195,10 @@ void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnect
 
          int maxUsers = 0, maxSessions = 0, currentUsers = 0, currentSessions = 0;
          error = json::readObject(licenseLimits,
-                                  "maxUsers", &maxUsers,
-                                  "maxSessions", &maxSessions,
-                                  "currentUsers", &currentUsers,
-                                  "currentSessions", &currentSessions);
+                                  "maxUsers", maxUsers,
+                                  "maxSessions", maxSessions,
+                                  "currentUsers", currentUsers,
+                                  "currentSessions", currentSessions);
          if (!error)
          {
             json::Object responseObj;

@@ -145,7 +145,7 @@ bool killLauncherSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
    }
 
    bool success;
-   error = json::readObject(result.getObject(), json::kRpcResult, &success);
+   error = json::readObject(result.getObject(), json::kRpcResult, success);
    if (error || !success)
       return false;
 

@@ -115,7 +115,7 @@ void aclRequestHandler(
    int uid;
    const json::Object& requestObject = value.getObject();
 
-   Error error = json::readObject(requestObject, kAclRequestUid, &uid);
+   Error error = json::readObject(requestObject, kAclRequestUid, uid);
    if (error)
    {
       LOG_ERROR(error);

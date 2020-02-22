@@ -125,9 +125,9 @@ public:
    static Error fromJson(const json::Object& obj, CollabServer* pServer)
    {
       std::string port, node, file;
-      Error error = json::readObject(obj, kHostPort,   &port,
-                                          kHostNode,   &node,
-                                          kSourceFile, &file);
+      Error error = json::readObject(obj, kHostPort,   port,
+                                          kHostNode,   node,
+                                          kSourceFile, file);
       if (error)
          return error;
       *pServer = CollabServer(port, node, file);
@@ -531,7 +531,7 @@ void onDistributedEvent(const DistributedEvent& event)
    // extract the file with which the event is associated
    std::string sourceFile;
    Error error = json::readObject(event.data(),
-                                  kSourceFile, &sourceFile);
+                                  kSourceFile, sourceFile);
    if (error)
    {
       LOG_ERROR(error);

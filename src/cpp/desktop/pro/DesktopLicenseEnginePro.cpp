@@ -41,12 +41,12 @@ const int kGracePeriodDays = 30;
 
 bool parseLicenseFileFields(const json::Object& json, std::string* pFile, std::string* pLicensee)
 {
-   (void)json::readObject(json, "license-file", pFile);
+   (void)json::readObject(json, "license-file", *pFile);
    boost::algorithm::trim(*pFile);
    if (pFile->empty())
       return false;
 
-   (void)json::readObject(json, "licensee", pLicensee);
+   (void)json::readObject(json, "licensee", *pLicensee);
    boost::algorithm::trim(*pLicensee);
    return true;
 }
@@ -98,7 +98,7 @@ void LicenseEngine::detectLicense()
             case core::activation::LicError::OK:
                {
                   bool initialized = false;
-                  core::Error error = core::json::readObject(json, "initialized", &initialized);
+                  core::Error error = core::json::readObject(json, "initialized", initialized);
                   if (error)
                   {
                      emitLaunchError(tr("Unable to determine if licensing is configured."));
@@ -112,7 +112,7 @@ void LicenseEngine::detectLicense()
                   }
 
                   std::string licenseScope;
-                  error = json::readObject(json, "license-scope", &licenseScope);
+                  error = json::readObject(json, "license-scope", licenseScope);
                   if (error)
                   {
                      emitLaunchError(tr("Unable to determine initial licensing mode"));
@@ -213,12 +213,12 @@ void LicenseEngine::checkForLicenseKey()
             case core::activation::LicError::OK:
                {
                   // may be absent, ignore errors
-                  (void)json::readObject(json, "days-left", &daysLeft_);
+                  (void)json::readObject(json, "days-left", daysLeft_);
 
                   // license-manager doesn't always emit has-trial=true, but if it emits
                   // has-trial=false we want to know
                   bool hasTrial = false;
-                  Error error = json::readObject(json, "has-trial", &hasTrial);
+                  Error error = json::readObject(json, "has-trial", hasTrial);
                   if (error)
                   {
                      // ignore lack of "has-trial"
@@ -233,7 +233,7 @@ void LicenseEngine::checkForLicenseKey()
                      // determine trial type, as this determines techniques available to
                      // extend the trial; "trial-type" may be absent
                      std::string trialType;
-                     (void)json::readObject(json, "trial-type", &trialType);
+                     (void)json::readObject(json, "trial-type", trialType);
                      trialType = string_utils::toLower(trialType);
                      if (trialType == "unverified")
                         trialType_ = TrialType::UNVERIFIED;
@@ -261,7 +261,7 @@ void LicenseEngine::checkForLicenseKey()
 
                   // product-key won't be there if there isn't a key, so ignore error return
                   std::string key;
-                  (void)json::readObject(json, "product-key", &key);
+                  (void)json::readObject(json, "product-key", key);
                   boost::algorithm::trim(key);
                   if (!key.empty())
                   {
@@ -500,7 +500,7 @@ Error LicenseEngine::getSavedLicenseServer(
             {
             case core::activation::LicError::OK:
                {
-                  json::readObject(json, "license-server", &server);
+                  json::readObject(json, "license-server", server);
                   boost::algorithm::trim(server);
                   if (server == "<unknown>")
                   {
@@ -590,7 +590,7 @@ Error LicenseEngine::activateLicenseKey(
                {
                   // check if the key that was activated has expired
                   std::string status;
-                  Error error = core::json::readObject(json, "status", &status);
+                  Error error = core::json::readObject(json, "status", status);
                   if (error)
                   {
                      showError(pParentWidget, title,
@@ -737,7 +737,7 @@ core::Error LicenseEngine::activateOfflineRequest(
             case core::activation::LicError::OK:
                {
                   std::string request;
-                  Error error = core::json::readObject(json, "request", &request);
+                  Error error = core::json::readObject(json, "request", request);
                   if (error)
                   {
                      showError(pParentWidget, title,
@@ -828,7 +828,7 @@ core::Error LicenseEngine::deactivateOffline(
             case core::activation::LicError::OK:
                {
                   std::string request;
-                  Error error = core::json::readObject(json, "request", &request);
+                  Error error = core::json::readObject(json, "request", request);
                   if (error)
                   {
                      showError(pParentWidget, title,
@@ -929,7 +929,7 @@ core::Error LicenseEngine::activateOfflineTrialRequest(
             case core::activation::LicError::OK:
                {
                   std::string request;
-                  Error error = core::json::readObject(json, "request", &request);
+                  Error error = core::json::readObject(json, "request", request);
                   if (error)
                   {
                      showError(pParentWidget, title,
@@ -1010,7 +1010,7 @@ core::Error LicenseEngine::extendOfflineTrialRequest(
             case core::activation::LicError::OK:
                {
                   std::string request;
-                  Error error = core::json::readObject(json, "request", &request);
+                  Error error = core::json::readObject(json, "request", request);
                   if (error)
                   {
                      showError(pParentWidget, title,

@@ -85,8 +85,8 @@ struct PluginFixture
       uint64_t requestId = 0;
       int requestType = 0;
       json::readObject(request,
-                       "requestId", &requestId,
-                       "messageType", &requestType);
+                       "requestId", requestId,
+                       "messageType", requestType);
 
       ++messagesReceived;
 
@@ -210,7 +210,7 @@ struct PluginFixture
    bool isStreamCancel(const json::Object& request)
    {
       bool cancel = false;
-      Error error = json::readObject(request, "cancel", &cancel);
+      Error error = json::readObject(request, "cancel", cancel);
       return error ? false : cancel;
    }
 

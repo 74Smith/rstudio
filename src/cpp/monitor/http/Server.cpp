@@ -274,9 +274,9 @@ void Server::logHandler(const core::http::Request& request,
       int level;
       std::string message;
       Error error = json::readObject(bodyJson.getObject(),
-                              kMonitorLogProgramIdentity, &programIdentity,
-                              kMonitorLogLevel, &level,
-                              kMonitorLogMessage, &message);
+                              kMonitorLogProgramIdentity, programIdentity,
+                              kMonitorLogLevel, level,
+                              kMonitorLogMessage, message);
       if (error)
       {
          setResponse(error, pResponse);

@@ -53,7 +53,7 @@ std::string tweakErrorForDesktop(activation::LicError code, const std::string& r
 QString extractDetailedError(const json::Object& statusJson)
 {
    int licResult;
-   Error error = json::readObject(statusJson, "result", &licResult);
+   Error error = json::readObject(statusJson, "result", licResult);
    if (error)
    {
       LOG_ERROR(error);
@@ -63,7 +63,7 @@ QString extractDetailedError(const json::Object& statusJson)
 
    // extract the detailed error message, if any
    std::string rawErrMsg;
-   json::readObject(statusJson, "message", &rawErrMsg);
+   json::readObject(statusJson, "message", rawErrMsg);
    std::stringstream msgStream;
    if (rawErrMsg.empty())
    {
@@ -183,7 +183,7 @@ core::Error LicenseCommand::runLicenseJSONCommand(
          }
 
          int licResult;
-         error = json::readObject(statusJson, "result", &licResult);
+         error = json::readObject(statusJson, "result", licResult);
          if (error)
          {
             showInvalidResponseMsgBox(pParentWidget, result, title, msg,

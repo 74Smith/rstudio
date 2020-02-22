@@ -78,7 +78,7 @@ bool sessionNotExecuting(const json::Value& sessionJsonValue)
 {
    const json::Object& sessionJson = sessionJsonValue.getObject();
    bool isExecuting = true;
-   Error error = json::readObject(sessionJson, "executing", &isExecuting);
+   Error error = json::readObject(sessionJson, "executing", isExecuting);
    if (error)
       LOG_ERROR(error);
    return !isExecuting;
@@ -107,7 +107,7 @@ std::string findSessionUrl(const json::Array& sessionsJson,
    if (it != sessionsJson.rend())
    {
       std::string url;
-      Error error = json::readObject((*it).getObject(), "url", &url);
+      Error error = json::readObject((*it).getObject(), "url", url);
       if (error)
          LOG_ERROR(error);
       return url;
@@ -183,7 +183,7 @@ void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
 
       // get the id
       std::string id;
-      Error error = json::readObject(projectJson, "id", &id);
+      Error error = json::readObject(projectJson, "id", id);
       if (error)
          LOG_ERROR(error);
 
@@ -199,7 +199,7 @@ void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
       if (it != sharedProjectsJson.end())
       {
          std::string owner;
-         Error error = json::readObject((*it).getObject(), "project_owner", &owner);
+         Error error = json::readObject((*it).getObject(), "project_owner", owner);
          if (error)
             LOG_ERROR(error);
          projectJson["owner"] = owner;
@@ -219,7 +219,7 @@ void amendProjectsWithUrl(const std::string& hostPageUrl,
 
       // get project id
       std::string projectId;
-      json::readObject(projectJson, projectIdField, &projectId);
+      json::readObject(projectJson, projectIdField, projectId);
       if (!projectId.empty())
       {
          // find a session for this project
@@ -260,7 +260,7 @@ void amendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
 
       // see if there is a project associated with this published item
       std::string projectId;
-      json::readObject(publishedJson, "projectId", &projectId);
+      json::readObject(publishedJson, "projectId", projectId);
       if (!projectId.empty())
       {
          // find a session for this project
@@ -284,7 +284,7 @@ void amendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
          {
             Error error = json::readObject(sessionsJson[0].getObject(),
                                            "url",
-                                           &editUrl);
+                                           editUrl);
             if (error)
                LOG_ERROR(error);
          }
@@ -296,7 +296,7 @@ void amendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
 
       // we've got an edit session url, now pass "edit_published" to it
       std::string appPath;
-      Error error = json::readObject(publishedJson, "appPath", &appPath);
+      Error error = json::readObject(publishedJson, "appPath", appPath);
       if (error)
          LOG_ERROR(error);
       if (boost::algorithm::contains(editUrl, "?"))
@@ -721,8 +721,8 @@ void handleEvent(const DistributedEvent& event,
       std::string sessionIds;
       std::string username;
       Error error = json::readObject(data,
-                                     "sessionIds", &sessionIds,
-                                     "username", &username);
+                                     "sessionIds", sessionIds,
+                                     "username", username);
       if (error)
       {
          LOG_ERROR(error);
@@ -807,8 +807,8 @@ void newSessionUrlRequestHandler(
       // expect
       const json::Object& paramObj = params.getObject();
       Error error = json::readObject(paramObj,
-            "project_id",        &projectId,
-            "working_directory", &workingDir);
+            "project_id",        projectId,
+            "working_directory", workingDir);
       if (error)
       {
          showErrorPage(error, request, *pResponse);
@@ -887,7 +887,7 @@ void deleteSessionDirRequestHandler(
    json::Value params;
    if (!params.parse(request.body()) && params.isObject())
    {
-      Error error = json::readObject(params.getObject(), "session_id", &sessionId);
+      Error error = json::readObject(params.getObject(), "session_id", sessionId);
       if (error)
       {
          LOG_ERROR(error);
@@ -1086,8 +1086,8 @@ void updateSessionLaunchParamsHandler(
    std::string sessionId;
    json::Object launchParams;
    Error error = json::readObject(params.getObject(),
-            "session_id", &sessionId,
-            "launch_parameters", &launchParams);
+            "session_id", sessionId,
+            "launch_parameters", launchParams);
    if (error)
    {
       LOG_ERROR(error);

@@ -45,8 +45,8 @@ PluginResponse::PluginResponse(const json::Object& json)
    data = json;
 
    Error error = json::readObject(data,
-                                  "messageType", &messageType_,
-                                  "responseId", &responseId);
+                                  "messageType", messageType_,
+                                  "responseId", responseId);
 
    Error optionalError = json::getOptionalParam(data, "requestId", (uint64_t)0, &requestId);
 
@@ -61,7 +61,7 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
 {
    int messageType = 0;
 
-   Error error = json::readObject(json, "messageType", &messageType);
+   Error error = json::readObject(json, "messageType", messageType);
    if (error)
    {
       LOG_ERROR(error);
@@ -110,8 +110,8 @@ ErrorResponse::ErrorResponse(const json::Object& json) :
    PluginResponse(json)
 {
    Error error = json::readObject(data,
-                                  "errorCode", &errorCode,
-                                  "errorMessage", &errorMessage);
+                                  "errorCode", errorCode,
+                                  "errorMessage", errorMessage);
    if (error)
    {
       LOG_ERROR(error);
@@ -129,7 +129,7 @@ HeartbeatResponse::HeartbeatResponse(const json::Object& json) :
    data = json;
 
    Error error = json::readObject(data,
-                                  "messageType", &messageType_);
+                                  "messageType", messageType_);
    if (error)
    {
       LOG_ERROR(error);
@@ -200,7 +200,7 @@ BootstrapResponse::BootstrapResponse(const json::Object& json) :
    PluginResponse(json)
 {
    json::Object versionObj;
-   Error error = json::readObject(data, "version", &versionObj);
+   Error error = json::readObject(data, "version", versionObj);
    if (error)
    {
       LOG_ERROR(error);
@@ -209,9 +209,9 @@ BootstrapResponse::BootstrapResponse(const json::Object& json) :
    }
 
    error = json::readObject(versionObj,
-                            "major", &majorVersion,
-                            "minor", &minorVersion,
-                            "patch", &patch);
+                            "major", majorVersion,
+                            "minor", minorVersion,
+                            "patch", patch);
    if (error)
    {
       LOG_ERROR(error);
@@ -224,7 +224,7 @@ Job::Job(const json::Object& json)
    // ensure the job id is present - it MUST always be present
    // even if fields have been filtered
    Error error = json::readObject(json,
-                                  "id", &jobId);
+                                  "id", jobId);
    if (error)
    {
       LOG_ERROR(error);
@@ -253,7 +253,7 @@ JobStateResponse::JobStateResponse(const json::Object& json) :
    PluginResponse(json)
 {
    Error error = json::readObject(data,
-                                  "jobs", &jobsJson);
+                                  "jobs", jobsJson);
    if (error)
    {
       LOG_ERROR(error);
@@ -285,7 +285,7 @@ MultiStreamResponse::MultiStreamResponse(const json::Object &json) :
    json::Array streamSequences;
 
    Error error = json::readObject(data,
-                                  "sequences", &streamSequences);
+                                  "sequences", streamSequences);
 
    // parse out stream sequences
    for(const json::Value& val: streamSequences)
@@ -301,8 +301,8 @@ MultiStreamResponse::MultiStreamResponse(const json::Object &json) :
       StreamSequence sseq;
 
       error = json::readObject(seq,
-                               "requestId", &sseq.requestId,
-                               "seqId", &sseq.seqId);
+                               "requestId", sseq.requestId,
+                               "seqId", sseq.seqId);
       if (error)
       {
          LOG_ERROR(error);
@@ -334,9 +334,9 @@ JobStatusResponse::JobStatusResponse(const json::Object& json) :
    MultiStreamResponse(json)
 {
    Error error = json::readObject(data,
-                                  "id", &jobId,
-                                  "name", &jobName,
-                                  "status", &status);
+                                  "id", jobId,
+                                  "name", jobName,
+                                  "status", status);
    if (error)
    {
       LOG_ERROR(error);
@@ -361,8 +361,8 @@ JobControlResponse::JobControlResponse(const json::Object& json) :
    PluginResponse(json)
 {
    Error error = json::readObject(data,
-                                  "statusMessage", &statusMessage,
-                                  "operationComplete", &operationComplete);
+                                  "statusMessage", statusMessage,
+                                  "operationComplete", operationComplete);
    if (error)
    {
       LOG_ERROR(error);
@@ -383,8 +383,8 @@ JobOutputResponse::JobOutputResponse(const json::Object& json) :
    PluginResponse(json)
 {
    Error error = json::readObject(data,
-                                  "seqId", &seqId,
-                                  "complete", &complete);
+                                  "seqId", seqId,
+                                  "complete", complete);
    if (error)
    {
       LOG_ERROR(error);
@@ -439,7 +439,7 @@ JobResourceUtilizationResponse::JobResourceUtilizationResponse(const json::Objec
    MultiStreamResponse(json)
 {
    Error error = json::readObject(data,
-                                  "complete", &complete);
+                                  "complete", complete);
    if (error)
    {
       LOG_ERROR(error);
@@ -452,8 +452,8 @@ JobNetworkResponse::JobNetworkResponse(const json::Object& json) :
 {
    json::Array ipAddrs;
    Error error = json::readObject(data,
-                                  "ipAddresses", &ipAddrs,
-                                  "host", &host);
+                                  "ipAddresses", ipAddrs,
+                                  "host", host);
    if (error)
    {
       LOG_ERROR(error);

@@ -185,8 +185,8 @@ Error addLauncherJob(const json::Object& job,
    std::string id;
    std::vector<std::string> tags;
    Error error = json::readObject(job,
-                                  "id", &id,
-                                  "tags", &tags);
+                                  "id", id,
+                                  "tags", tags);
    if (error)
       return error;
 
@@ -205,9 +205,9 @@ Error addLauncherJob(const json::Object& job,
    std::string cluster;
    std::string status;
    error = json::readObject(job,
-                            "name", &name,
-                            "cluster", &cluster,
-                            "status", &status);
+                            "name", name,
+                            "cluster", cluster,
+                            "status", status);
 
    time_t startTime;
    error = timeFromLauncherField(job, "submissionTime", ::time(0), &startTime);
@@ -297,7 +297,7 @@ jobs::JobState adjustJobState(const std::string& jobId,
             LOG_ERROR(error);
             return reportedState;
          }
-         error = json::readObject(rpcResult.getObject(), "job", &job);
+         error = json::readObject(rpcResult.getObject(), "job", job);
          if (error)
          {
             LOG_ERROR(error);
@@ -360,7 +360,7 @@ Error handleJobStatusChange(const std::string& jobId,
          if (error)
             return error;
 
-         error = json::readObject(rpcResult.getObject(), "job", &job);
+         error = json::readObject(rpcResult.getObject(), "job", job);
          if (error)
             return error;
       }
@@ -401,7 +401,7 @@ void onDistributedEvent(const DistributedEvent& event)
             std::string jobId;
             std::string status;
 
-            Error error = json::readObject(event.data(), "jobId", &jobId, "status", &status);
+            Error error = json::readObject(event.data(), "jobId", jobId, "status", status);
             if (error)
             {
                LOG_ERROR(error);
@@ -428,9 +428,9 @@ void onDistributedEvent(const DistributedEvent& event)
             std::string outputType;
             std::string output;
             Error error = json::readObject(event.data(),
-                                           "jobId", &jobId,
-                                           "outputType", &outputType,
-                                           "output", &output);
+                                           "jobId", jobId,
+                                           "outputType", outputType,
+                                           "output", output);
             if (error)
             {
                LOG_ERROR(error);
@@ -683,7 +683,7 @@ void refreshJobs()
     [](const json::Value& rpcResult)
     {
        json::Array jobs;
-       Error error = json::readObject(rpcResult.getObject(), "jobs", &jobs);
+       Error error = json::readObject(rpcResult.getObject(), "jobs", jobs);
        if (error)
        {
           LOG_ERROR(error);

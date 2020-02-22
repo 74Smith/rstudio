@@ -79,7 +79,7 @@ void KubernetesResourceUtilizationStream::getMetrics()
         {
            // get the metrics window, which indicate how often metrics are updated
            std::string window;
-           Error error = json::readObject(metrics, "window", &window);
+           Error error = json::readObject(metrics, "window", window);
            if (error)
            {
               instance->onError(error);
@@ -88,7 +88,7 @@ void KubernetesResourceUtilizationStream::getMetrics()
 
            // get the cpu and memory usage
            json::Array containers;
-           error = json::readObject(metrics, "containers", &containers);
+           error = json::readObject(metrics, "containers", containers);
            if (error)
            {
               instance->onError(error);
@@ -114,7 +114,7 @@ void KubernetesResourceUtilizationStream::getMetrics()
            const json::Object& container = val.getObject();
 
            json::Object usage;
-           error = json::readObject(container, "usage", &usage);
+           error = json::readObject(container, "usage", usage);
            if (error)
            {
               instance->onError(error);
@@ -123,8 +123,8 @@ void KubernetesResourceUtilizationStream::getMetrics()
 
            std::string cpu, memory;
            error = json::readObject(usage,
-                                    "cpu", &cpu,
-                                    "memory", &memory);
+                                    "cpu", cpu,
+                                    "memory", memory);
            if (error)
            {
               instance->onError(error);

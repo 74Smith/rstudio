@@ -282,7 +282,7 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
                {
                   std::string opPath;
                   Error objError = json::readObject((*opIt).getObject(),
-                        "path", &opPath);
+                        "path", opPath);
                   if (!objError && opPath.length() >= path.length() &&
                       opPath.substr(0, path.length()) == path)
                   {

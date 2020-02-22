@@ -324,8 +324,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
       bool succeeded = false;
       if (aclResult.isObject())
       {
-         error = json::readObject(aclResult.getObject(), kAclResultSucceeded,
-                                  &succeeded);
+         error = json::readObject(aclResult.getObject(), kAclResultSucceeded, succeeded);
          if (error)
          {
             LOG_ERROR(error);
@@ -482,8 +481,7 @@ void onDistributedEvent(const DistributedEvent& event)
    {
       // read the new list of users who have access to the project
       json::Array uids;
-      Error error = json::readObject(event.data(),
-                                     kAclUids, &uids);
+      Error error = json::readObject(event.data(), kAclUids, uids);
       if (error)
       {
          LOG_ERROR(error);
@@ -544,8 +542,7 @@ void onPermissionsChanged(const core::FilePath file)
    bool succeeded = false;
    if (aclResult.isObject())
    {
-      error = json::readObject(aclResult.getObject(), kAclResultSucceeded,
-            &succeeded);
+      error = json::readObject(aclResult.getObject(), kAclResultSucceeded, succeeded);
       if (error)
       {
          LOG_ERROR(error);

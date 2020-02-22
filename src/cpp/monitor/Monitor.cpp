@@ -229,7 +229,7 @@ bool timestampFromRecord(const std::string& fileType,
       json::Object obj = val.getObject();
 
       int64_t milliseconds;
-      Error error = json::readObject(obj, "timestamp", &milliseconds);
+      Error error = json::readObject(obj, "timestamp", milliseconds);
       if (error)
       {
          LOG_ERROR(error);
