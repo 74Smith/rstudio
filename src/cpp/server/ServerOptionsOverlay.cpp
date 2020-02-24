@@ -426,8 +426,8 @@ void Options::addOverlayOptions(
         "when enabled uses HTTP `POST` for SSO, HTTP redirect otherwise (must match metadata if defined)")
         (kAuthSamlSsoInitiation,
          value<std::string>(&overlayOptions_[kAuthSamlSsoInitiation])
-                                      ->default_value("both"),
-        "indicates whether \"idp\", \"sp\" or \"both\" can initiate a SAML SSO sequence")
+                                      ->default_value(""),
+        "indicates if only \"idp\" or \"sp\" can initiate a SAML SSO sequence, if not defined both can initiate")
         (kAuthSamlSpEncryptionKeyPath,
          value<std::string>(&overlayOptions_[kAuthSamlSpEncryptionKeyPath])
                                       ->default_value(""),
@@ -776,12 +776,12 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    }
 
    std::string samlSsoInitiation = getServerStringOption(kAuthSamlSsoInitiation);
-   if (samlSsoInitiation != kSamlSsoInitiationIdp &&
-       samlSsoInitiation != kSamlSsoInitiationSp &&
-       samlSsoInitiation != kSamlSsoInitiationBoth)
+   if (samlSsoInitiation != "" &&
+       samlSsoInitiation != kSamlSsoInitiationIdp &&
+       samlSsoInitiation != kSamlSsoInitiationSp)
    {
       *pErrMsg = "Invalid value for " + std::string(kAuthSamlSsoInitiation) +
-                 " (must be '" kSamlSsoInitiationIdp "', '" kSamlSsoInitiationSp "', or '" kSamlSsoInitiationBoth "')";
+                 " (must be '" kSamlSsoInitiationIdp "' or '" kSamlSsoInitiationSp "')";
       return false;
    }
 
