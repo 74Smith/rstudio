@@ -47,7 +47,6 @@
 #define kServerSamlSocketPathEnvVar "RS_SERVER_SAML_SOCKET_PATH"
 #define kServerSamlSocket           "rserver-saml.socket"
 #define kAuthSamlSignIn             "auth-saml-sign-in"
-#define kAppUri                     "appUri"
 
 using namespace rstudio::core;
 
@@ -56,25 +55,6 @@ namespace server {
 namespace saml_auth {
 
 namespace {
-
-struct AuthState
-{
-   AuthState() : staySignedIn(false) {}
-   std::string appUri;
-   bool staySignedIn;
-};
-
-AuthState parseState(const std::string& state)
-{
-   std::size_t pos = state.find(':');
-   if (pos == std::string::npos)
-      return AuthState();
-
-   AuthState authState;
-   authState.appUri = state.substr(pos + 1);
-   authState.staySignedIn = state.substr(0, pos) == "1";
-   return authState;
-}
 
 std::string applicationSignInPath(const std::string& appUri,
                                   ErrorType error = kErrorNone)
@@ -108,11 +88,11 @@ void redirectToLoginPage(const http::Request& request,
 }
 
 void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
-                const AuthState& authState,
+                const LoginState& loginState,
                 ErrorType error)
 {
    http::Response response;
-   redirectToLoginPage(pConn->request(), authState.appUri, error, &response);
+   redirectToLoginPage(pConn->request(), loginState.appUri, error, &response);
    pConn->writeResponse(response);
 }
 
@@ -382,7 +362,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
       !samlResponse.getObject().hasMember("error"))
    {
       LOG_ERROR_MESSAGE("Invalid JSON response for SAML: " + response.body());
-      writeError(ptrConnection, AuthState{}, kErrorSamlInvalid);
+      writeError(ptrConnection, LoginState{}, kErrorSamlInvalid);
       return;
    }
    
@@ -390,19 +370,17 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    std::string samlError = saml["error"].getString();
    if (!samlError.empty())
    {
-      AuthState state;
       LOG_ERROR_MESSAGE("SAML failed with error: " + samlError);
-      writeError(ptrConnection, state, kErrorSamlBadStatus);
+      writeError(ptrConnection, LoginState{}, kErrorSamlBadStatus);
       return;
    }
 
    std::string samlState = saml["state"].getString();
-   AuthState state = parseState(samlState);
+   LoginState state = parseLoginState(samlState);
    json::Object attributes = saml["attributes"].getObject();
    std::string usernameAttribute = getServerStringOption(kAuthSamlSpAttributeUsername);
    if (!attributes.hasMember(usernameAttribute))
    {
-      AuthState state;
       LOG_ERROR_MESSAGE("Configured username attribute is not present in the SAML assertion: " + usernameAttribute);
       writeError(ptrConnection, state, kErrorSamlNoUser);
       return;
@@ -452,31 +430,14 @@ void samlSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    const http::Request& request = pConn->request();
    http::Response& response = pConn->response();
 
-   // encode state
-   std::string appUri = request.formFieldValue("appUri");
-
-   // strip off preceding / in the appUri path param
-   // for some reason google does not like this, and will infinitely redirect back to the login page
-   boost::trim_left_if(appUri, boost::is_any_of("/"));
-
-   // fix up the redirect uri to be the original uri replaced with the redirect uri
-   std::string originalUri = pConn->originalUri();
-   boost::replace_all(originalUri, kAuthSamlSignIn, appUri);
-   http::URL uri(originalUri);
-   appUri = uri.path();
-
-   // again, we need to trim off preceding / characters
-   boost::trim_left_if(appUri, boost::is_any_of("/"));
-
-   std::string staySignedIn = request.formFieldValue("staySignedIn");
-   if (staySignedIn != "1")
-      staySignedIn = "0";
-   std::string state = staySignedIn + ":" + appUri;
+   // get the state (appUri and remember me)
+   LoginState loginState = getLoginState(request, pConn->originalUri(), kAuthSamlSignIn);
+   std::string state = loginStateToString(loginState);
 
    // build query string
    core::http::Fields queryParams;
    queryParams.push_back(std::make_pair("state", state));
-    std::string queryString;
+   std::string queryString;
    core::http::util::buildQueryString(queryParams, &queryString);
 
    // build url

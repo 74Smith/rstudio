@@ -21,6 +21,7 @@
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/activation/Activation.hpp>
+#include <core/http/URL.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -95,6 +96,50 @@ void fillLoginFields(const core::http::Request& request,
 
    // include custom login page html
    variables[kLoginPageHtml] = server::options().authLoginPageHtml();
+}
+
+LoginState parseLoginState(const std::string& state)
+{
+   std::size_t pos = state.find(':');
+   if (pos == std::string::npos)
+      return LoginState();
+
+   LoginState loginState;
+   loginState.appUri = state.substr(pos + 1);
+   loginState.staySignedIn = state.substr(0, pos) == "1";
+   return loginState;
+}
+
+LoginState getLoginState(const core::http::Request& request,
+   const std::string& originalUri,
+   const std::string& sourceUri)
+{
+   LoginState loginState;
+   loginState.appUri = request.formFieldValue(kAppUri);
+
+   // for some reason integration (i.e. google) don't like 
+   // the preceding slash, and will infinitely redirect back 
+   // to the login page
+   boost::trim_left_if(loginState.appUri, boost::is_any_of("/"));
+
+   // fix up the redirect uri to be the original uri 
+   // replaced with the redirect uri
+   std::string resultUri = originalUri;
+   boost::replace_all(resultUri, sourceUri, loginState.appUri);
+   core::http::URL uri(resultUri);
+   loginState.appUri = uri.path();
+
+   // again, we need to trim off preceding / characters
+   boost::trim_left_if(loginState.appUri, boost::is_any_of("/"));
+
+   std::string staySignedIn = request.formFieldValue(kStaySignedIn);
+   loginState.staySignedIn = staySignedIn == "1";
+   return loginState;
+}
+
+std::string loginStateToString(const LoginState& loginState)
+{
+   return std::string(loginState.staySignedIn ? "1" : "0") + ":" + loginState.appUri;
 }
 
 } // namespace server

@@ -58,8 +58,6 @@ namespace oauth {
 
 namespace {
 
-const char * const kAppUri = "appUri";
-
 std::string buildReturnToUrl(const http::Request& request,
                              const std::string& path)
 {
@@ -271,60 +269,41 @@ void signOut(const core::http::Request& request,
                        pResponse);
 }
 
-struct AuthState
-{
-   AuthState() : staySignedIn(false) {}
-   std::string appUri;
-   bool staySignedIn;
-};
-
-AuthState parseState(const std::string& state)
-{
-   std::size_t pos = state.find(':');
-   if (pos == std::string::npos)
-      return AuthState();
-
-   AuthState authState;
-   authState.appUri = state.substr(pos + 1);
-   authState.staySignedIn = state.substr(0, pos) == "1";
-   return authState;
-}
-
 void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
-                const AuthState& authState,
+                const LoginState& loginState,
                 ErrorType error)
 {
    http::Response response;
-   redirectToLoginPage(pConn->request(), authState.appUri, error, &response);
+   redirectToLoginPage(pConn->request(), loginState.appUri, error, &response);
    pConn->writeResponse(response);
 }
 
 void writeInvalidResponse(boost::shared_ptr<core::http::AsyncConnection> pConn,
-                          const AuthState& authState,
+                          const LoginState& loginState,
                           const http::Response& response,
                           const ErrorLocation& errorLocation)
 {
    core::log::logErrorMessage(
          loginErrorMessage(kErrorGoogleInvalid) + ": " + response.body(), errorLocation);
-   writeError(pConn, authState, kErrorGoogleInvalid);
+   writeError(pConn, loginState, kErrorGoogleInvalid);
 }
 
 void handleGoogleError(boost::shared_ptr<core::http::AsyncConnection> pConn,
-                       const AuthState& authState,
+                       const LoginState& loginState,
                        Error error)
 {
    LOG_ERROR(error);
-   writeError(pConn, authState, kErrorGoogleCommunication);
+   writeError(pConn, loginState, kErrorGoogleCommunication);
 }
 
 typedef boost::function<void(
             boost::shared_ptr<core::http::AsyncConnection>,
-            const AuthState&,
+            const LoginState&,
             const core::json::Object&)> GoogleJsonResponseHandler;
 
 void handleGoogleJsonResponse(
                   boost::shared_ptr<core::http::AsyncConnection> pConn,
-                  const AuthState& authState,
+                  const LoginState& loginState,
                   const core::http::Response& response,
                   const GoogleJsonResponseHandler& handler)
 {
@@ -334,11 +313,11 @@ void handleGoogleJsonResponse(
       if (!jsonBody.parse(response.body()) &&
           json::isType<json::Object>(jsonBody))
       {
-         handler(pConn, authState, jsonBody.getObject());
+         handler(pConn, loginState, jsonBody.getObject());
       }
       else
       {
-         writeInvalidResponse(pConn, authState, response, ERROR_LOCATION);
+         writeInvalidResponse(pConn, loginState, response, ERROR_LOCATION);
       }
    }
    else
@@ -346,7 +325,7 @@ void handleGoogleJsonResponse(
       LOG_ERROR_MESSAGE(loginErrorMessage(kErrorGoogleStatus) + " "
                         "(" + safe_convert::numberToString(response.statusCode()) + ")" +
                         ": " + response.body());
-      writeError(pConn, authState, kErrorGoogleStatus);
+      writeError(pConn, loginState, kErrorGoogleStatus);
    }
 }
 
@@ -451,7 +430,7 @@ void setUserIdentifier(const http::Request& request,
 
 void handleGoogleUserEmailResponse(
                   boost::shared_ptr<core::http::AsyncConnection> pConn,
-                  const AuthState& authState,
+                  const LoginState& loginState,
                   const core::json::Object& jsonObject)
 {
    std::string email;
@@ -465,7 +444,7 @@ void handleGoogleUserEmailResponse(
          // ensure user is not throttled from logging in
          if (auth::handler::isUserSignInThrottled(localUsername))
          {
-            writeError(pConn, authState, kErrorServer);
+            writeError(pConn, loginState, kErrorServer);
             return;
          }
 
@@ -474,13 +453,13 @@ void handleGoogleUserEmailResponse(
          error = auth::handler::overlay::isUserLicensed(localUsername, &isLicensed);
          if (error)
          {
-            writeError(pConn, authState, kErrorUserLicenseSystemUnavailable);
+            writeError(pConn, loginState, kErrorUserLicenseSystemUnavailable);
             return;
          }
 
          if (!isLicensed)
          {
-            writeError(pConn, authState, kErrorUserLicenseLimitReached);
+            writeError(pConn, loginState, kErrorUserLicenseLimitReached);
             return;
          }
 
@@ -495,11 +474,11 @@ void handleGoogleUserEmailResponse(
          http::Response response;
          setUserIdentifier(pConn->request(),
                            email,
-                           authState.staySignedIn,
+                           loginState.staySignedIn,
                            &response);
 
          // redirect
-         response.setMovedTemporarily(pConn->request(), authState.appUri);
+         response.setMovedTemporarily(pConn->request(), loginState.appUri);
          response.addHeader(kRStudioNoTransformRedirect, "1");
          pConn->writeResponse(response);
       }
@@ -512,19 +491,19 @@ void handleGoogleUserEmailResponse(
                                  "",
                                  localUsername));
 
-         writeError(pConn, authState, kErrorUserUnauthorized);
+         writeError(pConn, loginState, kErrorUserUnauthorized);
       }
    }
    else
    {
       LOG_ERROR(error);
-      writeError(pConn, authState, kErrorGoogleInvalid);
+      writeError(pConn, loginState, kErrorGoogleInvalid);
    }
 }
 
 void handleGoogleAccessTokenResponse(
                   boost::shared_ptr<core::http::AsyncConnection> pConn,
-                  const AuthState& authState,
+                  const LoginState& loginState,
                   const core::json::Object& jsonObject)
 {
    std::string accessToken;
@@ -545,14 +524,14 @@ void handleGoogleAccessTokenResponse(
 
       // execute request asynchronously
       using boost::bind;
-      pClient->execute(bind(handleGoogleJsonResponse, pConn, authState, _1,
+      pClient->execute(bind(handleGoogleJsonResponse, pConn, loginState, _1,
                             handleGoogleUserEmailResponse),
-                       bind(handleGoogleError, pConn, authState, _1));
+                       bind(handleGoogleError, pConn, loginState, _1));
    }
    else
    {
       LOG_ERROR(error);
-      writeError(pConn, authState, kErrorGoogleInvalid);
+      writeError(pConn, loginState, kErrorGoogleInvalid);
    }
 }
 
@@ -563,7 +542,7 @@ void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
    const http::Request& request = pConn->request();
 
    // get the state (appUri and remember me)
-   AuthState authState = parseState(request.queryParamValue("state"));
+   LoginState loginState = parseLoginState(request.queryParamValue("state"));
 
    // check for code and error
    std::string code = request.queryParamValue("code");
@@ -600,20 +579,20 @@ void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
 
       // execute request asynchronously
       using boost::bind;
-      pClient->execute(bind(handleGoogleJsonResponse, pConn, authState, _1,
+      pClient->execute(bind(handleGoogleJsonResponse, pConn, loginState, _1,
                             handleGoogleAccessTokenResponse),
-                       bind(handleGoogleError, pConn, authState, _1));
+                       bind(handleGoogleError, pConn, loginState, _1));
    }
    // user cancelled
    else if (!error.empty())
    {
-      writeError(pConn, authState, kErrorNone);
+      writeError(pConn, loginState, kErrorNone);
    }
    // unexpected reply
    else
    {
       LOG_ERROR_MESSAGE(loginErrorMessage(kErrorGoogleAuthResponse) + ": " + request.uri());
-      writeError(pConn, authState, kErrorGoogleAuthResponse);
+      writeError(pConn, loginState, kErrorGoogleAuthResponse);
    }
 }
 
@@ -622,26 +601,9 @@ void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    const http::Request& request = pConn->request();
    http::Response& response = pConn->response();
 
-   // encode state
-   std::string appUri = request.formFieldValue("appUri");
-
-   // strip off preceding / in the appUri path param
-   // for some reason google does not like this, and will infinitely redirect back to the login page
-   boost::trim_left_if(appUri, boost::is_any_of("/"));
-
-   // fix up the redirect uri to be the original uri replaced with the redirect uri
-   std::string originalUri = pConn->originalUri();
-   boost::replace_all(originalUri, kAuthGoogleSignIn, appUri);
-   http::URL uri(originalUri);
-   appUri = uri.path();
-
-   // again, we need to trim off preceding / characters
-   boost::trim_left_if(appUri, boost::is_any_of("/"));
-
-   std::string staySignedIn = request.formFieldValue("staySignedIn");
-   if (staySignedIn != "1")
-      staySignedIn = "0";
-   std::string state = staySignedIn + ":" + appUri;
+   // get the state (appUri and remember me)
+   LoginState loginState = getLoginState(request, pConn->originalUri(), kAuthGoogleSignIn);
+   std::string state = loginStateToString(loginState);
 
    // get username hint
    std::string username = request.formFieldValue("username");
