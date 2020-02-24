@@ -368,7 +368,8 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    const http::URL url(ptrConnection->request().absoluteUri());
    std::string path, query;
    url.split(&path, &query);
-   if (!boost::algorithm::ends_with(path, "/saml/acs") || response.statusCode() != http::status::Ok) {
+   if (!boost::algorithm::ends_with(path, "/saml/acs") || response.statusCode() != http::status::Ok)
+   {
       ptrConnection->writeResponse(response);
       return;
    }
@@ -387,7 +388,8 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    
    json::Object saml = samlResponse.getObject();
    std::string samlError = saml["error"].getString();
-   if (!samlError.empty()) {
+   if (!samlError.empty())
+   {
       AuthState state;
       LOG_ERROR_MESSAGE("SAML failed with error: " + samlError);
       writeError(ptrConnection, state, kErrorSamlBadStatus);
@@ -398,7 +400,8 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    AuthState state = parseState(samlState);
    json::Object attributes = saml["attributes"].getObject();
    std::string usernameAttribute = getServerStringOption(kAuthSamlSpAttributeUsername);
-   if (!attributes.hasMember(usernameAttribute)) {
+   if (!attributes.hasMember(usernameAttribute))
+   {
       AuthState state;
       LOG_ERROR_MESSAGE("Configured username attribute is not present in the SAML assertion: " + usernameAttribute);
       writeError(ptrConnection, state, kErrorSamlNoUser);
@@ -407,7 +410,8 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
 
    std::string username = attributes[usernameAttribute].getString();
    ErrorType error = checkUser(username);
-   if (error != kErrorNone) {
+   if (error != kErrorNone)
+   {
        writeError(ptrConnection, state, error);
        return;
    }
@@ -520,50 +524,60 @@ Error initialize()
       // args
       std::vector<std::string> args;
       core::FilePath metadataPath = getServerPathOption(kAuthSamlMetadataPath);
-      if (!metadataPath.isEmpty()) {
+      if (!metadataPath.isEmpty())
+      {
          args.push_back("--idp-metadata-path");
          args.push_back(metadataPath.getAbsolutePath());
       }
       std::string url = getServerStringOption(kAuthSamlMetadataUrl);
-      if (!url.empty()) {
+      if (!url.empty())
+      {
          args.push_back("--idp-metadata-url");
          args.push_back(url);
       }
       std::string entityId = getServerStringOption(kAuthSamlIdpEntityId);
-      if (!entityId.empty()) {
+      if (!entityId.empty())
+      {
          args.push_back("--idp-entity-id");
          args.push_back(entityId);
       }
       std::string ssoUrl = getServerStringOption(kAuthSamlIdpSsoUrl);
-      if (!ssoUrl.empty()) {
+      if (!ssoUrl.empty())
+      {
          args.push_back("--idp-sso-url");
          args.push_back(ssoUrl);
       }
       core::FilePath signCert = getServerPathOption(kAuthSamlIdpSignCertPath);
-      if (!signCert.isEmpty()) {
+      if (!signCert.isEmpty())
+      {
          args.push_back("--idp-signing-cert-path");
          args.push_back(signCert.getAbsolutePath());
       }
-      if (getServerBoolOption(kAuthSamlIdpPostBinding)) {
+      if (getServerBoolOption(kAuthSamlIdpPostBinding))
+      {
          args.push_back("--idp-post-binding");
       }
       std::string ssoInit = getServerStringOption(kAuthSamlSsoInitiation);
-      if (!ssoInit.empty()) {
+      if (!ssoInit.empty())
+      {
          args.push_back("--sso-initiation");
          args.push_back(ssoInit);
       }
       core::FilePath encryptionKey = getServerPathOption(kAuthSamlSpEncryptionKeyPath);
-      if (!encryptionKey.isEmpty()) {
+      if (!encryptionKey.isEmpty())
+      {
          args.push_back("--sp-encryption-key-path");
          args.push_back(encryptionKey.getAbsolutePath());
       }
       core::FilePath encryptionCert = getServerPathOption(kAuthSamlSpEncryptionCertPath);
-      if (!encryptionKey.isEmpty()) {
+      if (!encryptionKey.isEmpty())
+      {
          args.push_back("--sp-encryption-cert-path");
          args.push_back(encryptionCert.getAbsolutePath());
       }
       std::string nameIdFormat = getServerStringOption(kAuthSamlSpNameIdFormat);
-      if (!nameIdFormat.empty()) {
+      if (!nameIdFormat.empty())
+      {
          args.push_back("--sp-name-id-format");
          args.push_back(nameIdFormat);
       }
