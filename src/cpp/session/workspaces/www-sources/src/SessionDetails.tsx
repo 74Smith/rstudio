@@ -86,7 +86,7 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
             </tr>
             }
             <tr>
-              <th><a href={"download_session/" + fullSessionId + ".rdprsp"} download={session.display_name + "_session.rdprsp"}>Open session in RStudio Desktop Pro</a></th>
+              <th><span className="infoIcon glyphicon glyphicon-modal-window"/><a href={"download_session/" + fullSessionId + ".rdprsp"} download={session.display_name + "_session.rdprsp"}>Open session in RStudio Desktop Pro</a></th>
             </tr>
          </table>
       );
