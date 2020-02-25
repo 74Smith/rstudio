@@ -18,7 +18,14 @@
 
 #include <map>
 #include <string>
-#include <core/http/Request.hpp>
+
+namespace core {
+namespace http {
+   class Request;
+   class Response;
+}
+}
+
 
 namespace rstudio {
 namespace server {
@@ -49,8 +56,11 @@ enum ErrorType
    kErrorSamlNoUser,
 };
 
-void fillLoginFields(const core::http::Request& request,
-                     std::map<std::string, std::string> *pVars);
+void loadLoginPage(const core::http::Request& request,
+                   core::http::Response* pResponse,
+                   const std::string& templatePath,
+                   const std::string& formAction,
+                   std::map<std::string,std::string> variables = std::map<std::string,std::string>{});
 
 std::string loginErrorMessage(ErrorType error);
 

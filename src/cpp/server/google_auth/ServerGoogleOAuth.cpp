@@ -615,21 +615,9 @@ void signIn(const core::http::Request& request,
    // clear cookies
    removeUserIdentifier(request, pResponse);
 
-   // get the path to the login file
-   Options& options = server::options();
-   FilePath wwwPath(options.wwwLocalPath());
-   FilePath signInFilePath = wwwPath.completePath(
-                                    "templates/google-oauth-sign-in.htm");
-
-   // setup template variables
-   std::map<std::string,std::string> variables;
-   fillLoginFields(request, &variables); 
-
    // return login (processing template)
-   pResponse->setNoCacheHeaders();
-   text::TemplateFilter templateFilter(variables);
-   pResponse->setFile(signInFilePath, request, templateFilter);
-   pResponse->setContentType("text/html");
+   const std::string& templatePath = "templates/google-oauth-sign-in.htm";
+   loadLoginPage(request, pResponse, templatePath, kAuthGoogleSignIn);
 }
 
 

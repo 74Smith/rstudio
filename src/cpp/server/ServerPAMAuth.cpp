@@ -85,11 +85,6 @@ const char * const kPublicKey = "/auth-public-key";
 
 const char * const kFormAction = "formAction";
 
-const char * const kStaySignedInDisplay = "staySignedInDisplay";
-
-const char * const kAuthTimeoutMinutes = "authTimeoutMinutes";
-const char * const kAuthTimeoutMinutesDisplay = "authTimeoutMinutesDisplay";
-
 std::string getUserIdentifier(const core::http::Request& request)
 {
    if (server::options().authNone())
@@ -179,36 +174,15 @@ void signIn(const http::Request& request,
       boost::algorithm::starts_with(request.absoluteUri(), "https"));
 
    std::map<std::string,std::string> variables;
-   fillLoginFields(request, &variables);
-
-   variables["action"] = http::URL::uncomplete(request.uri(), kDoSignIn);
    variables["publicKeyUrl"] = http::URL::uncomplete(request.uri(), kPublicKey);
-   
-   variables[kStaySignedInDisplay] = canStaySignedIn() ? "block" : "none";
-   int timeoutMinutes = server::options().authTimeoutMinutes();
-   variables[kAuthTimeoutMinutesDisplay] = timeoutMinutes > 0 ? "block" : "none";
-   variables[kAuthTimeoutMinutes] = safe_convert::numberToString(timeoutMinutes);
    if (server::options().authEncryptPassword())
       variables[kFormAction] = "action=\"javascript:void\" "
                                "onsubmit=\"submitRealForm();return false\"";
    else
       variables[kFormAction] = "action=\"" + variables["action"] + "\" "
                                "onsubmit=\"return verifyMe()\"";
-
-
-   // get the path to the JS file
-   Options& options = server::options();
-   FilePath wwwPath(options.wwwLocalPath());
-   FilePath signInPath = wwwPath.completePath("templates/encrypted-sign-in.htm");
-
-   text::TemplateFilter filter(variables);
-
-   // don't allow sign-in page to be framed by other domains (clickjacking
-   // defense)
-   pResponse->setFrameOptionHeaders(options.wwwFrameOrigin());
-
-   pResponse->setFile(signInPath, request, filter);
-   pResponse->setContentType("text/html");
+   const std::string& templatePath = "templates/encrypted-sign-in.htm";
+   loadLoginPage(request, pResponse, templatePath, kDoSignIn, variables);
 }
 
 void publicKey(const http::Request&,
