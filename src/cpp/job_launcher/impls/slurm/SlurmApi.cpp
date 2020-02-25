@@ -458,7 +458,7 @@ Error SlurmApi::getMetrics(
    const GetMetricsHandler& onResult)
 {
    SlurmCommand statCmd = SlurmCommands::Stat();
-   statCmd.args().push_back(StatOptions::Job().toString(id + ".batch"));
+   statCmd.args().push_back(StatOptions::Job().toString(id + ".1"));
 
    return doExecCmd(
       statCmd,
