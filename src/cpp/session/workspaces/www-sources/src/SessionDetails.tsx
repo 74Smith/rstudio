@@ -82,6 +82,11 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
                <td>{session.last_used_formatted}</td>
             </tr>
             }
+            { session.project_id && session.project_id !== "none" &&
+            <tr>
+              <th><a href={"download_session/" + session.project_id + session.id + ".rdprsp"} download={session.display_name + "_session.rdprsp"}>Download session for Desktop Pro</a></th>
+            </tr>
+            }
          </table>
       );
    }
