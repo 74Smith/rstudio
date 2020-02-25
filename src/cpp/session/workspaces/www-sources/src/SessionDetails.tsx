@@ -41,6 +41,9 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
          suspended = true;
       }
 
+      const projectId = !!session.project_id && session.project_id !== "none" ? session.project_id : "cfc78a31";
+      const fullSessionId = projectId + session.id;
+
       return (
          <table className="session-details">
             <tr>
@@ -82,11 +85,9 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
                <td>{session.last_used_formatted}</td>
             </tr>
             }
-            { session.project_id && session.project_id !== "none" &&
             <tr>
-              <th><a href={"download_session/" + session.project_id + session.id + ".rdprsp"} download={session.display_name + "_session.rdprsp"}>Download session for RStudio Desktop Pro</a></th>
+              <th><a href={"download_session/" + fullSessionId + ".rdprsp"} download={session.display_name + "_session.rdprsp"}>Open session in RStudio Desktop Pro</a></th>
             </tr>
-            }
          </table>
       );
    }
