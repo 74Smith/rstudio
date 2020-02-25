@@ -24,6 +24,7 @@
 #include <core/http/URL.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 
 const char * const kLicensee = "licensee";
 const char * const kLicensePrefix = "licensePrefix";
@@ -98,6 +99,28 @@ void fillLoginFields(const core::http::Request& request,
    variables[kLoginPageHtml] = server::options().authLoginPageHtml();
 }
 
+std::string generateLoginPath(const core::http::Request& request,
+                              const std::string& appUri,
+                              ErrorType error /*= kErrorNone*/)
+{
+   // build fields
+   core::http::Fields fields ;
+   fields.push_back(std::make_pair(kAppUri, appUri));
+   if (error != kErrorNone)
+     fields.push_back(std::make_pair(kErrorParam, core::safe_convert::numberToString(error)));
+
+   // build query string
+   std::string queryString ;
+   if (!fields.empty())
+     core::http::util::buildQueryString(fields, &queryString);
+
+   // generate url
+   std::string signInPath = core::http::URL::uncomplete(request.uri(), auth::handler::kSignIn);
+   if (!queryString.empty())
+     signInPath += ("?" + queryString);
+   return signInPath;
+}
+
 LoginState parseLoginState(const std::string& state)
 {
    std::size_t pos = state.find(':');
@@ -106,6 +129,12 @@ LoginState parseLoginState(const std::string& state)
 
    LoginState loginState;
    loginState.appUri = state.substr(pos + 1);
+   // If a partial URL, inject back the removed slash
+   bool isCompleteUrl = (loginState.appUri.find("http://") == 0 || loginState.appUri.find("https://") == 0);
+   if (!isCompleteUrl)
+   {
+      loginState.appUri = "/" + loginState.appUri;
+   }
    loginState.staySignedIn = state.substr(0, pos) == "1";
    return loginState;
 }

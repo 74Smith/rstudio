@@ -54,6 +54,10 @@ void fillLoginFields(const core::http::Request& request,
 
 std::string loginErrorMessage(ErrorType error);
 
+std::string generateLoginPath(const core::http::Request& request,
+                              const std::string& appUri,
+                              ErrorType error = kErrorNone);
+
 // Holds some of the state of the login form
 struct LoginState
 {

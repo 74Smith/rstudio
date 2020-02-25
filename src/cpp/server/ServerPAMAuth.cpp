@@ -90,38 +90,6 @@ const char * const kStaySignedInDisplay = "staySignedInDisplay";
 const char * const kAuthTimeoutMinutes = "authTimeoutMinutes";
 const char * const kAuthTimeoutMinutesDisplay = "authTimeoutMinutesDisplay";
 
-std::string applicationURL(const http::Request& request,
-                           const std::string& path = std::string())
-{
-   return http::URL::uncomplete(
-         request.uri(),
-         path);
-}
-
-std::string applicationSignInURL(const http::Request& request,
-                                 const std::string& appUri,
-                                 ErrorType error = kErrorNone)
-{
-   // build fields
-   http::Fields fields ;
-   if (appUri != "/")
-      fields.push_back(std::make_pair(kAppUri, appUri));
-   if (error != kErrorNone)
-     fields.push_back(std::make_pair(kErrorParam, 
-                                     safe_convert::numberToString(error)));
-
-   // build query string
-   std::string queryString ;
-   if (!fields.empty())
-     http::util::buildQueryString(fields, &queryString);
-
-   // generate url
-   std::string signInURL = applicationURL(request, auth::handler::kSignIn);
-   if (!queryString.empty())
-     signInURL += ("?" + queryString);
-   return signInURL;
-}
-
 std::string getUserIdentifier(const core::http::Request& request)
 {
    if (server::options().authNone())
@@ -175,7 +143,7 @@ bool mainPageFilter(const http::Request& request,
    if (userIdentifier.empty())
    {
       // otherwise redirect to sign-in
-      pResponse->setMovedTemporarily(request, applicationSignInURL(request, request.uri()));
+      pResponse->setMovedTemporarily(request, generateLoginPath(request, request.uri()));
       return false;
    }
    else
@@ -187,7 +155,7 @@ bool mainPageFilter(const http::Request& request,
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
-   pResponse->setMovedTemporarily(request, applicationSignInURL(request, request.uri()));
+   pResponse->setMovedTemporarily(request, generateLoginPath(request, request.uri()));
 }
 
 void refreshCredentialsThenContinue(
@@ -213,8 +181,8 @@ void signIn(const http::Request& request,
    std::map<std::string,std::string> variables;
    fillLoginFields(request, &variables);
 
-   variables["action"] = applicationURL(request, kDoSignIn);
-   variables["publicKeyUrl"] = applicationURL(request, kPublicKey);
+   variables["action"] = http::URL::uncomplete(request.uri(), kDoSignIn);
+   variables["publicKeyUrl"] = http::URL::uncomplete(request.uri(), kPublicKey);
    
    variables[kStaySignedInDisplay] = canStaySignedIn() ? "block" : "none";
    int timeoutMinutes = server::options().authTimeoutMinutes();
@@ -377,9 +345,9 @@ void doSignIn(const http::Request& request,
          LOG_ERROR(error);
          pResponse->setMovedTemporarily(
                request,
-               applicationSignInURL(request,
-                                    appUri,
-                                    kErrorServer));
+               generateLoginPath(request,
+                                 appUri,
+                                 kErrorServer));
          return;
       }
 
@@ -389,9 +357,9 @@ void doSignIn(const http::Request& request,
          LOG_ERROR_MESSAGE("Didn't find newline in plaintext");
          pResponse->setMovedTemporarily(
                request,
-               applicationSignInURL(request,
-                                    appUri,
-                                    kErrorServer));
+               generateLoginPath(request,
+                                 appUri,
+                                 kErrorServer));
          return;
       }
 
@@ -416,9 +384,9 @@ void doSignIn(const http::Request& request,
    {
       pResponse->setMovedTemporarily(
             request,
-            applicationSignInURL(request,
-                                 appUri,
-                                 kErrorServer));
+            generateLoginPath(request,
+                              appUri,
+                              kErrorServer));
       return;
    }
 
@@ -432,9 +400,9 @@ void doSignIn(const http::Request& request,
          LOG_ERROR(error);
          pResponse->setMovedTemporarily(
                request,
-               applicationSignInURL(request,
-                                    appUri,
-                                    kErrorUserLicenseSystemUnavailable));
+               generateLoginPath(request,
+                                 appUri,
+                                 kErrorUserLicenseSystemUnavailable));
          return;
       }
       else
@@ -443,9 +411,9 @@ void doSignIn(const http::Request& request,
          {
             pResponse->setMovedTemporarily(
                   request,
-                  applicationSignInURL(request,
-                                       appUri,
-                                       kErrorUserLicenseLimitReached));
+                  generateLoginPath(request,
+                                    appUri,
+                                    kErrorUserLicenseLimitReached));
             return;
          }
       }
@@ -476,9 +444,9 @@ void doSignIn(const http::Request& request,
 
       pResponse->setMovedTemporarily(
             request,
-            applicationSignInURL(request,
-                                 appUri,
-                                 kErrorInvalidLogin));
+            generateLoginPath(request,
+                              appUri,
+                              kErrorInvalidLogin));
    }
 }
 

@@ -95,28 +95,6 @@ std::string buildReturnToUrl(const http::Request& request,
    return returnToUrl;
 }
 
-
-std::string applicationSignInPath(const std::string& appUri,
-                                  ErrorType error = kErrorNone)
-{
-   // build fields
-   http::Fields fields ;
-   fields.push_back(std::make_pair(kAppUri, appUri));
-   if (error != kErrorNone)
-     fields.push_back(std::make_pair(kErrorParam, safe_convert::numberToString(error)));
-
-   // build query string
-   std::string queryString ;
-   if (!fields.empty())
-     http::util::buildQueryString(fields, &queryString);
-
-   // generate url
-   std::string signInPath = auth::handler::kSignIn;
-   if (!queryString.empty())
-     signInPath += ("?" + queryString);
-   return signInPath;
-}
-
 FilePath clientSecretPath()
 {
    return FilePath("/etc/rstudio/google-client-secret");
@@ -168,7 +146,7 @@ void redirectToLoginPage(const http::Request& request,
 {
    pResponse->setMovedTemporarily(
                          request,
-                         applicationSignInPath(appUri, error));
+                         generateLoginPath(request, appUri, error));
 }
 
 std::string getUserIdentifier(const http::Request& request)
@@ -209,7 +187,7 @@ bool mainPageFilter(const http::Request& request,
    {
       // otherwise redirect to sign-in
       pResponse->setMovedTemporarily(request,
-                                     applicationSignInPath(request.uri()));
+                                     generateLoginPath(request, request.uri()));
       return false;
    }
    else
@@ -222,7 +200,7 @@ void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
    pResponse->setMovedTemporarily(request,
-                                  applicationSignInPath(request.uri()));
+                                  generateLoginPath(request, request.uri()));
 }
 
 void refreshCredentialsThenContinue(
