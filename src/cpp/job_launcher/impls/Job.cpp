@@ -437,6 +437,14 @@ Error Job::fromJson(const json::Object &jobJson,
       return paramError;
    }
 
+   if (!job->command.empty() && !job->exe.empty())
+   {
+      Error paramError = Error(core::json::errc::ParamInvalid, ERROR_LOCATION);
+      paramError.addProperty("description",
+                             "Cannot specify both command and exe");
+      return paramError;
+   }
+
    error = json::getOptionalParam(jobJson, "stdoutFile", std::string(), &job->stdoutFile);
    if (error)
       return error;

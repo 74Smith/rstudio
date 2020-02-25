@@ -37,8 +37,7 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
                                              boost::asio::io_service& ioService,
                                              OnOutputStreamDataFunc onData,
                                              OnOutputStreamErrorFunc onError) :
-   FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, onData, onError),
-   ioService_(ioService),
+   FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, ioService, onData, onError),
    streamFinished_(false)
 {
 }
@@ -62,7 +61,7 @@ void SlurmFileOutputStream::endStream()
    }
    else
    {
-      FileOutputStream::endStream();
+      FileOutputStream::endStreamImpl();
    }
 }
 
@@ -90,7 +89,7 @@ void SlurmFileOutputStream::endStreamCallback(const boost::system::error_code&)
       util::debugLog([]()
                      { return "Output Stream timed out while waiting for last line."; });
 
-   FileOutputStream::endStream();
+   FileOutputStream::endStreamImpl();
 
 }
 

@@ -19,6 +19,7 @@
 #include <atomic>
 #include <map>
 
+#include <boost/asio.hpp>
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/function.hpp>
 #include <boost/thread/mutex.hpp>
@@ -44,6 +45,7 @@ public:
                     const std::string& user,
                     const core::FilePath& stdoutFile,
                     const core::FilePath& stderrFile,
+                    boost::asio::io_service& ioService,
                     OnOutputStreamDataFunc onData,
                     OnOutputStreamErrorFunc onError);
 
@@ -54,8 +56,11 @@ public:
 
 protected:
    void cleanup() override;
+   void endStreamImpl();
 
    virtual void emitOutput(ProcessOutputType type, const std::string& output);
+
+   boost::asio::io_service& ioService_;
 
 private:
    typedef boost::shared_ptr<FileOutputStream> SharedThis;
@@ -81,6 +86,8 @@ private:
                                     ProcessOutputType outputType, const std::string& output);
    void stopChildProcesses();
    std::string buildTailCommand(const std::string& file);
+
+   void endStreamTimerCallback(boost::shared_ptr<boost::asio::deadline_timer>& timer);
 
    WEAK_CALLBACK_DECL(FileOutputStream,
                       onExit,
