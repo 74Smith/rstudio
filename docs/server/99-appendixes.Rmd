@@ -94,7 +94,7 @@ This information is also available in the IDE itself using the **rstudioapi** pa
 
 Note that some of these packages may require a higher version of R than RStudio itself requires; consult the individual package's documentation for more details.
 
-```{r}
+```{r, echo = FALSE}
 json <- jsonlite::read_json("../../src/cpp/session/resources/dependencies/r-packages.json")
 
 # extract a list of all the short names of the features
