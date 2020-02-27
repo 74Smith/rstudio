@@ -189,7 +189,7 @@ const SlurmOption& QueueOptions::JobId()
    return jobId;
 }
 
-const SlurmOption &StatOptions::Job()
+const SlurmOption& StatOptions::Job()
 {
    static const SlurmOption job = SlurmOption("--job");
    return job;

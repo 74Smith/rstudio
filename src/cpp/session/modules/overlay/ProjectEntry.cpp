@@ -197,8 +197,7 @@ Error ensureProjectEntryPath(FilePath* pEntryPath)
       error = pEntryPath->ensureFile();
       if (error)
          return error;
-      error = core::system::changeFileMode(*pEntryPath,
-                                   core::system::UserReadWriteMode, false);
+      error = pEntryPath->changeFileMode(core::FileMode::USER_READ_WRITE, false);
       if (error)
          return error;
    }
@@ -218,8 +217,7 @@ Error getProjectEntryPath(FilePath* pEntryPath)
          return error;
 
       // everyone needs to be able to read and write to this directory
-      error = core::system::changeFileMode(projectEntryDir,
-                          core::system::EveryoneReadWriteExecuteMode, true);
+      error = projectEntryDir.changeFileMode(core::FileMode::ALL_READ_WRITE_EXECUTE, true);
       if (error)
          return error;
    }

@@ -16,7 +16,6 @@
 #include <boost/asio.hpp>
 
 #include <shared_core/SafeConvert.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/http/AsyncClient.hpp>
 #include <core/http/ChunkProxy.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
@@ -248,7 +247,7 @@ Error initServer()
    {
       // Unix Domain Socket server
       s_httpServer.reset(new http::LocalStreamAsyncServer("Job Launcher Proxy", std::string(),
-                                                          core::system::UserReadWriteMode));
+                                                          core::FileMode::USER_READ_WRITE));
 
       Error error = boost::static_pointer_cast<http::LocalStreamAsyncServer>(s_httpServer)->init(FilePath("/tmp/launcher-proxy"));
       if (error)

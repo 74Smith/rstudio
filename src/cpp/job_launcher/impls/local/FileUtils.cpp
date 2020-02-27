@@ -17,7 +17,6 @@
 
 #include <core/FileSerializer.hpp>
 #include <shared_core/SafeConvert.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/system/PosixUser.hpp>
 
 #include <impls/ProcessSpawning.hpp>
@@ -73,11 +72,11 @@ Error FileUtils::createJobDirectories()
 
    // change job paths file permissions so that only the current user has access
    // this will prevent other users of the system from peeking/modifying others' jobs
-   error = core::system::changeFileMode(rootJobsPath_, core::system::UserReadWriteExecuteMode);
+   error = rootJobsPath_.changeFileMode(core::FileMode::USER_READ_WRITE_EXECUTE);
    if (error)
       return error;
 
-   error = core::system::changeFileMode(jobsPath_, core::system::UserReadWriteExecuteMode);
+   error = jobsPath_.changeFileMode(core::FileMode::USER_READ_WRITE_EXECUTE);
    if (error)
       return error;
 
@@ -94,7 +93,7 @@ Error FileUtils::createOutputDirectory()
    // change its file permissions so that everyone has full access
    // this will allow users to create their own output directories, but keep their output
    // hidden from other users
-   error = core::system::changeFileMode(outputPath_, core::system::EveryoneReadWriteExecuteMode);
+   error = outputPath_.changeFileMode(core::FileMode::ALL_READ_WRITE_EXECUTE);
    if (error)
       return error;
 

@@ -27,6 +27,7 @@ import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.ApplicationAction;
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
@@ -222,7 +223,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
             (Command) () -> {
                if (newWindow_)
                {
-                  sessionOpener_.navigateToActiveSession(session, globalDisplay_::openWindow);
+                  if (!Desktop.isRemoteDesktop())
+                     sessionOpener_.navigateToActiveSession(session, globalDisplay_::openWindow);
+                  else
+                     Desktop.getFrame().openProjectInNewWindow(session.getUrl());
                }
                else if (quitSession_)
                {

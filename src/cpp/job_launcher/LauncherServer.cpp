@@ -191,7 +191,7 @@ Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::s
      nextRequestId_(1), totalRequests_(0), connectionCount_(0)
 {
    httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Launcher", std::string(),
-                                                      core::system::UserReadWriteMode));
+                                                      core::FileMode::USER_READ_WRITE));
    serverType_ = UnixServerType;
    LOG_DEBUG_MESSAGE("Created LocalStreamAsyncServer");
 }

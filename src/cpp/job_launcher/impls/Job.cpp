@@ -249,11 +249,27 @@ Error Container::fromJson(const json::Object& json, Container* pOut)
    if (error)
       return parseError("container", json, error);
 
+   json::Array supplementalGroups;
+   error = json::getOptionalParam(json, "supplementalGroupIds", json::Array(), &supplementalGroups);
+   if (error)
+      return parseError("container", json, error);
+
    if (runAsUserId != 0)
       pOut->runAsUserId = runAsUserId;
 
    if (runAsGroupId != 0)
       pOut->runAsGroupId = runAsGroupId;
+
+   if (!supplementalGroups.isEmpty())
+   {
+      bool success = supplementalGroups.toVectorInt(pOut->supplementalGroupIds);
+      if (!success)
+      {
+         Error paramError = Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         paramError.addProperty("description", "Invalid supplementalGroupIds array");
+         return parseError("container", json, paramError);
+      }
+   }
 
    return Success();
 }
@@ -266,6 +282,8 @@ json::Object Container::toJson() const
       container["runAsUserId"] = runAsUserId.get();
    if (runAsGroupId)
       container["runAsGroupId"] = runAsGroupId.get();
+   if (!supplementalGroupIds.empty())
+      container["supplementalGroupIds"] = json::toJsonArray(supplementalGroupIds);
    return container;
 }
 

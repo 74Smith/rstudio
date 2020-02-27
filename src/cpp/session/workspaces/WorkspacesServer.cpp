@@ -634,7 +634,7 @@ Server& server()
 Server::Server()
    : httpServer_("RStudio Workspaces",
                  std::string(),
-                 core::system::EveryoneReadWriteMode),
+                 core::FileMode::ALL_READ_WRITE),
      terminationSignalSet_(httpServer_.ioService())
 {
    // wait for termination signals

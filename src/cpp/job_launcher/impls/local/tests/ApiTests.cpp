@@ -17,7 +17,6 @@
 
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #include <shared_core/FileLogDestination.hpp>
@@ -202,7 +201,7 @@ test_context("LocalLauncherApiTests")
 
       // create a directory to store data for the tests
       REQUIRE_FALSE(s_testDir.ensureDirectory());
-      REQUIRE_FALSE(core::system::changeFileMode(s_testDir, core::system::EveryoneReadWriteExecuteMode));
+      REQUIRE_FALSE(s_testDir.changeFileMode(core::FileMode::ALL_READ_WRITE_EXECUTE));
 
       // set path of rsandbox to point to the locally built rsandbox (if we can find it)
       FilePath executablePath;

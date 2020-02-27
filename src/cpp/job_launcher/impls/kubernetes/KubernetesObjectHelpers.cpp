@@ -507,6 +507,8 @@ void jobToKubernetesJobObject(JobPtr pJob,
       securityContext["runAsUser"] = pJob->container.get().runAsUserId.get();
    if (pJob->container.get().runAsGroupId)
       securityContext["runAsGroup"] = pJob->container.get().runAsGroupId.get();
+   if (!pJob->container.get().supplementalGroupIds.empty())
+      securityContext["supplementalGroups"] = json::toJsonArray(pJob->container.get().supplementalGroupIds);
    if (!securityContext.isEmpty())
       jobTemplateSpec["securityContext"] = securityContext;
 
@@ -723,10 +725,20 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       if (error)
          return error;
 
+      json::Array supplementalGroups;
+      error = json::getOptionalParam(securityContext,
+                                     "supplementalGroups",
+                                     json::Array(),
+                                     &supplementalGroups);
+      if (error)
+         return error;
+
       if (runAsUser != 0)
          pJob->container.get().runAsUserId = runAsUser;
       if (runAsGroup != 0)
          pJob->container.get().runAsGroupId = runAsGroup;
+      if (!supplementalGroups.isEmpty())
+         supplementalGroups.toVectorInt(pJob->container.get().supplementalGroupIds);
    }
 
    json::Object nodeSelector;

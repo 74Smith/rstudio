@@ -17,12 +17,8 @@
 
 #include <shared_core/Error.hpp>
 #include <core/Exec.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/http/Request.hpp>
-#include <core/http/CSRFToken.hpp>
-#include <core/r_util/RActiveSessions.hpp>
-#include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/r_util/RUserData.hpp>
 #include <server_core/SecureKeyFile.hpp>
 #include <core/SocketRpc.hpp>
@@ -167,7 +163,7 @@ Error initialize()
       }
       else
       {
-         error = system::changeFileMode(activeSessionsDir, system::EveryoneReadWriteExecuteMode);
+         error = activeSessionsDir.changeFileMode(FileMode::ALL_READ_WRITE_EXECUTE);
          if (error)
             LOG_ERROR(error);
       }

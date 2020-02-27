@@ -26,12 +26,12 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/http/Util.hpp>
 #include <core/system/Crypto.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/Thread.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/json/Json.hpp>
+#include <shared_core/system/User.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -437,7 +437,17 @@ Error initializeNamedUsers()
    // ensure only the server user can access it
    if (core::system::effectiveUserIsRoot())
    {
-      Error error = file_utils::changeOwnership(usersFile, options().serverUser());
+      system::User serverUser;
+      Error error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not change ownership of user license file at " +
+                           usersFile.getAbsolutePath());
+         LOG_ERROR(error);
+         return error;
+      }
+
+      error = usersFile.changeOwnership(serverUser);
       if (error)
       {
          LOG_ERROR_MESSAGE("Could not change ownership of user license file at " +
@@ -446,7 +456,7 @@ Error initializeNamedUsers()
       }
    }
 
-   Error error = core::system::changeFileMode(usersFile, core::system::UserReadWriteMode);
+   Error error = usersFile.changeFileMode(core::FileMode::USER_READ_WRITE);
    if (error)
    {
       LOG_ERROR_MESSAGE("Could not set user license file permissions at " +

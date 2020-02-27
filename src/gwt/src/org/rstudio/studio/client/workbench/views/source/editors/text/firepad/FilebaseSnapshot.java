@@ -1,7 +1,7 @@
 /*
  * FilebaseSnapshot.java
  *
- * Copyright (C) 2009-15 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -45,6 +45,6 @@ public class FilebaseSnapshot extends JavaScriptObject
    }-*/;
    
    public final native String getKey() /*-{
-      return this.key();
+      return this.key;
    }-*/;
 }

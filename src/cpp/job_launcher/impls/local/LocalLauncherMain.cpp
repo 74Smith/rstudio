@@ -105,30 +105,35 @@ int main(int argc, char** argv)
       FilePath commandsDir = options.scratchPath().completeChildPath("commands");
       FilePath outputDir = options.scratchPath().completeChildPath("output");
 
+      system::User serverUser;
+      error = system::User::getUserFromIdentifier(options.serverUser(), serverUser);
+      if (error)
+         return exitFailure(error, ERROR_LOCATION);
+
       if (rootJobsDir.exists())
       {
-         error = file_utils::changeOwnership(rootJobsDir, options.serverUser());
+         error = rootJobsDir.changeOwnership(serverUser);
          if (error)
             return exitFailure(error, ERROR_LOCATION);
       }
 
       if (jobsDir.exists())
       {
-         error = file_utils::changeOwnership(jobsDir, options.serverUser(), true);
+         error = jobsDir.changeOwnership(serverUser, true);
          if (error)
             return exitFailure(error, ERROR_LOCATION);
       }
 
       if (commandsDir.exists())
       {
-         error = file_utils::changeOwnership(commandsDir, options.serverUser(), true);
+         error = commandsDir.changeOwnership(serverUser, true);
          if (error)
             return exitFailure(error, ERROR_LOCATION);
       }
 
       if (outputDir.exists())
       {
-         error = file_utils::changeOwnership(outputDir, options.serverUser());
+         error = outputDir.changeOwnership(serverUser);
          if (error)
             return exitFailure(error, ERROR_LOCATION);
       }

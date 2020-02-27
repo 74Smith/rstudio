@@ -32,6 +32,7 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/PosixGroup.hpp>
 #include <core/text/DcfParser.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
@@ -196,12 +197,12 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
       return error;
 
    // change modes so public key is readable by all
-   error = changeFileMode(publicKeyPath, core::system::UserReadWriteGroupEveryoneReadMode);
+   error = publicKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
    if (error)
       return error;
 
    // change mode so private key is only readable by user
-   error = changeFileMode(privateKeyPath, core::system::UserReadWriteMode);
+   error = privateKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE);
    if (error)
       return error;
 
@@ -229,12 +230,12 @@ Error loadLauncherKeys()
    }
 
    // ensure the private key is only user-readable
-   FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
-   Error error = getFileMode(privateKey, &fileMode);
+   FileMode fileMode = FileMode::USER_READ_WRITE_ALL_READ;
+   Error error = privateKey.getFileMode(fileMode);
    if (error && (error.getCode() != boost::system::errc::not_supported))
       return error;
 
-   if (fileMode != UserReadWriteMode)
+   if (fileMode != FileMode::USER_READ_WRITE)
    {
       return systemError(
          boost::system::errc::permission_denied,
@@ -1282,6 +1283,25 @@ void constructJob(const std::string& sessionUrl,
          // if creating the container user, we need root privilege to do so
          container.runAsUserId = user.getUserId();
          container.runAsGroupId = user.getGroupId();
+
+         // add supplemental groups if requested
+         if (getServerBoolOption(kLauncherSessionsContainerForwardGroups))
+         {
+            std::vector<group::Group> groups;
+            Error error = group::userGroups(user.getUsername(), &groups);
+            if (error)
+            {
+               // could not get user's supplemental groups - we do not consider this a hard error
+               // since these are generally not critical, so just log it
+               LOG_ERROR_MESSAGE("Cannot get user's supplemental groups for user " + user.getUsername());
+               LOG_ERROR(error);
+            }
+            else
+            {
+               for (const group::Group& group : groups)
+                  container.supplementalGroupIds.push_back(group.groupId);
+            }
+         }
       }
 
       pJob->container = container;

@@ -1,7 +1,7 @@
 /*
  * ServerNginx.cpp
  *
- * Copyright (C) 2009-17 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -134,7 +134,12 @@ Error createDir(const std::string& dir,
    if (error)
       return error;
 
-   return file_utils::changeOwnership(directory, options().serverUser(), recursivelyChown);
+   system::User serverUser;
+   error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
+   if (error)
+      return error;
+
+   return directory.changeOwnership(serverUser, recursivelyChown);
 }
 
 std::string loadBalancerIpRules()
@@ -209,9 +214,23 @@ Error writeNginxConfigFile()
 
       vars["ssl-directives"] = ostr.str();
 
+      // Set a header indicating that we originated as HTTPS (for http downstream)
       std::ostringstream headers;
-      headers << "proxy_set_header X-Forwarded-Proto https;" << std::endl
-              << "add_header Strict-Transport-Security max-age=86400;";
+      headers << "proxy_set_header X-Forwarded-Proto https;" << std::endl;
+
+      // Turn on HSTS if desired (ensures no HTTP access)
+      if (getServerBoolOption(kSslHsts))
+      {
+         headers << "add_header Strict-Transport-Security max-age="
+                 << getServerStringOption(kSslHstsMaxAge);
+         if (getServerBoolOption(kSslHstsIncludeSubdomains))
+         {
+            headers << "; includeSubDomains";
+         }
+
+         headers << ";";
+      }
+
       vars["ssl-headers"] = headers.str();
    }
 
@@ -410,10 +429,15 @@ Error initialize()
    if (error)
       return error;
 
+   system::User serverUser;
+   error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
+   if (error)
+      return error;
+
    // chown the file to the server user to make sure we can reload configuration while running
    FilePath confPath = getServerPathOption(kServerNginxConfPathOption);
    FilePath nginxConfFile = confPath.completeChildPath(kNginxConf);
-   error = file_utils::changeOwnership(nginxConfFile, options().serverUser());
+   error = nginxConfFile.changeOwnership(serverUser);
    if (error)
       return error;
 

@@ -29,7 +29,6 @@
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/System.hpp>
-#include <core/system/FileMode.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/ProgramStatus.hpp>
@@ -464,8 +463,7 @@ public:
       error = fileLock_.acquire(lockFilePath);
       if (error)
          LOG_ERROR(error);
-      error = core::system::changeFileMode(lockFilePath,
-                                        core::system::EveryoneReadWriteMode);
+      error = lockFilePath.changeFileMode(core::FileMode::ALL_READ_WRITE);
       if (error)
          LOG_ERROR(error);
    }

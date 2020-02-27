@@ -585,7 +585,15 @@ Note that these settings control only the *default* working and new project dire
 
 ### Restricted Directories
 
-By default, RStudio Server won't let users open or view files in most system directories, as a security precaution. RStudio Server users only have access to open files from the following in the IDE:
+Like most IDEs, RStudio Server allows users to open and edit any file to which they have read or write permission (respectively) at the filesystem level. However, in some environments it's important to restrict access to system files from web front ends. RStudio Server can optionally enforce a restrictive mode for most directories, which will prevent users from using the IDE to open files in the directories. This is enabled by the `restrict-directory-view` option as follows:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+restrict-directory-view=1
+```
+
+When enabled, RStudio Server users will only have access to open files from the following in the IDE:
 
 1. Home directories
 2. R and R library directories

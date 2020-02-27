@@ -30,7 +30,6 @@
 #include <core/http/Util.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramOptions.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
 
@@ -357,15 +356,14 @@ private:
       // we only attempt to do this if we are root, otherwise the command would fail
       if (core::system::effectiveUserIsRoot())
       {
-         error = file_utils::changeOwnership(scratchPath, serverUser_);
+         error = scratchPath.changeOwnership(serverUser);
          if (error)
             return error;
       }
 
       // set default permissions to rwxr-xr-x to allow everyone to read/traverse
       // but give full access to the server user
-      error = core::system::changeFileMode(
-               scratchPath, core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
+      error = scratchPath.changeFileMode(core::FileMode::USER_READ_WRITE_EXECUTE_ALL_READ_EXECUTE);
       if (error)
          return error;
 

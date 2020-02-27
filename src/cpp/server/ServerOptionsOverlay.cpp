@@ -24,7 +24,6 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
 
-#include <core/system/FileMode.hpp>
 #include <core/system/System.hpp>
 
 #include <server/ServerOptions.hpp>
@@ -343,7 +342,11 @@ void Options::addOverlayOptions(
       (kLauncherSessionsForwardContainerEnvironment,
        value<std::string>(&overlayOptions_[kLauncherSessionsForwardContainerEnvironment])
                                   ->default_value("1"),
-       "whether or not to forward the existing container environment variables to the session");
+       "whether or not to forward the existing container environment variables to the session")
+      (kLauncherSessionsContainerForwardGroups,
+       value<std::string>(&overlayOptions_[kLauncherSessionsContainerForwardGroups])
+                                  ->default_value("1"),
+       "whether or not to forward the user's supplemental groups to the container");
 
 
    pRSession->add_options()
@@ -502,6 +505,18 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kSslRedirectHttp])
                              ->default_value("1"),
           "redirect http requests to https")
+         (kSslHsts,
+          value<std::string>(&overlayOptions_[kSslHsts])
+                             ->default_value("1"),
+          "enable strict transport security when SSL is in use")
+         (kSslHstsMaxAge,
+          value<std::string>(&overlayOptions_[kSslHstsMaxAge])
+                             ->default_value("86400"),
+          "maximum age for strict transport security")
+         (kSslHstsIncludeSubdomains,
+          value<std::string>(&overlayOptions_[kSslHstsIncludeSubdomains])
+                             ->default_value("0"),
+          "whether to include subdomains in HSTS protection")
          (kSpdyEnabled,
           value<std::string>(&overlayOptions_[kSpdyEnabled])->default_value("0"),
           "enable spdy")
@@ -899,8 +914,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       if ((st.st_mode & desiredMode) != desiredMode)
       {
          // if it doesn't, try to change them
-         Error error = core::system::changeFileMode(sharedStoragePath,
-                            core::system::EveryoneReadWriteExecuteMode,  true);
+         Error error = sharedStoragePath.changeFileMode(core::FileMode::ALL_READ_WRITE_EXECUTE, true);
          if (error)
          {
             *pErrMsg = "Specified '" kSharedStoragePath "' directory (" +

@@ -1,10 +1,16 @@
 /*
  * ServerMonitor.cpp
  * 
- * Created by J.J. Allaire.
- * 
- * Copyright 2009 RStudio Inc. All rights reserved.
- * 
+ * Copyright (C) 2009-20 RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
  */
 
 #include "ServerMonitor.hpp"
@@ -15,7 +21,6 @@
 
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/system/Environment.hpp>
 
 #include <server/ServerConstants.hpp>
@@ -39,15 +44,22 @@ namespace monitor {
 namespace {
 
 void changeOwnerToServerUser(const FilePath& filePath,
-                             core::system::FileMode mode)
+                             core::FileMode mode)
 {
-   // change owner
-   Error error = file_utils::changeOwnership(filePath, server::options().serverUser(), true);
+   system::User serverUser;
+   Error error = system::User::getUserFromIdentifier(server::options().serverUser(), serverUser);
    if (error)
       LOG_ERROR(error);
+   else
+   {
+      // change owner
+      error = filePath.changeOwnership(serverUser, true);
+      if (error)
+         LOG_ERROR(error);
+   }
 
    // change permissions
-   error = core::system::changeFileMode(filePath, mode);
+   error = filePath.changeFileMode(mode);
    if (error)
       LOG_ERROR(error);
 }
@@ -61,8 +73,7 @@ void ensureMonitorDataDirectory(const FilePath& dataPath)
 
    if (core::system::effectiveUserIsRoot())
    {
-      changeOwnerToServerUser(dataPath,
-                              core::system::UserReadWriteExecuteMode);
+      changeOwnerToServerUser(dataPath, core::FileMode::USER_READ_WRITE_EXECUTE);
    }
 }
 
@@ -92,7 +103,7 @@ void ensureMonitorDataDirectories()
          std::for_each(rrdFiles.begin(),
                        rrdFiles.end(),
                        boost::bind(changeOwnerToServerUser,
-                          _1, core::system::UserReadWriteMode));
+                          _1, core::FileMode::USER_READ_WRITE));
       }
       else
       {

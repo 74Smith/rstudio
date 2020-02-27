@@ -23,16 +23,15 @@
 #include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Log.hpp>
-#include <shared_core/Error.hpp>
-#include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
-#include <shared_core/SafeConvert.hpp>
 #include <core/Algorithm.hpp>
-
-#include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include "NodeResolver.hpp"
 
@@ -264,12 +263,12 @@ Error Config::read()
          if (cookieKey.exists())
          {
             using namespace core::system;
-            FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
-            Error error = getFileMode(cookieKey, &fileMode);
+            FileMode fileMode = FileMode::USER_READ_WRITE_ALL_READ;
+            Error error = cookieKey.getFileMode(fileMode);
             if (error && (error.getCode() != boost::system::errc::not_supported))
                return error;
 
-            if (fileMode != UserReadWriteMode)
+            if (fileMode != FileMode::USER_READ_WRITE)
             {
                return systemError(
                   boost::system::errc::permission_denied,
