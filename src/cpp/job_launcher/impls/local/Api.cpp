@@ -478,7 +478,17 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
          // otherwise, using the shared ptr directly would prevent the notifier from being freed as a strong
          // reference would be contained by any child jobs
          if (JobStatusNotifierPtr instance = notifier.lock())
+         {
+            if (pJob->status == Job::Status::Pending)
+            {
+               // if the job is in pending status, we did not have a chance yet to consider it running
+               // jobs should be allowed to enter the running state before finishing, so mark it as running
+               // first before marking it as finished
+               notifier_->updateJobStatus(lock, pJob, Job::Status::Running);
+            }
+
             notifier_->updateJobStatus(lock, pJob, Job::Status::Finished);
+         }
       }
       else
       {
@@ -804,6 +814,7 @@ Api::createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& request,
                       pJob->user,
                       stdout,
                       stderr,
+                      comms_->ioService(),
                       onDataCallback,
                       onErrorCallback));
    }
