@@ -811,7 +811,7 @@ void ActivationContextRemote::reportStatus()
       // There is a server saved. This is probably from a previous release of the license
       // manager, since we now set the license mode to Floating when a server is saved. Attempt
       // to set the mode for future calls; this can fail since "status-remote" can be run unprivileged.
-         verifyConfig().setLicenseMode(kLicenseModeRemote);
+      verifyConfig().setLicenseMode(kLicenseModeRemote);
    }
 
    std::string status = server.empty() ? "<unknown>" : "activated";
