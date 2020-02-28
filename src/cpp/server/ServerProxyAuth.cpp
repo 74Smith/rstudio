@@ -18,9 +18,14 @@
 #include <core/http/Response.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/CSRFToken.hpp>
+#include <core/http/Cookie.hpp>
+#include <core/http/URL.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/DateTime.hpp>
 #include <core/RegexUtils.hpp>
+
+#include <monitor/MonitorClient.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -29,6 +34,7 @@
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
+#include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
 using namespace rstudio::core;
@@ -39,20 +45,54 @@ namespace proxy_auth {
 
 namespace {
 
-void redirectToSignInPage(const http::Request& request,
+void removeAuthCookie(const http::Request& request,
                           http::Response* pResponse)
 {
-   // clear any existing auth cookie to ensure that invalid auth cookies
-   // are not resent continuously by the browser
    core::http::secure_cookie::remove(request,
                                      kUserIdCookie,
                                      "/",
                                      pResponse,
                                      boost::algorithm::starts_with(request.absoluteUri(), "https"));
 
+   if (options().authTimeoutMinutes() > 0)
+   {
+      core::http::secure_cookie::remove(request,
+                                        kPersistAuthCookie,
+                                        "/",
+                                        pResponse,
+                                        boost::algorithm::starts_with(request.absoluteUri(), "https"));
+   }
+}
+
+void redirectToSignInPage(const http::Request& request,
+                          http::Response* pResponse)
+{
+   if (pResponse->headerValue("Location") == "") {
+      // clear cookies
+      removeAuthCookie(request, pResponse);
+
+      pResponse->setMovedTemporarily(
+                        request,
+                        server::getServerStringOption(kAuthProxySignInUrl));
+   }
+}
+
+void redirectToStartSession(const http::Request& request,
+                            http::Response* pResponse)
+{
+   // clear cookies
+   removeAuthCookie(request, pResponse);
+
+   // build query string
+   core::http::Fields queryParams;
+   queryParams.push_back(std::make_pair("appUri", request.uri()));
+   std::string queryString;
+   core::http::util::buildQueryString(queryParams, &queryString);
+
+   // redirect
    pResponse->setMovedTemporarily(
                      request,
-                     server::getServerStringOption(kAuthProxySignInUrl));
+                     core::http::URL::uncomplete(request.uri(), "/auth-start-session") + "?" + queryString);
 }
 
 bool parseHeaderRewriteRule(std::string rule,
@@ -87,16 +127,47 @@ bool parseHeaderRewriteRule(std::string rule,
    return true;
 }
 
-void setUserListCookie(const core::http::Request& request,
-                       http::Response* pResponse,
-                       bool secureCookie)
+void setAuthCookie(const core::http::Request& request,
+                   const std::string& username,
+                   bool persist,
+                   core::http::Response* pResponse,
+                   bool reuseCsrf = false)
 {
-   // set a cookie that is tied to the specific user list we have written
-   // if the user list ever has conflicting changes (e.g. a user is locked),
-   // the user will be forced to sign back in
-   if (server::options().authTimeoutMinutes() == 0)
+   std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie) : std::string();
+
+   int staySignedInDays = server::options().authStaySignedInDays();
+   int authTimeoutMinutes = server::options().authTimeoutMinutes();
+
+   bool secureCookie = options().authCookiesForceSecure() ||
+                       options().getOverlayOption("ssl-enabled") == "1" ||
+                       boost::algorithm::starts_with(request.absoluteUri(), "https");
+
+   if (authTimeoutMinutes == 0)
    {
-      int staySignedInDays = server::options().authStaySignedInDays();
+      // legacy auth expiration - users do not idle
+      // and stay signed in for multiple days
+      // not very secure, but maintained for those users that want this
+      boost::optional<boost::gregorian::days> expiry;
+      if (persist)
+         expiry = boost::gregorian::days(staySignedInDays);
+      else
+         expiry = boost::none;
+
+      core::http::secure_cookie::set(kUserIdCookie,
+                                     username,
+                                     request,
+                                     boost::posix_time::time_duration(24*staySignedInDays,
+                                                                      0,
+                                                                      0,
+                                                                      0),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+
+      // set a cookie that is tied to the specific user list we have written
+      // if the user list ever has conflicting changes (e.g. a user is locked),
+      // the user will be forced to sign back in
       core::http::secure_cookie::set(kUserListCookie,
                                      auth::handler::overlay::getUserListCookieValue(),
                                      request,
@@ -104,64 +175,59 @@ void setUserListCookie(const core::http::Request& request,
                                                                       0,
                                                                       0,
                                                                       0),
-                                     boost::optional<boost::gregorian::days>(),
+                                     expiry,
                                      "/",
                                      pResponse,
                                      secureCookie);
 
+      // add cross site request forgery detection cookie
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
    }
    else
    {
-      core::http::secure_cookie::set(kUserListCookie,
-                                     auth::handler::overlay::getUserListCookieValue(),
+      // new auth expiration - users are forced to sign in
+      // after being idle for authTimeoutMinutes amount
+      boost::optional<boost::posix_time::time_duration> expiry;
+      if (persist)
+         expiry = boost::posix_time::minutes(authTimeoutMinutes);
+      else
+         expiry = boost::none;
+
+      // set the secure user id cookie
+      core::http::secure_cookie::set(kUserIdCookie,
+                                     username,
                                      request,
-                                     boost::posix_time::minutes(server::options().authTimeoutMinutes()),
-                                     boost::optional<boost::gregorian::days>(),
+                                     boost::posix_time::minutes(authTimeoutMinutes),
+                                     expiry,
                                      "/",
                                      pResponse,
                                      secureCookie);
+
+      // set a cookie that is tied to the specific user list we have written
+      // if the user list ever has conflicting changes (e.g. a user is locked),
+      // the user will be forced to sign back in
+      core::http::secure_cookie::set(kUserListCookie,
+                                     auth::handler::overlay::getUserListCookieValue(),
+                                     request,
+                                     boost::posix_time::minutes(authTimeoutMinutes),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+
+      // set a cookie indicating whether or not we should persist the auth cookie
+      // when it is automatically refreshed
+      core::http::Cookie persistCookie(request,
+                                       kPersistAuthCookie,
+                                       persist ? "1" : "0",
+                                       "/",
+                                       true,
+                                       secureCookie);
+      persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
+      pResponse->addCookie(persistCookie);
+
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
    }
-
-   // we must also stamp the user list cookie on the request to ensure that
-   // further auth checks are not failed, causing a potentially infinite redirect
-   // cycle to the auth page
-   auto findHeader = [=](const http::Header& header)
-   {
-      return header.name == "Set-Cookie" && header.value.find(kUserListCookie) == 0;
-   };
-   auto iter = std::find_if(pResponse->headers().begin(), pResponse->headers().end(), findHeader);
-   if (iter != pResponse->headers().end())
-      const_cast<core::http::Request&>(request).addCookie(kUserListCookie, iter->value);
-}
-
-void setUserListCookie(const core::http::Request& request,
-                       http::Response* pResponse)
-{
-   bool secureCookie = options().authCookiesForceSecure() ||
-                       options().getOverlayOption("ssl-enabled") == "1" ||
-                       boost::algorithm::starts_with(request.absoluteUri(), "https");
-
-   setUserListCookie(request, pResponse, secureCookie);
-}
-
-void setAuthCookie(const core::http::Request& request,
-                   const std::string& username,
-                   http::Response* pResponse)
-{
-   bool secureCookie = options().authCookiesForceSecure() ||
-                       options().getOverlayOption("ssl-enabled") == "1" ||
-                       boost::algorithm::starts_with(request.absoluteUri(), "https");
-
-   core::http::secure_cookie::set(kUserIdCookie,
-                                  username,
-                                  request,
-                                  boost::posix_time::minutes(server::options().authTimeoutMinutes()),
-                                  boost::optional<boost::posix_time::time_duration>(),
-                                  "/",
-                                  pResponse,
-                                  secureCookie);
-
-   setUserListCookie(request, pResponse, secureCookie);
 }
 
 std::string getUserIdentifier(const core::http::Request& request,
@@ -186,27 +252,6 @@ std::string getUserIdentifier(const core::http::Request& request,
    std::size_t pos = usernameHeader.find_first_of('/');
    std::string proxyUsername = usernameHeader.substr(0, pos);
 
-   // ensure user is licensed to use the product
-   bool isLicensed = false;
-   Error error = auth::handler::overlay::isUserLicensed(proxyUsername, &isLicensed);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return std::string();
-   }
-
-   if (!isLicensed)
-      return std::string();
-
-   int authTimeoutMinutes = server::options().authTimeoutMinutes();
-   if (authTimeoutMinutes == 0)
-   {
-      // legacy auth - no timeout indicates that we have no need of an auth cookie
-      // for determining activity timeouts
-      setUserListCookie(request, pResponse);
-      return proxyUsername;
-   }
-
    if (!pResponse)
    {
       // if we got here, this is a result of the session proxy filter
@@ -217,19 +262,15 @@ std::string getUserIdentifier(const core::http::Request& request,
 
    // if no header was present, return the empty username
    if (proxyUsername.empty())
-      return proxyUsername;
+      return std::string();
 
    if (request.cookieValue(kUserIdCookie).empty())
    {
-      // this request was presented without an auth cookie so we need to
-      // generate a new one for the user - this auth cookie will be used
-      // to ensure that we can periodically force the user to relogin
-      //
-      // note: we do not persist the auth cookie for proxy auth because
-      // we want to force users to use their company auth if they end their browser session
-      setAuthCookie(request, proxyUsername, pResponse);
+      redirectToStartSession(request, pResponse);
+      return std::string();
    }
-   else
+   
+   if (!request.cookieValue(kUserIdCookie).empty())
    {
       // this request was presented with a previously generated auth cookie
       // ensure that the proxy username matches the supplied auth cookie
@@ -328,6 +369,61 @@ bool isMessageSigned(const http::Request& request)
    return true;
 }
 
+void proxySignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
+{
+   const http::Request& request = pConn->request();
+   http::Response& response = pConn->response();
+
+   std::string proxyUsername = getUserIdentifier(request);
+   if (proxyUsername.empty())
+   {
+      redirectToSignInPage(request, &response);
+   }
+   // ensure user is not throttled from logging in before generating a new token
+   else if (auth::handler::isUserSignInThrottled(proxyUsername))
+   {
+      redirectToSignInPage(request, &response);
+   }
+   else
+   {
+      // ensure user is licensed to use the product
+      bool isLicensed = false;
+      Error error = auth::handler::overlay::isUserLicensed(proxyUsername, &isLicensed);
+      if (error)
+      {
+         LOG_ERROR(error);
+         redirectToSignInPage(request, &response);
+      }
+      else if (!isLicensed)
+      {
+         redirectToSignInPage(request, &response);
+      }
+      else
+      {
+         // this request was presented without an auth cookie so we need to
+         // generate a new one for the user - this auth cookie will be used
+         // to ensure that we can periodically force the user to relogin
+         //
+         // note: we do not persist the auth cookie for proxy auth because
+         // we want to force users to use their company auth if they end their browser session
+         setAuthCookie(request, proxyUsername, false, &response, true);
+
+         // notify monitor of login
+         using namespace monitor;
+         client().logEvent(Event(kAuthScope,
+                                 kAuthLoginEvent,
+                                 "",
+                                 proxyUsername));
+
+         std::string appUri = request.queryParamValue("appUri");
+         response.setMovedTemporarily(
+                     request,
+                     appUri);
+      }
+   }
+   pConn->writeResponse(response);
+}
+
 bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
@@ -360,14 +456,13 @@ bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
-   redirectToSignInPage(request, pResponse);
+   redirectToStartSession(request, pResponse);
 }
 
 void refreshCredentialsThenContinue(
             boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   redirectToSignInPage(pConnection->request(),
-                        &(pConnection->response()));
+   redirectToStartSession(pConnection->request(), &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -376,18 +471,32 @@ void signIn(const http::Request& request, http::Response* pResponse)
    redirectToSignInPage(request, pResponse);
 }
 
-
 void signOut(const http::Request& request, http::Response* pResponse)
 {
-   if (options().authTimeoutMinutes() > 0)
+   // validate sign-out request
+   if (!core::http::validateCSRFForm(request, pResponse))
+      return;
+
+   // register logout with monitor if we have the username
+   std::string userIdentifier = getUserIdentifier(request);
+   if (!userIdentifier.empty())
    {
-      core::http::secure_cookie::remove(request,
-                                        kUserIdCookie,
-                                        "/",
-                                        pResponse,
-                                        boost::algorithm::starts_with(request.absoluteUri(), "https"));
+      std::string username = userIdentifierToLocalUsername(userIdentifier);
+
+      using namespace monitor;
+      monitor::client().logEvent(Event(kAuthScope,
+                                       kAuthLogoutEvent,
+                                       "",
+                                       username));
    }
 
+   // clear cookies
+   removeAuthCookie(request, pResponse);
+
+   // invalidate the auth cookie so that it can no longer be used
+   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
+
+   // redirect to login page
    redirectToSignInPage(request, pResponse);
 }
 
@@ -477,8 +586,10 @@ Error initialize()
       handler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
       handler.signIn = signIn;
       handler.signOut = signOut;
-      handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _4);
+      handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
+
+      uri_handlers::add("/auth-start-session" , proxySignIn);
    }
 
    return Success();
