@@ -677,7 +677,7 @@ void ensureServerUserIsLauncherAdmin()
        {
           bool isAdmin;
           Error error = json::readObject(user,
-                                         "isAdmin", &isAdmin);
+                                         "isAdmin", isAdmin);
           if (error)
           {
              LOG_ERROR(error);

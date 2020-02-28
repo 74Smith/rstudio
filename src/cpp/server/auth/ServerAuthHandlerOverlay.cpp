@@ -158,9 +158,9 @@ Error reloadNamedUsers(const boost::unique_lock<boost::timed_mutex>& lock,
          }
 
          error = json::readObject(val.getObject(),
-                                  "uid", &s_userListUid,
-                                  "seq", &s_userListSeq,
-                                  "users", &s_namedUsers);
+                                  "uid", s_userListUid,
+                                  "seq", s_userListSeq,
+                                  "users", s_namedUsers);
          if (error)
          {
             LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
@@ -230,7 +230,7 @@ bool writeUserLicenseFile(const boost::unique_lock<boost::timed_mutex>& lock,
 
       uint64_t sequence;
       error = json::readObject(val.getObject(),
-                               "seq", &sequence);
+                               "seq", sequence);
       if (error)
       {
          LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
@@ -243,9 +243,9 @@ bool writeUserLicenseFile(const boost::unique_lock<boost::timed_mutex>& lock,
          // refresh that view before returning so subsequent attempts
          // will succeed
          error = json::readObject(val.getObject(),
-                                  "uid", &s_userListUid,
-                                  "seq", &s_userListSeq,
-                                  "users", &s_namedUsers);
+                                  "uid", s_userListUid,
+                                  "seq", s_userListSeq,
+                                  "users", s_namedUsers);
          if (error)
             LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
 
@@ -283,7 +283,7 @@ bool jsonObjectIsUser(const boost::unique_lock<boost::timed_mutex>& lock,
       return false;
 
    std::string user;
-   Error error = json::readObject(val.getObject(), "username", &user);
+   Error error = json::readObject(val.getObject(), "username", user);
    if (error)
       LOG_ERROR(error);
 
@@ -355,7 +355,7 @@ Error updateLastSignin(const boost::unique_lock<boost::timed_mutex>& lock,
 bool isUserLocked(const json::Object& userObj)
 {
    bool locked = false;
-   Error error = json::readObject(userObj, "locked", &locked);
+   Error error = json::readObject(userObj, "locked", locked);
    if (error)
    {
       LOG_ERROR_MESSAGE("Invalid user object " + userObj.write() + " found in users file: " +
@@ -373,7 +373,7 @@ bool isUserActive(const json::Object& userObj)
       return false;
 
    std::string lastSigninStr;
-   Error error = json::readObject(userObj, "lastSignin", &lastSigninStr);
+   Error error = json::readObject(userObj, "lastSignin", lastSigninStr);
    if (error)
    {
       LOG_ERROR_MESSAGE("Invalid user object " + userObj.write() + " found in users file: " +
@@ -550,7 +550,7 @@ json::Array getLicensedUsers()
          json::Object userObj = val.getObject();
 
          std::string username;
-         Error error = json::readObject(userObj, "username", &username);
+         Error error = json::readObject(userObj, "username", username);
          if (error)
          {
             LOG_ERROR(error);
@@ -820,8 +820,8 @@ void handleDistributedEvent(const DistributedEvent& event)
       // decrypt cookie and store it in the cache
       std::string iv, payload;
       Error error = json::readObject(data,
-                                     "iv", &iv,
-                                     "payload", &payload);
+                                     "iv", iv,
+                                     "payload", payload);
 
       if (error)
       {
@@ -849,9 +849,9 @@ void handleDistributedEvent(const DistributedEvent& event)
       std::string uid;
       json::Array users;
       Error error = json::readObject(data,
-                                     "seq", &seq,
-                                     "uid", &uid,
-                                     "users", &users);
+                                     "seq", seq,
+                                     "uid", uid,
+                                     "users", users);
       if (error)
       {
          LOG_ERROR_MESSAGE("Could not synchronize named user state");

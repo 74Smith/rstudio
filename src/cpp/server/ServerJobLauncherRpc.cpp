@@ -223,8 +223,8 @@ void launchSession(const std::string& username,
    std::string requestUsername;
 
    Error error = json::readObject(jsonRequest.kwparams,
-         "session_url", &sessionUrl, 
-         "username",    &requestUsername);
+         "session_url", sessionUrl,
+         "username",    requestUsername);
    if (error)
    {
       json::setJsonRpcError(error, &response);
@@ -610,7 +610,7 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
       json::Object clusterObj = val.getObject();
 
       std::string name;
-      Error error = json::readObject(clusterObj, "name", &name);
+      Error error = json::readObject(clusterObj, "name", name);
 
       bool rSupported;
       bool jupyterSupported;
@@ -803,8 +803,8 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
       json::Object version;
 
       Error error = json::readObject(info,
-                                     "clusters", &clusters,
-                                     "version", &version);
+                                     "clusters", clusters,
+                                     "version", version);
       if (error)
       {
          onError(error);
@@ -939,8 +939,8 @@ void apiSubmitJobRpc(const std::string& username,
    json::Object job;
    bool applyConfigSettings = false;
    Error error = json::readObject(jsonRequest.kwparams,
-                                  "job", &job,
-                                  "applyConfigSettings", &applyConfigSettings);
+                                  "job", job,
+                                  "applyConfigSettings", applyConfigSettings);
    if (error)
    {
       onError(error);
@@ -960,19 +960,19 @@ void getJobs(const std::string& username,
    // might not exist (in which case we'll just return all the fields)
    json::Array requestFields;
    std::vector<std::string> jobFields;
-   json::readObject(jsonRequest.kwparams, "fields", &requestFields);
+   json::readObject(jsonRequest.kwparams, "fields", requestFields);
    requestFields.toVectorString(jobFields);
 
    // extract the tags from the request
    json::Array requestTags;
    std::vector<std::string> jobTags;
-   json::readObject(jsonRequest.kwparams, "tags", &requestTags);
+   json::readObject(jsonRequest.kwparams, "tags", requestTags);
    requestTags.toVectorString(jobTags);
 
    // extract the statuses from the request
    json::Array requestStatuses;
    std::vector<std::string> jobStatuses;
-   json::readObject(jsonRequest.kwparams, "statuses", &requestStatuses);
+   json::readObject(jsonRequest.kwparams, "statuses", requestStatuses);
    requestStatuses.toVectorString(jobStatuses);
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
@@ -1215,7 +1215,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
 
          // fetch the details of the update from the json object
          std::string jobId, status;
-         Error error = json::readObject(jobStatus, "id", &jobId, "status", &status);
+         Error error = json::readObject(jobStatus, "id", jobId, "status", status);
          if (error)
          {
             onError(error);
@@ -1526,7 +1526,7 @@ void startJobOutputStream(const std::string& username,
 
          if (!jobOutput.isEmpty())
          {
-            Error error = json::readObject(jobOutput, "outputType", &outputType, "output", &output);
+            Error error = json::readObject(jobOutput, "outputType", outputType, "output", output);
             if (error)
             {
                LOG_ERROR_MESSAGE("Could not parse job output stream object: " +

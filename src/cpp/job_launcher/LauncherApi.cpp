@@ -117,7 +117,7 @@ bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* p
 bool replaceJobIdWithEncoded(const std::string& cluster, json::Object* pObj)
 {
    std::string jobId;
-   Error error = json::readObject(*pObj, "id", &jobId);
+   Error error = json::readObject(*pObj, "id", jobId);
    if (error)
    {
       LOG_ERROR(error);
@@ -221,7 +221,7 @@ void createJob(boost::shared_ptr<RoutingConnectionContext> pContext)
    const json::Object& job = val.getObject();
 
    std::string cluster;
-   Error error = json::readObject(job, "cluster", &cluster);
+   Error error = json::readObject(job, "cluster", cluster);
 
    if (error || cluster.empty())
    {
@@ -547,7 +547,7 @@ void controlJob(boost::shared_ptr<RoutingConnectionContext> pContext, const Path
    const json::Object& payload = val.getObject();
 
    std::string op;
-   Error error = json::readObject(payload, "operation", &op);
+   Error error = json::readObject(payload, "operation", op);
 
    if (error || op.empty())
    {

@@ -268,8 +268,8 @@ void KubernetesApi::getCollectionImpl(boost::asio::io_service& ioService,
       json::Object metadata;
       json::Array items;
       Error error = json::readObject(list,
-                                     "metadata", &metadata,
-                                     "items", &items);
+                                     "metadata", metadata,
+                                     "items", items);
       if (error)
       {
          onError(error);
@@ -654,7 +654,7 @@ void KubernetesApi::deleteJobPods(const std::string& jobName,
           const json::Object& pod = val.getObject();
 
           json::Object metadata;
-          Error error = json::readObject(pod, "metadata", &metadata);
+          Error error = json::readObject(pod, "metadata", metadata);
           if (error)
           {
              onError(error);
@@ -662,7 +662,7 @@ void KubernetesApi::deleteJobPods(const std::string& jobName,
           }
 
           std::string podName;
-          error = json::readObject(metadata, "name", &podName);
+          error = json::readObject(metadata, "name", podName);
           if (error)
           {
              onError(error);
@@ -695,7 +695,7 @@ void KubernetesApi::deleteJobService(const std::string& jobName,
        }
 
        json::Object metadata;
-       Error error = json::readObject(service, "metadata", &metadata);
+       Error error = json::readObject(service, "metadata", metadata);
        if (error)
        {
           onError(error);
@@ -703,7 +703,7 @@ void KubernetesApi::deleteJobService(const std::string& jobName,
        }
 
        std::string serviceName;
-       error = json::readObject(metadata, "name", &serviceName);
+       error = json::readObject(metadata, "name", serviceName);
        if (error)
        {
           onError(error);
@@ -832,8 +832,8 @@ void KubernetesApi::writeStdinToJob(const std::string& jobName,
           json::Object metadata;
           json::Object status;
           Error error = json::readObject(pod,
-                                         "metadata", &metadata,
-                                         "status", &status);
+                                         "metadata", metadata,
+                                         "status", status);
           if (error)
           {
              onError(error);
@@ -841,7 +841,7 @@ void KubernetesApi::writeStdinToJob(const std::string& jobName,
           }
 
           std::string podName;
-          error = json::readObject(metadata, "name", &podName);
+          error = json::readObject(metadata, "name", podName);
           if (error)
           {
              onError(error);
@@ -849,7 +849,7 @@ void KubernetesApi::writeStdinToJob(const std::string& jobName,
           }
 
           std::string phase;
-          error = json::readObject(status, "phase", &phase);
+          error = json::readObject(status, "phase", phase);
           if (error)
           {
              onError(error);

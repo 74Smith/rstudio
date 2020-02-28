@@ -171,8 +171,8 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
 
    // read properties from the request json that we need
    Error error = json::readObject(requestObj,
-                                  kDistEvtEventData, &data,
-                                  kDistEvtEventType, &eventType);
+                                  kDistEvtEventData, data,
+                                  kDistEvtEventType, eventType);
 
    if (error)
    {
@@ -182,8 +182,8 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
 
    // read properties from the data within json that we need
    error = json::readObject(data,
-                            "username", &username,
-                            "sessionIds", &sessionIds);
+                            "username", username,
+                            "sessionIds", sessionIds);
 
    if (error)
    {
@@ -270,9 +270,9 @@ Error proxyServerEventRequest(const json::Object& requestObj)
 
    // read event data
    Error error = json::readObject(requestObj,
-                                  kDistEvtEventType, &eventType,
-                                  kDistEvtEventData, &eventData,
-                                  kDistEvtOrigin,    &eventOrigin);
+                                  kDistEvtEventType, eventType,
+                                  kDistEvtEventData, eventData,
+                                  kDistEvtOrigin,    eventOrigin);
 
    if (error)
    {
@@ -360,9 +360,9 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    const json::Object& req = reqVal.getObject();
    std::string target, targetType, originSessionId;
    Error error = json::readObject(req,
-                                  kDistEvtTargetType, &targetType,
-                                  kDistEvtTarget, &target,
-                                  kDistEvtOrigin, &originSessionId);
+                                  kDistEvtTargetType, targetType,
+                                  kDistEvtTarget, target,
+                                  kDistEvtOrigin, originSessionId);
    if (error)
       return error;
 

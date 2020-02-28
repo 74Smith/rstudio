@@ -168,7 +168,7 @@ void checkSuccessfulControlOperation(const PluginResponse& response)
    const JobControlResponse& controlResponse = dynamic_cast<const JobControlResponse&>(response);
 
    bool completed = false;
-   Error error = json::readObject(response.data, "operationComplete", &completed);
+   Error error = json::readObject(response.data, "operationComplete", completed);
    CHECK_FALSE(error);
 
    CHECK(completed);
@@ -649,7 +649,7 @@ test_context("LocalLauncherApiTests")
          else if (response.messageType() == ResponseType::JobStatusResponse)
          {
             std::string status;
-            CHECK_FALSE(json::readObject(response.data, "status", &status));
+            CHECK_FALSE(json::readObject(response.data, "status", status));
 
             // wait for job to start running
             if (status == Job::Status::Running)
@@ -713,11 +713,11 @@ test_context("LocalLauncherApiTests")
          {
             CHECK(resourceResponse.sequences.at(0).requestId == 6);
 
-            CHECK_FALSE(json::readObject(resourceResponse.data, "complete", &stream2Complete));
+            CHECK_FALSE(json::readObject(resourceResponse.data, "complete", stream2Complete));
             if (!stream2Complete)
             {
                double cpuPercent;
-               CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", &cpuPercent));
+               CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", cpuPercent));
                cpuPercents2.push_back(cpuPercent);
             }
          }
@@ -730,11 +730,11 @@ test_context("LocalLauncherApiTests")
             CHECK((reqId2 == 4 || reqId2 == 5));
             CHECK(reqId1 != reqId2);
 
-            CHECK_FALSE(json::readObject(resourceResponse.data, "complete", &stream1Complete));
+            CHECK_FALSE(json::readObject(resourceResponse.data, "complete", stream1Complete));
             if (!stream1Complete)
             {
                double cpuPercent;
-               CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", &cpuPercent));
+               CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", cpuPercent));
                cpuPercents1.push_back(cpuPercent);
             }
          }
@@ -838,7 +838,7 @@ test_context("LocalLauncherApiTests")
 
          const JobOutputResponse& outputResponse = dynamic_cast<const JobOutputResponse&>(response);
          bool complete;
-         CHECK_FALSE(json::readObject(outputResponse.data, "complete", &complete));
+         CHECK_FALSE(json::readObject(outputResponse.data, "complete", complete));
 
          if (complete)
          {
@@ -851,7 +851,7 @@ test_context("LocalLauncherApiTests")
 
          std::string outputType;
          std::string output;
-         CHECK_FALSE(json::readObject(outputResponse.data, "outputType", &outputType, "output", &output));
+         CHECK_FALSE(json::readObject(outputResponse.data, "outputType", outputType, "output", output));
 
          CHECK((outputType == "stdout" || outputType == "stderr"));
 
@@ -1028,7 +1028,7 @@ test_context("LocalLauncherApiTests")
          else if (response.messageType() == ResponseType::JobStatusResponse)
          {
             std::string status;
-            CHECK_FALSE(json::readObject(response.data, "status", &status));
+            CHECK_FALSE(json::readObject(response.data, "status", status));
 
             // wait for job to start running or suspend
             if (status == Job::Status::Running ||
@@ -1083,7 +1083,7 @@ test_context("LocalLauncherApiTests")
          if (response.messageType() == ResponseType::JobStatusResponse)
          {
             std::string status;
-            CHECK_FALSE(json::readObject(response.data, "status", &status));
+            CHECK_FALSE(json::readObject(response.data, "status", status));
 
             CHECK(status == Job::Status::Suspended);
 

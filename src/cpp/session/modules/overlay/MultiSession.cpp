@@ -98,9 +98,9 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    {
       std::string version, rHome, label;
       Error error = json::readObject(rVersionJson.getObject(),
-                                     "version", &version,
-                                     "r_home", &rHome,
-                                     "label", &label);
+                                     "version", version,
+                                     "r_home", rHome,
+                                     "label", label);
       if (!error)
       {
          // get the session and set the version

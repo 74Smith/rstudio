@@ -314,7 +314,7 @@ Error SessionServer::test()
 
       std::string minSupportedVersion;
       error = json::readObject(responseObject,
-                               "minDesktopVersionSupported", &minSupportedVersion);
+                               "minDesktopVersionSupported", minSupportedVersion);
       if (error)
          return error;
 
@@ -402,9 +402,9 @@ SessionServerSettings::SessionServerSettings() :
    json::Array serversArray;
    std::string sessionLocationStr, closeSessionsOnExitStr;
    error = json::readObject(obj,
-                            "servers", &serversArray,
-                            "defaultSessionLocation", &sessionLocationStr,
-                            "closeServerSessionsOnExit", &closeSessionsOnExitStr);
+                            "servers", serversArray,
+                            "defaultSessionLocation", sessionLocationStr,
+                            "closeServerSessionsOnExit", closeSessionsOnExitStr);
 
    if (error)
    {
@@ -437,9 +437,9 @@ SessionServerSettings::SessionServerSettings() :
       std::string name, url;
       bool isDefault = false;
       error = json::readObject(serverObj,
-                               "name", &name,
-                               "url", &url,
-                               "isDefault", &isDefault);
+                               "name", name,
+                               "url", url,
+                               "isDefault", isDefault);
       if (error)
       {
          onError(error);
@@ -475,8 +475,8 @@ SessionServerSettings::SessionServerSettings() :
 
          std::string localPath, remotePath;
          error = json::readObject(pathMappingObj,
-                                  "localPath", &localPath,
-                                  "remotePath", &remotePath);
+                                  "localPath", localPath,
+                                  "remotePath", remotePath);
          if (error)
          {
             LOG_ERROR(error);
