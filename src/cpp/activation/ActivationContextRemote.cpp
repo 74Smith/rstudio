@@ -799,6 +799,21 @@ void ActivationContextRemote::reportStatus()
    // don't grab another lease; this is intended to be invoked for informational purposes
    // from a client that is currently operating with an active lease
    std::string server = getSavedServer();
+
+   std::string licenseMode = verifyConfig().licenseMode();
+   if (licenseMode == kLicenseModeLocal)
+   {
+      // ignore saved server if floating-license not configured
+      server.clear();
+   }
+   else if (licenseMode == kLicenseModeUnknown && !server.empty())
+   {
+      // There is a server saved. This is probably from a previous release of the license
+      // manager, since we now set the license mode to Floating when a server is saved. Attempt
+      // to set the mode for future calls; this can fail since "status-remote" can be run unprivileged.
+      verifyConfig().setLicenseMode(kLicenseModeRemote);
+   }
+
    std::string status = server.empty() ? "<unknown>" : "activated";
    if (server.empty())
       server = "<unknown>";

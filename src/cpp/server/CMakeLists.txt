@@ -228,6 +228,7 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/extras/${RSERVER_THEME_README}"
        DESTINATION "extras/themes")
 
 if (UNIX AND NOT APPLE)
+   install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../../dependencies/linux/rserver-saml DESTINATION ${RSTUDIO_INSTALL_BIN})
 
    # install configured admin script
    set(RSERVER_ADMIN_SCRIPT "extras/admin/rstudio-server")

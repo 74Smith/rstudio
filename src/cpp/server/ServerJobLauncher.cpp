@@ -194,7 +194,11 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
 {
    Error error = core::system::crypto::generateRsaKeyFiles(publicKeyPath, privateKeyPath);
    if (error)
+   {
+      LOG_ERROR_MESSAGE("Cannot generate launcher session RSA key files at " +
+                        publicKeyPath.getAbsolutePath() + " and " + privateKeyPath.getAbsolutePath());
       return error;
+   }
 
    // change modes so public key is readable by all
    error = publicKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
