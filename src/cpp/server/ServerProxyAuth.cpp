@@ -92,7 +92,7 @@ void redirectToStartSession(const http::Request& request,
    // redirect
    pResponse->setMovedTemporarily(
                      request,
-                     core::http::URL::uncomplete(request.uri(), "/auth-start-session") + "?" + queryString);
+                     core::http::URL::uncomplete(request.uri(), auth::handler::kSignIn) + "?" + queryString);
 }
 
 bool parseHeaderRewriteRule(std::string rule,
@@ -369,61 +369,6 @@ bool isMessageSigned(const http::Request& request)
    return true;
 }
 
-void proxySignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
-{
-   const http::Request& request = pConn->request();
-   http::Response& response = pConn->response();
-
-   std::string proxyUsername = getUserIdentifier(request);
-   if (proxyUsername.empty())
-   {
-      redirectToSignInPage(request, &response);
-   }
-   // ensure user is not throttled from logging in before generating a new token
-   else if (auth::handler::isUserSignInThrottled(proxyUsername))
-   {
-      redirectToSignInPage(request, &response);
-   }
-   else
-   {
-      // ensure user is licensed to use the product
-      bool isLicensed = false;
-      Error error = auth::handler::overlay::isUserLicensed(proxyUsername, &isLicensed);
-      if (error)
-      {
-         LOG_ERROR(error);
-         redirectToSignInPage(request, &response);
-      }
-      else if (!isLicensed)
-      {
-         redirectToSignInPage(request, &response);
-      }
-      else
-      {
-         // this request was presented without an auth cookie so we need to
-         // generate a new one for the user - this auth cookie will be used
-         // to ensure that we can periodically force the user to relogin
-         //
-         // note: we do not persist the auth cookie for proxy auth because
-         // we want to force users to use their company auth if they end their browser session
-         setAuthCookie(request, proxyUsername, false, &response, true);
-
-         // notify monitor of login
-         using namespace monitor;
-         client().logEvent(Event(kAuthScope,
-                                 kAuthLoginEvent,
-                                 "",
-                                 proxyUsername));
-
-         std::string appUri = request.queryParamValue("appUri");
-         response.setMovedTemporarily(
-                     request,
-                     appUri);
-      }
-   }
-   pConn->writeResponse(response);
-}
-
 bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
@@ -468,7 +413,55 @@ void refreshCredentialsThenContinue(
 
 void signIn(const http::Request& request, http::Response* pResponse)
 {
-   redirectToSignInPage(request, pResponse);
+   std::string proxyUsername = getUserIdentifier(request);
+   if (proxyUsername.empty())
+   {
+      redirectToSignInPage(request, pResponse);
+   }
+   // ensure user is not throttled from logging in before generating a new token
+   else if (auth::handler::isUserSignInThrottled(proxyUsername))
+   {
+      redirectToSignInPage(request, pResponse);
+   }
+   else
+   {
+      // ensure user is licensed to use the product
+      bool isLicensed = false;
+      Error error = auth::handler::overlay::isUserLicensed(proxyUsername, &isLicensed);
+      if (error)
+      {
+         LOG_ERROR(error);
+         redirectToSignInPage(request, pResponse);
+      }
+      else if (!isLicensed)
+      {
+         redirectToSignInPage(request, pResponse);
+      }
+      else
+      {
+         // this request was presented without an auth cookie so we need to
+         // generate a new one for the user - this auth cookie will be used
+         // to ensure that we can periodically force the user to relogin
+         //
+         // note: we do not persist the auth cookie for proxy auth because
+         // we want to force users to use their company auth if they end their browser session
+         setAuthCookie(request, proxyUsername, false, pResponse, true);
+
+         // notify monitor of login
+         using namespace monitor;
+         client().logEvent(Event(kAuthScope,
+                                 kAuthLoginEvent,
+                                 "",
+                                 proxyUsername));
+
+         std::string appUri = request.queryParamValue("appUri");
+
+         std::string html = "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>Redirect</title><meta http-equiv=\"refresh\" content=\"0;URL='" + appUri + "'\" /></head><body><p>This page has moved to a <a href=\"" + appUri + "\">" + appUri + "</a>.</p></body></html>";
+         pResponse->setBody(html);
+         pResponse->setNoCacheHeaders();
+         pResponse->setContentType("text/html");
+      }
+   }
 }
 
 void signOut(const http::Request& request, http::Response* pResponse)
@@ -588,8 +581,6 @@ Error initialize()
       handler.signOut = signOut;
       handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
-
-      uri_handlers::add("/auth-start-session" , proxySignIn);
    }
 
    return Success();
