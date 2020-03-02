@@ -456,7 +456,16 @@ void signIn(const http::Request& request, http::Response* pResponse)
 
          std::string appUri = request.queryParamValue("appUri");
 
-         std::string html = "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>Redirect</title><meta http-equiv=\"refresh\" content=\"0;URL='" + appUri + "'\" /></head><body><p>This page has moved to a <a href=\"" + appUri + "\">" + appUri + "</a>.</p></body></html>";
+         std::string html = "";
+         html += "<html xmlns=\"http://www.w3.org/1999/xhtml\">";
+         html += "<head>";
+         html += "<title>Redirect</title>";
+         html += "<meta http-equiv=\"refresh\" content=\"0;URL='" + appUri + "'\" />";
+         html += "</head>";
+         html += "<body>";
+         html += "<p>This page has moved to <a href=\"" + appUri + "\">" + appUri + "</a>.</p>";
+         html += "</body>";
+         html += "</html>";
          pResponse->setBody(html);
          pResponse->setNoCacheHeaders();
          pResponse->setContentType("text/html");
