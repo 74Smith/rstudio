@@ -43,6 +43,7 @@ enum ErrorType
    kErrorGoogleCommunication,
    kErrorGoogleStatus,
    kErrorGoogleAuthResponse,
+   kErrorProxiedBadSignature,
 };
 
 void fillLoginFields(const core::http::Request& request,

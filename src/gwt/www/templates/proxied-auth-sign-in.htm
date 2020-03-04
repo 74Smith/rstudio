@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+<meta charset="UTF-8" />
+<title>RStudio Sign In</title>
+<link rel="shortcut icon" href="images/favicon.ico" />
+
+<link rel="stylesheet" href="rstudio.css" type="text/css"/>
+
+<style type="text/css">
+
+body, td {
+   font-size: 12px;
+}
+
+#caption {
+  text-align: center;
+  font-size: 14px;
+  margin-right: 0;
+  width: 100%;
+}
+
+input[type=text], input[type=password] {
+  width: 262px;
+  border: 1px solid #aaa;
+  font-size: 14px;
+  padding: 3px;
+  -moz-border-radius: 4px;
+  -webkit-border-radius: 4px;
+  outline: none;
+}
+
+#buttonpanel {
+  text-align: center;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  font-size: 16px;
+}
+
+#detail {
+  text-align: center;
+}
+
+#staySignedIn {
+  text-align: center;
+  font-size: 12px;
+}
+
+#errorpanel {
+  text-align: center;
+  padding: 0 25% 0 25%;
+  color: red;
+  display: #errorDisplay#;
+  font-weight: bold;
+}
+
+</style>
+
+</head>
+
+<body>
+<h3 id="banner">
+  <div id="logo">
+    <a href="https://www.rstudio.com/"><img src="images/rstudio.png" width="78" height="27" title="RStudio"/></a>
+  </div>
+  <div id="licensed-to">
+    <span id="license-prefix">#licensePrefix#</span>
+    <span id="licensee">#licensee#</span>
+  </div>
+  </h3>
+</h3>
+<table id="border" align="center">
+  <tr>
+    <td>
+      <h2 id="caption">Sign in with #username#</h2>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <span id="countdown"></span>
+    </td>
+  </tr>
+</table>
+
+<div id="errorpanel">
+<p>Error: #errorMessage#</p>
+<a href="#signInUrl#">Return to sign in</a>
+</div>
+
+<div id="login-html">
+#!loginPageHtml#
+</div>
+
+<script type="text/javascript">
+  var delay = #redirectDelay#;
+  var seconds = delay + 1;
+  var error = "#errorMessage#";
+  function countdown() {
+      if (error !== '') {
+        return;
+      }
+      var countdown = document.getElementById("countdown");
+      if (--seconds <= 0) {
+          countdown.innerHTML = "Redirecting...";
+          var uri = '.#!appUri#';
+          window.location.replace(uri);
+      } else {
+          if (delay > 0) {
+            countdown.innerHTML = "Redirecting in " + seconds + " seconds...";
+          }
+          window.setTimeout("countdown()", 1000);
+      }
+  }
+  countdown();
+</script>
+</body>
+
+</html>
