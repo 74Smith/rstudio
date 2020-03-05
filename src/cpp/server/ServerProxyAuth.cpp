@@ -432,6 +432,19 @@ void loadSignInPage(const http::Request& request, http::Response* pResponse, con
 
 void signIn(const http::Request& request, http::Response* pResponse)
 {
+   // this redirect via POST ensures the resulting Location URL
+   // will contain any prefixes that exist for /auth-sign-in
+   // otherwise, the URL could be missing the /s/<sessionid> path
+   if (boost::iequals(request.method(), "POST"))
+   {
+      std::string appUri = request.formFieldValue("appUri");
+      if (appUri.empty() || appUri[0] != '/')
+         appUri = "/" + appUri;
+
+      pResponse->setMovedTemporarily(request, appUri);
+      return;
+   }
+
    std::string proxyUsername = getUserIdentifier(request);
    if (proxyUsername.empty())
    {

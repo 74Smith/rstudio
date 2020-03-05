@@ -71,23 +71,29 @@ input[type=text], input[type=password] {
   </div>
   </h3>
 </h3>
-<table id="border" align="center">
-  <tr>
-    <td>
-      <h2 id="caption">Sign in with #username#</h2>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <span id="countdown"></span>
-    </td>
-  </tr>
-</table>
 
 <div id="errorpanel">
-<p>Error: #errorMessage#</p>
-<a href="#signInUrl#">Return to sign in</a>
+  <p>Error: #errorMessage#</p>
+  <a href="#signInUrl#">Return to sign in</a>
 </div>
+
+<form name='login_form' action='auth-sign-in'
+      method='POST' enctype='application/x-www-form-urlencoded'>
+
+  <table id="border" align="center">
+    <tr>
+      <td>
+        <h2 id="caption">Sign in with #username#</h2>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <span id="countdown"></span>
+        <input type='hidden' name='appUri' value='#appUri#'/>
+      </td>
+    </tr>
+  </table>
+</form>
 
 <div id="login-html">
 #!loginPageHtml#
@@ -104,8 +110,7 @@ input[type=text], input[type=password] {
       var countdown = document.getElementById("countdown");
       if (--seconds <= 0) {
           countdown.innerHTML = "Redirecting...";
-          var uri = '.#!appUri#';
-          window.location.replace(uri);
+          document.forms["login_form"].submit();
       } else {
           if (delay > 0) {
             countdown.innerHTML = "Redirecting in " + seconds + " seconds...";
