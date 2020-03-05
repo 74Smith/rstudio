@@ -27,10 +27,9 @@
 #include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/PosixProcess.hpp>
+#include <core/WeakCallback.hpp>
 
 #include <impls/OutputStream.hpp>
-
-#include <launcher/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {

@@ -22,8 +22,7 @@
 
 #include <shared_core/Error.hpp>
 #include <core/http/Response.hpp>
-
-#include <launcher/Util.hpp>
+#include <core/WeakCallback.hpp>
 
 namespace rstudio {
 namespace job_launcher {
