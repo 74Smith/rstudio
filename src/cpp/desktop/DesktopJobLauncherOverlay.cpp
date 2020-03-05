@@ -265,6 +265,9 @@ JobLauncherImpl::JobLauncherImpl(MainWindow* pMainWindow) :
 
 JobLauncherImpl::~JobLauncherImpl()
 {
+   if (pAuthRefreshTimer_)
+      pAuthRefreshTimer_->cancel();
+
    rpcRouteServer_.stop();
 }
 
