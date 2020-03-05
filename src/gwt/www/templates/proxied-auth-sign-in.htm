@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html>
+<html lang="en">
 
 <head>
 <meta charset="UTF-8" />
@@ -9,10 +9,14 @@
 
 <link rel="stylesheet" href="rstudio.css" type="text/css"/>
 
-<style type="text/css">
+<style>
 
 body, td {
    font-size: 12px;
+}
+
+#border {
+   margin: 0 auto;
 }
 
 #caption {
@@ -22,84 +26,66 @@ body, td {
   width: 100%;
 }
 
-input[type=text], input[type=password] {
-  width: 262px;
-  border: 1px solid #aaa;
-  font-size: 14px;
-  padding: 3px;
-  -moz-border-radius: 4px;
-  -webkit-border-radius: 4px;
-  outline: none;
-}
-
-#buttonpanel {
-  text-align: center;
-  margin-top: 20px;
-  margin-bottom: 20px;
-  font-size: 16px;
-}
-
-#detail {
-  text-align: center;
-}
-
-#staySignedIn {
-  text-align: center;
-  font-size: 12px;
-}
-
 #errorpanel {
   text-align: center;
   padding: 0 25% 0 25%;
-  color: red;
+  color: #e60000;
   display: #errorDisplay#;
   font-weight: bold;
 }
 
+#returnlink {
+  display: #errorDisplay#;
+}
 </style>
 
 </head>
 
 <body>
-<h3 id="banner">
+<header role="banner" id="banner">
   <div id="logo">
-    <a href="https://www.rstudio.com/"><img src="images/rstudio.png" width="78" height="27" title="RStudio"/></a>
+    <a href="https://www.rstudio.com/"><img src="images/rstudio.png" width="78" height="27" alt="RStudio Logo (goes to external site)"/></a>
   </div>
   <div id="licensed-to">
     <span id="license-prefix">#licensePrefix#</span>
     <span id="licensee">#licensee#</span>
   </div>
-  </h3>
-</h3>
+</header>
 
 <div id="errorpanel">
-  <p>Error: #errorMessage#</p>
-  <a href="#signInUrl#">Return to sign in</a>
+  <p role="alert">Error: #errorMessage#</p>
 </div>
 
-<form name='login_form' action='auth-sign-in'
-      method='POST' enctype='application/x-www-form-urlencoded'>
+<main>
+  <form name='login_form' action='auth-sign-in'
+        method='POST' enctype='application/x-www-form-urlencoded'>
 
-  <table id="border" align="center">
-    <tr>
-      <td>
-        <h2 id="caption">Sign in with #username#</h2>
-      </td>
-    </tr>
-    <tr>
-      <td align="center">
-        <span id="countdown"></span>
-        <input type='hidden' name='appUri' value='#appUri#'/>
-      </td>
-    </tr>
-  </table>
-</form>
+    <table id="border" role="presentation" align="center">
+      <tr>
+        <td>
+          <h1 id="caption">Sign in as #username#</h1>
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <span id="countdown" role="timer"></span>
+          <input type='hidden' name='appUri' value='#appUri#'/>
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <a id="returnlink" href="#signInUrl#">Return to sign in page</a>
+        </td>
+      </tr>
+    </table>
+  </form>
 
-<div id="login-html">
-#!loginPageHtml#
-</div>
+  <div id="login-html">
+  #!loginPageHtml#
+  </div>
+</main>
 
-<script type="text/javascript">
+<script>
   var delay = #redirectDelay#;
   var seconds = delay + 1;
   var error = "#errorMessage#";
