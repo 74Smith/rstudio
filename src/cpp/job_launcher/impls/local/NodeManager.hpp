@@ -24,11 +24,10 @@
 #include <shared_core/Error.hpp>
 #include <core/http/AsyncClient.hpp>
 #include <core/system/FileMonitor.hpp>
+#include <core/WeakCallback.hpp>
 
 #include <impls/JobRepository.hpp>
 #include <impls/JobStatusNotifier.hpp>
-
-#include <launcher/Util.hpp>
 
 #include "FileUtils.hpp"
 #include "NetworkStateListener.hpp"
