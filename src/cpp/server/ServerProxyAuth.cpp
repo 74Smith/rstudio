@@ -55,7 +55,7 @@ const char * kSignInUrl = "signInUrl";
 const char * kUsername = "username";
 
 void removeAuthCookie(const http::Request& request,
-                          http::Response* pResponse)
+                      http::Response* pResponse)
 {
    core::http::secure_cookie::remove(request,
                                      kUserIdCookie,
@@ -74,10 +74,10 @@ void removeAuthCookie(const http::Request& request,
 }
 
 void redirectToProxy(const http::Request& request,
-                          http::Response* pResponse)
+                     http::Response* pResponse)
 {
    // proceed if this is not already a redirect
-   if (pResponse->headerValue("Location") == "")
+   if (pResponse->headerValue("Location").empty())
    {
       // clear cookies
       removeAuthCookie(request, pResponse);
@@ -89,8 +89,8 @@ void redirectToProxy(const http::Request& request,
 }
 
 void redirectToSignIn(const http::Request& request,
-                            http::Response* pResponse,
-                            ErrorType error = kErrorNone)
+                      http::Response* pResponse,
+                      ErrorType error = kErrorNone)
 {
    // clear cookies
    removeAuthCookie(request, pResponse);
@@ -407,7 +407,9 @@ void refreshCredentialsThenContinue(
    pConnection->writeResponse();
 }
 
-void loadSignInPage(const http::Request& request, http::Response* pResponse, const std::string& proxyUsername)
+void loadSignInPage(const http::Request& request,
+                    http::Response* pResponse,
+                    const std::string& proxyUsername)
 {
    // get the path to the login file
    Options& options = server::options();
