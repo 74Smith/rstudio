@@ -302,10 +302,24 @@ JobLauncherImpl::JobLauncherImpl(MainWindow* pMainWindow) :
 
 JobLauncherImpl::~JobLauncherImpl()
 {
-   if (pAuthRefreshTimer_)
-      pAuthRefreshTimer_->cancel();
+   RECURSIVE_LOCK_MUTEX(mutex_)
+   {
+      if (pAuthRefreshTimer_)
+         pAuthRefreshTimer_->cancel();
 
-   rpcRouteServer_.stop();
+      rpcRouteServer_.stop();
+
+      for (const auto& pair : statusStreams_)
+      {
+         pair.second->close();
+      }
+
+      for (const auto& pair : outputStreams_)
+      {
+         pair.second->close();
+      }
+   }
+   END_LOCK_MUTEX
 }
 
 Error JobLauncherImpl::initialize()
