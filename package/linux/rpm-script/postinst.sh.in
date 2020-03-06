@@ -10,6 +10,13 @@ useradd -r -U rstudio-server
 ln -f -s "${CMAKE_INSTALL_PREFIX}"/bin/rstudio-server /usr/sbin/rstudio-server
 ln -f -s "${CMAKE_INSTALL_PREFIX}"/bin/rstudio-launcher.sh /usr/bin/rstudio-launcher
 
+# create SOCI library softlinks
+ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/libsoci_core.so.4.0.0 ${CMAKE_INSTALL_PREFIX}/bin/libsoci_core.so.4.0
+ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/libsoci_sqlite3.so.4.0.0 ${CMAKE_INSTALL_PREFIX}/bin/libsoci_sqlite3.so.4.0
+ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/libsoci_postgresql.so.4.0.0 ${CMAKE_INSTALL_PREFIX}/bin/libsoci_postgresql.so.4.0
+ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/libpq.so* ${CMAKE_INSTALL_PREFIX}/bin/$(ldd "${CMAKE_INSTALL_PREFIX}/bin/rserver" | grep libpq | awk '{print $1}')
+ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/libsqlite3.so* ${CMAKE_INSTALL_PREFIX}/bin/$(ldd "${CMAKE_INSTALL_PREFIX}/bin/rserver" | grep libsqlite | awk '{print $1}')
+
 # create config directory and default config files
 mkdir -p /etc/rstudio
 if ! test -f /etc/rstudio/rserver.conf
@@ -37,6 +44,12 @@ then
   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/launcher.conf /etc/rstudio/
 fi
 
+if ! test -f /etc/rstudio/database.conf
+then
+  cp ${CMAKE_INSTALL_PREFIX}/extras/conf/database.conf /etc/rstudio/
+  chown rstudio-server /etc/rstudio/database.conf
+  chmod 600 /etc/rstudio/database.conf
+fi
 
 mkdir -p /etc/rstudio/themes
 if ! test -f /etc/rstudio/themes/README.md
