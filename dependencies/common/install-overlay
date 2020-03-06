@@ -83,7 +83,8 @@ then
 else
    wget $SAML_URL -O $SAML_BIN.gz
    gunzip $SAML_BIN.gz
-   mv $SAML_BIN ../rserver-saml 
+   mv $SAML_BIN rserver-saml
+   realpath rserver-saml
 fi
 
 # back to install dir
