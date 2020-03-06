@@ -553,9 +553,9 @@ void SessionServerSettings::save(const std::vector<SessionServer>& servers,
    onSaveSignal_();
 }
 
-void SessionServerSettings::addSaveHandler(const boost::function<void()>& onSave)
+boost::signals2::scoped_connection SessionServerSettings::addSaveHandler(const boost::function<void()>& onSave)
 {
-   onSaveSignal_.connect(onSave);
+   return onSaveSignal_.connect(onSave);
 }
 
 } // namespace desktop
