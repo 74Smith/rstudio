@@ -30,7 +30,6 @@
 #include <core/StringUtils.hpp>
 #include <core/system/Environment.hpp>
 #include <core/Thread.hpp>
-#include <core/WeakCallback.hpp>
 
 #include <QNetworkCookie>
 #include <QWebEngineCookieStore>
@@ -83,24 +82,62 @@ public:
    std::map<std::string, QNetworkCookie> getCookies();
 
 private:
-   WEAK_CALLBACK_DECL(JobLauncherImpl,
-                      onSettingsSaved);
-   WEAK_CALLBACK_DECL(JobLauncherImpl,
-                      onRpcConnection,
-                      boost::shared_ptr<http::AsyncConnection>, pConnection);
-   WEAK_CALLBACK_DECL(JobLauncherImpl,
-                      onRpcError,
-                      const Error&, error,
-                      const std::string&, errorEvent);
-   WEAK_CALLBACK_DECL(JobLauncherImpl,
-                      onRpcResponse,
-                      const std::string&, endpoint,
-                      const http::Response&, response,
-                      const std::string&, successEvent,
-                      const std::string&, failureEvent);
-   WEAK_CALLBACK_DECL(JobLauncherImpl,
-                      onAuthRefreshTimer,
-                      const boost::system::error_code&, ec);
+   static void onSettingsSavedCallback(const boost::weak_ptr<JobLauncherImpl>& weakPtr)
+   {
+      if (boost::shared_ptr<JobLauncherImpl> instance = weakPtr.lock())
+      {
+         instance->onSettingsSaved();
+      }
+   }
+   void onSettingsSaved();
+
+   static void onRpcConnectionCallback(const boost::weak_ptr<JobLauncherImpl>& weakPtr,
+                                       boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
+      if (boost::shared_ptr<JobLauncherImpl> instance = weakPtr.lock())
+      {
+         instance->onRpcConnection(pConnection);
+      }
+   }
+   void onRpcConnection(boost::shared_ptr<http::AsyncConnection> pConnection);
+
+   static void onRpcErrorCallback(const boost::weak_ptr<JobLauncherImpl>& weakPtr,
+                                  const Error& error,
+                                  const std::string& errorEvent)
+   {
+      if (boost::shared_ptr<JobLauncherImpl> instance = weakPtr.lock())
+      {
+         instance->onRpcError(error, errorEvent);
+      }
+   }
+   void onRpcError(const Error& error,
+                   const std::string& errorEvent);
+
+   static void onRpcResponseCallback(const boost::weak_ptr<JobLauncherImpl>& weakPtr,
+                                     const std::string& endpoint,
+                                     const http::Response& response,
+                                     const std::string& successEvent,
+                                     const std::string& failureEvent)
+   {
+      if (boost::shared_ptr<JobLauncherImpl> instance = weakPtr.lock())
+      {
+         instance->onRpcResponse(endpoint, response, successEvent, failureEvent);
+      }
+   }
+   void onRpcResponse(const std::string& endpoint,
+                      const http::Response& response,
+                      const std::string& successEvent,
+                      const std::string& failureEvent);
+
+   static void onAuthRefreshTimerCallback(const boost::weak_ptr<JobLauncherImpl>& weakPtr,
+                                          const boost::system::error_code& ec)
+   {
+      if (boost::shared_ptr<JobLauncherImpl> instance = weakPtr.lock())
+      {
+         instance->onAuthRefreshTimer(ec);
+      }
+   }
+   void onAuthRefreshTimer(const boost::system::error_code& ec);
 
    Error ensureSessionServerSet();
    bool jobsEnabled();
