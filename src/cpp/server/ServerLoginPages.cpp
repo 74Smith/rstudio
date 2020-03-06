@@ -55,6 +55,8 @@ std::string loginErrorMessage(ErrorType error)
          return "Unexpected HTTP status returned from Google.";
       case kErrorGoogleAuthResponse:
          return "Unexpected authentication resonse from Google.";
+      case kErrorProxiedBadSignature:
+         return "Invalid proxy request";
    }
    return "";
 }

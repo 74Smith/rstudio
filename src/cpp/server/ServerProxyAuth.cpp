@@ -25,6 +25,8 @@
 #include <core/DateTime.hpp>
 #include <core/RegexUtils.hpp>
 
+#include <core/text/TemplateFilter.hpp>
+
 #include <monitor/MonitorClient.hpp>
 
 #include <session/SessionConstants.hpp>
@@ -36,6 +38,9 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerValidateUser.hpp>
+
+#include "../ServerLoginPages.hpp"
 
 using namespace rstudio::core;
 
@@ -45,8 +50,12 @@ namespace proxy_auth {
 
 namespace {
 
+const char * kRedirectDelay = "redirectDelay";
+const char * kSignInUrl = "signInUrl";
+const char * kUsername = "username";
+
 void removeAuthCookie(const http::Request& request,
-                          http::Response* pResponse)
+                      http::Response* pResponse)
 {
    core::http::secure_cookie::remove(request,
                                      kUserIdCookie,
@@ -64,10 +73,12 @@ void removeAuthCookie(const http::Request& request,
    }
 }
 
-void redirectToSignInPage(const http::Request& request,
-                          http::Response* pResponse)
+void redirectToProxy(const http::Request& request,
+                     http::Response* pResponse)
 {
-   if (pResponse->headerValue("Location") == "") {
+   // proceed if this is not already a redirect
+   if (pResponse->headerValue("Location").empty())
+   {
       // clear cookies
       removeAuthCookie(request, pResponse);
 
@@ -77,8 +88,9 @@ void redirectToSignInPage(const http::Request& request,
    }
 }
 
-void redirectToStartSession(const http::Request& request,
-                            http::Response* pResponse)
+void redirectToSignIn(const http::Request& request,
+                      http::Response* pResponse,
+                      ErrorType error = kErrorNone)
 {
    // clear cookies
    removeAuthCookie(request, pResponse);
@@ -86,6 +98,8 @@ void redirectToStartSession(const http::Request& request,
    // build query string
    core::http::Fields queryParams;
    queryParams.push_back(std::make_pair("appUri", request.uri()));
+   if (error != kErrorNone)
+     queryParams.push_back(std::make_pair(kErrorParam, safe_convert::numberToString(error)));
    std::string queryString;
    core::http::util::buildQueryString(queryParams, &queryString);
 
@@ -266,11 +280,10 @@ std::string getUserIdentifier(const core::http::Request& request,
 
    if (request.cookieValue(kUserIdCookie).empty())
    {
-      redirectToStartSession(request, pResponse);
+      redirectToSignIn(request, pResponse);
       return std::string();
    }
-   
-   if (!request.cookieValue(kUserIdCookie).empty())
+   else
    {
       // this request was presented with a previously generated auth cookie
       // ensure that the proxy username matches the supplied auth cookie
@@ -375,102 +388,133 @@ bool mainPageFilter(const http::Request& request, http::Response* pResponse)
    std::string userIdentifier = getUserIdentifier(request, pResponse);
    if (userIdentifier.empty())
    {
-      redirectToSignInPage(request, pResponse);
+      redirectToProxy(request, pResponse);
       return false;
    }
-   else
-   {
-      if (server::getServerBoolOption(kAuthProxyRequireHmac))
-      {
-         // verify signature on the message - if it's invalid, redirect to the sign-in page
-         // the possibility for infinite redirects exists if the proxy auth server does not properly sign
-         // its messages - log a warning in this case
-         if (!isMessageSigned(request))
-         {
-            LOG_WARNING_MESSAGE("Request received for user " + userIdentifier +
-                                " contained proxy auth header but an invalid signature. Please ensure proxy " +
-                                " is correctly signing messages.");
-            redirectToSignInPage(request, pResponse);
-            return false;
-         }
-      }
-      return true;
-   }
+   return true;
 }
 
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
-   redirectToStartSession(request, pResponse);
+   redirectToSignIn(request, pResponse);
 }
 
 void refreshCredentialsThenContinue(
             boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   redirectToStartSession(pConnection->request(), &pConnection->response());
+   redirectToSignIn(pConnection->request(), &pConnection->response());
    pConnection->writeResponse();
+}
+
+void loadSignInPage(const http::Request& request,
+                    http::Response* pResponse,
+                    const std::string& proxyUsername)
+{
+   // get the path to the login file
+   Options& options = server::options();
+   FilePath wwwPath(options.wwwLocalPath());
+   FilePath signInFilePath = wwwPath.completePath(
+                                    "templates/proxied-auth-sign-in.htm");
+
+   // setup template variables
+   std::map<std::string,std::string> variables;
+   fillLoginFields(request, &variables);
+   int redirectDelay = server::getServerIntOption(kAuthProxySignInDelay, 0);
+   variables[kRedirectDelay] = safe_convert::numberToString(redirectDelay);
+   variables[kSignInUrl] = server::getServerStringOption(kAuthProxySignInUrl);
+   variables[kUsername] = proxyUsername;
+
+   // return login (processing template)
+   pResponse->setNoCacheHeaders();
+   text::TemplateFilter templateFilter(variables);
+   pResponse->setFile(signInFilePath, request, templateFilter);
+   pResponse->setContentType("text/html");
 }
 
 void signIn(const http::Request& request, http::Response* pResponse)
 {
+   // this redirect via POST ensures the resulting Location URL
+   // will contain any prefixes that exist for /auth-sign-in
+   // otherwise, the URL could be missing the /s/<sessionid> path
+   if (boost::iequals(request.method(), "POST"))
+   {
+      std::string appUri = request.formFieldValue("appUri");
+      if (appUri.empty() || appUri[0] != '/')
+         appUri = "/" + appUri;
+
+      pResponse->setMovedTemporarily(request, appUri);
+      return;
+   }
+
    std::string proxyUsername = getUserIdentifier(request);
    if (proxyUsername.empty())
    {
-      redirectToSignInPage(request, pResponse);
+      redirectToProxy(request, pResponse);
+      return;
    }
+
+   // redirect to self with an error, display the error
+   if (!request.queryParamValue(kErrorParam).empty()) {
+      loadSignInPage(request, pResponse, proxyUsername);
+      return;
+   }
+
+   // verify signature on the message - if it's invalid, redirect to the sign-in page - log a warning in this case
+   if (server::getServerBoolOption(kAuthProxyRequireHmac) && !isMessageSigned(request))
+   {
+      LOG_WARNING_MESSAGE("Request received for user " + proxyUsername +
+                           " contained proxy auth header but an invalid signature. Please ensure proxy " +
+                           " is correctly signing messages.");
+      redirectToSignIn(request, pResponse, kErrorProxiedBadSignature);
+      return;
+   }
+
+   // ensure it's a valid local user account
+   if (!server::auth::validateUser(proxyUsername))
+   {
+      redirectToSignIn(request, pResponse, kErrorUserUnauthorized);
+      return;
+   }
+   
    // ensure user is not throttled from logging in before generating a new token
-   else if (auth::handler::isUserSignInThrottled(proxyUsername))
+   if (auth::handler::isUserSignInThrottled(proxyUsername))
    {
-      redirectToSignInPage(request, pResponse);
+      redirectToSignIn(request, pResponse, kErrorServer);
+      return;
    }
-   else
+
+   // ensure user is licensed to use the product
+   bool isLicensed = false;
+   Error error = auth::handler::overlay::isUserLicensed(proxyUsername, &isLicensed);
+   if (error)
    {
-      // ensure user is licensed to use the product
-      bool isLicensed = false;
-      Error error = auth::handler::overlay::isUserLicensed(proxyUsername, &isLicensed);
-      if (error)
-      {
-         LOG_ERROR(error);
-         redirectToSignInPage(request, pResponse);
-      }
-      else if (!isLicensed)
-      {
-         redirectToSignInPage(request, pResponse);
-      }
-      else
-      {
-         // this request was presented without an auth cookie so we need to
-         // generate a new one for the user - this auth cookie will be used
-         // to ensure that we can periodically force the user to relogin
-         //
-         // note: we do not persist the auth cookie for proxy auth because
-         // we want to force users to use their company auth if they end their browser session
-         setAuthCookie(request, proxyUsername, false, pResponse, true);
-
-         // notify monitor of login
-         using namespace monitor;
-         client().logEvent(Event(kAuthScope,
-                                 kAuthLoginEvent,
-                                 "",
-                                 proxyUsername));
-
-         std::string appUri = request.queryParamValue("appUri");
-
-         std::string html = "";
-         html += "<html xmlns=\"http://www.w3.org/1999/xhtml\">";
-         html += "<head>";
-         html += "<title>Redirect</title>";
-         html += "<meta http-equiv=\"refresh\" content=\"0;URL='" + appUri + "'\" />";
-         html += "</head>";
-         html += "<body>";
-         html += "<p>This page has moved to <a href=\"" + appUri + "\">" + appUri + "</a>.</p>";
-         html += "</body>";
-         html += "</html>";
-         pResponse->setBody(html);
-         pResponse->setNoCacheHeaders();
-         pResponse->setContentType("text/html");
-      }
+      LOG_ERROR(error);
+      redirectToSignIn(request, pResponse, kErrorUserLicenseSystemUnavailable);
+      return;
    }
+   if (!isLicensed)
+   {
+      redirectToSignIn(request, pResponse, kErrorUserLicenseLimitReached);
+      return;
+   }
+
+   // this request was presented without an auth cookie so we need to
+   // generate a new one for the user - this auth cookie will be used
+   // to ensure that we can periodically force the user to relogin
+   //
+   // note: we do not persist the auth cookie for proxy auth because
+   // we want to force users to use their company auth if they end their browser session
+   setAuthCookie(request, proxyUsername, false, pResponse, true);
+
+   // notify monitor of login
+   using namespace monitor;
+   client().logEvent(Event(kAuthScope,
+                           kAuthLoginEvent,
+                           "",
+                           proxyUsername));
+
+   loadSignInPage(request, pResponse, proxyUsername);
 }
 
 void signOut(const http::Request& request, http::Response* pResponse)
@@ -499,7 +543,7 @@ void signOut(const http::Request& request, http::Response* pResponse)
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
    // redirect to login page
-   redirectToSignInPage(request, pResponse);
+   redirectToProxy(request, pResponse);
 }
 
 std::string userIdentityDisplay(const std::string& username,
