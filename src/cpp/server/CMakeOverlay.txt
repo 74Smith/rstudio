@@ -46,6 +46,7 @@ install(PROGRAMS ${RSERVER_DIAGNOSTICS_SCRIPT}
         DESTINATION ${RSTUDIO_INSTALL_BIN})
 
 if (UNIX AND NOT APPLE)
-   install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../../dependencies/common/rserver-saml DESTINATION ${RSTUDIO_INSTALL_BIN})
+   message(${CMAKE_CURRENT_SOURCE_DIR})
+   install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../../dependencies/common/overlay/rserver-saml DESTINATION ${RSTUDIO_INSTALL_BIN})
 endif()
 
