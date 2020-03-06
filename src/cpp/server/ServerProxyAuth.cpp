@@ -407,6 +407,20 @@ void refreshCredentialsThenContinue(
    pConnection->writeResponse();
 }
 
+std::string userIdentityDisplay(const std::string& username,
+                                const std::string& defaultDisplay)
+{
+   std::size_t pos = username.find_first_of('/');
+   if (pos != std::string::npos)
+   {
+      std::string displayName = username.substr(pos + 1);
+      if (!displayName.empty())
+         return displayName;
+   }
+
+   return defaultDisplay;
+}
+
 void loadSignInPage(const http::Request& request,
                     http::Response* pResponse,
                     const std::string& proxyUsername)
@@ -423,7 +437,12 @@ void loadSignInPage(const http::Request& request,
    int redirectDelay = server::getServerIntOption(kAuthProxySignInDelay, 0);
    variables[kRedirectDelay] = safe_convert::numberToString(redirectDelay);
    variables[kSignInUrl] = server::getServerStringOption(kAuthProxySignInUrl);
-   variables[kUsername] = proxyUsername;
+
+   // parse optional user identity display out of the header
+   std::string userHeader = options.getOverlayOption(kAuthProxyUserHeader);
+   std::string user = request.headerValue(userHeader);
+   std::string userDisplay = userIdentityDisplay(user, proxyUsername);
+   variables[kUsername] = userDisplay;
 
    // return login (processing template)
    pResponse->setNoCacheHeaders();
@@ -544,20 +563,6 @@ void signOut(const http::Request& request, http::Response* pResponse)
 
    // redirect to login page
    redirectToProxy(request, pResponse);
-}
-
-std::string userIdentityDisplay(const std::string& username,
-                                const std::string& defaultDisplay)
-{
-   std::size_t pos = username.find_first_of('/');
-   if (pos != std::string::npos)
-   {
-      std::string displayName = username.substr(pos + 1);
-      if (!displayName.empty())
-         return displayName;
-   }
-
-   return defaultDisplay;
 }
 
 void sessionProxyRequestFilter(core::http::Request* pRequest)
