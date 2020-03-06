@@ -46,6 +46,7 @@ enum ErrorType
    kErrorSamlInvalid,
    kErrorSamlBadStatus,
    kErrorSamlNoUser,
+   kErrorProxiedBadSignature,
 };
 
 void fillLoginFields(const core::http::Request& request,

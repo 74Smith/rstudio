@@ -61,6 +61,8 @@ std::string loginErrorMessage(ErrorType error)
          return "SAML authenticaton failed. Please contact an administrator.";
       case kErrorSamlNoUser:
          return "SAML returned no user identification. Please contact an administrator.";
+      case kErrorProxiedBadSignature:
+         return "Invalid proxy request";
    }
    return "";
 }

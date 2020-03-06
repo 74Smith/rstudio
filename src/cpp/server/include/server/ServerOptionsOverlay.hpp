@@ -78,6 +78,7 @@
 
 #define kAuthProxy                                 "auth-proxy"
 #define kAuthProxySignInUrl                        "auth-proxy-sign-in-url"
+#define kAuthProxySignInDelay                      "auth-proxy-sign-in-delay"
 #define kAuthProxyUserHeader                       "auth-proxy-user-header"
 #define kAuthProxyUserHeaderRewrite                "auth-proxy-user-header-rewrite"
 #define kAuthProxyRequireHmac                      "auth-proxy-require-hmac"

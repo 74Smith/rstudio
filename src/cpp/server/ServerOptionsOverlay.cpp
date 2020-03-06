@@ -452,6 +452,10 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthProxySignInUrl])
                              ->default_value(""),
         "url to sign in page for proxy authentication scheme")
+        (kAuthProxySignInDelay,
+         value<std::string>(&overlayOptions_[kAuthProxySignInDelay])
+                             ->default_value("0"),
+        "delay in seconds to show user's sign-in info when redirecting from the proxy sign in page")
         (kAuthProxyUserHeader,
           value<std::string>(&overlayOptions_[kAuthProxyUserHeader])
                               ->default_value("X-RStudio-Username"),
