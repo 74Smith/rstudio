@@ -70,7 +70,7 @@ To help mitigate against CSRF attacks, RStudio Server can automatically reject a
 */etc/rstudio/rserver.conf*
 
 ```ini
-www-disable-origin-check=0
+www-enable-origin-check=1
 ```
 
 In some cases, such as if running behind a proxy that you cannot modify, this check may be too strict, and can prevent access to RStudio Server, causing requests to return a 400 status. In such cases, it is recommended that you disable the check. Origin checking is currently disabled by default, but will likely be enabled by default in a future version of RStudio Server Pro. 
