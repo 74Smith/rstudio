@@ -392,7 +392,7 @@ slurm-bin-path=/slurm/bin
 To support launching RSP R Sessions via the Slurm Launcher plugin, the following must be true in addition to the requirments listed in the [Slurm Cluster Requirements] section:
 
 * The RSP host must have network access to every Slurm node that may run an R Session via any TCP port
-* Slurm nodes must have network access to the RSP host via the `launcher-sessions-callback-access` in order to support launcher jobs via the session, as described in the [RSP Launcher Configuration documentation](https://docs.rstudio.com/ide/server-pro/latest/job-launcher.html#configuration-2)
+* Slurm nodes must have network access to the RSP host via the `launcher-sessions-callback-address` in order to support launcher jobs via the session, as described in the [RSP Launcher Configuration documentation](https://docs.rstudio.com/ide/server-pro/latest/job-launcher.html#configuration-2)
 * To encorporate R Session configurations, `rsession.conf` must be accessible by all Slurm nodes that may run R Sessions. The default expected location can be changed by adding `rsession-config-file=<path/to/rsession.conf>` to `/etc/rstudio/rserver.conf`
 
 ###### Multiple Versions of R and Module Loading
