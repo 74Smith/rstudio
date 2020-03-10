@@ -47,7 +47,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    file(GLOB_RECURSE JOB_LAUNCHER_CLIENT_TEST_FILES "tests/*Tests.cpp")
 
-   add_executable(launcher-client-tests
+   add_stripped_executable(launcher-client-tests
       tests/TestMain.cpp
       ${JOB_LAUNCHER_CLIENT_SOURCE_FILES}
       ${JOB_LAUNCHER_CLIENT_TEST_FILES}

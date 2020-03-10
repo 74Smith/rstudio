@@ -64,7 +64,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    file(GLOB_RECURSE LOCAL_LAUNCHER_TEST_FILES "tests/*Tests.cpp")
 
-   add_executable(local-launcher-tests
+   add_stripped_executable(local-launcher-tests
       tests/TestMain.cpp
       ${LOCAL_LAUNCHER_SOURCE_FILES}
       ${LOCAL_LAUNCHER_TEST_FILES}
