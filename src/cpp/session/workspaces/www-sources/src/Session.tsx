@@ -89,25 +89,25 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
   }
 
   public componentDidMount() {
+    const session = this.props.session;
+
     if (this.props.launcher) {
-      this.props.remote.isSessionJobActive(this.props.session, (result: boolean) => {
-        if (result) {
-          let url = this.props.session.url;
 
-          // There's a job running for this session, so we can navigate there directly.
-          // R sessions need to inform the IDE that they were launched with the launcher
-          if (!!this.props.session.workbench && this.props.session.workbench === "RStudio") {
-            url = url + "?launcher=1";
-          }
+      // only allow direct link opening of launcher sessions is already active, otherwise we need to prompt
+      const status = Session.sessionStatus(this.props.launcher, session, this.props.suspending);
+      if (status === "executing" || status === "idle") {
+        let url = session.url;
 
-          this.setState({href: url});
+        // There's a job running for this session, so we can navigate there directly.
+        // R sessions need to inform the IDE that they were launched with the launcher
+        if (!!session.workbench && session.workbench === "RStudio") {
+          url = url + "?launcher=1";
         }
-      },
-      (error: string) => {
-        alert(error);
-      });
+
+        this.setState({href: url});
+      }
     } else {
-      this.setState({href: this.props.session.url});
+      this.setState({href: session.url});
     }
   }
 
