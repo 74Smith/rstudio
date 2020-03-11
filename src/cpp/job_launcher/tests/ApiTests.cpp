@@ -439,7 +439,7 @@ test_context("ApiTests")
       std::string status;
       int exitCode;
 
-      CHECK_FALSE(json::readObject(obj, "id", &id, "name", &name, "status", &status, "exitCode", &exitCode));
+      CHECK_FALSE(json::readObject(obj, "id", id, "name", name, "status", status, "exitCode", exitCode));
 
       // check that returned ID was the encoded job ID
       CHECK(id == jobId);
@@ -596,7 +596,7 @@ test_context("ApiTests")
          std::string status;
          int exitCode;
 
-         CHECK_FALSE(json::readObject(obj, "id", &id, "name", &name, "status", &status, "exitCode", &exitCode));
+         CHECK_FALSE(json::readObject(obj, "id", id, "name", name, "status", status, "exitCode", exitCode));
          jobIds.push_back(id);
 
          // check that returned ID was one the encoded job IDs

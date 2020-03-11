@@ -97,8 +97,8 @@ std::string createLockButton(const std::string& username)
 
                std::string user, status;
                error = json::readObject(userObj,
-                                        "username", &user,
-                                        "status", &status);
+                                        "username", user,
+                                        "status", status);
                if (error)
                {
                   LOG_ERROR(error);
@@ -161,7 +161,7 @@ Error getUsernameFromRequest(const core::http::Request& request,
    }
 
    json::Object requestObj = bodyVal.getObject();
-   return json::readObject(requestObj, "username", pUsername);
+   return json::readObject(requestObj, "username", *pUsername);
 }
 
 Error renderUser(const core::http::Request& request, std::ostream& ostr)

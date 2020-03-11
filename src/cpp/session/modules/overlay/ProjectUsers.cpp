@@ -164,8 +164,8 @@ Error writeUserFile(const std::string& editFilePath,
          {
             std::string path, id;
             error = json::readObject(userInfo.getObject(),
-                                     "currently_editing", &path,
-                                     "current_edit_id", &id);
+                                     "currently_editing", path,
+                                     "current_edit_id", id);
             if (!error)
             {
                // augment existing user file information with active file info
@@ -378,7 +378,7 @@ void onDistributedEvent(const DistributedEvent& event)
       std::string sessionId;
 
       // read the session ID from the new user and add to in-memory cache
-      Error error = json::readObject(event.data(), "session_id", &sessionId);
+      Error error = json::readObject(event.data(), "session_id", sessionId);
       if (error)
       {
          LOG_ERROR(error);

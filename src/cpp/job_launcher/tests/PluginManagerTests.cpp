@@ -549,23 +549,23 @@ test_context("PluginManagerTests")
       CHECK(responses.size() == 3);
 
       json::Array sequences;
-      CHECK_FALSE(json::readObject(responses.at(0), "sequences", &sequences));
+      CHECK_FALSE(json::readObject(responses.at(0), "sequences", sequences));
       CHECK(sequences.getSize() == 1);
 
       int seqId;
-      CHECK_FALSE(json::readObject(sequences.getValueAt(0).getObject(), "seqId", &seqId));
+      CHECK_FALSE(json::readObject(sequences.getValueAt(0).getObject(), "seqId", seqId));
       CHECK(seqId == 1);
 
-      CHECK_FALSE(json::readObject(responses.at(1), "sequences", &sequences));
+      CHECK_FALSE(json::readObject(responses.at(1), "sequences", sequences));
       CHECK(sequences.getSize() == 1);
 
-      CHECK_FALSE(json::readObject(sequences.getValueAt(0).getObject(), "seqId", &seqId));
+      CHECK_FALSE(json::readObject(sequences.getValueAt(0).getObject(), "seqId", seqId));
       CHECK(seqId == 2);
 
-      CHECK_FALSE(json::readObject(responses.at(2), "sequences", &sequences));
+      CHECK_FALSE(json::readObject(responses.at(2), "sequences", sequences));
       CHECK(sequences.getSize() == 1);
 
-      CHECK_FALSE(json::readObject(sequences.getValueAt(0).getObject(), "seqId", &seqId));
+      CHECK_FALSE(json::readObject(sequences.getValueAt(0).getObject(), "seqId", seqId));
       CHECK(seqId == 3);
 
       manager->stop();

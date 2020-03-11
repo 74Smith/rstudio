@@ -20,9 +20,8 @@
 
 #include <boost/enable_shared_from_this.hpp>
 
+#include <core/WeakCallback.hpp>
 #include <shared_core/Error.hpp>
-
-#include <launcher/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {

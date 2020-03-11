@@ -67,7 +67,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    file(GLOB_RECURSE SLURM_LAUNCHER_TEST_FILES "tests/*Tests.cpp")
 
-   add_executable(slurm-launcher-tests
+   add_stripped_executable(slurm-launcher-tests
       tests/TestMain.cpp
       ${SLURM_LAUNCHER_SOURCE_FILES}
       ${SLURM_LAUNCHER_TEST_FILES}

@@ -1595,6 +1595,14 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * Whether to tell screen readers that the entire page is an application.
+    */
+   public PrefValue<Boolean> ariaApplicationRole()
+   {
+      return bool("aria_application_role", false);
+   }
+
+   /**
     * Reduce use of animations in the user interface.
     */
    public PrefValue<Boolean> reducedMotion()
@@ -1680,6 +1688,14 @@ public class UserPrefsAccessor extends Prefs
    public PrefValue<JsArrayString> fileMonitorIgnoredComponents()
    {
       return object("file_monitor_ignored_components", JsArrayUtil.createStringArray());
+   }
+
+   /**
+    * Whether to install R package dependencies one at a time.
+    */
+   public PrefValue<Boolean> installPkgDepsIndividually()
+   {
+      return bool("install_pkg_deps_individually", true);
    }
 
    public void syncPrefs(String layer, JsObject source)
@@ -2024,6 +2040,8 @@ public class UserPrefsAccessor extends Prefs
          enableScreenReader().setValue(layer, source.getBool("enable_screen_reader"));
       if (source.hasKey("typing_status_delay_ms"))
          typingStatusDelayMs().setValue(layer, source.getInteger("typing_status_delay_ms"));
+      if (source.hasKey("aria_application_role"))
+         ariaApplicationRole().setValue(layer, source.getBool("aria_application_role"));
       if (source.hasKey("reduced_motion"))
          reducedMotion().setValue(layer, source.getBool("reduced_motion"));
       if (source.hasKey("tab_key_move_focus"))
@@ -2044,6 +2062,8 @@ public class UserPrefsAccessor extends Prefs
          screenreaderConsoleAnnounceLimit().setValue(layer, source.getInteger("screenreader_console_announce_limit"));
       if (source.hasKey("file_monitor_ignored_components"))
          fileMonitorIgnoredComponents().setValue(layer, source.getObject("file_monitor_ignored_components"));
+      if (source.hasKey("install_pkg_deps_individually"))
+         installPkgDepsIndividually().setValue(layer, source.getBool("install_pkg_deps_individually"));
    }
    
 

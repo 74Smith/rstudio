@@ -65,7 +65,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    file(GLOB_RECURSE KUBERNETES_LAUNCHER_TEST_FILES "tests/*Tests.cpp")
 
-   add_executable(kubernetes-launcher-tests
+   add_stripped_executable(kubernetes-launcher-tests
       tests/TestMain.cpp
       ${KUBERNETES_LAUNCHER_SOURCE_FILES}
       ${KUBERNETES_LAUNCHER_TEST_FILES}

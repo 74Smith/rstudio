@@ -80,7 +80,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    file(GLOB_RECURSE JOB_LAUNCHER_TEST_FILES "tests/*Tests.cpp")
 
-   add_executable(launcher-tests
+   add_stripped_executable(launcher-tests
       tests/TestMain.cpp
       tests/PluginManagerSingleton.cpp
       ${JOB_LAUNCHER_EXE_SOURCE_FILES}

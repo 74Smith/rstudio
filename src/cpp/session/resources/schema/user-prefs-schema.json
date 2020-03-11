@@ -968,6 +968,11 @@
             "default": 2000,
             "description": "Number of milliseconds to wait after last keystroke before updating live region."
         },
+        "aria_application_role": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether to tell screen readers that the entire page is an application."
+        },
         "reduced_motion": {
             "type": "boolean",
             "default": false,
@@ -1025,6 +1030,11 @@
             },
             "default": [],
             "description": "List of path components; file monitor will ignore paths containing one or more of these components."
+        },
+        "install_pkg_deps_individually": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether to install R package dependencies one at a time."
         }
     }
 }

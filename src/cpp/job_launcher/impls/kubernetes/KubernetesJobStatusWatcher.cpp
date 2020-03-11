@@ -307,7 +307,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    std::string type;
    json::Object eventObject;
    Error error = json::readObject(event,
-                                  "object", &eventObject);
+                                  "object", eventObject);
    if (error)
    {
       LOG_ERROR(error);
@@ -315,7 +315,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    }
 
    std::string kind;
-   error = json::readObject(eventObject, "kind", &kind);
+   error = json::readObject(eventObject, "kind", kind);
    if (error)
    {
       LOG_ERROR(error);
@@ -332,10 +332,10 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    json::Object metadata, involvedObject;
    std::string message, lastTimestamp;
    error = json::readObject(eventObject,
-                            "metadata", &metadata,
-                            "involvedObject", &involvedObject,
-                            "message", &message,
-                            "lastTimestamp", &lastTimestamp);
+                            "metadata", metadata,
+                            "involvedObject", involvedObject,
+                            "message", message,
+                            "lastTimestamp", lastTimestamp);
    if (error)
    {
       LOG_ERROR(error);
@@ -346,7 +346,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
 
    std::string objectKind;
    error = json::readObject(involvedObject,
-                            "kind", &objectKind);
+                            "kind", objectKind);
 
    if (error)
    {
@@ -361,7 +361,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
 
    std::string name;
    error = json::readObject(involvedObject,
-                            "name", &name);
+                            "name", name);
    if (error)
    {
       LOG_ERROR(error);
@@ -467,8 +467,8 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    std::string type;
    json::Object podObject;
    Error error = json::readObject(podUpdate,
-                                  "type", &type,
-                                  "object", &podObject);
+                                  "type", type,
+                                  "object", podObject);
    if (error)
    {
       LOG_ERROR(error);
@@ -476,7 +476,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    }
 
    std::string kind;
-   error = json::readObject(podObject, "kind", &kind);
+   error = json::readObject(podObject, "kind", kind);
    if (error)
    {
       LOG_ERROR(error);
@@ -492,8 +492,8 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
 
    json::Object metadata, status;
    error = json::readObject(podObject,
-                            "metadata", &metadata,
-                            "status", &status);
+                            "metadata", metadata,
+                            "status", status);
    if (error)
    {
       LOG_ERROR(error);
@@ -506,8 +506,8 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    json::Object labels;
    std::string podName;
    error = json::readObject(metadata,
-                            "labels", &labels,
-                            "name", &podName);
+                            "labels", labels,
+                            "name", podName);
    if (error)
    {
       LOG_ERROR(error);
@@ -515,7 +515,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    }
 
    std::string jobName;
-   error = json::readObject(labels, "job-name", &jobName);
+   error = json::readObject(labels, "job-name", jobName);
    if (error)
    {
       LOG_ERROR(error);
@@ -565,7 +565,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
 
    // read pod status
    std::string phase;
-   error = json::readObject(status, "phase", &phase);
+   error = json::readObject(status, "phase", phase);
    if (error)
    {
       LOG_ERROR(error);
@@ -646,7 +646,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       const json::Object& containerStatus = val.getObject();
 
       json::Object state;
-      error = json::readObject(containerStatus, "state", &state);
+      error = json::readObject(containerStatus, "state", state);
       if (error)
       {
          LOG_ERROR(error);
@@ -671,7 +671,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       if (!running.isEmpty())
       {
          std::string startedAt;
-         error = json::readObject(running, "startedAt", &startedAt);
+         error = json::readObject(running, "startedAt", startedAt);
          if (error)
          {
             LOG_ERROR(error);
@@ -694,7 +694,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       {
          int code;
          error = json::readObject(terminated,
-                                  "exitCode", &code);
+                                  "exitCode", code);
          if (error)
          {
             LOG_ERROR(error);
@@ -841,8 +841,8 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
    std::string type;
    json::Object serviceObject;
    Error error = json::readObject(serviceUpdate,
-                                  "type", &type,
-                                  "object", &serviceObject);
+                                  "type", type,
+                                  "object", serviceObject);
    if (error)
    {
       LOG_ERROR(error);
@@ -850,7 +850,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
    }
 
    std::string kind;
-   error = json::readObject(serviceObject, "kind", &kind);
+   error = json::readObject(serviceObject, "kind", kind);
    if (error)
    {
       LOG_ERROR(error);
@@ -872,7 +872,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
    // get the job id from the service object
    json::Object metadata;
    error = json::readObject(serviceObject,
-                            "metadata", &metadata);
+                            "metadata", metadata);
    if (error)
    {
       LOG_ERROR(error);
@@ -883,7 +883,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
 
    json::Object labels;
    error = json::readObject(metadata,
-                            "labels", &labels);
+                            "labels", labels);
    if (error)
    {
       LOG_ERROR(error);
@@ -892,7 +892,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
 
    std::string jobName;
    error = json::readObject(labels,
-                            "job-name", &jobName);
+                            "job-name", jobName);
    if (error)
    {
       LOG_ERROR(error);
@@ -980,8 +980,8 @@ bool KubernetesJobStatusWatcher::handleWatchError(const json::Object& watchObj,
    std::string type;
    json::Object errorObj;
    Error error = json::readObject(watchObj,
-                                  "type", &type,
-                                  "object", &errorObj);
+                                  "type", type,
+                                  "object", errorObj);
    if (error)
    {
       LOG_ERROR(error);
@@ -996,8 +996,8 @@ bool KubernetesJobStatusWatcher::handleWatchError(const json::Object& watchObj,
       int code;
       std::string message;
       error = json::readObject(errorObj,
-                               "message", &message,
-                               "code", &code);
+                               "message", message,
+                               "code", code);
       if (error)
       {
          LOG_ERROR(error);

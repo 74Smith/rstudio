@@ -2234,6 +2234,19 @@ core::Error UserPrefValues::setTypingStatusDelayMs(int val)
 }
 
 /**
+ * Whether to tell screen readers that the entire page is an application.
+ */
+bool UserPrefValues::ariaApplicationRole()
+{
+   return readPref<bool>("aria_application_role");
+}
+
+core::Error UserPrefValues::setAriaApplicationRole(bool val)
+{
+   return writePref("aria_application_role", val);
+}
+
+/**
  * Reduce use of animations in the user interface.
  */
 bool UserPrefValues::reducedMotion()
@@ -2361,6 +2374,19 @@ core::json::Array UserPrefValues::fileMonitorIgnoredComponents()
 core::Error UserPrefValues::setFileMonitorIgnoredComponents(core::json::Array val)
 {
    return writePref("file_monitor_ignored_components", val);
+}
+
+/**
+ * Whether to install R package dependencies one at a time.
+ */
+bool UserPrefValues::installPkgDepsIndividually()
+{
+   return readPref<bool>("install_pkg_deps_individually");
+}
+
+core::Error UserPrefValues::setInstallPkgDepsIndividually(bool val)
+{
+   return writePref("install_pkg_deps_individually", val);
 }
 
 std::vector<std::string> UserPrefValues::allKeys()
@@ -2536,6 +2562,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kDataViewerMaxColumns,
       kEnableScreenReader,
       kTypingStatusDelayMs,
+      kAriaApplicationRole,
       kReducedMotion,
       kTabKeyMoveFocus,
       kAutoSaveOnIdle,
@@ -2546,6 +2573,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kDisabledAriaLiveAnnouncements,
       kScreenreaderConsoleAnnounceLimit,
       kFileMonitorIgnoredComponents,
+      kInstallPkgDepsIndividually,
    });
 }
    

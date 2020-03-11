@@ -187,7 +187,7 @@ void externalWorkbenchSessionsFromJobs(const json::Array& jobs,
 
       json::Array tagsArray;
       Error error = json::readObject(jobObj,
-                                     "tags", &tagsArray);
+                                     "tags", tagsArray);
       if (error)
       {
          LOG_ERROR(error);
@@ -207,7 +207,7 @@ void externalWorkbenchSessionsFromJobs(const json::Array& jobs,
       // since such sessions do not support suspend/resume semantics
       std::string status;
       error = json::readObject(jobObj,
-                               "status", &status);
+                               "status", status);
       if (error)
       {
          LOG_ERROR(error);
@@ -237,8 +237,8 @@ void externalWorkbenchSessionsFromJobs(const json::Array& jobs,
 
       std::string workingDir, submissionTime;
       error = json::readObject(jobObj,
-                               "workingDirectory", &workingDir,
-                               "submissionTime", &submissionTime);
+                               "workingDirectory", workingDir,
+                               "submissionTime", submissionTime);
       if (error)
       {
          LOG_ERROR(error);
@@ -833,9 +833,9 @@ bool completeRecentlyPublishedRecord(
    // get the appPath and account values
    std::string account, appPath, name;
    Error error = json::readObject(record,
-                                  "account", &account,
-                                  "appPath", &appPath,
-                                  "name",    &name);
+                                  "account", account,
+                                  "appPath", appPath,
+                                  "name",    name);
    if (error)
    {
       LOG_ERROR(error);

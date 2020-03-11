@@ -301,6 +301,7 @@ namespace prefs {
 #define kDataViewerMaxColumns "data_viewer_max_columns"
 #define kEnableScreenReader "enable_screen_reader"
 #define kTypingStatusDelayMs "typing_status_delay_ms"
+#define kAriaApplicationRole "aria_application_role"
 #define kReducedMotion "reduced_motion"
 #define kTabKeyMoveFocus "tab_key_move_focus"
 #define kAutoSaveOnIdle "auto_save_on_idle"
@@ -317,6 +318,7 @@ namespace prefs {
 #define kDisabledAriaLiveAnnouncements "disabled_aria_live_announcements"
 #define kScreenreaderConsoleAnnounceLimit "screenreader_console_announce_limit"
 #define kFileMonitorIgnoredComponents "file_monitor_ignored_components"
+#define kInstallPkgDepsIndividually "install_pkg_deps_individually"
 
 class UserPrefValues: public Preferences
 {
@@ -1343,6 +1345,12 @@ public:
    core::Error setTypingStatusDelayMs(int val);
 
    /**
+    * Whether to tell screen readers that the entire page is an application.
+    */
+   bool ariaApplicationRole();
+   core::Error setAriaApplicationRole(bool val);
+
+   /**
     * Reduce use of animations in the user interface.
     */
    bool reducedMotion();
@@ -1401,6 +1409,12 @@ public:
     */
    core::json::Array fileMonitorIgnoredComponents();
    core::Error setFileMonitorIgnoredComponents(core::json::Array val);
+
+   /**
+    * Whether to install R package dependencies one at a time.
+    */
+   bool installPkgDepsIndividually();
+   core::Error setInstallPkgDepsIndividually(bool val);
 
 };
 

@@ -54,6 +54,7 @@ enum ErrorType
    kErrorSamlInvalid,
    kErrorSamlBadStatus,
    kErrorSamlNoUser,
+   kErrorProxiedBadSignature,
 };
 
 void loadLoginPage(const core::http::Request& request,

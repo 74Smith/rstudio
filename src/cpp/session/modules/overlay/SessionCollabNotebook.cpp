@@ -71,9 +71,9 @@ void onDistributedEvent(const DistributedEvent& event)
    {
       std::string docId, docPath, contextId, chunkId;
       error = json::readObject(event.data(),
-                               kDocPath,   &docPath,
-                               kContextId, &contextId,
-                               kChunkId,   &chunkId);
+                               kDocPath,   docPath,
+                               kContextId, contextId,
+                               kChunkId,   chunkId);
       if (error)
       {
          LOG_ERROR(error);

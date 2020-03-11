@@ -412,7 +412,7 @@ void handleGoogleUserEmailResponse(
                   const core::json::Object& jsonObject)
 {
    std::string email;
-   Error error = core::json::readObject(jsonObject, "email", &email);
+   Error error = core::json::readObject(jsonObject, "email", email);
    if (!error)
    {
       // convert to local username and verify the user is valid
@@ -486,7 +486,7 @@ void handleGoogleAccessTokenResponse(
 {
    std::string accessToken;
    Error error = core::json::readObject(jsonObject,
-                                        "access_token", &accessToken);
+                                        "access_token", accessToken);
    if (!error)
    {
       // request the user's email

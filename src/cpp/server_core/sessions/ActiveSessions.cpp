@@ -195,7 +195,7 @@ Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnec
       }
 
       json::Array sessions;
-      Error error = json::readObject(result.getObject(), "sessions", &sessions);
+      Error error = json::readObject(result.getObject(), "sessions", sessions);
       if (error)
       {
          LOG_ERROR(error);
@@ -211,8 +211,8 @@ Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnec
 
          std::string startTime;
          error = json::readObject(sessionObj,
-                                  "user", &info.username,
-                                  "submissionTime", &startTime);
+                                  "user", info.username,
+                                  "submissionTime", startTime);
          if (error)
          {
             LOG_ERROR(error);
@@ -234,7 +234,7 @@ Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnec
 
          // get additional information from job tags
          std::vector<std::string> tags;
-         error = json::readObject(sessionObj, "tags", &tags);
+         error = json::readObject(sessionObj, "tags", tags);
          if (error)
          {
             info.sessionId = std::string();

@@ -408,8 +408,8 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
       std::string newSessionUrl;
 
       error = json::readObject(obj,
-                               "sessions", &sessions,
-                               "new_session_url", &newSessionUrl);
+                               "sessions", sessions,
+                               "new_session_url", newSessionUrl);
       if (error)
          return error;
 
@@ -442,9 +442,9 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
          bool running = false;
          std::string sessionUrl, sessionId;
          error = json::readObject(sessionObj,
-                                  "url", &sessionUrl,
-                                  "id", &sessionId,
-                                  "running", &running);
+                                  "url", sessionUrl,
+                                  "id", sessionId,
+                                  "running", running);
          if (error)
             return error;
 

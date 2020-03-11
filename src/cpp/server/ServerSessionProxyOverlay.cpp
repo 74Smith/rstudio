@@ -581,7 +581,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
               [=](const json::Object& outputJson)
               {
                  std::string output;
-                 Error error = json::readObject(outputJson, "output", &output);
+                 Error error = json::readObject(outputJson, "output", output);
                  if (error)
                  {
                     errorHandler(systemError(boost::system::errc::protocol_error,
@@ -1231,7 +1231,7 @@ Error getSessionProxyPort(
           [=](const json::Object& outputJson)
           {
              std::string output;
-             Error error = json::readObject(outputJson, "output", &output);
+             Error error = json::readObject(outputJson, "output", output);
              if (error)
              {
                 LOG_ERROR_MESSAGE("Could not parse output json from job output stream: " +
