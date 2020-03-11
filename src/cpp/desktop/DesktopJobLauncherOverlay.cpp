@@ -1366,6 +1366,11 @@ void JobLauncherImpl::onRpcConnection(boost::shared_ptr<http::AsyncConnection> p
    http::Request upstreamRequest;
    constructRemoteRequest(uri, request, &upstreamRequest);
 
+   // strip off the referer and origin from the request - since we were referred from localhost
+   // this is almost assuredly incorrect
+   upstreamRequest.removeHeader("Referer");
+   upstreamRequest.removeHeader("Origin");
+
    boost::shared_ptr<http::IAsyncClient> pClient = createClient(upstreamRequest);
 
    auto onResponse = [=](const http::Response& response)
