@@ -59,7 +59,7 @@ RStudio Server interacts frequently with user home directories. If you mount hom
 
 We recommend installing multiple versions of R. An environment with multiple versions of R helps you provide a stable, reproducible environment for your R developers.
 
-Install R using the directions at https://docs.rstudio.com/resources/install-r/.
+Install R using the directions at <https://docs.rstudio.com/resources/install-r/>.
 
 ## Management Script
 
@@ -159,7 +159,7 @@ If your question is related to RStudio Server Pro, you can open a support ticket
    ```
    sudo rstudio-server run-diagnostics
    ```
-   *Note*: if you have not been able to download the software, skip this step.
+   **Note:** If you have not been able to download the software, skip this step.
 1. Email <support@rstudio.com> with:
  - Your name and company
  - What you are trying to do
