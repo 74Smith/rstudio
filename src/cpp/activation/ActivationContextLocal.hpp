@@ -63,6 +63,8 @@ private:
    int offlineAlreadyActivated();
    void printInternetWarning(std::ostream& os);
    bool hasProductKey() override;
+   void setTrialDaysRemaining(uint32_t days);
+   void updateTrialDaysRemaining();
    HRESULT trialDaysRemaining(uint32_t* pDaysRemaining);
    HRESULT trialDaysRemaining(bool retry, uint32_t* pDaysRemaining);
    HRESULT beginTrial();

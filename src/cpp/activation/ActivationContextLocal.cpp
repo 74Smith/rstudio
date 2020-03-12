@@ -523,6 +523,24 @@ bool ActivationContextLocal::hasProductKey()
    return false;
 }
 
+void ActivationContextLocal::setTrialDaysRemaining(uint32_t days)
+{
+   verifyConfig().setTrialExpiryDate(std::time(nullptr) + (1000 * 60 * 60 * 24 * days));
+}
+
+void ActivationContextLocal::updateTrialDaysRemaining()
+{
+   // we have a valid trial; determine the number of days remaining
+   uint32_t daysRemaining = 0;
+   HRESULT hr = trialDaysRemaining(&daysRemaining);
+   if (hr == TA_OK)
+   {
+      // we were able to determine the trial length; cache it so we can read it later from an
+      // unprivileged account (LimeLM requires root to read trial days remaining as of 4.1)
+      setTrialDaysRemaining(daysRemaining);
+   }
+}
+
 HRESULT ActivationContextLocal::beginTrial()
 {
    // determine activation context
@@ -541,6 +559,10 @@ HRESULT ActivationContextLocal::beginTrial()
       // the trial has either been started, or has already expired
       // in either case, make sure that we mark that the trial has begun
       verifyConfig().setTrialStarted();
+      if (result == TA_OK)
+      {
+         updateTrialDaysRemaining();
+      }
    }
 
    return result;
@@ -701,6 +723,8 @@ int ActivationContextLocal::extendEvaluation(
    hr = ::TA_ExtendTrial(handle(), trialFlags_, utf8ToPlatform(key).c_str());
    if (hr == TA_OK)
    {
+      // after successfully extending trial, update remaining days
+      updateTrialDaysRemaining();
       return status();
    }
    else
@@ -810,7 +834,14 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
             handle(),
             utf8ToPlatform(file).c_str(),
             TA_VERIFIED_TRIAL | licensingMode());
-   if (hr != TA_OK)
+
+   if (hr == TA_OK)
+   {
+      // if successful, mark trial start and days left in cache
+      verifyConfig().setTrialStarted();
+      updateTrialDaysRemaining();
+   }
+   else
    {
       reportFailed("begin offline activation", hr);
       return EXIT_FAILURE;
