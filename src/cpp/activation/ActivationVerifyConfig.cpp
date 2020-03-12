@@ -1,7 +1,7 @@
 /*
  * ActivationVerifyConfig.cpp
  *
- * Copyright (C) 2009-18 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -20,7 +20,15 @@
 #include "ActivationSystem.hpp"
 
 #include <core/system/System.hpp>
+#include <core/activation/ActivationMessage.hpp>
+
+#include <shared_core/SafeConvert.hpp>
 #include <shared_core/json/Json.hpp>
+
+#include <boost/random/mersenne_twister.hpp>
+#include <boost/random/uniform_int.hpp>
+#include <boost/random/variate_generator.hpp>
+#include <boost/format.hpp>
 
 #include "limelm-config.h"
 
@@ -125,6 +133,58 @@ void VerifyConfig::setTrialStarted()
    settings_.beginUpdate();
    settings_.set("TrialStarted", true);
    settings_.endUpdate();
+}
+
+void VerifyConfig::setTrialExpiryDate(time_t expires)
+{
+   // create a random hex double byte generator
+   static boost::mt19937 gen(std::time(nullptr));
+   boost::uniform_int<> dist(0, 65535);  
+   boost::variate_generator<boost::mt19937&, boost::uniform_int<> > var(gen, dist);
+
+   // prepend the some random hex bytes to the expiry time; this (a) helps obfuscate what otherwise
+   // looks a lot like a Unix timestamp to a trained eye, to discourage casual manipulation, and (b)
+   // ensures a unique hashed value regardless of the timestamp
+   std::ostringstream ostr;
+   ostr << std::setw(4) << std::setfill('0') << std::hex << static_cast<uint32_t>(var())
+        << std::setw(4) << std::setfill('0') << std::hex << static_cast<uint32_t>(var())
+        << std::hex << expires;
+   std::string expiry = ostr.str();
+
+   // create a signature for the expiry (a "token" in the settings file). 
+   std::string token;
+   core::activation::sig(expiry, &token);
+
+   // write out the expiry date and the signature.
+   settings_.beginUpdate();
+   settings_.set("TrialExpiry", expiry);
+   settings_.set("TrialToken", token);
+   settings_.endUpdate();
+}
+
+int VerifyConfig::trialDaysRemaining() const
+{
+   // read trial fields from settings; no days remaining if they've been deleted
+   std::string expiry = settings_.get("TrialExpiry", "");
+   if (expiry.empty())
+      return 0;
+   std::string token = settings_.get("TrialToken", "");
+   if (token.empty())
+      return 0;
+
+   // extract time from expiry date
+   time_t expires = 0;
+   try
+   {
+      // skip first 8 padding digits
+      expires = std::stoul(expiry.substr(8), nullptr, 16);
+   }
+   catch(...)
+   {
+      return 0;
+   }
+
+   return 0;
 }
 
 std::string VerifyConfig::proxy() const

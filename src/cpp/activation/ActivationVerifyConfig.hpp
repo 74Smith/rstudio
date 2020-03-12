@@ -54,11 +54,14 @@ public:
 
    void setTrialStarted();
 
+   void setTrialExpiryDate(time_t expires);
+
    std::string proxy() const;
    bool offline() const;
    bool userspace() const;
    std::string licenseMode() const;
    bool trialStarted() const;
+   int trialDaysRemaining() const;
 
    // Output info about verify-config file to stdout, as JSON. Examples:
    //
