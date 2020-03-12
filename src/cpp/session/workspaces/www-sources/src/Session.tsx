@@ -20,17 +20,22 @@ import SessionInfo from './SessionInfo';
 import {getTruncatedString} from './utils';
 
 interface ISessionProps {
-   remote: Model;
-   session: ISessionFormatted;
-   transitioning: boolean;
-   suspending: boolean;
-   launcher: boolean;
-   onQuit: () => void;
-   onNavigate: () => void;
-   onSuspend: () => void;
+  launcher: boolean;
+  onQuit: () => void;
+  onNavigate: () => void;
+  onSuspend: () => void;
+  remote: Model;
+  session: ISessionFormatted;
+  suspending: boolean;
+  transitioning: boolean;
 }
 
-export default class Session extends React.Component <ISessionProps> {
+interface ISessionState {
+  href: string;
+  selected: boolean;
+}
+
+export default class Session extends React.Component <ISessionProps, ISessionState> {
   public static sessionStatus(launcher:boolean, session:ISessionFormatted, suspending:boolean) {
     // Compute status
     let status = "";
@@ -70,6 +75,7 @@ export default class Session extends React.Component <ISessionProps> {
   constructor(props: any) {
     super(props);
     this.state = {
+      href: "#",
       selected: false
     };
 
@@ -82,12 +88,43 @@ export default class Session extends React.Component <ISessionProps> {
     this.info = React.createRef<SessionInfo>();
   }
 
+  public componentDidMount() {
+    const session = this.props.session;
+
+    if (this.props.launcher) {
+
+      // only allow direct link opening of launcher sessions is already active, otherwise we need to prompt
+      const status = Session.sessionStatus(this.props.launcher, session, this.props.suspending);
+      if (status === "executing" || status === "idle") {
+        let url = session.url;
+
+        // There's a job running for this session, so we can navigate there directly.
+        // R sessions need to inform the IDE that they were launched with the launcher
+        if (!!session.workbench && session.workbench === "RStudio") {
+          url = url + "?launcher=1";
+        }
+
+        this.setState({href: url});
+      }
+    } else {
+      this.setState({href: session.url});
+    }
+  }
+
   public render() {
     const session = this.props.session;
     const status = Session.sessionStatus(this.props.launcher, session, this.props.suspending);
 
+    // reset link state on session suspend
+    const suspendClick = (e:any) => {
+      if (this.props.launcher) {
+        this.setState({href: "#"});
+      }
+      this.suspend(e);
+    };
+
     const suspendResumeButton = !!session.workbench && session.running && status !== "killed" && session.workbench === "RStudio" ?
-      (<button className="action suspend" onClick={this.suspend}>
+    (<button className="action suspend" onClick={suspendClick}>
         <span className="actionTitle">Suspend</span>
       </button>) : null;
 
@@ -122,6 +159,12 @@ export default class Session extends React.Component <ISessionProps> {
         </span>
       ) : null;
 
+    const sessionLink = this.state.href !== "#" ?  (
+      <a className="itemTitle" href={this.state.href} title={nameFormatted}>{truncName}</a>
+    ) : (
+      <a className="itemTitle" href="#" title={nameFormatted} onClick={this.navigate}>{truncName}</a>
+    );
+
     return (
       <div className={transitionClass}>
         <div className={`listItem navigable ${newOutline}`} onClick={this.navigate}>
@@ -129,7 +172,7 @@ export default class Session extends React.Component <ISessionProps> {
           <div className="itemDetails">
 
             <div className="itemHeader">
-              <a className="itemTitle" href="#" title={nameFormatted} onClick={this.navigate}>{truncName}</a>
+              {sessionLink}
               <div className="actionBar inline showTitles smallBar">
                 <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
                   <span className="infoIcon glyphicon glyphicon-info-sign"/>
