@@ -1,7 +1,7 @@
 /*
  * ActivationContextLocal.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -1029,7 +1029,15 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
 
 HRESULT ActivationContextLocal::trialDays(uint32_t* pDaysRemaining)
 {
-   return trialDaysRemaining(pDaysRemaining);
+   // if the user is root, we can ask LimeLM directly for trial status
+   if (effectiveUserHasSufficientPriv())
+   {
+      return trialDaysRemaining(pDaysRemaining);
+   }
+
+   // otherwise, use our own cache
+   *pDaysRemaining = verifyConfig().trialDaysRemaining(); 
+   return TA_OK;
 }
 
 std::string ActivationContextLocal::trialType()

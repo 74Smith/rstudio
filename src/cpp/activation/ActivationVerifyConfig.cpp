@@ -166,8 +166,6 @@ void VerifyConfig::setTrialExpiryDate(time_t expires)
    for (unsigned i = 0; i < 16; i++)
       iv.push_back(var());
 
-   std::cerr << "created iv: " << static_cast<int>(iv[0]) << std::endl;
-
    // create another set of random bytes; these will pad the time_t to the size of an AES block (128
    // bits/16 bytes)
    std::vector<unsigned char> data;
@@ -181,7 +179,7 @@ void VerifyConfig::setTrialExpiryDate(time_t expires)
 
    // add token at the end; we'll make sure the same token comes out at the end
    for (unsigned l = 0; l < 16; l++)
-      iv.push_back(trialToken[l]);
+      data.push_back(trialToken[l]);
 
    // encrypt the expiration time
    std::vector<unsigned char> key(trialKey, trialKey + 16);
@@ -203,38 +201,37 @@ void VerifyConfig::setTrialExpiryDate(time_t expires)
    settings_.endUpdate();
 }
 
+// Return the number of days left in the trial. Intentionally does not return a helpful error (so
+// you can't guess what you did wrong if you're trying to fudge the token).
 int VerifyConfig::trialDaysRemaining() const
 {
    // read trial token from settings; no days remaining if it's missing
    std::string token = settings_.get("TrialToken", "");
    if (token.empty())
    {
-      std::cerr << "no trial token found" << std::endl;
+      // missing token
       return 0;
    }
-   std::cerr << "decrypting token " << token << std::endl;
 
    // extract the raw encrypted data
    std::vector<unsigned char> encrypted;
    Error error = core::system::crypto::base64Decode(token, &encrypted);
    if (error)
    {
-      std::cerr << "base64 error: " << error.getMessage() << std::endl;
+      // could not decode 
       return 0;
    }
 
    // we expect at least 48 bytes of data
    if (encrypted.size() < 48)
    {
-      std::cerr << "not enough bytes: " << encrypted.size() << std::endl;
+      // not enough data
       return 0;
    }
-   std::cerr << "got enough bytes: " << encrypted.size() << std::endl;
 
    // extract and remove the initialization vector from the first set of bytes
    std::vector<unsigned char> iv;
    std::copy(encrypted.begin(), encrypted.begin() + 16, std::back_inserter(iv));
-   std::cerr << "read iv: " << static_cast<int>(iv[0]) << std::endl;
    encrypted.erase(encrypted.begin(), encrypted.begin() + 16);
 
    // decrypt the remainder
@@ -243,7 +240,7 @@ int VerifyConfig::trialDaysRemaining() const
    error = core::system::crypto::aesDecrypt(encrypted, key, iv, &decrypted);
    if (error)
    {
-      std::cerr << "decrypt failed: " << error.getMessage() << std::endl;
+      // AES decryption failed
       return 0;
    }
 
@@ -254,14 +251,13 @@ int VerifyConfig::trialDaysRemaining() const
    {
       static_cast<unsigned char*>(static_cast<void*>(&expires))[i - start] = decrypted[i];
    }
-   std::cerr << "read expiration time " << expires << std::endl;
 
-   // validate token
+   // validate token; this static value at the end helps ensure the integrity of the preceding block
    for (int j = 16; j < 32; j++)
    {
       if (decrypted[j] != trialToken[j - 16])
       {
-         std::cerr << "mismatched token at " << j << ": " << decrypted[j] << " - " << trialToken[j - 16] << std::endl;
+         // found invalid byte in token
          return 0;
       }
    }
@@ -270,15 +266,16 @@ int VerifyConfig::trialDaysRemaining() const
 
    if (now > expires)
    {
-      std::cerr << "trial already expired: " << now;
+      // already expired, so zero days left (don't return a negative number)
       return 0;
    }
 
    // compute difference in milliseconds
    time_t diff = expires - now;
 
-   // return the difference in days
-   return static_cast<int>(diff / (1000 * 60 * 60 * 24));
+   // return the difference in days; round up
+   time_t msPerDay = 1000 * 60 * 60 * 24;
+   return static_cast<int>((diff + (msPerDay - 1)) / msPerDay);
 }
 
 std::string VerifyConfig::proxy() const
