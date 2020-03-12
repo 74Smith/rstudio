@@ -1,7 +1,7 @@
 /*
  * ActivationContextLocal.hpp
  *
- * Copyright (C) 2009-18 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -63,6 +63,8 @@ private:
    int offlineAlreadyActivated();
    void printInternetWarning(std::ostream& os);
    bool hasProductKey() override;
+   void setTrialDaysRemaining(uint32_t days);
+   void updateTrialDaysRemaining();
    HRESULT trialDaysRemaining(uint32_t* pDaysRemaining);
    HRESULT trialDaysRemaining(bool retry, uint32_t* pDaysRemaining);
    HRESULT beginTrial();

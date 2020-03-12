@@ -1,7 +1,7 @@
 /*
  * ActivationContextLocal.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -523,6 +523,24 @@ bool ActivationContextLocal::hasProductKey()
    return false;
 }
 
+void ActivationContextLocal::setTrialDaysRemaining(uint32_t days)
+{
+   verifyConfig().setTrialExpiryDate(std::time(nullptr) + (1000 * 60 * 60 * 24 * days));
+}
+
+void ActivationContextLocal::updateTrialDaysRemaining()
+{
+   // we have a valid trial; determine the number of days remaining
+   uint32_t daysRemaining = 0;
+   HRESULT hr = trialDaysRemaining(&daysRemaining);
+   if (hr == TA_OK)
+   {
+      // we were able to determine the trial length; cache it so we can read it later from an
+      // unprivileged account (LimeLM requires root to read trial days remaining as of 4.1)
+      setTrialDaysRemaining(daysRemaining);
+   }
+}
+
 HRESULT ActivationContextLocal::beginTrial()
 {
    // determine activation context
@@ -541,6 +559,10 @@ HRESULT ActivationContextLocal::beginTrial()
       // the trial has either been started, or has already expired
       // in either case, make sure that we mark that the trial has begun
       verifyConfig().setTrialStarted();
+      if (result == TA_OK)
+      {
+         updateTrialDaysRemaining();
+      }
    }
 
    return result;
@@ -633,9 +655,13 @@ int ActivationContextLocal::verify(bool sign)
             reportError("verify", hr);
 
          // prefetch trial days remaining; triggers auto retry that starts an
-         // eval if one hasn't started yet
-         uint32_t days = 0;
-         trialDaysRemaining(true /* retry */, &days);
+         // eval if one hasn't started yet (only do this if we're root since 
+         // we cannot start a trial as an ordinary user)
+         if (effectiveUserHasSufficientPriv())
+         {
+            uint32_t days = 0;
+            trialDaysRemaining(true /* retry */, &days);
+         }
 
          reportEvaluationStatus(sign, connectivityIssue);
       }
@@ -701,6 +727,8 @@ int ActivationContextLocal::extendEvaluation(
    hr = ::TA_ExtendTrial(handle(), trialFlags_, utf8ToPlatform(key).c_str());
    if (hr == TA_OK)
    {
+      // after successfully extending trial, update remaining days
+      updateTrialDaysRemaining();
       return status();
    }
    else
@@ -810,7 +838,14 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
             handle(),
             utf8ToPlatform(file).c_str(),
             TA_VERIFIED_TRIAL | licensingMode());
-   if (hr != TA_OK)
+
+   if (hr == TA_OK)
+   {
+      // if successful, mark trial start and days left in cache
+      verifyConfig().setTrialStarted();
+      updateTrialDaysRemaining();
+   }
+   else
    {
       reportFailed("begin offline activation", hr);
       return EXIT_FAILURE;
@@ -998,7 +1033,15 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
 
 HRESULT ActivationContextLocal::trialDays(uint32_t* pDaysRemaining)
 {
-   return trialDaysRemaining(pDaysRemaining);
+   // if the user is root, we can ask LimeLM directly for trial status
+   if (effectiveUserHasSufficientPriv())
+   {
+      return trialDaysRemaining(pDaysRemaining);
+   }
+
+   // otherwise, use our own cache
+   *pDaysRemaining = verifyConfig().trialDaysRemaining(); 
+   return TA_OK;
 }
 
 std::string ActivationContextLocal::trialType()
