@@ -154,8 +154,7 @@ In order to use SAML with RStudio Server you need to register your server on you
 #### SAML Attributes
 
 Your IdP must return in the assertion at least one attribute (or `NameID`) matching the user's Linux account username (lowercase).
-By default, RStudio Server will look for an attribute called `Username` (case-sensitive).
-If you wish to use a different attribute or the assertion's `NameID` value, add the option `auth-saml-sp-attribute-username` with the appropriate value.
+By default, RStudio Server will look for an attribute called `Username` (case-sensitive). If you wish to use a different attribute or the assertion's `NameID` value, add the option `auth-saml-sp-attribute-username` with the appropriate value.
 
 #### Preconfigured Setups
 
@@ -163,8 +162,7 @@ RStudio Server has preconfigured entries in Okta, OneLogin and Azure. In some ca
 
 #### SAML Metadata Setups
 
-RStudio Server provides its own Service Provider (SP) SAML metadata at the `/saml/metadata` path.
-For example, if your server is running at https://server.example.com, its metadata can be found at `https://server.example.com/saml/metadata`. 
+RStudio Server provides its own Service Provider (SP) SAML metadata at the `/saml/metadata` path. For example, if your server is running at https://server.example.com, its metadata can be found at `https://server.example.com/saml/metadata`. 
 
 Your IdP may ask for the metadata URL or the metadata file. For the latter, you should download the metadata file and upload it to your IdP.
 
@@ -181,13 +179,9 @@ RStudio Server also needs to be configured in order to trust the SAML assertions
 
 > Note: RStudio Server expects the IdP metadata to contain the service name (`EntityID`), the Single Sing-On (SSO) URL and the signing certificate.
 
-The easiest way to configure RStudio Server is to point it to the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`.
-This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
+The easiest way to configure RStudio Server is to point it to the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
 
-If you want to avoid direct connectivity between your server and the IdP or if that setup is not possible you should use an offline setup.
-In this scenario, you should download the metadata from your IdP and upload it to your server.
-Then, add the option `auth-saml-metadata-path` pointing to the file location within your server.
-This option requires manual intervention if the metadata or the signing certificate expires.
+If you want to avoid direct connectivity between your server and the IdP or if that setup is not possible you should use an offline setup. In this scenario, you should download the metadata from your IdP and upload it to your server. Then, add the option `auth-saml-metadata-path` pointing to the file location within your server. This option requires manual intervention if the metadata or the signing certificate expires.
 
 > **Warning:** The metada URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
 
