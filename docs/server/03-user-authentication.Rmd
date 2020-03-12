@@ -153,9 +153,9 @@ In order to use SAML with RStudio Server you need to register your server on you
 
 #### SAML Attributes
 
-Your IdP must return in the assertion at least one attributes (or `NameID`) matching the user's Linux account username (lowercase).
+Your IdP must return in the assertion at least one attribute (or `NameID`) matching the user's Linux account username (lowercase).
 By default, RStudio Server will look for an attribute called `Username` (case-sensitive).
-If you wish to use a different attribute or the assertion's `NameID` value, please add the option `auth-saml-sp-attribute-username` with the appropriate value.
+If you wish to use a different attribute or the assertion's `NameID` value, add the option `auth-saml-sp-attribute-username` with the appropriate value.
 
 #### Preconfigured Setups
 
@@ -163,14 +163,15 @@ RStudio Server has preconfigured entries in Okta, OneLogin and Azure. In some ca
 
 #### SAML Metadata Setups
 
-RStudio Server providers its own Service Provider (SP) SAML metadata at the `/saml/metadata` path.
-For example, if your server is running at https://server.example.com, its metadata can be found at https://server.example.com/saml/metadata
+RStudio Server provides its own Service Provider (SP) SAML metadata at the `/saml/metadata` path.
+For example, if your server is running at https://server.example.com, its metadata can be found at `https://server.example.com/saml/metadata`. 
+
 Your IdP may ask for the metadata URL or the metadata file. For the latter, you should download the metadata file and upload it to your IdP.
 
 #### Manual Setups
 
 If your IdP requires a manual configuration, the basic information about your server is in the SAML metadata.
-> Note: The SAML metadata contains primarily information about the service name (`EntityID`), the assertion consumer service (ACS) URL.
+> Note: The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
 
 ### Configuring RStudio as a Service Provider
 
@@ -183,7 +184,7 @@ RStudio Server also needs to be configured in order to trust the SAML assertions
 The easiest way to configure RStudio Server is to point it to the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`.
 This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
 
-If you want to avoid a direct connectivity between your server and the IdP or if that setup is not possible you should use an offline setup.
+If you want to avoid direct connectivity between your server and the IdP or if that setup is not possible you should use an offline setup.
 In this scenario, you should download the metadata from your IdP and upload it to your server.
 Then, add the option `auth-saml-metadata-path` pointing to the file location within your server.
 This option requires manual intervention if the metadata or the signing certificate expires.
@@ -192,8 +193,8 @@ This option requires manual intervention if the metadata or the signing certific
 
 #### Manual Setups
 
-If your IdP does not provide a metadata or if metadata has any problems you should use a manual setup.
-The following required options must added to your server configuration:
+If your IdP does not provide metadata or if the metadata has any problems, you should use a manual setup.
+The following required options must be added to your server configuration:
 - `auth-saml-idp-entity-id` - An URL to an HTTP(S) endpoint on the IdP, in general the location of its metadata. In very exceptional cases this may not be an URL.
 - `auth-saml-idp-sso-url` - An URL to an HTTP(S) endpoint on the IdP to where your server will send authentication requests.
 - `auth-saml-idp-sign-cert-path` - The path to a PEM file containing the public trust certificate for verifying the assertions' signatures.
@@ -207,13 +208,14 @@ Depending on your IdP capabilities you may need to add a few more options to you
 - `auth-saml-sso-initiation` - By default RStudio Server will be able to initiate an authentication with SAML (SP-initiated) or to acceept an ad-hoc assertion (IdP-initiated). If you prefer just one of these flows, use this options with either `sp` or `idp` values. When set to `idp` users will be sent to the configured IdP SSO URL if a SP-initiated flow is attempted.
 - `auth-saml-sp-name-id-format` - By default RStudio Server will accept any NameID Format. Add this options with the values `emailaddress`, `persistent`, `transient`, or `unspecified` to make RStudio Server request and expect a particular format from the IdP.
 
-> **Warning:** `auth-saml-sp-name-id-format=transient` and `auth-saml-sp-attribute-username=NameID` will not be accepted as valid combination. It would lead to undeternined usernames in each attempt.
+> **Warning:** `auth-saml-sp-name-id-format=transient` and `auth-saml-sp-attribute-username=NameID` will not be accepted as a valid combination. It would lead to undetermined usernames in each attempt.
 
 #### SAML Encryption
 
-To enable support for encrypted SAML assertions you will need a key pair in the form of a public certificate file and a private RSA key both in PEM format.
-Then the following options should be added to your server:
-- `auth-saml-sp-encryption-key-path` - The path to a PEM file containing the private RS key for decrypting the assertion.
+To enable support for encrypted SAML assertions, you will need a key pair in the form of a public certificate file and a private RSA key, both in PEM format.
+
+The the following options should be added to your server:
+- `auth-saml-sp-encryption-key-path` - The path to a PEM file containing the private RSA key for decrypting the assertion.
 - `auth-saml-sp-encryption-cert-path` - The path to a PEM file containing the public certificate for encrypting the assertion. The contents of this file will be present in your server metadata after configured. You may also be asked to upload this certificate to the IdP instead.
 
 > **Warning:** These key pair files are similar to the ones used for SSL/TLS. However, for security reasons you must never use your server's own SSL/TLS key and certificate for SAML encryption.
