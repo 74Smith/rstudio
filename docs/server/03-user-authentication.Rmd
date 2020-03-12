@@ -137,6 +137,16 @@ Note that it's critical that you include the `-a` flag as that indicates that th
 
 RStudio Server can be configured to authenticate users via SAML SSO. This enables users to login with their existing Single Sign-On credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Identity Provider (IdP) account.
 
+### Enabling SAML SSO
+
+To enable authentication with SAML you add the `auth-saml` option to the RStudio Server configuration file:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml=1
+```
+
 ### Configuring your Identity Provider
 
 In order to use SAML with RStudio Server you need to register your server on your IdP first.
