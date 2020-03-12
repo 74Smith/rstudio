@@ -307,7 +307,7 @@ Changes to the configuration will not take effect until the server is restarted.
 
 #### User Impersonation Restrictions
 
-Note that the ability to login as other users and assume control of existing sessions is not available if you are authenticating with [Google Accounts] or proxied authentication. This is because these authentication mechanisms use a different user-identity mechanism which isn't compatible with the way that user session impersonation is implemented.
+Note that the ability to login as other users and assume control of existing sessions is not available if you are authenticating with [SAML SSO], [Google Accounts] or proxied authentication. This is because these authentication mechanisms use a different user-identity mechanism which isn't compatible with the way that user session impersonation is implemented.
 
 ### Server Log Time Zone
 
