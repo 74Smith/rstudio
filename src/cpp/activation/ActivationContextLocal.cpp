@@ -655,9 +655,13 @@ int ActivationContextLocal::verify(bool sign)
             reportError("verify", hr);
 
          // prefetch trial days remaining; triggers auto retry that starts an
-         // eval if one hasn't started yet
-         uint32_t days = 0;
-         trialDaysRemaining(true /* retry */, &days);
+         // eval if one hasn't started yet (only do this if we're root since 
+         // we cannot start a trial as an ordinary user)
+         if (effectiveUserHasSufficientPriv())
+         {
+            uint32_t days = 0;
+            trialDaysRemaining(true /* retry */, &days);
+         }
 
          reportEvaluationStatus(sign, connectivityIssue);
       }
