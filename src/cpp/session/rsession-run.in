@@ -26,16 +26,27 @@ getDiagnosticSessionLdd()
    fi
 }
 
+getDiagnosticSessionStraceEnabled()
+{
+   if [[ -z "$${EMPTY}{RSESSION_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
+      echo "strace not enabled for this diagnostics report"
+   elif command -v strace &> /dev/null; then
+      echo "strace enabled for this diagnostics report"
+   else
+      echo "strace is not installed; cannot generate strace diagnostics"
+   fi
+}
+
 getDiagnosticSessionStrace()
 {
-   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
-      # redirect strace's output to append to our diagnostics file
+   if [[ -z "$${EMPTY}{RSESSION_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
+      echo ""
+   elif command -v strace &> /dev/null; then
       echo "strace -fttT -o >(cat >> $RSESSION_DIAGNOSTICS_FILE)"
    else
       echo ""
    fi
 }
-
 
 getDiagnosticSessionRedirection()
 {
@@ -124,6 +135,9 @@ emitDiagnostic "$RSESSION_EXEC_COMMAND + $RSESSION_ARGS"
 # dump boot env
 emitDiagnostic "---- boot env ----"
 emitDiagnostic "$(printenv)"
+
+emitDiagnostic "---- strace ----"
+emitDiagnostics "$(getDiagnosticSessionStraceEnabled)"
 
 # run the session
 /bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionLdd) $(getDiagnosticSessionOptions) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionStrace) $(dirname $${EMPTY}{BASH_SOURCE[0]})/rsession $RSESSION_ARGS" $(getDiagnosticSessionRedirection)
