@@ -183,7 +183,7 @@ RStudio Server also needs to be configured in order to trust the SAML assertions
 
 #### SAML Metadata Setups
 
-> Note: RStudio Server expects the IdP metadata to contain the service name (`EntityID`), the Single Sing-On (SSO) URL and the signing certificate.
+> Note: RStudio Server expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
 
 The easiest way to configure RStudio Server is to point it to the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
 
@@ -201,7 +201,7 @@ If you want to avoid direct connectivity between your server and the IdP or if t
 auth-saml-metadata-url=/path/to/saml/metadata.xml
 ```
 
-> **Warning:** The metada URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
+> **Warning:** The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
 
 #### Manual Setups
 
@@ -219,7 +219,7 @@ auth-saml-idp-sso-url=https://idp.example.com/saml/sso
 auth-saml-idp-sign-cert-path=/path/to/saml.cert
 ```
 
-> **Warning:** The metada URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
+> **Warning:** The metadata URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
 
 ### Advanced Options
 
