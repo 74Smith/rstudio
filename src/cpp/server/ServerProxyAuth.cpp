@@ -141,109 +141,6 @@ bool parseHeaderRewriteRule(std::string rule,
    return true;
 }
 
-void setAuthCookie(const core::http::Request& request,
-                   const std::string& username,
-                   bool persist,
-                   core::http::Response* pResponse,
-                   bool reuseCsrf = false)
-{
-   std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie) : std::string();
-
-   int staySignedInDays = server::options().authStaySignedInDays();
-   int authTimeoutMinutes = server::options().authTimeoutMinutes();
-
-   bool secureCookie = options().authCookiesForceSecure() ||
-                       options().getOverlayOption("ssl-enabled") == "1" ||
-                       boost::algorithm::starts_with(request.absoluteUri(), "https");
-
-   if (authTimeoutMinutes == 0)
-   {
-      // legacy auth expiration - users do not idle
-      // and stay signed in for multiple days
-      // not very secure, but maintained for those users that want this
-      boost::optional<boost::gregorian::days> expiry;
-      if (persist)
-         expiry = boost::gregorian::days(staySignedInDays);
-      else
-         expiry = boost::none;
-
-      core::http::secure_cookie::set(kUserIdCookie,
-                                     username,
-                                     request,
-                                     boost::posix_time::time_duration(24*staySignedInDays,
-                                                                      0,
-                                                                      0,
-                                                                      0),
-                                     expiry,
-                                     "/",
-                                     pResponse,
-                                     secureCookie);
-
-      // set a cookie that is tied to the specific user list we have written
-      // if the user list ever has conflicting changes (e.g. a user is locked),
-      // the user will be forced to sign back in
-      core::http::secure_cookie::set(kUserListCookie,
-                                     auth::handler::overlay::getUserListCookieValue(),
-                                     request,
-                                     boost::posix_time::time_duration(24*staySignedInDays,
-                                                                      0,
-                                                                      0,
-                                                                      0),
-                                     expiry,
-                                     "/",
-                                     pResponse,
-                                     secureCookie);
-
-      // add cross site request forgery detection cookie
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
-   }
-   else
-   {
-      // new auth expiration - users are forced to sign in
-      // after being idle for authTimeoutMinutes amount
-      boost::optional<boost::posix_time::time_duration> expiry;
-      if (persist)
-         expiry = boost::posix_time::minutes(authTimeoutMinutes);
-      else
-         expiry = boost::none;
-
-      // set the secure user id cookie
-      core::http::secure_cookie::set(kUserIdCookie,
-                                     username,
-                                     request,
-                                     boost::posix_time::minutes(authTimeoutMinutes),
-                                     expiry,
-                                     "/",
-                                     pResponse,
-                                     secureCookie);
-
-      // set a cookie that is tied to the specific user list we have written
-      // if the user list ever has conflicting changes (e.g. a user is locked),
-      // the user will be forced to sign back in
-      core::http::secure_cookie::set(kUserListCookie,
-                                     auth::handler::overlay::getUserListCookieValue(),
-                                     request,
-                                     boost::posix_time::minutes(authTimeoutMinutes),
-                                     expiry,
-                                     "/",
-                                     pResponse,
-                                     secureCookie);
-
-      // set a cookie indicating whether or not we should persist the auth cookie
-      // when it is automatically refreshed
-      core::http::Cookie persistCookie(request,
-                                       kPersistAuthCookie,
-                                       persist ? "1" : "0",
-                                       "/",
-                                       true,
-                                       secureCookie);
-      persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
-      pResponse->addCookie(persistCookie);
-
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
-   }
-}
-
 std::string getUserIdentifier(const core::http::Request& request,
                               http::Response* pResponse = nullptr)
 {
@@ -425,30 +322,21 @@ void loadSignInPage(const http::Request& request,
                     http::Response* pResponse,
                     const std::string& proxyUsername)
 {
-   // get the path to the login file
-   Options& options = server::options();
-   FilePath wwwPath(options.wwwLocalPath());
-   FilePath signInFilePath = wwwPath.completePath(
-                                    "templates/proxied-auth-sign-in.htm");
-
    // setup template variables
    std::map<std::string,std::string> variables;
-   fillLoginFields(request, &variables);
    int redirectDelay = server::getServerIntOption(kAuthProxySignInDelay, 0);
    variables[kRedirectDelay] = safe_convert::numberToString(redirectDelay);
    variables[kSignInUrl] = server::getServerStringOption(kAuthProxySignInUrl);
 
    // parse optional user identity display out of the header
+   Options& options = server::options();
    std::string userHeader = options.getOverlayOption(kAuthProxyUserHeader);
    std::string user = request.headerValue(userHeader);
    std::string userDisplay = userIdentityDisplay(user, proxyUsername);
    variables[kUsername] = userDisplay;
 
-   // return login (processing template)
-   pResponse->setNoCacheHeaders();
-   text::TemplateFilter templateFilter(variables);
-   pResponse->setFile(signInFilePath, request, templateFilter);
-   pResponse->setContentType("text/html");
+   std::string templatePath = "templates/proxied-auth-sign-in.htm";
+   loadLoginPage(request, pResponse, templatePath, auth::handler::kSignIn, variables);
 }
 
 void signIn(const http::Request& request, http::Response* pResponse)
@@ -524,7 +412,7 @@ void signIn(const http::Request& request, http::Response* pResponse)
    //
    // note: we do not persist the auth cookie for proxy auth because
    // we want to force users to use their company auth if they end their browser session
-   setAuthCookie(request, proxyUsername, false, pResponse, true);
+   auth::setSignInCookies(request, proxyUsername, false, pResponse, true);
 
    // notify monitor of login
    using namespace monitor;
@@ -637,7 +525,7 @@ Error initialize()
       handler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
       handler.signIn = signIn;
       handler.signOut = signOut;
-      handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
+      handler.refreshAuthCookies = boost::bind(auth::setSignInCookies, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
    }
 

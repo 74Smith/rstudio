@@ -77,91 +77,6 @@ void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
    pConn->writeResponse(response);
 }
 
-void setUserListCookie(const core::http::Request& request,
-                       http::Response* pResponse,
-                       bool secureCookie,
-                       bool staySignedIn,
-                       bool reuseCsrf = false)
-{
-   std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie) : std::string();
-
-   // set a cookie that is tied to the specific user list we have written
-   // if the user list ever has conflicting changes (e.g. a user is locked),
-   // the user will be forced to sign back in
-   if (server::options().authTimeoutMinutes() == 0)
-   {
-      // legacy auth expiration - users do not idle
-      // and stay signed in for multiple days
-      // not very secure, but maintained for those users that want this
-      // optional persistance beyond the browser session
-      int staySignedInDays = server::options().authStaySignedInDays();
-      boost::optional<boost::gregorian::days> expiry;
-      if (staySignedIn)
-         expiry = boost::gregorian::days(staySignedInDays);
-      else
-         expiry = boost::none;
-
-      core::http::secure_cookie::set(kUserListCookie,
-                                     auth::handler::overlay::getUserListCookieValue(),
-                                     request,
-                                     boost::posix_time::time_duration(24*staySignedInDays,
-                                                                      0,
-                                                                      0,
-                                                                      0),
-                                     boost::optional<boost::gregorian::days>(),
-                                     "/",
-                                     pResponse,
-                                     secureCookie);
-
-      // add cross site request forgery detection cookie
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
-   }
-   else
-   {
-      // new auth expiration - users are forced to sign in
-      // after being idle for authTimeoutMinutes amount
-      boost::optional<boost::posix_time::time_duration> expiry;
-      if (staySignedIn)
-         expiry = boost::posix_time::minutes(server::options().authTimeoutMinutes());
-      else
-         expiry = boost::none;
-
-      core::http::secure_cookie::set(kUserListCookie,
-                                     auth::handler::overlay::getUserListCookieValue(),
-                                     request,
-                                     boost::posix_time::minutes(server::options().authTimeoutMinutes()),
-                                     boost::optional<boost::gregorian::days>(),
-                                     "/",
-                                     pResponse,
-                                     secureCookie);
-
-      // add cross site request forgery detection cookie
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
-   }
-}
-
-void setAuthCookie(const core::http::Request& request,
-                   const std::string& username,
-                   bool staySignedIn,
-                   http::Response* pResponse,
-                   bool reuseCsrf = false)
-{
-   bool secureCookie = options().authCookiesForceSecure() ||
-                       options().getOverlayOption("ssl-enabled") == "1" ||
-                       boost::algorithm::starts_with(request.absoluteUri(), "https");
-
-   core::http::secure_cookie::set(kUserIdCookie,
-                                  username,
-                                  request,
-                                  boost::posix_time::minutes(server::options().authTimeoutMinutes()),
-                                  boost::optional<boost::posix_time::time_duration>(),
-                                  "/",
-                                  pResponse,
-                                  secureCookie);
-
-   setUserListCookie(request, pResponse, secureCookie, staySignedIn, reuseCsrf);
-}
-
 std::string getUserIdentifier(const http::Request& request, http::Response* pResponse)
 {
    return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
@@ -372,7 +287,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
 
    // redirect
    http::Response newResponse;
-   setAuthCookie(ptrConnection->request(), username, state.staySignedIn, &newResponse);
+   auth::setSignInCookies(ptrConnection->request(), username, state.staySignedIn, &newResponse);
    newResponse.setMovedTemporarily(ptrConnection->request(), state.appUri);
    newResponse.addHeader(kRStudioNoTransformRedirect, "1");
    ptrConnection->writeResponse(newResponse);
@@ -442,7 +357,7 @@ Error initialize()
       handler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
       handler.signIn = signIn;
       handler.signOut = signOut;
-      handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
+      handler.refreshAuthCookies = boost::bind(auth::setSignInCookies, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
 
       std::string samlSecret = core::system::generateUuid();

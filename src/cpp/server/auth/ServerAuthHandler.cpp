@@ -29,6 +29,11 @@
 
 #include <server_core/ServerDatabase.hpp>
 
+#include <core/http/Cookie.hpp>
+#include <core/http/CSRFToken.hpp>
+
+#include <server_core/http/SecureCookie.hpp>
+
 #include <server/ServerConstants.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
@@ -559,6 +564,112 @@ Error initialize()
 }
 
 } // namespace handler
+
+bool isSecureCookie(const core::http::Request& request)
+{
+   bool secureCookie = options().authCookiesForceSecure() ||
+                     options().getOverlayOption("ssl-enabled") == "1" ||
+                     boost::algorithm::starts_with(request.absoluteUri(), "https");
+   return secureCookie;                      
+}
+
+void setSignInCookies(const core::http::Request& request,
+                      const std::string& userIdentifier,
+                      bool staySignedIn,
+                      core::http::Response* pResponse,
+                      bool reuseCsrf /*= false*/)
+{
+   std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie) : std::string();
+
+   int staySignedInDays = server::options().authStaySignedInDays();
+   int authTimeoutMinutes = server::options().authTimeoutMinutes();
+
+   bool secureCookie = isSecureCookie(request);
+
+   if (authTimeoutMinutes == 0)
+   {
+      // legacy auth expiration - users do not idle
+      // and stay signed in for multiple days
+      // not very secure, but maintained for those users that want this
+      // optional persistance beyond the browser session
+      boost::optional<boost::gregorian::days> expiry;
+      if (staySignedIn)
+         expiry = boost::gregorian::days(staySignedInDays);
+      else
+         expiry = boost::none;
+
+      // set the cookie
+      core::http::secure_cookie::set(kUserIdCookie,
+                                     userIdentifier,
+                                     request,
+                                     boost::posix_time::hours(24 * staySignedInDays),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+
+      // set a cookie that is tied to the specific user list we have written
+      // if the user list ever has conflicting changes (e.g. a user is locked),
+      // the user will be forced to sign back in
+      core::http::secure_cookie::set(kUserListCookie,
+                                     auth::handler::overlay::getUserListCookieValue(),
+                                     request,
+                                     boost::posix_time::hours(24*staySignedInDays),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+
+      // add cross site request forgery detection cookie
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
+   }
+   else
+   {
+      // new auth expiration - users are forced to sign in
+      // after being idle for authTimeoutMinutes amount
+      boost::optional<boost::posix_time::time_duration> expiry;
+      if (staySignedIn)
+         expiry = boost::posix_time::minutes(authTimeoutMinutes);
+      else
+         expiry = boost::none;
+
+      // set the secure user id cookie
+      core::http::secure_cookie::set(kUserIdCookie,
+                                     userIdentifier,
+                                     request,
+                                     boost::posix_time::minutes(authTimeoutMinutes),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+
+      // set a cookie that is tied to the specific user list we have written
+      // if the user list ever has conflicting changes (e.g. a user is locked),
+      // the user will be forced to sign back in
+      core::http::secure_cookie::set(kUserListCookie,
+                                     auth::handler::overlay::getUserListCookieValue(),
+                                     request,
+                                     boost::posix_time::minutes(authTimeoutMinutes),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+
+      // set a cookie indicating whether or not we should persist the auth cookie
+      // when it is automatically refreshed
+      core::http::Cookie persistCookie(request,
+                                       kPersistAuthCookie,
+                                       staySignedIn ? "1" : "0",
+                                       "/",
+                                       true,
+                                       secureCookie);
+      persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
+      pResponse->addCookie(persistCookie);
+
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
+   }
+}
+
 } // namespace auth
 } // namespace server
 } // namespace rstudio
