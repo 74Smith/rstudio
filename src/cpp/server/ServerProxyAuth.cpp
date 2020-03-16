@@ -95,18 +95,9 @@ void redirectToSignIn(const http::Request& request,
    // clear cookies
    removeAuthCookie(request, pResponse);
 
-   // build query string
-   core::http::Fields queryParams;
-   queryParams.push_back(std::make_pair("appUri", request.uri()));
-   if (error != kErrorNone)
-     queryParams.push_back(std::make_pair(kErrorParam, safe_convert::numberToString(error)));
-   std::string queryString;
-   core::http::util::buildQueryString(queryParams, &queryString);
-
    // redirect
-   pResponse->setMovedTemporarily(
-                     request,
-                     core::http::URL::uncomplete(request.uri(), auth::handler::kSignIn) + "?" + queryString);
+   std::string signInPath = generateLoginPath(request, request.uri(), error);
+   pResponse->setMovedTemporarily(request, signInPath);
 }
 
 bool parseHeaderRewriteRule(std::string rule,
