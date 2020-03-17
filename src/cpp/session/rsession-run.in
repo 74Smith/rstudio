@@ -137,7 +137,7 @@ emitDiagnostic "---- boot env ----"
 emitDiagnostic "$(printenv)"
 
 emitDiagnostic "---- strace ----"
-emitDiagnostics "$(getDiagnosticSessionStraceEnabled)"
+emitDiagnostic "$(getDiagnosticSessionStraceEnabled)"
 
 # run the session
 /bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionLdd) $(getDiagnosticSessionOptions) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionStrace) $(dirname $${EMPTY}{BASH_SOURCE[0]})/rsession $RSESSION_ARGS" $(getDiagnosticSessionRedirection)
