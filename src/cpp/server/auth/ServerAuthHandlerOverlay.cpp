@@ -245,8 +245,8 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
                       ERROR_LOCATION);
 }
 
-Error readLicenseMetaDataFromDatabase(const boost::unique_lock<boost::mutex>& lock,
-                                      const boost::shared_ptr<IConnection>& connection)
+Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
+                          const boost::shared_ptr<IConnection>& connection)
 {
    BOOST_ASSERT(lock.owns_lock());
 
@@ -269,7 +269,7 @@ Error readLicenseMetaDataFromDatabase(const boost::unique_lock<boost::mutex>& lo
                                                  "WHERE NOT EXISTS (SELECT * FROM LicensedUsersMetaData)")
             .withInput(s_userListUid);
 
-      error = connection->execute(query);
+      error = connection->execute(metadataQuery);
       if (error)
          return error;
    }
@@ -291,7 +291,12 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
 
    size_t numActive = 0;
    bool dataReturned = false;
-   Query query = connection->query("SELECT count(*) FROM LicensedUsers WERE Locked = false AND LastSignIn > :exp")
+
+   std::string queryStr = "SELECT count(*) FROM LicensedUsers WHERE Locked = false AND LastSignIn > :exp";
+   if (connection->driver() == Driver::Sqlite)
+      boost::replace_all(queryStr, "false", "0");
+
+   Query query = connection->query(queryStr)
          .withInput(expiration)
          .withOutput(numActive);
 
@@ -316,7 +321,7 @@ Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
    BOOST_ASSERT(lock.owns_lock());
    std::string newUid = core::system::generateUuid(false);
 
-   Query query = connection->query("UPADTE LicensedUsersMetaData SET Uid = :uid")
+   Query query = connection->query("UPDATE LicensedUsersMetaData SET Uid = :uid")
          .withInput(newUid);
 
    Error error = connection->execute(query);
@@ -332,9 +337,17 @@ Error lockOldestUsers(const boost::unique_lock<boost::mutex>& lock,
 {
    std::string expiration = getExpiredDateStr();
 
-   Query query = connection->query("UPDATE LicensedUsers SET Locked = true WHERE UserName in "
-                                   "(SELECT UserName FROM LicensedUsers WHERE Locked = false AND LastSignIn > :exp "
-                                      "ORDER BY lastSignIn ASCENDING LIMIT :num)")
+   std::string queryStr = "UPDATE LicensedUsers SET Locked = true "
+                          "WHERE UserName in "
+                             "(SELECT UserName FROM LicensedUsers WHERE Locked = false AND LastSignIn > :exp "
+                             "ORDER BY lastSignIn ASC LIMIT :num)";
+   if (connection->driver() == Driver::Sqlite)
+   {
+      boost::replace_all(queryStr, "true", "1");
+      boost::replace_all(queryStr, "false", "0");
+   }
+
+   Query query = connection->query(queryStr)
          .withInput(expiration)
          .withInput(numUsers);
 
@@ -363,7 +376,7 @@ Error initializeNamedUsers()
          return error;
    }
 
-   Error error = readLicenseMetaDataFromDatabase(lock, connection);
+   Error error = readLicenseMetaData(lock, connection);
    if (error)
       return error;
 
@@ -504,7 +517,12 @@ Error lockUser(boost::asio::io_service& ioService,
    boost::unique_lock<boost::mutex> lock(s_mutex);
 
    Transaction transaction(connection);
-   Query query = connection->query("UPDATE LicensedUsers SET Locked = true WHERE UserName = :user")
+
+   std::string queryStr = "UPDATE LicensedUsers SET Locked = true WHERE UserName = :user";
+   if (connection->driver() == Driver::Sqlite)
+      boost::replace_all(queryStr, "true", "1");
+
+   Query query = connection->query(queryStr)
          .withInput(username);
 
    Error error = connection->execute(query);
@@ -546,7 +564,12 @@ Error unlockUser(boost::asio::io_service& ioService,
    boost::unique_lock<boost::mutex> lock(s_mutex);
 
    Transaction transaction(connection);
-   Query query = connection->query("UPDATE LicensedUsers SET Locked = false WHERE UserName = :user")
+
+   std::string queryStr = "UPDATE LicensedUsers SET Locked = false WHERE UserName = :user";
+   if (connection->driver() == Driver::Sqlite)
+      boost::replace_all(queryStr, "false", "0");
+
+   Query query = connection->query(queryStr)
          .withInput(username);
 
    Error error = connection->execute(query);
@@ -587,7 +610,7 @@ Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
    std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                date_time::kIso8601Format);
    Query updateSignin =
-         connection->query("UDPDATE LicensedUsers SET LastSignIn = :val WHERE UserName = :user")
+         connection->query("UPDATE LicensedUsers SET LastSignIn = :val WHERE UserName = :user")
             .withInput(currentTime)
             .withInput(username);
 
@@ -786,7 +809,7 @@ bool isUserListCookieValid(const std::string& cookieValue)
       return true;
    }
 
-   Error error = updateLicenseMetaData(lock, connection);
+   Error error = readLicenseMetaData(lock, connection);
    if (error)
    {
       error.addProperty("description", "Could not determine if user cookie is valid");
