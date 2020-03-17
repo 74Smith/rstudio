@@ -473,9 +473,11 @@ void signIn(const http::Request& request, http::Response* pResponse)
    loadSignInPage(request, pResponse, proxyUsername);
 }
 
-void doSignIn(const http::Request& request,
-              http::Response* pResponse)
+void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 {
+   const http::Request& request = pConn->request();
+   http::Response* pResponse = &pConn->response();
+
    std::string proxyUsername = getUserIdentifier(request);
    if (proxyUsername.empty())
    {
@@ -542,6 +544,7 @@ void doSignIn(const http::Request& request,
       appUri = "/" + appUri;
 
    pResponse->setMovedTemporarily(request, appUri);
+   pConn->writeResponse();
 }
 
 void signOut(const http::Request& request, http::Response* pResponse)
@@ -648,7 +651,7 @@ Error initialize()
       handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
 
-      uri_handlers::addBlocking(kProxiedSignIn, doSignIn);
+      uri_handlers::add(kProxiedSignIn, doSignIn);
    }
 
    return Success();
