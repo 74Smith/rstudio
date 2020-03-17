@@ -53,6 +53,7 @@ namespace {
 const char * kRedirectDelay = "redirectDelay";
 const char * kSignInUrl = "signInUrl";
 const char * kUsername = "username";
+const char * kProxiedSignIn = "/auth-proxied-sign-in";
 
 void removeAuthCookie(const http::Request& request,
                       http::Response* pResponse)
@@ -92,9 +93,6 @@ void redirectToSignIn(const http::Request& request,
                       http::Response* pResponse,
                       ErrorType error = kErrorNone)
 {
-   // clear cookies
-   removeAuthCookie(request, pResponse);
-
    // build query string
    core::http::Fields queryParams;
    queryParams.push_back(std::make_pair("appUri", request.uri()));
@@ -453,19 +451,6 @@ void loadSignInPage(const http::Request& request,
 
 void signIn(const http::Request& request, http::Response* pResponse)
 {
-   // this redirect via POST ensures the resulting Location URL
-   // will contain any prefixes that exist for /auth-sign-in
-   // otherwise, the URL could be missing the /s/<sessionid> path
-   if (boost::iequals(request.method(), "POST"))
-   {
-      std::string appUri = request.formFieldValue("appUri");
-      if (appUri.empty() || appUri[0] != '/')
-         appUri = "/" + appUri;
-
-      pResponse->setMovedTemporarily(request, appUri);
-      return;
-   }
-
    std::string proxyUsername = getUserIdentifier(request);
    if (proxyUsername.empty())
    {
@@ -476,6 +461,27 @@ void signIn(const http::Request& request, http::Response* pResponse)
    // redirect to self with an error, display the error
    if (!request.queryParamValue(kErrorParam).empty()) {
       loadSignInPage(request, pResponse, proxyUsername);
+      return;
+   }
+
+   // clear cookies
+   removeAuthCookie(request, pResponse);
+
+   // The sign-in page do a POST to ensure the resulting "Referer"
+   // header will contain any prefixes that exist for /auth-sign-in
+   // otherwise, the URL could be missing the /s/<sessionid> path
+   loadSignInPage(request, pResponse, proxyUsername);
+}
+
+void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
+{
+   const http::Request& request = pConn->request();
+   http::Response* pResponse = &pConn->response();
+
+   std::string proxyUsername = getUserIdentifier(request);
+   if (proxyUsername.empty())
+   {
+      redirectToProxy(request, pResponse);
       return;
    }
 
@@ -533,7 +539,12 @@ void signIn(const http::Request& request, http::Response* pResponse)
                            "",
                            proxyUsername));
 
-   loadSignInPage(request, pResponse, proxyUsername);
+   std::string appUri = request.formFieldValue("appUri");
+   if (appUri.empty() || appUri[0] != '/')
+      appUri = "/" + appUri;
+
+   pResponse->setMovedTemporarily(request, appUri);
+   pConn->writeResponse();
 }
 
 void signOut(const http::Request& request, http::Response* pResponse)
@@ -639,6 +650,8 @@ Error initialize()
       handler.signOut = signOut;
       handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
+
+      uri_handlers::add(kProxiedSignIn, doSignIn);
    }
 
    return Success();
