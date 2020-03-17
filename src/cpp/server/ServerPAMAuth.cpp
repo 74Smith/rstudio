@@ -33,8 +33,6 @@
 
 #include <core/text/TemplateFilter.hpp>
 
-#include <monitor/MonitorClient.hpp>
-
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
@@ -138,29 +136,23 @@ bool mainPageFilter(const http::Request& request,
    if (userIdentifier.empty())
    {
       // otherwise redirect to sign-in
-      pResponse->setMovedTemporarily(request, generateLoginPath(request, request.uri()));
+      redirectToLoginPage(request, pResponse, request.uri());
       return false;
    }
-   else
-   {
-      return true;
-   }
+   return true;
 }
 
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
-   pResponse->setMovedTemporarily(request, generateLoginPath(request, request.uri()));
+   redirectToLoginPage(request, pResponse, request.uri());
 }
 
 void refreshCredentialsThenContinue(
             boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // no silent refresh possible so delegate to sign-in and continue
-   signInThenContinue(pConnection->request(),
-                      &(pConnection->response()));
-
-   // write response
+   signInThenContinue(pConnection->request(), &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -210,11 +202,7 @@ void doSignIn(const http::Request& request,
       if (error)
       {
          LOG_ERROR(error);
-         pResponse->setMovedTemporarily(
-               request,
-               generateLoginPath(request,
-                                 appUri,
-                                 kErrorServer));
+         redirectToLoginPage(request, pResponse, appUri, kErrorServer);
          return;
       }
 
@@ -222,11 +210,7 @@ void doSignIn(const http::Request& request,
       if (splitAt == std::string::npos)
       {
          LOG_ERROR_MESSAGE("Didn't find newline in plaintext");
-         pResponse->setMovedTemporarily(
-               request,
-               generateLoginPath(request,
-                                 appUri,
-                                 kErrorServer));
+         redirectToLoginPage(request, pResponse, appUri, kErrorServer);
          return;
       }
 
@@ -246,75 +230,19 @@ void doSignIn(const http::Request& request,
 
    onUserUnauthenticated(username);
 
-   // ensure user is not throttled from logging in
-   if (auth::handler::isUserSignInThrottled(username))
+   bool authenticated = pamLogin(username, password);
+   ErrorType error = setLoginValidationEvent(username, authenticated);
+   if (error != kErrorNone)
    {
-      pResponse->setMovedTemporarily(
-            request,
-            generateLoginPath(request,
-                              appUri,
-                              kErrorServer));
+      redirectToLoginPage(request, pResponse, appUri, error);
       return;
    }
 
-   if ( pamLogin(username, password) && server::auth::validateUser(username))
-   {
-      // ensure user is licensed to use the product
-      bool isLicensed = false;
-      Error error = auth::handler::overlay::isUserLicensed(username, &isLicensed);
-      if (error)
-      {
-         LOG_ERROR(error);
-         pResponse->setMovedTemporarily(
-               request,
-               generateLoginPath(request,
-                                 appUri,
-                                 kErrorUserLicenseSystemUnavailable));
-         return;
-      }
-      else
-      {
-         if (!isLicensed)
-         {
-            pResponse->setMovedTemporarily(
-                  request,
-                  generateLoginPath(request,
-                                    appUri,
-                                    kErrorUserLicenseLimitReached));
-            return;
-         }
-      }
+   if (appUri.size() > 0 && appUri[0] != '/')
+      appUri = "/" + appUri;
 
-      if (appUri.size() > 0 && appUri[0] != '/')
-         appUri = "/" + appUri;
-
-      auth::setSignInCookies(request, username, persist && canStaySignedIn(), pResponse);
-      pResponse->setMovedTemporarily(request, appUri);
-
-      // register login with monitor
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLoginEvent,
-                              "",
-                              username));
-
-      onUserAuthenticated(username, password);
-   }
-   else
-   {
-      // register failed login with monitor
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLoginFailedEvent,
-                              "",
-                              username));
-
-      pResponse->setMovedTemporarily(
-            request,
-            generateLoginPath(request,
-                              appUri,
-                              kErrorInvalidLogin));
-   }
+   auth::setSignInCookies(request, username, persist && canStaySignedIn(), pResponse);
+   pResponse->setMovedTemporarily(request, appUri);
 }
 
 void signOut(const http::Request& request,
@@ -326,25 +254,18 @@ void signOut(const http::Request& request,
 
    // register logout with monitor if we have the username
    std::string userIdentifier = getUserIdentifier(request);
-   if (!userIdentifier.empty())
+   std::string username = setLogoutEvent(userIdentifier);
+   if (!username.empty())
    {
-      std::string username = userIdentifierToLocalUsername(userIdentifier);
-
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLogoutEvent,
-                              "",
-                              username));
-
-      onUserUnauthenticated(username, true);
+      onUserUnauthenticated(userIdentifier, true);
    }
 
    auth::clearSignInCookies(request, pResponse);
 
-  // invalidate the auth cookie so that it can no longer be used
+   // invalidate the auth cookie so that it can no longer be used
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
-   pResponse->setMovedTemporarily(request, auth::handler::kSignIn);
+   redirectToLoginPage(request, pResponse, "");
 }
 
 } // anonymous namespace

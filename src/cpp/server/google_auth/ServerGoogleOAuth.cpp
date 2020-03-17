@@ -33,8 +33,6 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include <monitor/MonitorClient.hpp>
-
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
@@ -139,16 +137,6 @@ ClientSecret& clientSecret()
    return instance;
 }
 
-void redirectToLoginPage(const http::Request& request,
-                         const std::string& appUri,
-                         ErrorType error,
-                         http::Response* pResponse)
-{
-   pResponse->setMovedTemporarily(
-                         request,
-                         generateLoginPath(request, appUri, error));
-}
-
 std::string getUserIdentifier(const http::Request& request)
 {
    return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
@@ -166,9 +154,7 @@ bool mainPageFilter(const http::Request& request,
    std::string userIdentifier = getUserIdentifier(request);
    if (userIdentifier.empty())
    {
-      // otherwise redirect to sign-in
-      pResponse->setMovedTemporarily(request,
-                                     generateLoginPath(request, request.uri()));
+      redirectToLoginPage(request, pResponse, request.uri());
       return false;
    }
    else
@@ -180,18 +166,14 @@ bool mainPageFilter(const http::Request& request,
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
-   pResponse->setMovedTemporarily(request,
-                                  generateLoginPath(request, request.uri()));
+   redirectToLoginPage(request, pResponse, request.uri());
 }
 
 void refreshCredentialsThenContinue(
             boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // no silent refresh possible so delegate to sign-in and continue
-   signInThenContinue(pConnection->request(),
-                      &(pConnection->response()));
-
-   // write response
+   signInThenContinue(pConnection->request(), &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -204,16 +186,7 @@ void signOut(const core::http::Request& request,
 
    // register logout with monitor if we have the username
    std::string userIdentifier = getUserIdentifier(request);
-   if (!userIdentifier.empty())
-   {
-      std::string username = userIdentifierToLocalUsername(userIdentifier);
-
-      using namespace monitor;
-      monitor::client().logEvent(Event(kAuthScope,
-                                       kAuthLogoutEvent,
-                                       "",
-                                       username));
-   }
+   setLogoutEvent(userIdentifier);
 
    // clear cookies
    auth::clearSignInCookies(request, pResponse);
@@ -221,11 +194,7 @@ void signOut(const core::http::Request& request,
    // invalidate the auth cookie so that it can no longer be used
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
-   // redirect to login page
-   redirectToLoginPage(request,
-                       "", // default app uri
-                       kErrorNone,
-                       pResponse);
+   redirectToLoginPage(request, pResponse, "");
 }
 
 void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
@@ -233,7 +202,7 @@ void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
                 ErrorType error)
 {
    http::Response response;
-   redirectToLoginPage(pConn->request(), loginState.appUri, error, &response);
+   redirectToLoginPage(pConn->request(), &response, loginState.appUri, error);
    pConn->writeResponse(response);
 }
 
@@ -299,57 +268,22 @@ void handleGoogleUserEmailResponse(
    {
       // convert to local username and verify the user is valid
       std::string localUsername = userIdentifierToLocalUsername(email);
-      if (server::auth::validateUser(localUsername))
+
+      ErrorType error = setLoginValidationEvent(localUsername);
+      if (error != kErrorNone)
       {
-         // ensure user is not throttled from logging in
-         if (auth::handler::isUserSignInThrottled(localUsername))
-         {
-            writeError(pConn, loginState, kErrorServer);
-            return;
-         }
-
-         // ensure user is licensed to use the product
-         bool isLicensed = false;
-         error = auth::handler::overlay::isUserLicensed(localUsername, &isLicensed);
-         if (error)
-         {
-            writeError(pConn, loginState, kErrorUserLicenseSystemUnavailable);
-            return;
-         }
-
-         if (!isLicensed)
-         {
-            writeError(pConn, loginState, kErrorUserLicenseLimitReached);
-            return;
-         }
-
-         // notify monitor of login
-         using namespace monitor;
-         client().logEvent(Event(kAuthScope,
-                                 kAuthLoginEvent,
-                                 "",
-                                 localUsername));
-
-         // set login cookie
-         http::Response response;
-         auth::setSignInCookies(pConn->request(), email, loginState.staySignedIn, &response);
-
-         // redirect
-         response.setMovedTemporarily(pConn->request(), loginState.appUri);
-         response.addHeader(kRStudioNoTransformRedirect, "1");
-         pConn->writeResponse(response);
+         writeError(pConn, loginState, error);
+         return;
       }
-      else
-      {
-         // notify monitor of failed login
-         using namespace monitor;
-         client().logEvent(Event(kAuthScope,
-                                 kAuthLoginFailedEvent,
-                                 "",
-                                 localUsername));
 
-         writeError(pConn, loginState, kErrorUserUnauthorized);
-      }
+      // set login cookie
+      http::Response response;
+      auth::setSignInCookies(pConn->request(), email, loginState.staySignedIn, &response);
+
+      // redirect
+      response.setMovedTemporarily(pConn->request(), loginState.appUri);
+      response.addHeader(kRStudioNoTransformRedirect, "1");
+      pConn->writeResponse(response);
    }
    else
    {

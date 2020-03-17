@@ -65,9 +65,10 @@ void loadLoginPage(const core::http::Request& request,
 
 std::string loginErrorMessage(ErrorType error);
 
-std::string generateLoginPath(const core::http::Request& request,
-                              const std::string& appUri,
-                              ErrorType error = kErrorNone);
+void redirectToLoginPage(const core::http::Request& request,
+                         core::http::Response* pResponse,
+                         const std::string& appUri,
+                         ErrorType error = kErrorNone);
 
 // Holds some of the state of the login form
 struct LoginState
@@ -82,6 +83,9 @@ LoginState getLoginState(const core::http::Request& request,
    const std::string& sourceUri);
 std::string loginStateToString(const LoginState& loginState);
 LoginState parseLoginState(const std::string& state);
+
+ErrorType setLoginValidationEvent(const std::string& username, bool authenticated = true);
+std::string setLogoutEvent(std::string& userIdentifier);
 
 } // namespace server
 } // namespace rstudio

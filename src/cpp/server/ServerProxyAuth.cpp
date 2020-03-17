@@ -27,8 +27,6 @@
 
 #include <core/text/TemplateFilter.hpp>
 
-#include <monitor/MonitorClient.hpp>
-
 #include <session/SessionConstants.hpp>
 
 #include <server/ServerConstants.hpp>
@@ -77,8 +75,7 @@ void redirectToSignIn(const http::Request& request,
    auth::clearSignInCookies(request, pResponse);
 
    // redirect
-   std::string signInPath = generateLoginPath(request, request.uri(), error);
-   pResponse->setMovedTemporarily(request, signInPath);
+   redirectToLoginPage(request, pResponse, request.uri(), error);
 }
 
 bool parseHeaderRewriteRule(std::string rule,
@@ -272,7 +269,8 @@ void signInThenContinue(const core::http::Request& request,
 void refreshCredentialsThenContinue(
             boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   redirectToSignIn(pConnection->request(), &pConnection->response());
+   // no silent refresh possible so delegate to sign-in and continue
+   signInThenContinue(pConnection->request(), &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -349,32 +347,10 @@ void signIn(const http::Request& request, http::Response* pResponse)
       return;
    }
 
-   // ensure it's a valid local user account
-   if (!server::auth::validateUser(proxyUsername))
+   ErrorType error = setLoginValidationEvent(proxyUsername);
+   if (error != kErrorNone)
    {
-      redirectToSignIn(request, pResponse, kErrorUserUnauthorized);
-      return;
-   }
-   
-   // ensure user is not throttled from logging in before generating a new token
-   if (auth::handler::isUserSignInThrottled(proxyUsername))
-   {
-      redirectToSignIn(request, pResponse, kErrorServer);
-      return;
-   }
-
-   // ensure user is licensed to use the product
-   bool isLicensed = false;
-   Error error = auth::handler::overlay::isUserLicensed(proxyUsername, &isLicensed);
-   if (error)
-   {
-      LOG_ERROR(error);
-      redirectToSignIn(request, pResponse, kErrorUserLicenseSystemUnavailable);
-      return;
-   }
-   if (!isLicensed)
-   {
-      redirectToSignIn(request, pResponse, kErrorUserLicenseLimitReached);
+      redirectToSignIn(request, pResponse, error);
       return;
    }
 
@@ -385,14 +361,6 @@ void signIn(const http::Request& request, http::Response* pResponse)
    // note: we do not persist the auth cookie for proxy auth because
    // we want to force users to use their company auth if they end their browser session
    auth::setSignInCookies(request, proxyUsername, false, pResponse, true);
-
-   // notify monitor of login
-   using namespace monitor;
-   client().logEvent(Event(kAuthScope,
-                           kAuthLoginEvent,
-                           "",
-                           proxyUsername));
-
    loadSignInPage(request, pResponse, proxyUsername);
 }
 
@@ -404,21 +372,12 @@ void signOut(const http::Request& request, http::Response* pResponse)
 
    // register logout with monitor if we have the username
    std::string userIdentifier = getUserIdentifier(request);
-   if (!userIdentifier.empty())
-   {
-      std::string username = userIdentifierToLocalUsername(userIdentifier);
-
-      using namespace monitor;
-      monitor::client().logEvent(Event(kAuthScope,
-                                       kAuthLogoutEvent,
-                                       "",
-                                       username));
-   }
+   setLogoutEvent(userIdentifier);
 
    // clear cookies
    auth::clearSignInCookies(request, pResponse);
 
-  // invalidate the auth cookie so that it can no longer be used
+   // invalidate the auth cookie so that it can no longer be used
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
    // redirect to login page

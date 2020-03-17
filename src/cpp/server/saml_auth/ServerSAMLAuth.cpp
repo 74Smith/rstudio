@@ -26,7 +26,6 @@
 #include <core/RegexUtils.hpp>
 #include <core/text/TemplateFilter.hpp>
 
-#include <monitor/MonitorClient.hpp>
 #include <session/SessionConstants.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
@@ -56,24 +55,12 @@ namespace saml_auth {
 
 namespace {
 
-
-
-void redirectToLoginPage(const http::Request& request,
-                         const std::string& appUri,
-                         ErrorType error,
-                         http::Response* pResponse)
-{
-   pResponse->setMovedTemporarily(
-                         request,
-                         generateLoginPath(request, appUri, error));
-}
-
 void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
                 const LoginState& loginState,
                 ErrorType error)
 {
    http::Response response;
-   redirectToLoginPage(pConn->request(), loginState.appUri, error, &response);
+   redirectToLoginPage(pConn->request(), &response, loginState.appUri, error);
    pConn->writeResponse(response);
 }
 
@@ -94,9 +81,7 @@ bool mainPageFilter(const http::Request& request,
    std::string userIdentifier = getUserIdentifier(request, pResponse);
    if (userIdentifier.empty())
    {
-      // otherwise redirect to sign-in
-      pResponse->setMovedTemporarily(request,
-                                     generateLoginPath(request, request.uri()));
+      redirectToLoginPage(request, pResponse, request.uri());
       return false;
    }
    else
@@ -108,18 +93,14 @@ bool mainPageFilter(const http::Request& request,
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
-   pResponse->setMovedTemporarily(request,
-                                  generateLoginPath(request, request.uri()));
+   redirectToLoginPage(request, pResponse, request.uri());
 }
 
 void refreshCredentialsThenContinue(
             boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // no silent refresh possible so delegate to sign-in and continue
-   signInThenContinue(pConnection->request(),
-                      &(pConnection->response()));
-
-   // write response
+   signInThenContinue(pConnection->request(), &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -143,69 +124,18 @@ void signOut(const core::http::Request& request,
 
    // register logout with monitor if we have the username
    std::string userIdentifier = getUserIdentifier(request, pResponse);
-   if (!userIdentifier.empty())
-   {
-      std::string username = userIdentifierToLocalUsername(userIdentifier);
-
-      using namespace monitor;
-      monitor::client().logEvent(Event(kAuthScope,
-                                       kAuthLogoutEvent,
-                                       "",
-                                       username));
-   }
+   setLogoutEvent(userIdentifier);
 
    // clear cookies
    auth::clearSignInCookies(request, pResponse);
 
-  // invalidate the auth cookie so that it can no longer be used
+   // invalidate the auth cookie so that it can no longer be used
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
-   // redirect to login page
-   redirectToLoginPage(request,
-                       "", // default app uri
-                       kErrorNone,
-                       pResponse);
+   redirectToLoginPage(request, pResponse, "");
 }
 
 } // anonymous namespace
-
-ErrorType checkUser(const std::string& username) {
-    // ensure user is valid
-    if (!server::auth::validateUser(username))
-    {
-       // notify monitor of failed login
-       using namespace monitor;
-       client().logEvent(Event(kAuthScope,
-                               kAuthLoginFailedEvent,
-                               "",
-                               username));
-
-       return kErrorUserUnauthorized;
-    }
-
-    // ensure user is not throttled from logging in
-    if (auth::handler::isUserSignInThrottled(username))
-    {
-       // TODO: New error event
-       return kErrorServer;
-    }
-
-    // ensure user is licensed to use the product
-    bool isLicensed = false;
-    Error error = auth::handler::overlay::isUserLicensed(username, &isLicensed);
-    if (error)
-    {
-       // TODO: New error event
-       return kErrorUserLicenseSystemUnavailable;
-    }
-
-    if (!isLicensed)
-    {
-       // TODO: New error event
-       return kErrorUserLicenseLimitReached;
-    }
-    return kErrorNone;
-}
 
 void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
                    const http::Response& response)
@@ -252,19 +182,12 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    }
 
    std::string username = attributes[usernameAttribute].getString();
-   ErrorType error = checkUser(username);
+   ErrorType error = setLoginValidationEvent(username);
    if (error != kErrorNone)
    {
        writeError(ptrConnection, state, error);
        return;
    }
-
-   // notify monitor of login
-   using namespace monitor;
-   client().logEvent(Event(kAuthScope,
-                           kAuthLoginEvent,
-                           "",
-                           username));
 
    // redirect
    http::Response newResponse;
