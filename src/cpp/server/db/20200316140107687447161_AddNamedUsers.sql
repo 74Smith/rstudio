@@ -12,12 +12,12 @@ CREATE TABLE LicensedUsers(
    PRIMARY KEY (UserName)
 );
 
+/* Index for quick sorting by sign in time */
+CREATE INDEX LicensedUsersSignInIndex ON LicensedUsers(LastSignIn);
+
 /* Stores metadata associated with the current licensed users */
 CREATE TABLE LicensedUsersMetaData(
-   /* Sequence which is incremented every time the licensed user data changes */
-   Sequence bigint NOT NULL,
-   
-   /* Randomly generated unique ID associated with the current license data */
+   /* Randomly generated unique ID associated with the current locked users */
    Uid text NOT NULL
 );
 
