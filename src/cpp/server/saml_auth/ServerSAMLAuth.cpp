@@ -123,30 +123,11 @@ void refreshCredentialsThenContinue(
    pConnection->writeResponse();
 }
 
-void removeUserIdentifier(const http::Request& request,
-                          http::Response* pResponse)
-{
-   core::http::secure_cookie::remove(request,
-                                     kUserIdCookie,
-                                     "/",
-                                     pResponse,
-                                     boost::algorithm::starts_with(request.absoluteUri(), "https"));
-
-   if (options().authTimeoutMinutes() > 0)
-   {
-      core::http::secure_cookie::remove(request,
-                                        kPersistAuthCookie,
-                                        "/",
-                                        pResponse,
-                                        boost::algorithm::starts_with(request.absoluteUri(), "https"));
-   }
-}
-
 void signIn(const core::http::Request& request,
             core::http::Response* pResponse)
 {
    // clear cookies
-   removeUserIdentifier(request, pResponse);
+   auth::clearSignInCookies(request, pResponse);
 
    // return login (processing template)
    const std::string& templatePath = "templates/saml-auth-sign-in.htm";
@@ -174,9 +155,9 @@ void signOut(const core::http::Request& request,
    }
 
    // clear cookies
-   removeUserIdentifier(request, pResponse);
+   auth::clearSignInCookies(request, pResponse);
 
-   // invalidate the auth cookie so that it can no longer be used
+  // invalidate the auth cookie so that it can no longer be used
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
    // redirect to login page

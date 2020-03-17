@@ -573,6 +573,31 @@ bool isSecureCookie(const core::http::Request& request)
    return secureCookie;                      
 }
 
+void clearSignInCookies(const core::http::Request& request,
+                        core::http::Response* pResponse)
+{
+   core::http::secure_cookie::remove(request,
+                                     kUserIdCookie,
+                                     "/",
+                                     pResponse,
+                                     isSecureCookie(request));
+
+   core::http::secure_cookie::remove(request,
+                                     kUserListCookie,
+                                     "/",
+                                     pResponse,
+                                     isSecureCookie(request));
+
+   if (options().authTimeoutMinutes() > 0)
+   {
+      core::http::secure_cookie::remove(request,
+                                        kPersistAuthCookie,
+                                        "/",
+                                        pResponse,
+                                        isSecureCookie(request));
+   }
+}
+
 void setSignInCookies(const core::http::Request& request,
                       const std::string& userIdentifier,
                       bool staySignedIn,

@@ -167,11 +167,7 @@ void refreshCredentialsThenContinue(
 void signIn(const http::Request& request,
             http::Response* pResponse)
 {
-   core::http::secure_cookie::remove(request,
-      kUserIdCookie,
-      "/",
-      pResponse,
-      boost::algorithm::starts_with(request.absoluteUri(), "https"));
+   auth::clearSignInCookies(request, pResponse);
 
    std::map<std::string,std::string> variables;
    variables["publicKeyUrl"] = http::URL::uncomplete(request.uri(), kPublicKey);
@@ -343,23 +339,9 @@ void signOut(const http::Request& request,
       onUserUnauthenticated(username, true);
    }
 
-   // instruct browser to clear the user's auth cookies
-   core::http::secure_cookie::remove(request,
-      kUserIdCookie,
-      "/",
-      pResponse,
-      boost::algorithm::starts_with(request.absoluteUri(), "https"));
+   auth::clearSignInCookies(request, pResponse);
 
-   if (options().authTimeoutMinutes() > 0)
-   {
-      core::http::secure_cookie::remove(request,
-                                        kPersistAuthCookie,
-                                        "/",
-                                        pResponse,
-                                        boost::algorithm::starts_with(request.absoluteUri(), "https"));
-   }
-
-   // invalidate the auth cookie so that it can no longer be used
+  // invalidate the auth cookie so that it can no longer be used
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
    pResponse->setMovedTemporarily(request, auth::handler::kSignIn);

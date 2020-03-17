@@ -154,25 +154,6 @@ std::string getUserIdentifier(const http::Request& request)
    return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
 }
 
-void removeUserIdentifier(const http::Request& request,
-                          http::Response* pResponse)
-{
-   core::http::secure_cookie::remove(request,
-                                     kUserIdCookie,
-                                     "/",
-                                     pResponse,
-                                     boost::algorithm::starts_with(request.absoluteUri(), "https"));
-
-   if (options().authTimeoutMinutes() > 0)
-   {
-      core::http::secure_cookie::remove(request,
-                                        kPersistAuthCookie,
-                                        "/",
-                                        pResponse,
-                                        boost::algorithm::starts_with(request.absoluteUri(), "https"));
-   }
-}
-
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
    return accountsMapping().localUsername(userIdentifier);
@@ -235,7 +216,7 @@ void signOut(const core::http::Request& request,
    }
 
    // clear cookies
-   removeUserIdentifier(request, pResponse);
+   auth::clearSignInCookies(request, pResponse);
 
    // invalidate the auth cookie so that it can no longer be used
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
@@ -511,7 +492,7 @@ void signIn(const core::http::Request& request,
             core::http::Response* pResponse)
 {
    // clear cookies
-   removeUserIdentifier(request, pResponse);
+   auth::clearSignInCookies(request, pResponse);
 
    // return login (processing template)
    const std::string& templatePath = "templates/google-oauth-sign-in.htm";

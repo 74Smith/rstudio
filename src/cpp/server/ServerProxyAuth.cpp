@@ -54,25 +54,6 @@ const char * kRedirectDelay = "redirectDelay";
 const char * kSignInUrl = "signInUrl";
 const char * kUsername = "username";
 
-void removeAuthCookie(const http::Request& request,
-                      http::Response* pResponse)
-{
-   core::http::secure_cookie::remove(request,
-                                     kUserIdCookie,
-                                     "/",
-                                     pResponse,
-                                     boost::algorithm::starts_with(request.absoluteUri(), "https"));
-
-   if (options().authTimeoutMinutes() > 0)
-   {
-      core::http::secure_cookie::remove(request,
-                                        kPersistAuthCookie,
-                                        "/",
-                                        pResponse,
-                                        boost::algorithm::starts_with(request.absoluteUri(), "https"));
-   }
-}
-
 void redirectToProxy(const http::Request& request,
                      http::Response* pResponse)
 {
@@ -80,7 +61,7 @@ void redirectToProxy(const http::Request& request,
    if (pResponse->headerValue("Location").empty())
    {
       // clear cookies
-      removeAuthCookie(request, pResponse);
+      auth::clearSignInCookies(request, pResponse);
 
       pResponse->setMovedTemporarily(
                         request,
@@ -93,7 +74,7 @@ void redirectToSignIn(const http::Request& request,
                       ErrorType error = kErrorNone)
 {
    // clear cookies
-   removeAuthCookie(request, pResponse);
+   auth::clearSignInCookies(request, pResponse);
 
    // redirect
    std::string signInPath = generateLoginPath(request, request.uri(), error);
@@ -435,9 +416,9 @@ void signOut(const http::Request& request, http::Response* pResponse)
    }
 
    // clear cookies
-   removeAuthCookie(request, pResponse);
+   auth::clearSignInCookies(request, pResponse);
 
-   // invalidate the auth cookie so that it can no longer be used
+  // invalidate the auth cookie so that it can no longer be used
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
    // redirect to login page
