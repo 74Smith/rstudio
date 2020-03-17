@@ -80,8 +80,10 @@ void onCookieRevoked(const std::string& cookie)
       LOG_ERROR(error);
 }
 
-void syncNamedUsersState(const boost::unique_lock<boost::mutex>& lock)
+void syncNamedUsersState()
 {
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+
    // create and send message to resync state with other nodes
    json::Object data;
    data["uid"] = s_userListUid;
@@ -92,12 +94,6 @@ void syncNamedUsersState(const boost::unique_lock<boost::mutex>& lock)
                                                                 event);
    if (error)
       LOG_ERROR(error);
-}
-
-void lockAndSyncNamedUsersState()
-{
-   boost::unique_lock<boost::mutex> lock(s_mutex);
-   syncNamedUsersState(lock);
 }
 
 FilePath namedUsersFile()
@@ -337,7 +333,7 @@ Error lockOldestUsers(const boost::unique_lock<boost::mutex>& lock,
    std::string expiration = getExpiredDateStr();
 
    Query query = connection->query("UPDATE LicensedUsers SET Locked = true WHERE UserName in "
-                                   "(SELECT UserName FROM LicensedUsers WHERE Locked = false AND LastSignIn < :exp "
+                                   "(SELECT UserName FROM LicensedUsers WHERE Locked = false AND LastSignIn > :exp "
                                       "ORDER BY lastSignIn ASCENDING LIMIT :num)")
          .withInput(expiration)
          .withInput(numUsers);
@@ -528,7 +524,7 @@ Error lockUser(boost::asio::io_service& ioService,
    // this has to be posted or for some reason, this distributed event
    // connection will block the thread (some weird interaction between
    // the handler this is running on and the blocking http sender)
-   ioService.post(lockAndSyncNamedUsersState);
+   ioService.post(syncNamedUsersState);
 
    return Success();
 }
@@ -580,9 +576,22 @@ Error unlockUser(boost::asio::io_service& ioService,
    // this has to be posted or for some reason, this distributed event
    // connection will block the thread (some weird interaction between
    // the handler this is running on and the blocking http sender)
-   ioService.post(lockAndSyncNamedUsersState);
+   ioService.post(syncNamedUsersState);
 
    return Success();
+}
+
+Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
+                       const std::string& username)
+{
+   std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                                               date_time::kIso8601Format);
+   Query updateSignin =
+         connection->query("UDPDATE LicensedUsers SET LastSignIn = :val WHERE UserName = :user")
+            .withInput(currentTime)
+            .withInput(username);
+
+   return connection->execute(updateSignin);
 }
 
 Error isUserLicensed(const std::string& username,
@@ -620,7 +629,7 @@ Error isUserLicensed(const std::string& username,
    if (dataReturned)
    {
       // if the user is a locked user, they should not be allowed to sign in
-      bool locked = userTuple.get<1>();
+      bool locked = static_cast<bool>(userTuple.get<1>());
       if (locked)
       {
          *pLicensed = false;
@@ -633,17 +642,10 @@ Error isUserLicensed(const std::string& username,
       {
          *pLicensed = true;
 
-         std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
-                                                     date_time::kIso8601Format);
-         Query updateSignin =
-               connection->query("UDPDATE LicensedUsers SET LastSignIn = :val WHERE UserName = :user")
-                  .withInput(currentTime)
-                  .withInput(username);
-
-         error = connection->execute(updateSignin);
+         error = updateLastSignin(connection, username);
          if (error)
          {
-            // we do not consider this update to be a hard failure, so simply log ig
+            // we do not consider this update to be a hard failure, so simply log it
             // this is because the user has to be inactive for an entire year for this
             // to count against them, so no need to prevent them from signing in over this
             error.addProperty("description",
@@ -655,9 +657,40 @@ Error isUserLicensed(const std::string& username,
       }
       else
       {
-         // license slots are all full
-         *pLicensed = false;
-         return Success();
+         // user is not active, meaning they haven't signed in for over a year
+         // attempt to making them active again by updating their signin time
+         // and checking to make sure this doesn't cause us to go over user limit
+         Transaction transaction(connection);
+
+         error = updateLastSignin(connection, username);
+         if (error)
+         {
+            // since we're trying to reactivate an old user, consider this a hard failure
+            // as we could not be able to enforce the user limit if we allowed this sign
+            // in to proceed
+            error.addProperty("description",
+                              "Could not reactivate user: " + username);
+            return error;
+         }
+
+         size_t numActiveUsers = 0;
+         error = getNumActiveUsers(connection, &numActiveUsers);
+         if (error)
+            return error;
+
+         if (numActiveUsers > activation::users() * 2)
+         {
+            // no more room for this user to be reactivated
+            *pLicensed = false;
+            return Success();
+         }
+         else
+         {
+            // there was room for this user, so let them sign in
+            transaction.commit();
+            *pLicensed = true;
+            return Success();
+         }
       }
    }
    else
@@ -670,7 +703,6 @@ Error isUserLicensed(const std::string& username,
       std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                   date_time::kIso8601Format);
       int locked = 0;
-
       Query insertQuery = connection->query("INSERT INTO LicensedUsers VALUES (:un, :lk, :ls)")
             .withInput(username)
             .withInput(locked)
@@ -681,7 +713,7 @@ Error isUserLicensed(const std::string& username,
       {
          // if we cannot insert the user into the database, we count this as a hard failure
          error.addProperty("description",
-                           "Could not add new user " + username + " to the database");
+                           "Could not add user to database: " + username);
          return error;
       }
 
@@ -697,8 +729,8 @@ Error isUserLicensed(const std::string& username,
          return Success();
       }
 
+      // added successfully, and there's space for the user
       transaction.commit();
-
       *pLicensed = true;
       return Success();
    }
