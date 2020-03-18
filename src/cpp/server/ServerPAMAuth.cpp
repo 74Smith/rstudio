@@ -238,6 +238,8 @@ void doSignIn(const http::Request& request,
       return;
    }
 
+   onUserAuthenticated(username, password);
+
    if (appUri.size() > 0 && appUri[0] != '/')
       appUri = "/" + appUri;
 
