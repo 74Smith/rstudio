@@ -64,7 +64,7 @@ void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
    pConn->writeResponse(response);
 }
 
-std::string getUserIdentifier(const http::Request& request, http::Response* pResponse)
+std::string getUserIdentifier(const http::Request& request)
 {
    return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
 }
@@ -78,7 +78,7 @@ bool mainPageFilter(const http::Request& request,
                     http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
-   std::string userIdentifier = getUserIdentifier(request, pResponse);
+   std::string userIdentifier = getUserIdentifier(request);
    if (userIdentifier.empty())
    {
       redirectToLoginPage(request, pResponse, request.uri());
@@ -123,7 +123,7 @@ void signOut(const core::http::Request& request,
       return;
 
    // register logout with monitor if we have the username
-   std::string userIdentifier = getUserIdentifier(request, pResponse);
+   std::string userIdentifier = getUserIdentifier(request);
    setLogoutEvent(userIdentifier);
 
    // clear cookies
@@ -254,7 +254,7 @@ Error initialize()
 
       // register auth handlers
       server::auth::handler::Handler handler;
-      handler.getUserIdentifier = getUserIdentifier;
+      handler.getUserIdentifier = boost::bind(getUserIdentifier, _1);
       handler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
       handler.mainPageFilter = mainPageFilter;
       handler.signInThenContinue = signInThenContinue;
