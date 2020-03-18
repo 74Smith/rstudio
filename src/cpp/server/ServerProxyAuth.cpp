@@ -68,14 +68,6 @@ void redirectToProxy(const http::Request& request,
    }
 }
 
-void redirectToSignIn(const http::Request& request,
-                      http::Response* pResponse,
-                      ErrorType error = kErrorNone)
-{
-   // redirect
-   redirectToLoginPage(request, pResponse, request.uri(), error);
-}
-
 bool parseHeaderRewriteRule(std::string rule,
                             boost::regex* pRuleRegex,
                             std::string* pReplacement,
@@ -144,7 +136,7 @@ std::string getUserIdentifier(const core::http::Request& request,
 
    if (request.cookieValue(kUserIdCookie).empty())
    {
-      redirectToSignIn(request, pResponse);
+      redirectToLoginPage(request, pResponse, request.uri());
       return std::string();
    }
    else
@@ -261,7 +253,7 @@ bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
-   redirectToSignIn(request, pResponse);
+   redirectToLoginPage(request, pResponse, request.uri());
 }
 
 void refreshCredentialsThenContinue(
@@ -349,14 +341,14 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
       LOG_WARNING_MESSAGE("Request received for user " + proxyUsername +
                            " contained proxy auth header but an invalid signature. Please ensure proxy " +
                            " is correctly signing messages.");
-      redirectToSignIn(request, pResponse, kErrorProxiedBadSignature);
+      redirectToLoginPage(request, pResponse, request.uri(), kErrorProxiedBadSignature);
       return;
    }
 
    ErrorType error = setLoginValidationEvent(proxyUsername);
    if (error != kErrorNone)
    {
-      redirectToSignIn(request, pResponse, error);
+      redirectToLoginPage(request, pResponse, request.uri(), error);
       return;
    }
 
