@@ -1,7 +1,7 @@
 /*
  * Activation.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -164,7 +164,11 @@ core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
       errMsg << boost::algorithm::trim_copy(pResult->stdErr);
       errMsg << " (exitStatus=";
       errMsg << pResult->exitStatus;
-      errMsg << ")";
+      errMsg << ", stdout=\"";
+      errMsg << pResult->stdOut;
+      errMsg << "\", stderr=\"";
+      errMsg << pResult->stdErr;
+      errMsg << "\")";
       return core::systemError(boost::system::errc::invalid_argument, errMsg.str(), ERROR_LOCATION);
    }
 
