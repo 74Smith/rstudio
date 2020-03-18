@@ -100,10 +100,9 @@ bool parseHeaderRewriteRule(std::string rule,
    return true;
 }
 
-std::string getUserIdentifier(const core::http::Request& request,
-                              http::Response* pResponse = nullptr)
+std::string getUsernameFromHeader(const core::http::Request& request)
 {
-   // get the header
+      // get the header
    std::string header = server::options().getOverlayOption(kAuthProxyUserHeader);
    std::string usernameHeader = request.headerValue(header);
 
@@ -121,33 +120,32 @@ std::string getUserIdentifier(const core::http::Request& request,
    // take content prior to any slash
    std::size_t pos = usernameHeader.find_first_of('/');
    std::string proxyUsername = usernameHeader.substr(0, pos);
+   return proxyUsername;
+}
 
-   if (!pResponse)
-   {
-      // if we got here, this is a result of the session proxy filter
-      // auth was already successful earlier in the pipeline, so just
-      // return the proxy username
-      return proxyUsername;
-   }
+std::string getUserIdentifier(const core::http::Request& request)
+{
+   std::string proxyUsername = getUsernameFromHeader(request);
 
    // if no header was present, return the empty username
    if (proxyUsername.empty())
+   {
       return std::string();
+   }
 
    if (request.cookieValue(kUserIdCookie).empty())
    {
-      redirectToLoginPage(request, pResponse, request.uri());
       return std::string();
    }
-   else
+
+   // this request was presented with a previously generated auth cookie
+   // ensure that the proxy username matches the supplied auth cookie
+   // if not, we need to force the user to log back in, because the cookie
+   // has expired due to timeout
+   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+   if (cookieUsername != proxyUsername)
    {
-      // this request was presented with a previously generated auth cookie
-      // ensure that the proxy username matches the supplied auth cookie
-      // if not, we need to force the user to log back in, because the cookie
-      // has expired due to timeout
-      std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
-      if (cookieUsername != proxyUsername)
-         return std::string();
+      return std::string();
    }
 
    // usernames match - auth granted
@@ -241,10 +239,10 @@ bool isMessageSigned(const http::Request& request)
 bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
-   std::string userIdentifier = getUserIdentifier(request, pResponse);
+   std::string userIdentifier = getUserIdentifier(request);
    if (userIdentifier.empty())
    {
-      redirectToProxy(request, pResponse);
+      redirectToLoginPage(request, pResponse, request.uri());
       return false;
    }
    return true;
@@ -301,7 +299,7 @@ void loadSignInPage(const http::Request& request,
 
 void signIn(const http::Request& request, http::Response* pResponse)
 {
-   std::string proxyUsername = getUserIdentifier(request);
+   std::string proxyUsername = getUsernameFromHeader(request);
    if (proxyUsername.empty())
    {
       redirectToProxy(request, pResponse);
@@ -328,7 +326,7 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    const http::Request& request = pConn->request();
    http::Response* pResponse = &pConn->response();
 
-   std::string proxyUsername = getUserIdentifier(request);
+   std::string proxyUsername = getUsernameFromHeader(request);
    if (proxyUsername.empty())
    {
       redirectToProxy(request, pResponse);
@@ -453,7 +451,7 @@ Error initialize()
 
       // register auth handlers
       server::auth::handler::Handler handler;
-      handler.getUserIdentifier = getUserIdentifier;
+      handler.getUserIdentifier = boost::bind(&getUserIdentifier, _1);
       handler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
       handler.mainPageFilter = mainPageFilter;
       handler.signInThenContinue = signInThenContinue;
