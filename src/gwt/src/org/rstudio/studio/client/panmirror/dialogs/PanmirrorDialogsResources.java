@@ -36,6 +36,10 @@ public interface PanmirrorDialogsResources extends ClientBundle
       String hrefSelect();
       String popup();
       String linkLabel();
+      String horizontalLabel();
+      String horizontalInput();
+      String lockRatioCheckbox();
+      String heightAuto();
    }
 
    @Source("PanmirrorDialogsStyles.css")

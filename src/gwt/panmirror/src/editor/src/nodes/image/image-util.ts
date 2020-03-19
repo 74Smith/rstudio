@@ -13,101 +13,92 @@
  *
  */
 
-const kDpi = 96;
+import { EditorView } from 'prosemirror-view';
+import { findParentNodeClosestToPos } from 'prosemirror-utils';
 
-// https://github.com/jgm/pandoc/blob/master/src/Text/Pandoc/ImageSize.hs
-const kValidUnits = ['px', 'in', 'cm', 'mm', '%']; //
+import { ImageProps, attrPartitionKeyvalue } from '../../api/ui';
+import {
+  imageSizePropWithUnit,
+  isValidImageSizeUnit,
+  ensureContainerWidth,
+  isNaturalAspectRatio,
+  ImageDimensions,
+} from '../../api/image';
+import { kWidthAttrib, kHeightAttrib } from '../../api/pandoc_attr';
+import { kPercentUnit, kPixelUnit } from '../../api/css';
 
-export function validUnits() {
-  return kValidUnits;
-}
-
-export function isValidUnit(unit: string) {
-  return kValidUnits.includes(unit);
-}
-
-export function isNaturalAspectRatio(width: number, height: number, img: HTMLImageElement, defaultValue: boolean) {
-  if (img.naturalWidth && img.naturalHeight) {
-    const diff = Math.abs(width / height - img.naturalWidth / img.naturalHeight);
-    return diff <= 0.02;
-  } else {
-    // no naturalWidth or naturalHeight, return default
-    return defaultValue;
-  }
-}
-
-export function unitToPixels(value: number, unit: string, containerWidth: number) {
-  let pixels;
-  switch (unit) {
-    case 'in':
-      pixels = value * kDpi;
-      break;
-    case 'mm':
-      pixels = value * (kDpi / 25.4);
-      break;
-    case 'cm':
-      pixels = value * (kDpi / 2.54);
-      break;
-    case '%':
-      pixels = (value / 100) * ensureContainerWidth(containerWidth);
-      break;
-    case 'px':
-    default:
-      pixels = value;
-      break;
-  }
-  return Math.round(pixels);
-}
-
-export function pixelsToUnit(pixels: number, unit: string, containerWidth: number) {
-  switch (unit) {
-    case 'in':
-      return pixels / kDpi;
-    case 'mm':
-      return (pixels / kDpi) * 25.4;
-    case 'cm':
-      return (pixels / kDpi) * 2.54;
-    case '%':
-      return (pixels / ensureContainerWidth(containerWidth)) * 100;
-    case 'px':
-    default:
-      return pixels;
-  }
-}
-
-export function roundUnit(value: number, unit: string) {
-  switch (unit) {
-    case 'in':
-      return value.toFixed(2);
-    case 'cm':
-      return value.toFixed(1);
-    default:
-      return Math.round(value).toString();
-  }
-}
-
-export function sizePropWithUnit(prop: string | null) {
-  if (prop) {
-    const match = prop.match(/(^\d*\.?\d*)(.*)$/);
-    if (match) {
-      return {
-        size: parseFloat(match[1]),
-        unit: match[2],
-      };
-    } else {
-      return null;
+export function imagePropsWithSizes(image: ImageProps, dims: ImageDimensions) {
+  // pull width, height, and units out of keyvalue if necessary
+  // (enables front-ends to provide dedicated UI for width/height)
+  // note that if the value doesn't use a unit supported by the
+  // UI it's kept within the original keyvalue prop
+  if (image.keyvalue) {
+    let width: number | undefined;
+    let height: number | undefined;
+    let units: string | undefined;
+    let lockRatio = true;
+    const partitionedKeyvalue = attrPartitionKeyvalue([kWidthAttrib, kHeightAttrib], image.keyvalue);
+    for (const kv of partitionedKeyvalue.partitioned) {
+      const [key, value] = kv;
+      let partitioned = false;
+      const sizeWithUnit = imageSizePropWithUnit(value);
+      if (sizeWithUnit) {
+        sizeWithUnit.unit = sizeWithUnit.unit || kPixelUnit;
+        if (isValidImageSizeUnit(sizeWithUnit.unit)) {
+          if (key === kWidthAttrib) {
+            width = sizeWithUnit.size;
+            units = sizeWithUnit.unit;
+          } else if (key === kHeightAttrib) {
+            height = sizeWithUnit.size;
+            units = units || sizeWithUnit.unit;
+          }
+          partitioned = true;
+        }
+      }
+      if (!partitioned) {
+        partitionedKeyvalue.base.push(kv);
+      }
     }
+    if (width && height) {
+      lockRatio = isNaturalAspectRatio(width, height, dims, lockRatio);
+    }
+    return {
+      ...image,
+      width,
+      height,
+      units,
+      lockRatio,
+      keyvalue: partitionedKeyvalue.base,
+    };
   } else {
-    return null;
+    return image;
   }
+}
+
+export function imageDimensionsFromImg(img: HTMLImageElement, containerWidth: number) {
+  return {
+    naturalWidth: img.naturalWidth || null,
+    naturalHeight: img.naturalHeight || null,
+    containerWidth: ensureContainerWidth(containerWidth),
+  };
 }
 
 export function hasPercentWidth(size: string | null) {
-  return !!size && size.endsWith('%');
+  return !!size && size.endsWith(kPercentUnit);
 }
 
-// sometime when we are called before the DOM renders the containerWidth
-// is 0, in this case provide a default of 1000
-function ensureContainerWidth(containerWidth: number) {
-  return containerWidth || 1000;
+export function imageContainerWidth(pos: number, view: EditorView) {
+  let containerWidth = (view.dom as HTMLElement).offsetWidth;
+  if (containerWidth > 0) {
+    if (pos) {
+      const imagePos = view.state.doc.resolve(pos);
+      const resizeContainer = findParentNodeClosestToPos(imagePos, nd => nd.isBlock);
+      if (resizeContainer) {
+        const resizeEl = view.domAtPos(resizeContainer.pos);
+        containerWidth = (resizeEl.node as HTMLElement).offsetWidth;
+      }
+    }
+  }
+
+  return containerWidth;
 }
