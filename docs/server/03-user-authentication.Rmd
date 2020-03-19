@@ -221,6 +221,18 @@ auth-saml-idp-sign-cert-path=/path/to/saml.cert
 
 > **Warning:** The metadata URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
 
+### Proxy Considerations ###
+
+If you are running RStudio behind a proxy, you will need to configure your proxy to set its host name in the header `X-Forwarded-Host` and the protocol (`http` or `https`) in the header `X-Forwarded-Proto` so that RStudio can tell the Google Web Services to redirect back to the correct location. For example, if your proxy was set up to serve RStudio requests at https://testdomain.com/rstudio/, you would want to ensure that the proxy set the `X-Forwarded-Host` header to `testdomain.com` and `X-Forwarded-Proto` to `https`. Otherwise, RStudio will attempt to redirect back to its internal address.
+
+Alternatively, if you are running behind a proxy but cannot set the correct `X-Forwarded-Host` and `X-Forwarded-Proto` headers for whatever reason, you can use the `auth-saml-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-base-uri=http://testdomain.com/rstudio/
+```
+
 ### Advanced Options
 
 Depending on your IdP capabilities you may need to add a few more options to your server:
@@ -369,9 +381,9 @@ Note that changes to the `google-accounts` configuration file take effect immedi
 
 ### Proxy Considerations ###
 
-If you are running RStudio behind a proxy, you will need to configure your proxy to set its host name in the `X-Forwarded-Host` header so that RStudio can tell the Google Web Services to redirect back to the correct location. For example, if your proxy was set up to serve RStudio requests at http://testdomain.com/rstudio/, you would want to ensure that the proxy set the `X-Forwarded-Host` header to `http://testdomain.com/rstudio/`. Otherwise, RStudio will attempt to redirect back to its internal address.
+If you are running RStudio behind a proxy, you will need to configure your proxy to set its host name in the header `X-Forwarded-Host` and the protocol (`http` or `https`) in the header `X-Forwarded-Proto` so that RStudio can tell the Google Web Services to redirect back to the correct location. For example, if your proxy was set up to serve RStudio requests at https://testdomain.com/rstudio/, you would want to ensure that the proxy set the `X-Forwarded-Host` header to `testdomain.com` and `X-Forwarded-Proto` to `https`. Otherwise, RStudio will attempt to redirect back to its internal address.
 
-Alternatively, if you are running behind a proxy but cannot set the correct `X-Forwarded-Host` header for whatever reason, you can use the `auth-google-accounts-redirect-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
+Alternatively, if you are running behind a proxy but cannot set the correct `X-Forwarded-Host` and `X-Forwarded-Proto` headers for whatever reason, you can use the `auth-google-accounts-redirect-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
 
 */etc/rstudio/rserver.conf*
 
