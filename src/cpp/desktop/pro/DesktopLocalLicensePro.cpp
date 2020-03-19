@@ -1,7 +1,7 @@
 /*
  * DesktopLocalLicensePro.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,6 +18,7 @@
 #include <core/activation/Activation.hpp>
 
 #include "DesktopActivationOverlay.hpp"
+#include "DesktopUtils.hpp"
 #include "pro/DesktopUtilsPro.hpp"
 
 using namespace rstudio::core;
@@ -77,6 +78,23 @@ void LocalLicense::onUpdateLicenseState()
    if (!activation().allowProductUsage())
    {
       updateLicenseTimer_.stop();
+
+      // Give user an opportunity to try again in case this is an intermittent licensing error.
+      while (showYesNoDialog(
+            QMessageBox::Question,
+            activation().getLicenseEngine().getMainWindow(),
+            tr("License Not Found"),
+            tr("Unable to find a valid RStudio license. Try again?"),
+            tr(""),
+            true))
+      {
+         updateLicenseState();
+         if (activation().allowProductUsage())
+         {
+            updateLicenseTimer_.start(localRefreshIntervalMS());
+            return;
+         }
+      }
 
       // License was lost while using the product. We give an error message and then the
       // application is exited. Upon restart, the user will have the option to manage the
