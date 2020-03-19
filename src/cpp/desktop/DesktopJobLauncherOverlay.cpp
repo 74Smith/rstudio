@@ -254,6 +254,7 @@ private:
    }
 
    boost::recursive_mutex mutex_;
+   http::TcpIpAsyncServer rpcRouteServer_;
    boost::shared_ptr<boost::asio::deadline_timer> pAuthRefreshTimer_;
 
    QWebEngineProfile profile_;
@@ -272,7 +273,6 @@ private:
    MainWindow* pMainWindow_;
    bool authenticating_;
    bool localSession_;
-   http::TcpIpAsyncServer rpcRouteServer_;
 };
 
 JobLauncherImpl::JobLauncherImpl(MainWindow* pMainWindow) :
@@ -309,15 +309,20 @@ JobLauncherImpl::~JobLauncherImpl()
 
       rpcRouteServer_.stop();
 
+      // we must ensure all client sockets are completely disposed
+      // before destroying the underlying IO service object, or boost
+      // will crash on Windows
       for (const auto& pair : statusStreams_)
       {
          pair.second->close();
       }
+      statusStreams_.clear();
 
       for (const auto& pair : outputStreams_)
       {
          pair.second->close();
       }
+      outputStreams_.clear();
    }
    END_LOCK_MUTEX
 }
@@ -1111,12 +1116,19 @@ void JobLauncherImpl::closeAuthWindow()
 void JobLauncherImpl::deliverEvent(const std::string& eventType,
                                    const std::string& details)
 {
-   pMainWindow_->webView()->page()->runJavaScript(
-         QString::fromUtf8("window.desktopHooks.onLauncherServerEvent('") +
-         QString::fromStdString(string_utils::jsLiteralEscape(eventType)) +
-         QStringLiteral("', '") +
-         QString::fromStdString(string_utils::jsLiteralEscape(details)) +
-         QString::fromUtf8("');"));
+   QString script =
+           QString::fromUtf8("window.desktopHooks.onLauncherServerEvent('") +
+           QString::fromStdString(string_utils::jsLiteralEscape(eventType)) +
+           QStringLiteral("', '") +
+           QString::fromStdString(string_utils::jsLiteralEscape(details)) +
+           QString::fromUtf8("');");
+
+   // NOTE: invokeMethod() is used to ensure the javascript is executed
+   // on the main thread, which is required by QT
+   QMetaObject::invokeMethod(pMainWindow_,
+                             "runJavaScript",
+                             Qt::QueuedConnection,
+                             Q_ARG(QString, script));
 }
 
 void JobLauncherImpl::constructRequest(const std::string& uri,

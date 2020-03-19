@@ -294,7 +294,6 @@ public interface RStudioGinjector extends Ginjector
    void injectMembers(CheckForUpdatesDialog dialog);
    void injectMembers(JobsPresenterEventHandlersImpl jobPresenterBaseImpl);
    void injectMembers(JobsDisplayImpl jobDisplayBaseImpl);
-   void injectMembers(OpenProjectDialog dialog);
    void injectMembers(PanmirrorPandocEngine panmirrorPandocEngine);
    void injectMembers(PanmirrorDialogs panmirrorEditorUI);
    void injectMembers(PanmirrorWidget panmirrorWidget);
@@ -302,6 +301,7 @@ public interface RStudioGinjector extends Ginjector
    void injectMembers(PanmirrorEditRawDialog panmirrorEditRawDialog);
    void injectMembers(PanmirrorUIDisplay panmirrorUIDisplay);
    void injectMembers(TextEditingTargetVisualMode textEditingTargetVisualMode);
+   void injectMembers(OpenProjectDialog dialog);
    
    public static final RStudioGinjector INSTANCE = GWT.create(RStudioGinjector.class);
 

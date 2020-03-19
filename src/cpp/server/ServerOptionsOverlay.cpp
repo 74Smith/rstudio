@@ -1107,8 +1107,9 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
         options.wwwFrameOrigin() != "same" &&
         options.wwwFrameOrigin() != "any")
    {
+      // escape frame origin (can contain spaces for multiple origins)
       pArgs->push_back(std::make_pair("--" kTutorialApiClientOrigin,
-                                    options.wwwFrameOrigin()));
+           "'" + string_utils::singleQuotedStrEscape(options.wwwFrameOrigin()) + "'"));
    }
 
    pArgs->push_back(std::make_pair("--" kLauncherAvailable,
