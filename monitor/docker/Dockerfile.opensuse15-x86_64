@@ -13,6 +13,8 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     make \
     openssl-devel \
     pam-devel \
+    postgresql-devel \
+    sqlite-devel \
     sudo \
     tar \
     wget \
@@ -27,6 +29,10 @@ RUN bash /tmp/install-dependencies
 ## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
 COPY dependencies/common/install-boost /tmp/
 RUN bash /tmp/install-boost || bash /tmp/install-boost
+
+# install SOCI
+COPY dependencies/common/install-soci /tmp/
+RUN bash /tmp/install-soci
 
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999
