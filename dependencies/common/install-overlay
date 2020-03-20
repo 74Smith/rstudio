@@ -75,16 +75,18 @@ else
 fi
 
 # download saml module
-SAML_BIN=rssaml-0.1.1
-SAML_URL=https://s3.amazonaws.com/rstudio-ide-build/saml/$SAML_BIN.tgz
+SAML_BIN=rserver-saml
 if [ -d $SAML_BIN ]
 then
    echo "$SAML_BIN already installed"
 else
-   wget $SAML_URL -O $SAML_BIN.tgz
-   tar -xvzf $SAML_BIN.tgz
-   mv $SAML_BIN rserver-saml
-   readlink -f rserver-saml
+   SAML_MOD=rssaml
+   SAML_VER=0.1.1
+   SAML_URL=https://s3.amazonaws.com/rstudio-ide-build/saml/$SAML_MOD-$SAML_VER.tgz
+   wget $SAML_URL -O $SAML_MOD-$SAML_VER.tgz
+   tar -xvzf $SAML_MOD-$SAML_VER.tgz
+   mv $SAML_MOD $SAML_BIN
+   readlink -f $SAML_BIN
 fi
 
 # back to install dir
