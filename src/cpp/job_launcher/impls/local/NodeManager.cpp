@@ -43,10 +43,12 @@ using namespace core::system;
 
 NodeManager::NodeManager(boost::asio::io_service& ioService,
                          FileUtils& fileUtils,
+                         const std::string& pluginName,
                          const std::string& hostname,
                          const boost::posix_time::time_duration& nodeConnectionTimeout) :
    ioService_(ioService),
    fileUtils_(fileUtils),
+   pluginName_(pluginName),
    hostname_(hostname),
    nodeConnectionTimeout_(nodeConnectionTimeout)
 {
@@ -583,7 +585,7 @@ void NodeManager::onGetJobResponse(const http::Response& response,
       // the interal ID representation
       std::string jobId = pJob->id;
       std::string cluster;
-      if (!util::decodeJobId(jobId, & cluster, &pJob->id))
+      if (!util::decodeJobId(jobId, &cluster, &pJob->id))
       {
          onGetJobError(systemError(boost::system::errc::protocol_error,
                                    "Invalid job objected returned from node " + node +
@@ -592,6 +594,10 @@ void NodeManager::onGetJobResponse(const http::Response& response,
                        node, connectionId, jobId);
          return;
       }
+
+      // ignore the job if it is not from the same cluster as this local cluster
+      if (cluster != pluginName_)
+         continue;
 
       // check to see if we already have an entry for this job
       JobPtr existingJob = jobRepository_->getJobById(pJob->id, "*");
@@ -806,6 +812,10 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
                                             ERROR_LOCATION), node);
          return false;
       }
+
+      // ignore the job if it is not from the same cluster as this local cluster
+      if (cluster != pluginName_)
+         continue;
 
       // check to see if we already have an entry for this job
       JobPtr existingJob = jobRepository_->getJobById(decodedJobId, "*");
