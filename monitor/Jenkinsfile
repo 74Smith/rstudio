@@ -75,7 +75,7 @@ try {
                     stage('prepare container') {
                         prepareWorkspace()
                         pullBuildPush(image_name: 'jenkins/ide',
-                            image_tag: "monitor-${current_image.os}",
+                            image_tag: "monitor-${current_image.os}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}",
                             dockerfile: "monitor/docker/Dockerfile.${current_image.os}-${current_image.arch}",
                             build_args: jenkins_user_build_args())
                     }
