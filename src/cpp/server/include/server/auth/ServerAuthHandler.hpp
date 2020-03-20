@@ -144,18 +144,6 @@ core::Error unlockUser(boost::asio::io_service& ioService, const std::string& us
 } // namespace overlay
 
 } // namespace handler
-
-void clearSignInCookies(const core::http::Request& request,
-                        core::http::Response* pResponse);
-
-void setSignInCookies(const core::http::Request& request,
-                      const std::string& userIdentifier,
-                      bool staySignedIn,
-                      core::http::Response* pResponse,
-                      bool reuseCsrf = false);
-
-bool isSecureCookie(const core::http::Request& request);
-
 } // namespace auth
 } // namespace server
 } // namespace rstudio

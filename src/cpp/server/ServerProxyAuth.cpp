@@ -7,36 +7,28 @@
 
 #include "ServerProxyAuth.hpp"
 
-#include <boost/shared_ptr.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
-#include <shared_core/Error.hpp>
-#include <core/http/Request.hpp>
-#include <core/http/Response.hpp>
-#include <server_core/http/SecureCookie.hpp>
 #include <core/http/AsyncConnection.hpp>
-#include <core/http/CSRFToken.hpp>
-#include <core/http/Cookie.hpp>
-#include <core/http/URL.hpp>
+
 #include <core/system/Crypto.hpp>
-#include <core/DateTime.hpp>
-#include <core/RegexUtils.hpp>
 
-#include <core/text/TemplateFilter.hpp>
+#include <shared_core/Error.hpp>
 
-#include <session/SessionConstants.hpp>
+#include <server_core/http/SecureCookie.hpp> //for getKey
 
-#include <server/ServerConstants.hpp>
+#include <session/SessionConstants.hpp> //for kRStudioSystemUserIdentity
+
 #include <server/ServerLicense.hpp>
-#include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
+
 #include <server/auth/ServerAuthHandler.hpp>
-#include <server/auth/ServerValidateUser.hpp>
+#include <server/auth/ServerAuthCommon.hpp>
 
 #include "../ServerLoginPages.hpp"
 
@@ -60,7 +52,7 @@ void redirectToProxy(const http::Request& request,
    if (pResponse->headerValue("Location").empty())
    {
       // clear cookies
-      auth::clearSignInCookies(request, pResponse);
+      auth::common::clearSignInCookies(request, pResponse);
 
       pResponse->setMovedTemporarily(
                         request,
@@ -133,7 +125,8 @@ std::string getUserIdentifier(const core::http::Request& request)
       return std::string();
    }
 
-   if (request.cookieValue(kUserIdCookie).empty())
+   std::string cookieUsername = auth::common::getUserIdentifier(request);
+   if (cookieUsername.empty())
    {
       return std::string();
    }
@@ -142,7 +135,6 @@ std::string getUserIdentifier(const core::http::Request& request)
    // ensure that the proxy username matches the supplied auth cookie
    // if not, we need to force the user to log back in, because the cookie
    // has expired due to timeout
-   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
    if (cookieUsername != proxyUsername)
    {
       return std::string();
@@ -236,32 +228,6 @@ bool isMessageSigned(const http::Request& request)
    return true;
 }
 
-bool mainPageFilter(const http::Request& request, http::Response* pResponse)
-{
-   // check for user identity, if we have one then allow the request to proceed
-   std::string userIdentifier = getUserIdentifier(request);
-   if (userIdentifier.empty())
-   {
-      redirectToLoginPage(request, pResponse, request.uri());
-      return false;
-   }
-   return true;
-}
-
-void signInThenContinue(const core::http::Request& request,
-                        core::http::Response* pResponse)
-{
-   redirectToLoginPage(request, pResponse, request.uri());
-}
-
-void refreshCredentialsThenContinue(
-            boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   // no silent refresh possible so delegate to sign-in and continue
-   signInThenContinue(pConnection->request(), &pConnection->response());
-   pConnection->writeResponse();
-}
-
 std::string userIdentityDisplay(const std::string& username,
                                 const std::string& defaultDisplay)
 {
@@ -276,10 +242,15 @@ std::string userIdentityDisplay(const std::string& username,
    return defaultDisplay;
 }
 
-void loadSignInPage(const http::Request& request,
-                    http::Response* pResponse,
-                    const std::string& proxyUsername)
+void signIn(const http::Request& request, http::Response* pResponse)
 {
+   std::string proxyUsername = getUsernameFromHeader(request);
+   if (proxyUsername.empty())
+   {
+      redirectToProxy(request, pResponse);
+      return;
+   }
+
    // setup template variables
    std::map<std::string,std::string> variables;
    int redirectDelay = server::getServerIntOption(kAuthProxySignInDelay, 0);
@@ -293,32 +264,12 @@ void loadSignInPage(const http::Request& request,
    std::string userDisplay = userIdentityDisplay(user, proxyUsername);
    variables[kUsername] = userDisplay;
 
-   std::string templatePath = "templates/proxied-auth-sign-in.htm";
-   loadLoginPage(request, pResponse, templatePath, auth::handler::kSignIn, variables);
-}
-
-void signIn(const http::Request& request, http::Response* pResponse)
-{
-   std::string proxyUsername = getUsernameFromHeader(request);
-   if (proxyUsername.empty())
-   {
-      redirectToProxy(request, pResponse);
-      return;
-   }
-
-   // redirect to self with an error, display the error
-   if (!request.queryParamValue(kErrorParam).empty()) {
-      loadSignInPage(request, pResponse, proxyUsername);
-      return;
-   }
-
-   // clear cookies
-   auth::clearSignInCookies(request, pResponse);
-
    // The sign-in page do a POST to ensure the resulting "Referer"
    // header will contain any prefixes that exist for /auth-sign-in
    // otherwise, the URL could be missing the /s/<sessionid> path
-   loadSignInPage(request, pResponse, proxyUsername);
+   // An error will be displayed if present in the request
+   std::string templatePath = "templates/proxied-auth-sign-in.htm";
+   auth::common::signIn(request, pResponse, templatePath, kProxiedSignIn, variables);
 }
 
 void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
@@ -343,47 +294,15 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
       return;
    }
 
-   ErrorType error = setLoginValidationEvent(proxyUsername);
-   if (error != kErrorNone)
-   {
-      redirectToLoginPage(request, pResponse, request.uri(), error);
-      return;
-   }
-
    // this request was presented without an auth cookie so we need to
    // generate a new one for the user - this auth cookie will be used
    // to ensure that we can periodically force the user to relogin
    //
    // note: we do not persist the auth cookie for proxy auth because
    // we want to force users to use their company auth if they end their browser session
-   auth::setSignInCookies(request, proxyUsername, false, pResponse, true);
-
-   std::string appUri = request.formFieldValue("appUri");
-   if (appUri.empty() || appUri[0] != '/')
-      appUri = "/" + appUri;
-
-   pResponse->setMovedTemporarily(request, appUri);
-   pConn->writeResponse();
-}
-
-void signOut(const http::Request& request, http::Response* pResponse)
-{
-   // validate sign-out request
-   if (!core::http::validateCSRFForm(request, pResponse))
-      return;
-
-   // register logout with monitor if we have the username
-   std::string userIdentifier = getUserIdentifier(request);
-   setLogoutEvent(userIdentifier);
-
-   // clear cookies
-   auth::clearSignInCookies(request, pResponse);
-
-   // invalidate the auth cookie so that it can no longer be used
-   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
-
-   // redirect to login page
-   redirectToProxy(request, pResponse);
+   std::string appUri = request.formFieldValue(kAppUri);
+   auth::common::doSignIn(request, pResponse, proxyUsername, appUri, false);
+   pConn->writeResponse(pResponse);
 }
 
 void sessionProxyRequestFilter(core::http::Request* pRequest)
@@ -451,14 +370,14 @@ Error initialize()
 
       // register auth handlers
       server::auth::handler::Handler handler;
-      handler.getUserIdentifier = boost::bind(&getUserIdentifier, _1);
+      handler.getUserIdentifier = boost::bind(getUserIdentifier, _1);
       handler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
-      handler.mainPageFilter = mainPageFilter;
-      handler.signInThenContinue = signInThenContinue;
-      handler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
+      handler.mainPageFilter = boost::bind(auth::common::mainPageFilter, _1, _2, getUserIdentifier);
+      handler.signInThenContinue = auth::common::signInThenContinue;
+      handler.refreshCredentialsThenContinue = auth::common::refreshCredentialsThenContinue;
       handler.signIn = signIn;
-      handler.signOut = signOut;
-      handler.refreshAuthCookies = boost::bind(auth::setSignInCookies, _1, _2, _3, _4, true);
+      handler.signOut = boost::bind(auth::common::signOut, _1, _2, getUserIdentifier, server::getServerStringOption(kAuthProxySignInUrl));
+      handler.refreshAuthCookies = boost::bind(auth::common::setSignInCookies, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
 
       uri_handlers::add(kProxiedSignIn, doSignIn);

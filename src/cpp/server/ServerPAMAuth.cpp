@@ -14,7 +14,6 @@
  */
 #include "ServerPAMAuth.hpp"
 
-#include <shared_core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/Thread.hpp>
 #include <core/system/Process.hpp>
@@ -23,24 +22,16 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
 
-#include <core/http/Cookie.hpp>
-#include <core/http/Request.hpp>
-#include <core/http/Response.hpp>
 #include <core/http/URL.hpp>
-#include <core/http/AsyncUriHandler.hpp>
-#include <core/http/CSRFToken.hpp>
-#include <server_core/http/SecureCookie.hpp>
 
-#include <core/text/TemplateFilter.hpp>
+#include <shared_core/Error.hpp>
 
-#include <server/auth/ServerValidateUser.hpp>
-#include <server/auth/ServerSecureUriHandler.hpp>
-#include <server/auth/ServerAuthHandler.hpp>
-
-#include <server/ServerConstants.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
+
+#include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthCommon.hpp>
 
 #include "ServerLoginPages.hpp"
 
@@ -88,7 +79,7 @@ std::string getUserIdentifier(const core::http::Request& request)
    if (server::options().authNone())
       return core::system::username();
    else
-      return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+      return auth::common::getUserIdentifier(request);
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
@@ -128,39 +119,9 @@ std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
    return username;
 }
 
-bool mainPageFilter(const http::Request& request,
-                    http::Response* pResponse)
-{
-   // check for user identity, if we have one then allow the request to proceed
-   std::string userIdentifier = getUserIdentifier(request);
-   if (userIdentifier.empty())
-   {
-      // otherwise redirect to sign-in
-      redirectToLoginPage(request, pResponse, request.uri());
-      return false;
-   }
-   return true;
-}
-
-void signInThenContinue(const core::http::Request& request,
-                        core::http::Response* pResponse)
-{
-   redirectToLoginPage(request, pResponse, request.uri());
-}
-
-void refreshCredentialsThenContinue(
-            boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   // no silent refresh possible so delegate to sign-in and continue
-   signInThenContinue(pConnection->request(), &pConnection->response());
-   pConnection->writeResponse();
-}
-
 void signIn(const http::Request& request,
             http::Response* pResponse)
 {
-   auth::clearSignInCookies(request, pResponse);
-
    std::map<std::string,std::string> variables;
    variables["publicKeyUrl"] = http::URL::uncomplete(request.uri(), kPublicKey);
    if (server::options().authEncryptPassword())
@@ -170,7 +131,7 @@ void signIn(const http::Request& request,
       variables[kFormAction] = "action=\"" + variables["action"] + "\" "
                                "onsubmit=\"return verifyMe()\"";
    const std::string& templatePath = "templates/encrypted-sign-in.htm";
-   loadLoginPage(request, pResponse, templatePath, kDoSignIn, variables);
+   auth::common::signIn(request, pResponse, templatePath, kDoSignIn, variables);
 }
 
 void publicKey(const http::Request&,
@@ -187,8 +148,6 @@ void doSignIn(const http::Request& request,
               http::Response* pResponse)
 {
    std::string appUri = request.formFieldValue(kAppUri);
-   if (appUri.empty())
-      appUri = "/";
 
    bool persist = false;
    std::string username, password;
@@ -231,43 +190,26 @@ void doSignIn(const http::Request& request,
    onUserUnauthenticated(username);
 
    bool authenticated = pamLogin(username, password);
-   ErrorType error = setLoginValidationEvent(username, authenticated);
-   if (error != kErrorNone)
+   if (!auth::common::doSignIn(request,
+                             pResponse,
+                             username,
+                             appUri,
+                             persist,
+                             authenticated))
    {
-      redirectToLoginPage(request, pResponse, appUri, error);
       return;
    }
-
    onUserAuthenticated(username, password);
-
-   if (appUri.size() > 0 && appUri[0] != '/')
-      appUri = "/" + appUri;
-
-   auth::setSignInCookies(request, username, persist && canStaySignedIn(), pResponse);
-   pResponse->setMovedTemporarily(request, appUri);
 }
 
 void signOut(const http::Request& request,
              http::Response* pResponse)
 {
-   // validate sign-out request
-   if (!core::http::validateCSRFForm(request, pResponse))
-      return;
-
-   // register logout with monitor if we have the username
-   std::string userIdentifier = getUserIdentifier(request);
-   std::string username = setLogoutEvent(userIdentifier);
+   std::string username = auth::common::signOut(request, pResponse, getUserIdentifier, auth::handler::kSignIn);
    if (!username.empty())
    {
-      onUserUnauthenticated(userIdentifier, true);
+      onUserUnauthenticated(username, true);
    }
-
-   auth::clearSignInCookies(request, pResponse);
-
-   // invalidate the auth cookie so that it can no longer be used
-   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
-
-   redirectToLoginPage(request, pResponse, "");
 }
 
 } // anonymous namespace
@@ -325,14 +267,14 @@ Error initialize()
    server::auth::handler::Handler pamHandler;
    pamHandler.getUserIdentifier = boost::bind(getUserIdentifier, _1);
    pamHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
-   pamHandler.mainPageFilter = mainPageFilter;
-   pamHandler.signInThenContinue = signInThenContinue;
-   pamHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
+   pamHandler.mainPageFilter = boost::bind(auth::common::mainPageFilter, _1, _2, getUserIdentifier);
+   pamHandler.signInThenContinue = auth::common::signInThenContinue;
+   pamHandler.refreshCredentialsThenContinue = auth::common::refreshCredentialsThenContinue;
    pamHandler.signIn = signIn;
    pamHandler.signOut = signOut;
    if (canSetSignInCookies())
-      pamHandler.setSignInCookies = boost::bind(auth::setSignInCookies, _1, _2, _3, _4, false);
-   pamHandler.refreshAuthCookies = boost::bind(auth::setSignInCookies, _1, _2, _3, _4, true);
+      pamHandler.setSignInCookies = boost::bind(auth::common::setSignInCookies, _1, _2, _3, _4, false);
+   pamHandler.refreshAuthCookies = boost::bind(auth::common::setSignInCookies, _1, _2, _3, _4, true);
    auth::handler::registerHandler(pamHandler);
 
    // add pam-specific auth handlers

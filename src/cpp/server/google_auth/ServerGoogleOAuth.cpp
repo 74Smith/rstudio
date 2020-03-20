@@ -18,28 +18,23 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/format.hpp>
 
-#include <shared_core/Error.hpp>
-#include <shared_core/FilePath.hpp>
 #include <core/Settings.hpp>
 #include <core/FileSerializer.hpp>
 
-#include <core/text/TemplateFilter.hpp>
-
-#include <server_core/http/SecureCookie.hpp>
-#include <core/http/Cookie.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
-#include <core/http/CSRFToken.hpp>
 
-#include <core/json/JsonRpc.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 
-#include <server/ServerConstants.hpp>
+#include <shared_core/json/Json.hpp>
+
+#include <server/ServerLicense.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
-#include <server/auth/ServerAuthHandler.hpp>
-#include <server/auth/ServerValidateUser.hpp>
 
-#include <session/SessionConstants.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthCommon.hpp>
 
 #include "AccountsMapping.hpp"
 #include "../ServerLoginPages.hpp"
@@ -137,64 +132,9 @@ ClientSecret& clientSecret()
    return instance;
 }
 
-std::string getUserIdentifier(const http::Request& request)
-{
-   return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
-}
-
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
    return accountsMapping().localUsername(userIdentifier);
-}
-
-bool mainPageFilter(const http::Request& request,
-                    http::Response* pResponse)
-{
-   // check for user identity, if we have one then allow the request to proceed
-   std::string userIdentifier = getUserIdentifier(request);
-   if (userIdentifier.empty())
-   {
-      redirectToLoginPage(request, pResponse, request.uri());
-      return false;
-   }
-   else
-   {
-      return true;
-   }
-}
-
-void signInThenContinue(const core::http::Request& request,
-                        core::http::Response* pResponse)
-{
-   redirectToLoginPage(request, pResponse, request.uri());
-}
-
-void refreshCredentialsThenContinue(
-            boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   // no silent refresh possible so delegate to sign-in and continue
-   signInThenContinue(pConnection->request(), &pConnection->response());
-   pConnection->writeResponse();
-}
-
-void signOut(const core::http::Request& request,
-             core::http::Response* pResponse)
-{
-   // validate sign-out request
-   if (!core::http::validateCSRFForm(request, pResponse))
-      return;
-
-   // register logout with monitor if we have the username
-   std::string userIdentifier = getUserIdentifier(request);
-   setLogoutEvent(userIdentifier);
-
-   // clear cookies
-   auth::clearSignInCookies(request, pResponse);
-
-   // invalidate the auth cookie so that it can no longer be used
-   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
-
-   redirectToLoginPage(request, pResponse, "");
 }
 
 void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
@@ -206,16 +146,6 @@ void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
    pConn->writeResponse(response);
 }
 
-void writeInvalidResponse(boost::shared_ptr<core::http::AsyncConnection> pConn,
-                          const LoginState& loginState,
-                          const http::Response& response,
-                          const ErrorLocation& errorLocation)
-{
-   core::log::logErrorMessage(
-         loginErrorMessage(kErrorGoogleInvalid) + ": " + response.body(), errorLocation);
-   writeError(pConn, loginState, kErrorGoogleInvalid);
-}
-
 void handleGoogleError(boost::shared_ptr<core::http::AsyncConnection> pConn,
                        const LoginState& loginState,
                        Error error)
@@ -223,7 +153,6 @@ void handleGoogleError(boost::shared_ptr<core::http::AsyncConnection> pConn,
    LOG_ERROR(error);
    writeError(pConn, loginState, kErrorGoogleCommunication);
 }
-
 typedef boost::function<void(
             boost::shared_ptr<core::http::AsyncConnection>,
             const LoginState&,
@@ -245,7 +174,10 @@ void handleGoogleJsonResponse(
       }
       else
       {
-         writeInvalidResponse(pConn, loginState, response, ERROR_LOCATION);
+         core::log::logErrorMessage(
+            loginErrorMessage(kErrorGoogleInvalid) + ": " + response.body(),
+                              ERROR_LOCATION);
+         writeError(pConn, loginState, kErrorGoogleInvalid);
       }
    }
    else
@@ -269,21 +201,12 @@ void handleGoogleUserEmailResponse(
       // convert to local username and verify the user is valid
       std::string localUsername = userIdentifierToLocalUsername(email);
 
-      ErrorType error = setLoginValidationEvent(localUsername);
-      if (error != kErrorNone)
-      {
-         writeError(pConn, loginState, error);
-         return;
-      }
-
-      // set login cookie
-      http::Response response;
-      auth::setSignInCookies(pConn->request(), email, loginState.staySignedIn, &response);
-
-      // redirect
-      response.setMovedTemporarily(pConn->request(), loginState.appUri);
-      response.addHeader(kRStudioNoTransformRedirect, "1");
-      pConn->writeResponse(response);
+      auth::common::doSignIn(pConn->request(),
+                           &pConn->response(),
+                           localUsername,
+                           loginState.appUri,
+                           loginState.staySignedIn);
+      pConn->writeResponse(&pConn->response());
    }
    else
    {
@@ -325,7 +248,6 @@ void handleGoogleAccessTokenResponse(
       writeError(pConn, loginState, kErrorGoogleInvalid);
    }
 }
-
 
 void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
 {
@@ -425,41 +347,46 @@ void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 void signIn(const core::http::Request& request,
             core::http::Response* pResponse)
 {
-   // clear cookies
-   auth::clearSignInCookies(request, pResponse);
-
    // return login (processing template)
    const std::string& templatePath = "templates/google-oauth-sign-in.htm";
-   loadLoginPage(request, pResponse, templatePath, kAuthGoogleSignIn);
+   auth::common::signIn(request, pResponse, templatePath, kAuthGoogleSignIn);
 }
-
-
-} // anonymous namespace
-
 
 bool isConfigured()
 {
    return clientSecretPath().exists();
 }
 
+} // anonymous namespace
+
 Error initialize()
 {
    if (server::getServerBoolOption(kAuthGoogleAccounts) && isConfigured())
    {
+      // license check
+      if (!server::license::isProfessionalEdition())
+      {
+         LOG_WARNING_MESSAGE(
+            "Google authentication using the " + std::string(kAuthGoogleAccounts) +
+            " option has been specified however this version of RStudio"
+            " server does not support Google authentication. Falling back to"
+            " standard authentication.");
+         return Success();
+      }
       // initialize the client secret (need do do this while
       // we are root since the secret may have tight permissions)
       clientSecret();
 
       // register ourselves as the auth handler
       server::auth::handler::Handler gaHandler;
-      gaHandler.getUserIdentifier = boost::bind(getUserIdentifier, _1);
+      gaHandler.getUserIdentifier = boost::bind(auth::common::getUserIdentifier, _1);
       gaHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
-      gaHandler.mainPageFilter = mainPageFilter;
-      gaHandler.signInThenContinue = signInThenContinue;
-      gaHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
+      gaHandler.mainPageFilter = boost::bind(auth::common::mainPageFilter, _1, _2, auth::common::getUserIdentifier);
+      gaHandler.signInThenContinue = auth::common::signInThenContinue;
+      gaHandler.refreshCredentialsThenContinue = auth::common::refreshCredentialsThenContinue;
       gaHandler.signIn = signIn;
-      gaHandler.signOut = signOut;
-      gaHandler.refreshAuthCookies = boost::bind(auth::setSignInCookies, _1, _2, _3, _4, true);
+      gaHandler.signOut = boost::bind(auth::common::signOut, _1, _2, auth::common::getUserIdentifier, auth::handler::kSignIn);
+      gaHandler.refreshAuthCookies = boost::bind(auth::common::setSignInCookies, _1, _2, _3, _4, true);
       auth::handler::registerHandler(gaHandler);
 
       // add google specific handlers

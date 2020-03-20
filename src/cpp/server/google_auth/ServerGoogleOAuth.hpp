@@ -19,8 +19,6 @@ namespace server {
 namespace google_auth {
 namespace oauth {
 
-bool isConfigured();
-
 core::Error initialize();
 
 } // namespace oauth
