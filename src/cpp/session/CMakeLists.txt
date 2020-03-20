@@ -189,7 +189,6 @@ set (SESSION_SOURCE_FILES
    modules/jobs/JobsApi.cpp
    modules/mathjax/SessionMathJax.cpp
    modules/panmirror/SessionPanmirror.cpp
-   modules/overlay/SessionOverlay.cpp
    modules/plumber/SessionPlumber.cpp
    modules/presentation/SessionPresentation.cpp
    modules/presentation/PresentationLog.cpp
@@ -276,7 +275,6 @@ if(RSTUDIO_SERVER)
       modules/overlay/ProjectSharing.cpp
       modules/overlay/TutorialApi.cpp
       modules/overlay/AdminNotification.cpp
-      modules/overlay/SessionOverlay.cpp
       modules/overlay/JobLauncher.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
