@@ -235,7 +235,7 @@ test_context("LocalLauncherApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(new MemoryFrameworkCommunicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
    }
 
@@ -244,7 +244,7 @@ test_context("LocalLauncherApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(new MemoryFrameworkCommunicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
 
       Job job;
@@ -304,7 +304,7 @@ test_context("LocalLauncherApiTests")
       writeStringToFile(s_jobsDir.completeChildPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
       writeStringToFile(s_jobsDir.completeChildPath("testjob2.job"), jobJson2, string_utils::LineEndingPosix);
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, seconds(1), seconds(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, seconds(1), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
 
       // initial state should contain the jobs loaded from disk
@@ -345,7 +345,7 @@ test_context("LocalLauncherApiTests")
       std::string jobJson = job.toJson().write();
       writeStringToFile(s_jobsDir.completeChildPath("testjob3.job"), jobJson, string_utils::LineEndingPosix);
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, seconds(2), seconds(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, seconds(2), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
 
       // initial state should contain the job loaded from disk
@@ -367,7 +367,7 @@ test_context("LocalLauncherApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
 
       Job job;
@@ -448,7 +448,7 @@ test_context("LocalLauncherApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
 
       Job job;
@@ -540,7 +540,7 @@ test_context("LocalLauncherApiTests")
       writeStringToFile(s_jobsDir.completeChildPath("testjob5.job"), jobJson2, string_utils::LineEndingPosix);
 
       // initialize Api
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(24), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, hours(24), hours(1), comms, supervisor));
       CHECK_FALSE(api->init());
 
       // initial state should contain the jobs loaded from disk
@@ -609,7 +609,7 @@ test_context("LocalLauncherApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
 
       Job job;
@@ -784,7 +784,7 @@ test_context("LocalLauncherApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
 
       Job job;
@@ -903,7 +903,7 @@ test_context("LocalLauncherApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
 
       Job job;
@@ -1003,7 +1003,7 @@ test_context("LocalLauncherApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api("local", "localhost", s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
 
       std::string jobId;
