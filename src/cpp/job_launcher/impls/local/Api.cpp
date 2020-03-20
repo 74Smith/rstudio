@@ -134,7 +134,8 @@ void convertBindMountPathToRealPath(const JobPtr& pJob,
 
 } // anonymous namespace
 
-Api::Api(const std::string& hostname,
+Api::Api(const std::string& pluginName,
+         const std::string& hostname,
          const FilePath& scratchPath,
          bool saveUnspecifiedOutput,
          const boost::posix_time::time_duration& jobExpirationTime,
@@ -145,7 +146,7 @@ Api::Api(const std::string& hostname,
    ApiBase(comms),
    comms_(comms),
    fileUtils_(hostname, scratchPath, saveUnspecifiedOutput),
-   nodeManager_(new NodeManager(comms->ioService(), fileUtils_, hostname, nodeConnectionTimeout)),
+   nodeManager_(new NodeManager(comms->ioService(), fileUtils_, pluginName, hostname, nodeConnectionTimeout)),
    hostname_(hostname),
    jobExpirationTime_(jobExpirationTime),
    jobPruneCheckTime_(jobPruneCheckTime),

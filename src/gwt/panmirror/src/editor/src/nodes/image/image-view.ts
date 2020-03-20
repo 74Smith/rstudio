@@ -18,6 +18,7 @@ import { NodeView, EditorView } from 'prosemirror-view';
 import { NodeSelection } from 'prosemirror-state';
 
 import { EditorUI, ImageType } from '../../api/ui';
+import { PandocExtensions, imageAttributesAvailable } from '../../api/pandoc';
 
 import { imageDialog } from './image-dialog';
 import {
@@ -52,7 +53,7 @@ export class ImageNodeView implements NodeView {
     view: EditorView,
     getPos: () => number,
     editorUI: EditorUI,
-    imageAttributes: boolean,
+    pandocExtensions: PandocExtensions,
   ) {
     // determine type
     const schema = node.type.schema;
@@ -62,7 +63,7 @@ export class ImageNodeView implements NodeView {
     this.node = node;
     this.view = view;
     this.getPos = getPos;
-    this.imageAttributes = imageAttributes;
+    this.imageAttributes = imageAttributesAvailable(pandocExtensions);
     this.editorUI = editorUI;
     this.resizeUI = null;
 
@@ -84,7 +85,7 @@ export class ImageNodeView implements NodeView {
         this.view.dispatch,
         this.view,
         editorUI,
-        imageAttributes,
+        this.imageAttributes,
       );
     };
 
@@ -111,7 +112,7 @@ export class ImageNodeView implements NodeView {
 
       // initialize the image
       container.append(this.img);
-      this.updateImg(node);
+      this.updateImg();
 
       // create the caption and make it our contentDOM
       this.figcaption = document.createElement('figcaption');
@@ -122,12 +123,17 @@ export class ImageNodeView implements NodeView {
       this.contentDOM = this.figcaption;
       this.dom.append(this.figcaption);
 
+      // if there is no support for implicit_figures then hide the caption
+      if (!pandocExtensions.implicit_figures) {
+        this.figcaption.style.display = 'none';
+      }
+
       // standard inline image
     } else {
       this.dom = document.createElement('span');
 
       this.dom.append(this.img);
-      this.updateImg(node);
+      this.updateImg();
 
       this.contentDOM = null;
       this.figcaption = null;
@@ -142,9 +148,20 @@ export class ImageNodeView implements NodeView {
     };
 
     // init resize if we support imageAttributes
-    if (imageAttributes) {
+    if (this.imageAttributes) {
       initResizeContainer(this.dom);
     }
+
+    // if the img is not yet connected to the DOM then poll until it is
+    // and update the image size
+    const updateSizeWhenConnected = () => {
+      if (this.img.isConnected) {
+        this.updateImageSize();
+      } else {
+        setTimeout(updateSizeWhenConnected, 50);
+      }
+    };
+    updateSizeWhenConnected();
   }
 
   public selectNode() {
@@ -181,7 +198,7 @@ export class ImageNodeView implements NodeView {
 
     // set new node and update the image
     this.node = node;
-    this.updateImg(node);
+    this.updateImg();
 
     // if we already have resize UI then either update it
     // or detach it (if e.g. the units are no longer compatible)
@@ -233,19 +250,24 @@ export class ImageNodeView implements NodeView {
   }
 
   // map node to img tag
-  private updateImg(node: ProsemirrorNode) {
+  private updateImg() {
+
     // map to path reachable within current editing frame
-    this.img.src = this.editorUI.context.mapResourcePath(node.attrs.src);
+    this.img.src = this.editorUI.context.mapResourcePath(this.node.attrs.src);
 
     // title/tooltip
-    this.img.title = node.attrs.title;
+    this.img.title = this.node.attrs.title;
 
     // ensure alt attribute so that we get default browser broken image treatment
-    this.img.alt = node.textContent || node.attrs.src;
+    this.img.alt = this.node.textContent || this.node.attrs.src;
 
     // update size
-    const containerWidth = this.img.isConnected ? this.containerWidth() : 0;
-    updateImageViewSize(node, this.img, this.isFigure() ? this.dom : null, containerWidth);
+    this.updateImageSize();
+  }
+
+  private updateImageSize() {
+     const containerWidth = this.img.isConnected ? this.containerWidth() : 0;
+     updateImageViewSize(this.node, this.img, this.isFigure() ? this.dom : null, containerWidth);
   }
 
   // attach resize UI if appropriate

@@ -46,6 +46,7 @@ namespace job_launcher {
 #define kConfigSecureCookieKeyFile      "secure-cookie-key-file"
 #define kConfigJobExpiryHours           "job-expiry-hours"
 #define kConfigLauncherConfigFile       "launcher-config-file"
+#define kConfigPluginName               "plugin-name"
 
 } // namespace job_launcher
 } // namespace rstudio

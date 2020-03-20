@@ -226,7 +226,9 @@ std::vector<std::string> Plugin::buildProcessArgs()
       kConfigOption kConfigHeartbeatIntervalSeconds,
       safe_convert::numberToString(heartbeatIntervalSec_),
       kConfigOption kConfigJobExpiryHours,
-      safe_convert::numberToString(jobExpiryHours_)
+      safe_convert::numberToString(jobExpiryHours_),
+      kConfigOption kConfigPluginName,
+      cluster_->name()
    };
 
    if (!cluster_->configFile().empty())
