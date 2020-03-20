@@ -143,6 +143,14 @@ void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
       }
       END_LOCK_MUTEX
    }
+   else
+   {
+      // if we didn't just add a sign in cookie, it's possible some other cookie was added
+      // unrelated to sign in, which could cause an infinite loop of refreshing the sign in page
+      // auth cookies are only added before the sign in page has been shown (on initialization)
+      // and when we have successfully logged in, but this potentially does not hold for other cookies
+      return;
+   }
 
    bool hasAuthCookies = false;
    LOCK_MUTEX(mutex_)
