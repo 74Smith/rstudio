@@ -18,6 +18,7 @@ The following configuration options are passed to the plugin when started:
 
 Argument name | Description 
 ------------ | ----------------------------------------------------------------------------------------------------------
+plugin-name | The plugin's name, which is the cluster name configured for the plugin within the main launcher configuration file.
 server-user | The name of the user that the process should be run as. Plugins start with root privilege and **SHOULD** lower their privilege to run as the user specified by this argument. Plugins start with root privilege to allow for user impersonation when communicating with cluster software that requires it.
 enable-debug-logging | A 0 or 1 indicating whether or not debug logging should be enabled. If so, a higher level of verbosity should be used when logging information.
 scratch-path | The path assigned by the Job Launcher that the plugin is allowed to write to. This is where the plugin may store temporary data, such as cached information about jobs.
