@@ -213,3 +213,10 @@ echo "All done! Output file is here: $OUTPUT_FILE"
 echo ""
 echo "If you plan to send the output file to RStudio Support, you are welcome to sanitize any data that you feel is sensitive, but please let us know that you have done so."
 echo ""
+
+if [ "$(stat -c '%s' $OUTPUT_FILE)" -gt 52428800 ]; then
+  echo "Please note: Generated report is large; consider compressing and using our Support Upload tool to submit this file:"
+  echo "http://apps.rstudio.com/SupportUpload/"
+  echo "Please let us know you have done this, along with the name of the uploaded file."
+  echo ""
+fi

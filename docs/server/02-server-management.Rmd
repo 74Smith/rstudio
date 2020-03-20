@@ -307,7 +307,7 @@ Changes to the configuration will not take effect until the server is restarted.
 
 #### User Impersonation Restrictions
 
-Note that the ability to login as other users and assume control of existing sessions is not available if you are authenticating with [Google Accounts] or proxied authentication. This is because these authentication mechanisms use a different user-identity mechanism which isn't compatible with the way that user session impersonation is implemented.
+Note that the ability to login as other users and assume control of existing sessions is not available if you are authenticating with [SAML SSO], [Google Accounts] or proxied authentication. This is because these authentication mechanisms use a different user-identity mechanism which isn't compatible with the way that user session impersonation is implemented.
 
 ### Server Log Time Zone
 
@@ -345,7 +345,7 @@ A separate RStudio process is responsible for handling crashes, and may be confi
 
 Config Option | Description | Required (Y/N) | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | ------------ | -------------------------
-crash-handling-enabled | Enables/disables automatic capturing of crash dumps for all RStudio processes. | **N** | 0 (disabled) for RStudio Server Pro, 1 (enabled) for RStudio Server Open Source
+crash-handling-enabled | Enables/disables automatic capturing of crash dumps for all RStudio processes. | **N** | 0 (disabled)
 crash-db-path | Location of the path where crash dumps should be stored on disk. This path must be readable and writeable by all RStudio users. | **N** | /tmp/crashpad_database
 uploads-enabled | Enables/disables automatic uploading of crash dumps to our crash reporting service. If this is disabled, you will have to manually upload crash dumps. | **N** | 1 (enabled)
 upload-url | Web URL where crash reports are uploaded. You should likely not change this setting unless RStudio Support instructs you to do so. | **N** |

@@ -1,5 +1,5 @@
 /*
- * PanmirrorUITools.java
+ * PanmirrorUIToolsAttr.java
  *
  * Copyright (C) 2009-20 by RStudio, PBC
  *
@@ -14,17 +14,17 @@
  */
 
 
-package org.rstudio.studio.client.panmirror;
+package org.rstudio.studio.client.panmirror.uitools;
 
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorAttrEditInput;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorAttrProps;
 
 import jsinterop.annotations.JsType;
 
-@JsType(isNative = true, name="UITools", namespace = "Panmirror")
-public class PanmirrorUITools
+@JsType
+public class PanmirrorUIToolsAttr
 {
-   public native PanmirrorAttrEditInput attrPropsToInput(PanmirrorAttrProps attr);
-   public native PanmirrorAttrProps attrInputToProps(PanmirrorAttrEditInput input);
+   public native PanmirrorAttrEditInput propsToInput(PanmirrorAttrProps attr);
+   public native PanmirrorAttrProps inputToProps(PanmirrorAttrEditInput input);
 }
 

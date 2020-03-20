@@ -383,21 +383,21 @@ void Options::addOverlayOptions(
        (kAuthGoogleAccounts,
         value<std::string>(&overlayOptions_[kAuthGoogleAccounts])
                              ->default_value("0"),
-        "authenticate users with google accounts")
+        "authenticate users with Google accounts")
         (kAuthGoogleAccountsForceLogin,
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsForceLogin])
                              ->default_value("0"),
-         "force login when authenticating with google accounts")
+         "force login when authenticating with Google accounts")
         (kAuthGoogleAccountsRedirectBaseUri,
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])
                              ->default_value(""),
-         "override redirect uri for google auth (needed if running behind a proxy)")
+         "override the detected redirect URI for Google accounts (needed if running behind a proxy without X-Forwarded headers)")
         (kAuthSaml,
          value<std::string>(&overlayOptions_[kAuthSaml])
                              ->default_value("0"),
         "authenticate using SAML SSO")
-        (kAuthSamlPath,
-         value<std::string>(&overlayOptions_[kAuthSamlPath])
+        (kAuthSamlBinPath,
+         value<std::string>(&overlayOptions_[kAuthSamlBinPath])
                                       ->default_value("bin/rserver-saml"),
         "path to SAML binary")
         (kAuthSamlMetadataPath,
@@ -428,6 +428,10 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthSamlSsoInitiation])
                                       ->default_value(""),
         "indicates if only \"idp\" or \"sp\" can initiate a SAML SSO sequence, if not defined both can initiate")
+        (kAuthSamlSpBaseUri,
+         value<std::string>(&overlayOptions_[kAuthSamlSpBaseUri])
+                                      ->default_value(""),
+        "override the detected base URI for the server (needed if running behind a proxy without X-Forwarded headers)")
         (kAuthSamlSpEncryptionKeyPath,
          value<std::string>(&overlayOptions_[kAuthSamlSpEncryptionKeyPath])
                                       ->default_value(""),
@@ -1063,7 +1067,7 @@ void Options::resolveOverlayOptions()
    resolvePath(installPath_,
                &overlayOptions_[kWorkspacesWwwPath]);
    resolvePath(installPath_,
-               &overlayOptions_[kAuthSamlPath]);
+               &overlayOptions_[kAuthSamlBinPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAdminPath]);
    resolvePath(installPath_,
@@ -1107,8 +1111,9 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
         options.wwwFrameOrigin() != "same" &&
         options.wwwFrameOrigin() != "any")
    {
+      // escape frame origin (can contain spaces for multiple origins)
       pArgs->push_back(std::make_pair("--" kTutorialApiClientOrigin,
-                                    options.wwwFrameOrigin()));
+           "'" + string_utils::singleQuotedStrEscape(options.wwwFrameOrigin()) + "'"));
    }
 
    pArgs->push_back(std::make_pair("--" kLauncherAvailable,

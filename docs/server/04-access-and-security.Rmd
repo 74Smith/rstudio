@@ -287,6 +287,7 @@ http {
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
       proxy_set_header X-Forwarded-Host $host;
+      proxy_set_header X-Forwarded-Proto $scheme;
     }
   }
 }
@@ -314,6 +315,7 @@ http {
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
       proxy_set_header X-Forwarded-Host $host;
+      proxy_set_header X-Forwarded-Proto $scheme;
     }
 ```
 

@@ -197,6 +197,41 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    ptrConnection->writeResponse(newResponse);
 }
 
+std::string buildBaseUrl(const http::Request& request)
+{
+   // determine base url
+   //
+   // our first preference is to check if the server option
+   // is set to specifically overwrite the redirect base url
+   //
+   // next we check the X-Forwarded-Host header
+   // which specifies if the request was proxied and what the proxy's
+   // name is, allowing us to redirect back to the proxy
+   //
+   // otherwise, we just redirect back to our own base uri
+   std::string baseURL = request.absoluteUri();
+
+   std::string overrideBaseUri = options().getOverlayOption(kAuthSamlSpBaseUri);
+   if (!overrideBaseUri.empty())
+      baseURL = overrideBaseUri;
+   else
+   {
+      std::string forwardedHost = request.headerValue("X-Forwarded-Host");
+      if (!forwardedHost.empty())
+      {
+         // get the protocol that was specified in the request
+         std::string protocol = request.headerValue("X-Forwarded-Proto");
+         if (protocol.empty())
+            protocol = "http";
+
+         baseURL = protocol + "://" + forwardedHost;
+      }
+   }
+
+   // form return to url
+   return baseURL;
+}
+
 void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, const std::string& samlSecret)
 {
    // create async client
@@ -206,6 +241,7 @@ void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, co
 
    pClient->request().assign(ptrConnection->request());
    pClient->request().addHeader("X-Saml-Secret", samlSecret);
+   pClient->request().addHeader("X-Saml-Base-Uri", buildBaseUrl(ptrConnection->request()));   
 
    // execute
    pClient->execute(
@@ -341,7 +377,7 @@ Error initialize()
                                  samlSecret));                                 
 
       // register
-      FilePath samlPath = getServerPathOption(kAuthSamlPath);
+      FilePath samlPath = getServerPathOption(kAuthSamlBinPath);
       processMonitor().registerProcess(samlPath,
                                        args,
                                        environment,

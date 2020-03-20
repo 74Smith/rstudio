@@ -133,6 +133,164 @@ $ sudo usermod -a -G <groupname> <username>
 
 Note that it's critical that you include the `-a` flag as that indicates that the group should be added to the user rather than replace the user's group list in it's entirety.
 
+## SAML Single Sign-On (SSO) Authentication {.pro-header}
+
+RStudio Server can be configured to authenticate users via SAML SSO. This enables users to login with their existing Single Sign-On credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Identity Provider (IdP) account.
+
+### Enabling SAML SSO
+
+To enable authentication with SAML you add the `auth-saml` option to the RStudio Server configuration file:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml=1
+```
+
+### Configuring your Identity Provider
+
+In order to use SAML with RStudio Server you need to register your server on your IdP first.
+
+#### SAML Attributes
+
+Your IdP must return in the assertion at least one attribute (or `NameID`) matching the user's Linux account username (lowercase).
+By default, RStudio Server will look for an attribute called `Username` (case-sensitive). If you wish to use a different attribute or the assertion's `NameID` value, add the option `auth-saml-sp-attribute-username` with the appropriate value.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-sp-attribute-username=NameID
+```
+
+#### Preconfigured Setups
+
+RStudio Server has preconfigured entries in Okta, OneLogin and Azure. In some cases, all you need to provide is the URL to your server. Please refer to the documentation on these vendors for more information.
+
+#### SAML Metadata Setups
+
+RStudio Server provides its own Service Provider (SP) SAML metadata at the `/saml/metadata` path. For example, if your server is running at https://server.example.com, its metadata can be found at `https://server.example.com/saml/metadata`. 
+
+Your IdP may ask for the metadata URL or the metadata file. For the latter, you should download the metadata file and upload it to your IdP.
+
+#### Manual Setups
+
+If your IdP requires a manual configuration, the basic information about your server is in the SAML metadata.
+> Note: The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
+
+### Configuring RStudio as a Service Provider
+
+RStudio Server also needs to be configured in order to trust the SAML assertions sent by your IdP.
+
+#### SAML Metadata Setups
+
+> Note: RStudio Server expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
+
+The easiest way to configure RStudio Server is to point it to the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-metadata-url=https://idp.example.com/saml/metadata
+```
+
+If you want to avoid direct connectivity between your server and the IdP or if that setup is not possible you should use an offline setup. In this scenario, you should download the metadata from your IdP and upload it to your server. Then, add the option `auth-saml-metadata-path` pointing to the file location within your server. This option requires manual intervention if the metadata or the signing certificate expires.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-metadata-url=/path/to/saml/metadata.xml
+```
+
+> **Warning:** The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
+
+#### Manual Setups
+
+If your IdP does not provide metadata or if the metadata has any problems, you should use a manual setup.
+The following required options must be added to your server configuration:
+- `auth-saml-idp-entity-id` - An URL to an HTTP(S) endpoint on the IdP, in general the location of its metadata. In very exceptional cases this may not be an URL.
+- `auth-saml-idp-sso-url` - An URL to an HTTP(S) endpoint on the IdP to where your server will send authentication requests.
+- `auth-saml-idp-sign-cert-path` - The path to a PEM file containing the public trust certificate for verifying the assertions' signatures.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-idp-entity-id=https://idp.example.com/saml/metadata
+auth-saml-idp-sso-url=https://idp.example.com/saml/sso
+auth-saml-idp-sign-cert-path=/path/to/saml.cert
+```
+
+> **Warning:** The metadata URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
+
+### Proxy Considerations ###
+
+If you are running RStudio behind a proxy, you will need to configure your proxy to set its host name in the header `X-Forwarded-Host` and the protocol (`http` or `https`) in the header `X-Forwarded-Proto` so that RStudio can tell the Google Web Services to redirect back to the correct location. For example, if your proxy was set up to serve RStudio requests at https://testdomain.com/rstudio/, you would want to ensure that the proxy set the `X-Forwarded-Host` header to `testdomain.com` and `X-Forwarded-Proto` to `https`. Otherwise, RStudio will attempt to redirect back to its internal address.
+
+Alternatively, if you are running behind a proxy but cannot set the correct `X-Forwarded-Host` and `X-Forwarded-Proto` headers for whatever reason, you can use the `auth-saml-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-base-uri=http://testdomain.com/rstudio/
+```
+
+### Advanced Options
+
+Depending on your IdP capabilities you may need to add a few more options to your server:
+- `auth-saml-idp-post-binding` - By default RStudio Server will redirect to your IdP for authentication requests. With the value `1`, this option makes it use an HTTP POST instead. This option can also be used with a metadata file or URL if your IdP supports both redirect and POST.
+- `auth-saml-sso-initiation` - By default RStudio Server will be able to initiate an authentication with SAML (SP-initiated) or to acceept an ad-hoc assertion (IdP-initiated). If you prefer just one of these flows, use this options with either `sp` or `idp` values. When set to `idp` users will be sent to the configured IdP SSO URL if a SP-initiated flow is attempted.
+- `auth-saml-sp-name-id-format` - By default RStudio Server will accept any NameID Format. Add this options with the values `persistent`, `transient`, `emailaddress`, or `unspecified` to make RStudio Server request and expect a particular format from the IdP.
+
+> **Warning:** `auth-saml-sp-name-id-format=transient` and `auth-saml-sp-attribute-username=NameID` will not be accepted as a valid combination. It would lead to undetermined usernames in each attempt.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-idp-post-binding=1
+auth-saml-idp-sso-url=https://idp.example.com/saml/sso
+```
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-sso-initiation=idp
+auth-saml-idp-sso-url=https://idp.example.com/login
+```
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-sp-name-id-format=persistent
+```
+
+#### SAML Encryption
+
+To enable support for encrypted SAML assertions, you will need a key pair in the form of a public certificate file and a private RSA key, both in PEM format.
+
+The the following options should be added to your server:
+- `auth-saml-sp-encryption-key-path` - The path to a PEM file containing the private RSA key for decrypting the assertion.
+- `auth-saml-sp-encryption-cert-path` - The path to a PEM file containing the public certificate for encrypting the assertion. The contents of this file will be present in your server metadata after configured. You may also be asked to upload this certificate to the IdP instead.
+
+> **Warning:** These key pair files are similar to the ones used for SSL/TLS. However, for security reasons you must never use your server's own SSL/TLS key and certificate for SAML encryption.
+
+This example allows the creation of a simple self-signed public certificate and private key pair that can be used for encryption for the server "localhost" (you should use your server public facing hostname instead):
+`openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"`
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-sp-encryption-key-path=/path/to/saml.key
+auth-saml-sp-encryption-cert-path=/path/to/saml.cert
+```
+
+#### Unsupported SAML Options
+
+RStudio Server supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
+Notably, certain functionalities are currently absent:
+- Signed authentication requests
+- Single Logout
+- Certificate chain validation
+- RelayState URL handling (not part of the SAML standard)
+
 ## Google Accounts {.pro-header}
 
 RStudio Server can be configured to authenticate users via Google Accounts. This enables users to login with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Google account.
@@ -223,9 +381,9 @@ Note that changes to the `google-accounts` configuration file take effect immedi
 
 ### Proxy Considerations ###
 
-If you are running RStudio behind a proxy, you will need to configure your proxy to set its host name in the `X-Forwarded-Host` header so that RStudio can tell the Google Web Services to redirect back to the correct location. For example, if your proxy was set up to serve RStudio requests at http://testdomain.com/rstudio/, you would want to ensure that the proxy set the `X-Forwarded-Host` header to `http://testdomain.com/rstudio/`. Otherwise, RStudio will attempt to redirect back to its internal address.
+If you are running RStudio behind a proxy, you will need to configure your proxy to set its host name in the header `X-Forwarded-Host` and the protocol (`http` or `https`) in the header `X-Forwarded-Proto` so that RStudio can tell the Google Web Services to redirect back to the correct location. For example, if your proxy was set up to serve RStudio requests at https://testdomain.com/rstudio/, you would want to ensure that the proxy set the `X-Forwarded-Host` header to `testdomain.com` and `X-Forwarded-Proto` to `https`. Otherwise, RStudio will attempt to redirect back to its internal address.
 
-Alternatively, if you are running behind a proxy but cannot set the correct `X-Forwarded-Host` header for whatever reason, you can use the `auth-google-accounts-redirect-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
+Alternatively, if you are running behind a proxy but cannot set the correct `X-Forwarded-Host` and `X-Forwarded-Proto` headers for whatever reason, you can use the `auth-google-accounts-redirect-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
 
 */etc/rstudio/rserver.conf*
 
