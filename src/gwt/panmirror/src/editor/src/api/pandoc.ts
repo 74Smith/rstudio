@@ -99,6 +99,10 @@ export interface PandocExtensions {
   [key: string]: boolean;
 }
 
+export function imageAttributesAvailable(pandocExtensions: PandocExtensions) {
+  return pandocExtensions.link_attributes || pandocExtensions.raw_html;
+}
+
 export interface PandocAst {
   blocks: PandocToken[];
   'pandoc-api-version': PandocApiVersion;
@@ -183,8 +187,15 @@ export interface PandocTokenReader {
   postprocessor?: PandocPostprocessorFn;
 }
 
+// constants used to read the contents of raw blocks
+export const kRawBlockFormat = 0;
+export const kRawBlockContent = 1;
+
 // special reader that gets a first shot at blocks (i.e. to convert a para w/ a single image into a figure)
 export type PandocBlockReaderFn = (schema: Schema, tok: PandocToken, writer: ProsemirrorWriter) => boolean;
+
+// reader that gets a first shot at inline html (e.g. image node parsing an <img> tag)
+export type PandocInlineHTMLReaderFn = (schema: Schema, html: string, writer: ProsemirrorWriter) => boolean;
 
 // reader for code blocks that require special handling
 export interface PandocCodeBlockFilter {
@@ -211,6 +222,9 @@ export interface ProsemirrorWriter {
 
   // add text to the current node using the current mark set
   writeText(text: string): void;
+
+  // write inlne html to the current node
+  writeInlineHTML(html: string): void;
 
   // write tokens into the current node
   writeTokens(tokens: PandocToken[]): void;
