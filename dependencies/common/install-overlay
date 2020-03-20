@@ -75,7 +75,7 @@ else
 fi
 
 # download saml module
-if [ "$PLATFORM" == "Linux" ]
+if [ "$PLATFORM" == "Linux" ]; then
    SAML_BIN=rserver-saml
    if [ -d $SAML_BIN ]
    then
@@ -83,7 +83,7 @@ if [ "$PLATFORM" == "Linux" ]
    else
       SAML_MOD=rssaml
       SAML_VER=0.1.2
-      SAML_URL=https://s3.amazonaws.com/rstudio-ide-build/saml/$SAML_MOD-$SAML_VER.tgz
+      SAML_URL=https://s3.amazonaws.com/rstudio-ide-build/saml
       download $SAML_URL $SAML_MOD-$SAML_VER.tgz
       tar -xvzf $SAML_MOD-$SAML_VER.tgz
       mv $SAML_MOD $SAML_BIN
