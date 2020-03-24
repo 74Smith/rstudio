@@ -20,14 +20,21 @@
 
 #include <boost/function.hpp>
 
+#include <core/http/UriHandler.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Response.hpp>
 
 namespace rstudio {
 namespace server {
 namespace auth {
+
+namespace handler {
+    struct Handler;
+}
+
 namespace common {
 
+typedef boost::function<std::string(const std::string&)> UserIdentifierToLocalUsernameGetter;
 typedef boost::function<std::string(const core::http::Request&)> UserIdentifierGetter;
 
 bool mainPageFilter(const core::http::Request& request,
@@ -67,6 +74,12 @@ void setSignInCookies(const core::http::Request& request,
                       bool staySignedIn,
                       core::http::Response* pResponse,
                       bool reuseCsrf = false);
+
+void prepareHandler(handler::Handler& handler,
+                    core::http::UriHandlerFunction signIn,
+                    const std::string& signOutUrl,
+                    UserIdentifierToLocalUsernameGetter userIdentifierToLocalUsername,
+                    UserIdentifierGetter getUserIdentifier = NULL);
 
 } // namespace common
 } // namespace auth

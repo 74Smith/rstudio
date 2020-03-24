@@ -173,6 +173,44 @@ void redirectToLoginPage(const core::http::Request& request,
                          generateLoginPath(request, appUri, error));
 }
 
+std::string generateCallbackUrl(const core::http::Request& request,
+                                const std::string& fallbackOverlayOption,
+                                const std::string& path /*= ""*/)
+{
+   // determine base url
+   //
+   // our first preference is to check if the server option
+   // is set to specifically overwrite the redirect base url
+   //
+   // next we check the X-Forwarded-Host header
+   // which specifies if the request was proxied and what the proxy's
+   // name is, allowing us to redirect back to the proxy
+   //
+   // otherwise, we just redirect back to our own base uri
+   std::string baseURL = request.absoluteUri();
+
+   std::string overrideBaseUri = options().getOverlayOption(fallbackOverlayOption);
+   if (!overrideBaseUri.empty())
+      baseURL = overrideBaseUri;
+   else
+   {
+      std::string forwardedHost = request.headerValue("X-Forwarded-Host");
+      if (!forwardedHost.empty())
+      {
+         // get the protocol that was specified in the request
+         std::string protocol = request.headerValue("X-Forwarded-Proto");
+         if (protocol.empty())
+            protocol = "http";
+
+         baseURL = protocol + "://" + forwardedHost;
+      }
+   }
+
+   // form return to url
+   std::string returnToUrl = core::http::URL::complete(baseURL, path);
+   return returnToUrl;
+}
+
 LoginState parseLoginState(const std::string& state)
 {
    std::size_t pos = state.find(':');

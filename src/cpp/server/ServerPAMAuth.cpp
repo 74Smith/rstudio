@@ -265,16 +265,14 @@ Error initialize()
 {
    // register ourselves as the auth handler
    server::auth::handler::Handler pamHandler;
-   pamHandler.getUserIdentifier = boost::bind(getUserIdentifier, _1);
-   pamHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
-   pamHandler.mainPageFilter = boost::bind(auth::common::mainPageFilter, _1, _2, getUserIdentifier);
-   pamHandler.signInThenContinue = auth::common::signInThenContinue;
-   pamHandler.refreshCredentialsThenContinue = auth::common::refreshCredentialsThenContinue;
-   pamHandler.signIn = signIn;
+   auth::common::prepareHandler(pamHandler,
+                                signIn,
+                                "", // defined below
+                                userIdentifierToLocalUsername,
+                                getUserIdentifier);
    pamHandler.signOut = signOut;
    if (canSetSignInCookies())
       pamHandler.setSignInCookies = boost::bind(auth::common::setSignInCookies, _1, _2, _3, _4, false);
-   pamHandler.refreshAuthCookies = boost::bind(auth::common::setSignInCookies, _1, _2, _3, _4, true);
    auth::handler::registerHandler(pamHandler);
 
    // add pam-specific auth handlers

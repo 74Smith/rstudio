@@ -114,41 +114,6 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    ptrConnection->writeResponse(&ptrConnection->response());
 }
 
-std::string buildBaseUrl(const http::Request& request)
-{
-   // determine base url
-   //
-   // our first preference is to check if the server option
-   // is set to specifically overwrite the redirect base url
-   //
-   // next we check the X-Forwarded-Host header
-   // which specifies if the request was proxied and what the proxy's
-   // name is, allowing us to redirect back to the proxy
-   //
-   // otherwise, we just redirect back to our own base uri
-   std::string baseURL = request.absoluteUri();
-
-   std::string overrideBaseUri = options().getOverlayOption(kAuthSamlSpBaseUri);
-   if (!overrideBaseUri.empty())
-      baseURL = overrideBaseUri;
-   else
-   {
-      std::string forwardedHost = request.headerValue("X-Forwarded-Host");
-      if (!forwardedHost.empty())
-      {
-         // get the protocol that was specified in the request
-         std::string protocol = request.headerValue("X-Forwarded-Proto");
-         if (protocol.empty())
-            protocol = "http";
-
-         baseURL = protocol + "://" + forwardedHost;
-      }
-   }
-
-   // form return to url
-   return baseURL;
-}
-
 void handleSamlError(boost::shared_ptr<core::http::AsyncConnection> pConn,
                      const LoginState& loginState,
                      Error error)
@@ -166,7 +131,9 @@ void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, co
 
    pClient->request().assign(ptrConnection->request());
    pClient->request().addHeader("X-Saml-Secret", samlSecret);
-   pClient->request().addHeader("X-Saml-Base-Uri", buildBaseUrl(ptrConnection->request()));   
+   pClient->request().addHeader("X-Saml-Base-Uri", generateCallbackUrl(
+                                                         ptrConnection->request(),
+                                                         kAuthSamlSpBaseUri));
 
    // execute
    pClient->execute(
@@ -217,14 +184,10 @@ Error initialize()
 
       // register auth handlers
       server::auth::handler::Handler handler;
-      handler.getUserIdentifier = boost::bind(auth::common::getUserIdentifier, _1);
-      handler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
-      handler.mainPageFilter = boost::bind(auth::common::mainPageFilter, _1, _2, auth::common::getUserIdentifier);
-      handler.signInThenContinue = auth::common::signInThenContinue;
-      handler.refreshCredentialsThenContinue = auth::common::refreshCredentialsThenContinue;
-      handler.signIn = signIn;
-      handler.signOut = boost::bind(auth::common::signOut, _1, _2, auth::common::getUserIdentifier, auth::handler::kSignIn);
-      handler.refreshAuthCookies = boost::bind(auth::common::setSignInCookies, _1, _2, _3, _4, true);
+      auth::common::prepareHandler(handler,
+                                   signIn,
+                                   auth::handler::kSignIn,
+                                   userIdentifierToLocalUsername);
       auth::handler::registerHandler(handler);
 
       std::string samlSecret = core::system::generateUuid();
@@ -305,6 +268,12 @@ Error initialize()
 
       // register
       FilePath samlPath = getServerPathOption(kAuthSamlBinPath);
+      if (!samlPath.exists())
+      {
+         LOG_ERROR_MESSAGE("SAML binary does not exist at " +
+                              samlPath.getAbsolutePath());
+         return Success();
+      }      
       processMonitor().registerProcess(samlPath,
                                        args,
                                        environment,

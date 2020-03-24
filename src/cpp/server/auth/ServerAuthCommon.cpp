@@ -261,6 +261,29 @@ void setSignInCookies(const core::http::Request& request,
    }
 }
 
+void prepareHandler(handler::Handler& handler,
+                    core::http::UriHandlerFunction signInArg,
+                    const std::string& signOutUrl,
+                    UserIdentifierToLocalUsernameGetter userIdentifierToLocalUsernameArg,
+                    UserIdentifierGetter getUserIdentifierArg /*= NULL*/)
+{
+   if (!getUserIdentifierArg)
+   {
+      getUserIdentifierArg = boost::bind(getUserIdentifier, _1);
+   }
+   handler.getUserIdentifier = boost::bind(getUserIdentifierArg, _1);
+   handler.userIdentifierToLocalUsername = userIdentifierToLocalUsernameArg;
+   handler.mainPageFilter = boost::bind(mainPageFilter, _1, _2, getUserIdentifierArg);
+   handler.signInThenContinue = signInThenContinue;
+   handler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
+   handler.signIn = signInArg;
+   if (!signOutUrl.empty())
+   {
+      handler.signOut = boost::bind(signOut, _1, _2, getUserIdentifierArg, signOutUrl);
+   }
+   handler.refreshAuthCookies = boost::bind(setSignInCookies, _1, _2, _3, _4, true);
+}
+
 } // namespace common
 } // namespace auth
 } // namespace server

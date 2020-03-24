@@ -370,14 +370,11 @@ Error initialize()
 
       // register auth handlers
       server::auth::handler::Handler handler;
-      handler.getUserIdentifier = boost::bind(getUserIdentifier, _1);
-      handler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
-      handler.mainPageFilter = boost::bind(auth::common::mainPageFilter, _1, _2, getUserIdentifier);
-      handler.signInThenContinue = auth::common::signInThenContinue;
-      handler.refreshCredentialsThenContinue = auth::common::refreshCredentialsThenContinue;
-      handler.signIn = signIn;
-      handler.signOut = boost::bind(auth::common::signOut, _1, _2, getUserIdentifier, server::getServerStringOption(kAuthProxySignInUrl));
-      handler.refreshAuthCookies = boost::bind(auth::common::setSignInCookies, _1, _2, _3, _4, true);
+      auth::common::prepareHandler(handler,
+                                   signIn,
+                                   server::getServerStringOption(kAuthProxySignInUrl),
+                                   userIdentifierToLocalUsername,
+                                   getUserIdentifier);
       auth::handler::registerHandler(handler);
 
       uri_handlers::add(kProxiedSignIn, doSignIn);

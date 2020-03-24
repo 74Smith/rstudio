@@ -51,43 +51,6 @@ namespace oauth {
 
 namespace {
 
-std::string buildReturnToUrl(const http::Request& request,
-                             const std::string& path)
-{
-   // determine base url
-   //
-   // our first preference is to check if the server option
-   // is set to specifically overwrite the redirect base url
-   //
-   // next we check the X-Forwarded-Host header
-   // which specifies if the request was proxied and what the proxy's
-   // name is, allowing us to redirect back to the proxy
-   //
-   // otherwise, we just redirect back to our own base uri
-   std::string baseURL = request.absoluteUri();
-
-   std::string overrideBaseUri = options().getOverlayOption(kAuthGoogleAccountsRedirectBaseUri);
-   if (!overrideBaseUri.empty())
-      baseURL = overrideBaseUri;
-   else
-   {
-      std::string forwardedHost = request.headerValue("X-Forwarded-Host");
-      if (!forwardedHost.empty())
-      {
-         // get the protocol that was specified in the request
-         std::string protocol = request.headerValue("X-Forwarded-Proto");
-         if (protocol.empty())
-            protocol = "http";
-
-         baseURL = protocol + "://" + forwardedHost;
-      }
-   }
-
-   // form return to url
-   std::string returnToUrl = http::URL::complete(baseURL, path);
-   return returnToUrl;
-}
-
 FilePath clientSecretPath()
 {
    return FilePath("/etc/rstudio/google-client-secret");
@@ -153,6 +116,7 @@ void handleGoogleError(boost::shared_ptr<core::http::AsyncConnection> pConn,
    LOG_ERROR(error);
    writeError(pConn, loginState, kErrorGoogleCommunication);
 }
+
 typedef boost::function<void(
             boost::shared_ptr<core::http::AsyncConnection>,
             const LoginState&,
@@ -284,7 +248,9 @@ void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
       bodyFields.push_back(std::make_pair("client_id", client.id));
       bodyFields.push_back(std::make_pair("client_secret", client.secret));
       bodyFields.push_back(std::make_pair("redirect_uri",
-                              buildReturnToUrl(request,kAuthGoogleCallback)));
+                                          generateCallbackUrl(request, 
+                                                            kAuthGoogleAccountsRedirectBaseUri,
+                                                            kAuthGoogleCallback)));
       bodyFields.push_back(std::make_pair("grant_type", "authorization_code"));
       std::string body;
       core::http::util::buildQueryString(bodyFields, &body);
@@ -326,7 +292,9 @@ void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    queryParams.push_back(std::make_pair("scope", "email"));
    queryParams.push_back(std::make_pair("state", state));
    queryParams.push_back(std::make_pair("redirect_uri",
-                             buildReturnToUrl(request,kAuthGoogleCallback)));
+                                        generateCallbackUrl(request, 
+                                                            kAuthGoogleAccountsRedirectBaseUri,
+                                                            kAuthGoogleCallback)));
    queryParams.push_back(std::make_pair("response_type", "code"));
    queryParams.push_back(std::make_pair("client_id", clientSecret().id));
    queryParams.push_back(std::make_pair("access_type", "online"));
@@ -379,14 +347,10 @@ Error initialize()
 
       // register ourselves as the auth handler
       server::auth::handler::Handler gaHandler;
-      gaHandler.getUserIdentifier = boost::bind(auth::common::getUserIdentifier, _1);
-      gaHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
-      gaHandler.mainPageFilter = boost::bind(auth::common::mainPageFilter, _1, _2, auth::common::getUserIdentifier);
-      gaHandler.signInThenContinue = auth::common::signInThenContinue;
-      gaHandler.refreshCredentialsThenContinue = auth::common::refreshCredentialsThenContinue;
-      gaHandler.signIn = signIn;
-      gaHandler.signOut = boost::bind(auth::common::signOut, _1, _2, auth::common::getUserIdentifier, auth::handler::kSignIn);
-      gaHandler.refreshAuthCookies = boost::bind(auth::common::setSignInCookies, _1, _2, _3, _4, true);
+      auth::common::prepareHandler(gaHandler,
+                                   signIn,
+                                   auth::handler::kSignIn,
+                                   userIdentifierToLocalUsername);
       auth::handler::registerHandler(gaHandler);
 
       // add google specific handlers

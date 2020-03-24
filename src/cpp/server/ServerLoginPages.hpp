@@ -70,6 +70,10 @@ void redirectToLoginPage(const core::http::Request& request,
                          const std::string& appUri,
                          ErrorType error = kErrorNone);
 
+std::string generateCallbackUrl(const core::http::Request& request,
+                                const std::string& fallbackOverlayOption,
+                                const std::string& path = "");
+
 // Holds some of the state of the login form
 struct LoginState
 {
