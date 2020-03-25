@@ -660,7 +660,7 @@ int main(int argc, char * const argv[])
       {
          // add a monitor log writer
          core::log::addLogDestination(
-            monitor::client().createLogDestination(core::log::LogLevel::INFO, kProgramIdentity));
+            monitor::client().createLogDestination(core::log::LogLevel::WARN, kProgramIdentity));
       }
 
       // call overlay initialize

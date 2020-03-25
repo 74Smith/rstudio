@@ -108,7 +108,7 @@ public:
    explicit MonitorLogDestination(const FilePath& logDirectory) :
       log::FileLogDestination(
          38,
-         log::LogLevel::INFO,
+         log::LogLevel::WARN,
          kMonitorLogFileStem,
          log::FileLogOptions(logDirectory))
    {
