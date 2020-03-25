@@ -22,6 +22,7 @@ export interface EditorTheme {
   chunkBackgroundColor: string;
   spanBackgroundColor: string;
   divBackgroundColor: string;
+  commentBackgroundColor: string;
   gutterBackgroundColor: string;
   gutterTextColor: string;
   textColor: string;
@@ -70,6 +71,7 @@ export function defaultTheme(): EditorTheme {
     chunkBackgroundColor: 'rgb(251,251,251)',
     spanBackgroundColor: '#fff8dc',
     divBackgroundColor: 'rgb(236, 249, 250)',
+    commentBackgroundColor: 'rgb(254, 155, 243)',
     gutterBackgroundColor: '#f0f0f0',
     gutterTextColor: '#333',
     textColor: 'black',
@@ -139,6 +141,9 @@ export function applyTheme(theme: EditorTheme) {
     .pm-div-background-color {
       background-color: ${theme.divBackgroundColor} !important;
     }
+    .pm-comment-background-color {
+      background-color: ${theme.commentBackgroundColor} !important;
+    }
     .pm-text-color {
       color: ${theme.textColor} !important;
     }
@@ -193,18 +198,6 @@ export function applyTheme(theme: EditorTheme) {
     .pm-background-color *::-moz-selection {
       background-color: ${theme.selectionColor} !important;
     }
-    .ProseMirror-selectednode *::selection {
-      background-color: transparent !important;
-    }
-    .ProseMirror-selectednode *::-moz-selection {
-      background-color: transparent !important;
-    }
-    .ProseMirror-selectednode input:focus::selection {
-      background-color: ${theme.selectionColor} !important;
-    }
-    .ProseMirror-selectednode input:focus::-moz-selection {
-      background-color: ${theme.selectionColor} !important;
-    }
     .ProseMirror .CodeMirror .CodeMirror-selectedtext  { 
       background: none !important;
     }
@@ -221,13 +214,19 @@ export function applyTheme(theme: EditorTheme) {
       font-family: ${theme.fixedWidthFont};
       font-size: ${theme.fixedWidthFontSizePt}pt !important;
     }
+    .CodeMirror {
+      background: ${theme.backgroundColor};
+    }
     .CodeMirror-selected { background: none  ; }
     .CodeMirror-focused .CodeMirror-selected { background: ${theme.selectionColor}  ; }
     .CodeMirror-line::selection, .CodeMirror-line > span::selection, .CodeMirror-line > span > span::selection { background: ${theme.selectionColor}  ; }
     .CodeMirror-line::-moz-selection, .CodeMirror-line > span::-moz-selection, .CodeMirror-line > span > span::-moz-selection { background: ${theme.selectionColor}  ; }
     .CodeMirror-cursor { border-left-color: ${theme.cursorColor}; }
     .CodeMirror pre.CodeMirror-line, .CodeMirror pre.CodeMirror-line-like  { color: ${theme.textColor}; }
-    .CodeMirror-gutters { background-color: ${theme.gutterBackgroundColor} !important; }
+    .CodeMirror-gutters { 
+      border-right-color: ${theme.blockBorderColor} !important;
+      background-color: ${theme.gutterBackgroundColor} !important; 
+    }
     .CodeMirror-linenumber { color: ${theme.gutterTextColor} !important; }
     .cm-s-default .cm-keyword {color: ${theme.code.keywordColor};}
     .cm-s-default .cm-atom {color: ${theme.code.atomColor};}

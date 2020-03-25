@@ -21,6 +21,10 @@ import { Extension } from '../../api/extension';
 import { EditorUI } from '../../api/ui';
 import { BaseKey } from '../../api/basekeys';
 import { exitNode } from '../../api/command';
+import { EditorOptions } from '../../api/options';
+import { EditorEvents } from '../../api/events';
+
+import { isSingleLineHTML } from '../../api/html';
 import { PandocToken, PandocTokenType, ProsemirrorWriter, PandocExtensions, kRawBlockContent, kRawBlockFormat, imageAttributesAvailable } from '../../api/pandoc';
 
 import {
@@ -32,14 +36,14 @@ import {
   imageAttrsFromHTML,
 } from './image';
 import { ImageNodeView } from './image-view';
+import { inlineHTMLIsImage } from './image-util';
 
 import './figure-styles.css';
-import { inlineHTMLIsImage } from './image-util';
-import { isSingleLineHTML } from '../../api/html';
+
 
 const plugin = new PluginKey('figure');
 
-const extension = (pandocExtensions: PandocExtensions): Extension | null => {
+const extension = (pandocExtensions: PandocExtensions, options: EditorOptions, ui: EditorUI, events: EditorEvents) : Extension | null => {
 
   const imageAttr = imageAttributesAvailable(pandocExtensions);
 
@@ -77,7 +81,7 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
           },
         },
         pandoc: {
-          writer: imagePandocOutputWriter(true, pandocExtensions),
+          writer: imagePandocOutputWriter(true, ui),
 
           // intercept  paragraphs with a single image and process them as figures
           blockReader: (schema: Schema, tok: PandocToken, writer: ProsemirrorWriter) => {
@@ -116,14 +120,14 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
       ];
     },
 
-    plugins: (_schema: Schema, ui: EditorUI) => {
+    plugins: (_schema: Schema) => {
       return [
         new Plugin({
           key: plugin,
           props: {
             nodeViews: {
               figure(node: ProsemirrorNode, view: EditorView, getPos: boolean | (() => number)) {
-                return new ImageNodeView(node, view, getPos as () => number, ui, pandocExtensions);
+                return new ImageNodeView(node, view, getPos as () => number, ui, events, pandocExtensions);
               },
             },
           },
@@ -171,14 +175,6 @@ function isSingleChildParagraph(tok: PandocToken) {
   return tok.t === PandocTokenType.Para && 
          tok.c &&
          tok.c.length === 1;
-}
-
-function isHTMLImage(tok: PandocToken) {
-  if (tok.t === PandocTokenType.RawInline) {
-    return tok.c[0] === 'html' && inlineHTMLIsImage(tok.c[1]);
-  } else {
-    return false;
-  }
 }
 
 export default extension;

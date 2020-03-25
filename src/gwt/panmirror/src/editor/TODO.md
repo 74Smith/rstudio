@@ -1,26 +1,21 @@
 ## TODO
+ 
+Some mechanism for deferring pandoc work with multiple editor tabs
 
-switching to gfm dynamically (by pasting in mode comment) ends up losing all the image attributes
-(that's because the pandocExtensions in the closure aren't updated)
+Consider moving widgets to React now that they are outside the PM dom.
 
-Incorporate new theme colors
-
-test builds and update doc
-
-Untitled doc can't preview images (project path not coming over?)
-Can still reproduce tables ending up with pipes in them. Insert 3x3, size some columns (leaving empty), and they show up
-
-Border ridge on image shelf in dark mode.
-
-When computing containerWidth, factor in padding of container when it's the body (see React workbench front-end and even
-IDE front end that maxes out at 97%)
-
-Discuss tokens / escaping / etc. with Joe
+Discuss tokens / escaping / etc. with Joe. HTML must be inserted manually. Backslashes need to
+be escaped (already wrote the code to do this.). Math bears more discussion.....
 
 Images that link to things need to be supported. Currently a "figure" with a surrounding link tag doesn't even round trip! That's 
-because figures can't have links, we should reflect this.
+because figures can't have links, we should reflect this. I believe that the editor currently handles this fine, but our 
+pandoc serialization currently does not.
 
-Clipboard / DragDrop support for images
+Clipboard / DragDrop support for images (note we should only accept local images within our resource dir)
+Drag/Drop doesn't currently create a figure. I wonder if we should always transform to figure as soon as we 
+are standalone in a paragraph. Check whether image serialization works in gfm for images dragged into 'figure' position
+(we may have removed some code that did this)
+
 Paste image handler for RStudio IDE
 
 Pandoc allows for list items to start with a block, but our schema follows ProseMirror in requiring a paragraph

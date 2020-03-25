@@ -137,7 +137,11 @@ export function attachResizeUI(
 
     const width = shelf.props.width();
     const widthPixels = unitToPixels(width, prevUnits, containerWidth);
-    shelf.props.setWidth(pixelsToUnit(widthPixels, shelf.props.units(), containerWidth));
+    let widthInUnits = pixelsToUnit(widthPixels, shelf.props.units(), containerWidth);
+    if (hasPercentWidth(shelf.props.units()) && widthInUnits > 100) {
+      widthInUnits = 100;
+    }
+    shelf.props.setWidth(widthInUnits);
 
     const height = shelf.props.height();
     const heightPixels = unitToPixels(height, prevUnits, containerWidth);
@@ -145,19 +149,6 @@ export function attachResizeUI(
 
     updateImageNodeFromShelf();
   };
-
-  // monitor container width and update image if it's using percent sizing
-  let lastContainerWidth = imgContainerWidth();
-  const containerWidthTimer = setInterval(() => {
-    const containerWidth = imgContainerWidth();
-    if (containerWidth !== lastContainerWidth) {
-      lastContainerWidth = containerWidth;
-      if (shelf.props.units() === kPercentUnit) {
-        img.style.width = unitToPixels(shelf.props.width(), shelf.props.units(), containerWidth) + kPixelUnit;
-        shelf.position();
-      }
-    }
-  }, 25);
 
   // handle editImage request from shelf
   const onEditImage = () => {
@@ -177,6 +168,7 @@ export function attachResizeUI(
   // create resize shelf
   const shelf = resizeShelf(
     view,
+    container,
     img,
     onInitShelf,
     onWidthChanged,
@@ -185,7 +177,6 @@ export function attachResizeUI(
     onEditImage,
     ui.context.translateText,
   );
-  container.append(shelf.el);
 
   // create resize handle and add it to the container
   const handle = resizeHandle(
@@ -205,15 +196,15 @@ export function attachResizeUI(
     },
     detach: () => {
       container.classList.remove('pm-image-resize-active');
-      clearInterval(containerWidthTimer);
       handle.remove();
-      shelf.el.remove();
+      shelf.remove();
     },
   };
 }
 
 function resizeShelf(
   view: EditorView,
+  container: HTMLElement,
   img: HTMLImageElement,
   onInit: () => void,
   onWidthChanged: () => void,
@@ -223,35 +214,32 @@ function resizeShelf(
   translateText: (text: string) => string,
 ) {
   // create resize shelf
-  const shelf = createPopup(view, ['pm-text-color']);
+  const shelf = createPopup(view, []);
+
+  // add the shelf to the editor container (so we don't mutate the editor dom)
+  const editorContainer = view.dom.parentNode as HTMLElement;
+  editorContainer.appendChild(shelf);
 
   // update shelf absolute position to make sure it's visible
   const updatePosition = () => {
     const kShelfRequiredSize = 333;
-    const editingNode = editingRootNode(view.state.selection);
-    const editingEl = view.domAtPos(editingNode!.pos + 1).node as HTMLElement;
-    const editingBox = editingEl.getBoundingClientRect();
-    const imageBox = img.getBoundingClientRect();
-    const positionLeft = imageBox.left + kShelfRequiredSize < editingBox.right;
+    const editorBox = editorContainer.getBoundingClientRect();
+    const imageBox = container.getBoundingClientRect();
+    shelf.style.top = (imageBox.top - editorBox.top) + imageBox.height + 6 + 'px';
+    const positionLeft = imageBox.left + kShelfRequiredSize < editorBox.right;
     if (positionLeft) {
-      shelf.style.left = '0';
-      if (img.offsetWidth < kShelfRequiredSize) {
-        shelf.style.right = img.offsetWidth - kShelfRequiredSize + kPixelUnit;
-      } else {
-        shelf.style.right = '';
-      }
+      shelf.style.right = '';
+      shelf.style.left = (imageBox.left - editorBox.left) + 'px';
     } else {
-      shelf.style.right = '0';
-      if (img.offsetWidth < kShelfRequiredSize) {
-        shelf.style.left = img.offsetWidth - kShelfRequiredSize + kPixelUnit;
-      } else {
-        shelf.style.left = '';
-      }
+      shelf.style.left = '';
+      shelf.style.right = (editorBox.right - imageBox.right) + 'px';
     }
   };
 
-  // always position below
-  shelf.style.bottom = '-48px';
+  // detect when the editing root note scrolls and update the position
+  const editingNode = editingRootNode(view.state.selection)!;
+  const editingEl = view.domAtPos(editingNode.pos! + 1).node as HTMLElement;
+  editingEl.addEventListener('scroll', updatePosition);
 
   // main panel that holds the controls
   const panel = createHorizontalPanel();
@@ -381,6 +369,11 @@ function resizeShelf(
       updatePosition();
     },
 
+    remove: () => {
+      editingEl.removeEventListener('scroll', updatePosition);
+      shelf.remove();
+    },
+
     props: {
       width: () => getDim(wInput) || shelfSizeFromImage(img).width,
       setWidth,
@@ -447,7 +440,13 @@ function resizeHandle(
         height = startHeight + movedY;
       }
 
-      // set image width and height based on units currnetly in use
+      // determine the new width in units. If it's percent and > 100 then clip
+      const widthInUnits = pixelsToUnit(width, units(), containerWidth);
+      if (hasPercentWidth(units()) && widthInUnits > 100) {
+        width = containerWidth;
+        height = width * (startHeight/startWidth);
+      }
+
       img.style.width = width + kPixelUnit;
       img.setAttribute(kDataWidth, pixelsToUnit(width, units(), containerWidth) + units());
       img.style.height = height + kPixelUnit;

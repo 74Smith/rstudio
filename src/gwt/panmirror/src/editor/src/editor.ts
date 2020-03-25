@@ -13,9 +13,6 @@
  *
  */
 
-// polyfills
-import './polyfill/index';
-
 import { inputRules } from 'prosemirror-inputrules';
 import { keydownHandler } from 'prosemirror-keymap';
 import {
@@ -31,6 +28,8 @@ import { EditorView } from 'prosemirror-view';
 import { setTextSelection, findParentNodeOfTypeClosestToPos, findParentNode } from 'prosemirror-utils';
 import 'prosemirror-view/style/prosemirror.css';
 
+import polyfill from './polyfill/index';
+
 import { EditorOptions } from './api/options';
 import { ProsemirrorCommand, CommandFn, EditorCommand } from './api/command';
 import { PandocMark, markIsActive } from './api/mark';
@@ -40,6 +39,7 @@ import { Extension } from './api/extension';
 import { ExtensionManager, initExtensions } from './extensions';
 import { PandocEngine } from './api/pandoc';
 import { fragmentToHTML } from './api/html';
+import { EditorEvent } from './api/events';
 import {
   PandocFormat,
   resolvePandocFormat,
@@ -86,6 +86,9 @@ import { applyTheme, defaultTheme, EditorTheme } from './theme';
 import './styles/frame.css';
 import './styles/styles.css';
 
+// apply polyfills
+polyfill();
+
 const kMac = typeof navigator !== 'undefined' ? /Mac/.test(navigator.platform) : false;
 
 export interface EditorCode {
@@ -107,12 +110,6 @@ export interface EditorHooks {
 
 export interface EditorKeybindings {
   [id: string]: string[];
-}
-
-export enum EditorEvents {
-  Update = 'update',
-  OutlineChange = 'outlineChange',
-  SelectionChange = 'selectionChange',
 }
 
 export interface EditorSelection {
@@ -281,10 +278,6 @@ export class Editor {
     // apply default theme
     applyTheme(defaultTheme());
 
-    // apply fixups when the window size changes
-    this.applyFixupsOnResize = this.applyFixupsOnResize.bind(this);
-    window.addEventListener('resize', this.applyFixupsOnResize);
-
     // create pandoc translator
     this.pandocConverter = new PandocConverter(this.schema, this.extensions, context.pandoc);
 
@@ -302,11 +295,10 @@ export class Editor {
   }
 
   public destroy() {
-    document.removeEventListener('resize', this.applyFixupsOnResize);
     this.view.destroy();
   }
 
-  public subscribe(event: string, handler: VoidFunction): VoidFunction {
+  public subscribe(event: EditorEvent, handler: VoidFunction): VoidFunction {
     if (!this.events.has(event)) {
       const valid = Array.from(this.events.keys()).join(', ');
       throw new Error(`Unknown event ${event}. Valid events are ${valid}`);
@@ -344,9 +336,9 @@ export class Editor {
 
     // notify listeners if requested
     if (emitUpdate) {
-      this.emitEvent(EditorEvents.Update);
-      this.emitEvent(EditorEvents.OutlineChange);
-      this.emitEvent(EditorEvents.SelectionChange);
+      this.emitEvent(EditorEvent.Update);
+      this.emitEvent(EditorEvent.OutlineChange);
+      this.emitEvent(EditorEvent.SelectionChange);
     }
 
     return true;
@@ -432,6 +424,7 @@ export class Editor {
 
   public resize() {
     this.applyFixupsOnResize();
+    this.emitEvent(EditorEvent.Resize);
   }
 
   public enableDevTools(initFn: (view: EditorView, stateClass: any) => void) {
@@ -505,18 +498,18 @@ export class Editor {
     this.view.updateState(this.state);
 
     // notify listeners of selection change
-    this.emitEvent(EditorEvents.SelectionChange);
+    this.emitEvent(EditorEvent.SelectionChange);
 
     // notify listeners of updates
     if (tr.docChanged) {
       // fire updated (unless this was a fixup)
       if (!tr.getMeta(kFixupTransaction)) {
-        this.emitEvent(EditorEvents.Update);
+        this.emitEvent(EditorEvent.Update);
       }
 
       // fire outline changed if necessary
       if (getOutline(this.state) !== previousOutline) {
-        this.emitEvent(EditorEvents.OutlineChange);
+        this.emitEvent(EditorEvent.OutlineChange);
       }
     }
   }
@@ -530,14 +523,21 @@ export class Editor {
 
   private initEvents(): ReadonlyMap<string, Event> {
     const events = new Map<string, Event>();
-    events.set(EditorEvents.Update, new Event(EditorEvents.Update));
-    events.set(EditorEvents.OutlineChange, new Event(EditorEvents.OutlineChange));
-    events.set(EditorEvents.SelectionChange, new Event(EditorEvents.SelectionChange));
+    events.set(EditorEvent.Update, new Event(EditorEvent.Update));
+    events.set(EditorEvent.OutlineChange, new Event(EditorEvent.OutlineChange));
+    events.set(EditorEvent.SelectionChange, new Event(EditorEvent.SelectionChange));
+    events.set(EditorEvent.Resize, new Event(EditorEvent.Resize));
     return events;
   }
 
   private initExtensions() {
-    return initExtensions(this.options, this.context.extensions, this.pandocFormat.extensions);
+    return initExtensions(
+      this.options, 
+      this.context.ui, 
+      { subscribe: this.subscribe.bind(this) }, 
+      this.context.extensions, 
+      this.pandocFormat.extensions
+    );
   }
 
   private initSchema(): Schema {
