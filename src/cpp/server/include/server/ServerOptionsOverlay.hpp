@@ -59,6 +59,7 @@
 #define kAuthStaySignedIn                          "auth-stay-signed-in"
 
 #define kAuthSaml                                  "auth-saml"
+#define kAuthSamlDebug                             "auth-saml-debug"
 #define kAuthSamlBinPath                           "auth-saml-bin-path"
 #define kAuthSamlMetadataPath                      "auth-saml-metadata-path"
 #define kAuthSamlMetadataUrl                       "auth-saml-metadata-url"
