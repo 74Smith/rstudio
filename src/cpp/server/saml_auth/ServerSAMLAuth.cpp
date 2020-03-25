@@ -368,7 +368,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    const http::URL url(ptrConnection->request().absoluteUri());
    std::string path, query;
    url.split(&path, &query);
-   if (!boost::algorithm::ends_with(path, "/saml/acs") || response.statusCode() != http::status::Ok)
+   if (response.contentType() != "application/json")
    {
       ptrConnection->writeResponse(response);
       return;
@@ -426,7 +426,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    // redirect
    http::Response newResponse;
    setAuthCookie(ptrConnection->request(), username, state.staySignedIn, &newResponse);
-   newResponse.setMovedTemporarily(ptrConnection->request(), state.appUri.empty() ? "/" : state.appUri);
+   newResponse.setMovedTemporarily(ptrConnection->request(), "/" + state.appUri);
    newResponse.addHeader(kRStudioNoTransformRedirect, "1");
    ptrConnection->writeResponse(newResponse);
 }
@@ -592,6 +592,10 @@ Error initialize()
       if (getServerBoolOption(kAuthSamlIdpPostBinding))
       {
          args.push_back("--idp-post-binding");
+      }
+      if (getServerBoolOption(kAuthSamlDebug))
+      {
+         args.push_back("--debug");
       }
       std::string ssoInit = getServerStringOption(kAuthSamlSsoInitiation);
       if (!ssoInit.empty())
