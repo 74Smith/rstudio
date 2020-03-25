@@ -115,6 +115,7 @@ private:
 
    // handler for process
    void onProcessStderr(Process process, const std::string& output);
+   void onProcessStdout(Process process, const std::string& output);
    void onProcessExit(Process process, int exitStatus);
 
    // thread main for running and monitoring processes

@@ -181,6 +181,7 @@ void ProcessMonitor::launchProcess(Process proc)
 
    core::system::ProcessCallbacks cb;
    cb.onContinue = proc.onContinue();
+   cb.onStdout = boost::bind(&ProcessMonitor::onProcessStdout, this, proc, _2);
    cb.onStderr = boost::bind(&ProcessMonitor::onProcessStderr, this, proc, _2);
    cb.onExit = boost::bind(&ProcessMonitor::onProcessExit, this, proc, _1);
    Error error = supervisor_.runProgram(
@@ -193,6 +194,20 @@ void ProcessMonitor::launchProcess(Process proc)
       LOG_ERROR(error);
 }
 
+// process stderr handler
+void ProcessMonitor::onProcessStdout(Process process,
+                                     const std::string& output)
+{
+   if (core::system::stdoutIsTerminal())
+   {
+      std::cerr << output;
+   }
+   else
+   {
+      std::string processName = process.executablePath().getFilename();
+      LOG_INFO_MESSAGE(processName + ": " + output);
+   }
+}
 
 // process stderr handler
 void ProcessMonitor::onProcessStderr(Process process,
