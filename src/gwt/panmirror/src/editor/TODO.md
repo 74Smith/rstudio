@@ -1,44 +1,47 @@
+## Info
+
+pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Definition.hs#L94>
+
+## Feedback
+
 ## TODO
  
-Some mechanism for deferring pandoc work with multiple editor tabs
 
-Consider moving widgets to React now that they are outside the PM dom.
+- When a figure is converted into an image b/c a linkTo property was added the image is selected at full width
+  (as opposed to just having the image be selected).
+
+- When an image is converted into a figure b/c the linkTo property is removed the image doens't remain selected.
+  (maybe want to do a delete then insert for this and the above)
+
+- Put cursor in between image and period with this and you get a link popup, but when you edit it you get no href!
+[![](https://rstudio.com/wp-content/uploads/2018/10/RStudio-Logo-Flat.png){width="40px"}.](https://www.rstudio.com)
+
+Can't undo a delete of a node + text (as with above)
+
+
+Check other uses of markdownOutputFilter (generally doesn't work with tables). example lists, heading links
 
 Discuss tokens / escaping / etc. with Joe. HTML must be inserted manually. Backslashes need to
 be escaped (already wrote the code to do this.). Math bears more discussion.....
 
-Images that link to things need to be supported. Currently a "figure" with a surrounding link tag doesn't even round trip! That's 
-because figures can't have links, we should reflect this. I believe that the editor currently handles this fine, but our 
-pandoc serialization currently does not.
+Consider moving widgets to React now that they are outside the PM dom.
 
-Clipboard / DragDrop support for images (note we should only accept local images within our resource dir)
-Drag/Drop doesn't currently create a figure. I wonder if we should always transform to figure as soon as we 
-are standalone in a paragraph. Check whether image serialization works in gfm for images dragged into 'figure' position
-(we may have removed some code that did this)
-
-Paste image handler for RStudio IDE
-
-Pandoc allows for list items to start with a block, but our schema follows ProseMirror in requiring a paragraph
-(https://github.com/ProseMirror/prosemirror-schema-list/tree/master/src). Resolve this.
-
-Surface attributes
-handling for div with only an id (shading treatment a bit much?)
-
-Consider whether we should make it an option to not put spaces before bullets
-
-Check other uses of markdownOutputFilter (generally doesn't work with tables)
-  example lists, heading links
+Surface attributes handling for div with only an id (shading treatment a bit much?)
 
 Better direct manipulation for tables
 
-Make character escaping configurable
+Insert special character UX
 
 Tables with a large number of columns are written as HTML when variable column widths are presented (presumably b/c it can't represent the percentage granularity w/ markdown) Perhaps don't set widths on all of the columns (only ones explicitly sized?)
+
+Visual mode implications for addin API
 
 improve scrolling with: <https://github.com/cferdinandi/smooth-scroll>
 
 MathJax preview
 
+Direct parsing of citations (get rid of special post-processing + supported nested) (note: for nested we need excludes: '').
+Only do this if our current method breaks footnotes in citations (if that's even a thing)
 
 ## Future
 
@@ -48,11 +51,13 @@ multimarkdown support is incomplete: -mmd\_title\_block -mmd\_link\_attributes (
 
 no support for +pandoc\_title\_block
 
+allow more control over markdown output, particularly list indenting (perhaps get a PR into pandoc to make it flexible)
+
+as with above, make character escaping configurable
+
 We currently can't round-trip reference links (as pandoc doesn't seem to write them, this is not disimillar from the situation w/ inline footnotes so may be fine)
 
 No editing support for fancy list auto-numbering (\#. as list item that is auto-numbered)
-
-Direct parsing of citations (get rid of special post-processing + supported nested) (note: for nested we need excludes: '')
 
 MathQuill/MathJax: <https://pboysen.github.io/> <https://discuss.prosemirror.net/t/odd-behavior-with-nodeview-and-atom-node/1521>
 
@@ -60,9 +65,13 @@ critic markup: <http://criticmarkup.com/>
 
 pandoc scholar: <https://pandoc-scholar.github.io/> pandoc jats: <https://github.com/mfenner/pandoc-jats>
 
-pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Definition.hs#L94>
-
 Notes on preformance implications of scanning the entire document + some discussion of the tricky nature of doing step by step inspection: <https://discuss.prosemirror.net/t/changed-part-of-document/992> <https://discuss.prosemirror.net/t/reacting-to-node-adding-removing-changing/676> <https://discuss.prosemirror.net/t/undo-and-cursor-position/677/5>
+
+## Known issues:
+
+- When dragging and dropping an image to a place in the document above the original position the shelf sometimes
+  stays in it's original position (until you scroll)
+
 
 ## Project/Build
 

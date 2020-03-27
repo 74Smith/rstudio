@@ -20,7 +20,7 @@ import { EditorView } from 'prosemirror-view';
 import { ProsemirrorCommand, EditorCommandId } from '../../api/command';
 import { Extension } from '../../api/extension';
 import { canInsertNode } from '../../api/node';
-import { selectionIsImageNode } from '../../api/selection';
+import { selectionIsImageNode, selectionIsEmptyParagraph } from '../../api/selection';
 import { pandocAttrSpec, pandocAttrParseDom, pandocAttrToDomAttr, pandocAttrReadAST, pandocAttrAvailable } from '../../api/pandoc_attr';
 import {
   PandocOutput,
@@ -104,7 +104,7 @@ const extension = (pandocExtensions: PandocExtensions, _options: EditorOptions, 
               },
             },
             handleDOMEvents: {
-              drop: imageDrop(schema.nodes.image),
+              drop: imageDrop(),
             },
           },
         }),
@@ -169,7 +169,7 @@ export function imagePandocOutputWriter(figure: boolean, ui: EditorUI) {
     // if we do, then substitute a raw html writer
     if (writeHTML) {
       writer = () => {
-        const imgAttr = imageDOMAttributes(node, true);
+        const imgAttr = imageDOMAttributes(node, true, false);
         const html = asHTMLTag('img', imgAttr, true);
         output.writeRawMarkdown(html);
       };
@@ -207,7 +207,7 @@ export function imageDOMOutputSpec(node: ProsemirrorNode, imageAttributes: boole
   ];
 }
 
-export function imageDOMAttributes(node: ProsemirrorNode, imageAttributes: boolean) : { [key: string]: string } {
+export function imageDOMAttributes(node: ProsemirrorNode, imageAttributes: boolean, marker = true) : { [key: string]: string } {
   const attr: { [key: string]: string } = {
     src: node.attrs.src
   };
@@ -222,7 +222,7 @@ export function imageDOMAttributes(node: ProsemirrorNode, imageAttributes: boole
   
   return {
     ...attr,
-    ...(imageAttributes ? pandocAttrToDomAttr(node.attrs) : {}),
+    ...(imageAttributes ? pandocAttrToDomAttr(node.attrs, marker) : {}),
   };
   
 }
@@ -289,13 +289,12 @@ function imageCommand(editorUI: EditorUI, imageAttributes: boolean) {
       }
 
       // see if we are in an empty paragraph (in that case insert a figure)
-      const { $head } = state.selection;
-      if ($head.parent.type === schema.nodes.paragraph && $head.parent.childCount === 0) {
+      if (selectionIsEmptyParagraph(schema, state.selection)) {
         nodeType = schema.nodes.figure;
       }
 
       // show dialog
-      imageDialog(node, imgDimensions, nodeType, state, dispatch, view, editorUI, imageAttributes);
+      imageDialog(node, imgDimensions, nodeType, view, editorUI, imageAttributes);
     }
 
     return true;

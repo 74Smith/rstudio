@@ -63,8 +63,12 @@ public class TextEditingTargetVisualMode
       dirtyState_ = dirtyState;
       docUpdateSentinel_ = docUpdateSentinel;
       
-      // manage ui based on current pref + changes over time
-      manageUI(isActivated(), false);
+      // if visual mode isn't enabled then reflect that (if it is enabled we'll
+      // defer initialization work until after the tab is actually activated)
+      if (!isActivated())
+         manageUI(false, false);
+      
+      // track changes over time
       onDocPropChanged(TextEditingTarget.RMD_VISUAL_MODE, (value) -> {
          manageUI(isActivated(), true);
       });
@@ -111,6 +115,10 @@ public class TextEditingTargetVisualMode
       {
          docUpdateSentinel_.setBoolProperty(TextEditingTarget.RMD_VISUAL_MODE, false);
          manageUI(false, true, completed);
+      }
+      else
+      {
+         completed.execute();
       }
    }
    
@@ -234,6 +242,7 @@ public class TextEditingTargetVisualMode
         commands_.foldAll(),
         commands_.unfold(),
         commands_.unfoldAll(),
+        commands_.yankAfterCursor(),
         commands_.notebookExpandAllOutput(),
         commands_.notebookCollapseAllOutput(),
         commands_.notebookClearAllOutput(),
@@ -270,9 +279,36 @@ public class TextEditingTargetVisualMode
       });
    }
    
-   public void onSwitchToDoc()
+   public void onUserEditingDoc()
    {
-      syncDevTools();
+      if (isActivated())
+      {
+         // dev tools sync
+         ScheduledCommand devtoolsCmd = () -> {
+            syncDevTools();
+         };
+         
+         // if this is the first time we've switched to the doc
+         // while in visual mode then complete initialization
+         if (!haveEditedInVisualMode_)
+         {
+            haveEditedInVisualMode_ = true;
+            manageUI(true, true, devtoolsCmd);
+         }
+         else
+         {
+            devtoolsCmd.execute();
+         }
+      }
+        
+   }
+   
+   public void onClosing()
+   {
+      if (syncOnIdle_ != null)
+         syncOnIdle_.suspend();
+      if (saveLocationOnIdle_ != null)
+         saveLocationOnIdle_.suspend();
    }
   
   
@@ -349,11 +385,12 @@ public class TextEditingTargetVisualMode
    
    private void syncDevTools()
    {
-      // activate devtools if they are loaded
-      if (panmirror_.devToolsLoaded()) 
-      {
-         panmirror_.activateDevTools();
-      }
+      withPanmirror(() -> {
+         if (panmirror_.devToolsLoaded()) 
+         {
+            panmirror_.activateDevTools();
+         }
+      });
    }
    
    
@@ -588,6 +625,7 @@ public class TextEditingTargetVisualMode
    private DebouncedCommand syncOnIdle_; 
    private boolean isDirty_ = false;
    private boolean loadingFromSource_ = false;
+   private boolean haveEditedInVisualMode_ = false; 
    
    private DebouncedCommand saveLocationOnIdle_;
    
