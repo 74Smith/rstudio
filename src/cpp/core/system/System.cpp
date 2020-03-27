@@ -232,6 +232,18 @@ void initializeLogWriters()
 }
 } // anonymous namespace
 
+log::LoggerType loggerType(const std::string& in_sectionName)
+{
+   RECURSIVE_LOCK_MUTEX(s_loggingMutex)
+   {
+      if (!s_logOptions)
+         return log::LoggerType::kSysLog;
+
+      return s_logOptions->loggerType(in_sectionName);
+   }
+   END_LOCK_MUTEX
+}
+
 log::LogLevel lowestLogLevel()
 {
    RECURSIVE_LOCK_MUTEX(s_loggingMutex)
