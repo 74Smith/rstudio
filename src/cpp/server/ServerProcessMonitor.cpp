@@ -86,6 +86,12 @@ bool logProcessStderr(const std::string& processName,
     {
        return false;
     }
+    // Screen out rserver-monitor errors if it's using an stderr logger type to avoid recursive logging.
+    else if ((processName == "rserver-monitor") &&
+       (system::loggerType("rserver-monitor") == log::LoggerType::kStdErr))
+    {
+       return false;
+    }
     else
     {
        return true;
