@@ -194,7 +194,10 @@ Error RemoteDesktopSessionLauncher::loadSession()
       // load the session
       LOG_DEBUG_MESSAGE("Loading session URL " + sessionInfo.url);
       QString qSessionUrl = QString::fromStdString(sessionInfo.url);
-      pMainWindow_->loadUrl(QUrl(qSessionUrl));
+      QUrl url(qSessionUrl);
+      QWebEngineHttpRequest request(url);
+      request.setHeader("RS_WORKSPACES_URL", workspacesUrl_.c_str());
+      pMainWindow_->loadRequest(request);
       options().setLastRemoteSessionUrl(QString::fromStdString(server_.url()), qSessionUrl);
    }
 
