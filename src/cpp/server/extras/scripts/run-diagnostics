@@ -202,7 +202,9 @@ gather_info () {
   curl -vs www.google.com 1> /dev/null
   echo ""
   echo "Check websocket handshake headers:"
-  curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Host: localhost:8787" -H "Origin: localhost:8787" http://localhost:8787
+  PORT=$(sed -nE 's/^www-port[^{0-9}]+//p' < /etc/rstudio/rserver.conf)
+  [ -z $PORT ] && PORT=8787
+  curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Host: localhost:$PORT" -H "Origin: localhost:$PORT" http://localhost:$PORT
   date
 
 }
