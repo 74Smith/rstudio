@@ -28,6 +28,10 @@
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptions.hpp>
 
+#include <monitor/MonitorClient.hpp>
+
+#include <server/auth/ServerValidateUser.hpp>
+
 #include "../ServerLoginPages.hpp"
 
 using namespace rstudio::core;
@@ -81,6 +85,78 @@ void signIn(const core::http::Request& request,
    loadLoginPage(request, pResponse, templatePath, formAction, variables);
 }
 
+ErrorType checkUser(const std::string& username, bool authenticated) {
+   // ensure user is valid
+   if (!server::auth::validateUser(username))
+   {
+      // notify monitor of failed login
+      using namespace monitor;
+      client().logEvent(Event(kAuthScope,
+                              kAuthLoginFailedEvent,
+                              "",
+                              username));
+
+      return kErrorUserUnauthorized;
+   }
+
+   // ensure user is not throttled from logging in
+   if (auth::handler::isUserSignInThrottled(username))
+   {
+      using namespace monitor;
+      client().logEvent(Event(kAuthScope,
+                              kAuthLoginThrottledEvent,
+                              "",
+                              username));
+
+      return kErrorServer;
+   }
+
+   // ensure user is licensed to use the product
+   bool isLicensed = false;
+   core::Error error = auth::handler::overlay::isUserLicensed(username, &isLicensed);
+   if (error)
+   {
+      using namespace monitor;
+      client().logEvent(Event(kAuthScope,
+                              kAuthLicenseFailedEvent,
+                              "",
+                              username));
+
+      LOG_ERROR(error);
+      return kErrorUserLicenseSystemUnavailable;
+   }
+
+   if (!isLicensed)
+   {
+      using namespace monitor;
+      client().logEvent(Event(kAuthScope,
+                              kAuthLoginUnlicensedEvent,
+                              "",
+                              username));
+
+      return kErrorUserLicenseLimitReached;
+   }
+
+   if (!authenticated) {
+      // register failed login with monitor
+      using namespace monitor;
+      client().logEvent(Event(kAuthScope,
+                              kAuthLoginFailedEvent,
+                              "",
+                              username));
+
+      return kErrorInvalidLogin;
+   }
+
+   using namespace monitor;
+   client().logEvent(Event(kAuthScope,
+                           kAuthLoginEvent,
+                           "",
+                           username));
+
+   return kErrorNone;
+}
+
 bool doSignIn(const core::http::Request& request,
               core::http::Response* pResponse,
               const std::string& username,
@@ -88,7 +164,7 @@ bool doSignIn(const core::http::Request& request,
               bool persist,
               bool authenticated /*= true*/)
 {
-   ErrorType error = setLoginValidationEvent(username, authenticated);
+   ErrorType error = checkUser(username, authenticated);
    if (error != kErrorNone)
    {
       redirectToLoginPage(request, pResponse, appUri, error);
@@ -116,7 +192,17 @@ std::string signOut(const core::http::Request& request,
    }
    // register logout with monitor if we have the username
    std::string userIdentifier = userIdentifierGetter(request);
-   std::string username = setLogoutEvent(userIdentifier);
+   std::string username;
+   if (!userIdentifier.empty())
+   {
+      username = auth::handler::userIdentifierToLocalUsername(userIdentifier);
+
+      using namespace monitor;
+      client().logEvent(Event(kAuthScope,
+                              kAuthLogoutEvent,
+                              "",
+                              username));
+   }
 
    // invalidate the auth cookie so that it can no longer be used
    clearSignInCookies(request, pResponse);

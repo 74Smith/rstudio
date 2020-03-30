@@ -24,11 +24,8 @@
 #include <core/activation/Activation.hpp>
 #include <core/text/TemplateFilter.hpp>
 
-#include <monitor/MonitorClient.hpp>
-
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
-#include <server/auth/ServerValidateUser.hpp>
 
 const char * const kLicensee = "licensee";
 const char * const kLicensePrefix = "licensePrefix";
@@ -259,95 +256,6 @@ LoginState getLoginState(const core::http::Request& request,
 std::string loginStateToString(const LoginState& loginState)
 {
    return std::string(loginState.staySignedIn ? "1" : "0") + ":" + loginState.appUri;
-}
-
-ErrorType setLoginValidationEvent(const std::string& username, bool authenticated /*= true*/) {
-   // ensure user is valid
-   if (!server::auth::validateUser(username))
-   {
-      // notify monitor of failed login
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLoginFailedEvent,
-                              "",
-                              username));
-
-      return kErrorUserUnauthorized;
-   }
-
-   // ensure user is not throttled from logging in
-   if (auth::handler::isUserSignInThrottled(username))
-   {
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLoginThrottledEvent,
-                              "",
-                              username));
-
-      return kErrorServer;
-   }
-
-   // ensure user is licensed to use the product
-   bool isLicensed = false;
-   core::Error error = auth::handler::overlay::isUserLicensed(username, &isLicensed);
-   if (error)
-   {
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLicenseFailedEvent,
-                              "",
-                              username));
-
-      LOG_ERROR(error);
-      return kErrorUserLicenseSystemUnavailable;
-   }
-
-   if (!isLicensed)
-   {
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLoginUnlicensedEvent,
-                              "",
-                              username));
-
-      return kErrorUserLicenseLimitReached;
-   }
-
-   if (!authenticated) {
-      // register failed login with monitor
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLoginFailedEvent,
-                              "",
-                              username));
-
-      return kErrorInvalidLogin;
-   }
-
-   using namespace monitor;
-   client().logEvent(Event(kAuthScope,
-                           kAuthLoginEvent,
-                           "",
-                           username));
-
-   return kErrorNone;
-}
-
-std::string setLogoutEvent(std::string& userIdentifier)
-{
-   // register logout with monitor if we have the username
-   if (!userIdentifier.empty())
-   {
-      std::string username = auth::handler::userIdentifierToLocalUsername(userIdentifier);
-
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLogoutEvent,
-                              "",
-                              username));
-      return username;
-   }
-   return "";
 }
 
 } // namespace server

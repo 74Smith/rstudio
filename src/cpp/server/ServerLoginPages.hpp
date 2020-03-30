@@ -88,9 +88,6 @@ LoginState getLoginState(const core::http::Request& request,
 std::string loginStateToString(const LoginState& loginState);
 LoginState parseLoginState(const std::string& state);
 
-ErrorType setLoginValidationEvent(const std::string& username, bool authenticated = true);
-std::string setLogoutEvent(std::string& userIdentifier);
-
 } // namespace server
 } // namespace rstudio
 
