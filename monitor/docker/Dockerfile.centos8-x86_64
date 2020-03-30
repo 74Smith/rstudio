@@ -11,10 +11,12 @@ RUN yum install -y \
     gcc \
     gcc-c++ \
     glib2-devel \
+    libpq-devel \
     libuuid-devel \
     make \
     openssl-devel \
     pam-devel \
+    sqlite-devel \
     sudo \
     wget \
     zlib-devel
@@ -27,6 +29,10 @@ RUN bash /tmp/install-dependencies
 ## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
 COPY dependencies/common/install-boost /tmp/
 RUN bash /tmp/install-boost || bash /tmp/install-boost
+
+# install SOCI
+COPY dependencies/common/install-soci /tmp/
+RUN bash /tmp/install-soci
 
 # get libuser header files (libuser-devel not currently available on centos8)
 RUN wget https://pagure.io/libuser/archive/libuser-0.62/libuser-libuser-0.62.tar.gz
