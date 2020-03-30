@@ -276,10 +276,10 @@ private:
 };
 
 JobLauncherImpl::JobLauncherImpl(MainWindow* pMainWindow) :
+      rpcRouteServer_("Desktop RPC Router", "rpc_route"),
       pMainWindow_(pMainWindow),
       authenticating_(false),
-      localSession_(false),
-      rpcRouteServer_("Desktop RPC Router", "rpc_route")
+      localSession_(false)
 {
    // listen for changes to the cookie store so we know
    // when the user has signed in to any remote servers
