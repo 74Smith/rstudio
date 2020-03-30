@@ -14,7 +14,7 @@
  */
 
 import { Node as ProsemirrorNode, NodeSpec, NodeType, ResolvedPos } from 'prosemirror-model';
-import { EditorState, Selection, NodeSelection, Transaction } from 'prosemirror-state';
+import { EditorState, Selection, NodeSelection } from 'prosemirror-state';
 import {
   findParentNode,
   findSelectedNodeOfType,
@@ -35,9 +35,10 @@ import {
   PandocBlockReaderFn,
   PandocCodeBlockFilter,
   PandocAstOutputFilter,
-  PandocMarkdownOutputFilter,
   PandocInlineHTMLReaderFn,
 } from './pandoc';
+
+import { selectionIsImageNode } from './selection';
 
 export interface PandocNode {
   readonly name: string;
@@ -51,7 +52,6 @@ export interface PandocNode {
     readonly inlineHTMLReader?: PandocInlineHTMLReaderFn;
     readonly codeBlockFilter?: PandocCodeBlockFilter;
     readonly astOutputFilter?: PandocAstOutputFilter;
-    readonly markdownOutputFilter?: PandocMarkdownOutputFilter;
   };
 }
 
@@ -147,7 +147,10 @@ export function insertAndSelectNode(
   tr.replaceSelectionWith(node);
 
   // set selection to inserted node
-  const selectionPos = tr.doc.resolve(tr.mapping.map(view.state.selection.from, -1));
+  const replacingImageNode = selectionIsImageNode(view.state.schema, view.state.selection);
+  const selectionPos = replacingImageNode ?
+     tr.doc.resolve(tr.selection.from - node.nodeSize) :
+     tr.doc.resolve(tr.mapping.map(view.state.selection.from, -1));
   tr.setSelection(new NodeSelection(selectionPos));
 
   // dispatch transaction

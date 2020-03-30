@@ -271,7 +271,7 @@ export interface PandocOutput {
   writeNodes(parent: ProsemirrorNode): void;
   writeNote(note: ProsemirrorNode): void;
   writeInlines(fragment: Fragment): void;
-  writeRawMarkdown(markdown: Fragment | string): void;
+  writeRawMarkdown(markdown: Fragment | string, escapeSymbols?: boolean): void;
   withOption(option: PandocOutputOption, value: boolean, f: () => void): void;
 }
 
@@ -281,8 +281,6 @@ export interface PandocAstOutputFilterUtil {
   markdownToAst(markdown: string): Promise<PandocAst>;
   astToMarkdown(ast: PandocAst, formatOptions: string): Promise<string>;
 }
-
-export type PandocMarkdownOutputFilter = (markdown: string) => string;
 
 // collect the text from a collection of pandoc ast
 // elements (ignores marks, useful for ast elements
