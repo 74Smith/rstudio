@@ -170,7 +170,10 @@ bool doSignIn(const core::http::Request& request,
       redirectToLoginPage(request, pResponse, appUri, error);
       return false;
    }
-
+   // Ensure the appUri is always rooted to not
+   // get appended to the existing browser URL.
+   // Security: This also prevents manipulation
+   // of the appUri outside of the server's domain.
    if (!appUri.empty() && appUri[0] != '/')
    {
       appUri = "/" + appUri;
