@@ -13,14 +13,14 @@
  *
  */
 
-import { Node as ProsemirrorNode, Schema, DOMOutputSpec, DOMParser } from 'prosemirror-model';
+import { Node as ProsemirrorNode, Schema, DOMOutputSpec } from 'prosemirror-model';
 import { EditorState, NodeSelection, Transaction, Plugin, PluginKey } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
 import { ProsemirrorCommand, EditorCommandId } from '../../api/command';
 import { Extension } from '../../api/extension';
 import { canInsertNode } from '../../api/node';
-import { selectionIsImageNode } from '../../api/selection';
+import { selectionIsImageNode, selectionIsEmptyParagraph } from '../../api/selection';
 import { pandocAttrSpec, pandocAttrParseDom, pandocAttrToDomAttr, pandocAttrReadAST, pandocAttrAvailable } from '../../api/pandoc_attr';
 import {
   PandocOutput,
@@ -33,7 +33,9 @@ import {
 } from '../../api/pandoc';
 import { EditorUI } from '../../api/ui';
 import { ImageDimensions } from '../../api/image';
-import { nodeToHTML } from '../../api/html';
+import { asHTMLTag } from '../../api/html';
+import { EditorOptions } from '../../api/options';
+import { EditorEvents } from '../../api/events';
 
 import { imageDialog } from './image-dialog';
 import { imageDrop } from './image-events';
@@ -49,7 +51,7 @@ const IMAGE_TARGET = 2;
 
 const plugin = new PluginKey('image');
 
-const extension = (pandocExtensions: PandocExtensions): Extension => {
+const extension = (pandocExtensions: PandocExtensions, _options: EditorOptions, ui: EditorUI, events: EditorEvents): Extension => {
 
   const imageAttr = imageAttributesAvailable(pandocExtensions);
 
@@ -82,27 +84,27 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
             },
           ],
           inlineHTMLReader: imageInlineHTMLReader,
-          writer: imagePandocOutputWriter(false, pandocExtensions),
+          writer: imagePandocOutputWriter(false, ui),
         },
       },
     ],
 
-    commands: (_schema: Schema, ui: EditorUI) => {
+    commands: (_schema: Schema) => {
       return [new ProsemirrorCommand(EditorCommandId.Image, ['Shift-Mod-i'], imageCommand(ui, imageAttr))];
     },
 
-    plugins: (schema: Schema, ui: EditorUI) => {
+    plugins: (schema: Schema) => {
       return [
         new Plugin({
           key: plugin,
           props: {
             nodeViews: {
               image(node: ProsemirrorNode, view: EditorView, getPos: boolean | (() => number)) {
-                return new ImageNodeView(node, view, getPos as () => number, ui, pandocExtensions);
+                return new ImageNodeView(node, view, getPos as () => number, ui, events, pandocExtensions);
               },
             },
             handleDOMEvents: {
-              drop: imageDrop(schema.nodes.image),
+              drop: imageDrop(),
             },
           },
         }),
@@ -136,14 +138,14 @@ export function pandocImageHandler(figure: boolean, imageAttributes: boolean) {
   };
 }
 
-export function imagePandocOutputWriter(figure: boolean, pandocExtensions: PandocExtensions) {
+export function imagePandocOutputWriter(figure: boolean, ui: EditorUI) {
 
   return (output: PandocOutput, node: ProsemirrorNode) => {
     
     // default writer for markdown images
     let writer = () => {
       output.writeToken(PandocTokenType.Image, () => {
-        if (pandocExtensions.link_attributes) {
+        if (output.extensions.link_attributes) {
           output.writeAttr(node.attrs.id, node.attrs.classes, node.attrs.keyvalue);
         } else {
           output.writeAttr();
@@ -161,18 +163,14 @@ export function imagePandocOutputWriter(figure: boolean, pandocExtensions: Pando
 
      // see if we need to write raw html
     const writeHTML = pandocAttrAvailable(node.attrs) &&     // attribs need to be written
-                      !pandocExtensions.link_attributes &&   // markdown attribs not supported
-                      pandocExtensions.raw_html;             // raw html is supported
+                      !output.extensions.link_attributes &&   // markdown attribs not supported
+                      output.extensions.raw_html;             // raw html is supported
 
     // if we do, then substitute a raw html writer
     if (writeHTML) {
       writer = () => {
-        // generate HTML (convert figures to images so we write <img> rather than <figure> tag)
-        if (figure) {
-          const schema = node.type.schema;
-          node = schema.nodes.image.create(node.attrs);
-        }
-        const html = nodeToHTML(node.type.schema, node);
+        const imgAttr = imageDOMAttributes(node, true, false);
+        const html = asHTMLTag('img', imgAttr, true);
         output.writeRawMarkdown(html);
       };
     }
@@ -203,7 +201,13 @@ function imageInlineHTMLReader(schema: Schema, html: string, writer: Prosemirror
 }
 
 export function imageDOMOutputSpec(node: ProsemirrorNode, imageAttributes: boolean): DOMOutputSpec {
-  
+  return [
+    'img',
+    imageDOMAttributes(node, imageAttributes)
+  ];
+}
+
+export function imageDOMAttributes(node: ProsemirrorNode, imageAttributes: boolean, marker = true) : { [key: string]: string } {
   const attr: { [key: string]: string } = {
     src: node.attrs.src
   };
@@ -216,13 +220,11 @@ export function imageDOMOutputSpec(node: ProsemirrorNode, imageAttributes: boole
     attr.alt = alt;
   }
   
-  return [
-    'img',
-    {
-      ...attr,
-      ...(imageAttributes ? pandocAttrToDomAttr(node.attrs) : {}),
-    },
-  ];
+  return {
+    ...attr,
+    ...(imageAttributes ? pandocAttrToDomAttr(node.attrs, marker) : {}),
+  };
+  
 }
 
 export function imageNodeAttrsSpec(imageAttributes: boolean) {
@@ -287,13 +289,12 @@ function imageCommand(editorUI: EditorUI, imageAttributes: boolean) {
       }
 
       // see if we are in an empty paragraph (in that case insert a figure)
-      const { $head } = state.selection;
-      if ($head.parent.type === schema.nodes.paragraph && $head.parent.childCount === 0) {
+      if (selectionIsEmptyParagraph(schema, state.selection)) {
         nodeType = schema.nodes.figure;
       }
 
       // show dialog
-      imageDialog(node, imgDimensions, nodeType, state, dispatch, view, editorUI, imageAttributes);
+      imageDialog(node, imgDimensions, nodeType, view, editorUI, imageAttributes);
     }
 
     return true;

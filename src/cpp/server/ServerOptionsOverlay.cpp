@@ -395,7 +395,11 @@ void Options::addOverlayOptions(
         (kAuthSaml,
          value<std::string>(&overlayOptions_[kAuthSaml])
                              ->default_value("0"),
-        "authenticate using SAML SSO")
+         "authenticate using SAML SSO")
+        (kAuthSamlDebug,
+         value<std::string>(&overlayOptions_[kAuthSamlDebug])
+                             ->default_value("0"),
+        "output additional INFO lines about the SAML SSO flow for debugging purposes")
         (kAuthSamlBinPath,
          value<std::string>(&overlayOptions_[kAuthSamlBinPath])
                                       ->default_value("bin/rserver-saml"),

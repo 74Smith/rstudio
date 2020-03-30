@@ -173,7 +173,7 @@ public class PanmirrorEditImageDialog extends ModalDialog<PanmirrorImageProps>
       // (i.e. not an insert operation) and there aren't width or height attributes 
       // within props.keyvalue (which is an indicator that they use units unsupported
       // by our sizing UI (e.g. ch, em, etc.)
-      if (editAttributes && dims_ != null && !hasSizeKeyvalue(props.keyvalue))
+      if (editAttributes && dims_ != null && hasNaturalSizes(dims) && !hasSizeKeyvalue(props.keyvalue))
       {
          imageTab.add(sizePanel);
       }
@@ -182,6 +182,9 @@ public class PanmirrorEditImageDialog extends ModalDialog<PanmirrorImageProps>
       title_ = PanmirrorDialogsUtil.addTextBox(imageTab, ElementIds.VISUAL_MD_IMAGE_TITLE, "Title/Tooltip:", props.title);
       alt_ = PanmirrorDialogsUtil.addTextBox(imageTab, ElementIds.VISUAL_MD_IMAGE_ALT, "Caption/Alt:", props.alt); 
          
+      // linkto
+      linkTo_ = PanmirrorDialogsUtil.addTextBox(imageTab,  ElementIds.VISUAL_MD_IMAGE_LINK_TO, "Link To:", props.linkTo);
+      
       // standard pandoc attributes
       editAttr_ =  new PanmirrorEditAttrWidget();
       editAttr_.setAttr(props);
@@ -231,6 +234,7 @@ public class PanmirrorEditImageDialog extends ModalDialog<PanmirrorImageProps>
       result.src = url_.getTextBox().getValue().trim();
       result.title = title_.getValue().trim();
       result.alt = alt_.getValue().trim();
+      result.linkTo = linkTo_.getValue().trim();
       result.width = widthProp_;
       result.height = heightProp_;
       result.units = unitsProp_;
@@ -288,20 +292,18 @@ public class PanmirrorEditImageDialog extends ModalDialog<PanmirrorImageProps>
          height = heightProp_.toString();
          units = unitsProp_;
       }
-      
-      // if there is no width or height, use pixels
-      else if (widthProp_ == null && heightProp_ == null)
-      {
-         width = dims_.naturalWidth.toString();
-         height = dims_.naturalHeight.toString();
-         units = "px";
-      }
-      
       else if (dims_.naturalHeight != null && dims_.naturalWidth != null)
       {
-         // if there is width only then show computed height
          units = unitsProp_;
-         if (widthProp_ != null)
+         
+         // if there is width only then show computed height
+         if (widthProp_ == null && heightProp_ == null)
+         {
+            width = dims_.naturalWidth.toString();
+            height = dims_.naturalHeight.toString();
+            units = "px";
+         }
+         else if (widthProp_ != null)
          {
             width = widthProp_.toString();
             height = uiTools_.roundUnit(widthProp_ * (dims_.naturalHeight/dims_.naturalWidth), units);
@@ -404,6 +406,11 @@ public class PanmirrorEditImageDialog extends ModalDialog<PanmirrorImageProps>
       return false;
    }
    
+   private static boolean hasNaturalSizes(PanmirrorImageDimensions dims)
+   {
+      return dims.naturalWidth != null && dims.naturalHeight != null;
+   }
+   
    // resources
    private static PanmirrorDialogsResources RES = PanmirrorDialogsResources.INSTANCE;
    
@@ -431,6 +438,7 @@ public class PanmirrorEditImageDialog extends ModalDialog<PanmirrorImageProps>
    private final CheckBox lockRatio_;
    private final TextBox title_;
    private final TextBox alt_;
+   private final TextBox linkTo_;
    private final PanmirrorEditAttrWidget editAttr_;
    
    private static final String WIDTH = "width";

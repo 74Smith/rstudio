@@ -41,8 +41,8 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
          suspended = true;
       }
 
-      const projectId = !!session.project_id && session.project_id !== "none" ? session.project_id : "cfc78a31";
-      const fullSessionId = projectId + session.id;
+      // pass the sessionURL within the query string by encoding it
+      const sessionUrl = encodeURIComponent(session.url);
 
       return (
          <table className="session-details">
@@ -86,7 +86,7 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
             </tr>
             }
             <tr>
-              <th><span className="infoIcon glyphicon glyphicon-modal-window"/><a href={"download_session/" + fullSessionId + ".rdprsp"} download={session.display_name + "_session.rdprsp"}>Open session in RStudio Desktop Pro</a></th>
+              <th><span className="infoIcon glyphicon glyphicon-modal-window"/><a href={"download_session/" + session.display_name_formatted + ".rdprsp?sessionUrl=" + sessionUrl} download={session.display_name_formatted + "_session.rdprsp"}>Open session in RStudio Desktop Pro</a></th>
             </tr>
          </table>
       );

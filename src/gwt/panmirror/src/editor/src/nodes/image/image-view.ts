@@ -19,6 +19,8 @@ import { NodeSelection } from 'prosemirror-state';
 
 import { EditorUI, ImageType } from '../../api/ui';
 import { PandocExtensions, imageAttributesAvailable } from '../../api/pandoc';
+import { isElementVisible } from '../../api/dom';
+import { EditorEvents, EditorEvent } from '../../api/events';
 
 import { imageDialog } from './image-dialog';
 import {
@@ -32,27 +34,37 @@ import { imageDimensionsFromImg, imageContainerWidth } from './image-util';
 
 import './image-styles.css';
 
-export class ImageNodeView implements NodeView {
-  private readonly type: ImageType;
 
+export class ImageNodeView implements NodeView {
+  
+  // ProseMirror context
+  private readonly type: ImageType;
   private node: ProsemirrorNode;
   private readonly view: EditorView;
   private readonly getPos: () => number;
   private readonly editorUI: EditorUI;
   private readonly imageAttributes: boolean;
 
+  // DOM elements
   public readonly dom: HTMLElement;
   private readonly img: HTMLImageElement;
   public readonly contentDOM: HTMLElement | null;
   private readonly figcaption: HTMLElement | null;
 
+  // transient state
+  private imgBroken: boolean;
+ 
+  // things to clean up
   private resizeUI: ResizeUI | null;
+  private sizeOnVisibleTimer?: number;
+  private unregisterOnResize: VoidFunction;
 
   constructor(
     node: ProsemirrorNode,
     view: EditorView,
     getPos: () => number,
     editorUI: EditorUI,
+    editorEvents: EditorEvents,
     pandocExtensions: PandocExtensions,
   ) {
     // determine type
@@ -66,6 +78,7 @@ export class ImageNodeView implements NodeView {
     this.imageAttributes = imageAttributesAvailable(pandocExtensions);
     this.editorUI = editorUI;
     this.resizeUI = null;
+    this.imgBroken = false;
 
     // set node selection on click
     const selectOnClick = () => {
@@ -81,8 +94,6 @@ export class ImageNodeView implements NodeView {
         this.node,
         imageDimensionsFromImg(this.img, this.containerWidth()),
         this.node.type,
-        this.view.state,
-        this.view.dispatch,
         this.view,
         editorUI,
         this.imageAttributes,
@@ -97,6 +108,12 @@ export class ImageNodeView implements NodeView {
 
     // create the image (used by both image and figure node types)
     this.img = document.createElement('img');
+    this.img.onload = () => {
+      this.imgBroken = false;
+    };
+    this.img.onerror = () => {
+      this.imgBroken = true;
+    };
     this.img.onclick = selectOnClick;
     this.img.ondblclick = editOnDblClick;
 
@@ -125,7 +142,9 @@ export class ImageNodeView implements NodeView {
 
       // if there is no support for implicit_figures then hide the caption
       if (!pandocExtensions.implicit_figures) {
-        this.figcaption.style.display = 'none';
+        this.figcaption.style.height = '0';
+        this.figcaption.style.minHeight = '0';
+        this.figcaption.style.margin = '0';
       }
 
       // standard inline image
@@ -152,16 +171,19 @@ export class ImageNodeView implements NodeView {
       initResizeContainer(this.dom);
     }
 
-    // if the img is not yet connected to the DOM then poll until it is
-    // and update the image size
-    const updateSizeWhenConnected = () => {
-      if (this.img.isConnected) {
-        this.updateImageSize();
-      } else {
-        setTimeout(updateSizeWhenConnected, 50);
-      }
-    };
-    updateSizeWhenConnected();
+    // update image size when the image first becomes visible
+    this.updateSizeOnVisible();
+
+    // update image size whenever the container is resized
+    this.unregisterOnResize = editorEvents.subscribe(EditorEvent.Resize, () => {
+      this.updateImageSize();
+    });
+  }
+
+  public destroy() {
+    this.unregisterOnResize();
+    this.clearSizeOnVisibleTimer();
+    this.detachResizeUI();
   }
 
   public selectNode() {
@@ -183,10 +205,7 @@ export class ImageNodeView implements NodeView {
     }
 
     // remove resize UI
-    if (this.resizeUI) {
-      this.resizeUI.detach();
-      this.resizeUI = null;
-    }
+    this.detachResizeUI();
   }
 
   // update image with latest node/attributes
@@ -218,35 +237,7 @@ export class ImageNodeView implements NodeView {
 
   // ignore mutations outside of the content dom so sizing actions don't cause PM re-render
   public ignoreMutation(mutation: MutationRecord | { type: 'selection'; target: Element }) {
-    // always ignore if we have no contentDOM
-    if (!this.contentDOM) {
-      return true;
-    }
-
-    // always ignore mutations of the image
-    if (mutation.target === this.img) {
-      return true;
-    }
-
-    // ignore any changes inside the contentDOM
-    return !this.contentDOM.contains(mutation.target);
-  }
-
-  // prevent bubbling of events into editor
-  public stopEvent(event: Event) {
-    // allow drag events if they target the image (otherwise mouse events
-    // on the shelf can end up bubbling up)
-    if (event instanceof DragEvent && event.target instanceof HTMLImageElement) {
-      return false;
-    }
-
-    // filter other events that target our element or it's children
-    if (event.target instanceof HTMLElement) {
-      const stop = this.dom === event.target || this.dom.contains(event.target as HTMLElement);
-      return stop;
-    } else {
-      return false;
-    }
+    return !this.contentDOM || !this.contentDOM.contains(mutation.target);
   }
 
   // map node to img tag
@@ -270,12 +261,38 @@ export class ImageNodeView implements NodeView {
      updateImageViewSize(this.node, this.img, this.isFigure() ? this.dom : null, containerWidth);
   }
 
+  private updateSizeOnVisible()
+  {
+    const updateSizeOnVisible = () => {
+      if (isElementVisible(this.img)) {
+        this.updateImageSize();
+        this.clearSizeOnVisibleTimer();
+      }
+    }; 
+    this.sizeOnVisibleTimer = window.setInterval(updateSizeOnVisible, 200);
+  }
+
+  private clearSizeOnVisibleTimer()
+  {
+    if (this.sizeOnVisibleTimer) {
+      clearInterval(this.sizeOnVisibleTimer);
+      this.sizeOnVisibleTimer = undefined;
+    }
+  }
+
   // attach resize UI if appropriate
   private attachResizeUI() {
-    if (this.imageAttributes && isResizeUICompatible(this.img!)) {
+    if (this.imageAttributes && !this.imgBroken && isResizeUICompatible(this.img!)) {
       const imageNode = () => ({ pos: this.getPos(), node: this.node });
       const imgContainerWidth = () => this.containerWidth();
       this.resizeUI = attachResizeUI(imageNode, this.dom, this.img!, imgContainerWidth, this.view, this.editorUI);
+    }
+  }
+
+  private detachResizeUI() {
+    if (this.resizeUI) {
+      this.resizeUI.detach();
+      this.resizeUI = null;
     }
   }
 

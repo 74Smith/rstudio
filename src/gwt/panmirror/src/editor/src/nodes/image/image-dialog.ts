@@ -13,8 +13,7 @@
  *
  */
 
-import { Node as ProsemirrorNode, NodeType, Fragment } from 'prosemirror-model';
-import { EditorState, Transaction } from 'prosemirror-state';
+import { Node as ProsemirrorNode, NodeType, Fragment, Mark } from 'prosemirror-model';
 import { EditorView } from 'prosemirror-view';
 
 import { insertAndSelectNode } from '../../api/node';
@@ -23,21 +22,21 @@ import { extractSizeStyles, kPercentUnit, kPixelUnit } from '../../api/css';
 import { ImageDimensions, isNaturalAspectRatio } from '../../api/image';
 import { kWidthAttrib, kHeightAttrib } from '../../api/pandoc_attr';
 
-import { imagePropsWithSizes } from './image-util';
+import { imagePropsWithSizes, hasPercentWidth } from './image-util';
 
 export async function imageDialog(
   node: ProsemirrorNode | null,
   dims: ImageDimensions | null,
   nodeType: NodeType,
-  state: EditorState,
-  dispatch: (tr: Transaction<any>) => void,
-  view: EditorView | undefined,
+  view: EditorView,
   editorUI: EditorUI,
   imageAttributes: boolean,
 ) {
   // if we are being called with an existing node then read it's attributes
   let content = Fragment.empty;
   let image: ImageProps = { src: null };
+  let linkMark: Mark | undefined;
+  let marks: Mark[] = [];
   if (node && dims && node.type === nodeType) {
     // base attributess
     image = {
@@ -55,25 +54,45 @@ export async function imageDialog(
     // top level image properties if necessary
     image = imagePropsWithSizes(image, dims);
 
+    // linkTo (from mark)
+    const schema = nodeType.schema;
+    linkMark = node.marks.find(mark => mark.type === schema.marks.link);
+    if (linkMark) {
+      image.linkTo = linkMark.attrs.href;
+    }
+    
     // content (will be caption for figures)
     content = node.content;
+
+    // marks (for preservation)
+    marks = node.marks;
+
   } else {
     // create a new image
     image = nodeType.create(image).attrs as ImageProps;
   }
 
   // determine the type
-  const type = nodeType === state.schema.nodes.image ? ImageType.Image : ImageType.Figure;
+  let type = nodeType === view.state.schema.nodes.image ? ImageType.Image : ImageType.Figure;
 
   // edit the image
   const result = await editorUI.dialogs.editImage(image, dims, editorUI.context.getResourceDir(), imageAttributes);
   if (result) {
+
+    // if the type is a figure but a linkTo was returned, convert it 
+    // to an image (as figures in pandoc can't be surrounded by links)
+    if (type === ImageType.Figure && result.linkTo) {
+      type = ImageType.Image;
+      nodeType = view.state.schema.nodes.image;
+      content = Fragment.empty;
+    }
+
     // figures treat 'alt' as their content (the caption), but since captions support
     // inline formatting (and the dialog doesn't) we only want to update the
     // content if the alt/caption actually changed (as it will blow away formatting)
     if (type === ImageType.Figure && image.alt !== result.alt) {
       if (result.alt) {
-        content = Fragment.from(state.schema.text(result.alt));
+        content = Fragment.from(view.state.schema.text(result.alt));
       } else {
         content = Fragment.empty;
       }
@@ -86,8 +105,12 @@ export async function imageDialog(
       const units = result.units && result.units === kPixelUnit ? '' : result.units;
       // width
       if (result.width) {
+        let width = result.width;
+        if (hasPercentWidth(units)) {
+          width = Math.min(width, 100);
+        }
         keyvalue = keyvalue || [];
-        keyvalue.push([kWidthAttrib, result.width + units]);
+        keyvalue.push([kWidthAttrib, width + units]);
       }
       // only record height if it's not % units and it's not at it's natural height
       if (result.height && units !== kPercentUnit && !isNaturalHeight(result.width, result.height, dims)) {
@@ -99,12 +122,26 @@ export async function imageDialog(
     // merge updated keyvalue
     const imageProps = { ...result, keyvalue };
 
+    // update or create link mark as necessary
+    const schema = view.state.schema;
+    if (linkMark) {
+      marks = linkMark.removeFromSet(marks);
+      if (imageProps.linkTo) {
+        linkMark = linkMark.type.create({ ...linkMark.attrs, href: imageProps.linkTo});
+      }
+    } else if (imageProps.linkTo) {
+      linkMark = schema.marks.link.create({ href: imageProps.linkTo });
+    }
+    if (imageProps.linkTo && linkMark) {
+      marks = linkMark.addToSet(marks);
+    }
+
     // create the image
-    const newImage = nodeType.createAndFill(imageProps, content);
+    const newImage = nodeType.createAndFill(imageProps, content, marks);
 
     // insert and select
     if (newImage) {
-      insertAndSelectNode(newImage, state, dispatch);
+      insertAndSelectNode(view, newImage);
     }
   }
 

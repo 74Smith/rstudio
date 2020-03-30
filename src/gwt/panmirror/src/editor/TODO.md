@@ -1,63 +1,57 @@
+## Info
+
+pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Definition.hs#L94>
+
+## Feedback
+
 ## TODO
+ 
 
-switching to gfm dynamically (by pasting in mode comment) ends up losing all the image attributes
-(that's because the pandocExtensions in the closure aren't updated)
+Writeup known limitations (reference links, example lists, list auto-numbering, etc. -- see below)
 
-Incorporate new theme colors
+Visual mode implications for addin API
 
-test builds and update doc
+Direct parsing of citations (get rid of special post-processing + supported nested) 
+(note: for nested we need excludes: ''). Could also choose not to support nested 
+citations as I'm not sure pandoc even handles this.
 
-Untitled doc can't preview images (project path not coming over?)
-Can still reproduce tables ending up with pipes in them. Insert 3x3, size some columns (leaving empty), and they show up
+Discuss tokens / escaping / etc. with Joe. HTML must be inserted manually. Backslashes need to
+be escaped (already wrote the code to do this.). Math bears more discussion.....
 
-Border ridge on image shelf in dark mode.
+Consider moving widgets to React now that they are outside the PM dom.
 
-When computing containerWidth, factor in padding of container when it's the body (see React workbench front-end and even
-IDE front end that maxes out at 97%)
-
-Discuss tokens / escaping / etc. with Joe
-
-Images that link to things need to be supported. Currently a "figure" with a surrounding link tag doesn't even round trip! That's 
-because figures can't have links, we should reflect this.
-
-Clipboard / DragDrop support for images
-Paste image handler for RStudio IDE
-
-Pandoc allows for list items to start with a block, but our schema follows ProseMirror in requiring a paragraph
-(https://github.com/ProseMirror/prosemirror-schema-list/tree/master/src). Resolve this.
-
-Surface attributes
-handling for div with only an id (shading treatment a bit much?)
-
-Consider whether we should make it an option to not put spaces before bullets
-
-Check other uses of markdownOutputFilter (generally doesn't work with tables)
-  example lists, heading links
+Surface attributes handling for div with only an id (shading treatment a bit much?)
 
 Better direct manipulation for tables
 
-Make character escaping configurable
-
-Tables with a large number of columns are written as HTML when variable column widths are presented (presumably b/c it can't represent the percentage granularity w/ markdown) Perhaps don't set widths on all of the columns (only ones explicitly sized?)
+Consider special Knit behavior from Visual Mode: execute w/ keep_md and only re-executes
+R code when the code chunks have actually changed.
 
 improve scrolling with: <https://github.com/cferdinandi/smooth-scroll>
 
 MathJax preview
 
-
 ## Future
 
 Unit testing for core panmirror code
+
+Insert special character UX
 
 multimarkdown support is incomplete: -mmd\_title\_block -mmd\_link\_attributes (not written, likely limitation of pandoc) -mmd\_header\_identifiers (work fine, but we currently allow edit of classes + keyvalue for markdown\_mmd)
 
 no support for +pandoc\_title\_block
 
+Example lists don't round trip through the AST:
+  - (@good) referenced elsewhere via (@good) just becomes a generic example (@) with a literal numeric reference.
+  - The writer doesn't preserve the (@) or the (@good) when writing
+
 We currently can't round-trip reference links (as pandoc doesn't seem to write them, this is not disimillar from the situation w/ inline footnotes so may be fine)
 
-No editing support for fancy list auto-numbering (\#. as list item that is auto-numbered)
+allow more control over markdown output, particularly list indenting (perhaps get a PR into pandoc to make it flexible)
 
-Direct parsing of citations (get rid of special post-processing + supported nested) (note: for nested we need excludes: '')
+as with above, make character escaping configurable
+
+No editing support for fancy list auto-numbering (\#. as list item that is auto-numbered)
 
 MathQuill/MathJax: <https://pboysen.github.io/> <https://discuss.prosemirror.net/t/odd-behavior-with-nodeview-and-atom-node/1521>
 
@@ -65,9 +59,16 @@ critic markup: <http://criticmarkup.com/>
 
 pandoc scholar: <https://pandoc-scholar.github.io/> pandoc jats: <https://github.com/mfenner/pandoc-jats>
 
-pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Definition.hs#L94>
-
 Notes on preformance implications of scanning the entire document + some discussion of the tricky nature of doing step by step inspection: <https://discuss.prosemirror.net/t/changed-part-of-document/992> <https://discuss.prosemirror.net/t/reacting-to-node-adding-removing-changing/676> <https://discuss.prosemirror.net/t/undo-and-cursor-position/677/5>
+
+## Known issues:
+
+- When dragging and dropping an image to a place in the document above the original position the shelf sometimes
+  stays in it's original position (until you scroll)
+
+- Tables with a large number of columns are written as HTML when variable column widths are presented (presumably b/c it can't represent the percentage    
+  granularity w/ markdown) Perhaps don't set widths on all of the columns (only ones explicitly sized?)
+
 
 ## Project/Build
 

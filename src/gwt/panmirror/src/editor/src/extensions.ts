@@ -15,7 +15,7 @@
 
 import { InputRule } from 'prosemirror-inputrules';
 import { Schema } from 'prosemirror-model';
-import { Plugin, Transaction } from 'prosemirror-state';
+import { Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
 import { EditorOptions } from './api/options';
@@ -36,10 +36,10 @@ import {
   PandocBlockReaderFn,
   PandocCodeBlockFilter,
   PandocAstOutputFilter,
-  PandocMarkdownOutputFilter,
   PandocExtensions,
   PandocInlineHTMLReaderFn,
 } from './api/pandoc';
+import { EditorEvents } from './api/events';
 
 // required extensions (base non-customiziable pandoc nodes/marks + core behaviors)
 import nodeText from './nodes/text';
@@ -96,11 +96,13 @@ import { codeMirrorPlugins } from './optional/codemirror/codemirror';
 
 export function initExtensions(
   options: EditorOptions,
+  ui: EditorUI,
+  events: EditorEvents,
   extensions: readonly Extension[] | undefined,
   pandocExtensions: PandocExtensions,
 ): ExtensionManager {
   // create extension manager
-  const manager = new ExtensionManager(options, pandocExtensions);
+  const manager = new ExtensionManager(pandocExtensions, options, ui, events);
 
   // required extensions
   manager.register([
@@ -173,20 +175,24 @@ export function initExtensions(
 }
 
 export class ExtensionManager {
-  private options: EditorOptions;
   private pandocExtensions: PandocExtensions;
+  private options: EditorOptions;
+  private ui: EditorUI;
+  private events: EditorEvents;
   private extensions: Extension[];
 
-  public constructor(options: EditorOptions, pandocExtensions: PandocExtensions) {
-    this.options = options;
+  public constructor(pandocExtensions: PandocExtensions, options: EditorOptions, ui: EditorUI, events: EditorEvents) {
     this.pandocExtensions = pandocExtensions;
+    this.options = options;
+    this.ui = ui;
+    this.events = events;
     this.extensions = [];
   }
 
   public register(extensions: ReadonlyArray<Extension | ExtensionFn>): void {
     extensions.forEach(extension => {
       if (typeof extension === 'function') {
-        const ext = extension(this.pandocExtensions, this.options);
+        const ext = extension(this.pandocExtensions, this.options, this.ui, this.events);
         if (ext) {
           this.extensions.push(ext);
         }
@@ -306,21 +312,6 @@ export class ExtensionManager {
     this.pandocNodes().forEach((node: PandocNode) => {
       if (node.pandoc.astOutputFilter) {
         filters.push(node.pandoc.astOutputFilter);
-      }
-    });
-    return filters;
-  }
-
-  public pandocMarkdownOutputFilters(): readonly PandocMarkdownOutputFilter[] {
-    const filters: PandocMarkdownOutputFilter[] = [];
-    this.pandocMarks().forEach((mark: PandocMark) => {
-      if (mark.pandoc.markdownOutputFilter) {
-        filters.push(mark.pandoc.markdownOutputFilter);
-      }
-    });
-    this.pandocNodes().forEach((node: PandocNode) => {
-      if (node.pandoc.markdownOutputFilter) {
-        filters.push(node.pandoc.markdownOutputFilter);
       }
     });
     return filters;
