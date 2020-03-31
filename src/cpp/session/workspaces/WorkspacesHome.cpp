@@ -742,7 +742,7 @@ void newSessionRequestHandler(
       // if the Referer is empty, it's possible this request is coming from RDP->RSP
       // in that case, QT does not allow setting of the Referer header, so we have to
       // fall back on a different header value
-      hostPageUrl = request.headerValue("RS_WORKSPACES_URL");
+      hostPageUrl = request.headerValue("RS-WORKSPACES-URL");
    }
 
    // allocate the new session
