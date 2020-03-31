@@ -85,7 +85,8 @@ void signIn(const core::http::Request& request,
    loadLoginPage(request, pResponse, templatePath, formAction, variables);
 }
 
-ErrorType checkUser(const std::string& username, bool authenticated) {
+ErrorType checkUser(const std::string& username, bool authenticated)
+{
    // ensure user is valid
    if (!server::auth::validateUser(username))
    {
