@@ -196,7 +196,7 @@ Error RemoteDesktopSessionLauncher::loadSession()
       QString qSessionUrl = QString::fromStdString(sessionInfo.url);
       QUrl url(qSessionUrl);
       QWebEngineHttpRequest request(url);
-      request.setHeader("RS_WORKSPACES_URL", workspacesUrl_.c_str());
+      request.setHeader("RS-WORKSPACES-URL", workspacesUrl_.c_str());
       pMainWindow_->loadRequest(request);
       options().setLastRemoteSessionUrl(QString::fromStdString(server_.url()), qSessionUrl);
    }
