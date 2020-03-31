@@ -238,6 +238,11 @@ SessionServer SessionServer::fromJson(const QJsonObject& sessionServerJson)
    return server;
 }
 
+bool SessionServer::cookieBelongs(const QNetworkCookie& cookie) const
+{
+   return false;
+}
+
 Error SessionServer::test()
 {
    http::URL url(url_);
