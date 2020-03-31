@@ -289,15 +289,11 @@ JobLauncherImpl::JobLauncherImpl(MainWindow* pMainWindow) :
            &JobLauncherImpl::onCookieAdded);
 
    // connect to the main page's cookie store and save those cookies as well
-   // this will allow us to auth with the local session in local desktop mode
-   if (!pMainWindow_->isRemoteDesktop())
-   {
-      QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
-      connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
-              this, &JobLauncherImpl::onLocalCookieAdded);
-
-      localSession_ = true;
-   }
+   // this will ensure we also have access to the main window's cookies
+   QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
+   connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
+           this, &JobLauncherImpl::onLocalCookieAdded);
+   localSession_ = !pMainWindow_->isRemoteDesktop();
 }
 
 JobLauncherImpl::~JobLauncherImpl()
@@ -1193,12 +1189,9 @@ void JobLauncherImpl::constructRemoteDistributedEventRequest(const std::string& 
    constructRequest(uri, method, pRequest);
 
    pRequest->setHost(url.host());
-   for (const auto& pair : authCookies_)
+   for (const auto& pair : localSessionAuthCookies_)
    {
-      if (boost::starts_with(pair.first, sessionServer_->label() + "."))
-      {
-         addRequestCookie(pair.second, pRequest);
-      }
+      addRequestCookie(pair.second, pRequest);
    }
 }
 

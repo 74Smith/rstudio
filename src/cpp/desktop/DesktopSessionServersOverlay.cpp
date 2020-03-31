@@ -240,7 +240,13 @@ SessionServer SessionServer::fromJson(const QJsonObject& sessionServerJson)
 
 bool SessionServer::cookieBelongs(const QNetworkCookie& cookie) const
 {
-   return false;
+   // the cookie belongs if it comes from the same domain
+   // we do not check for the cookie's path because all RStudio cookies are acceptable
+   // for all paths, i.e. /
+   QString domain = cookie.domain();
+   QUrl serverUrl = (QString::fromStdString(url_));
+   QString serverHost = serverUrl.host();
+   return domain == serverHost;
 }
 
 Error SessionServer::test()
