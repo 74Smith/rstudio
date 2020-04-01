@@ -218,8 +218,11 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
       if (error)
          return error;
 
-      // finally, rename the file to a backup to ensure we don't port it over again in the future
+      // finally, rename the file to a backup to ensure we don't attempt to port it over again in the future
       // but also keep it around so that admins can access it if something went wrong
+      //
+      // we do not consider this a hard error, as the data will not be reimported
+      // (data is only imported if the db is empty)
       FilePath userFile = namedUsersFile();
       FilePath directory = userFile.getParent();
       FilePath newUserFile = directory.completeChildPath("users.bak");
@@ -232,7 +235,7 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
          error.addProperty("description",
                            "Could not rename named user file " + userFile.getAbsolutePath() +
                               " to " + newUserFile.getAbsolutePath());
-         return error;
+         LOG_ERROR(error);
       }
 
       transaction.commit();
@@ -240,7 +243,7 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
    }
 
    return systemError(boost::system::errc::resource_unavailable_try_again,
-                      "Could not get exlucisve lock to named users file: " +
+                      "Could not get exclusive lock to named users file: " +
                          namedUsersLockFile().getAbsolutePath(),
                       ERROR_LOCATION);
 }
@@ -263,15 +266,26 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
       // no data was returned, indicating that the database hasn't been used yet
       // (and no previous data was imported from the user file)
       // populate initial data
-      s_userListUid = core::system::generateUuid(false);
+      if (namedUsersFile().exists())
+      {
+         // previous named users file exists - attempt to port it to the database
+         Error error = writeUserLicenseFileToDatabase(lock, connection);
+         if (error)
+            return error;
+      }
+      else
+      {
+         // no previous named users file exists - simply generate new metadata
+         s_userListUid = core::system::generateUuid(false);
 
-      Query metadataQuery = connection->query("INSERT INTO LicensedUsersMetaData SELECT (:uid) "
-                                                 "WHERE NOT EXISTS (SELECT * FROM LicensedUsersMetaData)")
-            .withInput(s_userListUid);
+         Query metadataQuery = connection->query("INSERT INTO LicensedUsersMetaData SELECT (:uid) "
+                                                    "WHERE NOT EXISTS (SELECT * FROM LicensedUsersMetaData)")
+               .withInput(s_userListUid);
 
-      error = connection->execute(metadataQuery);
-      if (error)
-         return error;
+         error = connection->execute(metadataQuery);
+         if (error)
+            return error;
+      }
    }
 
    return Success();
@@ -362,19 +376,6 @@ Error initializeNamedUsers()
 {
    boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
    boost::unique_lock<boost::mutex> lock(s_mutex);
-
-   // check to see if the named users file exists - if it does
-   // we need to migrate its contents to the database
-   if (namedUsersFile().exists())
-   {
-      // attempt to write the user license file - if this fails,
-      // some other process created it, which is okay - the next
-      // write attempt to the file will fail, and we will reload
-      // the file with its latest state and retry the operation
-      Error error = writeUserLicenseFileToDatabase(lock, connection);
-      if (error)
-         return error;
-   }
 
    Error error = readLicenseMetaData(lock, connection);
    if (error)
