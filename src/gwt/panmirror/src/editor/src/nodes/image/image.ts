@@ -20,7 +20,8 @@ import { EditorView } from 'prosemirror-view';
 import { ProsemirrorCommand, EditorCommandId } from '../../api/command';
 import { Extension } from '../../api/extension';
 import { canInsertNode } from '../../api/node';
-import { pandocAttrSpec, pandocAttrParseDom, pandocAttrToDomAttr, pandocAttrReadAST } from '../../api/pandoc_attr';
+import { selectionIsImageNode, selectionIsEmptyParagraph } from '../../api/selection';
+import { pandocAttrSpec, pandocAttrParseDom, pandocAttrToDomAttr, pandocAttrReadAST, pandocAttrAvailable, PandocAttr } from '../../api/pandoc_attr';
 import {
   PandocOutput,
   PandocTokenType,
@@ -28,12 +29,18 @@ import {
   PandocToken,
   tokensCollectText,
   PandocExtensions,
+  imageAttributesAvailable,
 } from '../../api/pandoc';
 import { EditorUI } from '../../api/ui';
+import { ImageDimensions } from '../../api/image';
+import { asHTMLTag } from '../../api/html';
+import { EditorOptions } from '../../api/options';
+import { EditorEvents } from '../../api/events';
 
 import { imageDialog } from './image-dialog';
 import { imageDrop } from './image-events';
 import { ImageNodeView } from './image-view';
+import { imageDimensionsFromImg, imageContainerWidth, inlineHTMLIsImage } from './image-util';
 
 const TARGET_URL = 0;
 const TARGET_TITLE = 1;
@@ -44,8 +51,9 @@ const IMAGE_TARGET = 2;
 
 const plugin = new PluginKey('image');
 
-const extension = (pandocExtensions: PandocExtensions): Extension => {
-  const imageAttr = pandocExtensions.link_attributes;
+const extension = (pandocExtensions: PandocExtensions, _options: EditorOptions, ui: EditorUI, events: EditorEvents): Extension => {
+
+  const imageAttr = imageAttributesAvailable(pandocExtensions);
 
   return {
     nodes: [
@@ -53,7 +61,7 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
         name: 'image',
         spec: {
           inline: true,
-          attrs: imageNodeAttrsSpec(imageAttr),
+          attrs: imageNodeAttrsSpec(false, imageAttr),
           group: 'inline',
           draggable: true,
           parseDOM: [
@@ -75,27 +83,28 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
               handler: pandocImageHandler(false, imageAttr),
             },
           ],
-          writer: imagePandocOutputWriter(false, imageAttr),
+          inlineHTMLReader: imageInlineHTMLReader,
+          writer: imagePandocOutputWriter(false, ui),
         },
       },
     ],
 
-    commands: (_schema: Schema, ui: EditorUI) => {
+    commands: (_schema: Schema) => {
       return [new ProsemirrorCommand(EditorCommandId.Image, ['Shift-Mod-i'], imageCommand(ui, imageAttr))];
     },
 
-    plugins: (schema: Schema, ui: EditorUI) => {
+    plugins: (schema: Schema) => {
       return [
         new Plugin({
           key: plugin,
           props: {
             nodeViews: {
               image(node: ProsemirrorNode, view: EditorView, getPos: boolean | (() => number)) {
-                return new ImageNodeView(node, view, getPos as () => number, ui, imageAttr);
+                return new ImageNodeView(node, view, getPos as () => number, ui, events, pandocExtensions);
               },
             },
             handleDOMEvents: {
-              drop: imageDrop(schema.nodes.image),
+              drop: imageDrop(),
             },
           },
         }),
@@ -129,11 +138,14 @@ export function pandocImageHandler(figure: boolean, imageAttributes: boolean) {
   };
 }
 
-export function imagePandocOutputWriter(figure: boolean, imageAttributes: boolean) {
+export function imagePandocOutputWriter(figure: boolean, ui: EditorUI) {
+
   return (output: PandocOutput, node: ProsemirrorNode) => {
-    const writer = () => {
+    
+    // default writer for markdown images
+    let writer = () => {
       output.writeToken(PandocTokenType.Image, () => {
-        if (imageAttributes) {
+        if (output.extensions.link_attributes) {
           output.writeAttr(node.attrs.id, node.attrs.classes, node.attrs.keyvalue);
         } else {
           output.writeAttr();
@@ -149,31 +161,84 @@ export function imagePandocOutputWriter(figure: boolean, imageAttributes: boolea
       });
     };
 
-    if (figure) {
-      output.writeToken(PandocTokenType.Para, writer);
+     // see if we need to write raw html
+    const writeHTML = pandocAttrAvailable(node.attrs) &&     // attribs need to be written
+                      !output.extensions.link_attributes &&   // markdown attribs not supported
+                      output.extensions.raw_html;             // raw html is supported
+
+    // if we do, then substitute a raw html writer
+    if (writeHTML) {
+      writer = () => {
+        const imgAttr = imageDOMAttributes(node, true, false);
+        const html = asHTMLTag('img', imgAttr, true);
+        output.writeRawMarkdown(html);
+      };
+    }
+
+    // write (wrap in paragraph and possibly link for  figures)
+    if (figure) { 
+      let writeFigure = writer;
+      if (node.attrs.linkTo) {
+        writeFigure = () => {
+          output.writeLink(node.attrs.linkTo, '', null, writer);
+        };
+      }
+      output.writeToken(PandocTokenType.Para, writeFigure);
     } else {
       writer();
     }
+
   };
+}
+
+// parse inline html with <img> as image node
+function imageInlineHTMLReader(schema: Schema, html: string, writer: ProsemirrorWriter) {
+  if (inlineHTMLIsImage(html)) {
+    const attrs = imageAttrsFromHTML(html);
+    if (attrs) {
+      writer.addNode(schema.nodes.image, attrs, []);
+      return true;
+    } else {
+      return false;
+    }
+  } else {
+    return false;
+  }
 }
 
 export function imageDOMOutputSpec(node: ProsemirrorNode, imageAttributes: boolean): DOMOutputSpec {
   return [
     'img',
-    {
-      src: node.attrs.src,
-      title: node.attrs.title,
-      alt: node.attrs.alt || node.textContent,
-      ...(imageAttributes ? pandocAttrToDomAttr(node.attrs) : {}),
-    },
+    imageDOMAttributes(node, imageAttributes)
   ];
 }
 
-export function imageNodeAttrsSpec(imageAttributes: boolean) {
+export function imageDOMAttributes(node: ProsemirrorNode, imageAttributes: boolean, marker = true) : { [key: string]: string } {
+  const attr: { [key: string]: string } = {
+    src: node.attrs.src
+  };
+  const title = node.attrs.title;
+  if (title) {
+    attr.title = title;
+  }
+  const alt = node.attrs.alt || node.textContent;
+  if (alt) {
+    attr.alt = alt;
+  }
+  
+  return {
+    ...attr,
+    ...(imageAttributes ? pandocAttrToDomAttr(node.attrs, marker) : {}),
+  };
+  
+}
+
+export function imageNodeAttrsSpec(linkTo: boolean, imageAttributes: boolean) {
   return {
     src: {},
     title: { default: null },
     alt: { default: null },
+    ...(linkTo ? { linkTo: { default: null } } : {}),
     ...(imageAttributes ? pandocAttrSpec : {}),
   };
 }
@@ -190,6 +255,16 @@ export function imageAttrsFromDOM(el: Element, imageAttributes: boolean) {
   };
 }
 
+export function imageAttrsFromHTML(html: string) {
+  const parser = new window.DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+  if (doc.body && doc.body.firstChild instanceof HTMLImageElement) {
+    return imageAttrsFromDOM(doc.body.firstChild, true);
+  } else {
+    return null;
+  }
+}
+
 function imageCommand(editorUI: EditorUI, imageAttributes: boolean) {
   return (state: EditorState, dispatch?: (tr: Transaction<any>) => void, view?: EditorView) => {
     const schema = state.schema;
@@ -198,26 +273,35 @@ function imageCommand(editorUI: EditorUI, imageAttributes: boolean) {
       return false;
     }
 
-    if (dispatch) {
+    if (dispatch && view) {
       // see if we are editing an existing node
       let node: ProsemirrorNode | null = null;
       let nodeType = schema.nodes.image;
-      if (
-        state.selection instanceof NodeSelection &&
-        [schema.nodes.image, schema.nodes.figure].includes(state.selection.node.type)
-      ) {
-        node = state.selection.node;
+      let img: HTMLImageElement | null = null;
+      let imgDimensions: ImageDimensions | null = null;
+      if (selectionIsImageNode(schema, state.selection)) {
+        node = (state.selection as NodeSelection).node;
         nodeType = node.type;
+        if (nodeType === schema.nodes.figure) {
+          const figure = view.nodeDOM(state.selection.from) as HTMLElement;
+          img = figure.firstChild!.firstChild as HTMLImageElement;
+        } else {
+          const span = view.nodeDOM(state.selection.from) as HTMLElement;
+          img = span.firstChild! as HTMLImageElement;
+        }
+        if (img) {
+          const containerWidth = imageContainerWidth(state.selection.from, view);
+          imgDimensions = imageDimensionsFromImg(img, containerWidth);
+        }
       }
 
       // see if we are in an empty paragraph (in that case insert a figure)
-      const { $head } = state.selection;
-      if ($head.parent.type === schema.nodes.paragraph && $head.parent.childCount === 0) {
+      if (selectionIsEmptyParagraph(schema, state.selection)) {
         nodeType = schema.nodes.figure;
       }
 
       // show dialog
-      imageDialog(node, nodeType, state, dispatch, view, editorUI, imageAttributes);
+      imageDialog(node, imgDimensions, nodeType, view, editorUI, imageAttributes);
     }
 
     return true;

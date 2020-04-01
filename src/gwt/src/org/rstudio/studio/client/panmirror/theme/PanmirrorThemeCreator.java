@@ -33,20 +33,27 @@ public class PanmirrorThemeCreator
       
       theme.cursorColor = DomUtils.extractCssValue("ace_cursor", "color");
       
+      // having trouble with selection colors in dark mode...the ace_selection color appears
+      // to be getting blended to yield the actual color used. for now we will just 
+      // use the terminal selection color
       JsArrayString selectionBkgdClasses = JsArrayString.createArray().cast();
-      selectionBkgdClasses.push("ace_marker-layer");
-      selectionBkgdClasses.push("ace_selection");
+      if (aceTheme.isDark())
+      {
+         selectionBkgdClasses.push("terminal");
+         selectionBkgdClasses.push("xterm-selection");
+         selectionBkgdClasses.push("fake-class");
+      }
+      else
+      {
+         selectionBkgdClasses.push("ace_marker-layer");
+         selectionBkgdClasses.push("ace_selection");
+      }
       theme.selectionColor = DomUtils.extractCssValue(selectionBkgdClasses, "backgroundColor");
-      
-      // node selection is always the same -- we need something a bit stronger/darker than the
-      // standard text selection color. tried using linkTextColor which is okay for dark themes
-      // but too strong for light themes. currently, the library does in fact use linkTextColor
-      // for dark themes then this hard coded value for all light themes.
-      theme.nodeSelectionColor = "rgb(102,155,243)";
-      
       theme.backgroundColor = DomUtils.extractCssValue("ace_editor", "backgroundColor");
       theme.metadataBackgroundColor = theme.backgroundColor;
-      
+      theme.nodeSelectionColor = DomUtils.extractCssValue("ace_node-selector", "backgroundColor");
+      theme.commentBackgroundColor = DomUtils.extractCssValue("ace_comment-highlight", "backgroundColor");
+         
       JsArrayString regionBkgdClasses = JsArrayString.createArray().cast();
       regionBkgdClasses.push("ace_marker-layer");
       regionBkgdClasses.push("ace_foreign_line");

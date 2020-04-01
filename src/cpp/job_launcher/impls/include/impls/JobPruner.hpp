@@ -51,7 +51,7 @@ public:
    void scheduleJobPruning(const boost::unique_lock<boost::mutex>& jobLock,
                            const JobPtr& pJob);
 
-   bool shouldPruneJob(const boost::unique_lock<rstudio_boost::mutex>& jobLock,
+   bool shouldPruneJob(const boost::unique_lock<boost::mutex>& jobLock,
                        const JobPtr& pJob);
 
 private:

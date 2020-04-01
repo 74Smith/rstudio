@@ -368,7 +368,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    const http::URL url(ptrConnection->request().absoluteUri());
    std::string path, query;
    url.split(&path, &query);
-   if (!boost::algorithm::ends_with(path, "/saml/acs") || response.statusCode() != http::status::Ok)
+   if (response.contentType() != "application/json")
    {
       ptrConnection->writeResponse(response);
       return;
@@ -426,9 +426,44 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    // redirect
    http::Response newResponse;
    setAuthCookie(ptrConnection->request(), username, state.staySignedIn, &newResponse);
-   newResponse.setMovedTemporarily(ptrConnection->request(), state.appUri.empty() ? "/" : state.appUri);
+   newResponse.setMovedTemporarily(ptrConnection->request(), "/" + state.appUri);
    newResponse.addHeader(kRStudioNoTransformRedirect, "1");
    ptrConnection->writeResponse(newResponse);
+}
+
+std::string buildBaseUrl(const http::Request& request)
+{
+   // determine base url
+   //
+   // our first preference is to check if the server option
+   // is set to specifically overwrite the redirect base url
+   //
+   // next we check the X-Forwarded-Host header
+   // which specifies if the request was proxied and what the proxy's
+   // name is, allowing us to redirect back to the proxy
+   //
+   // otherwise, we just redirect back to our own base uri
+   std::string baseURL = request.absoluteUri();
+
+   std::string overrideBaseUri = options().getOverlayOption(kAuthSamlSpBaseUri);
+   if (!overrideBaseUri.empty())
+      baseURL = overrideBaseUri;
+   else
+   {
+      std::string forwardedHost = request.headerValue("X-Forwarded-Host");
+      if (!forwardedHost.empty())
+      {
+         // get the protocol that was specified in the request
+         std::string protocol = request.headerValue("X-Forwarded-Proto");
+         if (protocol.empty())
+            protocol = "http";
+
+         baseURL = protocol + "://" + forwardedHost;
+      }
+   }
+
+   // form return to url
+   return baseURL;
 }
 
 void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, const std::string& samlSecret)
@@ -440,6 +475,7 @@ void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, co
 
    pClient->request().assign(ptrConnection->request());
    pClient->request().addHeader("X-Saml-Secret", samlSecret);
+   pClient->request().addHeader("X-Saml-Base-Uri", buildBaseUrl(ptrConnection->request()));   
 
    // execute
    pClient->execute(
@@ -557,6 +593,10 @@ Error initialize()
       {
          args.push_back("--idp-post-binding");
       }
+      if (getServerBoolOption(kAuthSamlDebug))
+      {
+         args.push_back("--debug");
+      }
       std::string ssoInit = getServerStringOption(kAuthSamlSsoInitiation);
       if (!ssoInit.empty())
       {
@@ -592,7 +632,7 @@ Error initialize()
                                  samlSecret));                                 
 
       // register
-      FilePath samlPath = getServerPathOption(kAuthSamlPath);
+      FilePath samlPath = getServerPathOption(kAuthSamlBinPath);
       processMonitor().registerProcess(samlPath,
                                        args,
                                        environment,

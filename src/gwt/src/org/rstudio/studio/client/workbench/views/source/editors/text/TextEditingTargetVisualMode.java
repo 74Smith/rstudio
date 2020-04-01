@@ -22,7 +22,6 @@ import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.HasFindReplace;
 import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.panmirror.PanmirrorCode;
 import org.rstudio.studio.client.panmirror.PanmirrorContext;
 import org.rstudio.studio.client.panmirror.PanmirrorEditingLocation;
 import org.rstudio.studio.client.panmirror.PanmirrorKeybindings;
@@ -64,8 +63,12 @@ public class TextEditingTargetVisualMode
       dirtyState_ = dirtyState;
       docUpdateSentinel_ = docUpdateSentinel;
       
-      // manage ui based on current pref + changes over time
-      manageUI(isActivated(), false);
+      // if visual mode isn't enabled then reflect that (if it is enabled we'll
+      // defer initialization work until after the tab is actually activated)
+      if (!isActivated())
+         manageUI(false, false);
+      
+      // track changes over time
       onDocPropChanged(TextEditingTarget.RMD_VISUAL_MODE, (value) -> {
          manageUI(isActivated(), true);
       });
@@ -113,6 +116,10 @@ public class TextEditingTargetVisualMode
          docUpdateSentinel_.setBoolProperty(TextEditingTarget.RMD_VISUAL_MODE, false);
          manageUI(false, true, completed);
       }
+      else
+      {
+         completed.execute();
+      }
    }
    
    public void syncToEditor(boolean activatingEditor)
@@ -150,40 +157,42 @@ public class TextEditingTargetVisualMode
    
    public void syncFromEditor(Command ready, boolean focus)
    {      
-      
       loadingFromSource_ = true;
-      panmirror_.setMarkdown(getEditorCode(), true, (done) -> {  
-             
-         // activate editor
-         if (ready != null)
-            ready.execute();
+      withPanmirror(() -> {
          
-         isDirty_ = false;
-         loadingFromSource_ = false;
-       
-         // restore selection if we have one
-         Scheduler.get().scheduleDeferred(() -> {
+         panmirror_.setMarkdown(getEditorCode(), true, (done) -> {  
             
-            // restore saved location
-            PanmirrorEditingLocation location = savedEditingLocation();
-            if (location != null)
-               panmirror_.restoreEditingLocation(location);
+            // activate editor
+            if (ready != null)
+               ready.execute();
             
-            if (focus)
-              panmirror_.focus();
-            
-            // show any format or extension warnings
-            PanmirrorPandocFormat format = panmirror_.getPandocFormat();
-            if (format.warnings.invalidFormat.length() > 0)
-            {
-               display_.showWarningBar("Invalid Pandoc format: " + format.warnings.invalidFormat);
-            }
-            else if (format.warnings.invalidOptions.length > 0)
-            {
-               display_.showWarningBar("Pandoc format " + format.baseName + " does not support options: " + 
-                                       String.join(", ", format.warnings.invalidOptions));
-            }
-         });                
+            isDirty_ = false;
+            loadingFromSource_ = false;
+          
+            // restore selection if we have one
+            Scheduler.get().scheduleDeferred(() -> {
+               
+               // restore saved location
+               PanmirrorEditingLocation location = savedEditingLocation();
+               if (location != null)
+                  panmirror_.restoreEditingLocation(location);
+               
+               if (focus)
+                 panmirror_.focus();
+               
+               // show any format or extension warnings
+               PanmirrorPandocFormat format = panmirror_.getPandocFormat();
+               if (format.warnings.invalidFormat.length() > 0)
+               {
+                  display_.showWarningBar("Invalid Pandoc format: " + format.warnings.invalidFormat);
+               }
+               else if (format.warnings.invalidOptions.length > 0)
+               {
+                  display_.showWarningBar("Pandoc format " + format.baseName + " does not support options: " + 
+                                          String.join(", ", format.warnings.invalidOptions));
+               }
+            });                
+         });
       });
    }
  
@@ -233,6 +242,7 @@ public class TextEditingTargetVisualMode
         commands_.foldAll(),
         commands_.unfold(),
         commands_.unfoldAll(),
+        commands_.yankAfterCursor(),
         commands_.notebookExpandAllOutput(),
         commands_.notebookCollapseAllOutput(),
         commands_.notebookClearAllOutput(),
@@ -269,9 +279,31 @@ public class TextEditingTargetVisualMode
       });
    }
    
-   public void onSwitchToDoc()
+   public void onUserEditingDoc()
    {
-      syncDevTools();
+      if (isActivated())
+      {
+         // if this is the first time we've switched to the doc
+         // while in visual mode then complete initialization
+         if (!haveEditedInVisualMode_)
+         {
+            haveEditedInVisualMode_ = true;
+            manageUI(true, true);
+         }
+         else
+         {
+            syncDevTools();
+         }
+      }
+        
+   }
+   
+   public void onClosing()
+   {
+      if (syncOnIdle_ != null)
+         syncOnIdle_.suspend();
+      if (saveLocationOnIdle_ != null)
+         saveLocationOnIdle_.suspend();
    }
   
   
@@ -348,11 +380,8 @@ public class TextEditingTargetVisualMode
    
    private void syncDevTools()
    {
-      // activate devtools if they are loaded
-      if (panmirror_.devToolsLoaded()) 
-      {
+      if (panmirror_ != null && panmirror_.devToolsLoaded()) 
          panmirror_.activateDevTools();
-      }
    }
    
    
@@ -559,10 +588,7 @@ public class TextEditingTargetVisualMode
    {
       PanmirrorUIContext uiContext = new PanmirrorUIContext();
       uiContext.mapResourcePath = path -> {
-         if (docUpdateSentinel_.getPath() != null)
-            return ImagePreviewer.imgSrcPathFromHref(docUpdateSentinel_, path);
-         else
-            return path;
+         return ImagePreviewer.imgSrcPathFromHref(uiContext.getResourceDir.getResourceDir(), path);
       };
       uiContext.getResourceDir = () -> {
          if (docUpdateSentinel_.getPath() != null)
@@ -590,6 +616,7 @@ public class TextEditingTargetVisualMode
    private DebouncedCommand syncOnIdle_; 
    private boolean isDirty_ = false;
    private boolean loadingFromSource_ = false;
+   private boolean haveEditedInVisualMode_ = false; 
    
    private DebouncedCommand saveLocationOnIdle_;
    

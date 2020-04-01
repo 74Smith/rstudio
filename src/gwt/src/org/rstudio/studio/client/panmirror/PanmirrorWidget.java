@@ -104,6 +104,7 @@ public class PanmirrorWidget extends DockLayoutPanel implements
          new PromiseWithProgress<PanmirrorEditor>(
             PanmirrorEditor.create(editorWidget.editorParent_.getElement(), context, options, code),
             null,
+            kCreationProgressDelayMs,
             editor -> {
                editorWidget.attachEditor(editor);
                completed.execute(editorWidget);
@@ -237,14 +238,14 @@ public class PanmirrorWidget extends DockLayoutPanel implements
       });
       
       
-      editorEventUnsubscribe_.add(editor_.subscribe(PanmirrorEvents.Update, () -> {
+      editorEventUnsubscribe_.add(editor_.subscribe(PanmirrorEvent.Update, () -> {
          
          // fire to clients
          DomEvent.fireNativeEvent(Document.get().createChangeEvent(), handlers_);
       
       }));
       
-      editorEventUnsubscribe_.add(editor_.subscribe(PanmirrorEvents.SelectionChange, () -> {
+      editorEventUnsubscribe_.add(editor_.subscribe(PanmirrorEvent.SelectionChange, () -> {
          
          // sync toolbar commands
          if (toolbar_ != null)
@@ -257,7 +258,7 @@ public class PanmirrorWidget extends DockLayoutPanel implements
          SelectionChangeEvent.fire(this);
       }));
       
-      editorEventUnsubscribe_.add(editor_.subscribe(PanmirrorEvents.OutlineChange, () -> {
+      editorEventUnsubscribe_.add(editor_.subscribe(PanmirrorEvent.OutlineChange, () -> {
 
          // sync outline items
          PanmirrorOutlineItem[] outline = editor_.getOutline();
@@ -310,6 +311,7 @@ public class PanmirrorWidget extends DockLayoutPanel implements
       new PromiseWithProgress<Boolean>(
          editor_.setMarkdown(code, emitUpdate),
          false,
+         kSerializationProgressDelayMs,
          completed
       );
    }
@@ -318,6 +320,7 @@ public class PanmirrorWidget extends DockLayoutPanel implements
       new PromiseWithProgress<PanmirrorCode>(
          editor_.getMarkdown(options, cursorSentinel),
          null,
+         kSerializationProgressDelayMs,
          completed   
       );
    }
@@ -510,6 +513,9 @@ public class PanmirrorWidget extends DockLayoutPanel implements
    private final HandlerManager handlers_ = new HandlerManager(this);
    private final HandlerRegistrations registrations_ = new HandlerRegistrations();
    private final ArrayList<JsVoidFunction> editorEventUnsubscribe_ = new ArrayList<JsVoidFunction>();
+   
+   private static final int kCreationProgressDelayMs = 2000;
+   private static final int kSerializationProgressDelayMs = 5000;
 }
 
 

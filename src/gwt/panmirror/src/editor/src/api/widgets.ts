@@ -20,6 +20,7 @@ import { editingRootNodeClosestToPos } from './node';
 
 import './widgets.css';
 import { uuidv4 } from './util';
+import { kPixelUnit } from './css';
 
 export function createHorizontalPanel() {
   const div = window.document.createElement('div');
@@ -41,7 +42,13 @@ export function createPopup(
   // create popup
   const popup = window.document.createElement('span');
   popup.contentEditable = 'false';
-  popup.classList.add('pm-popup', 'pm-pane-border-color', 'pm-background-color', 'pm-text-color');
+  popup.classList.add(
+    'pm-popup', 
+    'pm-text-color', 
+    'pm-proportional-font', 
+    'pm-pane-border-color', 
+    'pm-background-color'
+  );
   popup.style.position = 'absolute';
   popup.style.zIndex = '10';
   applyStyles(popup, classes, style);
@@ -94,7 +101,7 @@ export function createTextRangePopup(
 
   // base popup style
   const popupStyle = {
-    'margin-top': linkCoords.bottom - containingBlockBox.top + 3 + 'px',
+    'margin-top': linkCoords.bottom - containingBlockBox.top + 3 + kPixelUnit,
   };
 
   // we need to compute whether the popup will be visible (horizontally), do
@@ -106,7 +113,7 @@ export function createTextRangePopup(
     const rightPos = editingBox.right - rightCoords.right;
     popup = createPopup(view, classes, onDestroyed, {
       ...popupStyle,
-      right: rightPos + 'px',
+      right: rightPos + kPixelUnit,
     });
   } else {
     const marginLeft =
@@ -146,7 +153,7 @@ export function createLinkButton(
   link.innerText = text;
   link.title = title || text;
   if (maxWidth) {
-    link.style.maxWidth = maxWidth + 'px';
+    link.style.maxWidth = maxWidth + kPixelUnit;
   }
   applyStyles(link, classes, style);
   return link;

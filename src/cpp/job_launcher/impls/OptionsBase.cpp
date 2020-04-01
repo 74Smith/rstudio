@@ -42,6 +42,9 @@ core::ProgramStatus OptionsBase::read(
 
    options_description program("program");
    program.add_options()
+      (kConfigPluginName,
+       value<std::string>(&pluginName_)->default_value(""),
+       "name of this plugin")
       (kConfigScratchPath,
        value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-launcher"),
        "scratch path where logs and job state data are stored")

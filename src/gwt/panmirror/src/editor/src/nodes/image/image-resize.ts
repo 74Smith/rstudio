@@ -16,6 +16,7 @@
 import { EditorView } from 'prosemirror-view';
 import { NodeWithPos } from 'prosemirror-utils';
 import { NodeSelection } from 'prosemirror-state';
+import { Node as ProsemirrorNode } from 'prosemirror-model';
 
 import {
   createPopup,
@@ -29,18 +30,23 @@ import {
 } from '../../api/widgets';
 import { EditorUI } from '../../api/ui';
 import { editingRootNode } from '../../api/node';
-
-import { imageDialog } from './image-dialog';
+import { extractSizeStyles, kPercentUnit, kPixelUnit, removeStyleAttrib } from '../../api/css';
 import {
-  unitToPixels,
+  imageSizePropWithUnit,
   isNaturalAspectRatio,
+  unitToPixels,
   pixelsToUnit,
   roundUnit,
-  sizePropWithUnit,
-  validUnits,
-  hasPercentWidth,
-} from './image-util';
-import { extractSizeStyles } from '../../api/css';
+  kValidUnits,
+  isValidImageSizeUnit,
+} from '../../api/image';
+import { kWidthAttrib, kHeightAttrib, kStyleAttrib, kAlignAttrib } from '../../api/pandoc_attr';
+
+import { imageDialog } from './image-dialog';
+import { hasPercentWidth, imageDimensionsFromImg } from './image-util';
+
+const kDataWidth = 'data-width';
+const kDataHeight = 'data-height';
 
 export function initResizeContainer(container: HTMLElement) {
   // add standard parent class
@@ -61,10 +67,10 @@ export function initResizeContainer(container: HTMLElement) {
 
 export function isResizeUICompatible(img: HTMLImageElement) {
   // incompatible if it has a width, but not a data-width
-  const incompatibleWidth = img.style.width && !img.hasAttribute('data-width');
+  const incompatibleWidth = img.style.width && !img.hasAttribute(kDataWidth);
 
   // incompatible if it has a height, but not a data-height
-  const incompatibleHeight = img.style.height && img.style.height !== 'auto' && !img.hasAttribute('data-height');
+  const incompatibleHeight = img.style.height && img.style.height !== 'auto' && !img.hasAttribute(kDataHeight);
 
   return !incompatibleWidth && !incompatibleHeight;
 }
@@ -86,8 +92,16 @@ export function attachResizeUI(
   container.classList.add('pm-image-resize-active');
 
   // sync current state of shelf to node
-  const syncFromShelf = () => {
-    updateImageSize(view, imageNode(), img, shelf.props.width(), shelf.props.height(), shelf.props.units());
+  const updateImageNodeFromShelf = () => {
+    updateImageNodeSize(
+      view,
+      imageNode(),
+      img,
+      imgContainerWidth,
+      shelf.props.width(),
+      shelf.props.height(),
+      shelf.props.units(),
+    );
   };
 
   // shelf init
@@ -96,7 +110,8 @@ export function attachResizeUI(
     shelf.sync();
 
     // default for lockRatio based on naturalWidth/naturalHeight
-    shelf.props.setLockRatio(isNaturalAspectRatio(shelf.props.width(), shelf.props.height(), img, true));
+    const dims = imageDimensionsFromImg(img, imgContainerWidth());
+    shelf.props.setLockRatio(isNaturalAspectRatio(shelf.props.width(), shelf.props.height(), dims, true));
   };
 
   // handle width changed from shelf
@@ -104,8 +119,7 @@ export function attachResizeUI(
     const width = shelf.props.width();
     const height = shelf.props.lockRatio() ? (img.offsetHeight / img.offsetWidth) * width : shelf.props.height();
     shelf.props.setHeight(height);
-
-    syncFromShelf();
+    updateImageNodeFromShelf();
   };
 
   // handle height changed from shelf
@@ -113,48 +127,46 @@ export function attachResizeUI(
     const height = shelf.props.height();
     const width = shelf.props.lockRatio() ? (img.offsetWidth / img.offsetHeight) * height : shelf.props.width();
     shelf.props.setWidth(width);
-
-    syncFromShelf();
+    updateImageNodeFromShelf();
   };
 
+  // do necessary unit conversion when the units change
   const onUnitsChanged = () => {
     const prevUnits = shelfSizeFromImage(img).unit;
-
     const containerWidth = imgContainerWidth();
 
     const width = shelf.props.width();
     const widthPixels = unitToPixels(width, prevUnits, containerWidth);
-    shelf.props.setWidth(pixelsToUnit(widthPixels, shelf.props.units(), containerWidth));
+    let widthInUnits = pixelsToUnit(widthPixels, shelf.props.units(), containerWidth);
+    if (hasPercentWidth(shelf.props.units()) && widthInUnits > 100) {
+      widthInUnits = 100;
+    }
+    shelf.props.setWidth(widthInUnits);
 
     const height = shelf.props.height();
     const heightPixels = unitToPixels(height, prevUnits, containerWidth);
     shelf.props.setHeight(pixelsToUnit(heightPixels, shelf.props.units(), containerWidth));
 
-    syncFromShelf();
+    updateImageNodeFromShelf();
   };
-
-  // update image width for changes in container
-  let lastContainerWidth = imgContainerWidth();
-  const containerWidthTimer = setInterval(() => {
-    const containerWidth = imgContainerWidth();
-    if (containerWidth !== lastContainerWidth) {
-      lastContainerWidth = containerWidth;
-      if (shelf.props.units() === '%') {
-        img.style.width = unitToPixels(shelf.props.width(), shelf.props.units(), containerWidth) + 'px';
-        shelf.position();
-      }
-    }
-  }, 25);
 
   // handle editImage request from shelf
   const onEditImage = () => {
     const nodeWithPos = imageNode();
-    imageDialog(nodeWithPos.node, nodeWithPos.node.type, view.state, view.dispatch, view, ui, true);
+    imageDialog(
+      nodeWithPos.node,
+      imageDimensionsFromImg(img, imgContainerWidth()),
+      nodeWithPos.node.type,
+      view,
+      ui,
+      true,
+    );
   };
 
   // create resize shelf
   const shelf = resizeShelf(
     view,
+    container,
     img,
     onInitShelf,
     onWidthChanged,
@@ -163,7 +175,6 @@ export function attachResizeUI(
     onEditImage,
     ui.context.translateText,
   );
-  container.append(shelf.el);
 
   // create resize handle and add it to the container
   const handle = resizeHandle(
@@ -172,7 +183,7 @@ export function attachResizeUI(
     shelf.props.lockRatio,
     shelf.props.units,
     shelf.sync,
-    syncFromShelf,
+    updateImageNodeFromShelf,
   );
   container.append(handle);
 
@@ -183,15 +194,15 @@ export function attachResizeUI(
     },
     detach: () => {
       container.classList.remove('pm-image-resize-active');
-      clearInterval(containerWidthTimer);
       handle.remove();
-      shelf.el.remove();
+      shelf.remove();
     },
   };
 }
 
 function resizeShelf(
   view: EditorView,
+  container: HTMLElement,
   img: HTMLImageElement,
   onInit: () => void,
   onWidthChanged: () => void,
@@ -201,35 +212,32 @@ function resizeShelf(
   translateText: (text: string) => string,
 ) {
   // create resize shelf
-  const shelf = createPopup(view, ['pm-text-color']);
+  const shelf = createPopup(view, []);
 
-  // update shelf position to make sure it's visible
+  // add the shelf to the editor container (so we don't mutate the editor dom)
+  const editorContainer = view.dom.parentNode as HTMLElement;
+  editorContainer.appendChild(shelf);
+
+  // update shelf absolute position to make sure it's visible
   const updatePosition = () => {
-    const kShelfRequiredSize = 335;
-    const editingNode = editingRootNode(view.state.selection);
-    const editingEl = view.domAtPos(editingNode!.pos + 1).node as HTMLElement;
-    const editingBox = editingEl.getBoundingClientRect();
-    const imageBox = img.getBoundingClientRect();
-    const positionLeft = imageBox.left + kShelfRequiredSize < editingBox.right;
+    const kShelfRequiredSize = 333;
+    const editorBox = editorContainer.getBoundingClientRect();
+    const imageBox = container.getBoundingClientRect();
+    shelf.style.top = (imageBox.top - editorBox.top) + imageBox.height + 6 + 'px';
+    const positionLeft = imageBox.left + kShelfRequiredSize < editorBox.right;
     if (positionLeft) {
-      shelf.style.left = '0';
-      if (img.offsetWidth < kShelfRequiredSize) {
-        shelf.style.right = img.offsetWidth - kShelfRequiredSize + 'px';
-      } else {
-        shelf.style.right = '';
-      }
+      shelf.style.right = '';
+      shelf.style.left = (imageBox.left - editorBox.left) + 'px';
     } else {
-      shelf.style.right = '0';
-      if (img.offsetWidth < kShelfRequiredSize) {
-        shelf.style.left = img.offsetWidth - kShelfRequiredSize + 'px';
-      } else {
-        shelf.style.left = '';
-      }
+      shelf.style.left = '';
+      shelf.style.right = (editorBox.right - imageBox.right) + 'px';
     }
   };
 
-  // always position below
-  shelf.style.bottom = '-48px';
+  // detect when the editing root note scrolls and update the position
+  const editingNode = editingRootNode(view.state.selection)!;
+  const editingEl = view.domAtPos(editingNode.pos! + 1).node as HTMLElement;
+  editingEl.addEventListener('scroll', updatePosition);
 
   // main panel that holds the controls
   const panel = createHorizontalPanel();
@@ -238,14 +246,13 @@ function resizeShelf(
     addHorizontalPanelCell(panel, widget);
     if (paddingRight) {
       const paddingSpan = window.document.createElement('span');
-      paddingSpan.style.width = paddingRight + 'px';
+      paddingSpan.style.width = paddingRight + kPixelUnit;
       addHorizontalPanelCell(panel, paddingSpan);
     }
   };
 
-  const inputClasses = ['pm-text-color', 'pm-background-color'];
-
   // width
+  const inputClasses = ['pm-text-color', 'pm-background-color'];
   const wLabel = createInputLabel('w:');
   addToPanel(wLabel, 4);
   const wInput = createTextInput(4, inputClasses);
@@ -263,7 +270,7 @@ function resizeShelf(
   addToPanel(hAutoLabel, 10);
 
   // units
-  const unitsSelect = createSelectInput(validUnits(), inputClasses);
+  const unitsSelect = createSelectInput(kValidUnits, inputClasses);
   unitsSelect.onchange = () => {
     // drive focus to width and back to prevent wierd selection change
     // detection condition that causes PM to re-render the node the
@@ -293,16 +300,16 @@ function resizeShelf(
   editImage.onclick = onEditImage;
   addHorizontalPanelCell(panel, editImage);
 
-  // run onInit
+  // run onInit (wait for image to load if necessary)
   if (img.complete) {
     setTimeout(onInit, 0);
   } else {
     img.onload = onInit;
   }
 
-  // function used to manage ui
+  // function used to manage units ui (percent vs. non-percent)
   const manageUnitsUI = () => {
-    const percentSizing = unitsSelect.value === '%';
+    const percentSizing = unitsSelect.value === kPercentUnit;
 
     if (percentSizing) {
       lockCheckbox.checked = true;
@@ -314,6 +321,7 @@ function resizeShelf(
     hInput.style.display = percentSizing ? 'none' : '';
     hAutoLabel.style.display = percentSizing ? '' : 'none';
   };
+  manageUnitsUI();
 
   // helper function to get a dimension (returns null if input not currently valid)
   const getDim = (input: HTMLInputElement) => {
@@ -336,6 +344,7 @@ function resizeShelf(
   };
 
   return {
+    // shelf element
     el: shelf,
 
     // sync the shelf props to the current size/units of the image
@@ -358,6 +367,11 @@ function resizeShelf(
       updatePosition();
     },
 
+    remove: () => {
+      editingEl.removeEventListener('scroll', updatePosition);
+      shelf.remove();
+    },
+
     props: {
       width: () => getDim(wInput) || shelfSizeFromImage(img).width,
       setWidth,
@@ -375,46 +389,6 @@ function resizeShelf(
   };
 }
 
-function shelfSizeFromImage(img: HTMLImageElement) {
-  // get attributes
-  const width = img.getAttribute('data-width');
-  const height = img.getAttribute('data-height');
-
-  // if there is no width and no height, then use pixels
-  if (!width && !height) {
-    return {
-      width: img.offsetWidth,
-      height: img.offsetHeight,
-      unit: 'px',
-    };
-
-    // read units
-  } else {
-    let widthWithUnit = sizePropWithUnit(width);
-    let heightWithUnit = sizePropWithUnit(height);
-
-    if (!widthWithUnit) {
-      widthWithUnit = {
-        size: heightWithUnit!.size * (img.offsetWidth / img.offsetHeight),
-        unit: heightWithUnit!.unit,
-      };
-    }
-
-    if (!heightWithUnit) {
-      heightWithUnit = {
-        size: widthWithUnit.size * (img.offsetHeight / img.offsetWidth),
-        unit: widthWithUnit.unit,
-      };
-    }
-
-    return {
-      width: widthWithUnit.size,
-      height: heightWithUnit.size,
-      unit: widthWithUnit.unit,
-    };
-  }
-}
-
 function resizeHandle(
   img: HTMLImageElement,
   imgContainerWidth: () => number,
@@ -424,6 +398,7 @@ function resizeHandle(
   onSizingComplete: () => void,
 ) {
   const handle = document.createElement('span');
+  handle.contentEditable = "false";
   handle.classList.add('pm-image-resize-handle', 'pm-background-color', 'pm-selected-node-border-color');
   handle.style.position = 'absolute';
   handle.style.bottom = '-6px';
@@ -463,11 +438,17 @@ function resizeHandle(
         height = startHeight + movedY;
       }
 
-      // set image width and height based on units currnetly in use
-      img.style.width = width + 'px';
-      img.setAttribute('data-width', pixelsToUnit(width, units(), containerWidth) + units());
-      img.style.height = height + 'px';
-      img.setAttribute('data-height', pixelsToUnit(height, units(), containerWidth) + units());
+      // determine the new width in units. If it's percent and > 100 then clip
+      const widthInUnits = pixelsToUnit(width, units(), containerWidth);
+      if (hasPercentWidth(units()) && widthInUnits > 100) {
+        width = containerWidth;
+        height = width * (startHeight/startWidth);
+      }
+
+      img.style.width = width + kPixelUnit;
+      img.setAttribute(kDataWidth, pixelsToUnit(width, units(), containerWidth) + units());
+      img.style.height = height + kPixelUnit;
+      img.setAttribute(kDataHeight, pixelsToUnit(height, units(), containerWidth) + units());
 
       onSizing();
     };
@@ -508,23 +489,68 @@ function resizeHandle(
   return handle;
 }
 
-function updateImageSize(
+// derive the shelf size attributes from the image. takes advantage of any data-width
+// or data-height attributes, then falls back to actual offsetWidth/offsetHeight
+// as necessary
+function shelfSizeFromImage(img: HTMLImageElement) {
+  // get attributes
+  const width = img.getAttribute(kDataWidth);
+  const height = img.getAttribute(kDataHeight);
+
+  // if there is no width and no height, then use pixels
+  if (!width && !height) {
+    return {
+      width: img.offsetWidth,
+      height: img.offsetHeight,
+      unit: kPixelUnit,
+    };
+
+    // read units
+  } else {
+    let widthWithUnit = imageSizePropWithUnit(width);
+    let heightWithUnit = imageSizePropWithUnit(height);
+
+    if (!widthWithUnit) {
+      widthWithUnit = {
+        size: heightWithUnit!.size * (img.offsetWidth / img.offsetHeight),
+        unit: heightWithUnit!.unit,
+      };
+    }
+
+    if (!heightWithUnit) {
+      heightWithUnit = {
+        size: widthWithUnit.size * (img.offsetHeight / img.offsetWidth),
+        unit: widthWithUnit.unit,
+      };
+    }
+
+    return {
+      width: widthWithUnit.size,
+      height: heightWithUnit.size,
+      unit: widthWithUnit.unit,
+    };
+  }
+}
+
+function updateImageNodeSize(
   view: EditorView,
   image: NodeWithPos,
   img: HTMLImageElement,
+  imgContainerWidth: () => number,
   width: number,
   height: number,
   unit: string,
 ) {
   // don't write pixels explicitly
-  unit = unit === 'px' ? '' : unit;
+  unit = unit === kPixelUnit ? '' : unit;
 
   // edit width & height in keyvalue
   let keyvalue = extractSizeStyles(image.node.attrs.keyvalue as Array<[string, string]>)!;
-  keyvalue = keyvalue.filter(value => !['width', 'height'].includes(value[0]));
-  keyvalue.push(['width', width + unit]);
-  if (!hasPercentWidth(width + unit) && !isNaturalAspectRatio(width, height, img, false)) {
-    keyvalue.push(['height', height + unit]);
+  keyvalue = keyvalue.filter(value => ![kWidthAttrib, kHeightAttrib].includes(value[0]));
+  keyvalue.push([kWidthAttrib, width + unit]);
+  const dims = imageDimensionsFromImg(img, imgContainerWidth());
+  if (!hasPercentWidth(width + unit) && !isNaturalAspectRatio(width, height, dims, false)) {
+    keyvalue.push([kHeightAttrib, height + unit]);
   }
 
   // create transaction
@@ -541,4 +567,107 @@ function updateImageSize(
 
   // dispatch transaction
   view.dispatch(tr);
+}
+
+// update the DOM representation of the image. extracts size-oriented attributes from the node and
+// applies them to the img element (alignment oriented attributes are applied to the figure elmenet)
+export function updateImageViewSize(
+  node: ProsemirrorNode,
+  img: HTMLImageElement,
+  figure: HTMLElement | null,
+  containerWidth: number,
+) {
+  // reset attributes (they'll be set to new values below)
+  img.removeAttribute(kStyleAttrib);
+  img.removeAttribute(kDataWidth);
+  img.removeAttribute(kDataHeight);
+
+  // reset figure styles (only reset styles that we explicitly set below, b/c some
+  // styles may have been set by e.g. the attachResizeUI function)
+  if (figure) {
+    figure.style.cssFloat = '';
+    figure.style.verticalAlign = '';
+    figure.style.margin = '';
+    figure.style.marginTop = '';
+    figure.style.marginBottom = '';
+    figure.style.marginRight = '';
+    figure.style.marginLeft = '';
+  }
+
+  // apply keyvalue attribute to image
+  if (node.attrs.keyvalue) {
+    // factor width & height out of style
+    const keyvalue = extractSizeStyles(node.attrs.keyvalue);
+
+    // inspect all keys and process width, height, and style
+    (keyvalue as Array<[string, string]>).forEach(attr => {
+      // alias key and value
+      const key = attr[0];
+      let value = attr[1];
+
+      // set align oriented styles on figure parent
+      if (key === kStyleAttrib) {
+        if (figure) {
+          const liftStyle = (attrib: string, val: string) => figure.style.setProperty(attrib, val);
+          value = removeStyleAttrib(value, 'float', liftStyle);
+          value = removeStyleAttrib(value, 'vertical-align', liftStyle);
+          value = removeStyleAttrib(value, 'margin(?:[\\w\\-])*', liftStyle);
+        }
+
+        // we don't set the style attrib for either figures or inline images, because that
+        // will override styles set in width/height. if there are specific styles we want to
+        // reflect we should whitelist them in // via calls to removeStyleAttrib
+      } else if (key === kWidthAttrib) {
+        // see if this is a unit we can edit
+        const widthProp = imageSizePropWithUnit(value);
+        if (widthProp) {
+          widthProp.unit = widthProp.unit || kPixelUnit;
+          if (isValidImageSizeUnit(widthProp.unit)) {
+            img.setAttribute(kDataWidth, widthProp.size + widthProp.unit);
+            img.style.width = unitToPixels(widthProp.size, widthProp.unit, containerWidth) + kPixelUnit;
+          }
+        }
+
+        // if not, just pass it straight through (editing UI will be disabled)
+        if (!img.hasAttribute(kDataWidth)) {
+          img.style.width = value;
+        }
+      } else if (key === kHeightAttrib) {
+        // see if this is a unit we can edit
+        const heightProp = imageSizePropWithUnit(value);
+        if (heightProp) {
+          heightProp.unit = heightProp.unit || kPixelUnit;
+          if (isValidImageSizeUnit(heightProp.unit)) {
+            img.setAttribute(kDataHeight, heightProp.size + heightProp.unit);
+            img.style.height = unitToPixels(heightProp.size, heightProp.unit, containerWidth) + kPixelUnit;
+          }
+        }
+
+        // if not, just pass it straight through (editing UI will be disabled)
+        if (!img.hasAttribute(kDataHeight)) {
+          img.style.height = value;
+        }
+
+        // use of legacy 'align' attribute is common for some pandoc users
+        // so we convert it to the requisite CSS and apply it to the figure container
+      } else if (figure && key === kAlignAttrib) {
+        switch (value) {
+          case 'left':
+          case 'right':
+            figure.style.cssFloat = value;
+            break;
+          case 'top':
+          case 'bottom':
+          case 'middle':
+            figure.style.verticalAlign = value;
+            break;
+        }
+      }
+    });
+
+    // if width is a percentage, then displayed height needs to be 'auto'
+    if (hasPercentWidth(img.getAttribute(kDataWidth))) {
+      img.style.height = 'auto';
+    }
+  }
 }

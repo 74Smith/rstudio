@@ -14,6 +14,7 @@
  */
 
 import { Fragment, Mark, Node as ProsemirrorNode, Schema, NodeType } from 'prosemirror-model';
+import { PandocAttr } from './pandoc_attr';
 
 export interface PandocEngine {
   markdownToAst(markdown: string, format: string, options: string[]): Promise<PandocAst>;
@@ -97,6 +98,10 @@ export interface PandocExtensions {
   yaml_metadata_block: boolean;
   gutenberg: boolean;
   [key: string]: boolean;
+}
+
+export function imageAttributesAvailable(pandocExtensions: PandocExtensions) {
+  return pandocExtensions.link_attributes || pandocExtensions.raw_html;
 }
 
 export interface PandocAst {
@@ -183,8 +188,15 @@ export interface PandocTokenReader {
   postprocessor?: PandocPostprocessorFn;
 }
 
+// constants used to read the contents of raw blocks
+export const kRawBlockFormat = 0;
+export const kRawBlockContent = 1;
+
 // special reader that gets a first shot at blocks (i.e. to convert a para w/ a single image into a figure)
 export type PandocBlockReaderFn = (schema: Schema, tok: PandocToken, writer: ProsemirrorWriter) => boolean;
+
+// reader that gets a first shot at inline html (e.g. image node parsing an <img> tag)
+export type PandocInlineHTMLReaderFn = (schema: Schema, html: string, writer: ProsemirrorWriter) => boolean;
 
 // reader for code blocks that require special handling
 export interface PandocCodeBlockFilter {
@@ -211,6 +223,9 @@ export interface ProsemirrorWriter {
 
   // add text to the current node using the current mark set
   writeText(text: string): void;
+
+  // write inlne html to the current node
+  writeInlineHTML(html: string): void;
 
   // write tokens into the current node
   writeTokens(tokens: PandocToken[]): void;
@@ -246,17 +261,19 @@ export type PandocMarkWriterFn = (output: PandocOutput, mark: Mark, parent: Frag
 export type PandocOutputOption = 'writeSpaces';
 
 export interface PandocOutput {
+  extensions: PandocExtensions;
   write(value: any): void;
   writeToken(type: PandocTokenType, content?: (() => void) | any): void;
   writeMark(type: PandocTokenType, parent: Fragment, expelEnclosingWhitespace?: boolean): void;
   writeArray(content: () => void): void;
   writeAttr(id?: string, classes?: string[], keyvalue?: string[]): void;
   writeText(text: string | null): void;
+  writeLink(href: string, title: string, attr: PandocAttr | null, f: () => void) : void;
   writeNode(node: ProsemirrorNode): void;
   writeNodes(parent: ProsemirrorNode): void;
   writeNote(note: ProsemirrorNode): void;
   writeInlines(fragment: Fragment): void;
-  writeRawMarkdown(markdown: Fragment | string): void;
+  writeRawMarkdown(markdown: Fragment | string, escapeSymbols?: boolean): void;
   withOption(option: PandocOutputOption, value: boolean, f: () => void): void;
 }
 
@@ -266,8 +283,6 @@ export interface PandocAstOutputFilterUtil {
   markdownToAst(markdown: string): Promise<PandocAst>;
   astToMarkdown(ast: PandocAst, formatOptions: string): Promise<string>;
 }
-
-export type PandocMarkdownOutputFilter = (markdown: string) => string;
 
 // collect the text from a collection of pandoc ast
 // elements (ignores marks, useful for ast elements

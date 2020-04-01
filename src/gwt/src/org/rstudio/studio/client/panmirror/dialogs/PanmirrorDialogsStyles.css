@@ -4,7 +4,7 @@
 
 
 .dialog {
-   width: 350px;
+   width: 380px;
    margin-bottom: 12px;
    position: relative;
 }
@@ -14,10 +14,28 @@
    margin-bottom: 4px;
 }
 
+.dialog .horizontalLabel {
+   margin-bottom: 0;
+   margin-right: 4px;
+}
+
+.dialog .horizontalInput {
+   margin-right: 7px;
+}
+
 .dialog .infoLabel {
    color: #606060;
    font-size: 0.7rem;
    margin-top: 5px;
+}
+
+.dialog .heightAuto {
+	color: #606060;
+	margin-right: 7px;
+}
+
+.lockRatioCheckbox {
+	 margin-left: 3px;
 }
 
 .dialog .fullWidth {
@@ -42,12 +60,13 @@
    box-sizing: border-box;
    border: 1px solid #c3c5c7;
    border-radius: 4px;
+   resize: none;
    width: 100%;
 }
 
 .imageDialogTabs, .linkDialogTabs {
-   width: 350px;
-   height: 235px;
+   width: 380px;
+   height: 295px;
 }
 
 .hrefSelect {

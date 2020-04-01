@@ -157,6 +157,7 @@ int main(int argc, char** argv)
 
    // initialize api to process requests from launcher framework
    boost::shared_ptr<impls::local::Api> api(new impls::local::Api(
+                                               options.pluginName(),
                                                hostname,
                                                options.scratchPath(),
                                                options.saveUnspecifiedOutput(),

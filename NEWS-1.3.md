@@ -128,6 +128,7 @@
 * Enable wrap-around for previous/next source tab by default (#6139)
 * Provide full SHA in detail of Git commits (#6155)
 * File monitor now ignores Packrat, renv library folders (#3267)
+* Make global source control commands rebindable (#6503)
 
 ### Bugfixes
 
@@ -164,3 +165,7 @@
 * New Kubernetes Launcher plugin feature to modify the generated job/pod specs (#1353)
 * When containers are created when running RStudio Launcher sessions, user home directories are propagated to the container instead of requiring the home directories to be mounted at `/home`. This is a potentially breaking change, and will requiring updating the `/etc/rstudio/laucher-mounts` file to mount the home directory to the correct location (#1369)
 * New Kubernetes Launcher plugin feature to allow the specification of a `requests` limit to allow for oversubscription of Kubernetes resources (#1360)
+
+### Acknowledgments
+
+Thanks to Dr Jonathan Godfrey (Massey University, New Zealand), and to JooYoung Seo (https://www.jooyoungseo.com/) for their valuable insights on improving screen reader support in RStudio 1.3.

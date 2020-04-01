@@ -15,7 +15,7 @@
 
 import { InputRule } from 'prosemirror-inputrules';
 import { Schema } from 'prosemirror-model';
-import { Plugin, Transaction } from 'prosemirror-state';
+import { Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
 import { EditorOptions } from './api/options';
@@ -26,6 +26,7 @@ import { PandocNode, CodeViewOptions } from './api/node';
 import { Extension, ExtensionFn } from './api/extension';
 import { BaseKeyBinding } from './api/basekeys';
 import { AppendTransactionHandler, AppendMarkTransactionHandler } from './api/transaction';
+import { FixupFn } from './api/fixup';
 import {
   PandocTokenReader,
   PandocMarkWriter,
@@ -35,9 +36,10 @@ import {
   PandocBlockReaderFn,
   PandocCodeBlockFilter,
   PandocAstOutputFilter,
-  PandocMarkdownOutputFilter,
   PandocExtensions,
+  PandocInlineHTMLReaderFn,
 } from './api/pandoc';
+import { EditorEvents } from './api/events';
 
 // required extensions (base non-customiziable pandoc nodes/marks + core behaviors)
 import nodeText from './nodes/text';
@@ -47,6 +49,7 @@ import nodeBlockquote from './nodes/blockquote';
 import nodeCodeBlock from './nodes/code_block';
 import nodeLists from './nodes/list/list';
 import nodeImage from './nodes/image/image';
+import nodeFigure from './nodes/image/figure';
 import nodeHr from './nodes/hr';
 import nodeHardBreak from './nodes/hard_break';
 import nodeNull from './nodes/null';
@@ -58,6 +61,7 @@ import behaviorHistory from './behaviors/history';
 import behaviorSelectAll from './behaviors/select_all';
 import behaviorCursor from './behaviors/cursor';
 import behaviorFind from './behaviors/find';
+import behaviorClearFormatting from './behaviors/clear_formatting';
 
 // behaviors
 import behaviorSmarty from './behaviors/smarty';
@@ -84,7 +88,6 @@ import nodeFootnote from './nodes/footnote/footnote';
 import nodeRawBlock from './nodes/raw_block';
 import nodeYamlMetadata from './nodes/yaml_metadata/yaml_metadata';
 import nodeRmdCodeChunk from './nodes/rmd_chunk/rmd_chunk';
-import nodeFigure from './nodes/image/figure';
 import nodeDiv from './nodes/div';
 import nodeLineBlock from './nodes/line_block';
 import nodeTable from './nodes/table/table';
@@ -94,11 +97,13 @@ import { codeMirrorPlugins } from './optional/codemirror/codemirror';
 
 export function initExtensions(
   options: EditorOptions,
+  ui: EditorUI,
+  events: EditorEvents,
   extensions: readonly Extension[] | undefined,
   pandocExtensions: PandocExtensions,
 ): ExtensionManager {
   // create extension manager
-  const manager = new ExtensionManager(options, pandocExtensions);
+  const manager = new ExtensionManager(pandocExtensions, options, ui, events);
 
   // required extensions
   manager.register([
@@ -109,6 +114,7 @@ export function initExtensions(
     nodeCodeBlock,
     nodeLists,
     nodeImage,
+    nodeFigure,
     nodeHr,
     nodeHardBreak,
     nodeNull,
@@ -120,6 +126,7 @@ export function initExtensions(
     behaviorSelectAll,
     behaviorCursor,
     behaviorFind,
+    behaviorClearFormatting
   ]);
 
   // optional extensions
@@ -147,13 +154,12 @@ export function initExtensions(
     // nodes
     nodeDiv,
     nodeFootnote,
-    nodeFigure,
-    nodeRawBlock,
     nodeYamlMetadata,
     nodeRmdCodeChunk,
     nodeTable,
     nodeDefinitionList,
     nodeLineBlock,
+    nodeRawBlock,
   ]);
 
   // optional codemirror embedded editor
@@ -171,20 +177,24 @@ export function initExtensions(
 }
 
 export class ExtensionManager {
-  private options: EditorOptions;
   private pandocExtensions: PandocExtensions;
+  private options: EditorOptions;
+  private ui: EditorUI;
+  private events: EditorEvents;
   private extensions: Extension[];
 
-  public constructor(options: EditorOptions, pandocExtensions: PandocExtensions) {
-    this.options = options;
+  public constructor(pandocExtensions: PandocExtensions, options: EditorOptions, ui: EditorUI, events: EditorEvents) {
     this.pandocExtensions = pandocExtensions;
+    this.options = options;
+    this.ui = ui;
+    this.events = events;
     this.extensions = [];
   }
 
   public register(extensions: ReadonlyArray<Extension | ExtensionFn>): void {
     extensions.forEach(extension => {
       if (typeof extension === 'function') {
-        const ext = extension(this.pandocExtensions, this.options);
+        const ext = extension(this.pandocExtensions, this.options, this.ui, this.events);
         if (ext) {
           this.extensions.push(ext);
         }
@@ -237,6 +247,16 @@ export class ExtensionManager {
       }
     });
     return blockReaders;
+  }
+
+  public pandocInlineHTMLReaders(): readonly PandocInlineHTMLReaderFn[] {
+    const htmlReaders: PandocInlineHTMLReaderFn[] = [];
+    this.pandocNodes().forEach((node: PandocNode) => {
+      if (node.pandoc.inlineHTMLReader) {
+        htmlReaders.push(node.pandoc.inlineHTMLReader);
+      }
+    });
+    return htmlReaders;
   }
 
   public pandocCodeBlockFilters(): readonly PandocCodeBlockFilter[] {
@@ -294,21 +314,6 @@ export class ExtensionManager {
     this.pandocNodes().forEach((node: PandocNode) => {
       if (node.pandoc.astOutputFilter) {
         filters.push(node.pandoc.astOutputFilter);
-      }
-    });
-    return filters;
-  }
-
-  public pandocMarkdownOutputFilters(): readonly PandocMarkdownOutputFilter[] {
-    const filters: PandocMarkdownOutputFilter[] = [];
-    this.pandocMarks().forEach((mark: PandocMark) => {
-      if (mark.pandoc.markdownOutputFilter) {
-        filters.push(mark.pandoc.markdownOutputFilter);
-      }
-    });
-    this.pandocNodes().forEach((node: PandocNode) => {
-      if (node.pandoc.markdownOutputFilter) {
-        filters.push(node.pandoc.markdownOutputFilter);
       }
     });
     return filters;
@@ -374,10 +379,10 @@ export class ExtensionManager {
     });
   }
 
-  public layoutFixups(schema: Schema, view: EditorView) {
-    return this.collect<(tr: Transaction) => Transaction>((extension: Extension) => {
-      if (extension.layoutFixups) {
-        return extension.layoutFixups(schema, view);
+  public fixups(schema: Schema, view: EditorView) {
+    return this.collect<FixupFn>((extension: Extension) => {
+      if (extension.fixups) {
+        return extension.fixups(schema, view);
       } else {
         return undefined;
       }

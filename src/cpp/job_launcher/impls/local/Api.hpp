@@ -44,7 +44,8 @@ using namespace plugins;
 class Api : public ApiBase
 {
 public:
-   Api(const std::string& hostname,
+   Api(const std::string& pluginName,
+       const std::string& hostname,
        const core::FilePath& scratchPath,
        bool saveUnspecifiedOutput,
        const boost::posix_time::time_duration& jobExpirationTime,

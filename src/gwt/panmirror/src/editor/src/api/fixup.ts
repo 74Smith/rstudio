@@ -1,7 +1,7 @@
 /*
- * PanmirrorEvents.java
+ * extension.ts
  *
- * Copyright (C) 2009-20 by RStudio, PBC
+ * Copyright (C) 2019-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,14 +13,12 @@
  *
  */
 
-package org.rstudio.studio.client.panmirror;
+import { Transaction } from 'prosemirror-state';
 
-public class PanmirrorEvents
-{
-   public static String Update = "update";
-   public static String OutlineChange = "outlineChange";
-   public static String SelectionChange = "selectionChange";
+export enum FixupContext {
+  Load,
+  Save,
+  Resize,
 }
 
-
-
+export type FixupFn = (tr: Transaction, context: FixupContext) => Transaction;

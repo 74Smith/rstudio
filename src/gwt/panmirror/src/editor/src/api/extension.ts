@@ -15,7 +15,7 @@
 
 import { InputRule } from 'prosemirror-inputrules';
 import { Schema } from 'prosemirror-model';
-import { Plugin, Transaction } from 'prosemirror-state';
+import { Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
 import { ProsemirrorCommand } from './command';
@@ -26,6 +26,8 @@ import { BaseKeyBinding } from './basekeys';
 import { AppendTransactionHandler, AppendMarkTransactionHandler } from './transaction';
 import { EditorOptions } from './options';
 import { PandocExtensions } from './pandoc';
+import { FixupFn } from './fixup';
+import { EditorEvents } from './events';
 
 export interface Extension {
   marks?: PandocMark[];
@@ -36,11 +38,11 @@ export interface Extension {
   plugins?: (schema: Schema, ui: EditorUI, mac: boolean) => readonly Plugin[];
   appendTransaction?: (schema: Schema) => readonly AppendTransactionHandler[];
   appendMarkTransaction?: (schema: Schema) => readonly AppendMarkTransactionHandler[];
-  layoutFixups?: (schema: Schema, view: EditorView) => Readonly<Array<(tr: Transaction) => Transaction>>;
+  fixups?: (schema: Schema, view: EditorView) => Readonly<FixupFn[]>;
 }
 
 // return an extension conditional on the active EditorOptions
-export type ExtensionFn = (pandocExtensions: PandocExtensions, options: EditorOptions) => Extension | null;
+export type ExtensionFn = (pandocExtensions: PandocExtensions, options: EditorOptions, ui: EditorUI, events: EditorEvents) => Extension | null;
 
 // create an ExtensionFn for a given extension and format option that must be enabled
 export function extensionIfEnabled(extension: Extension, name: string | string[]) {

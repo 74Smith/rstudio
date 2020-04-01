@@ -29,7 +29,7 @@ public class PanmirrorImageChooser extends TextBoxWithButton {
 
    public PanmirrorImageChooser(FileSystemItem documentDir)
    {
-      super("Image (File or URL)", "", "Browse...", null, TextBoxButtonId.CHOOSE_IMAGE, false, null);
+      super("Image (File or URL):", "", "Browse...", null, TextBoxButtonId.CHOOSE_IMAGE, false, null);
       PanmirrorDialogsUtil.setFullWidthStyles(this);
       
       addClickHandler(new ClickHandler() {
@@ -41,8 +41,6 @@ public class PanmirrorImageChooser extends TextBoxWithButton {
                "Choose Image",
                RStudioGinjector.INSTANCE.getRemoteFileSystemContext(),
                documentDir,
-               "PNG (*.png); SVG (*.svg); JPEG (*.jpeg); JPG (*.jpg); GIF (*.gif)",
-               false,
                new ProgressOperationWithInput<FileSystemItem>()
                {
                   public void execute(FileSystemItem input,

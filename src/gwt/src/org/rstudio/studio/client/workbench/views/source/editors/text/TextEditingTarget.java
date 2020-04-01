@@ -1096,6 +1096,11 @@ public class TextEditingTarget implements
       docDisplay_.recordCurrentNavigationPosition();
    }
    
+   public void ensureTextEditorActive(Command command)
+   {
+      visualMode_.deactivate(command);
+   }
+   
    @Override
    public void navigateToPosition(SourcePosition position, 
                                   boolean recordCurrent)
@@ -2332,7 +2337,7 @@ public class TextEditingTarget implements
       handlers_.fireEvent(event);
    }
 
-   public void onActivate()
+   public void onActivate(boolean forUser)
    {
       // IMPORTANT NOTE: most of this logic is duplicated in 
       // CodeBrowserEditingTarget (no straightforward way to create a
@@ -2382,11 +2387,13 @@ public class TextEditingTarget implements
       
       view_.onActivate();
       
-      if (visualMode_ != null && visualMode_.isActivated())
+      if (forUser) 
       {
-         visualMode_.onSwitchToDoc();
+         // defer interactions with visual mode b/c it's creation is also deferred
+         Scheduler.get().scheduleDeferred(() -> {
+            visualMode_.onUserEditingDoc();
+         });
       }
-         
    }
 
    public void onDeactivate()
@@ -2423,6 +2430,11 @@ public class TextEditingTarget implements
       {
          public void execute()
          {
+            // notify visual mode
+            if (visualMode_ != null)
+               visualMode_.onClosing();
+            
+            // fire close event
             CloseEvent.fire(TextEditingTarget.this, null);
          }
       };

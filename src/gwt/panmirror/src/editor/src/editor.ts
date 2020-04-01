@@ -20,20 +20,15 @@ import {
   Node as ProsemirrorNode,
   NodeSpec,
   Schema,
-  DOMSerializer,
   DOMParser,
   ParseOptions,
 } from 'prosemirror-model';
 import { EditorState, Plugin, PluginKey, Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import {
-  findChildren,
-  setTextSelection,
-  findParentNodeOfType,
-  findParentNodeOfTypeClosestToPos,
-  findParentNode,
-} from 'prosemirror-utils';
+import { setTextSelection, findParentNodeOfTypeClosestToPos, findParentNode } from 'prosemirror-utils';
 import 'prosemirror-view/style/prosemirror.css';
+
+import polyfill from './polyfill/index';
 
 import { EditorOptions } from './api/options';
 import { ProsemirrorCommand, CommandFn, EditorCommand } from './api/command';
@@ -43,6 +38,8 @@ import { EditorUI, attrPropsToInput, attrInputToProps, AttrProps, AttrEditInput 
 import { Extension } from './api/extension';
 import { ExtensionManager, initExtensions } from './extensions';
 import { PandocEngine } from './api/pandoc';
+import { fragmentToHTML } from './api/html';
+import { EditorEvent } from './api/events';
 import {
   PandocFormat,
   resolvePandocFormat,
@@ -56,12 +53,15 @@ import { baseKeysPlugin } from './api/basekeys';
 import {
   appendTransactionsPlugin,
   appendMarkTransactionsPlugin,
-  kLayoutFixupTransaction,
+  kFixupTransaction,
   kAddToHistoryTransaction,
 } from './api/transaction';
 import { EditorOutline } from './api/outline';
 import { EditingLocation, getEditingLocation, restoreEditingLocation } from './api/location';
 import { navigateTo } from './api/navigation';
+import { FixupContext } from './api/fixup';
+import { unitToPixels, pixelsToUnit, roundUnit, kValidUnits } from './api/image';
+import { kPercentUnit } from './api/css';
 
 import { getTitle, setTitle } from './nodes/yaml_metadata/yaml_metadata-title';
 
@@ -86,6 +86,9 @@ import { applyTheme, defaultTheme, EditorTheme } from './theme';
 import './styles/frame.css';
 import './styles/styles.css';
 
+// apply polyfills
+polyfill();
+
 const kMac = typeof navigator !== 'undefined' ? /Mac/.test(navigator.platform) : false;
 
 export interface EditorCode {
@@ -109,12 +112,6 @@ export interface EditorKeybindings {
   [id: string]: string[];
 }
 
-export enum EditorEvents {
-  Update = 'update',
-  OutlineChange = 'outlineChange',
-  SelectionChange = 'selectionChange',
-}
-
 export interface EditorSelection {
   from: number;
   to: number;
@@ -134,12 +131,36 @@ export interface EditorFindReplace {
 
 export { EditorCommandId as EditorCommands } from './api/command';
 
+export interface UIToolsAttr {
+  propsToInput(attr: AttrProps): AttrEditInput;
+  inputToProps(input: AttrEditInput): AttrProps;
+}
+
+export interface UIToolsImage {
+  validUnits(): string[];
+  percentUnit(): string;
+  unitToPixels(value: number, unit: string, containerWidth: number): number;
+  pixelsToUnit(pixels: number, unit: string, containerWidth: number): number;
+  roundUnit(value: number, unit: string): string;
+}
+
 export class UITools {
-  public attrPropsToInput(attr: AttrProps) {
-    return attrPropsToInput(attr);
-  }
-  public attrInputToProps(input: AttrEditInput) {
-    return attrInputToProps(input);
+  public readonly attr: UIToolsAttr;
+  public readonly image: UIToolsImage;
+
+  constructor() {
+    this.attr = {
+      propsToInput: attrPropsToInput,
+      inputToProps: attrInputToProps,
+    };
+
+    this.image = {
+      validUnits: () => kValidUnits,
+      percentUnit: () => kPercentUnit,
+      unitToPixels,
+      pixelsToUnit,
+      roundUnit,
+    };
   }
 }
 
@@ -257,10 +278,6 @@ export class Editor {
     // apply default theme
     applyTheme(defaultTheme());
 
-    // apply fixups when the window size changes
-    this.applyLayoutFixups = this.applyLayoutFixups.bind(this);
-    window.addEventListener('resize', this.applyLayoutFixups);
-
     // create pandoc translator
     this.pandocConverter = new PandocConverter(this.schema, this.extensions, context.pandoc);
 
@@ -278,11 +295,10 @@ export class Editor {
   }
 
   public destroy() {
-    document.removeEventListener('resize', this.applyLayoutFixups);
     this.view.destroy();
   }
 
-  public subscribe(event: string, handler: VoidFunction): VoidFunction {
+  public subscribe(event: EditorEvent, handler: VoidFunction): VoidFunction {
     if (!this.events.has(event)) {
       const valid = Array.from(this.events.keys()).join(', ');
       throw new Error(`Unknown event ${event}. Valid events are ${valid}`);
@@ -315,14 +331,14 @@ export class Editor {
     });
     this.view.updateState(this.state);
 
-    // apply layout fixups
-    this.applyLayoutFixups();
+    // apply fixups
+    this.applyFixups(FixupContext.Load);
 
     // notify listeners if requested
     if (emitUpdate) {
-      this.emitEvent(EditorEvents.Update);
-      this.emitEvent(EditorEvents.OutlineChange);
-      this.emitEvent(EditorEvents.SelectionChange);
+      this.emitEvent(EditorEvent.Update);
+      this.emitEvent(EditorEvent.OutlineChange);
+      this.emitEvent(EditorEvent.SelectionChange);
     }
 
     return true;
@@ -341,7 +357,7 @@ export class Editor {
     }
 
     // apply layout fixups
-    this.applyLayoutFixups();
+    this.applyFixups(FixupContext.Save);
 
     // convert doc
     const docWithCursor = cursorSentinel
@@ -356,10 +372,7 @@ export class Editor {
   }
 
   public getHTML(): string {
-    const div = document.createElement('div');
-    const fragment = DOMSerializer.fromSchema(this.state.schema).serializeFragment(this.state.doc.content);
-    div.appendChild(fragment);
-    return div.innerHTML;
+    return fragmentToHTML(this.state.schema, this.state.doc.content);
   }
 
   public getTitle() {
@@ -410,7 +423,8 @@ export class Editor {
   }
 
   public resize() {
-    this.applyLayoutFixups();
+    this.applyFixupsOnResize();
+    this.emitEvent(EditorEvent.Resize);
   }
 
   public enableDevTools(initFn: (view: EditorView, stateClass: any) => void) {
@@ -484,18 +498,18 @@ export class Editor {
     this.view.updateState(this.state);
 
     // notify listeners of selection change
-    this.emitEvent(EditorEvents.SelectionChange);
+    this.emitEvent(EditorEvent.SelectionChange);
 
     // notify listeners of updates
     if (tr.docChanged) {
-      // fire updated (unless this was a layout fixup)
-      if (!tr.getMeta(kLayoutFixupTransaction)) {
-        this.emitEvent(EditorEvents.Update);
+      // fire updated (unless this was a fixup)
+      if (!tr.getMeta(kFixupTransaction)) {
+        this.emitEvent(EditorEvent.Update);
       }
 
       // fire outline changed if necessary
       if (getOutline(this.state) !== previousOutline) {
-        this.emitEvent(EditorEvents.OutlineChange);
+        this.emitEvent(EditorEvent.OutlineChange);
       }
     }
   }
@@ -509,14 +523,21 @@ export class Editor {
 
   private initEvents(): ReadonlyMap<string, Event> {
     const events = new Map<string, Event>();
-    events.set(EditorEvents.Update, new Event(EditorEvents.Update));
-    events.set(EditorEvents.OutlineChange, new Event(EditorEvents.OutlineChange));
-    events.set(EditorEvents.SelectionChange, new Event(EditorEvents.SelectionChange));
+    events.set(EditorEvent.Update, new Event(EditorEvent.Update));
+    events.set(EditorEvent.OutlineChange, new Event(EditorEvent.OutlineChange));
+    events.set(EditorEvent.SelectionChange, new Event(EditorEvent.SelectionChange));
+    events.set(EditorEvent.Resize, new Event(EditorEvent.Resize));
     return events;
   }
 
   private initExtensions() {
-    return initExtensions(this.options, this.context.extensions, this.pandocFormat.extensions);
+    return initExtensions(
+      this.options, 
+      this.context.ui, 
+      { subscribe: this.subscribe.bind(this) }, 
+      this.context.extensions, 
+      this.pandocFormat.extensions
+    );
   }
 
   private initSchema(): Schema {
@@ -675,19 +696,23 @@ export class Editor {
     };
   }
 
-  private applyLayoutFixups() {
+  private applyFixupsOnResize() {
+    this.applyFixups(FixupContext.Resize);
+  }
+
+  private applyFixups(context: FixupContext) {
     let tr = this.state.tr;
-    tr = this.extensionLayoutFixups(tr);
+    tr = this.extensionFixups(tr, context);
     if (tr.docChanged) {
       tr.setMeta(kAddToHistoryTransaction, false);
-      tr.setMeta(kLayoutFixupTransaction, true);
+      tr.setMeta(kFixupTransaction, true);
       this.view.dispatch(tr);
     }
   }
 
-  private extensionLayoutFixups(tr: Transaction) {
-    this.extensions.layoutFixups(this.schema, this.view).forEach(fixup => {
-      tr = fixup(tr);
+  private extensionFixups(tr: Transaction, context: FixupContext) {
+    this.extensions.fixups(this.schema, this.view).forEach(fixup => {
+      tr = fixup(tr, context);
     });
     return tr;
   }
@@ -719,7 +744,7 @@ export class Editor {
       if (!this.schema.nodes.table || !findParentNodeOfTypeClosestToPos(textBlockPos, this.schema.nodes.table)) {
         // space at the end of the sentinel so that it doesn't interere with
         // markdown that is sensitive to contiguous characters (e.g. math)
-        cursorSentinel = 'CursorSentinel-CAFB04C4-080D-4074-898C-F670CAACB8AF ';
+        cursorSentinel = 'CursorSentinel-CAFB04C4-080D-4074-898C-F670CAACB8AF';
         setTextSelection(textBlock.pos)(tr);
         tr.insertText(cursorSentinel);
       }

@@ -219,10 +219,27 @@ void rewriteLocalhostAddressHeader(const std::string& headerName,
                                    bool ipv6,
                                    http::Response* pResponse)
 {
+   // represents the port identifier in the URL
+   std::string portId(port);
+
+   auto portNum = safe_convert::stringTo<int>(portId);
+   if (portNum)
+   {
+      // for numeric ports, use the port token to translate them to opaque identifiers
+      std::string portToken = originalRequest.cookieValue(kPortTokenCookie);
+      if (portToken.empty())
+      {
+         // we'll try the default token if no token was supplied on the request
+         portToken = kDefaultPortToken;
+      }
+
+      portId = server_core::transformPort(portToken, *portNum);
+   }
+
    // get the address and the proxied address
    std::string address = pResponse->headerValue(headerName);
-   std::string proxiedAddress = "http://" + baseAddress + ":" + port;
-   std::string portPath = ipv6 ? ("/p6/" + port) : ("/p/" + port);
+   std::string proxiedAddress = "http://" + baseAddress + ":" + portId;
+   std::string portPath = ipv6 ? ("/p6/" + portId) : ("/p/" + portId);
 
    // relative address, just prepend port
    if (boost::algorithm::starts_with(address, "/"))

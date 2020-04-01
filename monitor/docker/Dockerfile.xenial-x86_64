@@ -1,23 +1,25 @@
-FROM ubuntu:precise
+FROM ubuntu:xenial
 
 ARG AWS_REGION=us-east-1
 
-# replace httpredir apt source with cloudfront
+# install needed packages. replace httpredir apt source with cloudfront
 RUN set -x \
-    && sed -i "s/archive.ubuntu.com/$AWS_REGION.ec2.archive.ubuntu.com/" /etc/apt/sources.list 
-
-# add ppa repository so we can install gcc-4.8 for C++11 support (not in any official repo for precise)
-RUN apt-get update \
-  && apt-get install -y software-properties-common python-software-properties \
-  && add-apt-repository ppa:ubuntu-toolchain-r/test
+    && sed -i "s/archive.ubuntu.com/$AWS_REGION.ec2.archive.ubuntu.com/" /etc/apt/sources.list \
+    && export DEBIAN_FRONTEND=noninteractive \
+    && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
+    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu xenial/' >> /etc/apt/sources.list \
+    && apt-get update
 
 # install packages 
 RUN apt-get update && \
     apt-get install -y \
     bzip2 \
+    curl \
     g++ \
     make \
     libpam-dev \
+    libpq-dev \
+    libsqlite3-dev \
     libssl-dev \
     sudo \
     uuid-dev \
@@ -28,10 +30,6 @@ RUN apt-get update && \
     libuser1-dev \
     libglib2.0-dev
 
-# ensure that we use the gcc-4.7 compiler
-RUN update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-4.8 40 --slave /usr/bin/g++ g++ /usr/bin/g++-4.8
-RUN update-alternatives --config gcc
-
 # install cmake
 COPY package/linux/install-dependencies /tmp/
 RUN bash /tmp/install-dependencies
@@ -40,6 +38,10 @@ RUN bash /tmp/install-dependencies
 ## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
 COPY dependencies/common/install-boost /tmp/
 RUN bash /tmp/install-boost || bash /tmp/install-boost
+
+# install SOCI
+COPY dependencies/common/install-soci /tmp/
+RUN bash /tmp/install-soci
 
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Script should be run as root user
 if [[ $EUID -ne 0 ]]; then
@@ -6,9 +6,9 @@ if [[ $EUID -ne 0 ]]; then
    exit 1
 fi
 
-OUTPUT_FILE=/tmp/rstudio-diagnostics/rsp_diagnostics-report.txt
+DATE="$(date +"%y%m%d%H%M%S")"
+OUTPUT_FILE="/tmp/rstudio-diagnostics/rsp-diagnostics-report-${DATE}.txt"
 mkdir -p /tmp/rstudio-diagnostics
-[ -f $OUTPUT_FILE ] && cp /tmp/rstudio-diagnostics/rsp_diagnostics-report.txt /tmp/rstudio-diagnostics/rsp_diagnostics-report-$(date +"%y%m%d%H%M%S").txt
 
 add_label () {
   echo ""
@@ -116,23 +116,29 @@ gather_info () {
   echo "R_HOME"
   echo $R_HOME
 
+  if [ -f "/var/log/messages" ]; then
+    SYS_LOG_PATH="/var/log/messages"
+  elif [ -f "/var/log/syslog" ]; then
+    SYS_LOG_PATH="/var/log/syslog"
+  fi
+
   add_label "RStudio messages in the system log"
-  case $DISTRO in
-    "RedHat" | "CentOS" | "SUSE")
-      SYS_LOG_PATH="/var/log/messages"
-      ;;
-    "Ubuntu" | "Debian")
-      SYS_LOG_PATH="/var/log/syslog"
-      ;;
-  esac
-  [ -f $SYS_LOG_PATH ] && { cat $SYS_LOG_PATH | grep rstudio-server; cat $SYS_LOG_PATH | grep rstudio-session; }
+  if [ -f "$SYS_LOG_PATH" ]; then
+    cat "$SYS_LOG_PATH" | grep "rstudio-server"
+    cat "$SYS_LOG_PATH" | grep "rstudio-session"
+  fi
 
   add_label "RStudio Server log"
   RSP_LOG_PATH="/var/lib/rstudio-server/monitor/log/rstudio-server.log"
-  [ -f $RSP_LOG_PATH ] && cat $RSP_LOG_PATH
+  if [ -f "$RSP_LOG_PATH" ]; then
+    cat "$RSP_LOG_PATH"
+  fi
 
   add_label "Job Launcher logs in the system log"
-  [ -f $SYS_LOG_PATH ] && { cat $SYS_LOG_PATH | grep rstudio-launcher; cat $SYS_LOG_PATH | grep rstudio-*-launcher; }
+  if [ -f "$SYS_LOG_PATH" ]; then
+    cat "$SYS_LOG_PATH" | grep "rstudio-launcher"
+    cat "$SYS_LOG_PATH" | grep "rstudio-*-launcher"
+  fi
 
   add_label "Job Launcher debug logs"
   LAUNCHER_CONF_FILE="/etc/rstudio/launcher.conf"
@@ -202,7 +208,9 @@ gather_info () {
   curl -vs www.google.com 1> /dev/null
   echo ""
   echo "Check websocket handshake headers:"
-  curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Host: localhost:8787" -H "Origin: localhost:8787" http://localhost:8787
+  PORT=$(sed -nE 's/^www-port[^{0-9}]+//p' < /etc/rstudio/rserver.conf)
+  [ -z $PORT ] && PORT=8787
+  curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Host: localhost:$PORT" -H "Origin: localhost:$PORT" http://localhost:$PORT
   date
 
 }
@@ -213,3 +221,10 @@ echo "All done! Output file is here: $OUTPUT_FILE"
 echo ""
 echo "If you plan to send the output file to RStudio Support, you are welcome to sanitize any data that you feel is sensitive, but please let us know that you have done so."
 echo ""
+
+if [ "$(stat -c '%s' $OUTPUT_FILE)" -gt 52428800 ]; then
+  echo "Please note: Generated report is large; consider compressing and using our Support Upload tool to submit this file:"
+  echo "http://apps.rstudio.com/SupportUpload/"
+  echo "Please let us know you have done this, along with the name of the uploaded file."
+  echo ""
+fi

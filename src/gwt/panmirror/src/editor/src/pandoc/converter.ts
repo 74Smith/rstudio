@@ -26,8 +26,8 @@ import {
   PandocBlockReaderFn,
   PandocCodeBlockFilter,
   PandocAstOutputFilter,
-  PandocMarkdownOutputFilter,
   PandocPostprocessorFn,
+  PandocInlineHTMLReaderFn,
 } from '../api/pandoc';
 
 import { pandocFormatWith, PandocFormat } from '../api/pandoc_format';
@@ -48,11 +48,11 @@ export class PandocConverter {
   private readonly postprocessors: readonly PandocPostprocessorFn[];
   private readonly readers: readonly PandocTokenReader[];
   private readonly blockReaders: readonly PandocBlockReaderFn[];
+  private readonly inlineHTMLReaders: readonly PandocInlineHTMLReaderFn[];
   private readonly codeBlockFilters: readonly PandocCodeBlockFilter[];
   private readonly nodeWriters: readonly PandocNodeWriter[];
   private readonly markWriters: readonly PandocMarkWriter[];
   private readonly astOutputFilters: readonly PandocAstOutputFilter[];
-  private readonly markdownOutputFilters: readonly PandocMarkdownOutputFilter[];
   private readonly pandoc: PandocEngine;
 
   private apiVersion: PandocApiVersion | null;
@@ -64,11 +64,11 @@ export class PandocConverter {
     this.postprocessors = extensions.pandocPostprocessors();
     this.readers = extensions.pandocReaders();
     this.blockReaders = extensions.pandocBlockReaders();
+    this.inlineHTMLReaders = extensions.pandocInlineHTMLReaders();
     this.codeBlockFilters = extensions.pandocCodeBlockFilters();
     this.nodeWriters = extensions.pandocNodeWriters();
     this.markWriters = extensions.pandocMarkWriters();
     this.astOutputFilters = extensions.pandocAstOutputFilters();
-    this.markdownOutputFilters = extensions.pandocMarkdownOutputFilters();
 
     this.pandoc = pandoc;
     this.apiVersion = null;
@@ -85,7 +85,7 @@ export class PandocConverter {
 
     const ast = await this.pandoc.markdownToAst(markdown, format, []);
     this.apiVersion = ast['pandoc-api-version'];
-    let doc = pandocToProsemirror(ast, this.schema, this.readers, this.blockReaders, this.codeBlockFilters);
+    let doc = pandocToProsemirror(ast, this.schema, this.readers, this.blockReaders, this.inlineHTMLReaders, this.codeBlockFilters);
 
     // run post-processors
     this.postprocessors.forEach(postprocessor => {
@@ -133,10 +133,7 @@ export class PandocConverter {
     format = pandocFormatWith(format, disable, '');
 
     // render to markdown
-    let markdown = await this.pandoc.astToMarkdown(ast, format, pandocOptions);
-
-    // apply markdown filters
-    markdown = this.applyMarkdownOutputFilters(markdown);
+    const markdown = await this.pandoc.astToMarkdown(ast, format, pandocOptions);
 
     // return markdown
     return markdown;
@@ -157,13 +154,6 @@ export class PandocConverter {
     }
 
     return filteredAst;
-  }
-
-  private applyMarkdownOutputFilters(markdown: string) {
-    this.markdownOutputFilters.forEach(filter => {
-      markdown = filter(markdown);
-    });
-    return markdown;
   }
 
   private wrapColumnOptions(options: PandocWriterOptions) {

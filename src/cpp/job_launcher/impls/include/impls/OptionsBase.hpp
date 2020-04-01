@@ -42,6 +42,7 @@ public:
       char * const argv[],
       std::ostream& osWarnings);
 
+   const std::string& pluginName() const { return pluginName_; }
    core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
    unsigned int jobExpiryHours() const { return jobExpiryHours_; }
    const std::string& serverUser() const { return serverUser_; }
@@ -64,6 +65,7 @@ protected:
 private:
    const std::string defaultConfigFile_;
 
+   std::string pluginName_;
    std::string scratchPath_;
    unsigned int jobExpiryHours_;
    std::string serverUser_;
