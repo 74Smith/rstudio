@@ -198,6 +198,11 @@ Error initialize()
 
       // args
       std::vector<std::string> args;
+      // Always enable SAML debug logs.
+      // They will be written to stdout
+      // and captured as INFO log entries.
+      args.push_back("--debug");
+
       core::FilePath metadataPath = getServerPathOption(kAuthSamlMetadataPath);
       if (!metadataPath.isEmpty())
       {
@@ -231,10 +236,6 @@ Error initialize()
       if (getServerBoolOption(kAuthSamlIdpPostBinding))
       {
          args.push_back("--idp-post-binding");
-      }
-      if (getServerBoolOption(kAuthSamlDebug))
-      {
-         args.push_back("--debug");
       }
       std::string ssoInit = getServerStringOption(kAuthSamlSsoInitiation);
       if (!ssoInit.empty())
