@@ -1,0 +1,70 @@
+---
+knit: bookdown::preview_chapter
+---
+
+# Database
+
+RStudio Server and RStudio Server Pro support multiple database options. Currently, the supported databases are SQLite and PostgreSQL. When running RStudio Server Pro in a load balanced configuration, you *must* use a PostgreSQL database, as SQLite is insufficient for managing state between multiple nodes.
+
+## Configuration
+
+In order to set up a database connection, modify the file */etc/rstudio/database.conf*. The file contains documentation about how to use it, and you can simply uncomment any lines that are relevant to your configuration. Note that because the file can contain password data, this file must be user read/write **only** (file mask 600).
+
+### SQLite
+
+By default, RStudio creates a SQLite database for you automatically under the `server-data-dir` directory, which is typically located at `/var/run/rstudio-server`. For single-node installations, this is sufficient, but as stated before, will not be sufficient for load balanced deployments.
+
+You should **never** specify a SQLite directory that is on shared storage, such as NFS. Per the [SQLite documentation](https://www.sqlite.org/lockingv3.html), this can cause data corruption.
+
+Sample configuration:
+
+*/etc/rstudio/database.conf*
+
+```ini
+provider=sqlite
+
+# Directory in which the sqlite database will be written
+directory=/var/run/rstudio-server
+```
+
+### PostgreSQL
+
+If you wish to use PostgreSQL, you must create an empty database named *rstudio* for RStudio Server to connect to.
+
+Sample configuration:
+
+*/etc/rstudio/database.conf*
+
+
+```ini
+# Note: when connecting to a PostgreSQL database, a default empty rstudio database must first be created!
+provider=postgresql
+
+# Specifies the host (hostname or IP address) of the database host
+host=localhost
+
+# Specifies the TCP port where the database is listening for connections
+port=5432
+
+# Specifies the database connection username
+username=postgres
+
+# Specifies the database connection password
+password=postgres
+```
+
+## Migration
+
+When changing database providers, you **must** migrate your existing database data from your current database provider to the new provider to prevent unexpected data loss. At this time, RStudio does not provide a utility to do this for you, so you have to do this manually using existing database tools.
+
+The following steps should be taken to perform a successful migration:
+
+1. Stop RStudio Server
+2. Dump all data from your current database to a file using your database tools of choice. For SQLite, you can run `sqlite3 <path_to_db>` followed by `.output <path>.sql` and then `.dump` to dump the data to a file. For PostgreSQL, you can use `pgadmin4` to backup the database data.
+3. Switch to the new database provider by modifying the */etc/rstudio/database.conf* file, and creating an empty `rstudio` database if switching to PostgreSQL.
+4. Restart RStudio Server - this will cause empty database tables to be created in the new database
+5. Stop RStudio Server
+6. Import the data from the sql file generated in step 2 into the new database using the database tool of your choosing. Note that the table creation statements do not need to be run, as RStudio created them in step 4. 
+7. Once the data has been imported to the new database, restart RStudio Server.
+
+

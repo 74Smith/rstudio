@@ -37,6 +37,8 @@
 #include <server_core/http/SecureCookie.hpp>
 #include <core/system/Environment.hpp>
 
+#include <server_core/ServerDatabase.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 
@@ -214,6 +216,15 @@ Error initialize()
    // required to implement load-balancing
    if (config().isActive())
    {
+      if (server_core::database::getConnection()->driver() != database::Driver::Postgresql)
+      {
+         return systemError(
+           boost::system::errc::not_supported,
+           "Load balancer configuration error: You must connect to a PostgreSQL "
+           "database when load balancing is enabled",
+           ERROR_LOCATION);
+      }
+
       // set the proxy filter (this is what enables us to get in front
       // of all http requests that try to communicate with R sessions)
       server::session_proxy::setProxyFilter(proxyFilter);
