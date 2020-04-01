@@ -216,12 +216,6 @@ LoginState parseLoginState(const std::string& state)
 
    LoginState loginState;
    loginState.appUri = state.substr(pos + 1);
-   // If a partial URL, inject back the removed slash
-   bool isCompleteUrl = (loginState.appUri.find("http://") == 0 || loginState.appUri.find("https://") == 0);
-   if (!isCompleteUrl)
-   {
-      loginState.appUri = "/" + loginState.appUri;
-   }
    loginState.staySignedIn = state.substr(0, pos) == "1";
    return loginState;
 }
