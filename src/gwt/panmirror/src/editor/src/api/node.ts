@@ -34,7 +34,6 @@ import {
   PandocPreprocessorFn,
   PandocBlockReaderFn,
   PandocCodeBlockFilter,
-  PandocAstOutputFilter,
   PandocInlineHTMLReaderFn,
 } from './pandoc';
 
@@ -51,7 +50,6 @@ export interface PandocNode {
     readonly blockReader?: PandocBlockReaderFn;
     readonly inlineHTMLReader?: PandocInlineHTMLReaderFn;
     readonly codeBlockFilter?: PandocCodeBlockFilter;
-    readonly astOutputFilter?: PandocAstOutputFilter;
   };
 }
 
@@ -134,11 +132,7 @@ export function canInsertNode(state: EditorState, nodeType: NodeType) {
   return false;
 }
 
-export function insertAndSelectNode(
-  view: EditorView,
-  node: ProsemirrorNode,
-) {
-
+export function insertAndSelectNode(view: EditorView, node: ProsemirrorNode) {
   // create new transaction
   const tr = view.state.tr;
 

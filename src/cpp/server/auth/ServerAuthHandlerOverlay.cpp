@@ -618,6 +618,11 @@ Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
    return connection->execute(updateSignin);
 }
 
+bool canStaySignedIn()
+{
+   return getServerBoolOption(kAuthStaySignedIn);
+}
+
 Error isUserLicensed(const std::string& username,
                      bool* pLicensed)
 {

@@ -1,5 +1,5 @@
 /*
- * raw_inline-styles.css
+ * raw.ts
  *
  * Copyright (C) 2019-20 by RStudio, PBC
  *
@@ -13,7 +13,5 @@
  *
  */
 
-.ProseMirror .raw-inline[data-format="tex"] {
-  color: inherit !important;
-}
-
+export const kTexFormat = 'tex';
+export const kHTMLFormat = 'html';

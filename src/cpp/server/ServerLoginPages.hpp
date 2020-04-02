@@ -18,7 +18,14 @@
 
 #include <map>
 #include <string>
-#include <core/http/Request.hpp>
+
+namespace core {
+namespace http {
+   class Request;
+   class Response;
+}
+}
+
 
 namespace rstudio {
 namespace server {
@@ -30,6 +37,7 @@ const char * const kErrorMessage = "errorMessage";
 const char * const kLoginPageHtml = "loginPageHtml";
 
 const char * const kAppUri = "appUri";
+const char * const kStaySignedIn = "staySignedIn";
 
 enum ErrorType 
 {
@@ -53,6 +61,20 @@ void fillLoginFields(const core::http::Request& request,
                      std::map<std::string, std::string> *pVars);
 
 std::string loginErrorMessage(ErrorType error);
+
+
+void loadLoginPage(const core::http::Request& request,
+                   core::http::Response* pResponse,
+                   const std::string& templatePath,
+                   const std::string& formAction,
+                   std::map<std::string,std::string> variables = std::map<std::string,std::string>{});
+
+std::string loginErrorMessage(ErrorType error);
+
+void redirectToLoginPage(const core::http::Request& request,
+                         core::http::Response* pResponse,
+                         const std::string& appUri,
+                         ErrorType error = kErrorNone);
 
 } // namespace server
 } // namespace rstudio

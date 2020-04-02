@@ -19,14 +19,27 @@
 #include <string>
 
 #include <shared_core/SafeConvert.hpp>
+#include <shared_core/FilePath.hpp>
+
+#include <core/http/URL.hpp>
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <core/activation/Activation.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
+#include <server/ServerOptions.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
+
 const char * const kLicensee = "licensee";
 const char * const kLicensePrefix = "licensePrefix";
 const char * const kLicensedTo = "Licensed To";
+
+const char * const kStaySignedInDisplay = "staySignedInDisplay";
+const char * const kAuthTimeoutMinutes = "authTimeoutMinutes";
+const char * const kAuthTimeoutMinutesDisplay = "authTimeoutMinutesDisplay";
 
 namespace rstudio {
 namespace server {
@@ -68,9 +81,16 @@ std::string loginErrorMessage(ErrorType error)
 }
 
 void fillLoginFields(const core::http::Request& request,
-                     std::map<std::string, std::string>* pVars)
+                     const std::string& formAction,
+                     std::map<std::string, std::string>& variables)
 {
-   std::map<std::string, std::string>& variables = *pVars;
+   variables["action"] = core::http::URL::uncomplete(request.uri(), formAction);
+
+   // fill stay signed in
+   variables[kStaySignedInDisplay] = auth::handler::overlay::canStaySignedIn() ? "block" : "none";
+   int timeoutMinutes = server::options().authTimeoutMinutes();
+   variables[kAuthTimeoutMinutesDisplay] = timeoutMinutes > 0 ? "block" : "none";
+   variables[kAuthTimeoutMinutes] = core::safe_convert::numberToString(timeoutMinutes);
 
    // fill error
    std::string error = request.queryParamValue(kErrorParam);
@@ -97,6 +117,63 @@ void fillLoginFields(const core::http::Request& request,
 
    // include custom login page html
    variables[kLoginPageHtml] = server::options().authLoginPageHtml();
+}
+
+void loadLoginPage(const core::http::Request& request,
+                   core::http::Response* pResponse,
+                   const std::string& templatePath,
+                   const std::string& formAction,
+                   std::map<std::string,std::string> variables)
+{
+   // setup template variables
+   fillLoginFields(request, formAction, variables); 
+
+   // get the path to the template file
+   Options& options = server::options();
+   core::FilePath wwwPath(options.wwwLocalPath());
+   core::FilePath signInFilePath = wwwPath.completePath(templatePath);
+   core::text::TemplateFilter templateFilter(variables);
+
+   // don't allow sign-in page to be framed by other domains (clickjacking
+   // defense)
+   pResponse->setFrameOptionHeaders(options.wwwFrameOrigin());
+
+   // return login (processing template)
+   pResponse->setNoCacheHeaders();
+   pResponse->setFile(signInFilePath, request, templateFilter);
+   pResponse->setContentType("text/html");
+}
+
+std::string generateLoginPath(const core::http::Request& request,
+                              const std::string& appUri,
+                              ErrorType error /*= kErrorNone*/)
+{
+   // build fields
+   core::http::Fields fields ;
+   fields.push_back(std::make_pair(kAppUri, appUri));
+   if (error != kErrorNone)
+     fields.push_back(std::make_pair(kErrorParam, core::safe_convert::numberToString(error)));
+
+   // build query string
+   std::string queryString ;
+   if (!fields.empty())
+     core::http::util::buildQueryString(fields, &queryString);
+
+   // generate url
+   std::string signInPath = core::http::URL::uncomplete(request.uri(), auth::handler::kSignIn);
+   if (!queryString.empty())
+     signInPath += ("?" + queryString);
+   return signInPath;
+}
+
+void redirectToLoginPage(const core::http::Request& request,
+                         core::http::Response* pResponse,
+                         const std::string& appUri,
+                         ErrorType error /*= kErrorNone*/)
+{
+   pResponse->setMovedTemporarily(
+                         request,
+                         generateLoginPath(request, appUri, error));
 }
 
 } // namespace server
