@@ -23,6 +23,5 @@
 
 #define kSamlSsoInitiationIdp         "idp"
 #define kSamlSsoInitiationSp          "sp"
-#define kSamlSsoInitiationBoth        "both"
 
 #endif // SERVER_SAML_CONSTANTS_HPP

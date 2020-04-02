@@ -18,7 +18,14 @@
 
 #include <map>
 #include <string>
-#include <core/http/Request.hpp>
+
+namespace core {
+namespace http {
+   class Request;
+   class Response;
+}
+}
+
 
 namespace rstudio {
 namespace server {
@@ -30,6 +37,7 @@ const char * const kErrorMessage = "errorMessage";
 const char * const kLoginPageHtml = "loginPageHtml";
 
 const char * const kAppUri = "appUri";
+const char * const kStaySignedIn = "staySignedIn";
 
 enum ErrorType 
 {
@@ -49,10 +57,36 @@ enum ErrorType
    kErrorProxiedBadSignature,
 };
 
-void fillLoginFields(const core::http::Request& request,
-                     std::map<std::string, std::string> *pVars);
+void loadLoginPage(const core::http::Request& request,
+                   core::http::Response* pResponse,
+                   const std::string& templatePath,
+                   const std::string& formAction,
+                   std::map<std::string,std::string> variables = std::map<std::string,std::string>{});
 
 std::string loginErrorMessage(ErrorType error);
+
+void redirectToLoginPage(const core::http::Request& request,
+                         core::http::Response* pResponse,
+                         const std::string& appUri,
+                         ErrorType error = kErrorNone);
+
+std::string generateCallbackUrl(const core::http::Request& request,
+                                const std::string& fallbackOverlayOption,
+                                const std::string& path = "");
+
+// Holds some of the state of the login form
+struct LoginState
+{
+   LoginState() : staySignedIn(false) {}
+   std::string appUri;
+   bool staySignedIn;
+};
+
+LoginState getLoginState(const core::http::Request& request,
+   const std::string& originalUri,
+   const std::string& sourceUri);
+std::string loginStateToString(const LoginState& loginState);
+LoginState parseLoginState(const std::string& state);
 
 } // namespace server
 } // namespace rstudio

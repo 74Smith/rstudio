@@ -291,6 +291,11 @@ Notably, certain functionalities are currently absent:
 - Certificate chain validation
 - RelayState URL handling (not part of the SAML standard)
 
+#### Troubleshooting
+
+Additional information about the SAML flow and the received assertion may be written to the logs.
+Be sure to configure `rserver` logs to output `info` level messages in `/etc/rstudio/logging.conf` to see these entries.
+
 ## Google Accounts {.pro-header}
 
 RStudio Server can be configured to authenticate users via Google Accounts. This enables users to login with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Google account.

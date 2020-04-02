@@ -15,18 +15,28 @@
 
 #include "ServerLoginPages.hpp"
 
-#include <map>
-#include <string>
-
 #include <shared_core/SafeConvert.hpp>
+#include <shared_core/FilePath.hpp>
+
+#include <core/http/URL.hpp>
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <core/activation/Activation.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
+#include <server/ServerOptions.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
+
 const char * const kLicensee = "licensee";
 const char * const kLicensePrefix = "licensePrefix";
 const char * const kLicensedTo = "Licensed To";
+
+const char * const kStaySignedInDisplay = "staySignedInDisplay";
+const char * const kAuthTimeoutMinutes = "authTimeoutMinutes";
+const char * const kAuthTimeoutMinutesDisplay = "authTimeoutMinutesDisplay";
 
 namespace rstudio {
 namespace server {
@@ -68,9 +78,16 @@ std::string loginErrorMessage(ErrorType error)
 }
 
 void fillLoginFields(const core::http::Request& request,
-                     std::map<std::string, std::string>* pVars)
+                     const std::string& formAction,
+                     std::map<std::string, std::string>& variables)
 {
-   std::map<std::string, std::string>& variables = *pVars;
+   variables["action"] = core::http::URL::uncomplete(request.uri(), formAction);
+
+   // fill stay signed in
+   variables[kStaySignedInDisplay] = auth::handler::overlay::canStaySignedIn() ? "block" : "none";
+   int timeoutMinutes = server::options().authTimeoutMinutes();
+   variables[kAuthTimeoutMinutesDisplay] = timeoutMinutes > 0 ? "block" : "none";
+   variables[kAuthTimeoutMinutes] = core::safe_convert::numberToString(timeoutMinutes);
 
    // fill error
    std::string error = request.queryParamValue(kErrorParam);
@@ -97,6 +114,145 @@ void fillLoginFields(const core::http::Request& request,
 
    // include custom login page html
    variables[kLoginPageHtml] = server::options().authLoginPageHtml();
+}
+
+void loadLoginPage(const core::http::Request& request,
+                   core::http::Response* pResponse,
+                   const std::string& templatePath,
+                   const std::string& formAction,
+                   std::map<std::string,std::string> variables)
+{
+   // setup template variables
+   fillLoginFields(request, formAction, variables); 
+
+   // get the path to the template file
+   Options& options = server::options();
+   core::FilePath wwwPath(options.wwwLocalPath());
+   core::FilePath signInFilePath = wwwPath.completePath(templatePath);
+   core::text::TemplateFilter templateFilter(variables);
+
+   // don't allow sign-in page to be framed by other domains (clickjacking
+   // defense)
+   pResponse->setFrameOptionHeaders(options.wwwFrameOrigin());
+
+   // return login (processing template)
+   pResponse->setNoCacheHeaders();
+   pResponse->setFile(signInFilePath, request, templateFilter);
+   pResponse->setContentType("text/html");
+}
+
+std::string generateLoginPath(const core::http::Request& request,
+                              const std::string& appUri,
+                              ErrorType error /*= kErrorNone*/)
+{
+   // build fields
+   core::http::Fields fields ;
+   fields.push_back(std::make_pair(kAppUri, appUri));
+   if (error != kErrorNone)
+     fields.push_back(std::make_pair(kErrorParam, core::safe_convert::numberToString(error)));
+
+   // build query string
+   std::string queryString ;
+   if (!fields.empty())
+     core::http::util::buildQueryString(fields, &queryString);
+
+   // generate url
+   std::string signInPath = core::http::URL::uncomplete(request.uri(), auth::handler::kSignIn);
+   if (!queryString.empty())
+     signInPath += ("?" + queryString);
+   return signInPath;
+}
+
+void redirectToLoginPage(const core::http::Request& request,
+                         core::http::Response* pResponse,
+                         const std::string& appUri,
+                         ErrorType error /*= kErrorNone*/)
+{
+   pResponse->setMovedTemporarily(
+                         request,
+                         generateLoginPath(request, appUri, error));
+}
+
+std::string generateCallbackUrl(const core::http::Request& request,
+                                const std::string& fallbackOverlayOption,
+                                const std::string& path /*= ""*/)
+{
+   // determine base url
+   //
+   // our first preference is to check if the server option
+   // is set to specifically overwrite the redirect base url
+   //
+   // next we check the X-Forwarded-Host header
+   // which specifies if the request was proxied and what the proxy's
+   // name is, allowing us to redirect back to the proxy
+   //
+   // otherwise, we just redirect back to our own base uri
+   std::string baseURL = request.absoluteUri();
+
+   std::string overrideBaseUri = options().getOverlayOption(fallbackOverlayOption);
+   if (!overrideBaseUri.empty())
+      baseURL = overrideBaseUri;
+   else
+   {
+      std::string forwardedHost = request.headerValue("X-Forwarded-Host");
+      if (!forwardedHost.empty())
+      {
+         // get the protocol that was specified in the request
+         std::string protocol = request.headerValue("X-Forwarded-Proto");
+         if (protocol.empty())
+            protocol = "http";
+
+         baseURL = protocol + "://" + forwardedHost;
+      }
+   }
+
+   // form return to url
+   std::string returnToUrl = core::http::URL::complete(baseURL, path);
+   return returnToUrl;
+}
+
+LoginState parseLoginState(const std::string& state)
+{
+   std::size_t pos = state.find(':');
+   if (pos == std::string::npos)
+      return LoginState();
+
+   LoginState loginState;
+   loginState.appUri = state.substr(pos + 1);
+   loginState.staySignedIn = state.substr(0, pos) == "1";
+   return loginState;
+}
+
+LoginState getLoginState(const core::http::Request& request,
+   const std::string& originalUri,
+   const std::string& sourceUri)
+{
+   LoginState loginState;
+   loginState.appUri = request.formFieldValue(kAppUri);
+
+   // for some reason integration (i.e. google) don't like 
+   // the preceding slash, and will infinitely redirect back 
+   // to the login page
+   boost::trim_left_if(loginState.appUri, boost::is_any_of("/"));
+
+   // fix up the redirect uri to be the original uri 
+   // replaced with the redirect uri
+   std::string resultUri = originalUri;
+   boost::replace_all(resultUri, sourceUri, loginState.appUri);
+   core::http::URL uri(resultUri);
+   loginState.appUri = uri.path();
+
+   // again, we need to trim off preceding / characters
+   boost::trim_left_if(loginState.appUri, boost::is_any_of("/"));
+
+   std::string staySignedIn = request.formFieldValue(kStaySignedIn);
+   loginState.staySignedIn = staySignedIn == "1";
+   return loginState;
+}
+
+std::string loginStateToString(const LoginState& loginState)
+{
+   return std::string(loginState.staySignedIn ? "1" : "0") + ":" + loginState.appUri;
 }
 
 } // namespace server
