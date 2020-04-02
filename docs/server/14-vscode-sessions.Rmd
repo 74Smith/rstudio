@@ -44,7 +44,11 @@ To install the Python extension, you can use the `code-server` binary to install
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension ms-python.python
 ```
 
-To install the R extension, download the extension by opening the following URL in the browser: https://marketplace.visualstudio.com/_apis/public/gallery/publishers/Ikuyadeu/vsextensions/r/1.1.0/vspackage.
+To install the R extension, first download the extension from the Visual Studio marketplace, and extract the file into the correct format:
+
+```R
+curl https://marketplace.visualstudio.com/_apis/public/gallery/publishers/Ikuyadeu/vsextensions/r/1.1.0/vspackage -o Ikuyadeu.r-1.1.0.vsix.gz && gunzip Ikuyadeu.r-1.1.0.vsix.gz
+```
 
 Then, simply install the extension:
 
