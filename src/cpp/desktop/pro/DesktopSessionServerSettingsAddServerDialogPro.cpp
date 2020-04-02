@@ -182,7 +182,11 @@ void SessionServerSettingsAddServerDialog::accept()
    // we only check this if the server settings have actually been modified
    if (serverName != serverName_.toStdString() || serverUrl != serverUrl_.toStdString())
    {
-      auto serverEquals = [&](const boost::shared_ptr<SessionServer>& pServer){ return *pServer == server; };
+      auto serverEquals = [&](const boost::shared_ptr<SessionServer>& pServer)
+      {
+         return *pServer == server || pServer->label() == server.label();
+      };
+
       auto iter = std::find_if(servers_.begin(),
                                servers_.end(),
                                serverEquals);
