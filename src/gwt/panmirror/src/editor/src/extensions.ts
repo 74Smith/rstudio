@@ -35,7 +35,6 @@ import {
   PandocPostprocessorFn,
   PandocBlockReaderFn,
   PandocCodeBlockFilter,
-  PandocAstOutputFilter,
   PandocExtensions,
   PandocInlineHTMLReaderFn,
 } from './api/pandoc';
@@ -61,6 +60,7 @@ import behaviorHistory from './behaviors/history';
 import behaviorSelectAll from './behaviors/select_all';
 import behaviorCursor from './behaviors/cursor';
 import behaviorFind from './behaviors/find';
+import behaviorClearFormatting from './behaviors/clear_formatting';
 
 // behaviors
 import behaviorSmarty from './behaviors/smarty';
@@ -78,6 +78,8 @@ import markSubscript from './marks/subscript';
 import markSmallcaps from './marks/smallcaps';
 import markQuoted from './marks/quoted';
 import markRawInline from './marks/raw_inline/raw_inline';
+import markRawTex from './marks/raw_inline/raw_tex';
+import markRawHTML from './marks/raw_inline/raw_html';
 import markMath from './marks/math/math';
 import markCite from './marks/cite/cite';
 import markSpan from './marks/span';
@@ -125,6 +127,7 @@ export function initExtensions(
     behaviorSelectAll,
     behaviorCursor,
     behaviorFind,
+    behaviorClearFormatting,
   ]);
 
   // optional extensions
@@ -144,6 +147,8 @@ export function initExtensions(
     markSubscript,
     markSmallcaps,
     markQuoted,
+    markRawTex,
+    markRawHTML,
     markRawInline,
     markMath,
     markCite,
@@ -300,21 +305,6 @@ export class ExtensionManager {
       }
     });
     return writers;
-  }
-
-  public pandocAstOutputFilters(): readonly PandocAstOutputFilter[] {
-    const filters: PandocAstOutputFilter[] = [];
-    this.pandocMarks().forEach((mark: PandocMark) => {
-      if (mark.pandoc.astOutputFilter) {
-        filters.push(mark.pandoc.astOutputFilter);
-      }
-    });
-    this.pandocNodes().forEach((node: PandocNode) => {
-      if (node.pandoc.astOutputFilter) {
-        filters.push(node.pandoc.astOutputFilter);
-      }
-    });
-    return filters;
   }
 
   public commands(schema: Schema, ui: EditorUI, mac: boolean): readonly ProsemirrorCommand[] {

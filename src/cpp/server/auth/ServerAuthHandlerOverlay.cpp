@@ -20,6 +20,7 @@
 #include "../ServerDistributedEvents.hpp"
 
 #include <core/activation/Activation.hpp>
+#include <core/DateTime.hpp>
 #include <core/DistributedEvents.hpp>
 #include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
@@ -28,6 +29,7 @@
 #include <core/system/Crypto.hpp>
 #include <core/Thread.hpp>
 
+#include <server_core/ServerDatabase.hpp>
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/json/Json.hpp>
@@ -36,19 +38,24 @@
 #include <server/ServerOptionsOverlay.hpp>
 
 using namespace rstudio::core;
+using namespace rstudio::core::database;
 
 namespace rstudio {
 namespace server {
 namespace auth {
 namespace handler {
 
-boost::timed_mutex s_mutex;
-std::atomic_bool s_syncing(false);
-json::Array s_namedUsers;
+boost::mutex s_mutex;
 std::string s_userListUid;
-uint64_t s_userListSeq = 0;
 
 static constexpr unsigned int kHoursInOneYear = 365 * 24;
+
+struct User
+{
+   std::string username;
+   bool locked;
+   boost::posix_time::ptime lastSignin;
+};
 
 void onCookieRevoked(const std::string& cookie)
 {
@@ -73,16 +80,13 @@ void onCookieRevoked(const std::string& cookie)
       LOG_ERROR(error);
 }
 
-void syncNamedUsersState(const boost::unique_lock<boost::timed_mutex>& lock)
+void syncNamedUsersState()
 {
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+
    // create and send message to resync state with other nodes
-   // we send the full state of the user list over the network
-   // instead of relying on the other nodes to read it from disk
-   // to avoid overhead associated with file locking and NFS
    json::Object data;
-   data["seq"] = s_userListSeq;
    data["uid"] = s_userListUid;
-   data["users"] = s_namedUsers;
    DistributedEvent event(DistEvtSyncNamedUsers, data, "server");
 
    Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
@@ -90,20 +94,6 @@ void syncNamedUsersState(const boost::unique_lock<boost::timed_mutex>& lock)
                                                                 event);
    if (error)
       LOG_ERROR(error);
-}
-
-void lockAndSyncNamedUsersState()
-{
-   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
-                                               boost::get_system_time() + boost::posix_time::seconds(5));
-   if (!lock.owns_lock())
-   {
-      LOG_ERROR_MESSAGE("Could not sync named user state - "
-                        "licensing system temporarily unavailable");
-      return;
-   }
-
-   syncNamedUsersState(lock);
 }
 
 FilePath namedUsersFile()
@@ -116,20 +106,26 @@ FilePath namedUsersLockFile()
    return getServerPathOption(kSharedStoragePath).completeChildPath("users.lock");
 }
 
-Error reloadNamedUsers(const boost::unique_lock<boost::timed_mutex>& lock,
-                       bool blockForever = false)
+Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& lock,
+                                     const boost::shared_ptr<IConnection>& connection)
 {
    BOOST_ASSERT(lock.owns_lock());
 
    // gain exclusive access to the file
-   for (int numAttempts = 0; (numAttempts < 10 || blockForever); ++numAttempts)
+   for (int numAttempts = 0; numAttempts < 30; ++numAttempts)
    {
+      // no file means some other process migrated the data
+      if (!namedUsersFile().exists())
+         return Success();
+
       boost::shared_ptr<FileLock> lock = FileLock::createDefault();
       ScopedFileLock fileLock(lock, namedUsersLockFile());
       Error error = fileLock.error();
       if (error)
       {
-         // some other process owns the lock on this file - keep trying
+         // some other process owns the lock on this file - keep trying until
+         // the file disappears, indicating that the other process migrated it,
+         // or until we can grab the lock so we can do it ourselves
          boost::this_thread::sleep(boost::posix_time::seconds(1));
          continue;
       }
@@ -140,6 +136,7 @@ Error reloadNamedUsers(const boost::unique_lock<boost::timed_mutex>& lock,
       if (error)
          return error;
 
+      json::Array namedUsers;
       if (!fileContents.empty())
       {
          // parse the contents as json
@@ -159,354 +156,266 @@ Error reloadNamedUsers(const boost::unique_lock<boost::timed_mutex>& lock,
 
          error = json::readObject(val.getObject(),
                                   "uid", s_userListUid,
-                                  "seq", s_userListSeq,
-                                  "users", s_namedUsers);
+                                  "users", namedUsers);
          if (error)
          {
-            LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
-            return error;
+            LOG_WARNING_MESSAGE("User license file is invalid, and will not be imported into the database: " +
+                                namedUsersFile().getAbsolutePath());
+            return Success();
          }
       }
-      else
+
+      std::vector<User> users;
+      for (const json::Value& user : namedUsers)
       {
-         s_userListSeq = 0;
-         s_userListUid.clear();
-         s_namedUsers.clear();
+         if (!user.isObject())
+         {
+            LOG_WARNING_MESSAGE("User license file is invalid, and will not be imported into the database: " +
+                                namedUsersFile().getAbsolutePath());
+            return Success();
+         }
+
+         json::Object userObj = user.getObject();
+
+         std::string lastSignin;
+         User namedUser;
+         error = json::readObject(userObj,
+                                  "username", namedUser.username,
+                                  "locked", namedUser.locked,
+                                  "lastSignin", lastSignin);
+         if (error)
+         {
+            LOG_WARNING_MESSAGE("User license file is invalid, and will not be imported into the database: " +
+                                namedUsersFile().getAbsolutePath());
+            return Success();
+         }
+
+         namedUser.lastSignin = http::util::parseHttpDate(lastSignin);
+         users.push_back(namedUser);
       }
 
+      Transaction transaction(connection);
+
+      // first, write users to database
+      for (const User& user : users)
+      {
+         std::string lastSignin = date_time::format(user.lastSignin, date_time::kIso8601Format);
+         Query query = connection->query("INSERT INTO LicensedUsers VALUES (:un, :locked, :lsi)")
+               .withInput(user.username)
+               .withInput(static_cast<int>(user.locked))
+               .withInput(lastSignin);
+
+         error = connection->execute(query);
+         if (error)
+            return error;
+      }
+
+      // then, write database metadata
+      Query query = connection->query("INSERT INTO LicensedUsersMetaData VALUES (:uid)")
+            .withInput(s_userListUid);
+
+      error = connection->execute(query);
+      if (error)
+         return error;
+
+      // finally, rename the file to a backup to ensure we don't attempt to port it over again in the future
+      // but also keep it around so that admins can access it if something went wrong
+      //
+      // we do not consider this a hard error, as the data will not be reimported
+      // (data is only imported if the db is empty)
+      FilePath userFile = namedUsersFile();
+      FilePath directory = userFile.getParent();
+      FilePath newUserFile = directory.completeChildPath("users.bak");
+      error = userFile.move(newUserFile);
+      if (error)
+      {
+         // if we cannot backup the file, we will not commit our changes to the database
+         // so that we do not unintentionally overwrite the database in the future
+         // with an already ported set of data
+         error.addProperty("description",
+                           "Could not rename named user file " + userFile.getAbsolutePath() +
+                              " to " + newUserFile.getAbsolutePath());
+         LOG_ERROR(error);
+      }
+
+      transaction.commit();
       return Success();
    }
 
    return systemError(boost::system::errc::resource_unavailable_try_again,
-                      "Could not get exlucisve lock to named users file: " +
+                      "Could not get exclusive lock to named users file: " +
                          namedUsersLockFile().getAbsolutePath(),
                       ERROR_LOCATION);
 }
 
-bool writeUserLicenseFile(const boost::unique_lock<boost::timed_mutex>& lock,
-                          uint64_t seq,
-                          const std::string& uid,
-                          const json::Array& users)
+Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
+                          const boost::shared_ptr<IConnection>& connection)
 {
    BOOST_ASSERT(lock.owns_lock());
 
-   // gain exclusive access to the file
-   ScopedFileLock fileLock(FileLock::createDefault(), namedUsersLockFile());
-   Error error = fileLock.error();
+   Query query = connection->query("SELECT Uid FROM LicensedUsersMetaData")
+         .withOutput(s_userListUid);
+
+   bool dataReturned = false;
+   Error error = connection->execute(query, &dataReturned);
    if (error)
+      return error;
+
+   if (!dataReturned)
    {
-      // some other process owns the lock on this file -
-      // attempting to reconcile writes between multiple processes
-      // would be too complicated, so we just consider this operation a failure
-      return false;
-   }
-
-   // check to make sure the sequences match - if not, the write should fail
-   // as our state is not synced with reality (what is on disk)
-   std::string fileContents;
-   error = readStringFromFile(namedUsersFile(), &fileContents);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   if (!fileContents.empty())
-   {
-      // parse the contents as json
-      json::Value val;
-      error = val.parse(fileContents);
-      if (error)
+      // no data was returned, indicating that the database hasn't been used yet
+      // (and no previous data was imported from the user file)
+      // populate initial data
+      if (namedUsersFile().exists())
       {
-         LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
-         return false;
-      }
-
-      if (val.getType() != json::Type::OBJECT)
-      {
-         LOG_ERROR_MESSAGE("User license file is invalid");
-         return false;
-      }
-
-      uint64_t sequence;
-      error = json::readObject(val.getObject(),
-                               "seq", sequence);
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
-         return false;
-      }
-
-      if (seq != sequence)
-      {
-         // we have an out-of-date view of the licensed users
-         // refresh that view before returning so subsequent attempts
-         // will succeed
-         error = json::readObject(val.getObject(),
-                                  "uid", s_userListUid,
-                                  "seq", s_userListSeq,
-                                  "users", s_namedUsers);
+         // previous named users file exists - attempt to port it to the database
+         Error error = writeUserLicenseFileToDatabase(lock, connection);
          if (error)
-            LOG_ERROR_MESSAGE("User license file is invalid: " + namedUsersFile().getAbsolutePath());
+            return error;
+      }
+      else
+      {
+         // no previous named users file exists - simply generate new metadata
+         s_userListUid = core::system::generateUuid(false);
 
-         return false;
+         Query metadataQuery = connection->query("INSERT INTO LicensedUsersMetaData SELECT (:uid) "
+                                                    "WHERE NOT EXISTS (SELECT * FROM LicensedUsersMetaData)")
+               .withInput(s_userListUid);
+
+         error = connection->execute(metadataQuery);
+         if (error)
+            return error;
       }
    }
 
-   json::Object obj;
-   obj["seq"] = seq + 1;
-   obj["uid"] = uid;
-   obj["users"] = users;
-   std::string contents = obj.write();
-
-   error = writeStringToFile(namedUsersFile(), contents);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   s_userListSeq = seq + 1;
-   s_userListUid = uid;
-   s_namedUsers = users;
-
-   return true;
+   return Success();
 }
 
-bool jsonObjectIsUser(const boost::unique_lock<boost::timed_mutex>& lock,
-                      const std::string& username,
-                      const json::Value& val)
+std::string getExpiredDateStr()
 {
-   BOOST_ASSERT(lock.owns_lock());
-
-   if (val.getType() != json::Type::OBJECT)
-      return false;
-
-   std::string user;
-   Error error = json::readObject(val.getObject(), "username", user);
-   if (error)
-      LOG_ERROR(error);
-
-   return user == username;
-}
-
-bool getUserObject(const boost::unique_lock<boost::timed_mutex>& lock,
-                   const json::Array& namedUsers,
-                   const std::string& username,
-                   json::Object* pObject)
-{
-   BOOST_ASSERT(lock.owns_lock());
-
-   auto findUser = boost::bind(jsonObjectIsUser, boost::cref(lock), username, _1);
-   auto iter = std::find_if(namedUsers.begin(), namedUsers.end(), findUser);
-   if (iter == namedUsers.end())
-      return false;
-
-   json::Value val = *iter;
-   if (val.getType() != json::Type::OBJECT)
-      return false;
-
-   *pObject = val.getValue<json::Object>();
-   return true;
-}
-
-template<typename T>
-Error updateUserProperty(const boost::unique_lock<boost::timed_mutex>& lock,
-                         const std::string& username,
-                         const std::string& property,
-                         const T& value,
-                         bool generateNewUid = false)
-{
-   BOOST_ASSERT(lock.owns_lock());
-
-   json::Array namedUsers = s_namedUsers;
-
-   auto findUser = boost::bind(jsonObjectIsUser, boost::cref(lock), username, _1);
-   auto iter = std::find_if(namedUsers.begin(), namedUsers.end(), findUser);
-   if (iter == namedUsers.end())
-      return Success();
-
-   json::Value val = *iter;
-   if (val.getType() != json::Type::OBJECT)
-      return Success();
-
-   json::Object userObj = val.getObject();
-   userObj[property] = value;
-
-   std::string uid = s_userListUid;
-   if (generateNewUid)
-      uid = core::system::generateUuid(false);
-
-   if (writeUserLicenseFile(lock, s_userListSeq, uid, namedUsers))
-      return Success();
-   else
-      return systemError(boost::system::errc::resource_unavailable_try_again,
-                         "Could not update user property " + property +
-                            " because user list lock could not be acquired",
-                         ERROR_LOCATION);
-}
-
-Error updateLastSignin(const boost::unique_lock<boost::timed_mutex>& lock,
-                       const std::string& username)
-{
-   return updateUserProperty(lock, username, "lastSignin", http::util::httpDate());
-}
-
-bool isUserLocked(const json::Object& userObj)
-{
-   bool locked = false;
-   Error error = json::readObject(userObj, "locked", locked);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("Invalid user object " + userObj.write() + " found in users file: " +
-                        namedUsersFile().getAbsolutePath());
-      LOG_ERROR(error);
-      return false;
-   }
-
-   return locked;
-}
-
-bool isUserActive(const json::Object& userObj)
-{
-   if (isUserLocked(userObj))
-      return false;
-
-   std::string lastSigninStr;
-   Error error = json::readObject(userObj, "lastSignin", lastSigninStr);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("Invalid user object " + userObj.write() + " found in users file: " +
-                        namedUsersFile().getAbsolutePath());
-      LOG_ERROR(error);
-      return false;
-   }
-
-   boost::posix_time::ptime lastSignin = http::util::parseHttpDate(lastSigninStr);
-   return boost::posix_time::microsec_clock::universal_time() - lastSignin <
+   boost::posix_time::ptime oneYearAgo = boost::posix_time::microsec_clock::universal_time() -
          boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
+   return date_time::format(oneYearAgo, date_time::kIso8601Format);
 }
 
-json::Array getActiveUsers(const json::Array& users)
+Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
+                        size_t* pNumActiveUsers)
 {
-   json::Array activeUsers;
-   for (const json::Value& val : users)
-   {
-      if (val.getType() != json::Type::OBJECT)
-         continue;
+   std::string expiration = getExpiredDateStr();
 
-      json::Object userObj = val.getObject();
-      if (isUserActive(userObj))
-         activeUsers.push_back(userObj.clone());
+   size_t numActive = 0;
+   bool dataReturned = false;
+
+   std::string queryStr = "SELECT count(*) FROM LicensedUsers WHERE Locked = false AND LastSignIn > :exp";
+   if (connection->driver() == Driver::Sqlite)
+      boost::replace_all(queryStr, "false", "0");
+
+   Query query = connection->query(queryStr)
+         .withInput(expiration)
+         .withOutput(numActive);
+
+   Error error = connection->execute(query, &dataReturned);
+   if (error)
+      return error;
+
+   if (!dataReturned)
+   {
+      return systemError(boost::system::errc::io_error,
+                         "Database returned no count of licensed users",
+                         ERROR_LOCATION);
    }
 
-   return activeUsers;
+   *pNumActiveUsers = numActive;
+   return Success();
+}
+
+Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
+                            const boost::shared_ptr<IConnection>& connection)
+{
+   BOOST_ASSERT(lock.owns_lock());
+   std::string newUid = core::system::generateUuid(false);
+
+   Query query = connection->query("UPDATE LicensedUsersMetaData SET Uid = :uid")
+         .withInput(newUid);
+
+   Error error = connection->execute(query);
+   if (!error)
+      s_userListUid = newUid;
+
+   return error;
+}
+
+Error lockOldestUsers(const boost::unique_lock<boost::mutex>& lock,
+                      const boost::shared_ptr<IConnection>& connection,
+                      uint32_t numUsers)
+{
+   std::string expiration = getExpiredDateStr();
+
+   std::string queryStr = "UPDATE LicensedUsers SET Locked = true "
+                          "WHERE UserName in "
+                             "(SELECT UserName FROM LicensedUsers WHERE Locked = false AND LastSignIn > :exp "
+                             "ORDER BY lastSignIn ASC LIMIT :num)";
+   if (connection->driver() == Driver::Sqlite)
+   {
+      boost::replace_all(queryStr, "true", "1");
+      boost::replace_all(queryStr, "false", "0");
+   }
+
+   Query query = connection->query(queryStr)
+         .withInput(expiration)
+         .withInput(numUsers);
+
+   Error error = connection->execute(query);
+   if (error)
+      return error;
+
+   return updateLicenseMetaData(lock, connection);
 }
 
 Error initializeNamedUsers()
 {
-   boost::unique_lock<boost::timed_mutex> lock(s_mutex);
+   boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
+   boost::unique_lock<boost::mutex> lock(s_mutex);
 
-   // ensure the user file exists
-   FilePath usersFile = namedUsersFile();
-   if (!usersFile.exists())
-   {
-      Error error = usersFile.ensureFile();
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Could not create user license file at " +
-                           usersFile.getAbsolutePath());
-         return error;
-      }
-
-      // write initial file contents
-      std::vector<unsigned char> randomBytes;
-      error = core::system::crypto::random(16, &randomBytes);
-      if (error)
-         return error;
-
-      std::string uid = core::system::generateUuid(false);
-
-      // attempt to write the user license file - if this fails,
-      // some other process created it, which is okay - the next
-      // write attempt to the file will fail, and we will reload
-      // the file with its latest state and retry the operation
-      writeUserLicenseFile(lock, s_userListSeq, uid, json::Array());
-   }
-
-   // ensure only the server user can access it
-   if (core::system::effectiveUserIsRoot())
-   {
-      system::User serverUser;
-      Error error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Could not change ownership of user license file at " +
-                           usersFile.getAbsolutePath());
-         LOG_ERROR(error);
-         return error;
-      }
-
-      error = usersFile.changeOwnership(serverUser);
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Could not change ownership of user license file at " +
-                           usersFile.getAbsolutePath());
-         return error;
-      }
-   }
-
-   Error error = usersFile.changeFileMode(core::FileMode::USER_READ_WRITE);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("Could not set user license file permissions at " +
-                        usersFile.getAbsolutePath());
-      return error;
-   }
-
-   error = reloadNamedUsers(lock);
+   Error error = readLicenseMetaData(lock, connection);
    if (error)
       return error;
 
    // ensure that there are not too many active users defined in the list
    // if so, we need to forcefully lock some of the users
-   uint32_t users = activation::users();
-   if (users > 0)
+   for (int i = 0; i < 3; ++i)
    {
-      json::Array activeUsers = getActiveUsers(s_namedUsers);
-      if (activeUsers.getSize() > users * 2)
+      uint32_t users = activation::users();
+      if (users > 0)
       {
-         LOG_ERROR_MESSAGE("Found " + safe_convert::numberToString(activeUsers.getSize()) + " users "
-                           "in named users file, but license only supports a maximum of " +
-                           safe_convert::numberToString(users) + " - forcefully locking some "
-                           "users to get to the limit");
+         Transaction transaction(connection);
 
-         uint32_t numUsersToLock = activeUsers.getSize() - (users * 2);
-         uint32_t numUsersLocked = 0;
+         size_t numActiveUsers = 0;
+         error = getNumActiveUsers(connection, &numActiveUsers);
+         if (error)
+            return error;
 
-         json::Array namedUsers = s_namedUsers;
-         for (const json::Value& val : namedUsers)
+         if (numActiveUsers > users * 2)
          {
-            if (val.isObject())
-            {
-               json::Object userObj = val.getObject();
-               if (!isUserLocked(userObj))
-               {
-                  userObj["locked"] = true;
-                  if (++numUsersLocked == numUsersToLock)
-                     break;
-               }
-            }
+            LOG_ERROR_MESSAGE("Found " + safe_convert::numberToString(numActiveUsers) + " users "
+                              "in named users database table, but license only supports a maximum of " +
+                              safe_convert::numberToString(users) + " - forcefully locking some "
+                              "users to get to the limit");
+
+            uint32_t numUsersToLock = numActiveUsers - (users * 2);
+            error = lockOldestUsers(lock, connection, numUsersToLock);
+            if (error)
+               continue;
          }
 
-
-         // write updated user license file - note we do not attempt a sync here
-         // because we are still initializing and cannot send distributed events yet
-         writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers);
+         transaction.commit();
+         return Success();
       }
    }
 
-   return Success();
+   error.addProperty("description",
+                     "Could not fix user table after 3 tries - try again later (database contention may be high)");
+   return error;
 }
 
 namespace overlay {
@@ -516,16 +425,33 @@ unsigned int getActiveUserCount()
    if (activation::users() == 0)
       return 0;
 
-   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
-                                               boost::get_system_time() + boost::posix_time::seconds(5));
-   if (!lock.owns_lock())
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      LOG_ERROR_MESSAGE("Could not determine active user count - named user "
-                        "licensing system temporarily unavailable");
+      LOG_ERROR(systemError(boost::system::errc::timed_out,
+                            "Could not determine active user count - named user "
+                               "licensing system temporarily unavailable",
+                             ERROR_LOCATION));
       return 0;
    }
 
-   return getActiveUsers(s_namedUsers).getSize();
+   size_t numActiveUsers = 0;
+   Error error = getNumActiveUsers(connection, &numActiveUsers);
+   if (error)
+   {
+      error.addProperty("description", "Database error occurred while determining active users");
+      LOG_ERROR(error);
+   }
+
+   return numActiveUsers;
+}
+
+bool isUserActive(const std::string& lastSignin)
+{
+   boost::posix_time::ptime lastSigninTime;
+   date_time::parseUtcTimeFromIso8601String(lastSignin, &lastSigninTime);
+   return (boost::posix_time::microsec_clock::universal_time() - lastSigninTime <
+           boost::posix_time::time_duration(kHoursInOneYear, 0, 0));
 }
 
 json::Array getLicensedUsers()
@@ -533,48 +459,43 @@ json::Array getLicensedUsers()
    if (activation::users() == 0)
       return json::Array();
 
-   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
-                                               boost::get_system_time() + boost::posix_time::seconds(5));
-   if (!lock.owns_lock())
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      LOG_ERROR_MESSAGE("Could not determine active users - named user licensing "
-                        "system temporarily unavailable");
+      LOG_ERROR_MESSAGE("Could not get licensed users - "
+                        "timed out while attempting to get database connection");
       return json::Array();
    }
 
-   json::Array licensedUsers;
-   for (const json::Value& val : s_namedUsers)
+   Rowset rows;
+   Query query = connection->query("SELECT * FROM LicensedUsers");
+   Error error = connection->execute(query, rows);
+   if (error)
    {
-      if (val.isObject())
-      {
-         json::Object userObj = val.getObject();
+      error.addProperty("description",
+                        "Could not get licensed users due to database error");
+      LOG_ERROR(error);
+   }
 
-         std::string username;
-         Error error = json::readObject(userObj, "username", username);
-         if (error)
-         {
-            LOG_ERROR(error);
-            continue;
-         }
+   json::Array licensedUsers;
+   for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
+   {
+      Row& row = *it;
+      std::string username = row.get<std::string>(0);
+      bool locked = static_cast<bool>(row.get<int>(1));
+      std::string lastSignin = row.get<std::string>(2);
 
-         std::string status;
-         bool isLocked = isUserLocked(userObj);
-         if (isLocked)
-         {
-            status = "Locked";
-         }
-         else
-         {
-            bool isActive = isUserActive(userObj);
-            status = isActive ? "Active" : "Inactive";
-         }
+      std::string status;
+      if (locked)
+         status = "Locked";
+      else
+         status = isUserActive(lastSignin) ? "Active" : "Inactive";
 
-         json::Object licensedUser;
-         licensedUser["username"] = username;
-         licensedUser["status"] = status;
+      json::Object user;
+      user["username"] = username;
+      user["status"] = status;
 
-         licensedUsers.push_back(licensedUser);
-      }
+      licensedUsers.push_back(user);
    }
 
    return licensedUsers;
@@ -586,30 +507,45 @@ Error lockUser(boost::asio::io_service& ioService,
    if (activation::users() == 0)
       return Success();
 
-   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
-                                               boost::get_system_time() + boost::posix_time::seconds(5));
-
-   if (!lock.owns_lock())
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
       return systemError(boost::system::errc::resource_unavailable_try_again,
                          "Named user licensing system temporarily unavailable",
                          ERROR_LOCATION);
    }
 
-   // ensure a new uid is generated when locking the user - this will cause
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+
+   Transaction transaction(connection);
+
+   std::string queryStr = "UPDATE LicensedUsers SET Locked = true WHERE UserName = :user";
+   if (connection->driver() == Driver::Sqlite)
+      boost::replace_all(queryStr, "true", "1");
+
+   Query query = connection->query(queryStr)
+         .withInput(username);
+
+   Error error = connection->execute(query);
+   if (error)
+      return error;
+
+   // update license metadata - this will cause
    // existing users that are signed in to be required to sign back in to
    // ensure that they are not locked out
-   Error error = updateUserProperty(lock, username, "locked", true, true);
-   if (!error)
-   {
-      // post to the io service to sync user state on next loop
-      // this has to be posted or for some reason, this distributed event
-      // connection will block the thread (some weird interaction between
-      // the handler this is running on and the blocking http sender)
-      ioService.post(lockAndSyncNamedUsersState);
-   }
+   error = updateLicenseMetaData(lock, connection);
+   if (error)
+      return error;
 
-   return error;
+   transaction.commit();
+
+   // post to the io service to sync user state on next loop
+   // this has to be posted or for some reason, this distributed event
+   // connection will block the thread (some weird interaction between
+   // the handler this is running on and the blocking http sender)
+   ioService.post(syncNamedUsersState);
+
+   return Success();
 }
 
 Error unlockUser(boost::asio::io_service& ioService,
@@ -618,18 +554,38 @@ Error unlockUser(boost::asio::io_service& ioService,
    if (activation::users() == 0)
       return Success();
 
-   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
-                                               boost::get_system_time() + boost::posix_time::seconds(5));
-
-   if (!lock.owns_lock())
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
       return systemError(boost::system::errc::resource_unavailable_try_again,
                          "Named user licensing system temporarily unavailable",
                          ERROR_LOCATION);
    }
 
-   // we can only unlock a user if it wouldn't put us over the active user limit
-   if (getActiveUsers(s_namedUsers).getSize() >= activation::users() * 2)
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+
+   Transaction transaction(connection);
+
+   std::string queryStr = "UPDATE LicensedUsers SET Locked = false WHERE UserName = :user";
+   if (connection->driver() == Driver::Sqlite)
+      boost::replace_all(queryStr, "false", "0");
+
+   Query query = connection->query(queryStr)
+         .withInput(username);
+
+   Error error = connection->execute(query);
+   if (error)
+      return error;
+
+   // we can only unlock a user if it wouldn't put us over the active user limit,
+   // so ensure that the count is within the license limit - if not, we need
+   // to abort the transaction
+   size_t numActiveUsers = 0;
+   error = getNumActiveUsers(connection, &numActiveUsers);
+   if (error)
+      return error;
+
+   if (numActiveUsers > activation::users() * 2)
    {
       return systemError(boost::system::errc::operation_not_permitted,
                          "The maximum amount of users for the license has been reached. "
@@ -638,136 +594,175 @@ Error unlockUser(boost::asio::io_service& ioService,
                          ERROR_LOCATION);
    }
 
-   Error error = updateUserProperty(lock, username, "locked", false, false);
-   if (!error)
-   {
-      // post to the io service to sync user state on next loop
-      // this has to be posted or for some reason, this distributed event
-      // connection will block the thread (some weird interaction between
-      // the handler this is running on and the blocking http sender)
-      ioService.post(lockAndSyncNamedUsersState);
-   }
+   transaction.commit();
 
-   return error;
+   // post to the io service to sync user state on next loop
+   // this has to be posted or for some reason, this distributed event
+   // connection will block the thread (some weird interaction between
+   // the handler this is running on and the blocking http sender)
+   ioService.post(syncNamedUsersState);
+
+   return Success();
+}
+
+Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
+                       const std::string& username)
+{
+   std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                                               date_time::kIso8601Format);
+   Query updateSignin =
+         connection->query("UPDATE LicensedUsers SET LastSignIn = :val WHERE UserName = :user")
+            .withInput(currentTime)
+            .withInput(username);
+
+   return connection->execute(updateSignin);
+}
+
+bool canStaySignedIn()
+{
+   return getServerBoolOption(kAuthStaySignedIn);
 }
 
 Error isUserLicensed(const std::string& username,
                      bool* pLicensed)
 {
-   Error error = Success();
-   for (int numTries = 0; numTries < 3; ++numTries)
+   // if named user licensing is not enabled, consider them to be licensed
+   if (activation::users() == 0)
    {
-      // if named user licensing is not enabled, consider them to be licensed
-      if (activation::users() == 0)
-      {
-         *pLicensed = true;
-         return Success();
-      }
+      *pLicensed = true;
+      return Success();
+   }
 
-      boost::unique_lock<boost::timed_mutex> lock(s_mutex,
-                                                  boost::get_system_time() + boost::posix_time::seconds(5));
-      if (!lock.owns_lock())
-      {
-         return systemError(boost::system::errc::resource_unavailable_try_again,
-                            "Named user licensing system temporarily unavailable",
-                             ERROR_LOCATION);
-      }
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
+   {
+      return systemError(boost::system::errc::resource_unavailable_try_again,
+                         "Named user licensing system temporarily unavailable",
+                          ERROR_LOCATION);
+   }
 
-      // check to see if the user is in the list of named users
-      json::Object userObj;
-      bool userIsNamedUser = getUserObject(lock, s_namedUsers, username, &userObj);
+   // check to see if the user is in the list of named users
+   boost::tuple<std::string, int, std::string> userTuple;
+   Query query = connection->query("SELECT * FROM LicensedUsers WHERE UserName = :user")
+         .withInput(username)
+         .withOutput(userTuple);
 
-      // if the user is already a named user, then they are licensed as long as they
-      // have been active within the year - otherwise, we need to attempt to reactivate
-      // them, which is only possible if we are under the active user limit
-      if (userIsNamedUser)
-      {
-         // if the user is a locked user, they should not be allowed to sign in
-         if (isUserLocked(userObj))
-         {
-            *pLicensed = false;
-            return Success();
-         }
+   bool dataReturned = false;
+   Error error = connection->execute(query, &dataReturned);
+   if (error)
+      return error;
 
-         bool isActive = isUserActive(userObj);
-
-         if (isActive)
-         {
-            *pLicensed = true;
-
-            error = updateLastSignin(lock, username);
-            if (error)
-            {
-               boost::this_thread::sleep(boost::posix_time::seconds(1));
-               continue;
-            }
-
-            syncNamedUsersState(lock);
-            return Success();
-         }
-         else
-         {
-            // user is inactive, so we need to make sure they can become active
-            // (i.e. current total of active users is less than the limit)
-            if (getActiveUsers(s_namedUsers).getSize() < activation::users() * 2)
-            {
-               // there's more room, so log this user in
-               *pLicensed = true;
-
-               error = updateLastSignin(lock, username);
-               if (error)
-               {
-                  boost::this_thread::sleep(boost::posix_time::seconds(1));
-                  continue;
-               }
-
-               syncNamedUsersState(lock);
-               return Success();
-            }
-            else
-            {
-               // license slots are all full
-               *pLicensed = false;
-               return Success();
-            }
-         }
-      }
-
-      // since the user is not already a named user, we need to either make them one
-      // (by assigning them as an active user), or we've run out of spaces for the
-      // license and auth should fail
-      json::Array namedUsers = s_namedUsers;
-      if (getActiveUsers(namedUsers).getSize() >= activation::users() * 2)
+   // if the user is already a named user, then they are licensed as long as they
+   // have been active within the year - otherwise, we need to attempt to reactivate
+   // them, which is only possible if we are under the active user limit
+   if (dataReturned)
+   {
+      // if the user is a locked user, they should not be allowed to sign in
+      bool locked = static_cast<bool>(userTuple.get<1>());
+      if (locked)
       {
          *pLicensed = false;
          return Success();
       }
 
-      // there's more room within the license to add another active user, so add them!
-      userObj["username"] = username;
-      userObj["locked"] = false;
-      userObj["lastSignin"] = http::util::httpDate();
-
-      namedUsers.push_back(userObj);
-
-      if (writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers))
+      std::string lastSignin = userTuple.get<2>();
+      bool isActive = isUserActive(lastSignin);
+      if (isActive)
       {
-         syncNamedUsersState(lock);
-
          *pLicensed = true;
+
+         error = updateLastSignin(connection, username);
+         if (error)
+         {
+            // we do not consider this update to be a hard failure, so simply log it
+            // this is because the user has to be inactive for an entire year for this
+            // to count against them, so no need to prevent them from signing in over this
+            error.addProperty("description",
+                              "Could not update last sign in time for user: " + username);
+            LOG_ERROR(error);
+         }
+
          return Success();
       }
       else
       {
-         error = systemError(boost::system::errc::resource_unavailable_try_again,
-                             "Could not add named user because exlusive lock to named users file "
-                                "could not be acquired: " + namedUsersLockFile().getAbsolutePath(),
-                             ERROR_LOCATION);
-         boost::this_thread::sleep(boost::posix_time::seconds(1));
+         // user is not active, meaning they haven't signed in for over a year
+         // attempt to making them active again by updating their signin time
+         // and checking to make sure this doesn't cause us to go over user limit
+         Transaction transaction(connection);
+
+         error = updateLastSignin(connection, username);
+         if (error)
+         {
+            // since we're trying to reactivate an old user, consider this a hard failure
+            // as we could not be able to enforce the user limit if we allowed this sign
+            // in to proceed
+            error.addProperty("description",
+                              "Could not reactivate user: " + username);
+            return error;
+         }
+
+         size_t numActiveUsers = 0;
+         error = getNumActiveUsers(connection, &numActiveUsers);
+         if (error)
+            return error;
+
+         if (numActiveUsers > activation::users() * 2)
+         {
+            // no more room for this user to be reactivated
+            *pLicensed = false;
+            return Success();
+         }
+         else
+         {
+            // there was room for this user, so let them sign in
+            transaction.commit();
+            *pLicensed = true;
+            return Success();
+         }
       }
    }
+   else
+   {
+      // since the user is not already a named user, we need to either make them one
+      // (by assigning them as an active user), or we've run out of spaces for the
+      // license and auth should fail
+      Transaction transaction(connection);
 
-   return error;
+      std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                                                  date_time::kIso8601Format);
+      int locked = 0;
+      Query insertQuery = connection->query("INSERT INTO LicensedUsers VALUES (:un, :lk, :ls)")
+            .withInput(username)
+            .withInput(locked)
+            .withInput(currentTime);
+
+      error = connection->execute(insertQuery);
+      if (error)
+      {
+         // if we cannot insert the user into the database, we count this as a hard failure
+         error.addProperty("description",
+                           "Could not add user to database: " + username);
+         return error;
+      }
+
+      size_t numActiveUsers = 0;
+      error = getNumActiveUsers(connection, &numActiveUsers);
+      if (error)
+         return error;
+
+      if (numActiveUsers > activation::users() * 2)
+      {
+         // no more space for this user, so don't let them sign in
+         *pLicensed = false;
+         return Success();
+      }
+
+      // added successfully, and there's space for the user
+      transaction.commit();
+      *pLicensed = true;
+      return Success();
+   }
 }
 
 bool shouldShowUserLicenseWarning()
@@ -776,17 +771,25 @@ bool shouldShowUserLicenseWarning()
    if (activation::users() == 0)
       return false;
 
-   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
-                                               boost::get_system_time() + boost::posix_time::milliseconds(250));
-   if (!lock.owns_lock())
+   // check to see if the number of active users is greater than the allowed amount
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::milliseconds(250), &connection))
    {
-      LOG_DEBUG_MESSAGE("Could not determine if license bar should be shown - named user "
-                         "licensing system temporarily unavailable");
+      LOG_DEBUG_MESSAGE("Could not determine if license bar should be shown - "
+                         "could not get database connection");
       return false;
    }
 
-   // check to see if the number of active users is greater than the allowed amount
-   return getActiveUsers(s_namedUsers).getSize() > activation::users();
+   size_t numActiveUsers = 0;
+   Error error = getNumActiveUsers(connection, &numActiveUsers);
+   if (error)
+   {
+      LOG_DEBUG_MESSAGE("Could not determine if license bar should be shown - named user "
+                         "licensing system temporarily unavailable: " + error.getMessage());
+      return false;
+   }
+
+   return numActiveUsers > activation::users();
 }
 
 bool isUserListCookieValid(const std::string& cookieValue)
@@ -794,12 +797,29 @@ bool isUserListCookieValid(const std::string& cookieValue)
    if (activation::users() == 0)
       return true;
 
-   boost::unique_lock<boost::timed_mutex> lock(s_mutex,
-                                               boost::get_system_time() + boost::posix_time::milliseconds(250));
-   if (!lock.owns_lock())
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+
+   if (boost::starts_with(cookieValue, s_userListUid))
+      return true;
+
+   // the user list uid did not match - it is possible that our cached value
+   // is stale with respect to the database, so ensure that is not the case
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::milliseconds(100), &connection))
    {
+      // could not get a database connection in a reasonable time - this means the user may or may not
+      // be locked - it's not the end of the world if they get temporary access while they are locked,
+      // so we let them through instead of denying them
       LOG_DEBUG_MESSAGE("Could not determine if user cookie is valid - named user "
-                         "licensing system temporarily unavailable");
+                        "licensing system temporarily unavailable");
+      return true;
+   }
+
+   Error error = readLicenseMetaData(lock, connection);
+   if (error)
+   {
+      error.addProperty("description", "Could not determine if user cookie is valid");
+      LOG_ERROR(error);
       return true;
    }
 
@@ -808,6 +828,7 @@ bool isUserListCookieValid(const std::string& cookieValue)
 
 std::string getUserListCookieValue()
 {
+   boost::unique_lock<boost::mutex> lock(s_mutex);
    return s_userListUid;
 }
 
@@ -845,13 +866,10 @@ void handleDistributedEvent(const DistributedEvent& event)
    {
       json::Object data = event.data();
 
-      uint64_t seq = 0;
       std::string uid;
       json::Array users;
       Error error = json::readObject(data,
-                                     "seq", seq,
-                                     "uid", uid,
-                                     "users", users);
+                                     "uid", uid);
       if (error)
       {
          LOG_ERROR_MESSAGE("Could not synchronize named user state");
@@ -859,26 +877,16 @@ void handleDistributedEvent(const DistributedEvent& event)
       }
       else
       {
-         boost::unique_lock<boost::timed_mutex> lock(s_mutex);
-
-         // only update the data if it's not stale
-         if (seq > s_userListSeq)
-         {
-            s_userListSeq = seq;
-            s_userListUid = uid;
-            s_namedUsers = users;
-         }
+         boost::unique_lock<boost::mutex> lock(s_mutex);
+         s_userListUid = uid;
       }
    }
 }
 
 core::Error initialize()
 {
-   // handle revoked cookie distributed events coming from other rserver processes
    if (load_balancer::isLoadBalanced())
-   {
       distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
-   }
 
    return initializeNamedUsers();
 }

@@ -27,6 +27,7 @@ set(SERVER_SOURCE_FILES
    ServerErrorCategory.cpp
    ServerEval.cpp
    ServerInitLocalStream.cpp
+   ServerLoginPages.cpp
    ServerMain.cpp
    ServerMainOverlay.cpp
    ServerMeta.cpp
@@ -61,7 +62,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
    ServerProxyAuth.cpp
-   ServerLoginPages.cpp
    ServerLicense.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp

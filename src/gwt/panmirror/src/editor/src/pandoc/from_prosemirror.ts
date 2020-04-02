@@ -29,6 +29,7 @@ import {
 } from '../api/pandoc';
 
 import { PandocFormat } from '../api/pandoc_format';
+import { PandocAttr } from '../api/pandoc_attr';
 
 export function pandocFromProsemirror(
   doc: ProsemirrorNode,
@@ -45,7 +46,6 @@ export function pandocFromProsemirror(
 }
 
 class PandocWriter implements PandocOutput {
-
   private readonly ast: PandocAst;
   private readonly format: PandocFormat;
   private readonly nodeWriters: { [key: string]: PandocNodeWriterFn };
@@ -96,6 +96,7 @@ class PandocWriter implements PandocOutput {
     this.activeMarks = [];
     this.options = {
       writeSpaces: true,
+      citationEscaping: false,
     };
   }
 
@@ -194,6 +195,12 @@ class PandocWriter implements PandocOutput {
   }
 
   public writeText(text: string | null) {
+    // determine which characters we shouldn't escape
+    const preventEscapeCharacters = this.preventEscapeCharacters;
+    if (this.options.citationEscaping) {
+      preventEscapeCharacters.push('[', ']', '@');
+    }
+
     if (text) {
       let textRun = '';
       const flushTextRun = () => {
@@ -207,7 +214,7 @@ class PandocWriter implements PandocOutput {
         if (this.options.writeSpaces && ch === ' ') {
           flushTextRun();
           this.writeToken(PandocTokenType.Space);
-        } else if (this.preventEscapeCharacters.includes(ch)) {
+        } else if (preventEscapeCharacters.includes(ch)) {
           flushTextRun();
           this.writeRawMarkdown(ch);
         } else {
@@ -220,6 +227,23 @@ class PandocWriter implements PandocOutput {
     }
   }
 
+  public writeLink(href: string, title: string, attr: PandocAttr | null, content: VoidFunction) {
+    this.writeToken(PandocTokenType.Link, () => {
+      // write attr if provided
+      if (attr) {
+        this.writeAttr(attr.id, attr.classes, attr.keyvalue);
+      } else {
+        this.writeAttr();
+      }
+      // write content
+      this.writeArray(() => {
+        content();
+      });
+
+      // write href
+      this.write([href || '', title || '']);
+    });
+  }
 
   public writeNote(note: ProsemirrorNode) {
     const noteBody = this.notes[note.attrs.ref];
@@ -358,26 +382,19 @@ class PandocWriter implements PandocOutput {
   }
 
   private initEscapeCharacters() {
-  
-    // prevent escape characters based on format
-    if (this.format.extensions.raw_tex) {
-      this.preventEscapeCharacters.push('\\');
-    }
+    
+    // gfm disallows [] escaping so that MediaWiki style page links (e.g. [[MyPage]]) work as expected
+    // tex_math_single_backslash does not allow escaping of [] or () (as that conflicts with the math syntax)
     if (this.format.baseName === 'gfm' || this.format.extensions.tex_math_single_backslash) {
       this.preventEscapeCharacters.push('[', ']');
     }
+    // tex_math_single_backslash does not allow escaping of [] or () (as that conflicts with the math syntax)
     if (this.format.extensions.tex_math_single_backslash) {
       this.preventEscapeCharacters.push('(', ')');
     }
-    
+
     // filter standard escape characters w/ preventEscapeCharacters
-    const allEscapeCharacters = [
-      '\\', '`', '*', '_', '{', '}', '[', ']', 
-      '(', ')', '>', '#', '+', '-', '.', '!'
-    ];
-    this.escapeCharacters.push(
-      ...allEscapeCharacters.filter(ch => !this.preventEscapeCharacters.includes(ch))
-    ); 
+    const allEscapeCharacters = ['\\', '`', '*', '_', '{', '}', '[', ']', '(', ')', '>', '#', '+', '-', '.', '!'];
+    this.escapeCharacters.push(...allEscapeCharacters.filter(ch => !this.preventEscapeCharacters.includes(ch)));
   }
 }
-

@@ -4,6 +4,7 @@ FROM opensuse/leap:15.0
 RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     zypper --non-interactive install -y \
     bzip2 \
+    curl \
     gcc \
     gcc-c++ \
     glib2-devel \
@@ -18,6 +19,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     sudo \
     tar \
     wget \
+    which \
     zlib-devel && \
     zypper clean
 

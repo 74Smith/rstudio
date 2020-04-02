@@ -263,7 +263,7 @@ Error Api::bootstrap()
    return Success();
 }
 
-void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
+void Api::setLastUpdateTime(const boost::unique_lock<boost::mutex> &jobLock, JobPtr pJob)
 {
    // assert that job lock is held - the job lock MUST be acquired before calling this method
    // otherwise, the job could be edited in-memory while attempting to be stored

@@ -39,6 +39,8 @@ There are several requirements for nodes within RStudio clusters:
    
 6. An explicit server-wide shared storage path also must be defined. See the [Shared Storage] section for additional details. 
 
+7. A PostgreSQL database server must be defined in `/etc/rstudio/database.conf`, and an empty database named `rstudio` must be present for RStudio Server to write important cross-node state. If you have previously run RSP with a SQLite database, it is strongly advised that you port the data over to the PostgreSQL database. For more information, see [Database].
+
 ### Defining Nodes
 
 To define a cluster node, two configuration files need to be provided:

@@ -6,6 +6,7 @@ RUN zypper --non-interactive addrepo http://download.opensuse.org/repositories/s
 # refresh repos and install required packages
 RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     zypper --non-interactive install -y \
+    curl \
     fakeroot \
     gcc \
     gcc-c++ \

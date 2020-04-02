@@ -269,7 +269,9 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
       // check to make sure the requested job exists and that the user has access to it
       JobPtr pJob;
       if (!getJob(requestId, jobId, user, &pJob))
-         return;
+         return comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                                   ResponseError::JobNotFound,
+                                                   "Job " + jobId + " could not be found for user " + user));
 
       filteredJobs.push_back(pJob);
    }

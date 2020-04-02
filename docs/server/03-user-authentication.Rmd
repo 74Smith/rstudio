@@ -4,7 +4,7 @@ knit: bookdown::preview_chapter
 
 # Authenticating Users
 
-R users require local system accounts regardless of what RStudio authentication method you use. You should set up local system accounts manually and then map authenticating users to these accounts. You can also use PAM Sessions to mount your user home directory to the server.
+R users require local system accounts regardless of what RStudio authentication method you use. You should set up local system accounts manually or programmatically and then map authenticating users to these accounts. If you are using PAM authentication to connect to an external authentication provider, you can use a PAM module like [`pam_mkhomedir`](https://linux.die.net/man/8/pam_mkhomedir) to automatically create user accounts on login. Finally, you can also use PAM Sessions to mount your user home directory to the server.
 
 *Note: Not all RStudio products require local system accounts. Shiny Server and RStudio Connect serve end users, not R developers, so these products can be configured without local system accounts.*
 

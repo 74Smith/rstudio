@@ -21,10 +21,13 @@
 #include <core/http/URL.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-#include <core/activation/Activation.hpp>
 #include <core/text/TemplateFilter.hpp>
 
+#include <core/activation/Activation.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
+
+#include <server/ServerOptions.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
 const char * const kLicensee = "licensee";
@@ -81,7 +84,7 @@ void fillLoginFields(const core::http::Request& request,
    variables["action"] = core::http::URL::uncomplete(request.uri(), formAction);
 
    // fill stay signed in
-   variables[kStaySignedInDisplay] = getServerBoolOption(kAuthStaySignedIn) ? "block" : "none";
+   variables[kStaySignedInDisplay] = auth::handler::overlay::canStaySignedIn() ? "block" : "none";
    int timeoutMinutes = server::options().authTimeoutMinutes();
    variables[kAuthTimeoutMinutesDisplay] = timeoutMinutes > 0 ? "block" : "none";
    variables[kAuthTimeoutMinutes] = core::safe_convert::numberToString(timeoutMinutes);

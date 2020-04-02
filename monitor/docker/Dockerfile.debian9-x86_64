@@ -12,6 +12,7 @@ RUN set -x \
 # install necessary packages
 RUN apt-get update -y && apt-get install -y \
     ant \
+    curl \
     libboost-all-dev \
     bzip2 \
     fakeroot \

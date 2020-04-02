@@ -25,7 +25,7 @@ else
     OUTPUT_PACKAGE=rstudio-server*-pro-99.9.9-amd64-${LOWER_BUILD_TYPE}.deb
 fi
 
-./make-server-package DEB
+RSTUDIO_DEVELOPMENT_BUILD=1 ./make-server-package DEB
 sudo dpkg -i $BUILD_DIR/$OUTPUT_PACKAGE
 sudo rstudio-server stop
 sudo /usr/lib/rstudio-server/bin/rserver --server-daemonize=0 "$@"
