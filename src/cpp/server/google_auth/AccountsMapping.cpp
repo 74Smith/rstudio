@@ -15,8 +15,6 @@
 #include <shared_core/Error.hpp>
 #include <core/FileSerializer.hpp>
 
-#include <server/ServerOptionsOverlay.hpp>
-
 using namespace rstudio::core;
 
 namespace rstudio {
