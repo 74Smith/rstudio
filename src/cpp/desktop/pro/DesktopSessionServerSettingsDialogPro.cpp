@@ -380,7 +380,7 @@ bool SessionServerSettingsDialog::showCancelMessage()
                this,
                QStringLiteral("Discard Changes"),
                QStringLiteral("Do you wish to close the settings dialog and discard unsaved changes?"),
-               QStringLiteral(),
+               QString(),
                false);
    }
    else

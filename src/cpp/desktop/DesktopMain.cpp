@@ -481,7 +481,7 @@ boost::optional<SessionServer> getLaunchServerFromUrl(const std::string& url)
    return boost::optional<SessionServer>();
 }
 
-ProgramStatus initializeOptions(const QStringList& /*arguments*/)
+ProgramStatus initializeOptions(const QStringList& arguments)
 {
    ProgramStatus status = desktop::optionsPro().read(arguments);
    if (status.exit())
