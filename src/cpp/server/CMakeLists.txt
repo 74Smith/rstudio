@@ -61,7 +61,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerNginx.cpp
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
-   ServerProxyAuth.cpp
+        proxied_auth/ServerProxyAuth.cpp
    ServerLicense.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
