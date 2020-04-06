@@ -18,13 +18,11 @@
 #include <server/ServerPaths.hpp>
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
 
-#include "SAMLConstants.hpp"
 #include "../ServerLoginPages.hpp"
 
 #define kServerSamlSecretEnvVar     "RS_SERVER_SAML_SECRET"
