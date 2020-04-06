@@ -54,6 +54,7 @@ bool validateUser(const std::string& username,
       // not found either due to non-existence or an unexpected error
       return false;
    }
+
    // we would expect that obtaining the same user by its own uid should
    // return the same username but if it doesn't, there is another user with
    // same uid and we bail to prevent unexpected behaviors down the road
