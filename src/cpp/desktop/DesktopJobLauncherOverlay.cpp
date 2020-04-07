@@ -304,6 +304,7 @@ JobLauncherImpl::~JobLauncherImpl()
          pAuthRefreshTimer_->cancel();
 
       rpcRouteServer_.stop();
+      rpcRouteServer_.waitUntilStopped();
 
       // we must ensure all client sockets are completely disposed
       // before destroying the underlying IO service object, or boost

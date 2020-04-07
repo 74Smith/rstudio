@@ -79,17 +79,41 @@ void RemoteDesktopSessionLauncher::onLaunchFirstSession()
       QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
 
       // load auth cookies from settings
-      for (const QNetworkCookie& cookie : options().authCookies())
+      QList<QNetworkCookie> cookies = optionsPro().useTempCookies() ?
+               options().tempAuthCookies() :
+               options().authCookies();
+
+      for (const QNetworkCookie& cookie : cookies)
       {
          LOCK_MUTEX(mutex_)
          {
             if (server_.cookieBelongs(cookie))
             {
-               authCookies_[cookie.name().toStdString()] = cookie;
-               pProfile->cookieStore()->setCookie(cookie);
+               std::string cookieName = cookie.name().toStdString();
+               authCookies_[cookieName] = cookie;
+
+               // set the cookie on the webprofile so the browser has auth cookies
+               // we need to fix up the domain to ensure we don't use a subdomain specifier
+               // (like .colorado.rstudio.com), because if we do, QT will get confused and
+               // send this cookie we are adding in addition to the newly refreshed cookies in
+               // any HTTP responses, which can cause problems where we send stale cookies
+               QNetworkCookie cookieCopy = cookie;
+               QUrl serverUrl = QString::fromStdString(server_.url());
+               cookieCopy.setDomain(QString());
+
+               pProfile->cookieStore()->setCookie(cookieCopy, serverUrl);
             }
          }
          END_LOCK_MUTEX
+      }
+
+      // make sure to delete the temporary auth cookies, if that's what we used
+      // we don't want to keep these around, since they are session cookies,
+      // but when we were invoked we were given these cookies to match the
+      // other desktop process that launched us
+      if (optionsPro().useTempCookies())
+      {
+         options().setTempAuthCookies(QList<QNetworkCookie>{});
       }
 
       // connect to the in memory cookie store so we can determine when the user has finished signing in
@@ -441,13 +465,18 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
          json::Object sessionObj = sessionVal.getObject();
 
          bool running = false;
-         std::string sessionUrl, sessionId;
+         std::string sessionUrl, sessionId, workbench;
          error = json::readObject(sessionObj,
-                                  "url", sessionUrl,
-                                  "id", sessionId,
-                                  "running", running);
+                                  "url", &sessionUrl,
+                                  "id", &sessionId,
+                                  "running", &running,
+                                  "workbench", &workbench);
          if (error)
             return error;
+
+         // do not attempt to load into non-RStudio sessions
+         if (workbench != "RStudio")
+            continue;
 
          if ((sessionUrl_.empty() && sessionUrl == lastSessionUrl) ||
               sessionUrl == sessionUrl_)

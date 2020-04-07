@@ -74,6 +74,9 @@ public:
    boost::posix_time::time_duration getLauncherServerAuthRefreshSeconds() const;
    boost::posix_time::time_duration getSessionServerConnectionTimeoutSeconds() const;
 
+   // not persisted, must be invoked by command-line
+   bool useTempCookies() const;
+
 private:
    OptionsPro() : settings_(
                      FORMAT, QSettings::UserScope,
@@ -97,6 +100,7 @@ private:
    std::string sessionUrl_;
    int launcherServerAuthRefreshSeconds_;
    int sessionServerConnectionTimeoutSeconds_;
+   bool useTempCookies_ = false;
 };
 
 } // namespace desktop

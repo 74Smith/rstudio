@@ -244,9 +244,21 @@ bool SessionServer::cookieBelongs(const QNetworkCookie& cookie) const
    // we do not check for the cookie's path because all RStudio cookies are acceptable
    // for all paths, i.e. /
    QString domain = cookie.domain();
-   QUrl serverUrl = (QString::fromStdString(url_));
+   QUrl serverUrl = QString::fromStdString(url_);
    QString serverHost = serverUrl.host();
-   return domain == serverHost;
+
+   if (domain == serverHost)
+      return true;
+
+   // note that domains sometimes start with a ".", indicating that all domain names that
+   // end in what comes after the dot should match
+   if (boost::starts_with(domain.toStdString(), "."))
+   {
+      std::string cookieDomain = domain.toStdString().substr(1);
+      return boost::ends_with(serverHost.toStdString(), cookieDomain);
+   }
+
+   return false;
 }
 
 Error SessionServer::test()
