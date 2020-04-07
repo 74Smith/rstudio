@@ -38,6 +38,7 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
                                              OnOutputStreamDataFunc onData,
                                              OnOutputStreamErrorFunc onError) :
    FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, ioService, onData, onError),
+   pastMetadata_(false),
    streamFinished_(false)
 {
 }
@@ -68,18 +69,43 @@ void SlurmFileOutputStream::endStream()
 void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string& output)
 {
    boost::regex streamEndExpr(kStreamEndMagic "$");
-
-   if ((type != ProcessOutputType::Stderr) && boost::regex_search(output, streamEndExpr))
+   bool foundStreamEnd = boost::regex_search(output, streamEndExpr);
+   // If this is the stderr file or we're past the metadata section but haven't found the stream end separator, just
+   // emit the output
+   if ((type == ProcessOutputType::Stderr) || (pastMetadata_ && !foundStreamEnd))
+      FileOutputStream::emitOutput(type, output);
+   else if (pastMetadata_)
    {
-      FileOutputStream::emitOutput(type, output.substr(0, output.length() - strlen(kStreamEndMagic)));
+      size_t endPos = output.size();
+      if (foundStreamEnd)
+      {
+         endPos -= strlen(kStreamEndMagic) + 1;
+         streamFinished_ = true;
+      }
 
-      boost::unique_lock<boost::mutex> lock(mutex_);
-      streamFinished_ = true;
-      if (streamEndTimer_.get() != nullptr)
-         streamEndTimer_->cancel();
+      // Emit output, if any.
+      if (0 < endPos)
+         FileOutputStream::emitOutput(type, output.substr(0, endPos));
+
+      // After output has been emitted, notify that the stream is finished in a threadsafe way, if necessary.
+      if (streamFinished_)
+      {
+         boost::unique_lock<boost::mutex> lock(mutex_);
+         streamFinished_ = true;
+         if (streamEndTimer_.get() != nullptr)
+            streamEndTimer_->cancel();
+      }
    }
    else
-      FileOutputStream::emitOutput(type, output);
+   {
+      size_t metadataEnd = output.find('\n');
+      if (metadataEnd != std::string::npos)
+      {
+         pastMetadata_ = true;
+         if ((metadataEnd + 1) < output.size())
+            emitOutput(type, output.substr(metadataEnd + 1));
+      }
+   }
 }
 
 void SlurmFileOutputStream::endStreamCallback(const boost::system::error_code&)
