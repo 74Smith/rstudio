@@ -85,6 +85,15 @@ gather_info () {
   cat /etc/environment
   cat /etc/security/pam_env.conf  
 
+  cat /etc/pam.conf
+  PAM_CONFIG_DIR="/etc/pam.d/"
+  for f in $(ls $PAM_CONFIG_DIR)
+  do
+    echo "$f:"
+    cat $PAM_CONFIG_DIR/$f
+    echo ""
+  done
+
   add_label "License manager status"
   if ping -c 1 www.wyday.com &> /dev/null; then
     echo "ping to www.wyday.com successful"
