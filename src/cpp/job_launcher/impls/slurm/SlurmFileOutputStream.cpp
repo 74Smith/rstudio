@@ -38,7 +38,6 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
                                              OnOutputStreamDataFunc onData,
                                              OnOutputStreamErrorFunc onError) :
    FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, ioService, onData, onError),
-   ioService_(ioService),
    pastMetadata_(false),
    streamFinished_(false)
 {
