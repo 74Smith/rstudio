@@ -1390,6 +1390,68 @@ You can define additional custom themes for RStudio by placing `.rstheme` files 
 
 The `.rstheme` file contains plain-text CSS with some special metadata. You can create one by importing an existing TextMate theme file, or by starting from scratch (using an existing theme file as a template). Run the R command `?rstudioapi::addTheme` for more help.
 
+### Fonts
+
+RStudio's code editor and R console use a fixed-width font. By default, only fonts that end users have installed locally can be selected. If you wish to make additional fixed-width fonts available to your users, you can place them here:
+
+    /etc/rstudio/fonts
+
+Fonts placed here will be automatically made available for selection in RStudio's Appearances settings (Tools -> Global Options -> Appearance) for all users. It's helpful to place the fonts preferred by your users here because it allows the font to be used in RStudio Server regardless of what fonts they have installed locally.
+
+The following font formats are supported:
+
+- Web Open Font Format (.woff, .woff2)
+- OpenType (.otf)
+- Embedded OpenType (.eot)
+- TrueType (.ttf)
+
+Only fixed-width fonts are supported. Proportional fonts will cause cursor positioning problems.
+
+#### Naming and Directory Structure
+
+The name of the file is presumed to be the name of the font. If you wish to give the font a custom name, you can place it in a directory with your name of choice. For example:
+
+    + fonts/
+    |
+    +-- Coding-Font.ttf
+    |
+    +-- Coding Font Two/
+        |
+        +-- CodingFont2-Regular.woff
+
+This directory structure would make two fonts available, *Coding-Font* and *Coding Font Two*.
+
+Some fonts come in many different weights and styles. If you want these weights and styles to be treated as single font, you can place them underneath a single folder. This is useful when a theme uses bold or italic variants of a font to decorate code (e.g., to set comments in italics).
+
+To do this, create subfolders with the font's weight or style as the folder's name. For example, this creates a single font, "Coding Font 3", which has two weights (400 and 700 for regular and bold, respectively) and an italic style for each weight.
+
+    + fonts/
+    |
+    +-- Coding Font Three/
+        |
+        +-- 400/
+        |   |
+        |   +-- CodingFont3-Regular.woff
+        |   |
+        |   +-- italic/
+        |       |
+        |       +-- CodingFont3-Italic.woff
+        |
+        +-- 700/
+            |
+            +-- CodingFont3-Bold.woff
+            |
+            +-- italic/
+                |
+                +-- CodingFont3-BoldItalic.woff
+
+#### Autodetection
+
+In addition to displaying a list of fonts installed on the server, RStudio Server attempts to automatically detect available fixed-width fonts that are installed on a user's browser. For security reasons, it is not possible for RStudio Server to enumerate all the fonts on the user's machine, so a known list of popular programming fixed-width fonts are checked for
+compatibility. This list is stored in the option `browser_fixed_width_fonts`. 
+
+If your users have a font they prefer but it can't be installed on the server, you can cause RStudio Server to start scanning for it locally by including it in the set of `browser_fixed_width_fonts`.  See [User Preferences] for more information on setting global options. 
+
 ### Keybindings
 
 RStudio keybindings can be globally defined using the following two files:
