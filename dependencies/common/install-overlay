@@ -82,7 +82,7 @@ if [ "$PLATFORM" == "Linux" ]; then
       echo "$SAML_BIN already installed"
    else
       SAML_MOD=saml
-      SAML_VER=0.2.20
+      SAML_VER=0.2.22
       SAML_URL=https://s3.amazonaws.com/rstudio-ide-build/saml
       download $SAML_URL $SAML_MOD-$SAML_VER.tgz
       tar -xvzf $SAML_MOD-$SAML_VER.tgz
