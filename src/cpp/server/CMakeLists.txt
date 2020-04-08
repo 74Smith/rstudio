@@ -215,6 +215,7 @@ target_link_libraries(rserver
    rstudio-launcher-impls-lib
    rstudio-launcher-client-lib
    ${CRASHPAD_LIBRARIES}
+   ${SOCI_LIBRARIES}
    ${SERVER_SYSTEM_LIBRARIES}
 )
 
