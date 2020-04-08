@@ -467,10 +467,10 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
          bool running = false;
          std::string sessionUrl, sessionId, workbench;
          error = json::readObject(sessionObj,
-                                  "url", &sessionUrl,
-                                  "id", &sessionId,
-                                  "running", &running,
-                                  "workbench", &workbench);
+                                  "url", sessionUrl,
+                                  "id", sessionId,
+                                  "running", running,
+                                  "workbench", workbench);
          if (error)
             return error;
 

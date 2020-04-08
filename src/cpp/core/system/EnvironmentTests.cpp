@@ -1,0 +1,46 @@
+/*
+ * EnvironmentTests.cpp
+ *
+ * Copyright (C) 2009-20 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <tests/TestThat.hpp>
+
+#include <core/system/Environment.hpp>
+
+#define kLatexStyleLineCommentRegex ("^%+\\s*")
+
+namespace rstudio {
+namespace core {
+namespace system {
+
+test_context("Environment expansion")
+{
+   test_that("Environment variables are expanded")
+   {
+      Options env;
+      setenv(&env, "VAR1", "foo");
+      setenv(&env, "VAR2", "bar");
+      setenv(&env, "VAR3", "baz");
+
+      std::string expanded = expandEnvVars(env,
+         "Metasyntactic variables include $VAR1, $VAR2, and $VAR3, "
+         "but $VAR1 is used most often.");
+
+      expect_equal(expanded, "Metasyntactic variables include foo, bar, and baz, "
+                   "but foo is used most often.");
+   }
+}
+
+} // end namespace system
+} // end namespace core
+} // end namespace rstudio

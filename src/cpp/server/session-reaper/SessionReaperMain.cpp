@@ -289,7 +289,8 @@ int main(int argc, char * const argv[])
                continue;
 
             // compute scratch path for this user
-            FilePath scratchPath = core::system::xdg::userDataDir(FilePath(userHomeDir));
+            FilePath scratchPath = core::system::xdg::userDataDir(username,
+                  FilePath(userHomeDir));
 
             // load the active session metadata
             ActiveSessions activeSessions(scratchPath);

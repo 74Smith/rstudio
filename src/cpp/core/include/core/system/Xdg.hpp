@@ -13,6 +13,9 @@
  *
  */
 
+#ifndef CORE_SYSTEM_XDG_HPP
+#define CORE_SYSTEM_XDG_HPP
+
 #include <boost/optional.hpp>
 
 #include <shared_core/FilePath.hpp>
@@ -31,19 +34,31 @@ namespace xdg {
  * https://standards.freedesktop.org/basedir-spec/basedir-spec-latest.html
  *
  * All of these can be configured with environment variables as described below.
+ *
+ * The values can include the following special variables:
+ *
+ * $USER  The user's name
+ * $HOME  The user's home directory
+ * ~      The user's home directory
+ *
+ * These values will be resolved against the current user by default. If you wish to
+ * resolve them against a different user, supply their name and home directory using
+ * the boost::optional arguments.
  */
 
 // Returns the RStudio XDG user config directory.
 //
 // On Unix-alikes, this is ~/.config/rstudio, or XDG_CONFIG_HOME.
 // On Windows, this is 'FOLDERID_RoamingAppData' (typically 'AppData/Roaming').
-FilePath userConfigDir(const boost::optional<FilePath>& homeDir = boost::none);
+FilePath userConfigDir(const boost::optional<std::string>& user = boost::none,
+                       const boost::optional<FilePath>& homeDir = boost::none);
 
 // Returns the RStudio XDG user data directory.
 //
 // On Unix-alikes, this is ~/.local/share/rstudio, or XDG_DATA_HOME.
 // On Windows, this is 'FOLDERID_LocalAppData' (typically 'AppData/Local').
-FilePath userDataDir(const boost::optional<FilePath>& homeDir = boost::none);
+FilePath userDataDir(const boost::optional<std::string>& user = boost::none,
+                     const boost::optional<FilePath>& homeDir = boost::none);
 
 // Returns the RStudio XDG system config directory.
 //
@@ -56,3 +71,4 @@ FilePath systemConfigDir();
 } // namespace core
 } // namespace rstudio
 
+#endif

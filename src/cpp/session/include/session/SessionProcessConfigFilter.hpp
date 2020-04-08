@@ -187,7 +187,8 @@ inline void rVersionsProcessConfigFilter(
 
    // determine the user home and scratch paths
    FilePath userHomePath(user.getHomePath());
-   core::FilePath userScratchPath = core::system::xdg::userDataDir(userHomePath);
+   core::FilePath userScratchPath = core::system::xdg::userDataDir(
+               user.getUsername(), userHomePath);
 
    LOG_INFO_MESSAGE("User dirs: " + userHomePath.getAbsolutePath() + " " +
                     userScratchPath.getAbsolutePath());

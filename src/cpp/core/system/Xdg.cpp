@@ -1,7 +1,7 @@
 /*
  * Xdg.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -37,6 +37,7 @@ FilePath resolveXdgDir(const std::string& envVar,
       const GUID windowsFolderId,
 #endif
       const std::string& defaultDir,
+      const boost::optional<std::string>& user,
       const boost::optional<FilePath>& homeDir)
 {
    FilePath xdgHome;
@@ -72,10 +73,9 @@ FilePath resolveXdgDir(const std::string& envVar,
 #endif
       if (xdgHome.isEmpty())
       {
-         // Use the default subdir for POSIX, resolving against the given home directory if
-         // provided. We also use this folder as a fallback on Windows if we couldn't read
-         // the app settings path.
-         xdgHome = FilePath::resolveAliasedPath(defaultDir, homeDir ? *homeDir : userHomePath());
+         // Use the default subdir for POSIX. We also use this folder as a fallback on Windows
+         //if we couldn't read the app settings path.
+         xdgHome = FilePath(defaultDir);
       }
    }
    else
@@ -83,6 +83,18 @@ FilePath resolveXdgDir(const std::string& envVar,
       // We have a manually specified xdg directory from an environment variable.
       xdgHome = FilePath(env);
    }
+
+   // expand HOME and USER if given
+   core::system::Options environment;
+   core::system::setenv(&environment, "HOME",
+                        homeDir ? homeDir->getAbsolutePath() :
+                                  userHomePath().getAbsolutePath());
+   core::system::setenv(&environment, "USER",
+                        user ? *user : username());
+   std::string expanded = core::system::expandEnvVars(environment, xdgHome.getAbsolutePath());
+
+   // resolve aliases in the path
+   xdgHome = FilePath::resolveAliasedPath(expanded, homeDir ? *homeDir : userHomePath());
 
    return xdgHome.completePath(
 #ifdef _WIN32
@@ -95,24 +107,30 @@ FilePath resolveXdgDir(const std::string& envVar,
 
 } // anonymous namespace
 
-FilePath userConfigDir(const boost::optional<FilePath>& homeDir)
+FilePath userConfigDir(
+        const boost::optional<std::string>& user,
+        const boost::optional<FilePath>& homeDir)
 {
    return resolveXdgDir("XDG_CONFIG_HOME", 
 #ifdef _WIN32
          FOLDERID_RoamingAppData,
 #endif
          "~/.config",
+         user,
          homeDir
    );
 }
 
-FilePath userDataDir(const boost::optional<FilePath>& homeDir)
+FilePath userDataDir(
+        const boost::optional<std::string>& user,
+        const boost::optional<FilePath>& homeDir)
 {
    return resolveXdgDir("XDG_DATA_HOME", 
 #ifdef _WIN32
          FOLDERID_LocalAppData,
 #endif
          "~/.local/share",
+         user,
          homeDir
    );
 }
@@ -142,6 +160,7 @@ FilePath systemConfigDir()
          FOLDERID_ProgramData,
 #endif
          "/etc",
+         boost::none,  // no specific user
          boost::none   // no home folder resolution
    );
 }

@@ -150,6 +150,11 @@ bool parseEnvVar(const std::string envVar, Option* pEnvVar)
    }
 }
 
+std::string expandEnvVars(const Options& environment, const std::string& str)
+{
+   return str;
+}
+
 } // namespace system
 } // namespace core
 } // namespace rstudio
