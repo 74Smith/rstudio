@@ -26,6 +26,4 @@ In order to run any new schemas, you simply need to restart `rstudio-server` to 
 
 ### SQL Naming
 
-Within your schema files, make sure to use `snake_case` naming for all table and column names. There are several reasons for preferring this. For more information, see https://github.com/rstudio/rstudio/issues/658
-
 Within your schema files, make sure to use `snake_case` naming for all table and column names. There are several reasons for preferring this. For more information, see https://github.com/rstudio/rstudio/issues/65899.
