@@ -1,7 +1,7 @@
 /*
  * Xdg.hpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -12,6 +12,8 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+
+#include <boost/optional.hpp>
 
 #include <shared_core/FilePath.hpp>
 
@@ -35,13 +37,13 @@ namespace xdg {
 //
 // On Unix-alikes, this is ~/.config/rstudio, or XDG_CONFIG_HOME.
 // On Windows, this is 'FOLDERID_RoamingAppData' (typically 'AppData/Roaming').
-FilePath userConfigDir();
+FilePath userConfigDir(const boost::optional<FilePath>& homeDir = boost::none);
 
 // Returns the RStudio XDG user data directory.
 //
 // On Unix-alikes, this is ~/.local/share/rstudio, or XDG_DATA_HOME.
 // On Windows, this is 'FOLDERID_LocalAppData' (typically 'AppData/Local').
-FilePath userDataDir();
+FilePath userDataDir(const boost::optional<FilePath>& homeDir = boost::none);
 
 // Returns the RStudio XDG system config directory.
 //

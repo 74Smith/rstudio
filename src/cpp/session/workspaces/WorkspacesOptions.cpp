@@ -22,6 +22,7 @@
 
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <core/r_util/RUserData.hpp>
 
@@ -72,10 +73,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
    }
 
    // get the names of the user directories
-   r_util::UserDirectories userDirs = r_util::userDirectories(
-                                                  r_util::SessionTypeServer);
-   userHomePath_ = userDirs.homePath;
-   userScratchPath_ = userDirs.scratchPath;
+   userHomePath_ = core::system::userHomePath("R_USER|HOME");
+   userScratchPath_ = core::system::xdg::userDataDir();
+
+   // migrate data from the old state folder if necessary
+   Error error = core::r_util::migrateUserStateIfNecessary(r_util::SessionTypeServer);
+   if (error)
+     LOG_ERROR(error);
 
    options_description workspaces("workspaces");
    workspaces.add_options()

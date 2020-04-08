@@ -554,20 +554,16 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    // on Windows) as the scratch path
    userScratchPath_ = core::system::xdg::userDataDir().getAbsolutePath();
 
-   // if the old scratch path exists but the new one doesn't, attempt to move
-   FilePath newScratchPath(userScratchPath_);
-   FilePath oldScratchPath(core::system::userSettingsPath(
-      FilePath(userHomePath_),
-      programMode_ == kSessionProgramModeDesktop ?
-         "RStudio-Desktop" : "RStudio"));
-   if (oldScratchPath.exists() && !newScratchPath.exists())
+   // migrate data from old state directory to new directory
+   error = core::r_util::migrateUserStateIfNecessary(
+               programMode_ == kSessionProgramModeServer ?
+                   core::r_util::SessionTypeServer :
+                   core::r_util::SessionTypeDesktop);
+   if (error)
    {
-      Error moveError = oldScratchPath.move(newScratchPath);
-      if (moveError)
-      {
-          LOG_ERROR(error);
-      }
+      LOG_ERROR(error);
    }
+
 
    // set HOME if we are in standalone mode (this enables us to reflect
    // R_USER back into HOME on Linux)

@@ -36,7 +36,8 @@ FilePath resolveXdgDir(const std::string& envVar,
 #ifdef _WIN32
       const GUID windowsFolderId,
 #endif
-      const std::string& defaultDir)
+      const std::string& defaultDir,
+      const boost::optional<FilePath>& homeDir)
 {
    FilePath xdgHome;
    std::string env = getenv(envVar);
@@ -71,9 +72,10 @@ FilePath resolveXdgDir(const std::string& envVar,
 #endif
       if (xdgHome.isEmpty())
       {
-         // Use the default subdir for POSIX. We also use it a fallback on Windows if we couldn't
-         // read the app settings path.
-         xdgHome = FilePath::resolveAliasedPath(defaultDir, userHomePath());
+         // Use the default subdir for POSIX, resolving against the given home directory if
+         // provided. We also use this folder as a fallback on Windows if we couldn't read
+         // the app settings path.
+         xdgHome = FilePath::resolveAliasedPath(defaultDir, homeDir ? *homeDir : userHomePath());
       }
    }
    else
@@ -93,23 +95,25 @@ FilePath resolveXdgDir(const std::string& envVar,
 
 } // anonymous namespace
 
-FilePath userConfigDir()
+FilePath userConfigDir(const boost::optional<FilePath>& homeDir)
 {
    return resolveXdgDir("XDG_CONFIG_HOME", 
 #ifdef _WIN32
          FOLDERID_RoamingAppData,
 #endif
-         "~/.config"
+         "~/.config",
+         homeDir
    );
 }
 
-FilePath userDataDir()
+FilePath userDataDir(const boost::optional<FilePath>& homeDir)
 {
    return resolveXdgDir("XDG_DATA_HOME", 
 #ifdef _WIN32
          FOLDERID_LocalAppData,
 #endif
-         "~/.local/share"
+         "~/.local/share",
+         homeDir
    );
 }
 
@@ -137,7 +141,8 @@ FilePath systemConfigDir()
 #ifdef _WIN32
          FOLDERID_ProgramData,
 #endif
-         "/etc"
+         "/etc",
+         boost::none   // no home folder resolution
    );
 }
 

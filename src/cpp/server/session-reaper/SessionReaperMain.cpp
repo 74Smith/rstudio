@@ -32,6 +32,7 @@
 #include <core/ProgramStatus.hpp>
 #include <core/SocketRpc.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <core/system/Xdg.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RUserData.hpp>
 
@@ -287,10 +288,11 @@ int main(int argc, char * const argv[])
             if (userHomeDir.empty() || sessionId.empty() || username.empty())
                continue;
 
-            UserDirectories userDirs = userDirectories(SessionTypeServer, userHomeDir);
+            // compute scratch path for this user
+            FilePath scratchPath = core::system::xdg::userDataDir(FilePath(userHomeDir));
 
             // load the active session metadata
-            ActiveSessions activeSessions(FilePath(userDirs.scratchPath));
+            ActiveSessions activeSessions(scratchPath);
             boost::shared_ptr<ActiveSession> activeSession = activeSessions.get(sessionId);
 
             // it's possible we do not have permission to read the user directories

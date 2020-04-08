@@ -19,6 +19,7 @@
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <core/r_util/RUserData.hpp>
 
@@ -75,21 +76,18 @@ int main(int argc, char * const argv[])
          system::setenv(kRStudioSessionRoute, "1");
       }
 
-      // determine user directories
-      r_util::UserDirectories userDirs = r_util::userDirectories(
-                                                   r_util::SessionTypeServer);
 
       // determine path of file to test with (use a default if none specified)
       FilePath lockFilePath;
       if (argc > 1)
       {
          lockFilePath = FilePath::resolveAliasedPath(
-                                               argv[1],
-                                               FilePath(userDirs.homePath));
+                 argv[1],
+                 rstudio::core::system::userHomePath("R_USER|HOME"));
       }
       else
       {
-         FilePath scratchPath(userDirs.scratchPath);
+         FilePath scratchPath = rstudio::core::system::xdg::userDataDir();
          Error error = scratchPath.ensureDirectory();
          if (error)
          {

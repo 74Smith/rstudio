@@ -1,7 +1,7 @@
 /*
  * SessionProcessConfigFilter.hpp
  *
- * Copyright (C) 2009-18 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -23,6 +23,7 @@
 
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <core/r_util/REnvironment.hpp>
 #include <core/r_util/RUserData.hpp>
@@ -186,11 +187,10 @@ inline void rVersionsProcessConfigFilter(
 
    // determine the user home and scratch paths
    FilePath userHomePath(user.getHomePath());
-   UserDirectories userDirs = userDirectories(SessionTypeServer,
-                                              userHomePath.getAbsolutePath());
-   core::FilePath userScratchPath(userDirs.scratchPath);
+   core::FilePath userScratchPath = core::system::xdg::userDataDir(userHomePath);
 
-   LOG_INFO_MESSAGE("User dirs: " + userDirs.homePath + " " + userDirs.scratchPath);
+   LOG_INFO_MESSAGE("User dirs: " + userHomePath.getAbsolutePath() + " " +
+                    userScratchPath.getAbsolutePath());
 
    // get the session scope if we have one
    SessionScope scope = collectSessionScopeFromEnvironment(

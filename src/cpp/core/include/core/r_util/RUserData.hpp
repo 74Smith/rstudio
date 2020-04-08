@@ -16,8 +16,31 @@
 #ifndef CORE_R_UTIL_R_USER_DATA_HPP
 #define CORE_R_UTIL_R_USER_DATA_HPP
 
+#include <string>
+
 #define kRStudioInitialWorkingDir      "RS_INITIAL_WD"
 #define kRStudioInitialEnvironment     "RS_INITIAL_ENV"
 #define kRStudioInitialProject         "RS_INITIAL_PROJECT"
 
-#endif
+namespace rstudio {
+namespace core {
+
+class Error;
+
+namespace r_util {
+
+enum SessionType
+{
+   SessionTypeDesktop,
+   SessionTypeServer
+};
+
+core::Error migrateUserStateIfNecessary(SessionType sessionType);
+
+} // namespace r_util
+} // namespace core 
+} // namespace rstudio
+
+
+#endif // CORE_R_UTIL_R_USER_DATA_HPP
+
