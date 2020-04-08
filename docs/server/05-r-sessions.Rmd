@@ -1405,7 +1405,7 @@ The following font formats are supported:
 - Embedded OpenType (.eot)
 - TrueType (.ttf)
 
-Only fixed-width fonts are supported. Proportional fonts will cause cursor positioning problems.
+Only fixed-width fonts are supported by the RStudio IDE. Proportional fonts will still be installed, but if users select a proportional font, they will experience cursor positioning problems.
 
 #### Naming and Directory Structure
 
@@ -1447,10 +1447,9 @@ To do this, create subfolders with the font's weight or style as the folder's na
 
 #### Autodetection
 
-In addition to displaying a list of fonts installed on the server, RStudio Server attempts to automatically detect available fixed-width fonts that are installed on a user's browser. For security reasons, it is not possible for RStudio Server to enumerate all the fonts on the user's machine, so a known list of popular programming fixed-width fonts are checked for
-compatibility. This list is stored in the option `browser_fixed_width_fonts`. 
+In addition to displaying a list of fonts installed on the server, RStudio Server attempts to automatically detect available fixed-width fonts that are installed on a user's browser. For security reasons, it is not possible for RStudio Server to enumerate all the fonts on the user's machine, so a known list of popular programming fixed-width fonts are checked for compatibility. This list is stored in the option `browser_fixed_width_fonts`. 
 
-If your users have a font they prefer but it can't be installed on the server, you can cause RStudio Server to start scanning for it locally by including it in the set of `browser_fixed_width_fonts`.  See [User Preferences] for more information on setting global options. 
+If your users have a font they prefer but it can't be installed on the server, you can cause RStudio Server to start scanning for it locally by including it in the set of `browser_fixed_width_fonts` in the global RStudio preferences file, `/etc/rstudio/rstudio-prefs.json`. See [User Preferences] for more information on setting global options. 
 
 ### Keybindings
 
