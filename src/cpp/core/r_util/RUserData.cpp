@@ -19,15 +19,22 @@
 
 #include <core/system/System.hpp>
 #include <core/system/Xdg.hpp>
+#include <core/FileLock.hpp>
 
 #include <core/Algorithm.hpp>
 
-#define kMigratedFile "rs-14-migrated"
+#define kMigratedFile  "rs-14-migrated"
+#define kMigrationLock "rs-14-migration.lock"
 
 namespace rstudio {
 namespace core {
 namespace r_util {
 
+// This routine migrates user state data from its home in RStudio 1.3 and prior
+// (usually ~/.rstudio) to its XDG-compliant home in RStudio 1.4 and later
+// (~/.local/share/rstudio or $XDG_DATA_HOME).
+//
+// This is a one-time migration that cleans up the old folder.
 Error migrateUserStateIfNecessary(SessionType sessionType)
 {
    Error error;
@@ -61,6 +68,16 @@ Error migrateUserStateIfNecessary(SessionType sessionType)
    error = newPath.ensureDirectory();
    if (error)
        return error;
+
+   // At this point we've decided to do a migration. Acquire a lock to ensure that
+   // multiple processes don't attempt to migrate at once (not likely but possible)
+   auto lock = FileLock::createDefault();
+   ScopedFileLock migrationLock(lock, newPath.completeChildPath(kMigrationLock));
+   if (migrationLock.error())
+   {
+       // Another process is probably migrating.
+       return migrationLock.error();
+   }
 
    // Move each of the files/directories from the old folder to the new one. We can't
    // just move the whole directory at once since the target (new folder) may not
