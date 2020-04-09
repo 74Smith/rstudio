@@ -61,7 +61,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerNginx.cpp
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
-        proxied_auth/ServerProxyAuth.cpp
+   proxied_auth/ServerProxyAuth.cpp
    ServerLicense.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
@@ -215,6 +215,7 @@ target_link_libraries(rserver
    rstudio-launcher-impls-lib
    rstudio-launcher-client-lib
    ${CRASHPAD_LIBRARIES}
+   ${SOCI_LIBRARIES}
    ${SERVER_SYSTEM_LIBRARIES}
 )
 
