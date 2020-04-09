@@ -126,7 +126,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    optionsDesc.commandLine.add(workspaces);
 
    // session options that are needed by workspaces
-   FilePath defaultConfigPath("/etc/rstudio/rsession.conf");
+   FilePath defaultConfigPath(
+             core::system::xdg::systemConfigFile("rsession.conf"));
    std::string configFile = defaultConfigPath.exists() ?
                                  defaultConfigPath.getAbsolutePath() : "";
 

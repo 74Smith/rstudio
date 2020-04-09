@@ -1,7 +1,15 @@
 /*
  * RpcSendMain.cpp
  *
- * Copyright (C) 2018 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
 
@@ -17,6 +25,7 @@
 
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
@@ -39,7 +48,7 @@ bool loadServerOptions(char * const argv[])
        "path to data directory where rstudio server will write run-time state");
 
    program_options::OptionsDescription serverDesc("rpcsend",
-                                                  "/etc/rstudio/rserver.conf");
+         rstudio::core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath());
    serverDesc.configFile.add(server);
 
    // read server options
@@ -94,7 +103,7 @@ int main(int argc, char * const argv[])
    bool optionsParsed = loadServerOptions(argv);
    if (!optionsParsed)
    {
-      LOG_ERROR_MESSAGE("Could not parse /etc/rstudio/rserver.conf options");
+      LOG_ERROR_MESSAGE("Could not parse rserver.conf options");
       return EXIT_FAILURE;
    }
 

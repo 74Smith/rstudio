@@ -133,7 +133,7 @@ inline bool initializeUserSettings(core::json::Object* pSettings)
       return false;
    }
 
-   error = mergeSettings(core::system::xdg::systemConfigDir().completePath(kUserPrefsFile), &settings);
+   error = mergeSettings(core::system::xdg::systemConfigFile(kUserPrefsFile), &settings);
    if (error)
    {
       // This error isn't fatal; in the absence of valid system settings we can always use

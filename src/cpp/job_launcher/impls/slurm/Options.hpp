@@ -51,7 +51,7 @@ protected:
       boost::program_options::options_description& program) override;
 
 private:
-   Options() : OptionsBase(kConfDefaultFile) {}
+   Options();
    friend Options& options();
    // COPYING: boost::noncopyable
 

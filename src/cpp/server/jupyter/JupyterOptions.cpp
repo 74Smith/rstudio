@@ -1,7 +1,7 @@
 /*
  * JupyterOptions.cpp
  *
- * Copyright (C) 2019 by RStudio, PBC
+ * Copyright (C) 2019-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,6 +16,8 @@
 #include <server/jupyter/JupyterOptions.hpp>
 
 #include <shared_core/FilePath.hpp>
+
+#include <core/system/Xdg.hpp>
 
 #include "../ServerJobLauncher.hpp"
 
@@ -94,7 +96,7 @@ ProgramStatus Options::read()
       "whether or not to cull sessions when a browser is connected");
 
    // define program options
-   FilePath defaultConfigPath("/etc/rstudio/jupyter.conf");
+   FilePath defaultConfigPath = core::system::xdg::systemConfigFile("jupyter.conf");
    std::string configFile = defaultConfigPath.exists() ? defaultConfigPath.getAbsolutePath() : "";
    program_options::OptionsDescription optionsDesc("jupyter", configFile);
 

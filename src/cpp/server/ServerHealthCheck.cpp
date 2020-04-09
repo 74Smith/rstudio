@@ -28,6 +28,7 @@
 #include <core/text/TemplateFilter.hpp>
 
 #include <core/system/Process.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -88,7 +89,7 @@ HealthCheck readHealthCheck()
 {
    // see if we have a health check template, if we do then read and return it
    std::vector<FilePath> rstudioConfigFiles;
-   Error error = FilePath("/etc/rstudio").getChildren(rstudioConfigFiles);
+   Error error = core::system::xdg::systemConfigDir().getChildren(rstudioConfigFiles);
    if (error)
    {
       LOG_ERROR(error);

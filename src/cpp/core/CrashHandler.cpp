@@ -95,7 +95,7 @@ ProgramMode s_programMode;
 
 FilePath adminConfFile()
 {
-   return core::system::xdg::systemConfigDir().completeChildPath(kCrashConfFile);
+   return core::system::xdg::systemConfigFile(kCrashConfFile);
 }
 
 FilePath userConfFile()
@@ -106,7 +106,6 @@ FilePath userConfFile()
 void readOptions()
 {
    s_settings.reset(new Settings());
-
 
    FilePath optionsFile = adminConfFile();
 

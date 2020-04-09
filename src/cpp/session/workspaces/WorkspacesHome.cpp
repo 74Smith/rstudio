@@ -41,7 +41,7 @@
 
 #include "session-config.h"
 
-#define kLoadBalancerConfig          "/etc/rstudio/load-balancer"
+#define kLoadBalancerConfig          "load-balancer"
 
 using namespace rstudio::core ;
 using namespace rstudio::server_core;
@@ -695,7 +695,7 @@ bool shouldSendDistributedEvent()
 {
    // do not send distributed event if we are using launcher sessions
    // since they are not tied directly to the rserver machines
-   return FilePath(kLoadBalancerConfig).exists() &&
+   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists() &&
           !options().launcherSessionsEnabled();
 }
 

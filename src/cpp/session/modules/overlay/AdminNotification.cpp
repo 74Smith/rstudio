@@ -1,7 +1,7 @@
 /*
  * AdminNotification.cpp
  *
- * Copyright (C) 2017 by RStudio, PBC
+ * Copyright (C) 2017-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -28,6 +28,7 @@
 #include <core/text/DcfParser.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/FileChangeEvent.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <session/SessionClientEvent.hpp>
 #include "../../SessionClientEventQueue.hpp"
@@ -62,7 +63,8 @@ AdminNotificationHandler& adminNotificationHandler()
 }
 
 AdminNotificationHandler::AdminNotificationHandler() :
-                          notificationsFile_(std::string(kServerSettingsDir) + "/notifications.conf"),
+                          notificationsFile_(
+                              core::system::xdg::systemConfigFile("notifications.conf").getAbsolutePath()),
                           deliveredNotificationsFile_(options().userScratchPath().getAbsolutePath() + "/delivered_notifications"),
                           fileLock_(FileLock::createDefault())
 {
@@ -412,7 +414,7 @@ void AdminNotificationHandler::start()
    cb.onFilesChanged = boost::bind(&AdminNotificationHandler::handleAdminNotificationFileChanged, this, _1);
    cb.onMonitoringError = boost::bind(log::logError, _1, ERROR_LOCATION);
 
-   system::file_monitor::registerMonitor(FilePath(kServerSettingsDir),
+   system::file_monitor::registerMonitor(core::system::xdg::systemConfigDir(),
                                          false,
                                          boost::bind(&AdminNotificationHandler::adminNotificationFileFilter, this, _1),
                                          cb);

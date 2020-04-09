@@ -25,6 +25,7 @@
 #include <core/http/Util.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -176,15 +177,18 @@ void Options::addOverlayOptions(
        "write http access log to /var/log/rstudio-server")
       (kServerNginxHttpDirectivesPathOption,
        value<std::string>(&overlayOptions_[kServerNginxHttpDirectivesPathOption])
-                              ->default_value("/etc/rstudio/nginx.http.conf"),
+                              ->default_value(core::system::xdg::systemConfigFile(
+                                                  "nginx.http.conf").getAbsolutePath()),
        "path to custom nginx http directives")
       (kServerNginxServerDirectivesPathOption,
        value<std::string>(&overlayOptions_[kServerNginxServerDirectivesPathOption])
-                              ->default_value("/etc/rstudio/nginx.server.conf"),
+                              ->default_value(core::system::xdg::systemConfigFile(
+                                                  "nginx.server.conf").getAbsolutePath()),
        "path to custom nginx server directives")
       (kServerNginxSiteDirectivesPathOption,
        value<std::string>(&overlayOptions_[kServerNginxSiteDirectivesPathOption])
-                              ->default_value("/etc/rstudio/nginx.site.conf"),
+                              ->default_value(core::system::xdg::systemConfigFile(
+                                                  "nginx.site.conf").getAbsolutePath()),
        "path to custom nginx site directives")
       (kServerUpstreamVersionPathOption,
        value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])
@@ -805,7 +809,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    // see if there is a file with the kAuthProxyUserHeader value in
    // it (this would take precedence over the option)
-   FilePath secureUserHeaderPath("/etc/rstudio/secure-proxy-user-header");
+   FilePath secureUserHeaderPath = core::system::xdg::systemConfigFile("secure-proxy-user-header");
    if (secureUserHeaderPath.exists())
    {
       std::string headerName;

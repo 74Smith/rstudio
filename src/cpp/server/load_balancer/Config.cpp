@@ -1,7 +1,7 @@
 /*
  * Config.cpp
  *
- * Copyright (C) 2009-12 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/Algorithm.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -45,9 +46,11 @@ namespace {
 
 Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
+   std::string configPath = core::system::xdg::systemConfigFile(kLoadBalancerConfig)
+           .getAbsolutePath();
    return systemError(
       boost::system::errc::protocol_error,
-      "Invalid line in " kLoadBalancerConfig " config file: " +
+      "Invalid line in " + configPath + " config file: " +
       line + "; Lines must either be section headers or a "
       "value within a section.",
       location);
@@ -69,7 +72,7 @@ Error Config::read()
       diagnostics_ = DiagnosticsNone;
 
       // check for load balancer config file
-      FilePath configFile(kLoadBalancerConfig);
+      FilePath configFile = core::system::xdg::systemConfigFile(kLoadBalancerConfig);
       if (configFile.exists())
       {
          // determine the port we are listening on
@@ -258,7 +261,7 @@ Error Config::read()
          // sudo chmod 0600 /etc/rstudio/secure-cookie-key
          FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
          FilePath cookieKey = cookieKeyOverride.isEmpty() ?
-                                 FilePath("/etc/rstudio/secure-cookie-key") :
+                                 core::system::xdg::systemConfigFile("secure-cookie-key") :
                                  cookieKeyOverride;
          if (cookieKey.exists())
          {

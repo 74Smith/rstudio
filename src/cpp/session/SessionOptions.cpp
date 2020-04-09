@@ -1,7 +1,7 @@
 /*
  * SessionOptions.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -340,7 +340,8 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
          value<std::string>(&rCRANUrl_)->default_value(""),
          "Default CRAN repository")
       ("r-cran-repos-file",
-         value<std::string>(&rCRANReposFile_)->default_value("/etc/rstudio/repos.conf"),
+         value<std::string>(&rCRANReposFile_)->default_value(
+           core::system::xdg::systemConfigFile("repos.conf").getAbsolutePath()),
          "Path to configuration file with default CRAN repositories")
       ("r-cran-repos-url",
          value<std::string>(&rCRANReposUrl_)->default_value(""),
@@ -460,7 +461,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    addOverlayOptions(&overlay);
 
    // define program options
-   FilePath defaultConfigPath("/etc/rstudio/rsession.conf");
+   FilePath defaultConfigPath = core::system::xdg::systemConfigFile("rsession.conf");
    std::string configFile = defaultConfigPath.exists() ?
                             defaultConfigPath.getAbsolutePath() : "";
    core::program_options::OptionsDescription optionsDesc("rsession",

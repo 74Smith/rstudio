@@ -30,14 +30,11 @@ using namespace rstudio::core;
 // borrowed from SessionConstants.hpp
 #define kRStudioSessionRoute "RSTUDIO_SESSION_ROUTE"
 
-// borrowed from SessionOptionsOverlay.cpp
-#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
-
 namespace {
 
 bool isLoadBalanced()
 {
-   return FilePath(kLoadBalancerConfig).exists();
+   return rstudio::core::system::xdg::systemConfigFile("load-balancer").exists();
 }
 
 FileLock& testerLock()

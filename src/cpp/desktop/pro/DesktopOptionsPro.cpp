@@ -17,11 +17,14 @@
 
 #include <core/ProgramOptions.hpp>
 #include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <boost/algorithm/string/trim.hpp>
 
 #include "DesktopOptions.hpp"
 #include "DesktopWinOptionsPro.hpp"
+
+#define kDesktopConf "rdesktop.conf"
 
 namespace rstudio {
 namespace desktop {
@@ -33,12 +36,7 @@ namespace {
 
 core::FilePath getProConfigPath()
 {
-#ifdef _WIN32
-   core::FilePath proConfigPath = core::system::systemSettingsPath("RStudio", false).completePath("rdesktop.conf");
-#else
-   core::FilePath proConfigPath("/etc/rstudio/rdesktop.conf");
-#endif
-   return proConfigPath;
+  return core::system::xdg::systemConfigFile(kDesktopConf);
 }
 
 } // anonymous namespace

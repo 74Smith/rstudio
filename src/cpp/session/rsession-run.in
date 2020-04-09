@@ -97,11 +97,17 @@ emitDiagnostic "---- init env ----"
 emitDiagnostic "$(printenv)"
 
 # load rsession-profile script
-if test -e /etc/rstudio/rsession-profile
-then
-   . /etc/rstudio/rsession-profile
-   emitDiagnostic "---- sourced /etc/rstudio/rsession-profile ----"
-fi
+configDirs = "$XDG_CONFIG_DIRS:/etc"
+IFS=':'; read -ra configDirList <<< "$configDirs"
+for configDir in "$${EMPTY}{configDirList[@]}"
+do
+   if test -e "$configDir/rstudio/rsession-profile"
+   then
+      . "$configDir/rsession-profile"
+      emitDiagnostic "---- sourced $configDir/rsession-profile ----"
+      break
+   fi
+done
 
 # load module if specified
 if [[ -n "$${EMPTY}{RSTUDIO_R_MODULE}" ]]; then

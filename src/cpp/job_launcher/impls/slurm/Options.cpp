@@ -1,7 +1,7 @@
 /*
 * Options.cpp
 *
-* Copyright (C) 2018 by RStudio, PBC
+* Copyright (C) 2018-20 by RStudio, PBC
 *
 * Unless you have received this program directly from RStudio pursuant
 * to the terms of a commercial license agreement with RStudio, then
@@ -16,6 +16,8 @@
 #include "Options.hpp"
 
 #include <core/ProgramOptions.hpp>
+
+#include <core/system/Xdg.hpp>
 
 #include <impls/Util.hpp>
 
@@ -36,6 +38,12 @@ Options& options()
    return instance;
 }
 
+Options::Options() :
+    OptionsBase(core::system::xdg::systemConfigFile(kConfDefaultFile).getAbsolutePath())
+{
+
+}
+
 core::ProgramStatus Options::readImpl(
    int argc,
    char * const argv[],
@@ -53,7 +61,8 @@ core::ProgramStatus Options::readImpl(
        value<std::string>(&slurmServiceUser_)->default_value(kNoDefault),
        "the user to run slurm service commands as")
       ("profile-config",
-       value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
+       value<std::string>(&profileConfig_)->default_value(
+           core::system::xdg::systemConfigFile(kProfilesDefaultFile).getAbsolutePath()),
        "the user to run slurm service commands as")
       ("user-storage-path",
        value<std::string>(&userStoragePath_)->default_value(kDefaultStoragePath),

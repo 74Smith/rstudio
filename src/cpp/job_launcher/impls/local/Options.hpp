@@ -32,7 +32,7 @@ Options& options();
 class Options : public OptionsBase
 {
 private:
-   Options() : OptionsBase("/etc/rstudio/launcher.local.conf") {}
+   Options();
    friend Options& options();
    // COPYING: boost::noncopyable
    

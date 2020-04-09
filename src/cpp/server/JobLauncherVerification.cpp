@@ -1,7 +1,7 @@
 /*
  * JobLauncherVerification.cpp
  *
- * Copyright (C) 2019 by RStudio, PBC
+ * Copyright (C) 2019-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,6 +18,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
@@ -112,7 +113,9 @@ void checkClusterType(const std::string& clustersConfig,
          {
             LOG_WARNING_MESSAGE("Cluster defined in setting " + clusterSetting +
                                 " is not a configured Job Launcher cluster. Please ensure "
-                                "it is listed as a valid plugin within /etc/rstudio/job-launcher.conf");
+                                "it is listed as a valid plugin within " +
+                                core::system::xdg::systemConfigFile("job-launcher.conf")
+                                    .getAbsolutePath());
          }
          else
          {
@@ -263,7 +266,9 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
          return systemError(boost::system::errc::protocol_error,
                             "No home directory mount configured for cluster " + cluster +
                                " and workbench " + workbenchStr +
-                               " - you must configure a home directory mount in /etc/rstudio/launcher-mounts"
+                               " - you must configure a home directory mount in " +
+                               core::system::xdg::systemConfigFile("launcher-mounts")
+                                      .getAbsolutePath() +
                                " for sessions to properly load user home directories",
                             ERROR_LOCATION);
       }
@@ -994,7 +999,9 @@ Error verifySessionJobs(const std::set<std::string>& sessionClusters,
          if (imagesToLaunch.size() == 0)
          {
             std::cout << "Cluster " << cluster << " does not have any session images explicitly configured"
-                         " in /etc/rstudio/rserver.conf " kLauncherSessionsContainerImages " or "
+                         " in  " +
+                         core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath() +
+                         " or "
                          kLauncherSessionsContainerImage " config settings. Skipping launch of test"
                          " job since we do not know which images we can use" << std::endl;
             continue;
@@ -1052,7 +1059,9 @@ Error verifyJupyterSessionJobs(const std::set<std::string>& sessionClusters,
          if (imagesToLaunch.size() == 0)
          {
             std::cout << "Cluster " << cluster << " does not have any Jupyter session images explicitly configured"
-                         " in /etc/rstudio/jupyter.conf - Skipping launch of test"
+                         " in "  +
+                         core::system::xdg::systemConfigFile("jupyter.conf").getAbsolutePath() +
+                         "  - Skipping launch of test"
                          " job since we do not know which images we can use" << std::endl;
             continue;
          }
@@ -1101,7 +1110,7 @@ Error verifyVSCodeSessionJobs(const std::set<std::string>& sessionClusters,
          if (imagesToLaunch.size() == 0)
          {
             std::cout << "Cluster " << cluster << " does not have any VS Code session images explicitly configured"
-                         " in /etc/rstudio/vscode.conf - Skipping launch of test"
+                         " in vscode.conf - Skipping launch of test"
                          " job since we do not know which images we can use" << std::endl;
             continue;
          }
@@ -1141,8 +1150,9 @@ Error verifyAdhocJobs(const std::set<std::string>& adhocClusters,
          if (images.size() == 0)
          {
             std::cout << "Cluster " << cluster << " does not have any adhoc jobs images"
-                         " explicitly configured in /etc/rstudio/rserver.conf "
-                         kLauncherAdhocJobsContainerImages " config setting."
+                         " explicitly configured in " +
+                         core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath() +
+                         " " kLauncherAdhocJobsContainerImages " config setting."
                          " Skipping launch of test job since we do not know which"
                          " images we can use" << std::endl;
             continue;
@@ -1229,8 +1239,9 @@ Error verifyJobLauncher(const std::string& test)
       {
          return systemError(boost::system::errc::protocol_error,
                             "At least one cluster is configured to launch session jobs"
-                               " but no mounts are configured in /etc/rstudio/launcher-mounts."
-                               " A home directory mount must be configured at minimum",
+                               " but no mounts are configured in " +
+                               core::system::xdg::systemConfigFile("launcher-mounts").getAbsolutePath() +
+                               ". A home directory mount must be configured at minimum",
                             ERROR_LOCATION);
       }
 
@@ -1295,8 +1306,9 @@ Error verifyJobLauncher(const std::string& test)
          {
             return systemError(boost::system::errc::protocol_error,
                                "At least one cluster is configured to launch Jupyter session jobs"
-                                  " but no mounts are configured in /etc/rstudio/launcher-mounts."
-                                  " A home directory mount must be configured",
+                                  " but no mounts are configured in " +
+                                  core::system::xdg::systemConfigFile("launcher-mounts").getAbsolutePath() +
+                                  ". A home directory mount must be configured",
                                ERROR_LOCATION);
          }
 
@@ -1369,8 +1381,9 @@ Error verifyJobLauncher(const std::string& test)
          {
             return systemError(boost::system::errc::protocol_error,
                                "At least one cluster is configured to launch VS Code session jobs"
-                                  " but no mounts are configured in /etc/rstudio/launcher-mounts."
-                                  " A home directory mount must be configured",
+                                  " but no mounts are configured in " +
+                                  core::system::xdg::systemConfigFile("launcher-mounts").getAbsolutePath() +
+                                  ". A home directory mount must be configured",
                                ERROR_LOCATION);
          }
 

@@ -1,7 +1,7 @@
 /*
  * DesktopSessionServersOverlay.cpp
  *
- * Copyright (C) 2019 by RStudio, PBC
+ * Copyright (C) 2019-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -28,6 +28,8 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <core/system/Xdg.hpp>
+
 #include "DesktopUtils.hpp"
 
 #include "pro/DesktopOptionsPro.hpp"
@@ -35,6 +37,8 @@
 #include "pro/DesktopSessionServerSettingsDialogPro.hpp"
 
 #include "desktop-config.h"
+
+#define kSessionServersConf "session-servers.conf"
 
 using namespace rstudio::core;
 
@@ -45,18 +49,12 @@ namespace {
 
 FilePath adminConfFile()
 {
-#ifndef _WIN32
-   return FilePath("/etc/rstudio/session-servers.conf");
-#else
-   return core::system::systemSettingsPath("RStudio", false).completePath("session-servers.conf");
-#endif
+   return core::system::xdg::systemConfigDir().completeChildPath(kSessionServersConf);
 }
 
 FilePath userConfFile()
 {
-   return core::system::userSettingsPath(core::system::userHomePath(),
-                                         "R",
-                                         true).completePath("session-servers.conf");
+   return core::system::xdg::systemConfigDir().completeChildPath(kSessionServersConf);
 }
 
 SessionLocation sessionLocationFromStr(const std::string& str)
@@ -387,8 +385,23 @@ SessionServerSettings::SessionServerSettings() :
    if (!optionsFile_.exists())
    {
       optionsFile_ = userConfFile();
+
       if (!optionsFile_.exists())
+      {
+         // Check for old (pre 1.4) option path
+         FilePath oldOptions = core::system::userSettingsPath(core::system::userHomePath(),
+                 "R", true).completePath(kSessionServersConf);
+         if (oldOptions.exists())
+         {
+            Error migrationError = oldOptions.move(optionsFile_);
+            if (migrationError)
+            {
+                LOG_ERROR(migrationError);
+                return;
+            }
+         }
          return;
+      }
    }
 
    std::string jsonStr;
