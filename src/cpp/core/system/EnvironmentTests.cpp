@@ -25,8 +25,9 @@ namespace system {
 
 test_context("Environment expansion")
 {
-   test_that("Environment variables are expanded")
+   test_that("All instances of a variable are expanded")
    {
+      // Simple example
       Options env;
       setenv(&env, "VAR1", "foo");
       setenv(&env, "VAR2", "bar");
@@ -38,6 +39,17 @@ test_context("Environment expansion")
 
       expect_equal(expanded, "Metasyntactic variables include foo, bar, and baz, "
                    "but foo is used most often.");
+   }
+
+   test_that("Variables names are only replaced when fully matching")
+   {
+      Options env;
+      setenv(&env, "VAR", "foo");
+
+      std::string expanded = expandEnvVars(env,
+          "I think $VAR is a nice name for a $VARIABLE.");
+
+      expect_equal(expanded, "I think foo is a nice name for a $VARIABLE.");
    }
 }
 

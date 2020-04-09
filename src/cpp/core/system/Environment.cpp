@@ -16,6 +16,7 @@
 #include <core/system/Environment.hpp>
 
 #include <algorithm>
+#include <boost/regex.hpp>
 
 #include <core/Algorithm.hpp>
 
@@ -152,7 +153,13 @@ bool parseEnvVar(const std::string envVar, Option* pEnvVar)
 
 std::string expandEnvVars(const Options& environment, const std::string& str)
 {
-   return str;
+   std::string result(str);
+   for (const auto& pair: environment)
+   {
+      boost::regex reVar("\\$" + pair.first + "\\>");
+      result = boost::regex_replace(result, reVar, pair.second);
+   }
+   return result;
 }
 
 } // namespace system

@@ -85,7 +85,8 @@ void addToPath(Options* pEnvironment,
 
 bool parseEnvVar(const std::string envVar, Option* pEnvVar);
 
-// expand environment variables in a string
+// expand environment variables in a string; for example /$USER/foo to
+// /bob/foo when USER=bob
 std::string expandEnvVars(const Options& environment, const std::string& str);
 
 } // namespace system
