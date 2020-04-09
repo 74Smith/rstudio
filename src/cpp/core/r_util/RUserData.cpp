@@ -79,6 +79,15 @@ Error migrateUserStateIfNecessary(SessionType sessionType)
        return migrationLock.error();
    }
 
+   // Clean up the sessions folder in the destinations. This can contain provisional
+   // session data written very early in the bootstrapping process (before migration).
+   error = newPath.completeChildPath("sessions").removeIfExists();
+   if (error)
+   {
+       // Not fatal; we can migrate remainder safely
+       LOG_ERROR(error);
+   }
+
    // Move each of the files/directories from the old folder to the new one. We can't
    // just move the whole directory at once since the target (new folder) may not
    // be empty.
