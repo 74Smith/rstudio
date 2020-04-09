@@ -35,7 +35,7 @@ namespace xdg {
  *
  * All of these can be configured with environment variables as described below.
  *
- * The values can include the following special variables:
+ * The values of the environment variables can include the following special variables:
  *
  * $USER  The user's name
  * $HOME  The user's home directory
@@ -65,6 +65,11 @@ FilePath userDataDir(const boost::optional<std::string>& user = boost::none,
 // On Unix-alikes, this is /etc/rstudio, XDG_CONFIG_DIRS.
 // On Windows, this is 'FOLDERID_ProgramData' (typically 'C:/ProgramData').
 FilePath systemConfigDir();
+
+// Convenience method for finding a configuration file. Checks all the
+// directories in XDG_CONFIG_DIRS for the file. If it doesn't find it,
+// the path where we expected to find it is returned instead.
+FilePath systemConfigFile(const std::string& filename);
 
 } // namespace xdg
 } // namespace system

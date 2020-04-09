@@ -138,9 +138,9 @@ FilePath userDataDir(
 FilePath systemConfigDir()
 {
 #ifndef _WIN32
-   // On POSIX operating systems, it's possible to specify multiple config directories. We don't
-   // support reading from multiple directories, so read the list and take the first one that
-   // contains an "rstudio" folder.
+   // On POSIX operating systems, it's possible to specify multiple config directories.
+    // We have to select one, so read the list and take the first one that contains an
+    // "rstudio" folder.
    std::string env = getenv("XDG_CONFIG_DIRS");
    if (env.find_first_of(":") != std::string::npos)
    {
@@ -163,6 +163,35 @@ FilePath systemConfigDir()
          boost::none,  // no specific user
          boost::none   // no home folder resolution
    );
+}
+
+FilePath systemConfigFile(const std::string& filename)
+{
+#ifdef _WIN32
+    // Passthrough on Windows
+    return systemConfigDir().completeChildPath(filename);
+#else
+   // On POSIX, check for a search path.
+   std::string env = getenv("XDG_CONFIG_DIRS");
+   if (env.find_first_of(":") != std::string::npos)
+   {
+      // This is a search path; check each element for the file.
+      std::vector<std::string> dirs = algorithm::split(env, ":");
+      for (const std::string& dir: dirs)
+      {
+         FilePath resolved = FilePath(dir).completePath("rstudio")
+                 .completeChildPath(filename);
+         if (resolved.exists())
+         {
+            return resolved;
+         }
+      }
+   }
+
+   // We didn't find the file on the search path, so return the location where
+   // we expected to find it.
+   return systemConfigDir().completeChildPath(filename);
+#endif
 }
 
 
