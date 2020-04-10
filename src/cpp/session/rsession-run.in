@@ -97,7 +97,7 @@ emitDiagnostic "---- init env ----"
 emitDiagnostic "$(printenv)"
 
 # load rsession-profile script
-configDirs = "$XDG_CONFIG_DIRS:/etc"
+configDirs="$XDG_CONFIG_DIRS:/etc"
 IFS=':'; read -ra configDirList <<< "$configDirs"
 for configDir in "$${EMPTY}{configDirList[@]}"
 do
