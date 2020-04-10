@@ -570,7 +570,7 @@ private:
          continuation(boost::shared_ptr<http::Response>());
    }
 
-   void connectionResponseFilter(const std::string& originalUri,
+   void connectionResponseFilter(const std::string& absoluteUri,
                                  http::Response* pResponse)
    {
       // set server header (evade ref-counting to defend against
@@ -584,7 +584,7 @@ private:
       }
 
       if (responseFilter_)
-         responseFilter_(originalUri, pResponse);
+         responseFilter_(absoluteUri, pResponse);
    }
 
    void waitForScheduledCommandTimer()

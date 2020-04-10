@@ -300,7 +300,7 @@ void sessionContextRequestFilter(
 }
 
 void rewriteResponseLocationHeader(const std::string& headerName,
-                                   const std::string& originalUri,
+                                   const std::string& absoluteUri,
                                    const Context& context,
                                    http::Response* pResponse)
 {
@@ -343,11 +343,11 @@ void rewriteResponseLocationHeader(const std::string& headerName,
    else
    {
       // find the base url from the original request
-      std::string::size_type pos = originalUri.find(context.uriPrefix);
+      std::string::size_type pos = absoluteUri.find(context.uriPrefix);
       if (pos != std::string::npos) // precaution, should always be true
       {
          // get the original base url
-         std::string baseUrl = originalUri.substr(0, pos);
+         std::string baseUrl = absoluteUri.substr(0, pos);
 
          // if this address starts with the baseUrl and does NOT start
          // with the session context url then substitute
@@ -366,7 +366,7 @@ void rewriteResponseLocationHeader(const std::string& headerName,
    pResponse->replaceHeader(headerName, address);
 }
 
-void sessionContextResponseFilter(const std::string& originalUri,
+void sessionContextResponseFilter(const std::string& absoluteUri,
                                   http::Response* pResponse)
 {
    // re-write location or refresh header if necessary
@@ -378,7 +378,7 @@ void sessionContextResponseFilter(const std::string& originalUri,
    {
       // find the session context from the original uri
       // (bail if there is none)
-      Context context = contextForUri(originalUri);
+      Context context = contextForUri(absoluteUri);
       if (context.uriPrefix.empty())
          return;
 
@@ -386,7 +386,7 @@ void sessionContextResponseFilter(const std::string& originalUri,
       if (!location.empty())
       {
          rewriteResponseLocationHeader(kLocation,
-                                       originalUri,
+                                       absoluteUri,
                                        context,
                                        pResponse);
       }
@@ -395,7 +395,7 @@ void sessionContextResponseFilter(const std::string& originalUri,
       if (!refresh.empty())
       {
          rewriteResponseLocationHeader(kRefresh,
-                                       originalUri,
+                                       absoluteUri,
                                        context,
                                        pResponse);
       }
