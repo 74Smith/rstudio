@@ -136,7 +136,18 @@ void handleLaunchError(bool licenseLimitedSession,
                        const Error& error)
 {
    if (!http::isConnectionTerminatedError(error))
-      LOG_ERROR(error);
+   {
+      if (error.getCode() == core::json::errc::LaunchParametersMissing)
+      {
+         // quietly log this - it happens frequently in normal flow and generally leads
+         // to unnecessary worry that there is something wrong when there isn't
+         LOG_DEBUG_MESSAGE("Launch params missing for session " + error.getProperty("session"));
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
 
    if (licenseLimitedSession)
       removePendingLaunch(username);
