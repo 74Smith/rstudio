@@ -66,6 +66,7 @@
 #include "ServerOffline.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerREnvironment.hpp"
+#include "ServerXdgVars.hpp"
 
 // Pro includes
 #include "ServerActivation.hpp"
@@ -663,6 +664,9 @@ int main(int argc, char * const argv[])
          core::log::addLogDestination(
             monitor::client().createLogDestination(core::log::LogLevel::WARN, kProgramIdentity));
       }
+
+      // initialize XDG var insertion
+      xdg_vars::initialize();
 
       // call overlay initialize
       error = overlay::initialize();
