@@ -181,34 +181,27 @@ std::string generateCallbackUrl(const core::http::Request& request,
    //
    // our first preference is to check if the server option
    // is set to specifically overwrite the redirect base url
-   //
-   // next we check the X-Forwarded-Host header
-   // which specifies if the request was proxied and what the proxy's
-   // name is, allowing us to redirect back to the proxy
-   //
    // otherwise, we just redirect back to our own base uri
-   std::string baseURL = request.absoluteUri();
-
+   std::string baseUri;
    std::string overrideBaseUri = options().getOverlayOption(fallbackOverlayOption);
    if (!overrideBaseUri.empty())
-      baseURL = overrideBaseUri;
+   {
+      baseUri = overrideBaseUri;
+   }
    else
    {
-      std::string forwardedHost = request.headerValue("X-Forwarded-Host");
-      if (!forwardedHost.empty())
+      // base uri is the proxied uri without the path
+      baseUri = request.proxiedUri();
+      if (request.uri() != "/")
       {
-         // get the protocol that was specified in the request
-         std::string protocol = request.headerValue("X-Forwarded-Proto");
-         if (protocol.empty())
-            protocol = "http";
-
-         baseURL = protocol + "://" + forwardedHost;
+         boost::algorithm::replace_all(baseUri, request.uri(), "");
       }
    }
-
-   // form return to url
-   std::string returnToUrl = core::http::URL::complete(baseURL, path);
-   return returnToUrl;
+   // preserve base uri path (i.e. proxy) and join it with 
+   // the passed path, retuning the sanitized resulting uri
+   std::string uriPath = core::http::URL(baseUri).path() + path;
+   std::string uri = core::http::URL::complete(baseUri, uriPath);
+   return uri;
 }
 
 LoginState parseLoginState(const std::string& state)
@@ -223,9 +216,7 @@ LoginState parseLoginState(const std::string& state)
    return loginState;
 }
 
-LoginState getLoginState(const core::http::Request& request,
-   const std::string& originalUri,
-   const std::string& sourceUri)
+LoginState getLoginState(const core::http::Request& request, const std::string& sourceUri)
 {
    LoginState loginState;
    loginState.appUri = request.formFieldValue(kAppUri);
@@ -237,10 +228,9 @@ LoginState getLoginState(const core::http::Request& request,
 
    // fix up the redirect uri to be the original uri 
    // replaced with the redirect uri
-   std::string resultUri = originalUri;
+   std::string resultUri = request.uri();
    boost::replace_all(resultUri, sourceUri, loginState.appUri);
-   core::http::URL uri(resultUri);
-   loginState.appUri = uri.path();
+   loginState.appUri = resultUri;
 
    // again, we need to trim off preceding / characters
    boost::trim_left_if(loginState.appUri, boost::is_any_of("/"));

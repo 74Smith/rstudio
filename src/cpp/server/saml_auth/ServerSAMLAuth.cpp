@@ -63,9 +63,6 @@ void signIn(const core::http::Request& request,
 void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
                    const http::Response& response)
 {
-   const http::URL url(ptrConnection->request().absoluteUri());
-   std::string path, query;
-   url.split(&path, &query);
    if (response.contentType() != "application/json")
    {
       ptrConnection->writeResponse(response);
@@ -147,7 +144,7 @@ void samlSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    http::Response& response = pConn->response();
 
    // get the state (appUri and remember me)
-   LoginState loginState = getLoginState(request, pConn->originalUri(), kAuthSamlSignIn);
+   LoginState loginState = getLoginState(request, kAuthSamlSignIn);
    std::string state = loginStateToString(loginState);
 
    // build query string

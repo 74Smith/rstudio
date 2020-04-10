@@ -53,7 +53,8 @@ void writeProxyResponse(
                   ptrConnection->request().uri());
 
       bool secureCookie = options().authCookiesForceSecure() ||
-                          options().getOverlayOption("ssl-enabled") == "1";
+                          options().getOverlayOption("ssl-enabled") == "1" ||
+                          ptrConnection->request().isSecure();
 
       // make a copy of the response so we can add the route cookie
       responseWithRoute.assign(response);
