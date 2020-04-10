@@ -740,6 +740,28 @@ If you wish to use different defaults you can define the `save.defaults` and/or 
 
 See <https://stat.ethz.ch/R-manual/R-devel/library/base/html/save.html> for additional details on how R saves objects and the storage and performance implications of using compression.
 
+### User State Storage
+
+By default, RStudio Server stores each user's state in their home directory, in the following folder:
+
+```
+~/.local/share/rstudio
+```
+
+This folder contains information on all of a user's active RStudio sessions, including all of the session data when the session is suspended. It also includes various internal RStudio state. Deleting it will result in a factory-fresh RStudio experience for the user, with the exception of their per-user settings (which are described in [Customizing Session Settings]).
+
+Because this folder can include arbitrary amounts of suspended session data, it can become very large. We recommend ensuring that each user has sufficient disk space quota to store suspended sessions along with the data for their R projects, and using other controls to clean up old data (such as `session-timeout-kill-hours`) . However, if it is necessary to store user state in another folder to relieve disk quota pressure or comply with other requirements, you can customize it using the `XDG_DATA_HOME` environment variable.
+
+`XDG_DATA_HOME` must be set for the entire RStudio Server process tree, since RStudio Server needs to write and read user state both inside and outside R sessions (so attempting to set it in session startup scripts like `Rprofile.site` or `rsession-profile` is inadequate and may result in inconsistent behavior). 
+
+If your Linux distribution uses the `systemd` init system, run `sudo systemctl edit rstudio-server`. In the editor, add the following section to the file (replacing `/mnt/storage` with your choice of root, of course). Note that the `rstudio` folder is not included in this path; this is a configuration root directory that will be respected by other applications that use the XDG standard.
+
+```ini
+[Service]
+Environment="XDG_DATA_HOME=/mnt/storage/$USER"
+```
+
+The special values `$USER` and `$HOME` can be included in the environment variable; they will be replaced with the user's Unix username and home directory, respectively. In this case, the state for the user `bob` would be stored in `/mnt/storage/bob/rstudio`. 
 
 ## First Project Template
 
