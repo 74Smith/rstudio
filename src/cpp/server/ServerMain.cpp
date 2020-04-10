@@ -666,7 +666,9 @@ int main(int argc, char * const argv[])
       }
 
       // initialize XDG var insertion
-      xdg_vars::initialize();
+      error = xdg_vars::initialize();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // call overlay initialize
       error = overlay::initialize();

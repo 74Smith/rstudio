@@ -62,7 +62,7 @@ $ chmod 755 /mnt/config/rstudio
 Presuming that you'd like to start with your existing configuration, copy all of the configuration files and folders from your existing configuration set to your new configuration. You can do this as follows:
 
 ```bash
-$ cp -r /etc/rstudio/* /mnt/config/rstudio/*
+$ cp -r /etc/rstudio/* /mnt/config/rstudio/
 ```
 
 #### Configure Service
