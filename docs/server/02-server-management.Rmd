@@ -26,6 +26,7 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 | file-locks           | Configuration for file locking |
 | login.html           | Custom HTML for login page |
 | themes/              | Custom editor color schemes |
+| fonts/               | Fonts for RStudio's R console and code editor |
 | keybindings/         | Custom IDE keybindings |
 | snippets/            | Editor snippet files |
 | templates/           | Default templates for new files created in the IDE |
@@ -41,7 +42,49 @@ Whenever making changes to configuration files you need to restart the server fo
 $ sudo rstudio-server restart
 ```
 
-### Configuring the run-time data directory
+### Alternate Configuration File Location
+
+RStudio Server can be instructed to use a directory other than `/etc/rstudio` for hosting configuration files using the XDG standard environment variable `XDG_CONFIG_DIRS`. This can be useful when running RStudio Server in a container and mounting configuration at runtime. It can also be helpful for setting up alternate configurations for testing or troubleshooting purposes without running the risk of corrupting a known-good production configuration.
+
+For the example below, presume that you'd like RStudio's configuration to live in `/mnt/config/rstudio`. 
+
+#### Create the Directory
+
+First, create the directory that needs to host configuration (this can of course be skipped when mounting). Make sure that the rstudio-server service account can read content in this directory. 
+
+```bash
+$ mkdir -p /mnt/config/rstudio
+$ chmod 755 /mnt/config/rstudio
+```
+
+#### Copy Configuration
+
+Presuming that you'd like to start with your existing configuration, copy all of the configuration files and folders from your existing configuration set to your new configuration. You can do this as follows:
+
+```bash
+$ cp -r /etc/rstudio/* /mnt/config/rstudio/*
+```
+
+#### Configure Service
+
+Because RStudio Server runs as a system service, you must use your system's service manager to change its environment. If your Linux distribution uses the `systemd` init system, run `sudo systemctl edit rstudio-server`. In the editor, add the following section to the file (replacing `/mnt/config` with your choice of root, of course). Note that the `rstudio` folder is not included in this path; this is a configuration root directory that will be respected by other applications that use the XDG standard.
+
+```ini
+[Service]
+Environment="XDG_CONFIG_DIRS=/mnt/config"
+```
+
+#### Change and Restart
+
+Finally, make any configuration changes you'd like in your new configuration folder, and then restart the server to use the new configuration files.
+
+```bash
+$ sudo rstudio-server restart
+```
+
+To return to the configuration in `/etc/rstudio`, just remove the `Environment` directive added above and restart the service.
+
+### Configuring the Run-Time Data Directory
 
 RStudio Server Pro needs to write several temporary files while running to function properly. The directory at which these files is written can be set by the `server-data-dir` configuration option by modifying `/etc/rstudio/rserver.conf` like so:
 
