@@ -65,7 +65,7 @@ To interact programmatically with RStudio Server in an IFrame, see the [Tutorial
 
 ## Additional Security Considerations
 
-To help mitigate against CSRF attacks, RStudio Server can automatically reject any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, or `Forwarded: host` headers. To enable this check, add the following configuration:
+To help mitigate against CSRF attacks, RStudio Server can automatically reject any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, `Forwarded: host` or `X-RSP-Request` headers. To enable this check, add the following configuration:
 
 */etc/rstudio/rserver.conf*
 
@@ -286,8 +286,13 @@ http {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
+      # Use preferably
+      proxy_set_header X-RSP-Request $schme://$host:$server_port$request_uri;
+      # OR existing X-Forwarded headers
       proxy_set_header X-Forwarded-Host $host;
       proxy_set_header X-Forwarded-Proto $scheme;
+      # OR alternatively the Forwarded header (just an example)
+      proxy_set_header Forwarded "host=$host:$server_port;proto=$scheme;";
     }
   }
 }
@@ -314,8 +319,13 @@ http {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
+      # Use preferably
+      proxy_set_header X-RSP-Request $schme://$host:$server_port$request_uri;
+      # OR existing X-Forwarded headers
       proxy_set_header X-Forwarded-Host $host;
       proxy_set_header X-Forwarded-Proto $scheme;
+      # OR alternatively the Forwarded header (just an example)
+      proxy_set_header Forwarded "host=$host:$server_port;proto=$scheme;";
     }
 ```
 
@@ -325,7 +335,7 @@ After adding these entries you'll then need to restart Nginx so that the proxy s
 sudo /etc/init.d/nginx restart
 ```
 
-Note that RStudio needs the `X-Forwarded-Host` header set for various security reasons, and nginx does not supply this header by default. It must contain the original `Host` value of the request, which is usually set to `$host` in the nginx configuration file.
+Note that RStudio needs the `X-RSP-Request`, `X-Forwarded-[Host|Port|Proto]`, or `Forwarded` headers set for various security reasons, and nginx does not supply this header by default. It must contain the original `Host` value of the request, which is usually set to `$host` in the nginx configuration file.
 
 In some cases, such as when streaming job statuses from the launcher, the default response buffering in nginx can be too slow for delivering real-time updates, especially when configured to use SSL. If job output streams are not working properly from the home page, we recommend disabling response buffering by adding the following line under the `server` directive:
 
@@ -338,7 +348,7 @@ server {
 
 ### Apache Configuration
 
-To enable an instance of Apache running on the same server to act as a front-end proxy to RStudio Server you need to use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details.
+To enable an instance of Apache running on the same server to act as a front-end proxy to RStudio Server you need to use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details. Apache as reverse proxy already includes `X-Forwarded-Host` (with port) and `X-Forwarded-Proto` by default.
 
 On Debian and Ubuntu systems Apache can be installed with `mod_proxy` using the following commands:
 
@@ -383,6 +393,7 @@ Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache instal
   RewriteRule /(.*)     http://localhost:8787/$1 [P,L]
   ProxyPass / http://localhost:8787/
   ProxyPassReverse / http://localhost:8787/
+  RequestHeader set X-RSP-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
   ProxyRequests Off
 
 </VirtualHost>
@@ -398,6 +409,8 @@ RewriteCond %{HTTP:Upgrade} !=websocket
 RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
 ProxyPass /rstudio/ http://localhost:8787/
 ProxyPassReverse /rstudio/ http://localhost:8787/
+# Use preferably
+RequestHeader set X-RSP-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
 ProxyRequests Off
 ```
 
