@@ -1325,6 +1325,9 @@ void constructJob(const std::string& sessionUrl,
                std::make_pair(kRStudioMinimumUserId,
                               safe_convert::numberToString(options().authMinimumUserId())));
    }
+
+   // forward any XDG environment variables
+   core::system::xdg::forwardXdgEnvVars(&pJob->environment);
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,

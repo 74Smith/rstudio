@@ -1,7 +1,7 @@
 /*
  * ServerSessionLauncher.cpp
  *
- * Copyright (C) 2009-18 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -29,6 +29,7 @@
 #include <core/http/TcpIpAsyncClient.hpp>
 
 #include <core/system/Crypto.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/ActiveSessions.hpp>
@@ -660,6 +661,10 @@ Error initialize()
       // this is the same mechanism that used to be used in ServerSessionManager::launchAndTrackSession
       environment.push_back(std::make_pair("PATH", core::system::getenv("PATH")));
    }
+
+   // forward XDG env vars so that the session launcher has the same state view as the
+   // sessions themselves
+   core::system::xdg::forwardXdgEnvVars(&environment);
 
    // register the launcher executable with the process monitor
    processMonitor().registerProcess(

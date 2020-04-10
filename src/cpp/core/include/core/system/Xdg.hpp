@@ -20,11 +20,14 @@
 
 #include <shared_core/FilePath.hpp>
 
+#include <core/system/Types.hpp>
+
 #include <vector>
 
 namespace rstudio {
 namespace core {
 namespace system {
+
 namespace xdg {
 
 /*
@@ -70,6 +73,9 @@ FilePath systemConfigDir();
 // directories in XDG_CONFIG_DIRS for the file. If it doesn't find it,
 // the path where we expected to find it is returned instead.
 FilePath systemConfigFile(const std::string& filename);
+
+// Sets relevant XDG environment varibles
+void forwardXdgEnvVars(Options *pEnvironment);
 
 } // namespace xdg
 } // namespace system

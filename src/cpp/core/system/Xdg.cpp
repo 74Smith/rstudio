@@ -194,6 +194,22 @@ FilePath systemConfigFile(const std::string& filename)
 #endif
 }
 
+void forwardXdgEnvVars(Options *pEnvironment)
+{
+   // forward relevant XDG environment variables (i.e. all those we respect aboe)
+   for (auto&& xdgVar: {"XDG_CONFIG_HOME", "XDG_CONFIG_DIRS",
+                        "XDG_DATA_HOME",   "XDG_DATA_DIRS"})
+   {
+      // only forward value if non-empty; avoid overwriting a previously set
+      // value with an empty one
+      std::string val = core::system::getenv(xdgVar);
+      if (!val.empty())
+      {
+         core::system::setenv(pEnvironment, xdgVar, val);
+      }
+   }
+}
+
 
 } // namespace xdg
 } // namespace system

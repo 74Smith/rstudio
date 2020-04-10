@@ -688,7 +688,7 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
-      // add handlers and initiliaze addins (offline has distinct behavior)
+      // add handlers and initialize addins (offline has distinct behavior)
       if (server::options().serverOffline())
       {
          offline::httpServerAddHandlers();

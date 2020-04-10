@@ -15,7 +15,7 @@
 
 #include "ServerXdgVars.hpp"
 
-#include <core/system/Environment.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -31,13 +31,7 @@ namespace {
 
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
-   // forward relevant XDG environment variables to the session
-   for (auto&& xdgVar: {"XDG_CONFIG_HOME", "XDG_CONFIG_DIRS", 
-                        "XDG_DATA_HOME",   "XDG_DATA_DIRS"})
-   {
-      core::system::setenv(&(pProfile->config.environment), 
-            xdgVar, core::system::getenv(xdgVar));
-   }
+   core::system::xdg::forwardXdgEnvVars(&(pProfile->config.environment));
 }
 
 } // anonymous namespace
