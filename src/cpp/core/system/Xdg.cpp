@@ -205,6 +205,17 @@ void forwardXdgEnvVars(Options *pEnvironment)
       std::string val = core::system::getenv(xdgVar);
       if (!val.empty())
       {
+         // warn if we're changing values; we typically are forwarding values in
+         // order to ensure a consistent view of configuration and state across
+         // RStudio processes, which merits overwriting, but it's also hard to
+         // imagine that these vars would be set unintentionally in the existing
+         // environment.
+         std::string oldVal = core::system::getenv(*pEnvironment, xdgVar);
+         if (!oldVal.empty() && oldVal != val)
+         {
+             LOG_WARNING_MESSAGE("Overriding " + std::string(xdgVar) +
+                                 ": '" + oldVal + "' => '" + val + "'");
+         }
          core::system::setenv(pEnvironment, xdgVar, val);
       }
    }
