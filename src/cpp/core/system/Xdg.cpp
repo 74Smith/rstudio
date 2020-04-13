@@ -196,7 +196,7 @@ FilePath systemConfigFile(const std::string& filename)
 
 void forwardXdgEnvVars(Options *pEnvironment)
 {
-   // forward relevant XDG environment variables (i.e. all those we respect aboe)
+   // forward relevant XDG environment variables (i.e. all those we respect above)
    for (auto&& xdgVar: {"XDG_CONFIG_HOME", "XDG_CONFIG_DIRS",
                         "XDG_DATA_HOME",   "XDG_DATA_DIRS"})
    {

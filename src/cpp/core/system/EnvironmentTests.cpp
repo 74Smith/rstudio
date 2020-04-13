@@ -51,6 +51,16 @@ test_context("Environment expansion")
 
       expect_equal(expanded, "I think foo is a nice name for a $VARIABLE.");
    }
+
+   test_that("Variables are expanded in braces")
+   {
+      Options env;
+      setenv(&env, "VAR", "foo");
+
+      std::string expanded = expandEnvVars(env, "Don't be ${VAR}lish or ${VAR}lhardy.");
+
+      expect_equal(expanded, "Don't be foolish or foolhardy.");
+   }
 }
 
 } // end namespace system
