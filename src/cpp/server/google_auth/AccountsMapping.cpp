@@ -1,5 +1,5 @@
 /*
- * AccountsMapping.hpp
+ * AccountsMapping.cpp
  *
  * Copyright (C) 2009-20 by RStudio, PBC
  *
@@ -122,5 +122,4 @@ FilePath AccountsMapping::mappingsFile()
 } // namespace google_auth
 } // namespace server
 } // namespace rstudio
-
 
