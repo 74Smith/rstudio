@@ -56,7 +56,9 @@ Error migrateUserStateIfNecessary(SessionType sessionType)
       scratchPathName = "RStudio-Desktop";
    else
       scratchPathName = "RStudio";
-   FilePath oldScratchPath = core::system::userSettingsPath(homePath, scratchPathName);
+   FilePath oldScratchPath = core::system::userSettingsPath(homePath, 
+         scratchPathName,
+         false /* don't create */);
 
    // If the folder doesn't exist or has a migration flag, no migration is necessary.
    if (!oldScratchPath.exists())
@@ -68,6 +70,11 @@ Error migrateUserStateIfNecessary(SessionType sessionType)
    error = newPath.ensureDirectory();
    if (error)
        return error;
+
+   // Ensure file locks are initialized (this migration happens very early in the 
+   // startup process
+   if (FileLock::verifyInitialized()) 
+      FileLock::initialize();
 
    // At this point we've decided to do a migration. Acquire a lock to ensure that
    // multiple processes don't attempt to migrate at once (not likely but possible)
