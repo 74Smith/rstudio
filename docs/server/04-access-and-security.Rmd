@@ -287,7 +287,7 @@ http {
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
       # Use preferably
-      proxy_set_header X-RSP-Request $schme://$host:$server_port$request_uri;
+      proxy_set_header X-RSP-Request $scheme://$host:$server_port$request_uri;
       # OR existing X-Forwarded headers
       proxy_set_header X-Forwarded-Host $host;
       proxy_set_header X-Forwarded-Proto $scheme;
@@ -320,7 +320,7 @@ http {
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
       # Use preferably
-      proxy_set_header X-RSP-Request $schme://$host:$server_port$request_uri;
+      proxy_set_header X-RSP-Request $scheme://$host:$server_port$request_uri;
       # OR existing X-Forwarded headers
       proxy_set_header X-Forwarded-Host $host;
       proxy_set_header X-Forwarded-Proto $scheme;
@@ -393,6 +393,7 @@ Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache instal
   RewriteRule /(.*)     http://localhost:8787/$1 [P,L]
   ProxyPass / http://localhost:8787/
   ProxyPassReverse / http://localhost:8787/
+  # Use preferably
   RequestHeader set X-RSP-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
   ProxyRequests Off
 
