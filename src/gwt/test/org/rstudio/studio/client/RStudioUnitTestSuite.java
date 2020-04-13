@@ -25,8 +25,7 @@ import org.rstudio.studio.client.application.model.SessionScopeTests;
 import org.rstudio.studio.client.common.r.RTokenizerTests;
 import org.rstudio.studio.client.launcher.model.LauncherJobTests;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManagerTests;
-// Disabled in v1.4 due to slowness. See #6613.
-// import org.rstudio.studio.client.workbench.views.jobs.view.JobsListTests;
+import org.rstudio.studio.client.workbench.views.jobs.view.JobsListTests;
 import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsListTests;
 // Disabled in v1.3 due to failures. See #4249.
 // import org.rstudio.studio.client.workbench.views.source.editors.text.assist.RChunkHeaderParserTests;
@@ -55,8 +54,7 @@ public class RStudioUnitTestSuite extends GWTTestSuite
       // Disabled in v1.3 due to failures. See #4249.
       // suite.addTestSuite(RChunkHeaderParserTests.class);
       suite.addTestSuite(SessionScopeTests.class);
-      // Disabled in 1.4 due to slowness. See #6613.
-      // suite.addTestSuite(JobsListTests.class);
+      suite.addTestSuite(JobsListTests.class);
       suite.addTestSuite(ElementIdsTests.class);
       
       // Pro-only tests
