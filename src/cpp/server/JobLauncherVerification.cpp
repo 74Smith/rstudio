@@ -1110,7 +1110,9 @@ Error verifyVSCodeSessionJobs(const std::set<std::string>& sessionClusters,
          if (imagesToLaunch.size() == 0)
          {
             std::cout << "Cluster " << cluster << " does not have any VS Code session images explicitly configured"
-                         " in vscode.conf - Skipping launch of test"
+                         " in " +
+                         core::system::xdg::systemConfigFile("vscode.conf").getAbsolutePath() +
+                         " - Skipping launch of test"
                          " job since we do not know which images we can use" << std::endl;
             continue;
          }

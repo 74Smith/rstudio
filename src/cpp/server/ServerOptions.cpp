@@ -364,6 +364,8 @@ ProgramStatus Options::read(int argc,
    FilePath defaultConfigPath = core::system::xdg::systemConfigFile("rserver.conf");
    std::string configFile = defaultConfigPath.exists() ?
                             defaultConfigPath.getAbsolutePath() : "";
+   if (!configFile.empty())
+      LOG_INFO_MESSAGE("Reading server configuration from " + configFile);
    program_options::OptionsDescription optionsDesc("rserver", configFile);
 
    // overlay hook

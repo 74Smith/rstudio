@@ -464,6 +464,8 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    FilePath defaultConfigPath = core::system::xdg::systemConfigFile("rsession.conf");
    std::string configFile = defaultConfigPath.exists() ?
                             defaultConfigPath.getAbsolutePath() : "";
+   if (!configFile.empty())
+       LOG_INFO_MESSAGE("Reading session configuration from " + configFile);
    core::program_options::OptionsDescription optionsDesc("rsession",
                                                          configFile);
 

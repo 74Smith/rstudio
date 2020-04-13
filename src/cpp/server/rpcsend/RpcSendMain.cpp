@@ -103,7 +103,8 @@ int main(int argc, char * const argv[])
    bool optionsParsed = loadServerOptions(argv);
    if (!optionsParsed)
    {
-      LOG_ERROR_MESSAGE("Could not parse rserver.conf options");
+      LOG_ERROR_MESSAGE("Could not parse options from " +
+                        rstudio::core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath());
       return EXIT_FAILURE;
    }
 
