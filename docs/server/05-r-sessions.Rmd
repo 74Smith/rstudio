@@ -761,6 +761,8 @@ If your Linux distribution uses the `systemd` init system, run `sudo systemctl e
 Environment="XDG_DATA_HOME=/mnt/storage/$USER"
 ```
 
+If your Linux distribution does not use the `systemd` init system, consult the documentation for your Linux distribution to learn which init system it uses and the appropriate method for setting environment variables for the `rstudio-server` service.
+
 The special values `$USER` and `$HOME` can be included in the environment variable; they will be replaced with the user's Unix username and home directory, respectively. In this case, the state for the user `bob` would be stored in `/mnt/storage/bob/rstudio`. 
 
 You must ensure that the folder that hosts user data is writable by all RStudio Server users, since the R session (running as the user) will create the state folder if it does not exist. In the example above, `bob` would need write access to `/mnt/storage` to create `/mnt/storage/bob/rstudio`. 
