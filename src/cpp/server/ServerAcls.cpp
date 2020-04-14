@@ -19,7 +19,6 @@
 #include <server/ServerSessionManager.hpp>
 
 #include <session/projects/SessionProjectSharing.hpp>
-#include <session/SessionOptions.hpp>
 
 #include <core/json/JsonRpc.hpp>
 #include <core/PeriodicCommand.hpp>
