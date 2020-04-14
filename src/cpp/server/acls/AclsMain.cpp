@@ -184,8 +184,19 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
    if (homeDir.isEmpty() || !homeDir.exists() ||
        !projectPath.isWithin(homeDir) ||
        sharingRootDir.isEmpty() || !sharingRootDir.exists() ||
-       !sharingRootDir.isWithin(homeDir))
+       !projectPath.isWithin(sharingRootDir))
    {
+      LOG_WARNING_MESSAGE("The project directory " +
+                          projectPath.getAbsolutePath() + 
+                          " is not inside of the owner's home directory at " +
+                          homeDir.getAbsolutePath());
+      if (sharingRootDir.exists())
+      {
+         LOG_WARNING_MESSAGE("The project directory " +
+                             projectPath.getAbsolutePath() + 
+                             " is not inside of the shared project root at " + 
+                             sharingRootDir.getAbsolutePath());
+      }
       return Success();
    }
 
