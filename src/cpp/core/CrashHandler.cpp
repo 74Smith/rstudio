@@ -135,7 +135,7 @@ void readOptions()
             error = oldOptionsFile.copy(optionsFile);
             if (error)
             {
-                LOG_ERROR(error);
+               LOG_ERROR(error);
             }
          }
 

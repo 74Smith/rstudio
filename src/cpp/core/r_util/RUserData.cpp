@@ -115,9 +115,9 @@ Error migrateUserStateIfNecessary(SessionType sessionType)
       Error moveError = f.move(target);
       if (moveError)
       {
-          // Log and continue; we still want to migrate as much data as we can
-          failures.push_back(f.getFilename());
-          LOG_ERROR(moveError);
+         // Log and continue; we still want to migrate as much data as we can
+         failures.push_back(f.getFilename());
+         LOG_ERROR(moveError);
       }
    }
 
@@ -126,28 +126,31 @@ Error migrateUserStateIfNecessary(SessionType sessionType)
    if (failures.empty())
    {
       error = oldScratchPath.remove();
+      // In the unlikely event that we aren't able to remove the old folder,
+      // we can still probably write content inside it, so this is not fatal.
       if (error)
       {
-          // In the unlikely event that we aren't able to remove the old folder,
-          // we can still probably write content inside it. Save a file indicating
-          // that we've migrated all the content.
-          error = oldScratchPath.completeChildPath(kMigratedFile).ensureFile();
-          if (error)
-          {
-              return error;
-          }
+          LOG_ERROR(error);
       }
    }
    else
    {
-       LOG_WARNING_MESSAGE("Failed to migrate all user state from " +
-                           oldScratchPath.getAbsolutePath() +
-                           " to " +
-                           newPath.getAbsolutePath() + "; could not move " +
-                           algorithm::join(failures, ", "));
+      LOG_WARNING_MESSAGE("Failed to migrate all user state from " +
+                          oldScratchPath.getAbsolutePath() +
+                          " to " +
+                          newPath.getAbsolutePath() + "; could not move " +
+                          algorithm::join(failures, ", "));
    }
 
-   return error;
+   // If the old scratch path still exists, save a flag there indicating that we have
+   // attempted to migrate it. We do this even if the migration failed, so we don't
+   // keep trying to migrate
+   if (oldScratchPath.exists())
+   {
+      error = oldScratchPath.completeChildPath(kMigratedFile).ensureFile();
+   }
+
+   return Success();
 }
 
 
