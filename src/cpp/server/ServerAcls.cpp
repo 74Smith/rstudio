@@ -19,6 +19,7 @@
 #include <server/ServerSessionManager.hpp>
 
 #include <session/projects/SessionProjectSharing.hpp>
+#include <session/SessionOptions.hpp>
 
 #include <core/json/JsonRpc.hpp>
 #include <core/PeriodicCommand.hpp>
@@ -127,6 +128,17 @@ void aclRequestHandler(
    // let the ACL helper binary know which user is requesting the change
    std::vector<std::string> args;
    args.push_back(boost::lexical_cast<std::string>(uid));
+
+   FilePath sharingRootDir = getServerPathOption(kServerProjectSharingRootDir);
+   if (!sharingRootDir.exists())
+   {
+      LOG_WARNING_MESSAGE(kServerProjectSharingRootDir " does not exist at " +
+                          sharingRootDir.getAbsolutePath() + ", ignored");
+   }
+   else
+   {
+      args.push_back(sharingRootDir.getAbsolutePath());
+   }
 
    // assume root privilege after the fork (we'll drop capabilities in the
    // child process)
