@@ -798,6 +798,18 @@ To use Project Sharing, the directories hosting the projects to be shared must b
 
 Instructions for enabling ACLs vary by Linux distribution and filesystem type (see the [Guide to enabling ACLs on Ubuntu](https://help.ubuntu.com/community/FilePermissionsACLs) or [RedHat](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/ch-acls.html), for example). RStudio supports both NFSv3 (POSIX compatible) and NFSv4 ACLs.
 
+#### Shared Projects Root Directory
+
+RStudio cannot grant access to shared projects in arbritary locations. This would lead to unintended changes to the file system ACLs.
+
+By default only projects stored within the users' home directories can be shared. If you want share projects in a different location you can configure RStudio with an additional root directory for all users:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+server-project-sharing-root-dir=/projects
+```
+
 #### Project Sharing and NFS
 
 If you plan to use Project Sharing with NFS-mounted volumes, there are several caveats you should be aware of.

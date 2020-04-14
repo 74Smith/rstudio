@@ -161,7 +161,7 @@ Error createAcl(const std::vector<AclPermission>& userPerm,
 // --x rights on ~bob and ~bob/finance; if bob unshares "current" with eve,
 // eve's --x rights must be removed on those same two folders. 
 
-Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
+Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, const FilePath& sharingRootDir)
 {
    // get the project owner 
    struct stat st;
@@ -178,11 +178,13 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
    if (error)
       return error;
 
-   // if no home directory, or the project path isn't inside the home
-   // directory, we have no reference point for fixing ACLs, so do no work 
+   // if no home directory, or the project path isn't inside home or sharing root
+   // directories, we have no reference point for fixing ACLs, so do no work 
    FilePath homeDir(owner.getHomePath());
    if (homeDir.isEmpty() || !homeDir.exists() ||
-       !projectPath.isWithin(homeDir))
+       !projectPath.isWithin(homeDir) ||
+       sharingRootDir.isEmpty() || !sharingRootDir.exists() ||
+       !sharingRootDir.isWithin(homeDir))
    {
       return Success();
    }
@@ -512,7 +514,8 @@ Error extractSpecObjects(const json::Object& spec,
 }
 
 
-Error executeApplyJob(const AclProvider& provider, uid_t requestUid, 
+Error executeApplyJob(const AclProvider& provider, 
+      uid_t requestUid, const FilePath& sharingRootDir,
       const json::Object& spec, std::vector<std::string> *pFailedPaths)
 {
    Error error, failedPathError;
@@ -544,7 +547,7 @@ Error executeApplyJob(const AclProvider& provider, uid_t requestUid,
          return error;
 
       // apply to parent directories as necessary
-      error = fixParentAcls(provider, projPath);
+      error = fixParentAcls(provider, projPath, sharingRootDir);
       if (error)
          return error;
    }
@@ -599,7 +602,9 @@ Error executeResetJob(const AclProvider& provider, const json::Object& spec,
 }
 
 Error executeAclJob(uid_t requestUid, 
-      const std::string& specIn, std::vector<std::string> *pFailedPaths)
+      const FilePath& sharingRootDir,
+      const std::string& specIn, 
+      std::vector<std::string> *pFailedPaths)
 {
    Error error;
 
@@ -635,7 +640,7 @@ Error executeAclJob(uid_t requestUid,
 
    if (operation == kAclOpApplyAcl) 
    {
-      return executeApplyJob(*pProvider, requestUid, spec, pFailedPaths);
+      return executeApplyJob(*pProvider, requestUid, sharingRootDir, spec, pFailedPaths);
    }
    else if (operation == kAclOpResetMask)
    {
@@ -667,12 +672,15 @@ Error executeJob(int argc, char* const argv[],
    if (argc < 2) 
       return Error(json::errc::ParamMissing, ERROR_LOCATION);
    uid_t requestUid = safe_convert::stringTo(argv[1], 0);
+   FilePath sharingRootDir;
+   if (argc > 2)
+      sharingRootDir = FilePath(argv[2]);
 
    // read job spec from standard input (supplied by rserver)
    std::string json;
    std::getline(std::cin, json);
 
-   return executeAclJob(requestUid, json, pFailedPaths);
+   return executeAclJob(requestUid, sharingRootDir, json, pFailedPaths);
 }
 
 } // namespace acls
