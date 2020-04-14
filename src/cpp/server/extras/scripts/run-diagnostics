@@ -36,7 +36,7 @@ gather_info () {
   add_label "R Installation"
   echo "which R: $(which R)"
   echo "which gcc: $(which gcc)"
-  if [[ "$(which R 2> /dev/null)" ]]; then
+  if [[ "$(which R 2> /dev/null)" ]] && [[ "$(R RHOME 2> /dev/null)" ]] ; then
     R_HOME=$(R RHOME)
     echo "R_HOME: $R_HOME"
     R --version
