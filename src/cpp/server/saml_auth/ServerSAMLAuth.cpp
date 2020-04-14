@@ -6,6 +6,7 @@
  */
 
 #include "ServerSAMLAuth.hpp"
+#include "SAMLConstants.hpp"
 
 #include <core/http/URL.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
@@ -131,7 +132,8 @@ void proxySamlRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, co
    pClient->request().addHeader("X-Saml-Secret", samlSecret);
    pClient->request().addHeader("X-Saml-Base-Uri", generateCallbackUrl(
                                                          ptrConnection->request(),
-                                                         kAuthSamlSpBaseUri));
+                                                         kAuthSamlSpBaseUri,
+                                                         "/"));
 
    // execute
    pClient->execute(
@@ -256,6 +258,12 @@ Error initialize()
       std::string nameIdFormat = getServerStringOption(kAuthSamlSpNameIdFormat);
       if (!nameIdFormat.empty())
       {
+         std::string usernameAttribute = getServerStringOption(kAuthSamlSpAttributeUsername);
+         if (nameIdFormat == kSamlNameIdFormatTransient && usernameAttribute == kSamlNameId)
+         {
+             LOG_ERROR_MESSAGE("The username attribute cannot be 'NameID' when the NameIDFormat is 'transient'");
+             return Success();
+         }
          args.push_back("--sp-name-id-format");
          args.push_back(nameIdFormat);
       }
@@ -276,7 +284,36 @@ Error initialize()
          LOG_ERROR_MESSAGE("SAML binary does not exist at " +
                               samlPath.getAbsolutePath());
          return Success();
-      }      
+      }
+
+      // Execute SAML dry-run to validate the passed settings
+      core::system::ProcessOptions options;
+      options.environment = environment;
+      core::system::ProcessResult result;
+      args.push_back("--dry-run");
+      Error error = core::system::runProgram(
+              samlPath.getAbsolutePath(),
+              args,
+              "",
+              options,
+              &result);
+      if (error)
+      {
+          LOG_ERROR(error);
+          return Success();
+      }
+
+      if (result.exitStatus != 0)
+      {
+         if (!result.stdOut.empty())
+         {
+            LOG_WARNING_MESSAGE(samlPath.getFilename() + " " + result.stdOut);
+         }
+         LOG_ERROR_MESSAGE(samlPath.getFilename() + " " + result.stdErr);
+         return Success();
+      }
+      args.pop_back(); // remove --dry-run
+
       processMonitor().registerProcess(samlPath,
                                        args,
                                        environment,

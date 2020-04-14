@@ -61,7 +61,6 @@ import org.rstudio.core.client.widget.*;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.ChangeFontSizeEvent;
-import org.rstudio.studio.client.application.events.ChangeFontSizeHandler;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.ResetEditorCommandsEvent;
 import org.rstudio.studio.client.application.events.SetEditorCommandBindingsEvent;
@@ -1104,8 +1103,8 @@ public class TextEditingTarget implements
    @Override
    public void navigateToPosition(SourcePosition position, 
                                   boolean recordCurrent)
-   {
-      visualMode_.deactivate(() -> {
+   { 
+      ensureTextEditorActive(() -> {
          docDisplay_.navigateToPosition(position, recordCurrent);
       });
    }
@@ -1115,7 +1114,7 @@ public class TextEditingTarget implements
                                   boolean recordCurrent,
                                   boolean highlightLine)
    {
-      visualMode_.deactivate(() -> {
+      ensureTextEditorActive(() -> {
          docDisplay_.navigateToPosition(position, recordCurrent, highlightLine);
       });  
    }
@@ -2024,7 +2023,7 @@ public class TextEditingTarget implements
          {
             public void execute()
             {
-               visualMode_.deactivate(() -> {
+               ensureTextEditorActive(() -> {
                   docUpdateSentinel_.changeFileType(
                         type.getTypeId(),
                         new SaveProgressIndicator(null, type, null));  
@@ -3176,7 +3175,7 @@ public class TextEditingTarget implements
    @Handler
    void onCheckSpelling()
    {  
-      visualMode_.deactivate(() -> {
+      ensureTextEditorActive(() -> {
          spelling_.checkSpelling();
       }); 
    }
@@ -5665,8 +5664,8 @@ public class TextEditingTarget implements
          public void execute()
          {
             String previewURL = "help/preview?file=";
-            previewURL += URL.encodeQueryString(docUpdateSentinel_.getPath());   
-            events_.fireEvent(new ShowHelpEvent(previewURL)) ; 
+            previewURL += URL.encodeQueryString(docUpdateSentinel_.getPath());
+            events_.fireEvent(new ShowHelpEvent(previewURL));
          }
       });
    }
@@ -7058,15 +7057,10 @@ public class TextEditingTarget implements
                               final TextDisplay view,
                               FontSizeManager fontSizeManager)
    {
-      releaseOnDismiss.add(events.addHandler(
-            ChangeFontSizeEvent.TYPE,
-            new ChangeFontSizeHandler()
-            {
-               public void onChangeFontSize(ChangeFontSizeEvent event)
-               {
-                  view.setFontSize(event.getFontSize());
-               }
-            }));
+      releaseOnDismiss.add(events.addHandler(ChangeFontSizeEvent.TYPE, changeFontSizeEvent ->
+      {
+         view.setFontSize(changeFontSizeEvent.getFontSize());
+      }));
       view.setFontSize(fontSizeManager.getSize());
 
    }
