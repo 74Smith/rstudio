@@ -233,7 +233,7 @@ void Options::addOverlayOptions(
       (kServerProjectSharingRootDir,
        value<std::string>(&overlayOptions_[kServerProjectSharingRootDir])
                                                   ->default_value(""),
-       "root directory of shared projects in addition to users' own home directory - defaults to 'session-default-new-project-dir' if not defined")
+       "root directory for shared projects in addition to users' own home directories")
       (kServerUserHomePage,
        value<std::string>(&overlayOptions_[kServerUserHomePage])
                                                   ->default_value("1"),
