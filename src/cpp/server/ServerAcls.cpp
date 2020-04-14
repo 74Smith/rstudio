@@ -128,15 +128,10 @@ void aclRequestHandler(
    std::vector<std::string> args;
    args.push_back(boost::lexical_cast<std::string>(uid));
 
-   FilePath sharingRootDir = getServerPathOption(kServerProjectSharingRootDir);
-   if (!sharingRootDir.exists())
+   std::string sharingRootDir = getServerStringOption(kServerProjectSharingRootDir);
+   if (!sharingRootDir.empty())
    {
-      LOG_WARNING_MESSAGE(kServerProjectSharingRootDir " does not exist at " +
-                          sharingRootDir.getAbsolutePath() + ", ignored");
-   }
-   else
-   {
-      args.push_back(sharingRootDir.getAbsolutePath());
+      args.push_back(sharingRootDir);
    }
 
    // assume root privilege after the fork (we'll drop capabilities in the

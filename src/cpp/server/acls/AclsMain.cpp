@@ -674,7 +674,14 @@ Error executeJob(int argc, char* const argv[],
    uid_t requestUid = safe_convert::stringTo(argv[1], 0);
    FilePath sharingRootDir;
    if (argc > 2)
+   {
       sharingRootDir = FilePath(argv[2]);
+      if (!sharingRootDir.exists())
+      {
+            LOG_WARNING_MESSAGE("The shared project root directory does not exist at " +
+                                sharingRootDir.getAbsolutePath() + ", ignored");
+      }
+   }
 
    // read job spec from standard input (supplied by rserver)
    std::string json;
