@@ -205,7 +205,7 @@ export class Editor {
     // provide default options
     options = {
       autoFocus: false,
-      spellCheck: true,
+      spellCheck: false,
       codemirror: true,
       braceMatching: true,
       rmdCodeChunks: false,
@@ -470,6 +470,10 @@ export class Editor {
     this.parent.classList.toggle('pm-dark-mode', !!theme.darkMode);
     // apply the rest of the theme
     applyTheme(theme);
+  }
+
+  public useFixedPadding(fixed: boolean) {
+    this.parent.classList.toggle('pm-fixed-padding', fixed);
   }
 
   public setKeybindings(keyBindings: EditorKeybindings) {
