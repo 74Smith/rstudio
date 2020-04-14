@@ -83,20 +83,21 @@ std::string Request::proxiedUri() const
       if (boost::regex_search(forwarded, matches, reProto))
          protocol = matches[1];
 
-      return protocol + "://" + forwardedHost + uri();
+      return URL::complete(protocol + "://" + forwardedHost, uri());
+   }
+
+   // get the protocol that was specified in the request
+   // it might have been specified by rserver-http w/ ssl-enabled=1
+   std::string protocol = headerValue("X-Forwarded-Proto");
+   if (protocol.empty())
+   {
+      protocol = "http";
    }
 
    // might be using the legacy X-Forwarded headers
    std::string forwardedHost = headerValue("X-Forwarded-Host");
    if (!forwardedHost.empty())
    {
-      // get the protocol that was specified in the request
-      std::string protocol = headerValue("X-Forwarded-Proto");
-      if (protocol.empty())
-      {
-         protocol = "http";
-      }
-
       // get the port that may be specified in the request
       std::string port = headerValue("X-Forwarded-Port");
       if (!port.empty())
@@ -105,22 +106,18 @@ std::string Request::proxiedUri() const
          if (pos == std::string::npos)
          {
             forwardedHost += ":" + port;
-         } else
+         }
+         else
          {
             forwardedHost = forwardedHost.substr(0, pos + 1) + port;
          }
       }
 
-      return protocol + "://" + forwardedHost + uri();
+      return URL::complete(protocol + "://" + forwardedHost, uri());
    }
 
-   // get only the protocol if it was specified in the request
-   std::string protocol = headerValue("X-Forwarded-Proto");
-   if (protocol.empty())
-   {
-      protocol = "http";
-   }
-   return protocol + "://" + host() + uri();
+   // use the protocol that may have been set by X-Forwarded-Proto
+   return URL::complete(protocol + "://" + host(), uri());
 }
 
 bool Request::acceptsContentType(const std::string& contentType) const
