@@ -43,10 +43,10 @@ gather_info () {
 
     add_label "R config files"
     R_CONFIG_DIR="$(echo $R_HOME | cut -d '"' -f2)/etc"
-    for f in $(ls $R_CONFIG_DIR)
+    find "$R_CONFIG_DIR/" -maxdepth 1 ! -type d | while IFS= read -r f
     do
-      echo "$R_CONFIG_DIR/$f"
-      cat $R_CONFIG_DIR/$f
+      echo "$f:"
+      cat "$f" 2> /dev/null
       echo ""
     done
   else
@@ -74,10 +74,10 @@ gather_info () {
 
   add_label "RStudio Server config files"
   RSP_CONFIG_DIR="/etc/rstudio"
-  for f in $(ls $RSP_CONFIG_DIR)
+  find "$RSP_CONFIG_DIR/" -maxdepth 1 ! -type d | while IFS= read -r f
   do
     echo "$f:"
-    cat $RSP_CONFIG_DIR/$f
+    cat "$f" 2> /dev/null
     echo ""
   done
   
@@ -86,11 +86,11 @@ gather_info () {
   cat /etc/security/pam_env.conf  
 
   cat /etc/pam.conf
-  PAM_CONFIG_DIR="/etc/pam.d/"
-  for f in $(ls $PAM_CONFIG_DIR)
+  PAM_CONFIG_DIR="/etc/pam.d"
+  find "$PAM_CONFIG_DIR/" -maxdepth 1 ! -type d | while IFS= read -r f
   do
     echo "$f:"
-    cat $PAM_CONFIG_DIR/$f
+    cat "$f" 2> /dev/null
     echo ""
   done
 
