@@ -17,58 +17,16 @@
 import { ResolvedPos } from 'prosemirror-model';
 import { EditorView } from 'prosemirror-view';
 
-import { ContentNodeWithPos } from 'prosemirror-utils';
-
 import React from 'react';
 
-import { kPixelUnit } from '../css';
 import { editingRootNodeClosestToPos } from '../node';
+
+import { kPixelUnit } from '../css';
 
 export interface DecorationPosition {
   pos: number; 
   style: React.CSSProperties;
 }
-
-export function nodeDecorationPosition(
-  view: EditorView,
-  nodeWithPos: ContentNodeWithPos,
-  offsets?: { top: number, right: number }
-) : DecorationPosition | null {
-
-  // default offsets
-  offsets = offsets || { top: 0, right: 0 };
-
-  // get the dom node
-  const nodeDOM = view.nodeDOM(nodeWithPos.pos);
-  if (!nodeDOM) {
-    return null;
-  }
-
-  // get the editing container element
-  const editingNode = editingRootNodeClosestToPos(view.state.doc.resolve(nodeWithPos.pos));
-  if (!editingNode) {
-    return null;
-  }
-  const editingDOM = view.nodeDOM(editingNode.pos);
-  if (!editingDOM) {
-    return null;
-  }
-
-  // cast to HTML element
-  const nodeEl = nodeDOM as HTMLElement;
-  const editingEl = editingDOM as HTMLElement;
-  
-  return {
-    pos: editingNode.pos + editingNode.node.nodeSize - 1,
-    style: {
-      position: 'absolute',
-      top: nodeEl.offsetTop + offsets.top + 'px',
-      right: (editingEl.offsetWidth - nodeEl.offsetLeft - nodeEl.offsetWidth + offsets.right) + 'px'
-    }
-  };
-
-}
-
 
 export function textRangePopupDecorationPosition(
   view: EditorView,

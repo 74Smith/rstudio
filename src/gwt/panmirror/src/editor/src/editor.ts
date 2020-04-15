@@ -49,8 +49,6 @@ import {
   appendMarkTransactionsPlugin,
   kFixupTransaction,
   kAddToHistoryTransaction,
-  kResizeTransaction,
-  kUpdateDecoratorsTransaction,
 } from './api/transaction';
 import { EditorOutline } from './api/outline';
 import { EditingLocation, getEditingLocation, restoreEditingLocation } from './api/location';
@@ -58,6 +56,7 @@ import { navigateTo } from './api/navigation';
 import { FixupContext } from './api/fixup';
 import { unitToPixels, pixelsToUnit, roundUnit, kValidUnits } from './api/image';
 import { kPercentUnit } from './api/css';
+import { defaultEditorUIImages } from './api/ui-images';
 
 import { getTitle, setTitle } from './nodes/yaml_metadata/yaml_metadata-title';
 
@@ -193,6 +192,9 @@ export class Editor {
   // event sinks
   private readonly events: ReadonlyMap<string, Event>;
 
+  // create the editor -- note that the markdown argument does not substitute for calling
+  // setMarkdown, rather it's used to read the format comment to determine how to 
+  // initialize the various editor features
   public static async create(
     parent: HTMLElement,
     context: EditorContext,
@@ -202,14 +204,28 @@ export class Editor {
     // provide default options
     options = {
       autoFocus: false,
-      spellCheck: true,
+      spellCheck: false,
       codemirror: true,
       braceMatching: true,
       rmdCodeChunks: false,
+      rmdImagePreview: false,
+      rmdBookdownXRef: false,
       formatComment: true,
       ...options,
     };
 
+    // provide context defaults
+    context = {
+      ...context,
+      ui: {
+        ...context.ui,
+        images: {
+          ...defaultEditorUIImages(),
+          ...context.ui.images
+        }
+      }
+    };
+    
     // default format to what is specified in the config
     let format = context.format;
 
@@ -226,11 +242,6 @@ export class Editor {
 
     // create editor
     const editor = new Editor(parent, context, options, pandocFmt, pandocCapabilities);
-
-    // set initial markdown if specified
-    if (markdown) {
-      await editor.setMarkdown(markdown, false);
-    }
 
     // return editor
     return Promise.resolve(editor);
@@ -279,6 +290,16 @@ export class Editor {
       dispatchTransaction: this.dispatchTransaction.bind(this),
       domParser: new EditorDOMParser(this.schema),
       attributes,
+    });
+
+    // add custom restoreFocus handler to the view -- this provides a custom
+    // handler for RStudio's FocusContext, necessary because the default 
+    // ProseMirror dom mutation handler picks up the focus and changes the 
+    // selection.
+    Object.defineProperty(this.view.dom, 'restoreFocus', {
+      value: () => {
+        this.focus();
+      }
     });
 
     // add proportinal font class to parent
@@ -473,6 +494,10 @@ export class Editor {
     applyTheme(theme);
   }
 
+  public useFixedPadding(fixed: boolean) {
+    this.parent.classList.toggle('pm-fixed-padding', fixed);
+  }
+
   public setKeybindings(keyBindings: EditorKeybindings) {
     // validate that all of these keys can be rebound
 
@@ -514,16 +539,6 @@ export class Editor {
     // apply the transaction
     this.state = this.state.apply(tr);
     this.view.updateState(this.state);
-
-    // if this was a resize transaction then emit another transaction
-    // after the view is updated (allows decorators that depend on DOM
-    // node positions to update after reflow)
-    if (tr.getMeta(kResizeTransaction)) {
-      const decsTr = this.state.tr;
-      decsTr.setMeta(kUpdateDecoratorsTransaction, true);
-      decsTr.setMeta(kAddToHistoryTransaction, false);
-      this.view.dispatch(decsTr);
-    }
 
     // notify listeners of selection change
     this.emitEvent(EditorEvent.SelectionChange);
@@ -581,7 +596,9 @@ export class Editor {
         isolating: true,
         parseDOM: [{ tag: 'div[class*="body"]' }],
         toDOM() {
-          return ['div', { class: 'body pm-cursor-color pm-text-color pm-background-color pm-content' }, 0];
+          return ['div', { class: 'body pm-cursor-color pm-text-color pm-background-color pm-editing-root-node' }, 
+                   ['div', { class: 'pm-content'}, 0]
+                 ];
         },
       },
 
@@ -589,7 +606,9 @@ export class Editor {
         content: 'note*',
         parseDOM: [{ tag: 'div[class*="notes"]' }],
         toDOM() {
-          return ['div', { class: 'notes pm-cursor-color pm-text-color pm-background-color pm-content' }, 0];
+          return ['div', { class: 'notes pm-cursor-color pm-text-color pm-background-color pm-editing-root-node' }, 
+                   ['div', { class: 'pm-content'}, 0]
+                 ];
         },
       },
 
@@ -732,10 +751,11 @@ export class Editor {
   private applyFixups(context: FixupContext) {
     let tr = this.state.tr;
     tr = this.extensionFixups(tr, context);
-    tr.setMeta(kAddToHistoryTransaction, false);
-    tr.setMeta(kFixupTransaction, true);
-    tr.setMeta(kResizeTransaction, true);
-    this.view.dispatch(tr);
+    if (tr.docChanged) {
+      tr.setMeta(kAddToHistoryTransaction, false);
+      tr.setMeta(kFixupTransaction, true);
+      this.view.dispatch(tr);
+    }
   }
 
   private extensionFixups(tr: Transaction, context: FixupContext) {

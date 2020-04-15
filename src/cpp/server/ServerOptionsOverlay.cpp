@@ -234,6 +234,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerProjectSharing])
                                                   ->default_value("1"),
        "allow project sharing")
+      (kServerProjectSharingRootDir,
+       value<std::string>(&overlayOptions_[kServerProjectSharingRootDir])
+                                                  ->default_value(""),
+       "root directory for shared projects in addition to users' own home directories")
       (kServerUserHomePage,
        value<std::string>(&overlayOptions_[kServerUserHomePage])
                                                   ->default_value("1"),
@@ -395,7 +399,7 @@ void Options::addOverlayOptions(
         (kAuthGoogleAccountsRedirectBaseUri,
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])
                              ->default_value(""),
-         "override the detected redirect URI for Google accounts (needed if running behind a proxy without X-Forwarded headers)")
+         "override the detected redirect URI for Google accounts (needed if running behind a proxy without the X-RSP-Request header)")
         (kAuthSaml,
          value<std::string>(&overlayOptions_[kAuthSaml])
                              ->default_value("0"),
@@ -435,7 +439,7 @@ void Options::addOverlayOptions(
         (kAuthSamlSpBaseUri,
          value<std::string>(&overlayOptions_[kAuthSamlSpBaseUri])
                                       ->default_value(""),
-        "override the detected base URI for the server (needed if running behind a proxy without X-Forwarded headers)")
+        "override the detected base URI for the server (needed if running behind a proxy without the X-RSP-Request header)")
         (kAuthSamlSpEncryptionKeyPath,
          value<std::string>(&overlayOptions_[kAuthSamlSpEncryptionKeyPath])
                                       ->default_value(""),

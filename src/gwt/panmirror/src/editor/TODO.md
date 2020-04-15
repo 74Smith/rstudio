@@ -6,36 +6,30 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
+Link popups no longer truncated (see advanced_ui.Rmd)
 
-Improve suggestion list display in code block dialog
+Hugo shortcodes: https://gohugo.io/content-management/shortcodes/
 
-Paul on new edit properties button
+Is this round-tripping into a block for the HTML as a result of our handler?
+{{<figure src="/images/rsc-170-jupyter.png" caption="Publishing to Connect from Jupyter" alt= "Publishing to Connect from Jupyter">}}
 
-Unable to toggle html tag w/ menu (select in example)
+Invesigate whether the quote applyMarks deal needs to use //g
 
-Raw Inline... and Raw Block... should interoperate w/ HTML/Tex
-
-Better way to indicate language of code blocks (input rule to 'lang' then watch for enter?)
-Insert Plain Code Block menu item (just does ```<lang>)
-
-HTML Inlines not quite complete (end tags?). Perhaps an input rule that matches 
-known tag names? Perhaps it could match only at the start of a line for easy addition
-of style tags or comments?
-
-knitr::include_graphics preview
-
-Does fenced_code_blocks differ from fenced_code_attributes (e.g. could you have _just_ a language)
-
-Propagate more styles to images? (definitely padding)
-
-Try out with Mastering Shiny
+Round-trip tests in Mastering Shiny
 
 More complete docs
+
+Bookdown Theroms (equation w/ some narrative)
 
 MathJax preview. When containing the selection, the math will show both the code and the preview. When not containing the selection will show the preview. (so probably require a node view for this). Consider a “done” gesture for display math. May need to bring back
 escaping of $ in math as this mode will clearly not be "source mode" style latex equation editing
 
 ## Future
+
+Button ellipses shouldn't require positioning override
+(see EditorPane.module.scss)
+
+Google Docs style list toggling
 
 Slack style handling of marks?
 
@@ -44,6 +38,9 @@ Reveal codes / typora behavior
 Unit testing for core panmirror code
 
 Insert special character UX
+
+Deleting withProgress in TextEditingTargetVisualMode breaks everything! (see inline comment)
+
 
 multimarkdown support is incomplete: -mmd\_title\_block -mmd\_link\_attributes (not written, likely limitation of pandoc) -mmd\_header\_identifiers (work fine, but we currently allow edit of classes + keyvalue for markdown\_mmd)
 
