@@ -6,9 +6,16 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
+Link popups no longer truncated (see advanced_ui.Rmd)
+
+Hugo shortcodes: https://gohugo.io/content-management/shortcodes/
+
+Is this round-tripping into a block for the HTML as a result of our handler?
+{{<figure src="/images/rsc-170-jupyter.png" caption="Publishing to Connect from Jupyter" alt= "Publishing to Connect from Jupyter">}}
 
 Support for bookdown @ref (seems to round-trip okay but provide mark / input rule?)
  Would need a rule that runs on startup and an input rule
+ Insert -> Cross Reference
 
 Round-trip tests in Mastering Shiny
 

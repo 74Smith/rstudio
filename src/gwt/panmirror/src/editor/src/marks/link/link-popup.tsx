@@ -23,7 +23,7 @@ import ClipboardJS from 'clipboard';
 import { getMarkRange, getMarkAttrs } from '../../api/mark';
 import { LinkProps, EditorUI } from '../../api/ui';
 import { CommandFn } from '../../api/command';
-import { kRestoreLocationTransaction, kDecoratorDependencyTransaction } from '../../api/transaction';
+import { kRestoreLocationTransaction } from '../../api/transaction';
 
 import { navigateToId, navigateToHeading } from '../../api/navigation';
 import { selectionIsImageNode } from '../../api/selection';
@@ -55,11 +55,6 @@ export class LinkPopupPlugin extends Plugin<DecorationSet> {
           // if this a restore location then return empty
           if (tr.getMeta(kRestoreLocationTransaction)) {
             return DecorationSet.empty;
-          }
-
-          // ignore decorator dependency transactions (view not yet populated)
-          if (tr.getMeta(kDecoratorDependencyTransaction)) {
-            return old.map(tr.mapping, tr.doc);
           }
 
           // if the selection is contained within a link then show the popup
@@ -191,17 +186,20 @@ const LinkPopup: React.FC<LinkPopupProps> = props => {
         <LinkButton text={linkText} onClick={onLinkClicked}></LinkButton>
         {showCopyButton ? (
           <ImageButton
+            image={props.ui.images.copy}
             classes={['pm-image-button-copy-link']}
             title={props.ui.context.translateText('Copy Link to Clipboard')}
             ref={setCopyButton}
           />
         ) : null}
         <ImageButton
+          image={props.ui.images.removelink}
           classes={['pm-image-button-remove-link']}
           title={props.ui.context.translateText('Remove Link')}
           onClick={onRemoveClicked}
         />
         <ImageButton
+          image={props.ui.images.properties}
           classes={['pm-image-button-edit-properties']}
           title={props.ui.context.translateText('Edit Attributes')}
           onClick={onEditClicked}

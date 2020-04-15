@@ -49,8 +49,6 @@ import {
   appendMarkTransactionsPlugin,
   kFixupTransaction,
   kAddToHistoryTransaction,
-  kDecoratorDependencyTransaction,
-  kDecoratorRedrawTransaction,
 } from './api/transaction';
 import { EditorOutline } from './api/outline';
 import { EditingLocation, getEditingLocation, restoreEditingLocation } from './api/location';
@@ -58,6 +56,7 @@ import { navigateTo } from './api/navigation';
 import { FixupContext } from './api/fixup';
 import { unitToPixels, pixelsToUnit, roundUnit, kValidUnits } from './api/image';
 import { kPercentUnit } from './api/css';
+import { defaultEditorUIImages } from './api/ui-images';
 
 import { getTitle, setTitle } from './nodes/yaml_metadata/yaml_metadata-title';
 
@@ -214,6 +213,18 @@ export class Editor {
       ...options,
     };
 
+    // provide context defaults
+    context = {
+      ...context,
+      ui: {
+        ...context.ui,
+        images: {
+          ...defaultEditorUIImages(),
+          ...context.ui.images
+        }
+      }
+    };
+    
     // default format to what is specified in the config
     let format = context.format;
 
@@ -278,6 +289,16 @@ export class Editor {
       dispatchTransaction: this.dispatchTransaction.bind(this),
       domParser: new EditorDOMParser(this.schema),
       attributes,
+    });
+
+    // add custom restoreFocus handler to the view -- this provides a custom
+    // handler for RStudio's FocusContext, necessary because the default 
+    // ProseMirror dom mutation handler picks up the focus and changes the 
+    // selection.
+    Object.defineProperty(this.view.dom, 'restoreFocus', {
+      value: () => {
+        this.focus();
+      }
     });
 
     // add proportinal font class to parent
@@ -518,13 +539,6 @@ export class Editor {
     this.state = this.state.apply(tr);
     this.view.updateState(this.state);
 
-    // if this was a decorator dependency transaction then emit another transaction
-    // after the view is updated (allows decorators that depend on DOM node positions
-    // to update after the transaction is applied to the view)
-    if (tr.getMeta(kDecoratorDependencyTransaction)) {
-      this.redrawDecorators();
-    }
-
     // notify listeners of selection change
     this.emitEvent(EditorEvent.SelectionChange);
 
@@ -540,13 +554,6 @@ export class Editor {
         this.emitEvent(EditorEvent.OutlineChange);
       }
     }
-  }
-
-  private redrawDecorators() {
-    const decsTr = this.state.tr;
-    decsTr.setMeta(kDecoratorRedrawTransaction, true);
-    decsTr.setMeta(kAddToHistoryTransaction, false);
-    this.view.dispatch(decsTr);
   }
 
   private emitEvent(name: string) {
@@ -588,7 +595,9 @@ export class Editor {
         isolating: true,
         parseDOM: [{ tag: 'div[class*="body"]' }],
         toDOM() {
-          return ['div', { class: 'body pm-cursor-color pm-text-color pm-background-color pm-content' }, 0];
+          return ['div', { class: 'body pm-cursor-color pm-text-color pm-background-color pm-editing-root-node' }, 
+                   ['div', { class: 'pm-content'}, 0]
+                 ];
         },
       },
 
@@ -596,7 +605,9 @@ export class Editor {
         content: 'note*',
         parseDOM: [{ tag: 'div[class*="notes"]' }],
         toDOM() {
-          return ['div', { class: 'notes pm-cursor-color pm-text-color pm-background-color pm-content' }, 0];
+          return ['div', { class: 'notes pm-cursor-color pm-text-color pm-background-color pm-editing-root-node' }, 
+                   ['div', { class: 'pm-content'}, 0]
+                 ];
         },
       },
 
@@ -739,10 +750,11 @@ export class Editor {
   private applyFixups(context: FixupContext) {
     let tr = this.state.tr;
     tr = this.extensionFixups(tr, context);
-    tr.setMeta(kAddToHistoryTransaction, false);
-    tr.setMeta(kFixupTransaction, true);
-    tr.setMeta(kDecoratorDependencyTransaction, true);
-    this.view.dispatch(tr);
+    if (tr.docChanged) {
+      tr.setMeta(kAddToHistoryTransaction, false);
+      tr.setMeta(kFixupTransaction, true);
+      this.view.dispatch(tr);
+    }
   }
 
   private extensionFixups(tr: Transaction, context: FixupContext) {
