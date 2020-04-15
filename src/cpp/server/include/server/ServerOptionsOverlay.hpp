@@ -42,6 +42,7 @@
 
 #define kServerMultiSession                        "server-multiple-sessions"
 #define kServerProjectSharing                      "server-project-sharing"
+#define kServerProjectSharingRootDir               "server-project-sharing-root-dir"
 #define kServerUserHomePage                        "server-user-home-page"
 
 #define kRSessionExecCommand                       "rsession-exec-command"

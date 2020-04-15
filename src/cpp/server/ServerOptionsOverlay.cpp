@@ -230,6 +230,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerProjectSharing])
                                                   ->default_value("1"),
        "allow project sharing")
+      (kServerProjectSharingRootDir,
+       value<std::string>(&overlayOptions_[kServerProjectSharingRootDir])
+                                                  ->default_value(""),
+       "root directory for shared projects in addition to users' own home directories")
       (kServerUserHomePage,
        value<std::string>(&overlayOptions_[kServerUserHomePage])
                                                   ->default_value("1"),
