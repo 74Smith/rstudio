@@ -773,6 +773,10 @@ You must ensure that the folder that hosts user state data is writable by all RS
 
 Note that the user's default *umask* will be used to set permissions on this folder (i.e. RStudio Server does not attempt to set them). We recommend ensuring that user umasks are configured such that the folder, when created, will not be readable by other users. If you want the folder to be created with permissions other than those it would receive via umask, you can create it via some other means prior to a user's first interaction with rStudio Server; RStudio Server will not attempt to re-create the folder or change permissions if it already exists.
 
+#### Job Launcher Mounts
+
+Finally, if you are using containerized sessions with the Job Launcher, and you mount RStudio Server's user state data to a folder outside their home directory, you must ensure that directory is mounted into the containers in addition to the home directory itself. See [Launcher Mounts] for more information about mounting folders into containerized sessions.
+
 ## First Project Template
 
 ### Overview 
