@@ -29,6 +29,7 @@
 #include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
+#include <core/system/System.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -710,7 +711,11 @@ int main(int argc, char* const argv[])
    using namespace rstudio::server;
    using namespace rstudio::server::acls;
    try
-   { 
+   {
+      // initialize log
+      core::log::setProgramId("rserver-acls");
+      core::system::initializeSystemLog("rserver-acls", core::log::LogLevel::WARN);
+
       // catch unhandled exceptions
       Error error = core::crash_handler::initialize();
       if (error)
