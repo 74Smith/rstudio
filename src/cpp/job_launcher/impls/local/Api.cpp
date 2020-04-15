@@ -88,9 +88,40 @@ public:
 
    Error operator()(const NfsMount& mount) const
    {
+     return mountTypeNotSupportedError("nfsMount");
+   }
+
+   Error operator()(const CephFsMount& mount) const
+   {
+      return mountTypeNotSupportedError("cephFsMount");
+   }
+
+   Error operator()(const GlusterFsMount& mount) const
+   {
+      return mountTypeNotSupportedError("glusterFsMount");
+   }
+
+   Error operator()(const AzureFileMount& mount) const
+   {
+      return mountTypeNotSupportedError("azureFileMount");
+   }
+
+   Error operator()(const KubernetesPersistentVolumeClaimMount& mount) const
+   {
+      return mountTypeNotSupportedError("kubernetesPersistentVolumeClaimMount");
+   }
+
+   Error operator()(const PassthroughMount& mount) const
+   {
+      return mountTypeNotSupportedError("passthroughMount");
+   }
+
+private:
+   Error mountTypeNotSupportedError(const std::string& type) const
+   {
       Error paramError(core::json::errc::ParamInvalid, ERROR_LOCATION);
       paramError.addProperty("description",
-                             "NfsMount type not supported");
+                             type + " type not supported");
       return paramError;
    }
 };
@@ -106,6 +137,31 @@ public:
    FilePath operator()(const NfsMount& mount) const
    {
       return FilePath(mount.path);
+   }
+
+   FilePath operator()(const CephFsMount& mount) const
+   {
+      return FilePath();
+   }
+
+   FilePath operator()(const GlusterFsMount& mount) const
+   {
+      return FilePath();
+   }
+
+   FilePath operator()(const AzureFileMount& mount) const
+   {
+      return FilePath();
+   }
+
+   FilePath operator()(const KubernetesPersistentVolumeClaimMount& mount) const
+   {
+      return FilePath();
+   }
+
+   FilePath operator()(const PassthroughMount& mount) const
+   {
+      return FilePath();
    }
 };
 

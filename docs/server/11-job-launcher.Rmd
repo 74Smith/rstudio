@@ -139,15 +139,51 @@ To specify mount points, modify the `/etc/rstudio/launcher-mounts` file to consi
 
 Field | Description | Required (Y/N) | Default Value
 ---------------- | -------------------------------------------------- | --- | --------
-Path | The source directory of the mount, i.e. where the mount data comes from. | **Y** |
-Host | The NFS host name for the NFS mount. Only used if the mount is NFS. | **N** | 
+MountType | The type of mount. Can be `Host`, `NFS`, `CephFs`, `GlusterFs`, `AzureFile`, `KubernetesPersistentVolumeClaim`, or `Passthrough` | **Y**
 MountPath | The path within the container that the directory will be mounted to. | **Y** |
 ReadOnly | Whether or not the mount is read only. Can be true or false. | **N** | false
 JobType | What type of jobs the mount is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
 Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, `vs code`, or `any`. | **N** | any
 Cluster | The specific cluster that this mount applies to. Applies to all clusters if not specified. | **N** |
 
-Additionally, paths may contain the special variable `{USER}` to indicate that the user's name be substituted, enabling you to mount user-specific paths.
+Depending on the `MountType` specified above, different settings may be used to control the mount. 
+
+**MountType: Host**
+Field | Description | Required (Y/N)
+Path | The source directory of the mount, i.e. where the mount data comes from. | **Y** |
+
+**MountType: NFS**
+Field | Description | Required (Y/N)
+Path | The source directory of the mount, i.e. where the mount data comes from. | **Y** |
+Host | The NFS host name for the NFS mount. | **N** |
+
+**MountType: CephFs**
+Field | Description | Required (Y/N)
+Monitors | A comma-separated list of Ceph monitor addresses. For example: `192.168.1.200:8765,192.168.1.200:8766` | **Y** 
+Path | The path within the Ceph filesystem to mount | **N** 
+User | The Ceph username to use | **N**
+SecretFile | The file which contains the Ceph keyring for authentication | **N**
+SecretRef | Reference to Ceph authentication secrets, which overrides `SecretFile` if specified | **N**
+
+**MountType: GlusterFs**
+Field | Description | Required (Y/N)
+Endpoints | The name of the endpoints object that represents a Gluster cluster configuration | **Y** 
+Path | The name of the GlusterFs volume | **Y**
+
+**MountType: AzureFile**
+Field | Description | Required (Y/N)
+SecretName | The name of the secret that contains both the Azure storage account name and the key | **Y**
+ShareName | The share name to be used
+
+**MountType: KubernetesPersistentVolumeClaim**
+Field | Description | Required (Y/N)
+ClaimName | The name of the Kubernetes Persistent Volume Claim to use
+
+**MountType: Passthrough**
+Field | Description | Required (Y/N)
+FilePath | Path to a file that contains the raw JSON object representing the mount, which is sent directly to the back-end without transformation | **Y**
+
+Note that for many mount types, paths may contain the special variable `{USER}` to indicate that the user's name be substituted, enabling you to mount user-specific paths.
 
 An example `/etc/rstudio/launcher-mounts` file is shown below.
 
@@ -155,6 +191,7 @@ An example `/etc/rstudio/launcher-mounts` file is shown below.
 
 ```ini
 # User home mount - This is REQUIRED for the session to run
+MountType: NFS
 Host: nfs01
 Path: /home/{USER}
 MountPath: /home/{USER}
@@ -162,6 +199,7 @@ ReadOnly: false
 
 # Shared code mount
 Cluster: Kubernetes
+MountType: NFS
 Host: nfs01
 Path: /dev64
 MountPath: /code
@@ -170,9 +208,9 @@ ReadOnly: false
 # Only mount the following directory when the user is launching a JupyterLab session
 Cluster: Kubernetes
 Workbench: JupyterLab
-Host: nfs01
-Path: /labs
-MountPath: /labs
+MountType: CephFs
+Monitors: 127.0.0.1:8080,127.0.0.1:8081
+SecretFile: /etc/secrets/ceph
 ReadOnly: true
 ```
 
@@ -183,6 +221,7 @@ If you choose to run your containers as root, the user home drive **must** be ma
 */etc/rstudio/launcher-mounts*
 
 ```ini
+MountType: NFS
 Host: nfs01
 Path: /home/{USER}
 MountPath: /root
@@ -194,6 +233,7 @@ It is recommended that you also mount the Shared Storage path (see [Shared Stora
 */etc/rstudio/launcher-mounts*
 
 ```ini
+MountType: NFS
 Host: nfs01
 Path: /rstudio/shared-storage
 MountPath: /rstudio/shared-storage

@@ -324,7 +324,7 @@ definitions:
       supplementalGroupIds:
         type: "array"
         items:
-          type: "int"
+          type: "integer"
         description: "Supplemental group IDs to provide to the running user within the container."
   Cluster:
     type: "object"
@@ -551,6 +551,15 @@ definitions:
         $ref: "#/definitions/HostMount"
       nfsMount:
         $ref: "#/definitions/NfsMount"
+      cephFsMount:
+        $ref: "#/definitions/CephFsMount"
+      glusterFsMount:
+        $ref: "#/definitions/GlusterFsMount"
+      azureFileMount:
+        $ref: "#/definitions/AzureFileMount"
+      passthroughMount:
+        type: "object"
+        description: "Passthrough mount which is not modified and sent directly to the backend. Can be any JSON object"
   HostMount:
     type: "object"
     required: ["path"]
@@ -568,6 +577,54 @@ definitions:
       path:
         type: "string"
         description: "NFS path to mount"
+  CephFsMount:
+    type: "object"
+    required: ["monitors"]
+    properties:
+      monitors:
+        type: "array"
+        items:
+          type: "string"
+        description: "Comma-delimited list of IP:Port addresses of the monitors"
+      path:
+        type: "string"
+        description: "The path within the Ceph FS to mount"
+      user:
+        type: "string"
+        description: "The RADOS user name"
+      secretFile:
+        type: "string"
+        description: "The path to the keyring file"
+      secretRef:
+        type: "string"
+        description: "Reference to Ceph authentication secrets. Overrides secretFile"
+  GlusterFsMount:
+    type: "object"
+    required: ["endpoints", "path"]
+    properties:
+      endpints:
+        type: "string"
+        description: "The endpoints object that represents a Gluster cluster configuration"
+      path:
+        type: "string"
+        description: "The Glusterfs volume name"
+  AzureFileMount:
+    type: "object"
+    required: ["secretName", "shareName"]
+    properties:
+      secretName:
+        type: "string"
+        description: "The name of the secret that contains both Azure storage account name and key"
+      shareName:
+        type: "string"
+        description: "The share named to be used"
+  KubernetesPersistentVolumeClaimMount:
+    type: "object"
+    required: ["claimName"]
+    properties:
+      claimName:
+        type: "string"
+        description: "The name of the Persistent Volume Claim to use"
   NetworkInfo:
     type: "object"
     properties:

@@ -285,10 +285,21 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
 {
    using namespace rstudio::job_launcher::impls;
 
-   std::string path = getField(fields, "Path");
+   std::string mountType = getField(fields, "MountType");
    std::string mountPath = getField(fields, "MountPath");
    std::string host = getField(fields, "Host");
    *pCluster = getField(fields, "Cluster");
+
+   // mount type is a newer edition - back when the only mounts supported were
+   // host and nfs, this was not required. for backwards compatibility, if it
+   // is not set, attempt to infer it
+   if (mountType.empty())
+   {
+      LOG_WARNING_MESSAGE("Launcher mount specified without a MountType - it is strongly recommended "
+                          "that all mounts within the " kLauncherMountsFile " file explicitly specify "
+                          "the desired mount type");
+      mountType = host.empty() ? "Host" : "Nfs";
+   }
 
    bool readOnly = (boost::iequals(getField(fields, "ReadOnly"), "true"));
 
@@ -305,13 +316,6 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
    if (error)
       return error;
 
-   if (path.empty())
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Path must be specified to indicate where the data source lives",
-                         ERROR_LOCATION);
-   }
-
    if (mountPath.empty())
    {
       return systemError(boost::system::errc::protocol_error,
@@ -322,15 +326,138 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
    pMount->mountPath = mountPath;
    pMount->readOnly = readOnly;
 
-   if (host.empty())
+   if (boost::iequals(mountType, "host"))
    {
-      // host mount
+      std::string path = getField(fields, "Path");
+      if (path.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Path must be specified for 'Host' mounts to indicate where the data source lives",
+                            ERROR_LOCATION);
+      }
       pMount->mount = HostMount(path);
+   }
+   else if (boost::iequals(mountType, "nfs"))
+   {
+      std::string path = getField(fields, "Path");
+      if (path.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Path must be specified for 'Nfs' mounts to indicate where the data source lives",
+                            ERROR_LOCATION);
+      }
+      pMount->mount = NfsMount(host, path);
+   }
+   else if (boost::iequals(mountType, "cephfs"))
+   {
+      std::string monitorsStr = getField(fields, "Monitors");
+      if (monitorsStr.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "A comma-separated list of monitors must be  specified for 'CephFs' mounts",
+                            ERROR_LOCATION);
+      }
+
+      // separate the monitors into a vector
+      std::vector<std::string> monitors;
+      boost::split(monitors, monitorsStr, boost::is_any_of(","));
+
+      // all other fields are optional
+      std::string path = getField(fields, "Path");
+      std::string user = getField(fields, "User");
+      std::string secretFile = getField(fields, "SecretFile");
+      std::string secretRef = getField(fields, "SecretRef");
+      pMount->mount = CephFsMount(monitors, path, user, secretFile, secretRef);
+   }
+   else if (boost::iequals(mountType, "glusterfs"))
+   {
+      std::string path = getField(fields, "Path");
+      if (path.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Path must be specified for 'GlusterFs' mounts",
+                            ERROR_LOCATION);
+      }
+
+      std::string endpoints = getField(fields, "Endpoints");
+      if (endpoints.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Endpoints must be specified for 'GlusterFs' mounts",
+                            ERROR_LOCATION);
+      }
+
+      pMount->mount = GlusterFsMount(endpoints, path);
+   }
+   else if (boost::iequals(mountType, "azurefile"))
+   {
+      std::string secretName = getField(fields, "SecretName");
+      if (secretName.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "SecretName must be specified for 'AzureFile' mounts",
+                            ERROR_LOCATION);
+      }
+
+      std::string shareName = getField(fields, "ShareName");
+      if (shareName.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "ShareName must be specified for 'AzureFile' mounts",
+                            ERROR_LOCATION);
+      }
+
+      pMount->mount = AzureFileMount(secretName, shareName);
+   }
+   else if (boost::iequals(mountType, "kubernetespersistentvolumeclaim"))
+   {
+      std::string claimName = getField(fields, "ClaimName");
+      if (claimName.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "ClaimName must be specified for 'KubernetesPersistentVolumeClaim' mounts",
+                            ERROR_LOCATION);
+      }
+
+      pMount->mount = KubernetesPersistentVolumeClaimMount(claimName);
+   }
+   else if (boost::iequals(mountType, "passthrough"))
+   {
+      std::string filePathStr = getField(fields, "FilePath");
+      if (filePathStr.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "FilePath must be specified for 'Passthrough' mounts",
+                            ERROR_LOCATION);
+      }
+
+      FilePath passthroughFile(filePathStr);
+      std::string contents;
+
+      Error error = core::readStringFromFile(passthroughFile, &contents);
+      if (error)
+      {
+         error.addProperty("description", "Could not read passthrough mount file contents");
+         return error;
+      }
+
+      json::Object mountObj;
+      error = mountObj.parse(contents);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Passthrough mount file " + passthroughFile.getAbsolutePath() +
+                              " does not contain a valid JSON object");
+         return error;
+      }
+
+      pMount->mount = PassthroughMount(mountObj);
    }
    else
    {
-      // nfs mount
-      pMount->mount = NfsMount(host, path);
+      return systemError(boost::system::errc::protocol_error,
+                         "Unsupported mount type '" + mountType + "' specified in " kLauncherMountsFile,
+                         ERROR_LOCATION);
    }
 
    return Success();
@@ -363,7 +490,7 @@ Error parseLauncherMountsFile()
        return Success();
     });
 
-   return Success();
+   return error;
 }
 
 class MountTransformVisitor : public boost::static_visitor<void>
@@ -379,6 +506,28 @@ public:
    void operator()(rstudio::job_launcher::impls::NfsMount& mount) const
    {
       return transform(mount.path);
+   }
+
+   void operator()(rstudio::job_launcher::impls::CephFsMount& mount) const
+   {
+      return transform(mount.path);
+   }
+
+   void operator()(rstudio::job_launcher::impls::GlusterFsMount& mount) const
+   {
+      return transform(mount.path);
+   }
+
+   void operator()(rstudio::job_launcher::impls::AzureFileMount& mount) const
+   {
+   }
+
+   void operator()(rstudio::job_launcher::impls::KubernetesPersistentVolumeClaimMount& mount) const
+   {
+   }
+
+   void operator()(rstudio::job_launcher::impls::PassthroughMount& mount) const
+   {
    }
 
    void transform(std::string& path) const

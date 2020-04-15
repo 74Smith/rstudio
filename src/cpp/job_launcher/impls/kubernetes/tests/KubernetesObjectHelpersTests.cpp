@@ -44,6 +44,31 @@ public:
       return mount.host == host_ && mount.path == nfsPath_;
    }
 
+   bool operator()(const CephFsMount& mount) const
+   {
+      return false;
+   }
+
+   bool operator()(const GlusterFsMount& mount) const
+   {
+      return false;
+   }
+
+   bool operator()(const AzureFileMount& mount) const
+   {
+      return false;
+   }
+
+   bool operator()(const KubernetesPersistentVolumeClaimMount& mount) const
+   {
+      return false;
+   }
+
+   bool operator()(const PassthroughMount& mount) const
+   {
+      return false;
+   }
+
 private:
    std::string hostPath_;
    std::string host_;

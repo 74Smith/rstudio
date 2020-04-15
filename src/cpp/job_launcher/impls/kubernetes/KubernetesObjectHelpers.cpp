@@ -61,6 +61,32 @@ public:
       volume_["nfs"] = hostPath;
    }
 
+   void operator()(const CephFsMount& mount) const
+   {
+      volume_["cephfs"] = mount.toJson();
+   }
+
+   void operator()(const GlusterFsMount& mount) const
+   {
+      volume_["glusterfs"] = mount.toJson();
+   }
+
+   void operator()(const AzureFileMount& mount) const
+   {
+      volume_["azureFile"] = mount.toJson();
+   }
+
+   void operator()(const KubernetesPersistentVolumeClaimMount& mount) const
+   {
+      volume_["persistentVolumeClaim"] = mount.toJson();
+   }
+
+   void operator()(const PassthroughMount& mount) const
+   {
+      json::Object mountObj = mount.toJson();
+      volume_ = json::Object::mergeObjects(volume_, mountObj);
+   }
+
 private:
    json::Object& volume_;
 };
@@ -680,6 +706,26 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       if (error)
          return error;
 
+      json::Object cephfs;
+      error = json::getOptionalParam(volume, "cephfs", json::Object(), &cephfs);
+      if (error)
+         return error;
+
+      json::Object glusterfs;
+      error = json::getOptionalParam(volume, "glusterfs", json::Object(), &glusterfs);
+      if (error)
+         return error;
+
+      json::Object azureFile;
+      error = json::getOptionalParam(volume, "azureFile", json::Object(), &azureFile);
+      if (error)
+         return error;
+
+      json::Object persistentVolumeClaim;
+      error = json::getOptionalParam(volume, "persistentVolumeClaim", json::Object(), &persistentVolumeClaim);
+      if (error)
+         return error;
+
       if (!hostPath.isEmpty())
       {
          Mount mount;
@@ -705,6 +751,98 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
          mount.mount = nfsMount;
          mounts[name] = mount;
+      }
+      else if (!cephfs.isEmpty())
+      {
+         Mount mount;
+         CephFsMount cephFsMount;
+
+         error = json::readObject(cephfs,
+                                  "monitors", cephFsMount.monitors);
+         if (error)
+            return error;
+
+         error = json::getOptionalParam(cephfs, "path", std::string(), &cephFsMount.path);
+         if (error)
+            return error;
+
+         error = json::getOptionalParam(cephfs, "user", std::string(), &cephFsMount.user);
+         if (error)
+            return error;
+
+         error = json::getOptionalParam(cephfs, "secretFile", std::string(), &cephFsMount.secretFile);
+         if (error)
+            return error;
+
+         error = json::getOptionalParam(cephfs, "secretRef", std::string(), &cephFsMount.secretRef);
+         if (error)
+            return error;
+
+         mount.mount = cephFsMount;
+         mounts[name] = mount;
+      }
+      else if (!glusterfs.isEmpty())
+      {
+         Mount mount;
+         GlusterFsMount glusterFsMount;
+
+         error = json::readObject(glusterfs,
+                                  "endpoints", glusterFsMount.endpoints,
+                                  "path", glusterFsMount.path);
+         if (error)
+            return error;
+
+         mount.mount = glusterFsMount;
+         mounts[name] = mount;
+      }
+      else if (!azureFile.isEmpty())
+      {
+         Mount mount;
+         AzureFileMount azureFileMount;
+
+         error = json::readObject(azureFile,
+                                  "secretName", azureFileMount.secretName,
+                                  "shareName", azureFileMount.shareName);
+         if (error)
+            return error;
+
+         mount.mount = azureFileMount;
+         mounts[name] = mount;
+      }
+      else if (!persistentVolumeClaim.isEmpty())
+      {
+         Mount mount;
+         KubernetesPersistentVolumeClaimMount claimMount;
+
+         error = json::readObject(persistentVolumeClaim,
+                                  "claimName", claimMount.claimName);
+         if (error)
+            return error;
+
+         mount.mount = claimMount;
+         mounts[name] = mount;
+      }
+      else
+      {
+         // the mount type was not understood - construct this as a passthrough mount
+         Mount mount;
+         PassthroughMount passthroughMount;
+
+         // iterate the members on this volume until we find an object - that is our inner mount object
+         for (const auto& member : volume)
+         {
+            if (!member.getValue().isObject())
+               continue;
+
+            json::Value memberValue = member.getValue().clone();
+            json::Object mountObj;
+            mountObj[member.getName()] = memberValue.getValue<json::Object>();
+            passthroughMount.mountObj = mountObj;
+
+            mount.mount = passthroughMount;
+            mounts[name] = mount;
+            break;
+         }
       }
    }
 

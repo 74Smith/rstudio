@@ -54,6 +54,31 @@ public:
    {
       return std::string();
    }
+
+   std::string operator()(const CephFsMount& mount) const
+   {
+      return std::string();
+   }
+
+   std::string operator()(const GlusterFsMount& mount) const
+   {
+      return std::string();
+   }
+
+   std::string operator()(const AzureFileMount& mount) const
+   {
+      return std::string();
+   }
+
+   std::string operator()(const KubernetesPersistentVolumeClaimMount& mount) const
+   {
+      return std::string();
+   }
+
+   std::string operator()(const PassthroughMount& mount) const
+   {
+      return std::string();
+   }
 };
 
 std::string createSandboxLaunchProfile(const std::string& username,

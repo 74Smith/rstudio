@@ -42,6 +42,31 @@ public:
       obj_["nfsMount"] = mount.toJson();
    }
 
+   void operator()(const CephFsMount& mount) const
+   {
+      obj_["cephFsMount"] = mount.toJson();
+   }
+
+   void operator()(const GlusterFsMount& mount) const
+   {
+      obj_["glusterFsMount"] = mount.toJson();
+   }
+
+   void operator()(const AzureFileMount& mount) const
+   {
+      obj_["azureFileMount"] = mount.toJson();
+   }
+
+   void operator()(const KubernetesPersistentVolumeClaimMount& mount) const
+   {
+      obj_["kubernetesPersistentVolumeClaimMount"] = mount.toJson();
+   }
+
+   void operator()(const PassthroughMount& mount) const
+   {
+      obj_["passthroughMount"] = mount.toJson();
+   }
+
 private:
    json::Object& obj_;
 };
@@ -114,6 +139,31 @@ Error Mount::fromJson(const json::Object &json, Mount *pOut)
    if (error)
       return parseError("mount", json, error);
 
+   json::Object cephFsMountObj;
+   error = json::getOptionalParam(json, "cephFsMount", json::Object(), &cephFsMountObj);
+   if (error)
+      return parseError("mount", json, error);
+
+   json::Object glusterFsMountObj;
+   error = json::getOptionalParam(json, "glusterFsMount", json::Object(), &glusterFsMountObj);
+   if (error)
+      return parseError("mount", json, error);
+
+   json::Object azureFileMountObj;
+   error = json::getOptionalParam(json, "azureFileMount", json::Object(), &azureFileMountObj);
+   if (error)
+      return parseError("mount", json, error);
+
+   json::Object kubernetesVolumeClaimMountObj;
+   error = json::getOptionalParam(json, "kubernetesPersistentVolumeClaimMount", json::Object(), &kubernetesVolumeClaimMountObj);
+   if (error)
+      return parseError("mount", json, error);
+
+   json::Object passthroughMountObj;
+   error = json::getOptionalParam(json, "passthroughMount", json::Object(), &passthroughMountObj);
+   if (error)
+      return parseError("mount", json, error);
+
    if (!hostMountObj.isEmpty())
    {
       HostMount hostMount;
@@ -132,11 +182,53 @@ Error Mount::fromJson(const json::Object &json, Mount *pOut)
 
       pOut->mount = nfsMount;
    }
+   else if (!cephFsMountObj.isEmpty())
+   {
+      CephFsMount cephFsMount;
+      error = CephFsMount::fromJson(cephFsMountObj, &cephFsMount);
+      if (error)
+         return error;
+
+      pOut->mount = cephFsMount;
+   }
+   else if (!glusterFsMountObj.isEmpty())
+   {
+      GlusterFsMount glusterFsMount;
+      error = GlusterFsMount::fromJson(glusterFsMountObj, &glusterFsMount);
+      if (error)
+         return error;
+
+      pOut->mount = glusterFsMount;
+   }
+   else if (!azureFileMountObj.isEmpty())
+   {
+      AzureFileMount azureFileMount;
+      error = AzureFileMount::fromJson(azureFileMountObj, &azureFileMount);
+      if (error)
+         return error;
+
+      pOut->mount = azureFileMount;
+   }
+   else if (!kubernetesVolumeClaimMountObj.isEmpty())
+   {
+      KubernetesPersistentVolumeClaimMount claimMount;
+      error = KubernetesPersistentVolumeClaimMount::fromJson(kubernetesVolumeClaimMountObj, &claimMount);
+      if (error)
+         return error;
+
+      pOut->mount = claimMount;
+   }
+   else if (!passthroughMountObj.isEmpty())
+   {
+      PassthroughMount passthroughMount(passthroughMountObj);
+      pOut->mount = passthroughMount;
+   }
    else
    {
       Error paramError = Error(core::json::errc::ParamMissing, ERROR_LOCATION);
       paramError.addProperty("description",
-                             "One of hostMount or nfsMount required");
+                             "One of hostMount, nfsMount, cephFsMount, glusterFsMount, "
+                             "azureFileMount, kubernetesPersistentVolumeClaimMount, or passthroughMount required");
       return parseError("mount", json, paramError);
    }
 
@@ -185,6 +277,91 @@ json::Object NfsMount::toJson() const
    json::Object object;
    object["host"] = host;
    object["path"] = path;
+   return object;
+}
+
+Error CephFsMount::fromJson(const json::Object& json, CephFsMount* pOut)
+{
+   Error error = json::readObject(json,
+                                  "monitors", pOut->monitors);
+   if (error)
+      return parseError("cephFsMount", json, error);
+
+   error = json::getOptionalParam(json, "path", std::string(), &pOut->path);
+   if (error)
+      return parseError("cephFsMount", json, error);
+
+   error = json::getOptionalParam(json, "user", std::string(), &pOut->user);
+   if (error)
+      return parseError("cephFsMount", json, error);
+
+   error = json::getOptionalParam(json, "secretFile", std::string(), &pOut->secretFile);
+   if (error)
+      return parseError("cephFsMount", json, error);
+
+   error = json::getOptionalParam(json, "secretRef", std::string(), &pOut->secretRef);
+   return parseError("cephFsMount", json, error);
+}
+
+json::Object CephFsMount::toJson() const
+{
+   json::Object object;
+   object["monitors"] = json::toJsonArray(monitors);
+   if (!path.empty())
+      object["path"] = path;
+   if (!user.empty())
+      object["user"] = user;
+   if (!secretFile.empty())
+      object["secretFile"] = secretFile;
+   if (!secretRef.empty())
+      object["secretRef"] = secretRef;
+   return object;
+}
+
+Error GlusterFsMount::fromJson(const json::Object& json, GlusterFsMount* pOut)
+{
+   Error error = json::readObject(json,
+                                  "endpoints", pOut->endpoints,
+                                  "path", pOut->path);
+   return parseError("glusterFsMount", json, error);
+}
+
+json::Object GlusterFsMount::toJson() const
+{
+   json::Object object;
+   object["endpoints"] = endpoints;
+   object["path"] = path;
+   return object;
+}
+
+Error AzureFileMount::fromJson(const json::Object& json, AzureFileMount* pOut)
+{
+   Error error = json::readObject(json,
+                                  "secretName", pOut->secretName,
+                                  "shareName", pOut->shareName);
+   return parseError("azureFileMount", json, error);
+}
+
+json::Object AzureFileMount::toJson() const
+{
+   json::Object object;
+   object["secretName"] = secretName;
+   object["shareName"] = shareName;
+   return object;
+}
+
+Error KubernetesPersistentVolumeClaimMount::fromJson(const json::Object& json,
+                                                     KubernetesPersistentVolumeClaimMount* pOut)
+{
+   Error error = json::readObject(json,
+                                  "claimName", pOut->claimName);
+   return parseError("kubernetesPersistentVolumeClaimMount", json, error);
+}
+
+json::Object KubernetesPersistentVolumeClaimMount::toJson() const
+{
+   json::Object object;
+   object["claimName"] = claimName;
    return object;
 }
 
