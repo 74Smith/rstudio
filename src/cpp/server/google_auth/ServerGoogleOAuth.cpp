@@ -1,7 +1,7 @@
 /*
  * ServerGoogleOAuth.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -22,6 +22,8 @@
 
 #include <core/http/URL.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
+
+#include <core/system/Xdg.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
@@ -52,7 +54,7 @@ namespace {
 
 FilePath clientSecretPath()
 {
-   return FilePath("/etc/rstudio/google-client-secret");
+   return core::system::xdg::systemConfigFile("google-client-secret");
 }
 
 struct ClientSecret

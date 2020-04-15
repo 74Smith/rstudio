@@ -1,7 +1,7 @@
 /*
  * Options.cpp
  *
- * Copyright (C) 2017-18 by RStudio, PBC
+ * Copyright (C) 2017-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -19,12 +19,16 @@
 
 #include <core/ProgramOptions.hpp>
 
+#include <core/system/Xdg.hpp>
+
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/LauncherConfig.hpp>
 #include <launcher/plugins/Plugin.hpp>
 
 #include <impls/Constants.hpp>
 #include <impls/Util.hpp>
+
+#define kLauncherLocalConf "launcher.local.conf"
 
 namespace rstudio {
 namespace job_launcher {
@@ -37,6 +41,12 @@ Options& options()
 {
    static Options instance;
    return instance;
+}
+
+Options::Options():
+    OptionsBase(core::system::xdg::systemConfigFile(kLauncherLocalConf).getAbsolutePath())
+{
+
 }
 
 core::ProgramStatus Options::readImpl(
