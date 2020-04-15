@@ -1381,6 +1381,13 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
    LaunchParameters launchParams;
    std::string sessionUrl;
 
+   auto launchParamsMissingError = [&](const ErrorLocation& errorLocation)
+   {
+      Error error(core::json::errc::LaunchParametersMissing, errorLocation);
+      error.addProperty("session", profile.context.scope.id());
+      return error;
+   };
+
    // extract any launch parameters from the request
    json::JsonRpcRequest req;
    Error error = json::parseJsonRpcRequest(request.body(), &req);
@@ -1400,7 +1407,7 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
       {
          // launch params were not specified - return an error as we cannot assume
          // what launch configuration the user intended
-         return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
+         return launchParamsMissingError(ERROR_LOCATION);
       }
 
       // extract session url (needed when creating Jupyter/External Workbench sessions to set base url)
@@ -1415,7 +1422,7 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
    }
    else
    {
-      return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
+      return launchParamsMissingError(ERROR_LOCATION);
    }
 
    return launchSession(profile, args, launchParams, sessionUrl,

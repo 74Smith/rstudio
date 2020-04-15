@@ -200,7 +200,7 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
       for (const User& user : users)
       {
          std::string lastSignin = date_time::format(user.lastSignin, date_time::kIso8601Format);
-         Query query = connection->query("INSERT INTO LicensedUsers VALUES (:un, :locked, :lsi)")
+         Query query = connection->query("INSERT INTO licensed_users VALUES (:un, :locked, :lsi)")
                .withInput(user.username)
                .withInput(static_cast<int>(user.locked))
                .withInput(lastSignin);
@@ -211,7 +211,7 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
       }
 
       // then, write database metadata
-      Query query = connection->query("INSERT INTO LicensedUsersMetaData VALUES (:uid)")
+      Query query = connection->query("INSERT INTO licensed_users_metadata VALUES (:uid)")
             .withInput(s_userListUid);
 
       error = connection->execute(query);
@@ -253,7 +253,7 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
 {
    BOOST_ASSERT(lock.owns_lock());
 
-   Query query = connection->query("SELECT Uid FROM LicensedUsersMetaData")
+   Query query = connection->query("SELECT uid FROM licensed_users_metadata")
          .withOutput(s_userListUid);
 
    bool dataReturned = false;
@@ -278,8 +278,8 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
          // no previous named users file exists - simply generate new metadata
          s_userListUid = core::system::generateUuid(false);
 
-         Query metadataQuery = connection->query("INSERT INTO LicensedUsersMetaData SELECT (:uid) "
-                                                    "WHERE NOT EXISTS (SELECT * FROM LicensedUsersMetaData)")
+         Query metadataQuery = connection->query("INSERT INTO licensed_users_metadata SELECT (:uid) "
+                                                    "WHERE NOT EXISTS (SELECT * FROM licensed_users_metadata)")
                .withInput(s_userListUid);
 
          error = connection->execute(metadataQuery);
@@ -306,7 +306,7 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
    size_t numActive = 0;
    bool dataReturned = false;
 
-   std::string queryStr = "SELECT count(*) FROM LicensedUsers WHERE Locked = false AND LastSignIn > :exp";
+   std::string queryStr = "SELECT count(*) FROM licensed_users WHERE locked = false AND last_sign_in > :exp";
    if (connection->driver() == Driver::Sqlite)
       boost::replace_all(queryStr, "false", "0");
 
@@ -335,7 +335,7 @@ Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
    BOOST_ASSERT(lock.owns_lock());
    std::string newUid = core::system::generateUuid(false);
 
-   Query query = connection->query("UPDATE LicensedUsersMetaData SET Uid = :uid")
+   Query query = connection->query("UPDATE licensed_users_metadata SET uid = :uid")
          .withInput(newUid);
 
    Error error = connection->execute(query);
@@ -351,10 +351,10 @@ Error lockOldestUsers(const boost::unique_lock<boost::mutex>& lock,
 {
    std::string expiration = getExpiredDateStr();
 
-   std::string queryStr = "UPDATE LicensedUsers SET Locked = true "
-                          "WHERE UserName in "
-                             "(SELECT UserName FROM LicensedUsers WHERE Locked = false AND LastSignIn > :exp "
-                             "ORDER BY lastSignIn ASC LIMIT :num)";
+   std::string queryStr = "UPDATE licensed_users SET locked = true "
+                          "WHERE user_name in "
+                             "(SELECT user_name FROM licensed_users WHERE locked = false AND last_sign_in > :exp "
+                             "ORDER BY last_sign_in ASC LIMIT :num)";
    if (connection->driver() == Driver::Sqlite)
    {
       boost::replace_all(queryStr, "true", "1");
@@ -468,7 +468,7 @@ json::Array getLicensedUsers()
    }
 
    Rowset rows;
-   Query query = connection->query("SELECT * FROM LicensedUsers");
+   Query query = connection->query("SELECT * FROM licensed_users");
    Error error = connection->execute(query, rows);
    if (error)
    {
@@ -519,7 +519,7 @@ Error lockUser(boost::asio::io_service& ioService,
 
    Transaction transaction(connection);
 
-   std::string queryStr = "UPDATE LicensedUsers SET Locked = true WHERE UserName = :user";
+   std::string queryStr = "UPDATE licensed_users SET locked = true WHERE user_name = :user";
    if (connection->driver() == Driver::Sqlite)
       boost::replace_all(queryStr, "true", "1");
 
@@ -566,7 +566,7 @@ Error unlockUser(boost::asio::io_service& ioService,
 
    Transaction transaction(connection);
 
-   std::string queryStr = "UPDATE LicensedUsers SET Locked = false WHERE UserName = :user";
+   std::string queryStr = "UPDATE licensed_users SET locked = false WHERE user_name = :user";
    if (connection->driver() == Driver::Sqlite)
       boost::replace_all(queryStr, "false", "0");
 
@@ -611,7 +611,7 @@ Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
    std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                date_time::kIso8601Format);
    Query updateSignin =
-         connection->query("UPDATE LicensedUsers SET LastSignIn = :val WHERE UserName = :user")
+         connection->query("UPDATE licensed_users SET last_sign_in = :val WHERE user_name = :user")
             .withInput(currentTime)
             .withInput(username);
 
@@ -643,7 +643,7 @@ Error isUserLicensed(const std::string& username,
 
    // check to see if the user is in the list of named users
    boost::tuple<std::string, int, std::string> userTuple;
-   Query query = connection->query("SELECT * FROM LicensedUsers WHERE UserName = :user")
+   Query query = connection->query("SELECT * FROM licensed_users WHERE user_name = :user")
          .withInput(username)
          .withOutput(userTuple);
 
@@ -732,7 +732,7 @@ Error isUserLicensed(const std::string& username,
       std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                   date_time::kIso8601Format);
       int locked = 0;
-      Query insertQuery = connection->query("INSERT INTO LicensedUsers VALUES (:un, :lk, :ls)")
+      Query insertQuery = connection->query("INSERT INTO licensed_users VALUES (:un, :lk, :ls)")
             .withInput(username)
             .withInput(locked)
             .withInput(currentTime);

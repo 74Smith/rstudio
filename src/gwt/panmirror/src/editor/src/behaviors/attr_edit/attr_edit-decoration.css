@@ -17,24 +17,33 @@
   position: absolute;
   z-index: 100;
   background-color: transparent;
+  font-size: 0.8em;
 }
 
-.pm-attr-edit-decoration .button-container {
+.pm-attr-edit-decoration .attr-edit-widget {
+  padding: 2px;
+}
+
+.pm-attr-edit-decoration .attr-edit-tag {
+  float: left;
+  border-radius: 20px;
+  margin-right: 6px;
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+.pm-attr-edit-decoration .attr-edit-button {
+  float: right;
+  position: relative;
+  border-radius: 50%;
   user-select: none;
   cursor: pointer;
-  position: relative;
 }
 
-.pm-attr-edit-decoration .button-background {
-  border-radius: 50%;
-  width: 18px;
-  height: 18px;
-}
-
-.pm-attr-edit-decoration .button-ellipse {
+.pm-attr-edit-decoration .attr-edit-button-ellipses {
   position: absolute;
-  top: -3px;
+  top: -2px;
   left: 4px;
   font-weight: bolder;
-  letter-spacing: 0;
+  letter-spacing: 1px;
 }

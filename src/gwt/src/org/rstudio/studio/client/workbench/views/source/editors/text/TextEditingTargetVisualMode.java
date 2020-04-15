@@ -24,7 +24,6 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.HasFindReplace;
-import org.rstudio.core.client.widget.IsHideableWidget;
 import org.rstudio.core.client.widget.ProgressPanel;
 import org.rstudio.core.client.widget.images.ProgressImages;
 import org.rstudio.studio.client.RStudioGinjector;
@@ -153,7 +152,7 @@ public class TextEditingTargetVisualMode
                options.wrapColumn = prefs_.visualMarkdownEditingWrapColumn().getValue();
             panmirror_.getMarkdown(options, activatingEditor, markdown -> { 
                TextEditorContainer.EditorCode editorCode = new TextEditorContainer.EditorCode(markdown);
-               getSourceEditor().setCode(editorCode, true); 
+               getSourceEditor().setCode(editorCode, true, activatingEditor); 
                isDirty_ = false;
                if (ready != null)
                   ready.execute();
@@ -420,6 +419,7 @@ public class TextEditingTargetVisualMode
          
          PanmirrorOptions options = new PanmirrorOptions();
          options.rmdCodeChunks = true;
+         options.rmdImagePreview = true;
          
          // add focus-visible class to prevent interaction with focus-visible.js
          // (it ends up attempting to apply the "focus-visible" class b/c ProseMirror
@@ -516,9 +516,18 @@ public class TextEditingTargetVisualMode
       }
    } 
    
+   // bizzarly, removing this method triggers a gwt compiler issue that
+   // results in the Panmirror interop breaking! we need to investigate
+   // this, but in the meantime the method remains. note that this method
+   // *should not* be called as it doesn't handle re-entrancy correctly
+   // (the restoring of the getActiveWidget can result in forever progress
+   // when 2 calls to withProgress are in the promise chain)
+   @SuppressWarnings("unused")
    private void withProgress(int delayMs, CommandWithArg<Command> command)
    {
+     
       TextEditorContainer editorContainer = display_.editorContainer();
+      /*
       IsHideableWidget prevWidget = editorContainer.getActiveWidget();
       progress_.beginProgressOperation(delayMs);
       editorContainer.activateWidget(progress_);
@@ -526,6 +535,7 @@ public class TextEditingTargetVisualMode
          progress_.endProgressOperation();
          editorContainer.activateWidget(prevWidget);
       });
+      */
    }
    
    private String getEditorCode()
