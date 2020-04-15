@@ -50,6 +50,7 @@ private:
    boost::mutex mutex_;
 
    boost::shared_ptr<boost::asio::deadline_timer> streamEndTimer_;
+   bool pastMetadata_;
    bool streamFinished_;
 
    void endStreamCallback(const boost::system::error_code& ec);

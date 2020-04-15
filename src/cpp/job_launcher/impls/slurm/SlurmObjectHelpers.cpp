@@ -21,11 +21,13 @@
 #include <boost/range/algorithm/replace_if.hpp>
 #include <boost/regex.hpp>
 
-#include <shared_core/FilePath.hpp>
-#include <shared_core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/ShellUtils.hpp>
 #include <core/system/System.hpp>
 #include <core/zlib/zlib.hpp>
+
+#include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -46,8 +48,12 @@ namespace slurm {
 namespace {
 
 // Miscellaneous constants
+// Deprecated values - kept to parse old job in case they're still around after upgrade.
 const std::string kSlurmJobPrefix = "rsl-";
 const boost::regex kRStudioJobNameExpr("^" + kSlurmJobPrefix + "(.+?)-(cmd|exe)=(.+?)-args=(.*?)-in=(.*?)-tags=(.*?)-us=[a-f\\d]{32}$");
+
+// New job name prefix.
+const std::string kSlurmJobNamePrefix = "[RStudio Launcher] ";
 
 const std::string kDefaultOutputFilePostfix = "-%j.out";
 const std::string kDefaultErrorFilePostfix = "-%j.err";
@@ -55,10 +61,13 @@ const std::string kStdinEscape = "SrunStdInEscape";
 const std::string kStdinEscapeStart = " <<" + kStdinEscape + "\n";
 const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 
-const std::string kArgsStart = "-args=";
-const std::string kCmdStart = "-cmd=";
-const std::string kExeStart = "-exe=";
-const std::string kTagsStart = "-tags=";
+const std::string kArgsStart = "args=";
+const std::string kCmdStart = "cmd=";
+const std::string kCpuStart = "cpu=";
+const std::string kExeStart = "exe=";
+const std::string kMemStart = "mem=";
+const std::string kStdInStart = "stdin=";
+const std::string kTagsStart = "tags=";
 
 const std::string kJobResp = "Job";
 const std::string kNodeResp = "Node";
@@ -94,106 +103,68 @@ inline std::string formatFilePath(const std::string& defaultRootPath, const std:
    }
 }
 
-std::string& escapeValue(std::string& value)
+std::string escapeValue(const std::string& value)
 {
    // Escape '%' as '%%'.
-   boost::replace_all(value, "%", "%%");
+   std::string result = boost::replace_all_copy(value, "%", "%%");
 
    // Replace ',' with %c
-   boost::replace_all(value, ",", "%c");
+   boost::replace_all(result, ",", "%c");
 
-   return value;
+   // Replace ';' with %c
+   boost::replace_all(result, ",", "%s");
+
+   return result;
 }
 
-std::string& unescapeValue(std::string& value)
+std::string unescapeValue(const std::string& value)
 {
    // Any % which is preceded by (1 + n*2) '\\'s should not be processed.
-   size_t pos = value.find("%");
-   while (pos != std::string::npos)
-   {
-      size_t currPos = pos;
-      if (value[pos + 1] == 'c')
-      {
-         // Find the number of consecutive %'s.
-         while (value[--currPos] == '%');
+   std::string valueCopy = value;
+   size_t pos = valueCopy.find('%');
 
-         // If there's an even number of %'s before this %, then this % isn't escaped. If there's an
-         // odd number, this % must be escaped.
-         if (((pos - (currPos + 1)) % 2) == 0)
-            value.replace(pos, 2, ",");
+   // If this % is the last character in the string, there's no point checking whether it escapse something.
+   while ((pos != std::string::npos) && (pos < (valueCopy.size() - 1)))
+   {
+      size_t currPos = pos - 1;
+
+      // Find the number of consecutive %'s. If there's an even number of %'s before this %, then this % isn't escaped,
+      // so the letter after it must be. If there's an odd number, this % must be escaped and the letter after it isn't.
+      while ((currPos >= 0) && (valueCopy[currPos--] == '%'));
+      bool isPercentEscaped = ((pos - (currPos + 1)) % 2) == 0;
+
+      if (!isPercentEscaped)
+      {
+         if (valueCopy[pos + 1] == 'c')
+            valueCopy.replace(pos, 2, ",");
+         else if (valueCopy[pos + 1] == 's')
+            valueCopy.replace(pos, 2, ";");
+         else
+            valueCopy.replace(pos, 2, std::string(1, valueCopy[pos + 1])); // This isn't a special character, just replace it with itself.
+
+         // We just turned 2 characters into 1, so go back one and start searching from there.
+         --pos;
       }
 
-      pos = value.find("%", pos + 1);
+      pos = valueCopy.find('%', pos + 1);
    }
 
    // Now any %'s should be escaped by %.
-   boost::replace_all(value, "%%", "%");
-   return value;
+   boost::replace_all(valueCopy, "%%", "%");
+   return valueCopy;
 }
 
 Error makeJobName(JobPtr pJob, std::string* pName)
 {
    // Build the name.
-   std::string commandStr;
-   if (!pJob->command.empty())
-      commandStr = kCmdStart + pJob->command;
-   else
-      commandStr = kExeStart + pJob->exe;
-
-   std::string argsStr;
-   for (std::string arg: pJob->args)
-   {
-      // Args themselves can be comma separated lists of things, so enclose them in brackets
-      if (argsStr.empty())
-         argsStr = arg;
-      else
-         argsStr += "," + escapeValue(arg) + "";
-   }
-
-   std::string tagsStr;
-   for (std::string tag: pJob->tags)
-   {
-      if (tagsStr.empty())
-         tagsStr = tag;
-      else
-         tagsStr += "," + escapeValue(tag);
-   }
-
-   std::string fullName = kSlurmJobPrefix +
-                          pJob->name +
-                          commandStr +
-                          kArgsStart + argsStr +
-                          "-in=" + pJob->stdin +
-                          kTagsStart + tagsStr +
-                          "-us=" + system::generateUuid(false);
-
-
-   // Compress & base64 encode it.
-   std::vector<unsigned char> compressedName;
-   Error error = zlib::compressString(fullName, &compressedName);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("An error occurred while compressing job name \"" + pJob->name + "\"");
-      LOG_ERROR(error);
-      return error;
-   }
-
-   std::string encodedName;
-   error = system::crypto::base64Encode(compressedName, &encodedName);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("An error occurred while base64 encoding job name \"" + pJob->name + "\"");
-      LOG_ERROR(error);
-      return error;
-   }
-
-   *pName = encodedName;
+   *pName = kSlurmJobNamePrefix + pJob->name;
    return Success();
 }
 
-Error parseJobName(const std::string& jobName, JobDesc* job)
+Error parseJobName(const std::string& jobName, JobDesc* pJob)
 {
-   std::string jobId = (*job)[JobField::Id];
+   std::string jobId = (*pJob)[JobField::Id];
+
    // base64 decode and then decompress it.
    std::vector<unsigned char> decodedName;
    Error error = system::crypto::base64Decode(jobName, &decodedName);
@@ -224,19 +195,19 @@ Error parseJobName(const std::string& jobName, JobDesc* job)
 
    // Ignore the first part - it's the entire matched string.
    // The second part is the job name.
-   (*job)[JobField::Name] = match.str(1);
+   (*pJob)[JobField::Name] = match.str(1);
 
    // The third part is whether this is a command or an exe.
    // The fourth part is the command/exe itself.
    if (match.str(2) == "cmd")
    {
-      (*job)[JobField::Command] = match.str(3);
-      (*job)[JobField::Exe] = "";
+      (*pJob)[JobField::Command] = match.str(3);
+      (*pJob)[JobField::Exe] = "";
    }
    else if (match.str(2) == "exe")
    {
-      (*job)[JobField::Command] = "";
-      (*job)[JobField::Exe] = match.str(3);
+      (*pJob)[JobField::Command] = "";
+      (*pJob)[JobField::Exe] = match.str(3);
    }
    else
    {
@@ -250,13 +221,103 @@ Error parseJobName(const std::string& jobName, JobDesc* job)
    }
 
    // The fifth part is the arguments.
-   (*job)[JobField::Arguments] = match.str(4);
+   (*pJob)[JobField::Arguments] = match.str(4);
 
    // The sixth part is the input.
-   (*job)[JobField::Input] = match.str(5);
+   (*pJob)[JobField::Input] = match.str(5);
 
    // The last part is the tags.
-   (*job)[JobField::Tags] = match.str(6);
+   (*pJob)[JobField::Tags] = match.str(6);
+
+   return Success();
+}
+
+Error populateJobMetadata(JobDesc* pJob)
+{
+
+   // Clear out any previously parsed resources as they aren't useful and ensure all fields which appear in the job desc.
+   (*pJob)[JobField::Arguments] = "";
+   (*pJob)[JobField::Command] = "";
+   (*pJob)[JobField::Exe] = "";
+   (*pJob)[JobField::Input] = "";
+   (*pJob)[JobField::Resources] = "";
+   (*pJob)[JobField::Tags] = "";
+
+   // Get the real username.
+   boost::smatch match;
+   if (!boost::regex_search((*pJob)[JobField::User], match, boost::regex("([^(]*)")) || match.size() < 2)
+      return Error(
+         errc::ParseError,
+         "Failed to parse username for job " + (*pJob)[JobField::Id] + " while reading job metadata. Some job details"
+                                                                       " may be missing.",
+         ERROR_LOCATION);
+
+   // Get the job metadata from the output file. This needs to be done as the job user since that user owns the output
+   // file.
+   std::string encodedJobMetadata;
+   Error error = SlurmApi::readJobMetadata(
+      match[1].str(),
+      FilePath((*pJob)[JobField::OutputFile]),
+      &encodedJobMetadata);
+   if (error)
+      return Error(
+         errc::OutputFileNotFound,
+         "Failed to get job metadata line for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
+         error,
+         ERROR_LOCATION);
+
+   if (encodedJobMetadata.empty())
+      return Error(
+         errc::ParseError,
+         "Failed to get job metadata line for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
+         ERROR_LOCATION);
+
+   std::vector<unsigned char> decodedMetadata;
+   error = system::crypto::base64Decode(encodedJobMetadata, &decodedMetadata);
+   if (error)
+      return Error(
+         errc::ParseError,
+         "Failed to get job metadata line for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
+         error,
+         ERROR_LOCATION);
+
+   std::string jobMetadata(reinterpret_cast<char *>(&decodedMetadata[0]), decodedMetadata.size());
+   std::vector<std::string> metadataFields;
+   boost::split(metadataFields, jobMetadata, boost::is_any_of(";"));
+   for (const std::string& field: metadataFields)
+   {
+      std::string fieldName = field.substr(0, field.find('=') + 1);
+      std::string fieldValue = unescapeValue(field.substr(field.find('=') + 1));
+
+      if (fieldName == kArgsStart)
+         (*pJob)[JobField::Arguments] = fieldValue;
+      else if (fieldName == kCmdStart)
+         (*pJob)[JobField::Command] = fieldValue;
+      else if (fieldName == kCpuStart)
+      {
+         if ((*pJob)[JobField::Resources].empty())
+            (*pJob)[JobField::Resources] = fieldValue;
+         else
+            (*pJob)[JobField::Resources] += "," + fieldValue;
+      }
+      else if (fieldName == kExeStart)
+         (*pJob)[JobField::Exe] = fieldValue;
+      else if (fieldName == kMemStart)
+      {
+         if ((*pJob)[JobField::Resources].empty())
+            (*pJob)[JobField::Resources] = fieldValue;
+         else
+            (*pJob)[JobField::Resources] += "," + fieldValue;
+      }
+      else if (fieldName == kTagsStart)
+         (*pJob)[JobField::Tags] = boost::replace_all_copy(fieldValue, kTagsStart, "");
+      else if (fieldName == kStdInStart)
+         (*pJob)[JobField::Input] = boost::replace_all_copy(fieldValue, kStdInStart, "");
+      else if (!fieldName.empty() && fieldValue.empty())
+         log::logWarningMessage(
+            "Unexpected field in job metadata with name \"" + fieldName + "\" and value \"" + fieldValue + "\".",
+            ERROR_LOCATION);
+   }
 
    return Success();
 }
@@ -265,9 +326,10 @@ void parseCommaList(const std::string& strList, std::vector<std::string>* pList)
 {
    std::vector<std::string> split;
    boost::split(split, strList, boost::is_any_of(","));
-   for (std::string value: split)
+   for (const std::string& value: split)
    {
-      pList->push_back(unescapeValue(value));
+      if (!value.empty())
+         pList->push_back(unescapeValue(value));
    }
 }
 
@@ -302,28 +364,48 @@ Error parseSlurmNode(const std::string& nodeStr, NodeDesc* node)
    return Success();
 }
 
-Error doParseJob(const std::string& jobStr, JobDesc* job)
+Error doParseJob(const std::string& jobStr, JobDesc* pJob)
 {
-   doParseControlResponse(jobStr, job);
+   doParseControlResponse(jobStr, pJob);
 
    // These three fields are in every job regardless.
-   if (!containsField(kJobResp, *job, JobField::Id, "an ID") ||
-       !containsField(kJobResp, *job, JobField::Name, "a name") ||
-       !containsField(kJobResp, *job, JobField::User, "a user"))
+   if (!containsField(kJobResp, *pJob, JobField::Id, "an ID") ||
+       !containsField(kJobResp, *pJob, JobField::Name, "a name") ||
+       !containsField(kJobResp, *pJob, JobField::User, "a user"))
    {
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
 
-   std::string jobName = (*job)[JobField::Name];
-   if (job->find(JobField::Comment) != job->end())
+   std::string jobName = (*pJob)[JobField::Name];
+   if (pJob->find(JobField::Comment) != pJob->end())
    {
-      jobName += (*job)[JobField::Comment];
-      (*job)[JobField::Comment] = "";
+      jobName += (*pJob)[JobField::Comment];
+      (*pJob)[JobField::Comment] = "";
    }
 
-   Error error = parseJobName(jobName, job);
-   if (error)
-      return error;
+   // First check if the job name matches our expectation. Strip the prefix if it does.
+   if (boost::starts_with(jobName, kSlurmJobNamePrefix))
+   {
+      (*pJob)[JobField::Name] = jobName.substr(kSlurmJobNamePrefix.size());
+
+      // Short job summaries do not contain this field.
+      if (containsField(kJobResp, *pJob, JobField::OutputFile, "an output file"))
+      {
+         Error error = populateJobMetadata(pJob);
+         if (error)
+            log::logErrorAsWarning(error);
+      }
+   }
+   else
+   {
+      Error error = parseJobName(jobName, pJob);
+      if (error)
+      {
+         std::string jobId = (*pJob)[JobField::Id];
+         util::debugLog([jobId](){ return "Job " + jobId + " is not an RStudio launcher job."; });
+         return error;
+      }
+   }
 
    return Success();
 }
@@ -331,12 +413,12 @@ Error doParseJob(const std::string& jobStr, JobDesc* job)
 Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
 {
    // This string has no key names - fields will always been in a specifc order with a set length
-   // Order is ID, Name, User, State, Reason, Submission Time, Eligible Time, Last Checked Time, Start Time, EndTime, ExitCode, NodeList.
-   // All fields are length 20 except Name, which is length 500, Reason, which is length 50, and Exit Code which is
-   // length 10.
-   // Total length is (20 * 9) + 500 + 50 + 10 = 740
+   // Order is ID, Name, User, State, Reason, Submission Time, Eligible Time, Last Checked Time, Start Time, EndTime, ExitCode, NodeList, OutputFile.
+   // All fields are length 20 except Name and OutputFile, which are length 500, Reason, which is length 50, and
+   // Exit Code which is length 10.
+   // Total length is (20 * 9) + 500 + 50 + 10 + 500 = 1240
    JobDesc job;
-   if (jobStr.size() != 740)
+   if (jobStr.size() != 1240)
       return Error(errc::InvalidResponse, ERROR_LOCATION);
 
    // If any single field takes up the full space, there's a possible truncation. We can't know if
@@ -353,9 +435,16 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    std::string fullName = boost::trim_copy(jobStr.substr(20, 500));
    if (fullName.size() == 500)
       return Error(errc::Truncation, ERROR_LOCATION);
-   Error error = parseJobName(fullName, &job);
-   if (error)
-      return error;
+
+   bool encodedName = !boost::starts_with(fullName, kSlurmJobNamePrefix);
+   if (!encodedName)
+      job[JobField::Name] = boost::replace_all_copy(fullName, kSlurmJobNamePrefix, "");
+   else
+   {
+      Error error = parseJobName(fullName, &job);
+      if (error)
+         return error;
+   }
 
    job[JobField::User] = boost::trim_copy(jobStr.substr(520, 20));
    if (job[JobField::User].size() == 20)
@@ -396,6 +485,21 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    job[JobField::NodeList] = boost::trim_copy(jobStr.substr(720, 20));
    if (job[JobField::ExitCode].size() == 20)
       return Error(errc::Truncation, ERROR_LOCATION);
+
+   // squeue doesn't replace the %j with the actual job ID
+   job[JobField::OutputFile] = boost::replace_all_copy(
+      boost::trim_copy(jobStr.substr(740, 500)),
+      "%j",
+      job[JobField::Id]);
+   if (job[JobField::OutputFile].size() == 500)
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   if (!encodedName)
+   {
+      Error error = populateJobMetadata(&job);
+      if (error)
+         log::logErrorAsWarning(error);
+   }
 
    *pJob = job;
    return Success();
@@ -562,15 +666,6 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
    // Replace '(null)' hostname with empty string.
    if ((*pJobDesc)[JobField::NodeList] == "(null)")
       (*pJobDesc)[JobField::NodeList] = "";
-
-   // These fields should be on the job now.
-   if (!containsField(kJobResp, *pJobDesc, JobField::Arguments, "arguments") ||
-       !containsField(kJobResp, *pJobDesc, JobField::Command, "a command") ||
-       !containsField(kJobResp, *pJobDesc, JobField::Exe, "an exe") ||
-       !containsField(kJobResp, *pJobDesc, JobField::Tags, "tags"))
-   {
-      return Error(errc::ParseError, ERROR_LOCATION);
-   }
 
    return Success();
 }
@@ -762,17 +857,15 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
       {
          if (split[0] == "cpu")
          {
-            pJob->resourceLimits.push_back(
-               ResourceLimit(
+            pJob->resourceLimits.emplace_back(
                   ResourceLimit::Type::CpuCount,
-                  split[1]));
+                  split[1]);
          }
          else if (split[1] == "mem")
          {
-            pJob->resourceLimits.push_back(
-               ResourceLimit (
+            pJob->resourceLimits.emplace_back(
                   ResourceLimit::Type::Memory,
-                  split[2]));
+                  split[2]);
          }
       }
    }
@@ -818,63 +911,42 @@ Error jobToSlurmCommand(
    SlurmCommand* pSlurmJob)
 {
    assert(pSlurmJob);
-   *pSlurmJob = SlurmCommands::Batch;
+   *pSlurmJob = SlurmCommands::Batch();
 
-   // Set up the sh script as stdIn.
-   std::string* cmd;
-   if (!pJob->exe.empty())
-      cmd = &pJob->exe;
-   else
-      cmd = &pJob->command;
-   pSlurmJob->stdin() = "#!/bin/sh\n" + *cmd;
+   // Build the run command for echoing the job metadata. Request a very small amount of resources so it should always
+   // be able to find a viable compute node.
+   SlurmCommand runJobMetadata = SlurmCommands::Run();
+   runJobMetadata.args().push_back(BatchOptions::CpuCount().toString("1"));
+   runJobMetadata.args().push_back(BatchOptions::Memory().toString("1"));
+   runJobMetadata.args().emplace_back("echo");
+   runJobMetadata.args().emplace_back("-E");
 
-   for (std::string arg: pJob->args)
-      pSlurmJob->stdin() += " " + arg;
-
-
-   if (!pJob->stdin.empty())
-      pSlurmJob->stdin() +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
-   pSlurmJob->stdin() += "\necho \"" kStreamEndMagic "\"";
-
-   // We give the name a prefix, a unique portion and compress it.
-   Error error = makeJobName(pJob, pFullName);
-   if (error)
-      return error;
-
-   // The limit for job name length is 1025.
-   if (pFullName->size() <= 1025)
-      pSlurmJob->args().push_back(BatchOptions::JobName.toString(*pFullName));
-   else if (pFullName->size() <= 2050) // The limit for comment is 1025.
+   std::string cmdArgs;
+   for (const std::string& arg : pJob->args)
    {
-      pSlurmJob->args().push_back(BatchOptions::JobName.toString(pFullName->substr(0, 1024)));
-      pSlurmJob->args().push_back(BatchOptions::Comment.toString(pFullName->substr(1024)));
-   }
-   else
-   {
-      LOG_ERROR_MESSAGE(
-         "Job cannot be submitted. Job name is longer than 2050 characters: "
-         + safe_convert::numberToString(pFullName->size()));
-      return Error(errc::InvalidRequest, ERROR_LOCATION);
+      if (!cmdArgs.empty())
+         cmdArgs += ",";
+
+      cmdArgs += escapeValue(arg);
    }
 
-   if (setUser)
-      pSlurmJob->args().push_back(BatchOptions::User.toString(pJob->user));
-
-   if (!pJob->queues.empty())
+   std::string cmdTags;
+   for (const std::string& tag: pJob->tags)
    {
-      std::string partitionArg;
-      for (std::string queue: pJob->queues)
-      {
-         if (partitionArg.empty())
-            partitionArg = queue;
-         else
-            partitionArg = "," + queue;
-      }
-      pSlurmJob->args().push_back(BatchOptions::Partitions.toString(partitionArg));
+      if (!cmdTags.empty())
+         cmdTags += ",";
+
+      cmdTags += escapeValue(tag);
    }
 
-   if (!pJob->workingDirectory.empty())
-      pSlurmJob->args().push_back(BatchOptions::WorkingDir.toString(pJob->workingDirectory));
+   std::string jobMetadata =
+      (pJob->args.empty() ? "" : kArgsStart + cmdArgs + ";") +
+      (pJob->command.empty() ? "" : kCmdStart + escapeValue(pJob->command) + ";") +
+      (pJob->exe.empty() ? "" : kExeStart + escapeValue(pJob->exe + ";")) +
+      (pJob->stdin.empty() ? "" : kStdInStart + escapeValue(pJob->stdin) + ";") +
+      (pJob->tags.empty() ? "" : kTagsStart + cmdTags + ";");
+
+   SlurmCommand runJob = SlurmCommands::Run();
 
    if (!pJob->resourceLimits.empty())
    {
@@ -888,13 +960,89 @@ Error jobToSlurmCommand(
          else
             value = limit.value;
 
-         // All memory resource limit values are indicated in MB.
+         // All memory resource limit values are indicated in MB. If there are multiple (somehow) the last one will be
+         // used.
          if (limit.type == ResourceLimit::Type::CpuCount)
-            pSlurmJob->args().push_back(BatchOptions::CpuCount.toString(value));
+         {
+            runJob.args().push_back(BatchOptions::CpuCount().toString(value));
+            jobMetadata += kCpuStart + value + ";";
+         }
          else if (limit.type == ResourceLimit::Type::Memory)
-            pSlurmJob->args().push_back(BatchOptions::Memory.toString(value));
+         {
+            runJob.args().push_back(BatchOptions::Memory().toString(value));
+            jobMetadata += kMemStart + value + ";";
+         }
       }
    }
+
+   // We've recorded resource limits, so base64 encode it and add it to the srun command arguments.
+   std::string encodedMetadata;
+   std::vector<unsigned char> data;
+   std::copy(jobMetadata.begin(), jobMetadata.end(), std::back_inserter(data));
+   system::crypto::base64Encode(data, &encodedMetadata);
+
+   runJobMetadata.args().push_back(encodedMetadata);
+
+   // Arguments are set, so add the actual command.
+   runJob.args().push_back(pJob->exe.empty() ? pJob->command : pJob->exe);
+   runJob.args().insert(runJob.args().end(), pJob->args.begin(), pJob->args.end());
+
+   // Set up a job step to echo a stream end notification.
+   SlurmCommand runJobEnd = SlurmCommands::Run();
+   runJobEnd.args().push_back(BatchOptions::CpuCount().toString("1"));
+   runJobEnd.args().push_back(BatchOptions::Memory().toString("1"));
+   runJobEnd.args().emplace_back("echo");
+   runJobEnd.args().emplace_back("-e");
+   runJobEnd.args().emplace_back(kStreamEndMagic);
+
+   // Set up the sh script as stdIn. Because this is being sent through R sandbox as part of the launch profile, we need
+   // to change the escaped \\\n to \\n so it will be sent correctly.
+   std::string jobStdin = (pJob->stdin.empty() ? "" : kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd);
+   pSlurmJob->stdin() = "#!/bin/sh\n" +
+      runJobMetadata.command() + " " + runJobMetadata.escapedArgs() + "\n" +
+      runJob.command() + " " + boost::replace_all_copy(runJob.escapedArgs(), "\\\n", "\\n")+ jobStdin + "\n" +
+      runJobEnd.command() + " " +boost::replace_all_copy( runJobEnd.escapedArgs(), "\\\n", "\\n");
+
+   // We give the name a prefix, a unique portion and compress it.
+   Error error = makeJobName(pJob, pFullName);
+   if (error)
+      return error;
+
+   // The limit for job name length is 1025.
+   if (pFullName->size() <= 1025)
+      pSlurmJob->args().push_back(BatchOptions::JobName().toString(*pFullName));
+   else if (pFullName->size() <= 2050) // The limit for comment is 1025.
+   {
+      pSlurmJob->args().push_back(BatchOptions::JobName().toString(pFullName->substr(0, 1024)));
+      pSlurmJob->args().push_back(BatchOptions::Comment().toString(pFullName->substr(1024)));
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE(
+         "Job cannot be submitted. Job name is longer than 2050 characters: "
+         + safe_convert::numberToString(pFullName->size()));
+      return Error(errc::InvalidRequest, ERROR_LOCATION);
+   }
+
+   if (setUser)
+      pSlurmJob->args().push_back(BatchOptions::User().toString(pJob->user));
+
+   if (!pJob->queues.empty())
+   {
+      std::string partitionArg;
+      for (std::string queue: pJob->queues)
+      {
+         if (partitionArg.empty())
+            partitionArg = queue;
+         else
+            partitionArg = "," + queue;
+      }
+      pSlurmJob->args().push_back(BatchOptions::Partitions().toString(partitionArg));
+   }
+
+   if (!pJob->workingDirectory.empty())
+      pSlurmJob->args().push_back(BatchOptions::WorkingDir().toString(pJob->workingDirectory));
+
 
    std::string outputFile, errorFile;
    if (!pJob->stdoutFile.empty())
@@ -907,8 +1055,8 @@ Error jobToSlurmCommand(
    else
       errorFile = formatFilePath(defaultOutputDir, pJob->name + kDefaultErrorFilePostfix);
 
-   pSlurmJob->args().push_back(BatchOptions::Output.toString(outputFile));
-   pSlurmJob->args().push_back(BatchOptions::Error.toString(errorFile));
+   pSlurmJob->args().push_back(BatchOptions::Output().toString(outputFile));
+   pSlurmJob->args().push_back(BatchOptions::Error().toString(errorFile));
 
    return Success();
 }

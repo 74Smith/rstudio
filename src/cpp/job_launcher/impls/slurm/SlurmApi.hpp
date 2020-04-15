@@ -118,6 +118,10 @@ public:
                          const std::string& username,
                          const SubmitJobHandler& onSubmit);
 
+   static core::Error readJobMetadata(const std::string& username,
+                                      const core::FilePath& outputFile,
+                                      std::string* pEncodedJobMetadata);
+
 private:
    typedef boost::shared_ptr<SlurmApi> SharedThis;
    typedef boost::function<void(const std::string& result, core::Error error)> CommandResultHandler;
