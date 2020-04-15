@@ -182,15 +182,17 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
    // if no home directory, or the project path isn't inside home or sharing root
    // directories, we have no reference point for fixing ACLs, so do no work 
    FilePath homeDir(owner.getHomePath());
-   if (homeDir.isEmpty() || !homeDir.exists() ||
-       !projectPath.isWithin(homeDir) ||
-       sharingRootDir.isEmpty() || !sharingRootDir.exists() ||
-       !projectPath.isWithin(sharingRootDir))
+   bool projectInHomeDir = !homeDir.isEmpty() && homeDir.exists() && projectPath.isWithin(homeDir);
+   bool projectInRootDir = !sharingRootDir.isEmpty() && sharingRootDir.exists() && projectPath.isWithin(sharingRootDir);
+   if (!projectInHomeDir && !projectInRootDir)
    {
       LOG_WARNING_MESSAGE("The project directory " +
                           projectPath.getAbsolutePath() + 
                           " is not inside of the owner's home directory at " +
                           homeDir.getAbsolutePath());
+
+      // if the sharing root dir exists log that project is not part of it
+      // if the sharing root dir does not exist we caught that on startup
       if (sharingRootDir.exists())
       {
          LOG_WARNING_MESSAGE("The project directory " +
@@ -688,7 +690,7 @@ Error executeJob(int argc, char* const argv[],
    if (argc > 2)
    {
       sharingRootDir = FilePath(argv[2]);
-      if (!sharingRootDir.exists())
+      if (!sharingRootDir.isEmpty() && !sharingRootDir.exists())
       {
             LOG_WARNING_MESSAGE("The shared project root directory does not exist at " +
                                 sharingRootDir.getAbsolutePath() + ", ignored");
