@@ -17,6 +17,7 @@
 
 #include <core/FileSerializer.hpp>
 #include <core/r_util/RActiveSessions.hpp>
+#include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Xdg.hpp>
 
@@ -229,40 +230,54 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
    for (const std::string& cluster : containerClusters)
    {
       bool hasHomeMount = false;
+      bool hasDataMount = true; // presume we don't need to check for a data dir mount
+      std::string dataMountPath = core::system::getenv("XDG_DATA_HOME");
+      if (!dataMountPath.empty())
+      {
+         // we do need to check for a data dir moount if XDG_DATA_HOME is set
+         hasDataMount = false;
+
+         // clear vars from data directory since they won't be present in the mount
+         core::system::Options env;
+         core::system::setenv(&env, "HOME", "");
+         core::system::setenv(&env, "USER", "");
+         dataMountPath = core::system::expandEnvVars(env, dataMountPath);
+      }
       for (const auto& mount : mounts)
       {
          if ((mount.jobScope == job_launcher::JobTypeScope::ANY ||
               mount.jobScope == job_launcher::JobTypeScope::SESSION) &&
              (mount.workbenchScope == job_launcher::WorkbenchScope::ANY ||
               mount.workbenchScope == scope) &&
-             (mount.cluster.empty() || mount.cluster == cluster) &&
-             (mount.mount.mountPath.find(homeMountPath) != std::string::npos))
+             (mount.cluster.empty() || mount.cluster == cluster))
          {
-            hasHomeMount = true;
-            break;
+            if (mount.mount.mountPath.find(homeMountPath) != std::string::npos)
+               hasHomeMount = true;
+            if (mount.mount.mountPath.find(dataMountPath) != std::string::npos)
+               hasDataMount = true;
          }
+      }
+
+      std::string workbenchStr;
+      switch (scope)
+      {
+         case job_launcher::WorkbenchScope::ANY:
+         case job_launcher::WorkbenchScope::RSTUDIO:
+            workbenchStr = "RStudio";
+            break;
+         case job_launcher::WorkbenchScope::JUPYTER_LAB:
+            workbenchStr = "JupyterLab";
+            break;
+         case job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK:
+            workbenchStr = "Jupyter Notebook";
+            break;
+         case job_launcher::WorkbenchScope::VS_CODE:
+            workbenchStr = "VS Code";
+            break;
       }
 
       if (!hasHomeMount)
       {
-         std::string workbenchStr;
-         switch (scope)
-         {
-            case job_launcher::WorkbenchScope::ANY:
-            case job_launcher::WorkbenchScope::RSTUDIO:
-               workbenchStr = "RStudio";
-               break;
-            case job_launcher::WorkbenchScope::JUPYTER_LAB:
-               workbenchStr = "JupyterLab";
-               break;
-            case job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK:
-               workbenchStr = "Jupyter Notebook";
-               break;
-            case job_launcher::WorkbenchScope::VS_CODE:
-               workbenchStr = "VS Code";
-               break;
-         }
-
          return systemError(boost::system::errc::protocol_error,
                             "No home directory mount configured for cluster " + cluster +
                                " and workbench " + workbenchStr +
@@ -270,6 +285,20 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
                                core::system::xdg::systemConfigFile("launcher-mounts")
                                       .getAbsolutePath() +
                                " for sessions to properly load user home directories",
+                            ERROR_LOCATION);
+      }
+
+      if (!hasDataMount)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "No data directory mount configured for cluster " + cluster +
+                               " and workbench " + workbenchStr +
+                               " - you must configure a data directory mount in " +
+                               core::system::xdg::systemConfigFile("launcher-mounts")
+                                      .getAbsolutePath() +
+                               " for sessions to properly load user data from the "
+                               " path " + dataMountPath + " configured in the XDG_DATA_HOME"
+                               " environment variable",
                             ERROR_LOCATION);
       }
    }
