@@ -336,7 +336,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
             // and be able to access it properly after closing their browser session
             bool isSecure = options().authCookiesForceSecure() ||
                             options().getOverlayOption("ssl-enabled") == "1" ||
-                            boost::algorithm::starts_with(pContext->request()->absoluteUri(), "https");
+                            pContext->request()->isSecure();
             http::Cookie cookie(*pContext->request().get(),
                                 kBaseAddressCookie,
                                 baseAddress,

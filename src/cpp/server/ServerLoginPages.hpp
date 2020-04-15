@@ -82,9 +82,7 @@ struct LoginState
    bool staySignedIn;
 };
 
-LoginState getLoginState(const core::http::Request& request,
-   const std::string& originalUri,
-   const std::string& sourceUri);
+LoginState getLoginState(const core::http::Request& request, const std::string& sourceUri);
 std::string loginStateToString(const LoginState& loginState);
 LoginState parseLoginState(const std::string& state);
 
