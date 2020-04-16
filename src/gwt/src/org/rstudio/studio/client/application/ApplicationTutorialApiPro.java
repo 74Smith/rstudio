@@ -1,7 +1,7 @@
 /*
  * ApplicationTutorialApiPro.java
  *
- * Copyright (C) 2009-18 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,6 +18,7 @@ package org.rstudio.studio.client.application;
 import com.google.gwt.core.client.JsArray;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.FilePosition;
+import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.PostMessageEvent;
 import org.rstudio.core.client.files.FileSystemItem;
@@ -56,6 +57,8 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
 
+import java.util.Arrays;
+
 @Singleton
 public class ApplicationTutorialApiPro extends ApplicationTutorialApi
 {
@@ -78,41 +81,46 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       appServer_ = appServer;
       gitServer_ = gitServer;
       
-      eventBus_.addHandler(SessionInitEvent.TYPE, (SessionInitEvent) -> {
+      eventBus_.addHandler(SessionInitEvent.TYPE, (SessionInitEvent) ->
+      {
          try
          {
             // check for tutorial api
             SessionInfo sessionInfo = session.getSessionInfo();
-            if (sessionInfo.getTutorialApiAvailable())
+            if (!sessionInfo.getTutorialApiAvailable())
+               return;
+
+            // Must have an origin defined to use postMessage API
+            if (StringUtil.isNullOrEmpty(sessionInfo.getTutorialApiClientOrigin()))
+               return;
+
+            // Client Origin may contain multiple space-separated URLs
+            clientOrigin_ =
+                  JsArrayUtil.toJsArrayString(Arrays.asList(sessionInfo.getTutorialApiClientOrigin().split(" ")));
+            if (clientOrigin_.length() == 0)
+               return;
+
+            exportPostMessageApi(clientOrigin_);
+
+            // Optional SendMessage to parent frame
+            if (sessionInfo.getTutorialApiParentNotifyAvailable())
             {
-               // if we have an origin defined then use postMessage API
-               String clientOrigin = sessionInfo.getTutorialApiClientOrigin();
-               if (clientOrigin != null)
+               eventBus_.addHandler(ApplicationTutorialEvent.TYPE, applicationTutorialEvent ->
                {
-                  exportPostMessageApi(clientOrigin);
-                  
-                  // Optional SendMessage to parent frame
-                  if (sessionInfo.getTutorialApiParentNotifyAvailable())
-                  {
-                     eventBus_.addHandler(ApplicationTutorialEvent.TYPE,
-                                          (ApplicationTutorialEvent event) -> {
-                        messageToParent(event.getData(), clientOrigin);
-                     });
-                     eventBus_.addHandler(AppStateTutorialEventPro.TYPE,
-                           (AppStateTutorialEventPro event) -> {
-                              messageToParent(event.getData(), clientOrigin);
-                           });
-                     eventBus_.addHandler(SourceFileSavedEvent.TYPE, (SourceFileSavedEvent) -> {
-                        messageToParent(
-                              new ApplicationTutorialEvent(ApplicationTutorialEvent.FILE_SAVE).getData(),
-                              clientOrigin);
-                     });
-                  }
-               }
-               else 
+                  if (hostReady_)
+                     messageToParent(applicationTutorialEvent.getData(), knownHostUrl_);
+               });
+               eventBus_.addHandler(AppStateTutorialEventPro.TYPE, appStateTutorialEventPro ->
                {
-                  exportJsApi();
-               }
+                  if (hostReady_)
+                     messageToParent(appStateTutorialEventPro.getData(), knownHostUrl_);
+               });
+               eventBus_.addHandler(SourceFileSavedEvent.TYPE, sourceFileSavedEvent ->
+               {
+                  if (hostReady_)
+                     messageToParent(new ApplicationTutorialEvent(ApplicationTutorialEvent.FILE_SAVE).getData(),
+                                     knownHostUrl_);
+               });
             }
          
          }
@@ -135,65 +143,18 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       $wnd.parent.postMessage(str, clientOrigin);
    }-*/;
    
-   private native void exportJsApi() /*-{
-      
-      var thiz = this;
-        
-      $wnd.RStudio = (function () {
-         return {
-            consoleInput: $entry(function(code) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::consoleInput(Ljava/lang/String;)(code);
-            }),
-            consoleClear: $entry(function() {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::consoleClear()();
-            }),
-            consoleMaximize: $entry(function() {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::consoleMaximize()();
-            }),
-            executeR: $entry(function(code) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::executeR(Ljava/lang/String;)(code);
-            }),
-            openFile: $entry(function(file, location) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::openFile(Ljava/lang/String;Ljava/lang/String;)(file, location);
-            }),
-            helpTopic: $entry(function(topic) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::helpTopic(Ljava/lang/String;)(topic);
-            }),
-            helpDoc: $entry(function(doc) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::helpDoc(Ljava/lang/String;)(doc);
-            }),
-            saveAllSourceDocs: $entry(function() {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::saveAllSourceDocs()();
-            }),
-            quitSession: $entry(function() {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::quitSession()();
-            }),
-            createProjFromGit: $entry(function(repoUrl, projDir, parentDir, callerID) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::createProjFromGit(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(repoUrl, projDir, parentDir, callerID);
-            }),
-            createNewProj: $entry(function(projDir, parentDir, createRepo, callerID) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::createNewProj(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(projDir, parentDir, createRepo, callerID);
-            }),
-            openProj: $entry(function(projFile, callerID) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::openProj(Ljava/lang/String;Ljava/lang/String;)(projFile, callerID);
-            }),
-            getState: $entry(function(callerID) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::getState(Ljava/lang/String;)(callerID)
-            })
-         };
-      
-      })();  
-     
-   }-*/;
-   
-   private native void exportPostMessageApi(String clientOrigin) /*-{
+   private native void exportPostMessageApi(JsArrayString clientOrigin) /*-{
    
       var thiz = this;
    
       $wnd.addEventListener(
          "message",
          $entry(function(e) {    
-            if (e.origin !== clientOrigin)
+            for (var i = 0; i < clientOrigin.length; i++) {
+               if (e.origin === clientOrigin[i])
+                  break;
+            }
+            if (i === clientOrigin.length)
                return;
             if (typeof e.data != 'object')
                return;
@@ -204,8 +165,13 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          true);
    
       // post a message to the parent indicating the API is ready
-      $wnd.parent.postMessage('TutorialApiReady', clientOrigin); 
-   
+      // Try all provided clientOrigins. Only the one matching will actually go through, but a
+      // Javascript console error will be logged for the others. Upon receipt of 
+      // TutorialApiReady, the host will call back with hostReady(url) so we know which origin
+      // URL to use in subsequent messages back to the host.
+      for (var j = 0; j < clientOrigin.length; j++) {
+         $wnd.parent.postMessage('TutorialApiReady', clientOrigin[j]); 
+      }
    }-*/;
    
    private void onMessage(JavaScriptObject e)
@@ -239,6 +205,26 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          openProj(params.get(0), params.get(1));
       else if (message.getMethod().equals("getState"))
          getState(params.get(0));
+      else if (message.getMethod().equals("hostReady"))
+      {
+         if (clientOrigin_.length() == 1)
+         {
+            // already know the only origin we support
+            hostReady_ = true;
+            knownHostUrl_ = clientOrigin_.get(0);
+            return;
+         }
+         for (int i = 0; i < clientOrigin_.length(); i++)
+         {
+            if (params.get(0).startsWith(clientOrigin_.get(i)))
+            {
+               knownHostUrl_ = clientOrigin_.get(i);
+               hostReady_ = true;
+               return;
+            }
+         }
+         hostReady_ = false;
+      }
    }
    
    private void consoleInput(String code)
@@ -414,4 +400,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
    private final WorkbenchServerOperations server_;
    private final ApplicationServerOperations appServer_;
    private final GitServerOperations gitServer_;
+   private JsArrayString clientOrigin_;
+   private String knownHostUrl_;
+   private boolean hostReady_ = false;
 }
