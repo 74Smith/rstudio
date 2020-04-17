@@ -165,13 +165,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          true);
    
       // post a message to the parent indicating the API is ready
-      // Try all provided clientOrigins. Only the one matching will actually go through, but a
-      // Javascript console error will be logged for the others. Upon receipt of 
-      // TutorialApiReady, the host will call back with hostReady(url) so we know which origin
-      // URL to use in subsequent messages back to the host.
-      for (var j = 0; j < clientOrigin.length; j++) {
-         $wnd.parent.postMessage('TutorialApiReady', clientOrigin[j]); 
-      }
+      $wnd.parent.postMessage('TutorialApiReady', clientOrigin.length === 1 ? clientOrigin[0] : "*");
    }-*/;
    
    private void onMessage(JavaScriptObject e)
