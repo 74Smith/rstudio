@@ -1,7 +1,7 @@
 /*
  * ConfigConstants.hpp
  *
- * Copyright (C) 2017-18 by RStudio, PBC
+ * Copyright (C) 2017-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -20,7 +20,7 @@ namespace rstudio {
 namespace job_launcher {
 
 #define kConfigOption                   "--"
-#define kConfigFile                     "/etc/rstudio/launcher.conf"
+#define kConfigFile                     "launcher.conf"
 
 #define kConfigAddress                  "address"
 #define kConfigPort                     "port"

@@ -73,12 +73,12 @@ public:
 
    core::FilePath userHomePath()
    {
-      return core::FilePath(userHomePath_.c_str());
+      return userHomePath_;
    }
 
    core::FilePath userScratchPath()
    {
-      return core::FilePath(userScratchPath_.c_str());
+      return userScratchPath_;
    }
 
    core::FilePath sharedStoragePath()
@@ -146,8 +146,8 @@ private:
    std::string monitorSharedSecret_;
    std::string rpcSharedSecret_;
    int limitRpcClientUid_;
-   std::string userHomePath_;
-   std::string userScratchPath_;
+   core::FilePath userHomePath_;
+   core::FilePath userScratchPath_;
    std::string sharedStoragePath_;
    std::string wwwPath_;
    std::string wwwFrameOrigin_;

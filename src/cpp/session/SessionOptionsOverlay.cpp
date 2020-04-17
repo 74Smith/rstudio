@@ -14,11 +14,12 @@
  */
 
 #include <core/system/Environment.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
-#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+#define kLoadBalancerConfig "load-balancer"
 
 using namespace rstudio::core ;
 
@@ -101,7 +102,7 @@ void Options::addOverlayOptions(
 
 bool isLoadBalanced()
 {
-   return FilePath(kLoadBalancerConfig).exists();
+   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarnings)

@@ -133,7 +133,7 @@ If you want to use a more complete image provided by RStudio which contains a ve
 
 ##### Launcher Mounts
 
-When creating containerized sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers. The home mount path within the container must be the same as the user's home path as seen by the RStudio Server Pro instance itself (generally, `/home/{USER}`).
+When creating containerized sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers, as well as any directories containing per-user state (e.g., a customized `XDG_DATA_HOME`). The home mount path within the container must be the same as the user's home path as seen by the RStudio Server Pro instance itself (generally, `/home/{USER}`).
 
 To specify mount points, modify the `/etc/rstudio/launcher-mounts` file to consist of multiple mount entries separated by a blank line. The following table lists the fields that are available for each mount entry in the file.
 

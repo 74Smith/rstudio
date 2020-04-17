@@ -1,7 +1,7 @@
 /*
  * Options.hpp
  *
- * Copyright (C) 2018 by RStudio, PBC
+ * Copyright (C) 2018-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -33,7 +33,7 @@ Options& options();
 class Options : public OptionsBase
 {
 private:
-   Options() : OptionsBase(kConfDefaultFile) { }
+   Options();
    friend Options& options();
    // COPYING: boost::noncopyable
    

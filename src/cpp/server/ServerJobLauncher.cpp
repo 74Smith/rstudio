@@ -1,7 +1,7 @@
 /*
  * ServerJobLauncher.cpp
  *
- * Copyright (C) 2018-19 by RStudio, PBC
+ * Copyright (C) 2018-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -33,6 +33,7 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixGroup.hpp>
+#include <core/system/Xdg.hpp>
 #include <core/text/DcfParser.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
@@ -64,9 +65,9 @@
 #include "ServerSessionRpc.hpp"
 
 #define kPrivateKey                "pk"
-#define kLauncherMountsFile        "/etc/rstudio/launcher-mounts"
-#define kLauncherEnvFile           "/etc/rstudio/launcher-env"
-#define kLauncherPortsFile         "/etc/rstudio/launcher-ports"
+#define kLauncherMountsFile        "launcher-mounts"
+#define kLauncherEnvFile           "launcher-env"
+#define kLauncherPortsFile         "launcher-ports"
 
 #define kInvalidPropertyError      "invalidProperty"
 
@@ -216,8 +217,8 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
 Error loadLauncherKeys()
 {
    // validate that the rsa public/private keys exist
-   FilePath privateKey("/etc/rstudio/launcher.pem");
-   FilePath publicKey("/etc/rstudio/launcher.pub");
+   FilePath privateKey = core::system::xdg::systemConfigFile("launcher.pem");
+   FilePath publicKey = core::system::xdg::systemConfigFile("launcher.pub");
 
    // if we are in load balancing mode and the keys are not generated
    // return an error as the admin needs to set up the keys across nodes
@@ -336,12 +337,11 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
    return Success();
 }
 
-Error parseLauncherMountsFile()
+Error parseLauncherMountsFile(const FilePath& mountsFile)
 {
    using namespace rstudio::job_launcher::impls;
 
    std::string contents;
-   FilePath mountsFile(kLauncherMountsFile);
 
    // mounts are not required - if not found just skip
    if (!mountsFile.exists())
@@ -417,10 +417,8 @@ Error parseEnvironmentString(const std::string& environmentStr,
    return Success();
 }
 
-Error parseLauncherEnvironmentFile()
+Error parseLauncherEnvironmentFile(const FilePath& envFile)
 {
-   FilePath envFile(kLauncherEnvFile);
-
    // environment variable overrides are not required
    if (!envFile.exists())
       return Success();
@@ -511,10 +509,8 @@ Error parsePortsString(const std::string& portsStr,
    return Success();
 }
 
-Error parseLauncherPortsFile()
+Error parseLauncherPortsFile(const FilePath& portsFile)
 {
-   FilePath portsFile(kLauncherPortsFile);
-
    // exposed ports are not required
    if (!portsFile.exists())
       return Success();
@@ -1329,6 +1325,9 @@ void constructJob(const std::string& sessionUrl,
                std::make_pair(kRStudioMinimumUserId,
                               safe_convert::numberToString(options().authMinimumUserId())));
    }
+
+   // forward any XDG environment variables
+   core::system::xdg::forwardXdgEnvVars(&pJob->environment);
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,
@@ -1626,24 +1625,27 @@ Error initialize()
    }
 
    // container configuration files
-   Error error = parseLauncherMountsFile();
+   FilePath mountsFile = core::system::xdg::systemConfigFile(kLauncherMountsFile);
+   Error error = parseLauncherMountsFile(mountsFile);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not parse " kLauncherMountsFile " file");
+      LOG_ERROR_MESSAGE("Could not parse " + mountsFile.getAbsolutePath() + " file");
       return error;
    }
 
-   error = parseLauncherEnvironmentFile();
+   FilePath envFile = core::system::xdg::systemConfigFile(kLauncherEnvFile);
+   error = parseLauncherEnvironmentFile(envFile);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not parse " kLauncherEnvFile " file");
+      LOG_ERROR_MESSAGE("Could not parse " + envFile.getAbsolutePath() + " file");
       return error;
    }
 
-   error = parseLauncherPortsFile();
+   FilePath portsFile = core::system::xdg::systemConfigFile(kLauncherPortsFile);
+   error = parseLauncherPortsFile(portsFile);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not parse " kLauncherPortsFile " file");
+      LOG_ERROR_MESSAGE("Could not parse " + portsFile.getAbsolutePath() + " file");
       return error;
    }
 
