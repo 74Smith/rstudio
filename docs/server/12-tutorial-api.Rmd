@@ -15,15 +15,14 @@ The Tutorial API files are installed with RStudio Server in:
 */usr/lib/rstudio-server/extras/tutorial*
 
 - **demo.htm** is an example host page
-- **rstudio.js** is used by a hosting page to interact with the Tutorial API
+- **rstudio.js** is used by a hosting page to interact with the Tutorial API; always use the version of rstudio.js that came with the installed version of RStudio Server Pro and ensure it is cache-busted to prevent web browsers from using an older cached version (one option would be to rename it and reference it via that new name, e.g. rstudio001.js)
 
 > **Important**: These instructions, and the example page itself, assume the following regarding the domains utilized:
 >
 > - The demo host page is served from domain <http://localhost:8080>
 > - The RStudio IDE is served from domain <http://localhost:8787>
 >
-> If the IDE is being served from a different domain than <http://localhost:8787> edit the **demo.htm** file and change all
-> instances of <http://localhost:8787> to the actual domain where the IDE is available.
+> If the IDE is being served from a different domain than <http://localhost:8787> edit the **demo.htm** file and change all instances of <http://localhost:8787> to the actual domain where the IDE is available.
 
 ## Configuration
 
