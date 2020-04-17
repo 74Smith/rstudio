@@ -126,7 +126,7 @@ void signIn(const http::Request& request,
       variables[kFormAction] = "action=\"javascript:void\" "
                                "onsubmit=\"submitRealForm();return false\"";
    else
-      variables[kFormAction] = "action=\"" + variables["action"] + "\" "
+      variables[kFormAction] = "action=\"" + std::string(kDoSignIn) + "\" "
                                "onsubmit=\"return verifyMe()\"";
    const std::string& templatePath = "templates/encrypted-sign-in.htm";
    auth::common::signIn(request, pResponse, templatePath, kDoSignIn, variables);
