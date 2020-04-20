@@ -29,6 +29,7 @@ import { uuidv4 } from '../../api/util';
 
 import { EditorUI } from '../../api/ui';
 import { PandocCapabilities } from '../../api/pandoc_capabilities';
+import { EditorFormat, kBookdownDocType } from '../../api/format';
 
 import { RmdChunkImagePreviewPlugin } from './rmd_chunk-image';
 
@@ -37,13 +38,14 @@ import './rmd_chunk-styles.css';
 const kRmdCodeChunkClass = '3759D6F8-53AF-4931-8060-E55AF73236B5'.toLowerCase();
 
 const extension = (
-  pandocExtensions: PandocExtensions, 
-  _caps: PandocCapabilities, 
+  _pandocExtensions: PandocExtensions, 
+  _pandocCapabilities: PandocCapabilities, 
   ui: EditorUI, 
+  format: EditorFormat,
   options: EditorOptions
 ) : Extension | null => {
 
-  if (!options.rmdCodeChunks || !pandocExtensions.backtick_code_blocks || !pandocExtensions.fenced_code_attributes) {
+  if (!format.rmdExtensions.codeChunks) {
     return null;
   }
 
@@ -77,6 +79,7 @@ const extension = (
               return line - 1 + '';
             }
           },
+          bookdownTheorems: format.docTypes.includes(kBookdownDocType),
           classes: ['pm-chunk-background-color'],
           lang: (_node: ProsemirrorNode, content: string) => {
             const match = content.match(/^[a-zA-Z0-9_]+/);

@@ -130,26 +130,37 @@ public class TextEditorContainer extends LayoutPanel implements CanFocus
       
       // set it visible (and others invisible)
       widgets_.forEach(w -> {
-         if (w == widget) 
-         {
-            setWidgetVisible(w.asWidget(), true);
-            forceLayout();
-            if (focus)
-               w.focus();
-         }
-         else
-         {
-            setWidgetVisible(w.asWidget(), false);
-            forceLayout();
-         }
-        
+         setWidgetVisible(w.asWidget(), w == widget);
       });
+      
+      // force layout
+      forceLayout();
+      
+      // focus if requested
+      if (focus)
+         widget.focus();
    }
    
    public void hideWidget(IsHideableWidget widget)
    {
       setWidgetVisible(widget.asWidget(), false);
       forceLayout();
+   }
+   
+   // remove a widget
+   public boolean removeWidget(IsHideableWidget widget)
+   {
+      if (widget != null)
+      {
+         widgets_.remove(widget);
+         remove(widget.asWidget());
+         forceLayout();
+         return true;
+      } 
+      else
+      {
+         return false;
+      }
    }
    
    

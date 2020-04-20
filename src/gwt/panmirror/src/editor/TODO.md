@@ -6,30 +6,47 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
-Bookdown/Blogdown:
-- Implement universal \@ref handling (parse the \ coming in and remove it, then make sure we write it)
-  This is important for backends that don't escape it (e.g. blackfriday)
-- Implement shortcode handling (https://gohugo.io/content-management/shortcodes/)
-- Input rule for (PART\*) to remove the slash
-- Alison on blogdown engines, etc.
+The editor can sometimes come up empty (on cold start). setTimeout
+issue during init sequence?
+
+Consider settings for:
+  - Editor width in pixels
+  - Editor font size
+
+Implement shortcode handling (https://gohugo.io/content-management/shortcodes/)
+  - Pattern matching based mark detector for just the standard and close variations (standalone marks)
+  - WriteRawMarkdown for < > delimiters
+  - Command in UI?
+  - Consider shortcode blocks?
+
+For .unnumbered write all the attributes with writeRawMarkdown (with quote escaping and \ escaping)
+Bookdown parts: eliminate the \ in (PART\*) if they type it (check if it's H1 only). Need a
+BookdownExtensions.partHeader for this.
+
+Consider math in code feature for blackfriday (wrap/unwrap). Would need BlogdownExtensions.mathInCode
 
 Link popups no longer truncated (see advanced_ui.Rmd)
 
 Positioning of ellipses in props button
+Button ellipses shouldn't require positioning override
+(see EditorPane.module.scss)
 
-Round-trip tests in Mastering Shiny
+Alison on blogdown engines, etc.
 
-More complete docs (cross refs, etc.)
-
-Bookdown Theroms (equation w/ some narrative)
+Bookdown & Blogdown docs:
+  - Math in code
+  - @ref has no \
+  - Heading parts (need to explicitly use .unnumbered and don't use the \* escape)
+  - Using blackfriday explicitly
 
 MathJax preview. When containing the selection, the math will show both the code and the preview. When not containing the selection will show the preview. (so probably require a node view for this). Consider a “done” gesture for display math. May need to bring back
 escaping of $ in math as this mode will clearly not be "source mode" style latex equation editing
 
+Possibly have a special editing mode for thereoms?
+
+
 ## Future
 
-Button ellipses shouldn't require positioning override
-(see EditorPane.module.scss)
 
 Google Docs style list toggling
 
