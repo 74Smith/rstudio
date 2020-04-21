@@ -74,6 +74,9 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
    if (from.rVersionsMultiple != boost::none)
       pTo->rVersionsMultiple = from.rVersionsMultiple.get();
 
+   if (from.sessionLimit != boost::none)
+      pTo->sessionLimit = from.sessionLimit.get();
+
    if (from.sessionTimeoutMinutes != boost::none)
       pTo->sessionTimeoutMinutes = from.sessionTimeoutMinutes.get();
 
@@ -391,6 +394,10 @@ private:
                std::string value = child.second.data();
                bool multiVersion = boost::algorithm::trim_copy(value) == "1";
                userProfile.rVersionsMultiple = multiVersion;
+            }
+            else if (child.first == kLimitSessionOption)
+            {
+               userProfile.sessionLimit = child.second.get_value<int>();
             }
             else if (child.first == kTimeoutSessionOption)
             {

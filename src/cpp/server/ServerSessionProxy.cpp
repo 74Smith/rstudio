@@ -386,14 +386,21 @@ bool handleLicenseError(
    if (error.getCode() == boost::system::errc::operation_not_permitted)
    {
       std::string licenseError = error.getProperty("licenseError");
-      if (licenseError.empty())
-         return false;
+      if (!licenseError.empty())
+      {
+         json::setJsonRpcError(licenseError == "users" ?
+                                 Error(json::errc::MaxUsersReached, ERROR_LOCATION) :
+                                 Error(json::errc::MaxSessionsReached, ERROR_LOCATION),
+                              &(ptrConnection->response())) ;
+      }
 
-      json::setJsonRpcError(licenseError == "users" ?
-                               Error(json::errc::MaxUsersReached, ERROR_LOCATION) :
-                               Error(json::errc::MaxSessionsReached, ERROR_LOCATION),
-                            &(ptrConnection->response())) ;
-      return true;
+      std::string profileError = error.getProperty("profileError");
+      if (profileError == "sessions")
+      {
+         json::setJsonRpcError(Error(json::errc::LimitSessionsReached, ERROR_LOCATION),
+                               &(ptrConnection->response())) ;
+      }
+      return false;
    }
 
    return false;
