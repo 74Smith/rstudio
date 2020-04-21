@@ -109,28 +109,48 @@ int main(int argc, char** argv)
       {
          error = file_utils::changeOwnership(rootJobsDir, options.serverUser());
          if (error)
-            return exitFailure(error, ERROR_LOCATION);
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + rootJobsDir.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       if (jobsDir.exists())
       {
          error = file_utils::changeOwnership(jobsDir, options.serverUser(), true);
          if (error)
-            return exitFailure(error, ERROR_LOCATION);
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + jobsDir.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       if (commandsDir.exists())
       {
          error = file_utils::changeOwnership(commandsDir, options.serverUser(), true);
          if (error)
-            return exitFailure(error, ERROR_LOCATION);
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + commandsDir.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       if (outputDir.exists())
       {
          error = file_utils::changeOwnership(outputDir, options.serverUser());
          if (error)
-            return exitFailure(error, ERROR_LOCATION);
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + outputDir.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       // give up root privilege if requested
