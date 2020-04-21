@@ -34,10 +34,10 @@ const char* kubernetesPhaseToJobStatus(const std::string phase);
 void jobToKubernetesServiceObject(JobPtr pJob,
                                   core::json::Object* pKubernetesServiceObj);
 
-void jobToKubernetesJobObject(JobPtr pJob,
-                              double cpuRequestRatio,
-                              double memoryRequestRatio,
-                              core::json::Object* pKubernetesJobObj);
+core::Error jobToKubernetesJobObject(JobPtr pJob,
+                                     double cpuRequestRatio,
+                                     double memoryRequestRatio,
+                                     core::json::Object* pKubernetesJobObj);
 
 core::Error infoFromKubernetesJobResponse(const core::json::Object& kubernetesResponse,
                                           std::string* pJobName,

@@ -76,11 +76,6 @@ public:
       volume_["azureFile"] = mount.toJson();
    }
 
-   void operator()(const KubernetesPersistentVolumeClaimMount& mount) const
-   {
-      volume_["persistentVolumeClaim"] = mount.toJson();
-   }
-
    void operator()(const PassthroughMount& mount) const
    {
       json::Object mountObj = mount.toJson();
@@ -89,6 +84,29 @@ public:
 
 private:
    json::Object& volume_;
+};
+
+struct KubernetesPersistentVolumeClaimMount
+{
+   KubernetesPersistentVolumeClaimMount() {}
+   KubernetesPersistentVolumeClaimMount(const std::string& claimName) :
+      claimName(claimName) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               KubernetesPersistentVolumeClaimMount* pOut)
+   {
+      return json::readObject(json,
+                              "claimName", pOut->claimName);
+   }
+
+   core::json::Object toJson() const
+   {
+      json::Object object;
+      object["claimName"] = claimName;
+      return object;
+   }
+
+   std::string claimName;
 };
 
 // encoding into dns acceptable format
@@ -286,10 +304,10 @@ Error fillJobWithKubernetesServiceData(JobPtr pJob,
    return Success();
 }
 
-void jobToKubernetesJobObject(JobPtr pJob,
-                              double cpuRequestRatio,
-                              double memoryRequestRatio,
-                              json::Object* pKubernetesJobObj)
+Error jobToKubernetesJobObject(JobPtr pJob,
+                               double cpuRequestRatio,
+                               double memoryRequestRatio,
+                               json::Object* pKubernetesJobObj)
 {
    // jobs are keyed by name in kubernetes
    // in the launcher, jobs are keyed by a unique id
@@ -362,7 +380,33 @@ void jobToKubernetesJobObject(JobPtr pJob,
       volumeMount["readOnly"] = mount.readOnly;
 
       volume["name"] = volumeMount["name"].getString();
-      boost::apply_visitor(MountVisitor(volume), mount.mount);
+
+      if (mount.mountSource.mount.has_value())
+      {
+         // transform standard mounts
+         boost::apply_visitor(MountVisitor(volume), mount.mountSource.mount.get());
+      }
+      else
+      {
+         // transform kubernetes specific mounts
+         if (mount.mountSource.type == "kubernetesPersistentVolumeClaim")
+         {
+            KubernetesPersistentVolumeClaimMount claimMount;
+            Error error = KubernetesPersistentVolumeClaimMount::fromJson(mount.mountSource.source, &claimMount);
+            if (error)
+            {
+               error.addProperty("description", "Invalid KubernetesPersistentVolumeClaim mountSource");
+               return error;
+            }
+
+            volume["persistentVolumeClaim"] = claimMount.toJson();
+         }
+         else
+         {
+            LOG_WARNING_MESSAGE("Ignoring unknown volume type: " + mount.mountSource.type);
+            continue;
+         }
+      }
 
       volumes.push_back(volume);
       volumeMounts.push_back(volumeMount);
@@ -543,6 +587,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
    kubeJob["spec"] = jobSpec;
 
    util::debugLog([=](){ return "Constructed kubernetes job: " + kubeJob.write(); });
+   return Success();
 }
 
 Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
@@ -735,7 +780,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          if (error)
             return error;
 
-         mount.mount = hMount;
+         mount.mountSource = MountSource(hMount);
          mounts[name] = mount;
       }
       else if (!nfs.isEmpty())
@@ -749,7 +794,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          if (error)
             return error;
 
-         mount.mount = nfsMount;
+         mount.mountSource = MountSource(nfsMount);
          mounts[name] = mount;
       }
       else if (!cephfs.isEmpty())
@@ -778,7 +823,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          if (error)
             return error;
 
-         mount.mount = cephFsMount;
+         mount.mountSource = MountSource(cephFsMount);
          mounts[name] = mount;
       }
       else if (!glusterfs.isEmpty())
@@ -792,7 +837,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          if (error)
             return error;
 
-         mount.mount = glusterFsMount;
+         mount.mountSource = MountSource(glusterFsMount);
          mounts[name] = mount;
       }
       else if (!azureFile.isEmpty())
@@ -806,7 +851,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          if (error)
             return error;
 
-         mount.mount = azureFileMount;
+         mount.mountSource = MountSource(azureFileMount);
          mounts[name] = mount;
       }
       else if (!persistentVolumeClaim.isEmpty())
@@ -819,7 +864,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          if (error)
             return error;
 
-         mount.mount = claimMount;
+         mount.mountSource = MountSource("kubernetesPersistentVolumeClaim", persistentVolumeClaim);
          mounts[name] = mount;
       }
       else
@@ -839,7 +884,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
             mountObj[member.getName()] = memberValue.getValue<json::Object>();
             passthroughMount.mountObj = mountObj;
 
-            mount.mount = passthroughMount;
+            mount.mountSource = MountSource(passthroughMount);
             mounts[name] = mount;
             break;
          }

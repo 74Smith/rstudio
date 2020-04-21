@@ -70,11 +70,6 @@ public:
       return std::string();
    }
 
-   std::string operator()(const KubernetesPersistentVolumeClaimMount& mount) const
-   {
-      return std::string();
-   }
-
    std::string operator()(const PassthroughMount& mount) const
    {
       return std::string();
@@ -171,7 +166,7 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
    {
       sandboxArgs.push_back("--mount");
 
-      std::string path = boost::apply_visitor(MountArgVisitor(), mount.mount);
+      std::string path = boost::apply_visitor(MountArgVisitor(), mount.mountSource.mount.get());
       std::string mountStr = path + ":" + mount.mountPath;
       if (mount.readOnly)
          mountStr += ":ro";

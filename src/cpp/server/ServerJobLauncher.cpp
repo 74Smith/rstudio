@@ -335,7 +335,7 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
                             "Path must be specified for 'Host' mounts to indicate where the data source lives",
                             ERROR_LOCATION);
       }
-      pMount->mount = HostMount(path);
+      pMount->mountSource = MountSource(HostMount(path));
    }
    else if (boost::iequals(mountType, "nfs"))
    {
@@ -346,7 +346,7 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
                             "Path must be specified for 'Nfs' mounts to indicate where the data source lives",
                             ERROR_LOCATION);
       }
-      pMount->mount = NfsMount(host, path);
+      pMount->mountSource = MountSource(NfsMount(host, path));
    }
    else if (boost::iequals(mountType, "cephfs"))
    {
@@ -367,7 +367,7 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
       std::string user = getField(fields, "User");
       std::string secretFile = getField(fields, "SecretFile");
       std::string secretRef = getField(fields, "SecretRef");
-      pMount->mount = CephFsMount(monitors, path, user, secretFile, secretRef);
+      pMount->mountSource = MountSource(CephFsMount(monitors, path, user, secretFile, secretRef));
    }
    else if (boost::iequals(mountType, "glusterfs"))
    {
@@ -387,7 +387,7 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
                             ERROR_LOCATION);
       }
 
-      pMount->mount = GlusterFsMount(endpoints, path);
+      pMount->mountSource = MountSource(GlusterFsMount(endpoints, path));
    }
    else if (boost::iequals(mountType, "azurefile"))
    {
@@ -407,7 +407,7 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
                             ERROR_LOCATION);
       }
 
-      pMount->mount = AzureFileMount(secretName, shareName);
+      pMount->mountSource = MountSource(AzureFileMount(secretName, shareName));
    }
    else if (boost::iequals(mountType, "kubernetespersistentvolumeclaim"))
    {
@@ -419,7 +419,10 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
                             ERROR_LOCATION);
       }
 
-      pMount->mount = KubernetesPersistentVolumeClaimMount(claimName);
+      json::Object mountObj;
+      mountObj["claimName"] = claimName;
+
+      pMount->mountSource = MountSource("kubernetesPersistentVolumeClaim", mountObj);
    }
    else if (boost::iequals(mountType, "passthrough"))
    {
@@ -451,7 +454,7 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
          return error;
       }
 
-      pMount->mount = PassthroughMount(mountObj);
+      pMount->mountSource = MountSource(PassthroughMount(mountObj));
    }
    else
    {
@@ -519,10 +522,6 @@ public:
    }
 
    void operator()(rstudio::job_launcher::impls::AzureFileMount& mount) const
-   {
-   }
-
-   void operator()(rstudio::job_launcher::impls::KubernetesPersistentVolumeClaimMount& mount) const
    {
    }
 
@@ -877,8 +876,11 @@ void transformMount(
 {
    boost::replace_all(pMount->mountPath, "{USER}", user);
 
-   MountTransformVisitor visitor(user);
-   boost::apply_visitor(visitor, pMount->mount);
+   if (pMount->mountSource.mount)
+   {
+      MountTransformVisitor visitor(user);
+      boost::apply_visitor(visitor, pMount->mountSource.mount.get());
+   }
 }
 
 void transformEnvVar(

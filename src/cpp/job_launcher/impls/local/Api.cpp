@@ -78,54 +78,6 @@ std::string generateId()
    return id;
 }
 
-class MountValidationVisitor : public boost::static_visitor<Error>
-{
-public:
-   Error operator()(const HostMount& mount) const
-   {
-      return Success();
-   }
-
-   Error operator()(const NfsMount& mount) const
-   {
-     return mountTypeNotSupportedError("nfsMount");
-   }
-
-   Error operator()(const CephFsMount& mount) const
-   {
-      return mountTypeNotSupportedError("cephFsMount");
-   }
-
-   Error operator()(const GlusterFsMount& mount) const
-   {
-      return mountTypeNotSupportedError("glusterFsMount");
-   }
-
-   Error operator()(const AzureFileMount& mount) const
-   {
-      return mountTypeNotSupportedError("azureFileMount");
-   }
-
-   Error operator()(const KubernetesPersistentVolumeClaimMount& mount) const
-   {
-      return mountTypeNotSupportedError("kubernetesPersistentVolumeClaimMount");
-   }
-
-   Error operator()(const PassthroughMount& mount) const
-   {
-      return mountTypeNotSupportedError("passthroughMount");
-   }
-
-private:
-   Error mountTypeNotSupportedError(const std::string& type) const
-   {
-      Error paramError(core::json::errc::ParamInvalid, ERROR_LOCATION);
-      paramError.addProperty("description",
-                             type + " type not supported");
-      return paramError;
-   }
-};
-
 class MountPathVisitor : public boost::static_visitor<FilePath>
 {
 public:
@@ -154,11 +106,6 @@ public:
       return FilePath();
    }
 
-   FilePath operator()(const KubernetesPersistentVolumeClaimMount& mount) const
-   {
-      return FilePath();
-   }
-
    FilePath operator()(const PassthroughMount& mount) const
    {
       return FilePath();
@@ -179,11 +126,14 @@ void convertBindMountPathToRealPath(const JobPtr& pJob,
          // remove any preceding path slashes as FilePath class does not expect it
          boost::trim_left_if(subPathStr, boost::is_any_of("/"));
 
-         MountPathVisitor visitor;
-         FilePath mountSourcePath = boost::apply_visitor(visitor, mount.mount);
+         if (mount.mountSource.mount.has_value())
+         {
+            MountPathVisitor visitor;
+            FilePath mountSourcePath = boost::apply_visitor(visitor, mount.mountSource.mount.get());
 
-         *pPath = mountSourcePath.completeChildPath(subPathStr);
-         return;
+            *pPath = mountSourcePath.completeChildPath(subPathStr);
+            return;
+         }
       }
    }
 }
@@ -450,15 +400,15 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    // validate mounts
    for (const Mount& mount : mounts)
    {
-      Error error = boost::apply_visitor(MountValidationVisitor(), mount.mount);
-      if (error)
+      if (mount.mountSource.type != "host" ||
+          !mount.mountSource.mount.has_value())
       {
          std::string json = mount.toJson().write();
          comms_->sendResponse(ErrorResponse(request->requestId,
                                             nextResponseId(),
                                             ResponseError::InvalidRequest,
                                             "Invalid mount: " + json + " - " +
-                                            error.getProperty("description")));
+                                               "only host mounts are supported"));
          return;
       }
    }

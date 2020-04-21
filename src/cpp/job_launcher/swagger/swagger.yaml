@@ -547,19 +547,19 @@ definitions:
       mountPath:
         type: "string"
         description: "Destination path where the mount should be mounted to"
-      hostMount:
-        $ref: "#/definitions/HostMount"
-      nfsMount:
-        $ref: "#/definitions/NfsMount"
-      cephFsMount:
-        $ref: "#/definitions/CephFsMount"
-      glusterFsMount:
-        $ref: "#/definitions/GlusterFsMount"
-      azureFileMount:
-        $ref: "#/definitions/AzureFileMount"
-      passthroughMount:
+      mountSource:
+        $ref: "#/definitions/MountSource"
+  MountSource:
+    type: "object"
+    required: ["type", "source"]
+    properties:
+      type:
+        type: "string"
+        description: "Name of the type of the mount. Usually the object name in camelCase without the 'Mount' moniker at the end. For example, 'host', 'nfs', or 'azureFile'."
+      source:
         type: "object"
-        description: "Passthrough mount which is not modified and sent directly to the backend. Can be any JSON object"
+        enum: [$ref: "#/definitions/HostMount", $ref: "#/definitions/NfsMount", $ref: "#/definitions/CephFsMount", $ref: "#/definitions/GlusterFsMount", $ref: "#/definitions/AzureFileMount", $ref: "#/definitions/KubernetesPersistentVolumeClaimMount"]
+        description: "The actual mount type object, such as HostMount of NfsMount, depending on type."
   HostMount:
     type: "object"
     required: ["path"]

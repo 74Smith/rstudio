@@ -623,7 +623,14 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
 
    // translate the incoming job request to a kubernetes job object
    json::Object kubernetesJob;
-   jobToKubernetesJobObject(pJob, cpuRequestRatio, memoryRequestRatio, &kubernetesJob);
+   Error error = jobToKubernetesJobObject(pJob, cpuRequestRatio, memoryRequestRatio, &kubernetesJob);
+   if (error)
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::InvalidRequest,
+                                         error.getProperty("description")));
+      return;
+   }
 
    // apply user-specified job JSON overrides (if applicable)
    std::vector<std::pair<std::string, json::Value>> jobOverrides =

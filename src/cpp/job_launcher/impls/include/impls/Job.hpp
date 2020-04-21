@@ -135,20 +135,6 @@ struct AzureFileMount
    std::string shareName;
 };
 
-struct KubernetesPersistentVolumeClaimMount
-{
-   KubernetesPersistentVolumeClaimMount() {}
-   KubernetesPersistentVolumeClaimMount(const std::string& claimName) :
-      claimName(claimName) {}
-
-   static core::Error fromJson(const core::json::Object& json,
-                               KubernetesPersistentVolumeClaimMount* pOut);
-
-   core::json::Object toJson() const;
-
-   std::string claimName;
-};
-
 struct PassthroughMount
 {
    PassthroughMount() {}
@@ -170,13 +156,41 @@ struct PassthroughMount
    core::json::Object mountObj;
 };
 
+typedef boost::variant<HostMount,
+                       NfsMount,
+                       CephFsMount,
+                       GlusterFsMount,
+                       AzureFileMount,
+                       PassthroughMount> CommonMountSource;
+
+struct MountSource
+{
+   MountSource();
+
+   MountSource(const std::string& type,
+               const core::json::Object& source);
+
+   MountSource(const CommonMountSource& mountSource);
+
+   static core::Error fromJson(const core::json::Object& json,
+                               MountSource* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string type;
+   core::json::Object source;
+
+   boost::optional<core::Error> error;
+   boost::optional<CommonMountSource> mount;
+};
+
 struct Mount
 {
    Mount() : readOnly(false) {}
    Mount(const std::string& mountPath,
          bool readOnly,
-         const boost::variant<HostMount, NfsMount>& mount) :
-      mountPath(mountPath), readOnly(readOnly), mount(mount) {}
+         const MountSource& mountSource) :
+      mountPath(mountPath), readOnly(readOnly), mountSource(mountSource) {}
 
    static core::Error fromJson(const core::json::Object& json,
                                Mount* pOut);
@@ -185,13 +199,7 @@ struct Mount
 
    std::string mountPath;
    bool readOnly;
-   boost::variant<HostMount,
-                  NfsMount,
-                  CephFsMount,
-                  GlusterFsMount,
-                  AzureFileMount,
-                  KubernetesPersistentVolumeClaimMount,
-                  PassthroughMount> mount;
+   MountSource mountSource;
 };
 
 struct JobConfig
