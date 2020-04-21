@@ -184,7 +184,7 @@ Here's an example profiles file that illustrates each of these types:
 cpu-affinity = 1-4
 max-processes = 800
 max-memory-mb = 2048
-session-limit=1
+session-limit=5
 session-timeout-minutes=60
 session-timeout-kill-hours=24
 
@@ -1542,4 +1542,3 @@ Define additional system languages by placing Hunspell `.aff` files in:
 Define additional custom dictionaries by placing Hunspell`.dic` files in:
 
     /etc/rstudio/dictionaries/custom
-
