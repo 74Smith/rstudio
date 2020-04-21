@@ -429,7 +429,12 @@ Error initialize()
    FilePath nginxConfFile = confPath.completeChildPath(kNginxConf);
    error = file_utils::changeOwnership(nginxConfFile, options().serverUser());
    if (error)
-      return error;
+   {
+      error.addProperty("description",
+                        "Could not change owner for path " + nginxConfFile.getAbsolutePath() +
+                           ". Is root squash enabled?");
+      LOG_ERROR(error);
+   }
 
    // run the stop command in case there is an existing instance running
    FilePath nginxPath = getServerPathOption(kServerNginxPathOption);

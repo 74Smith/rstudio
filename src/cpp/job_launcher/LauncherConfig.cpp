@@ -359,7 +359,12 @@ private:
       {
          error = file_utils::changeOwnership(scratchPath, serverUser_);
          if (error)
-            return error;
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + scratchPath.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       // set default permissions to rwxr-xr-x to allow everyone to read/traverse
@@ -367,7 +372,12 @@ private:
       error = core::system::changeFileMode(
                scratchPath, core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
       if (error)
-         return error;
+      {
+         error.addProperty("description",
+                           "Could not change permissions on path " + scratchPath.getAbsolutePath() +
+                              ". Is root squash enabled?");
+         LOG_ERROR(error);
+      }
 
       return Success();
    }
