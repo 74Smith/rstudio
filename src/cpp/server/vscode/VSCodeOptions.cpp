@@ -17,6 +17,8 @@
 
 #include <shared_core/FilePath.hpp>
 
+#include <core/system/Xdg.hpp>
+
 #include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core ;
@@ -67,7 +69,7 @@ ProgramStatus Options::read()
       "whether to disable running of bash profile scripts when starting vscode sessions");
 
    // define program options
-   FilePath defaultConfigPath("/etc/rstudio/vscode.conf");
+   FilePath defaultConfigPath = core::system::xdg::systemConfigFile("vscode.conf");
    std::string configFile = defaultConfigPath.exists() ? defaultConfigPath.getAbsolutePath() : "";
    program_options::OptionsDescription optionsDesc("vscode", configFile);
 

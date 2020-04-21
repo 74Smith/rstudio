@@ -60,6 +60,7 @@ export interface CodeViewOptions {
   borderColorClass?: string; 
   firstLineMeta?: boolean;
   lineNumbers?: boolean;
+  bookdownTheorems?: boolean;
   lineNumberFormatter?: (line: number) => string;
 }
 
@@ -161,4 +162,14 @@ export function editingRootNodeClosestToPos($pos: ResolvedPos) {
     findParentNodeOfTypeClosestToPos($pos, schema.nodes.body) ||
     findParentNodeOfTypeClosestToPos($pos, schema.nodes.note)
   );
+}
+
+export function editingRootScrollContainerElement(view: EditorView) {
+  const editingNode = editingRootNode(view.state.selection);
+  if (editingNode) {
+    const editingEl = view.domAtPos(editingNode.pos + 1).node;
+    return editingEl.parentElement;
+  } else {
+    return undefined;
+  }
 }

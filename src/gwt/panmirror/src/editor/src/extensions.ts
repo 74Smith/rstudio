@@ -41,6 +41,7 @@ import {
 import { EditorEvents } from './api/events';
 import { AttrEditOptions } from './api/attr_edit';
 import { PandocCapabilities } from './api/pandoc_capabilities';
+import { EditorFormat } from './api/format';
 
 // required extensions (base non-customiziable pandoc nodes/marks + core behaviors)
 import nodeText from './nodes/text';
@@ -84,6 +85,8 @@ import markRawHTML from './marks/raw_inline/raw_html';
 import markMath from './marks/math/math';
 import markCite from './marks/cite/cite';
 import markSpan from './marks/span';
+import markXRef from './marks/xref';
+import markFormatComment from './marks/format_comment';
 
 // nodes
 import nodeFootnote from './nodes/footnote/footnote';
@@ -101,6 +104,7 @@ import { attrEditDecorationPlugin } from './behaviors/attr_edit/attr_edit-decora
 
 
 export function initExtensions(
+  format: EditorFormat,
   options: EditorOptions,
   ui: EditorUI,
   events: EditorEvents,
@@ -109,7 +113,7 @@ export function initExtensions(
   pandocCapabilities: PandocCapabilities,
 ): ExtensionManager {
   // create extension manager
-  const manager = new ExtensionManager(pandocExtensions, pandocCapabilities, options, ui, events);
+  const manager = new ExtensionManager(pandocExtensions, pandocCapabilities, format, options, ui, events);
 
   // required extensions
   manager.register([
@@ -157,7 +161,9 @@ export function initExtensions(
     markMath,
     markCite,
     markSpan,
-
+    markXRef,
+    markFormatComment,
+    
     // nodes
     nodeDiv,
     nodeFootnote,
@@ -195,6 +201,7 @@ export function initExtensions(
 export class ExtensionManager {
   private pandocExtensions: PandocExtensions;
   private pandocCapabilities: PandocCapabilities;
+  private format: EditorFormat;
   private options: EditorOptions;
   private ui: EditorUI;
   private events: EditorEvents;
@@ -203,12 +210,14 @@ export class ExtensionManager {
   public constructor(
     pandocExtensions: PandocExtensions, 
     pandocCapabilities: PandocCapabilities, 
+    format: EditorFormat,
     options: EditorOptions, 
     ui: EditorUI, 
     events: EditorEvents
   ) {
     this.pandocExtensions = pandocExtensions;
     this.pandocCapabilities = pandocCapabilities;
+    this.format = format;
     this.options = options;
     this.ui = ui;
     this.events = events;
@@ -218,7 +227,14 @@ export class ExtensionManager {
   public register(extensions: ReadonlyArray<Extension | ExtensionFn>): void {
     extensions.forEach(extension => {
       if (typeof extension === 'function') {
-        const ext = extension(this.pandocExtensions, this.pandocCapabilities, this.ui, this.options, this.events);
+        const ext = extension(
+          this.pandocExtensions, 
+          this.pandocCapabilities, 
+          this.ui, 
+          this.format, 
+          this.options, 
+          this.events)
+        ;
         if (ext) {
           this.extensions.push(ext);
         }
@@ -279,6 +295,11 @@ export class ExtensionManager {
 
   public pandocInlineHTMLReaders(): readonly PandocInlineHTMLReaderFn[] {
     const htmlReaders: PandocInlineHTMLReaderFn[] = [];
+    this.pandocMarks().forEach((mark: PandocMark) => {
+      if (mark.pandoc.inlineHTMLReader) {
+        htmlReaders.push(mark.pandoc.inlineHTMLReader);
+      }
+    });
     this.pandocNodes().forEach((node: PandocNode) => {
       if (node.pandoc.inlineHTMLReader) {
         htmlReaders.push(node.pandoc.inlineHTMLReader);

@@ -1,7 +1,7 @@
 /*
  * ServerUserProfiles.cpp
  *
- * Copyright (C) 2009-12 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -32,6 +32,7 @@
 #include <core/Thread.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/Xdg.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 
 #include <session/SessionConstants.hpp>
@@ -97,7 +98,8 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
 
 void logAffinityStringWarning(const std::string& affinityStr)
 {
-   boost::format fmt("Invalid cpu-affinity string in /etc/rstudio/profiles: "
+   std::string profiles = core::system::xdg::systemConfigFile("profiles").getAbsolutePath();
+   boost::format fmt("Invalid cpu-affinity string in " + profiles + ": "
                      "\"%1%\". This machine has %2% addressable CPUs.");
    std::string msg = boost::str(fmt % affinityStr % core::system::cpuCount());
    LOG_WARNING_MESSAGE(msg);
@@ -166,12 +168,12 @@ public:
       {
          profileTree_.clear();
 
-         std::string profileFile = "/etc/rstudio/profiles";
-         if (FilePath::exists(profileFile))
+         profileFile_ = core::system::xdg::systemConfigFile("profiles").getAbsolutePath();
+         if (FilePath::exists(profileFile_))
          {
             try
             {
-               ini_parser::read_ini(profileFile, profileTree_);
+               ini_parser::read_ini(profileFile_, profileTree_);
             }
             catch(const ini_parser_error& e)
             {
@@ -236,7 +238,7 @@ public:
             if (child.second.size() == 0)
             {
                LOG_WARNING_MESSAGE(
-                  "Option in /etc/rstudio/profiles located "
+                  "Option in " + profileFile_ + " located "
                   "outside of a section: " + child.first + " = " +
                   child.second.data());
                continue;
@@ -375,7 +377,7 @@ private:
       }
    }
 
-   static UserProfile profileFromNode(const ptree& node)
+   UserProfile profileFromNode(const ptree& node)
    {
       UserProfile userProfile;
       try
@@ -431,7 +433,7 @@ private:
             else
             {
                LOG_WARNING_MESSAGE(
-                 "Unrecognized option in /etc/rstudio/profiles: " +
+                 "Unrecognized option in " + profileFile_ + ": " +
                  child.first + " = " + child.second.data());
             }
          }
@@ -451,6 +453,7 @@ private:
    typedef std::map<std::string,core::r_util::RVersion> RVersions;
    RVersions rVersions_;
    ptree profileTree_;
+   std::string profileFile_;
 };
 
 // static user profiles singleton

@@ -66,6 +66,7 @@
 #include "ServerOffline.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerREnvironment.hpp"
+#include "ServerXdgVars.hpp"
 
 // Pro includes
 #include "ServerActivation.hpp"
@@ -664,6 +665,11 @@ int main(int argc, char * const argv[])
             monitor::client().createLogDestination(core::log::LogLevel::WARN, kProgramIdentity));
       }
 
+      // initialize XDG var insertion
+      error = xdg_vars::initialize();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
+
       // call overlay initialize
       error = overlay::initialize();
       if (error)
@@ -684,7 +690,7 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
-      // add handlers and initiliaze addins (offline has distinct behavior)
+      // add handlers and initialize addins (offline has distinct behavior)
       if (server::options().serverOffline())
       {
          offline::httpServerAddHandlers();

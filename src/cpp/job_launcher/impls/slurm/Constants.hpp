@@ -1,7 +1,7 @@
 /*
 * Constants.hpp
 *
-* Copyright (C) 2018 by RStudio, PBC
+* Copyright (C) 2018-20 by RStudio, PBC
 *
 * Unless you have received this program directly from RStudio pursuant
 * to the terms of a commercial license agreement with RStudio, then
@@ -17,8 +17,8 @@
 #define LAUNCHER_IMPLS_SLURM_CONSTANTS_HPP
 
 // Default values
-#define kConfDefaultFile "/etc/rstudio/launcher.slurm.conf"
-#define kProfilesDefaultFile "/etc/rstudio/launcher.slurm.profiles.conf"
+#define kConfDefaultFile "launcher.slurm.conf"
+#define kProfilesDefaultFile "launcher.slurm.profiles.conf"
 #define kDefaultStoragePath "~/slurm-data"
 #define kNoDefault ""
 

@@ -1,7 +1,7 @@
 /*
  * LauncherConfig.cpp
  *
- * Copyright (C) 2017-18 by RStudio, PBC
+ * Copyright (C) 2017-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -32,6 +32,7 @@
 #include <core/ProgramOptions.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/ConfigParams.hpp>
@@ -53,8 +54,9 @@ namespace {
 
 Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
+   std::string configFile = core::system::xdg::systemConfigFile(kConfigFile).getAbsolutePath();
    return systemError(boost::system::errc::protocol_error,
-                      "Invalid line in " kConfigFile " config file: " + line +
+                      "Invalid line in " + configFile + " config file: " + line +
                          "; Lines must either be section headers or a value within a section.",
                       location);
 }
@@ -510,7 +512,8 @@ Config& config()
    {
       // no configuration type explicitly set
       // return default file config
-      Error error = useFileConfig(kConfigFile);
+      Error error = useFileConfig(
+                  core::system::xdg::systemConfigFile(kConfigFile).getAbsolutePath());
       if (error)
          LOG_ERROR(error);
    }
