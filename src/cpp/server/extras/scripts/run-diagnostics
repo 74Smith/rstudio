@@ -43,10 +43,10 @@ gather_info () {
 
     add_label "R config files"
 
-# Parse contents of r-versions to detect all R_HOME paths and store in array
+    # Parse contents of r-versions to detect all R_HOME paths and store in array
     R_CONFIG_DIR=($(cat /var/lib/rstudio-server/r-versions | grep R_HOME | cut -d '"' -f4))
 
-# append /etc to each directory in array
+    # append /etc to each directory in array
     R_CONFIG_DIR=( "${R_CONFIG_DIR[@]/%//etc}" )
 
     for m in "${R_CONFIG_DIR[@]}"
