@@ -979,7 +979,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       // forcefully enable multiple sessions
       if (!getServerBoolOption(kServerMultiSession))
       {
-         LOG_WARNING_MESSAGE("Multi session support is requred for launcher sessions "
+         LOG_WARNING_MESSAGE("Multi session support is required for launcher sessions "
                              "so it has automatically been enabled.");
          overlayOptions_[kServerMultiSession] = "1";
       }
@@ -1047,6 +1047,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          *pErrMsg = "Launcher SSL connections can only be used over TCP/IP";
          return false;
       }
+   }
+
+   // forcefully disable project sharing
+   // launcher validation above may have enabled multi session
+   if (!getServerBoolOption(kServerMultiSession) && getServerBoolOption(kServerProjectSharing))
+   {
+      LOG_WARNING_MESSAGE("Multi session support is required for project sharing "
+                           "so it has automatically been disabled.");
+      overlayOptions_[kServerProjectSharing] = "0";
    }
 
    return true;
