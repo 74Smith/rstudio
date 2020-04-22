@@ -360,14 +360,24 @@ private:
       {
          error = scratchPath.changeOwnership(serverUser);
          if (error)
-            return error;
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + scratchPath.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       // set default permissions to rwxr-xr-x to allow everyone to read/traverse
       // but give full access to the server user
       error = scratchPath.changeFileMode(core::FileMode::USER_READ_WRITE_EXECUTE_ALL_READ_EXECUTE);
       if (error)
-         return error;
+      {
+         error.addProperty("description",
+                           "Could not change permissions on path " + scratchPath.getAbsolutePath() +
+                              ". Is root squash enabled?");
+         LOG_ERROR(error);
+      }
 
       return Success();
    }
