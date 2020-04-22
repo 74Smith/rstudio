@@ -169,7 +169,12 @@ Error initialize()
       // this ensures that it can be written to even when we drop privilege
       file_utils::changeOwnership(server::getServerPathOption(kRVersionsPath), options().serverUser());
       if (error)
-         return error;
+      {
+         error.addProperty("description",
+                           "Could not change owner for path " + server::getServerPathOption(kRVersionsPath).getAbsolutePath() +
+                              ". Is root squash enabled?");
+         LOG_ERROR(error);
+      }
    }
 
    // install a session launch profile filter to pass along the kRVersionsPath
