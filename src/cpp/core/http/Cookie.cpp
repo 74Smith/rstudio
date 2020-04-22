@@ -29,12 +29,14 @@ Cookie::Cookie(const Request& request,
                const std::string& name,
                const std::string& value, 
                const std::string& path,
-               bool httpOnly, 
-               bool secure) 
+               SameSite sameSite /*= SameSite::UNDEFINED*/,
+               bool httpOnly /*= false*/, 
+               bool secure /*= false*/) 
    :  name_(name), 
       value_(value), 
       path_(path), 
       expires_(not_a_date_time),
+      sameSite_(sameSite),
       httpOnly_(httpOnly),
       secure_(secure)
 {
@@ -81,7 +83,12 @@ void Cookie::setSecure()
 {
    secure_ = true;
 }
-   
+
+void Cookie::setSameSite(SameSite sameSite)
+{
+   sameSite_ = sameSite;
+}
+
 std::string Cookie::cookieHeaderValue() const
 {
    // basic name/value
@@ -117,6 +124,23 @@ std::string Cookie::cookieHeaderValue() const
    // secure if specified
    if (secure_)
       headerValue << "; secure";
+
+   switch (sameSite_)
+   {
+      case SameSite::NONE:
+         if (secure_)
+            headerValue << "; SameSite=None";
+         break;
+      case SameSite::LAX:
+         headerValue << "; SameSite=Lax";
+         break;
+      case SameSite::STRICT:
+         headerValue << "; SameSite=Strict";
+         break;
+      case SameSite::UNDEFINED:
+         // do nothing
+         break;
+   }
 
    // return the header value 
    return headerValue.str() ;

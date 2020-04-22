@@ -28,10 +28,19 @@ namespace http {
 class Cookie
 {
 public:
+   enum class SameSite
+   {
+      UNDEFINED,
+      NONE,
+      LAX,
+      STRICT,
+   };
+
    Cookie(const Request& request,
           const std::string& name,
           const std::string& value, 
           const std::string& path,
+          SameSite sameSite = SameSite::UNDEFINED,
           bool httpOnly = false,
           bool secure = false);
    virtual ~Cookie();
@@ -57,6 +66,7 @@ public:
    
    void setHttpOnly();
    void setSecure();
+   void setSameSite(SameSite sameSite);
 
    std::string cookieHeaderValue() const ;
 
@@ -66,6 +76,7 @@ private:
    std::string domain_ ;
    std::string path_ ;
    boost::posix_time::ptime expires_ ;
+   SameSite sameSite_;
    bool httpOnly_;
    bool secure_;
 };
