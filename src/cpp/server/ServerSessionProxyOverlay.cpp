@@ -341,10 +341,29 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                 kBaseAddressCookie,
                                 baseAddress,
                                 baseAddress,
+                                options().wwwIFrameEmbedding()
+                                   ? http::Cookie::SameSite::NONE
+                                   : http::Cookie::SameSite::LAX,
                                 true,        // HTTP only
-                                isSecure);
+                                options().wwwIFrameEmbedding() ? true : isSecure);
             cookie.setExpires(authExpirationDuration());
             alteredResponse.addCookie(cookie);
+
+            // some browsers may swallow a cookie with SameSite=None
+            // so create an additional legacy cookie without SameSite
+            // which would be swalllowed by a standard-conforming browser
+            if (options().wwwIFrameEmbedding())
+            {
+               http::Cookie cookie(*pContext->request().get(),
+                                 kBaseAddressCookie "-legacy",
+                                 baseAddress,
+                                 baseAddress,
+                                 http::Cookie::SameSite::UNDEFINED,
+                                 true,        // HTTP only
+                                 isSecure);
+               cookie.setExpires(authExpirationDuration());
+               alteredResponse.addCookie(cookie);               
+            }
          }
 
          // copy over auth cookies that were refreshed
@@ -358,7 +377,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          bool copyAuthCookies = (pContext->context().scope.isJupyterLab() ||
                                  pContext->context().scope.isVSCode()) ||
                (pContext->context().scope.isJupyterNotebook() &&
-                pContext->request()->cookieValue(kUserIdCookie).empty());
+                (pContext->request()->cookieValue(kUserIdCookie).empty() && pContext->request()->cookieValue(kUserIdCookie "-legacy").empty()));
          http::Headers extraHeaders = copyAuthCookies ?
                   getAuthCookies(pContext->connection()->response()) :
                   http::Headers();

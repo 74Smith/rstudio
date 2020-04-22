@@ -415,7 +415,10 @@ void refreshAuthCookies(const std::string& userIdentifier,
       // clear any existing auth cookies first - this method can be invoked multiple
       // times depending on the handler type (for example, an upload handler)
       pResponse->clearCookies();
-      bool persist = request.cookieValue(kPersistAuthCookie) == "1" ? true : false;
+      std::string persistCookie = request.cookieValue(kPersistAuthCookie);
+      if (persistCookie.empty())
+         persistCookie = request.cookieValue(kPersistAuthCookie "-legacy");
+      bool persist = persistCookie == "1" ? true : false;
       s_handler.refreshAuthCookies(request, userIdentifier, persist, pResponse);
    }
 }

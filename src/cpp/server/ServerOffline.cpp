@@ -92,6 +92,7 @@ Error httpServerAddHandlers()
    uri_handlers::addBlocking("/images",
                              gwt::fileHandlerFunction(options.wwwLocalPath(),
                                                       useSecureCookies,
+                                                      options.wwwIFrameEmbedding(),
                                                       "/"));
    
    // default handler sends back offline page or json error as appropriate

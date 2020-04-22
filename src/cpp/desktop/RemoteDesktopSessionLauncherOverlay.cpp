@@ -22,6 +22,8 @@
 #include <core/http/TcpIpBlockingClient.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/http/URL.hpp>
+#include <core/http/CSRFToken.hpp>
+#include <core/http/AuthCookies.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
@@ -148,10 +150,14 @@ std::map<std::string, QNetworkCookie> RemoteDesktopSessionLauncher::getCookies()
 void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
 {
    std::string cookieName = cookie.name().toStdString();
-   if (cookieName == "user-id" ||
-       cookieName == "csrf-token" ||
-       cookieName == "persist-auth" ||
-       cookieName == "user-list-id")
+   if (cookieName == kUserIdCookie ||
+       cookieName == kCSRFTokenCookie ||
+       cookieName == kPersistAuthCookie ||
+       cookieName == kUserListCookie ||
+       cookieName == kUserIdCookie "-legacy" ||
+       cookieName == kCSRFTokenCookie "-legacy" ||
+       cookieName == kUserListCookie "-legacy" ||
+       cookieName == kPersistAuthCookie "-legacy")
    {
       bool hasAuthCookies = false;
 
@@ -161,9 +167,10 @@ void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
 
          // we do not consider persist-auth as a required cookie as it is optional
          hasAuthCookies =
-               authCookies_.count("user-id") > 0 &&
-               authCookies_.count("csrf-token") > 0 &&
-               authCookies_.count("user-list-id") > 0;
+               (authCookies_.count(kUserIdCookie) > 0 || authCookies_.count(kUserIdCookie "-legacy") > 0) &&
+               (authCookies_.count(kCSRFTokenCookie) > 0 || authCookies_.count(kCSRFTokenCookie "-legacy") > 0) &&
+               (authCookies_.count(kUserListCookie) > 0 || authCookies_.count(kUserListCookie "-legacy") > 0) &&
+               (authCookies_.count(kPersistAuthCookie) > 0 || authCookies_.count(kPersistAuthCookie "-legacy") > 0);
       }
       END_LOCK_MUTEX
 

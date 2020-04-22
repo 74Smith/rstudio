@@ -17,6 +17,7 @@
 #include <boost/filesystem.hpp>
 
 #include <core/http/Cookie.hpp>
+#include <core/http/AuthCookies.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>
 
@@ -100,7 +101,7 @@ createClient(boost::asio::io_service& ioService,
    if (includeAuth)
    {
       http::Cookie authCookie =
-            http::secure_cookie::createSecureCookie("user-id", username, request,
+            http::secure_cookie::createSecureCookie(kUserIdCookie, username, request,
                                                      boost::posix_time::time_duration(1, 0, 0, 0),
                                                      "/", false);
       request.setHeader("Cookie", authCookie.cookieHeaderValue());

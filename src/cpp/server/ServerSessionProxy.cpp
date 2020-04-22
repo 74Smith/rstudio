@@ -229,8 +229,12 @@ void rewriteLocalhostAddressHeader(const std::string& headerName,
       std::string portToken = originalRequest.cookieValue(kPortTokenCookie);
       if (portToken.empty())
       {
-         // we'll try the default token if no token was supplied on the request
-         portToken = kDefaultPortToken;
+         portToken = originalRequest.cookieValue(kPortTokenCookie "-legacy");
+         if (portToken.empty())
+         {
+            // we'll try the default token if no token was supplied on the request
+            portToken = kDefaultPortToken;
+         }
       }
 
       portId = server_core::transformPort(portToken, *portNum);
@@ -775,7 +779,10 @@ http::Headers getAuthCookies(const http::Response& response)
    {
       if ((cookie.value.find(kUserIdCookie) != std::string::npos) ||
           (cookie.value.find(kPersistAuthCookie) != std::string::npos) ||
-          (cookie.value.find(kCSRFTokenCookie) != std::string::npos))
+          (cookie.value.find(kCSRFTokenCookie) != std::string::npos) ||
+          (cookie.value.find(kUserIdCookie "-legacy") != std::string::npos) ||
+          (cookie.value.find(kPersistAuthCookie "-legacy") != std::string::npos) ||
+          (cookie.value.find(kCSRFTokenCookie "-legacy") != std::string::npos))
          authCookies.push_back(cookie);
    }
    return authCookies;
@@ -1014,8 +1021,12 @@ void proxyLocalhostRequest(
    std::string portToken = ptrConnection->request().cookieValue(kPortTokenCookie);
    if (portToken.empty())
    {
-      // we'll try the default token if no token was supplied on the request
-      portToken = kDefaultPortToken;
+      portToken = ptrConnection->request().cookieValue(kPortTokenCookie "-legacy");
+      if (portToken.empty())
+      {
+         // we'll try the default token if no token was supplied on the request
+         portToken = kDefaultPortToken;
+      }
    }
 
    // unscramble the port using the token

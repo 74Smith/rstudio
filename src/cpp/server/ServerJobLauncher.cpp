@@ -23,6 +23,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncServer.hpp>
 #include <core/http/Cookie.hpp>
+#include <core/http/AuthCookies.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
@@ -1083,7 +1084,7 @@ void setProfile(const std::string& sessionUrl,
    // because it is only applicable to the job launcher session and users should always be able
    // to continue to log in to their session
    http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie("user-id", pProfile->context.username,
+         http::secure_cookie::createSecureCookie(kUserIdCookie, pProfile->context.username,
                                                  http::Request(),
                                                   boost::posix_time::time_duration(24 * 365, 0, 0, 0),
                                                   "/", false);

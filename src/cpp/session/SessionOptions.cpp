@@ -256,6 +256,9 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       (kUseSecureCookiesSessionOption,
        value<bool>(&useSecureCookies_)->default_value(false),
        "whether to mark cookies as secure")
+      (kIFrameEmbeddingSessionOption,
+       value<bool>(&iFrameEmbedding_)->default_value(false),
+       "whether to mark cookies as samesite=none for iframe embedding")
       ("restrict-directory-view",
        value<bool>(&restrictDirectoryView_)->default_value(false),
        "whether to restrict the directories that can be viewed in the IDE")

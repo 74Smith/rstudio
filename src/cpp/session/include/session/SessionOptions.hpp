@@ -614,6 +614,11 @@ public:
       return useSecureCookies_;
    }
 
+   bool iFrameEmbedding() const
+   {
+      return iFrameEmbedding_;
+   }
+
    bool restrictDirectoryView() const
    {
       return restrictDirectoryView_;
@@ -703,6 +708,7 @@ private:
    bool packageOutputToPackageFolder_;
    std::string terminalPort_;
    bool useSecureCookies_;
+   bool iFrameEmbedding_;
    bool restrictDirectoryView_;
    std::string directoryViewWhitelist_;
    std::string envVarSaveBlacklist_;

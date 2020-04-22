@@ -116,6 +116,11 @@ public:
       return useSecureCookies_;
    }
 
+   bool iFrameEmbedding() const
+   {
+      return iFrameEmbedding_;
+   }
+
    bool launcherSessionsEnabled() const
    {
       return launcherSessionsEnabled_ == "1";
@@ -155,6 +160,7 @@ private:
    bool showUserHomePage_;
    std::string firstProjectTemplatePath_;
    bool useSecureCookies_;
+   bool iFrameEmbedding_;
 
    std::string launcherSessionsEnabled_;
    std::string launcherJobsEnabled_;

@@ -833,8 +833,12 @@ void registerGwtHandlers()
    std::string initJs = "window.program_mode = \"" + options.programMode() + "\";\n";
 
    // set default handler
-   s_defaultUriHandler = gwt::fileHandlerFunction(options.wwwLocalPath(), options.useSecureCookies(), "/",
-         http::UriFilterFunction(), initJs);
+   s_defaultUriHandler = gwt::fileHandlerFunction(options.wwwLocalPath(),
+                                                  options.useSecureCookies(),
+                                                  options.iFrameEmbedding(),
+                                                  "/",
+                                                  http::UriFilterFunction(),
+                                                  initJs);
 }
 
 std::string nextSessionUrl()

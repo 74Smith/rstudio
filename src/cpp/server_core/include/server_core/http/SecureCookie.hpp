@@ -92,7 +92,8 @@ void remove(const http::Request& request,
             const std::string& name,
             const std::string& path,
             core::http::Response* pResponse,
-            bool secure);
+            bool secure,
+            SameSiteMode mode = SameSiteMode::LEGACY);
 
 // initialize with default secure cookie key file
 core::Error initialize();

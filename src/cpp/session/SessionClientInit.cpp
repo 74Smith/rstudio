@@ -100,7 +100,7 @@ std::string userIdentityDisplay(const http::Request& request)
 
 #ifdef RSTUDIO_SERVER
 Error makePortTokenCookie(boost::shared_ptr<HttpConnection> ptrConnection, 
-      boost::shared_ptr<http::Cookie>* pCookie)
+      http::Response& response)
 {
    // extract the base URL
    json::JsonRpcRequest request;
@@ -130,14 +130,35 @@ Error makePortTokenCookie(boost::shared_ptr<HttpConnection> ptrConnection,
    }
 
    // create the cookie; don't set an expiry date as this will be a session cookie
-   *pCookie = boost::make_shared<http::Cookie>(
+   http::Cookie cookie(
             ptrConnection->request(), 
             kPortTokenCookie, 
             persistentState().portToken(), 
-            path,  
+            path,
+            options().iFrameEmbedding()
+               ? http::Cookie::SameSite::NONE
+               : http::Cookie::SameSite::LAX,
             true, // HTTP only -- client doesn't get to read this token
-            baseURL.substr(0, 5) == "https" // secure if using HTTPS
+            options().iFrameEmbedding() ? true : baseURL.substr(0, 5) == "https" // secure if using HTTPS
          );
+   response.addCookie(cookie);
+
+   // some browsers may swallow a cookie with SameSite=None
+   // so create an additional legacy cookie without SameSite
+   // which would be swalllowed by a standard-conforming browser
+   if (options().iFrameEmbedding())
+   {
+      http::Cookie cookie(
+               ptrConnection->request(), 
+               kPortTokenCookie "-legacy", 
+               persistentState().portToken(), 
+               path,
+               http::Cookie::SameSite::UNDEFINED,
+               true, // HTTP only -- client doesn't get to read this token
+               baseURL.substr(0, 5) == "https" // secure if using HTTPS
+            );
+      response.addCookie(cookie);
+   }
 
    return Success();
 }
@@ -567,15 +588,10 @@ void handleClientInit(const boost::function<void()>& initFunction,
 #ifdef RSTUDIO_SERVER
    if (options.programMode() == kSessionProgramModeServer)
    {
-      boost::shared_ptr<http::Cookie> pCookie;
-      Error error = makePortTokenCookie(ptrConnection, &pCookie);
+      Error error = makePortTokenCookie(ptrConnection, response);
       if (error)
       {
          LOG_ERROR(error);
-      }
-      else if (pCookie)
-      {
-         response.addCookie(*pCookie);
       }
    }
 #endif

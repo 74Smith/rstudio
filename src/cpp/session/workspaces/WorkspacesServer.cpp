@@ -220,7 +220,9 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
       std::map<std::string, std::string> vars;
 
       // read existing CSRF token 
-      std::string csrfToken = request.cookieValue("csrf-token");
+      std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+      if (csrfToken.empty())
+         csrfToken = request.cookieValue(kCSRFTokenCookie "-legacy");
       if (csrfToken.empty())
       {
          // no CSRF token set up yet; we usually set this at login but it's normal for it to not be
@@ -228,7 +230,7 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
          bool secure = options().useSecureCookies() ||
                        request.isSecure();
          csrfToken = core::system::generateUuid();
-         core::http::setCSRFTokenCookie(request, boost::optional<boost::gregorian::days>(), csrfToken, secure, pResponse);
+         core::http::setCSRFTokenCookie(request, boost::optional<boost::gregorian::days>(), csrfToken, secure, options().iFrameEmbedding(), pResponse);
       }
       vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 
@@ -594,14 +596,16 @@ bool refreshLocks()
 void pageNotFoundHandler(const http::Request& request,
                          http::Response* pResponse)
 {
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+   if (csrfToken.empty())
+      csrfToken = request.cookieValue(kCSRFTokenCookie "-legacy");
+
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["workspaces_url"] = workspacesHomeUrlPath();
-   vars["csrf_token"] = string_utils::htmlEscape(
-         request.cookieValue("csrf-token"), 
-         true /* isAttribute */);
+   vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 
    FilePath notFoundTemplate = options().wwwPath().completeChildPath("404.htm");
    core::Error err = core::text::renderTemplate(notFoundTemplate, vars, os);
@@ -798,6 +802,10 @@ void showErrorPage(const core::Error& error,
                    const core::http::Request& request,
                    core::http::Response& response)
 {
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+   if (csrfToken.empty())
+      csrfToken = request.cookieValue(kCSRFTokenCookie "-legacy");
+
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
@@ -805,9 +813,7 @@ void showErrorPage(const core::Error& error,
    vars["error_description"] = error.getProperty("description");
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["workspaces_url"] = workspacesHomeUrlPath();
-   vars["csrf_token"] = string_utils::htmlEscape(
-         request.cookieValue("csrf-token"), 
-         true /* isAttribute */);
+   vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 
    FilePath errorTemplate = options().wwwPath().completeChildPath("error.htm");
    core::Error err = core::text::renderTemplate(errorTemplate, vars, os);

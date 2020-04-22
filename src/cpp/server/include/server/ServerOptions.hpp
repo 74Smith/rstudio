@@ -159,6 +159,11 @@ public:
       return wwwAllowedOrigins_;
    }
 
+   bool wwwIFrameEmbedding() const
+   {
+      return wwwIFrameEmbedding_;
+   }
+
    // auth
    bool authNone()
    {
@@ -333,6 +338,7 @@ private:
    bool wwwVerifyUserAgent_;
    bool wwwEnableOriginCheck_;
    std::vector<boost::regex> wwwAllowedOrigins_;
+   bool wwwIFrameEmbedding_;
    bool authNone_;
    bool authValidateUsers_;
    int authStaySignedInDays_;

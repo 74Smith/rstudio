@@ -75,6 +75,28 @@ Error ensureKeyStrength(const std::string& key)
    return Success();
 }
 
+Cookie::SameSite getSameSiteForMode(SameSiteMode mode, bool secure)
+{
+   switch (mode)
+   {
+      case SameSiteMode::LEGACY:
+         // don't define samesite in the cookie, as before Chrome 80
+         // for Chrome 80 and later this implies samesite=lax
+         return Cookie::SameSite::UNDEFINED;
+      case SameSiteMode::IFRAME:
+         // explicitly mark cookies as insecure because 
+         // RStudio is being embedded into an iFrame
+         return Cookie::SameSite::NONE;
+      case SameSiteMode::SECURE:
+         // lax allow links to RStudio to open into existing sessions
+         return Cookie::SameSite::LAX;
+   }
+   // end with strict but we never use that because
+   // it would require folks to always enter credentials
+   // when visiting links to RStudio from another place
+   return Cookie::SameSite::STRICT;
+}
+
 } // anonymous namespace
 
 Error hashWithSecureKey(const std::string& message, std::string* pHMAC)
@@ -127,41 +149,14 @@ http::Cookie createSecureCookie(const std::string& name,
                           http::util::urlEncode(hmac);
    }
 
-   // start with strict but we never use that
-   // it would require folks to always enter credentials
-   // when visiting links to RStudio from another place
-   Cookie::SameSite sameSite = Cookie::SameSite::STRICT;
-   switch (mode)
-   {
-      case SameSiteMode::LEGACY:
-         // don't define samesite in the cookie, as before Chrome 80
-         // for Chrome 80 and later this implies samesite=lax
-         sameSite = Cookie::SameSite::UNDEFINED;
-         break;
-      case SameSiteMode::IFRAME:
-         // explicitly mark cookies as insecure because RStudio is being
-         // embedded into an iFrame. However, that depends on being secure
-         // otherwise revert to "legacy", maybe it works (up to the browser)
-         // non-https iframe embedding may never work on newer browsers
-         if (secure)
-            sameSite = Cookie::SameSite::NONE;
-         else
-            sameSite = Cookie::SameSite::UNDEFINED;
-         break;
-      case SameSiteMode::SECURE:
-         // lax allow links to RStudio to open into existing sessions
-         sameSite = Cookie::SameSite::LAX;
-         break;
-   }
-
    // return the cookie
    return http::Cookie(request,
                        name,
                        signedCookieValue,
                        path,
-                       sameSite,
+                       getSameSiteForMode(mode, secure),
                        true, // HTTP only
-                       secure);
+                       mode == SameSiteMode::IFRAME ? true : secure);
 }
 
 std::string readSecureCookie(const core::http::Request& request,
@@ -170,8 +165,11 @@ std::string readSecureCookie(const core::http::Request& request,
    // get the signed cookie value
    std::string signedCookieValue = request.cookieValue(name);
    if (signedCookieValue.empty())
-      return std::string();
-
+   {
+      signedCookieValue = request.cookieValue(name + "-legacy");
+      if (signedCookieValue.empty())
+         return std::string();
+   }
    return readSecureCookie(signedCookieValue);
 }
 
@@ -237,7 +235,6 @@ void set(const std::string& name,
          const boost::posix_time::time_duration& validDuration,
          const std::string& path,
          http::Response* pResponse,
-         Cookie::SameSite sameSite,
          bool secure,
          SameSiteMode mode /*= SameSiteMode::LEGACY*/)
 {
@@ -277,6 +274,22 @@ void set(const std::string& name,
 
    // add to response
    pResponse->addCookie(cookie);
+
+   // some browsers may swallow a cookie with SameSite=None
+   // so create an additional legacy cookie without SameSite
+   // which would be swalllowed by a standard-conforming browser
+   if (mode == SameSiteMode::IFRAME)
+   {
+      set(name + "-legacy",
+          value,
+          request,
+          validDuration,
+          cookieExpiresDays,
+          path,
+          pResponse,
+          secure,
+          SameSiteMode::LEGACY);
+   }
 }
 
 void set(const std::string& name,
@@ -304,13 +317,30 @@ void set(const std::string& name,
 
    // add to response
    pResponse->addCookie(cookie);
+
+   // some browsers may swallow a cookie with SameSite=None
+   // so create an additional legacy cookie without SameSite
+   // which would be swalllowed by a standard-conforming browser
+   if (mode == SameSiteMode::IFRAME)
+   {
+      set(name + "-legacy",
+          value,
+          request,
+          validDuration,
+          expiresFromNow,
+          path,
+          pResponse,
+          secure,
+          SameSiteMode::LEGACY);
+   }
 }
 
 void remove(const http::Request& request,
             const std::string& name,
             const std::string& path,
             core::http::Response* pResponse,
-            bool secure)
+            bool secure,
+            SameSiteMode mode /*= SameSiteMode::LEGACY*/)
 {
    // create cookie
    http::Cookie cookie(request, name, std::string(), path);
@@ -329,8 +359,18 @@ void remove(const http::Request& request,
       cookie.setSecure();
    }
 
+   cookie.setSameSite(getSameSiteForMode(mode, secure));
+
    // add to response
    pResponse->addCookie(cookie);
+
+   // some browsers may swallow a cookie with SameSite=None
+   // so create an additional legacy cookie without SameSite
+   // which would be swalllowed by a standard-conforming browser
+   if (mode == SameSiteMode::IFRAME)
+   {
+      remove(request, name + "-legacy", path, pResponse, secure, SameSiteMode::LEGACY);
+   }
 }
 
 const std::string& getKey()
