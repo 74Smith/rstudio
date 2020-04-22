@@ -13,45 +13,47 @@
  *
  */
 
-import { Schema, Node as ProsemirrorNode, Mark, Fragment } from "prosemirror-model";
-import { EditorState, Transaction } from "prosemirror-state";
-import { toggleMark } from "prosemirror-commands";
-import { InputRule } from "prosemirror-inputrules";
+import { Schema, Node as ProsemirrorNode, Mark, Fragment } from 'prosemirror-model';
+import { EditorState, Transaction } from 'prosemirror-state';
+import { toggleMark } from 'prosemirror-commands';
+import { InputRule } from 'prosemirror-inputrules';
+import { Transform } from 'prosemirror-transform';
 
-import { setTextSelection, findChildren, findChildrenByMark } from "prosemirror-utils";
+import { setTextSelection, findChildren, findChildrenByMark } from 'prosemirror-utils';
 
-import { Extension } from "../api/extension";
-import { PandocExtensions, PandocOutput } from "../api/pandoc";
-import { PandocCapabilities } from "../api/pandoc_capabilities";
-import { EditorOptions } from "../api/options";
-import { EditorUI } from "../api/ui";
-import { detectAndApplyMarks, removeInvalidatedMarks, getMarkRange } from "../api/mark";
-import { MarkTransaction, withScopedMapping, MappingFn } from "../api/transaction";
-import { FixupContext } from "../api/fixup";
-import { ProsemirrorCommand, EditorCommandId } from "../api/command";
-import { canInsertNode } from "../api/node";
-import { fragmentText } from "../api/fragment";
-import { EditorFormat, kXRefDocType } from "../api/format";
+import { Extension } from '../api/extension';
+import { PandocExtensions, PandocOutput } from '../api/pandoc';
+import { PandocCapabilities } from '../api/pandoc_capabilities';
+import { EditorUI } from '../api/ui';
+import { detectAndApplyMarks, removeInvalidatedMarks, getMarkRange } from '../api/mark';
+import { MarkTransaction, trTransform } from '../api/transaction';
+import { FixupContext } from '../api/fixup';
+import { ProsemirrorCommand, EditorCommandId } from '../api/command';
+import { canInsertNode } from '../api/node';
+import { fragmentText } from '../api/fragment';
+import { EditorFormat, kXRefDocType } from '../api/format';
 
 const kRefRegEx = /\\?@ref\([A-Za-z0-9:-]*\)/g;
 
 const extension = (
-  pandocExtensions: PandocExtensions, 
-  _caps: PandocCapabilities, 
-  _ui: EditorUI, 
-  format: EditorFormat): Extension | null => {
+  pandocExtensions: PandocExtensions,
+  _caps: PandocCapabilities,
+  _ui: EditorUI,
+  format: EditorFormat,
+): Extension | null => {
 
+  
   if (!format.rmdExtensions.bookdownXRef) {
     return null;
   }
 
   return {
-
     marks: [
       {
         name: 'xref',
         spec: {
           inclusive: false,
+          excludes: '_',
           attrs: {},
           parseDOM: [
             {
@@ -59,7 +61,7 @@ const extension = (
             },
           ],
           toDOM(_mark: Mark) {
-            return ['span', { class: 'xref pm-link-text-color pm-fixedwidth-font' } ];
+            return ['span', { class: 'xref pm-link-text-color pm-fixedwidth-font' }];
           },
         },
         pandoc: {
@@ -67,7 +69,6 @@ const extension = (
           writer: {
             priority: 17,
             write: (output: PandocOutput, _mark: Mark, parent: Fragment) => {
-
               // alias xref (may need to transform it to deal with \ prefix)
               let xref = parent;
 
@@ -96,37 +97,22 @@ const extension = (
       return [
         (tr: Transaction, context: FixupContext) => {
           if (context === FixupContext.Load) {
-            
-            withScopedMapping(tr, (map: MappingFn) => {
-              
-              // apply marks
-              const markType = schema.marks.xref;
-              const predicate = (node: ProsemirrorNode) => {
-                return node.isTextblock && node.type.allowsMarkType(markType);
-              };
-              findChildren(tr.doc, predicate).forEach(nodeWithPos => {
-                const { pos } = nodeWithPos;
-                detectAndApplyMarks(tr, tr.doc.nodeAt(pos)!, pos, kRefRegEx, markType);
-              });
-
-              // remove leading \ as necessary (this would occur if the underlying format includes
-              // a \@ref and doesn't have all_symbols_escapable, e.g. blackfriday)
-              findChildrenByMark(tr.doc, markType).forEach(markedNode => {
-                const mappedPos = map(markedNode.pos);
-                if (markType.isInSet(markedNode.node.marks)) {
-                  const markRange = getMarkRange(tr.doc.resolve(mappedPos.pos), markType);
-                  if (markRange) {
-                    const text = tr.doc.textBetween(markRange.from, markRange.to);
-                    if (text.startsWith('\\')) {
-                      tr.deleteRange(markRange.from, markRange.from + 1);
-                    }
-                  }
-                }
-              });
+            // apply marks
+            const markType = schema.marks.xref;
+            const predicate = (node: ProsemirrorNode) => {
+              return node.isTextblock && node.type.allowsMarkType(markType);
+            };
+            findChildren(tr.doc, predicate).forEach(nodeWithPos => {
+              const { pos } = nodeWithPos;
+              detectAndApplyMarks(tr, tr.doc.nodeAt(pos)!, pos, kRefRegEx, markType);
             });
+
+            // remove leading \ as necessary (this would occur if the underlying format includes
+            // a \@ref and doesn't have all_symbols_escapable, e.g. blackfriday)
+            trTransform(tr, stripRefBackslashTransform);
           }
           return tr;
-        }
+        },
       ];
     },
 
@@ -139,7 +125,7 @@ const extension = (
             removeInvalidatedMarks(tr, node, pos, kRefRegEx, node.type.schema.marks.xref);
             detectAndApplyMarks(tr, tr.doc.nodeAt(pos)!, pos, kRefRegEx, node.type.schema.marks.xref);
           },
-        }
+        },
       ];
     },
 
@@ -152,8 +138,6 @@ const extension = (
           insertRef(tr);
           return tr;
         }),
-        // if the user tries to put in a \ before the ref, join it (it will then get removed on write)
-        
       ];
     },
 
@@ -161,7 +145,8 @@ const extension = (
       if (format.docTypes.includes(kXRefDocType)) {
         return [
           new ProsemirrorCommand(
-            EditorCommandId.CrossReference, [],
+            EditorCommandId.CrossReference,
+            [],
             (state: EditorState, dispatch?: (tr: Transaction<any>) => void) => {
               // enable/disable command
               if (!canInsertNode(state, schema.nodes.text) || !toggleMark(schema.marks.xref)(state)) {
@@ -173,25 +158,38 @@ const extension = (
                 dispatch(tr);
               }
               return true;
-            }
-          )
+            },
+          ),
         ];
       } else {
         return [];
       }
-      
     },
-    
-
   };
 };
 
 function insertRef(tr: Transaction) {
   const schema = tr.doc.type.schema;
   const selection = tr.selection;
-  const refText = "@ref()";
+  const refText = '@ref()';
   tr.replaceSelectionWith(schema.text(refText));
   setTextSelection(tr.mapping.map(selection.head) - 1)(tr);
+}
+
+function stripRefBackslashTransform(tr: Transform) {
+  const markType = tr.doc.type.schema.marks.xref;
+  findChildrenByMark(tr.doc, markType).forEach(markedNode => {
+    const pos = tr.mapping.map(markedNode.pos);
+    if (markType.isInSet(markedNode.node.marks)) {
+      const markRange = getMarkRange(tr.doc.resolve(pos), markType);
+      if (markRange) {
+        const text = tr.doc.textBetween(markRange.from, markRange.to);
+        if (text.startsWith('\\')) {
+          tr.deleteRange(markRange.from, markRange.from + 1);
+        }
+      }
+    }
+  });
 }
 
 export default extension;

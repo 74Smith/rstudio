@@ -17,7 +17,7 @@ import { Mark, MarkSpec, MarkType, ResolvedPos, Node as ProsemirrorNode } from '
 import { EditorState, Selection } from 'prosemirror-state';
 import { InputRule } from 'prosemirror-inputrules';
 
-import { PandocTokenReader, PandocMarkWriterFn, PandocInlineHTMLReaderFn } from './pandoc';
+import { PandocTokenReader, PandocMarkWriterFn, PandocInlineHTMLReaderFn, PandocPreprocessorFn } from './pandoc';
 import { mergedTextNodes } from './text';
 import { findChildrenByMark } from 'prosemirror-utils';
 import { MarkTransaction } from './transaction';
@@ -28,6 +28,7 @@ export interface PandocMark {
   readonly noInputRules?: boolean;
   readonly pandoc: {
     readonly readers: readonly PandocTokenReader[];
+    readonly preprocessor?: PandocPreprocessorFn;
     readonly inlineHTMLReader?: PandocInlineHTMLReaderFn;
     readonly writer: {
       priority: number;
@@ -259,7 +260,7 @@ export function detectAndApplyMarks(
       const from = pos + 1 + textNode.pos + match.index;
       const to = from + match[0].length;
       const range = getMarkRange(tr.doc.resolve(to), markType);
-      if (!range || (range.from !== from) || range.to !== to) {
+      if (!range || range.from !== from || range.to !== to) {
         const mark = markType.create(attrs);
         tr.addMark(from, to, mark);
         if (tr.selection.anchor === to) {

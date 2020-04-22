@@ -236,9 +236,46 @@ public class TextEditingTargetVisualMode
          });
       });
    }
+   
+   public void syncFromEditorIfActivated()
+   {
+      if (isActivated()) 
+      {
+         // get reference to the editing container 
+         TextEditorContainer editorContainer = view_.editorContainer();
+         
+         // show progress
+         progress_.beginProgressOperation(400);
+         editorContainer.activateWidget(progress_);
+         
+         syncFromEditor(() -> {
+            // clear progress
+            progress_.endProgressOperation();
+            
+            // re-activate panmirror widget
+            editorContainer.activateWidget(panmirror_, false);
+            
+         }, false);
+      }
+   }
  
    public void manageCommands()
    {
+      if (isActivated())
+      {
+         // if this is the first time we've switched to the doc
+         // while in visual mode then complete initialization
+         if (!haveEditedInVisualMode_)
+         {
+            haveEditedInVisualMode_ = true;
+            manageUI(true, true);
+         }
+         else
+         {
+            syncDevTools();
+         }
+      }
+      
       disableForVisualMode(
         commands_.insertChunk(),
         commands_.jumpTo(),
@@ -296,6 +333,11 @@ public class TextEditingTargetVisualMode
       );
    }
    
+   public void unmanageCommands()
+   {
+      restoreDisabledForVisualMode();
+   }
+   
    public HasFindReplace getFindReplace()
    {
       if (panmirror_ != null) {
@@ -318,25 +360,6 @@ public class TextEditingTargetVisualMode
       withPanmirror(() -> {
          panmirror_.activateDevTools();
       });
-   }
-   
-   public void onUserEditingDoc()
-   {
-      if (isActivated())
-      {
-         // if this is the first time we've switched to the doc
-         // while in visual mode then complete initialization
-         if (!haveEditedInVisualMode_)
-         {
-            haveEditedInVisualMode_ = true;
-            manageUI(true, true);
-         }
-         else
-         {
-            syncDevTools();
-         }
-      }
-        
    }
    
    public void onClosing()
@@ -637,11 +660,27 @@ public class TextEditingTargetVisualMode
    
    private void disableForVisualMode(AppCommand... commands)
    {
-      for (AppCommand command : commands)
+      if (isActivated())
       {
-         if (command.isVisible())
-            command.setEnabled(!isActivated());
+         for (AppCommand command : commands)
+         {
+            if (command.isVisible() && 
+                command.isEnabled() && 
+                !disabledForVisualMode_.contains(command))
+            {
+               command.setEnabled(false);
+               disabledForVisualMode_.add(command);
+            }
+         }
       }
+   }
+   
+   private void restoreDisabledForVisualMode()
+   {
+      disabledForVisualMode_.forEach((command) -> {
+         command.setEnabled(true);
+      });
+      disabledForVisualMode_.clear();
    }
    
    private HandlerRegistration onDocPropChanged(String prop, ValueChangeHandler<String> handler)
@@ -705,32 +744,55 @@ public class TextEditingTargetVisualMode
             PanmirrorFormatComment formatComment = formatTools.parseFormatComment(getEditorCode());
             
             // pandocMode
+            final String kBlackfriday = "blackfriday";
+            String alternateMode = null;
             if (formatComment.mode != null)
-               format.pandocMode = formatComment.mode;
+               alternateMode = formatComment.mode;
             else if (enableBlogdownBlackfriday())
-               format.pandocMode = "blackfriday";
+               alternateMode = kBlackfriday;
+            
+            // set alternate mode if we have one
+            if (alternateMode != null)
+            {
+               format.pandocMode = alternateMode;
+               format.pandocExtensions = "";
+            }
+            // otherwise we're using the default base for R Markdown
             else
+            {
                format.pandocMode = "markdown";
+               format.pandocExtensions = "+autolink_bare_uris+tex_math_single_backslash";
+            }
                
-            // pandocExtensions
+            // custom pandocExtensions
             if (formatComment.extensions != null)
                format.pandocExtensions = formatComment.extensions;
-            else if (enableBlogdownBlackfriday())
-               format.pandocExtensions = "";
-            else
-               format.pandocExtensions = "+autolink_bare_uris+tex_math_single_backslash";
+           
             
             // rmdExtensions
             format.rmdExtensions = new PanmirrorRmdExtensions();
             format.rmdExtensions.codeChunks = target_.canExecuteChunks();
-            // support for cross-reference marks is always enabled b/c they would not 
+            
+            // support for bookdown cross-references is always enabled b/c they would not 
             // serialize correctly in markdown modes that don't escape @ if not enabled,
             // and the odds that someone wants to literally write @ref(foo) w/o the leading
             // \ are vanishingly small)
             format.rmdExtensions.bookdownXRef = true;
             
+            // support for bookdown part headers is always enabled b/c typing 
+            // (PART\*) in the visual editor would result in an escaped \, which
+            // wouldn't parse as a port. the odds of (PART\*) occurring naturally
+            // in an H1 are also vanishingly small
+            format.rmdExtensions.bookdownPart = true;
+            
+            // enable blogdown math in code (e.g. `$math$`) if we have a blogdown
+            // doctype along with the blackfriday markdown engine
+            format.rmdExtensions.blogdownMathInCode = 
+               isBlogdownDocument() && format.pandocMode.equals(kBlackfriday);
+            
             // hugoExtensions
             format.hugoExtensions = new PanmirrorHugoExtensions();
+            
             // always enable hugo shortcodes (w/o this we can end up destroying
             // shortcodes during round-tripping, and we don't want to require that 
             // blogdown files be opened within projects). this idiom is obscure 
@@ -871,6 +933,8 @@ public class TextEditingTargetVisualMode
    
    private PanmirrorWidget panmirror_;
    private FormatComment panmirrorFormatComment_;
+   
+   private ArrayList<AppCommand> disabledForVisualMode_ = new ArrayList<AppCommand>();
    
    private final ProgressPanel progress_;
    

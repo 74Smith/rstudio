@@ -16,6 +16,7 @@
 import { Node as ProsemirrorNode, Schema, Fragment } from 'prosemirror-model';
 import { Plugin, PluginKey, EditorState, Transaction, NodeSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
+import { Transform } from 'prosemirror-transform';
 
 import { findChildrenByType } from 'prosemirror-utils';
 
@@ -51,7 +52,7 @@ import { inlineHTMLIsImage } from './image-util';
 
 import './figure-styles.css';
 import { PandocCapabilities } from '../../api/pandoc_capabilities';
-import { withScopedMapping, MappingFn } from '../../api/transaction';
+import { trTransform } from '../../api/transaction';
 import { EditorFormat } from '../../api/format';
 
 const plugin = new PluginKey('figure');
@@ -198,49 +199,48 @@ export function deleteCaption() {
 }
 
 function convertImagesToFigure(tr: Transaction) {
+  return trTransform(tr, imagesToFiguresTransform);
+}
 
-  return withScopedMapping(tr, (map: MappingFn) => {
+function imagesToFiguresTransform(tr: Transform) {
+  const schema = tr.doc.type.schema;
+  const images = findChildrenByType(tr.doc, schema.nodes.image);
+  images.forEach(image => {
+    // position reflecting steps already taken in this handler
+    const mappedPos = tr.mapping.mapResult(image.pos);
 
-    const schema = tr.doc.type.schema;
-    const images = findChildrenByType(tr.doc, schema.nodes.image);
-    images.forEach(image => {
+    // process image so long as it wasn't deleted by a previous step
+    if (!mappedPos.deleted) {
+      // resolve image pos
+      const imagePos = tr.doc.resolve(mappedPos.pos);
 
-      // position reflecting steps already taken in this handler
-      const mappedPos = map(image.pos);
+      // if it's an image in a standalone paragraph, convert it to a figure
+      if (imagePos.parent.type === schema.nodes.paragraph && imagePos.parent.childCount === 1) {
+        // figure attributes
+        const attrs = image.node.attrs;
 
-      // process image so long as it wasn't deleted by a previous step
-      if (!mappedPos.deleted) {
-        // resolve image pos
-        const imagePos = tr.doc.resolve(mappedPos.pos);
-
-        // if it's an image in a standalone paragraph, convert it to a figure
-        if (imagePos.parent.type === schema.nodes.paragraph && imagePos.parent.childCount === 1) {
-          // figure attributes
-          const attrs = image.node.attrs;
-
-          // extract linkTo from link mark (if any)
-          if (schema.marks.link.isInSet(image.node.marks)) {
-            const linkAttrs = getMarkAttrs(
-              tr.doc,
-              { from: image.pos, to: image.pos + image.node.nodeSize },
-              schema.marks.link,
-            );
-            if (linkAttrs && linkAttrs.href) {
-              attrs.linkTo = linkAttrs.href;
-            }
+        // extract linkTo from link mark (if any)
+        if (schema.marks.link.isInSet(image.node.marks)) {
+          const linkAttrs = getMarkAttrs(
+            tr.doc,
+            { from: image.pos, to: image.pos + image.node.nodeSize },
+            schema.marks.link,
+          );
+          if (linkAttrs && linkAttrs.href) {
+            attrs.linkTo = linkAttrs.href;
           }
+        }
 
-          // figure content
-          const content = attrs.alt ? Fragment.from(schema.text(attrs.alt)) : Fragment.empty;
+        // figure content
+        const content = attrs.alt ? Fragment.from(schema.text(attrs.alt)) : Fragment.empty;
 
-          // create figure
-          const figure = schema.nodes.figure.createAndFill(attrs, content);
-
-          // replace image with figure
+        // replace image with figure
+        const figure = schema.nodes.figure.createAndFill(attrs, content);
+        if (figure) {
           tr.replaceRangeWith(mappedPos.pos, mappedPos.pos + image.node.nodeSize, figure);
         }
       }
-    });
+    }
   });
 }
 
