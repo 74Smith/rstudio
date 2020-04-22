@@ -37,12 +37,20 @@ namespace core {
 namespace http {
 namespace secure_cookie {
 
+enum class SameSiteMode
+{
+   LEGACY,
+   IFRAME,
+   SECURE,
+};
+
 http::Cookie createSecureCookie(const std::string& name,
                                 const std::string& value,
                                 const core::http::Request& request,
                                 const boost::posix_time::time_duration& validDuration,
                                 const std::string& path,
-                                bool secure);
+                                bool secure,
+                                SameSiteMode mode = SameSiteMode::LEGACY);
 
 std::string readSecureCookie(const core::http::Request& request,
                              const std::string& name);
@@ -57,7 +65,8 @@ void set(const std::string& name,
          const boost::posix_time::time_duration& validDuration,
          const std::string& path,
          http::Response* pResponse,
-         bool secure);
+         bool secure,
+         SameSiteMode mode = SameSiteMode::LEGACY);
 
 void set(const std::string& name,
          const std::string& value,
@@ -66,7 +75,8 @@ void set(const std::string& name,
          const boost::optional<boost::gregorian::days>& cookieExpiresDays,
          const std::string& path,
          http::Response* pResponse,
-         bool secure);
+         bool secure,
+         SameSiteMode mode = SameSiteMode::LEGACY);
 
 void set(const std::string& name,
          const std::string& value,
@@ -75,7 +85,8 @@ void set(const std::string& name,
          const boost::optional<boost::posix_time::time_duration>& expiresFromNow,
          const std::string& path,
          http::Response* pResponse,
-         bool secure);
+         bool secure,
+         SameSiteMode mode = SameSiteMode::LEGACY);
 
 void remove(const http::Request& request,
             const std::string& name,

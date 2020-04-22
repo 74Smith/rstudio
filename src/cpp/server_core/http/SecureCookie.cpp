@@ -99,7 +99,8 @@ http::Cookie createSecureCookie(const std::string& name,
                                 const core::http::Request& request,
                                 const boost::posix_time::time_duration& validDuration,
                                 const std::string& path,
-                                bool secure)
+                                bool secure,
+                                SameSiteMode mode /*= SameSiteMode::LEGACY*/)
 {
    // generate expires string
    std::string expires = http::util::httpDate(
@@ -126,11 +127,39 @@ http::Cookie createSecureCookie(const std::string& name,
                           http::util::urlEncode(hmac);
    }
 
+   // start with strict but we never use that
+   // it would require folks to always enter credentials
+   // when visiting links to RStudio from another place
+   Cookie::SameSite sameSite = Cookie::SameSite::STRICT;
+   switch (mode)
+   {
+      case SameSiteMode::LEGACY:
+         // don't define samesite in the cookie, as before Chrome 80
+         // for Chrome 80 and later this implies samesite=lax
+         sameSite = Cookie::SameSite::UNDEFINED;
+         break;
+      case SameSiteMode::IFRAME:
+         // explicitly mark cookies as insecure because RStudio is being
+         // embedded into an iFrame. However, that depends on being secure
+         // otherwise revert to "legacy", maybe it works (up to the browser)
+         // non-https iframe embedding may never work on newer browsers
+         if (secure)
+            sameSite = Cookie::SameSite::NONE;
+         else
+            sameSite = Cookie::SameSite::UNDEFINED;
+         break;
+      case SameSiteMode::SECURE:
+         // lax allow links to RStudio to open into existing sessions
+         sameSite = Cookie::SameSite::LAX;
+         break;
+   }
+
    // return the cookie
    return http::Cookie(request,
                        name,
                        signedCookieValue,
                        path,
+                       sameSite,
                        true, // HTTP only
                        secure);
 }
@@ -208,7 +237,9 @@ void set(const std::string& name,
          const boost::posix_time::time_duration& validDuration,
          const std::string& path,
          http::Response* pResponse,
-         bool secure)
+         Cookie::SameSite sameSite,
+         bool secure,
+         SameSiteMode mode /*= SameSiteMode::LEGACY*/)
 {
    secure_cookie::set(name,
                       value,
@@ -217,7 +248,8 @@ void set(const std::string& name,
                       boost::optional<boost::gregorian::days>(),
                       path,
                       pResponse,
-                      secure);
+                      secure,
+                      mode);
 }
 
 void set(const std::string& name,
@@ -227,7 +259,8 @@ void set(const std::string& name,
          const boost::optional<boost::gregorian::days>& cookieExpiresDays,
          const std::string& path,
          http::Response* pResponse,
-         bool secure)
+         bool secure,
+         SameSiteMode mode /*= SameSiteMode::LEGACY*/)
 {
    // create secure cookie
    http::Cookie cookie = createSecureCookie(name,
@@ -235,7 +268,8 @@ void set(const std::string& name,
                                             request,
                                             validDuration,
                                             path,
-                                            secure);
+                                            secure,
+                                            mode);
 
    // expire from browser as requested
    if (cookieExpiresDays.is_initialized())
@@ -252,7 +286,8 @@ void set(const std::string& name,
          const boost::optional<boost::posix_time::time_duration>& expiresFromNow,
          const std::string& path,
          http::Response* pResponse,
-         bool secure)
+         bool secure,
+         SameSiteMode mode /*= SameSiteMode::LEGACY*/)
 {
    // create secure cookie
    http::Cookie cookie = createSecureCookie(name,
@@ -260,7 +295,8 @@ void set(const std::string& name,
                                             request,
                                             validDuration,
                                             path,
-                                            secure);
+                                            secure,
+                                            mode);
 
    // expire from browser as requested
    if (expiresFromNow.is_initialized())

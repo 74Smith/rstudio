@@ -128,8 +128,7 @@ std::string Cookie::cookieHeaderValue() const
    switch (sameSite_)
    {
       case SameSite::NONE:
-         if (secure_)
-            headerValue << "; SameSite=None";
+         headerValue << "; SameSite=None";
          break;
       case SameSite::LAX:
          headerValue << "; SameSite=Lax";
