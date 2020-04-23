@@ -8,17 +8,21 @@ The Tutorial API provides an interface for driving automated interactions with t
 
 The API supports a variety of interactions with the IDE including typing console input, opening source files, opening projects, creating projects, showing help topics, and executing arbitrary R code.
 
-This document describes the basic workings of the Tutorial API, and related settings. A simple example page is provided to demonstrate invoking the APIs. Note that the instructions on configuring the example page assume the following regarding the domains utilized:
-
-- The main host page is served from domain <http://localhost:8080>
-- The RStudio IDE is served from domain <http://localhost:8787>
+This document describes the basic workings of the Tutorial API, and related settings. A simple example page is provided to demonstrate invoking the APIs.
 
 The Tutorial API files are installed with RStudio Server in:
 
 */usr/lib/rstudio-server/extras/tutorial*
 
 - **demo.htm** is an example host page
-- **rstudio.js** is used by a hosting page to interact with the Tutorial API
+- **rstudio.js** is used by a hosting page to interact with the Tutorial API; always use the version of rstudio.js that came with the installed version of RStudio Server Pro and ensure it is cache-busted to prevent web browsers from using an older cached version (one option would be to rename it and reference it via that new name, e.g. rstudio001.js)
+
+> **Important**: These instructions, and the example page itself, assume the following regarding the domains utilized:
+>
+> - The demo host page is served from domain <http://localhost:8080>
+> - The RStudio IDE is served from domain <http://localhost:8787>
+>
+> If the IDE is being served from a different domain than <http://localhost:8787> edit the **demo.htm** file and change all instances of <http://localhost:8787> to the actual domain where the IDE is available.
 
 ## Configuration
 
@@ -27,8 +31,6 @@ This section describes how to configure the example page, shown below. The upper
 ![Example Page](images/TutorialAPIDemo.png)
 
 ### Allow IFrame
-Make sure RStudio Server is installed and running on <http://localhost:8787>.
-
 For security reasons, RStudio Server will not load inside a browser frame (such as an IFrame) by default. You can modify this behavior by using the `www-frame-origin` option. See [Frame Origin] for full details.
 
 To enable the Tutorial API example page to host RStudio Server on a **non-production localhost server**, do the following:
@@ -68,6 +70,26 @@ To enable callbacks:
 ```ini
 tutorial-api-parent-notify-enabled=1
 ```
+
+### Disable RStudio Server Pro Home Page
+The Tutorial API cannot be used to manipulate the RStudio Server Pro Home Page. To disable the home page:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+server-user-home-page=0
+```
+
+### Disable Multiple Session Support
+Even with the Home Page disabled, a user can still open new sessions via Session / New Session which will open a new IDE instance outside of the host page. To prevent this:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+server-multiple-sessions=0
+```
+
+If multiple sessions are disabled, the Home Page is automatically turned off, so not necessary to include both settings.
 
 ### Serve the Example Page
 Serve the folder `/usr/lib/rstudio-server/extras/tutorial` with a web server. For example, change to that directory in a terminal and run this command:
