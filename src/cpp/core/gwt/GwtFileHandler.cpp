@@ -42,8 +42,12 @@ struct FileRequestOptions
    std::string initJs;
    std::string gwtPrefix;
    bool useEmulatedStack;
-   bool useSecureCookies;
-   bool iFrameEmbedding;
+   struct CookieOptions
+   {
+      bool useSecureCookies;
+      bool iFrameEmbedding;
+      bool noSameSite;
+   } cookies;
    std::string frameOptions;
 };
 
@@ -146,16 +150,20 @@ void handleFileRequest(const FileRequestOptions& options,
 #endif
 
       // read existing CSRF token
-      std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
-      if (csrfToken.empty())
-         csrfToken = request.cookieValue(kCSRFTokenCookie "-legacy");
+      std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options.cookies.iFrameEmbedding);
       if (csrfToken.empty())
       {
          // no CSRF token set up yet; we usually set this at login but it's normal for it to not be
          // set when using proxied authentication. generate and apply a new token.
          csrfToken = core::system::generateUuid();
-         bool secure = options.useSecureCookies || request.isSecure();
-         core::http::setCSRFTokenCookie(request, boost::optional<boost::gregorian::days>(), csrfToken, secure, options.iFrameEmbedding, pResponse);
+         bool secure = options.cookies.useSecureCookies || request.isSecure();
+         core::http::setCSRFTokenCookie(request,
+                                        boost::optional<boost::gregorian::days>(),
+                                        csrfToken,
+                                        secure,
+                                        options.cookies.iFrameEmbedding,
+                                        options.cookies.noSameSite,
+                                        pResponse);
       }
       vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 
@@ -182,6 +190,7 @@ http::UriHandlerFunction fileHandlerFunction(
                                        const std::string& wwwLocalPath,
                                        bool useSecureCookies,
                                        bool iFrameEmbedding,
+                                       bool noSameSite,
                                        const std::string& baseUri,
                                        http::UriFilterFunction mainPageFilter,
                                        const std::string& initJs,
@@ -190,7 +199,10 @@ http::UriHandlerFunction fileHandlerFunction(
                                        const std::string& frameOptions)
 {
    FileRequestOptions options { wwwLocalPath, baseUri, mainPageFilter, initJs,
-                                gwtPrefix, useEmulatedStack, useSecureCookies, iFrameEmbedding, frameOptions };
+                                gwtPrefix, useEmulatedStack, 
+                                FileRequestOptions::CookieOptions { 
+                                   useSecureCookies, iFrameEmbedding, noSameSite
+                                }, frameOptions };
 
    return boost::bind(handleFileRequest,
                       options,

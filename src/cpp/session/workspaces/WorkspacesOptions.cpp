@@ -113,6 +113,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("iframe-embedding",
           value<bool>(&iFrameEmbedding_)->default_value(false),
           "whether to mark cookies as samesite=none for iframe embedding")
+         ("no-same-site",
+          value<bool>(&noSameSite_)->default_value(false),
+          "whether to use legacy cookie without a samesite value")
          ("use-secure-cookies",
           value<bool>(&useSecureCookies_)->default_value(false),
           "whether to mark cookies as secure");

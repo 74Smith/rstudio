@@ -65,6 +65,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kAdminWwwFrameOrigin,
        value<std::string>(&wwwFrameOrigin_),
        "allowed origin for hosting frame") 
+      (kAdminWwwIFrameEmbedding,
+       value<bool>(&iFrameEmbedding_)->default_value(false),
+       "whether to mark cookies as samesite=none for iframe embedding")
       (kAdminUpstreamVersion,
        value<std::string>(&upstreamVersion_),
        "upstream version")

@@ -118,6 +118,7 @@ http::UriHandlerFunction blockingFileHandler()
    return gwt::fileHandlerFunction(options.wwwLocalPath(),
                                    secure,
                                    options.wwwIFrameEmbedding(),
+                                   options.wwwNoSameSite(),
                                    "/",
                                    mainPageFilter,
                                    initJs,

@@ -226,15 +226,11 @@ void rewriteLocalhostAddressHeader(const std::string& headerName,
    if (portNum)
    {
       // for numeric ports, use the port token to translate them to opaque identifiers
-      std::string portToken = originalRequest.cookieValue(kPortTokenCookie);
+      std::string portToken = originalRequest.cookieValue(kPortTokenCookie, options().wwwIFrameEmbedding());
       if (portToken.empty())
       {
-         portToken = originalRequest.cookieValue(kPortTokenCookie "-legacy");
-         if (portToken.empty())
-         {
-            // we'll try the default token if no token was supplied on the request
-            portToken = kDefaultPortToken;
-         }
+         // we'll try the default token if no token was supplied on the request
+         portToken = kDefaultPortToken;
       }
 
       portId = server_core::transformPort(portToken, *portNum);
@@ -775,15 +771,13 @@ bool shouldRefreshCredentials(const http::Request& request)
 http::Headers getAuthCookies(const http::Response& response)
 {
    http::Headers authCookies;
-   for (const http::Header& cookie : response.getCookies())
+   for (const http::Header& cookie : response.getCookies({ 
+      kCSRFTokenCookie,
+      kUserIdCookie,
+      kUserListCookie,
+      kPersistAuthCookie }, options().wwwIFrameEmbedding()))
    {
-      if ((cookie.value.find(kUserIdCookie) != std::string::npos) ||
-          (cookie.value.find(kPersistAuthCookie) != std::string::npos) ||
-          (cookie.value.find(kCSRFTokenCookie) != std::string::npos) ||
-          (cookie.value.find(kUserIdCookie "-legacy") != std::string::npos) ||
-          (cookie.value.find(kPersistAuthCookie "-legacy") != std::string::npos) ||
-          (cookie.value.find(kCSRFTokenCookie "-legacy") != std::string::npos))
-         authCookies.push_back(cookie);
+      authCookies.push_back(cookie);
    }
    return authCookies;
 }
@@ -1018,15 +1012,11 @@ void proxyLocalhostRequest(
    }
 
    // extract the port token
-   std::string portToken = ptrConnection->request().cookieValue(kPortTokenCookie);
+   std::string portToken = ptrConnection->request().cookieValue(kPortTokenCookie, options().wwwIFrameEmbedding());
    if (portToken.empty())
    {
-      portToken = ptrConnection->request().cookieValue(kPortTokenCookie "-legacy");
-      if (portToken.empty())
-      {
-         // we'll try the default token if no token was supplied on the request
-         portToken = kDefaultPortToken;
-      }
+      // we'll try the default token if no token was supplied on the request
+      portToken = kDefaultPortToken;
    }
 
    // unscramble the port using the token

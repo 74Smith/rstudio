@@ -19,11 +19,15 @@
 #include <string>
 
 #include <boost/date_time/gregorian/gregorian.hpp>
-#include "Request.hpp"
-
+#include <boost/date_time/posix_time/posix_time.hpp>
 namespace rstudio {
 namespace core {
 namespace http {
+
+class Request;
+
+#define kLegacyCookieSuffix "-legacy"
+
 
 class Cookie
 {
@@ -35,6 +39,16 @@ public:
       LAX,
       STRICT,
    };
+
+   static SameSite selectSameSite(bool legacy, bool iFramed)
+   {
+      // select between legacy and iframe behaviors for the cookie
+      return legacy
+         ? SameSite::UNDEFINED
+         : (iFramed
+               ? SameSite::NONE
+               : SameSite::LAX);
+   }
 
    Cookie(const Request& request,
           const std::string& name,
@@ -65,8 +79,13 @@ public:
    const boost::posix_time::ptime& expires() const { return expires_; }
    
    void setHttpOnly();
+   bool httpOnly() const { return httpOnly_; }
+
    void setSecure();
+   bool secure() const { return secure_; }
+
    void setSameSite(SameSite sameSite);
+   SameSite sameSite() const { return sameSite_; }
 
    std::string cookieHeaderValue() const ;
 

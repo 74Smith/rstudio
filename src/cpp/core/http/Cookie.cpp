@@ -15,6 +15,7 @@
 
 #include <core/http/Cookie.hpp>
 
+#include <core/http/Request.hpp>
 #include <core/http/URL.hpp>
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
@@ -121,10 +122,6 @@ std::string Cookie::cookieHeaderValue() const
    if (httpOnly_)
       headerValue << "; HttpOnly";
 
-   // secure if specified
-   if (secure_)
-      headerValue << "; secure";
-
    switch (sameSite_)
    {
       case SameSite::NONE:
@@ -140,6 +137,11 @@ std::string Cookie::cookieHeaderValue() const
          // do nothing
          break;
    }
+
+   // secure if specified or if 
+   // SameSite=None as per RFC6265bis
+   if (secure_ || sameSite_ == SameSite::NONE)
+      headerValue << "; secure";
 
    // return the header value 
    return headerValue.str() ;

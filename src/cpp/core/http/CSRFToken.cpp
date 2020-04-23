@@ -34,13 +34,14 @@ void setCSRFTokenCookie(const http::Request& request,
                         const std::string& token,
                         bool secure,
                         bool iFrameEmbedding,
+                        bool noSameSite,
                         http::Response* pResponse)
 {
    boost::optional<boost::posix_time::time_duration> expiresFromNow;
    if (expiry.is_initialized())
       expiresFromNow = boost::posix_time::time_duration(24 * expiry->days(), 0, 0);
 
-   setCSRFTokenCookie(request, expiresFromNow, token, secure, iFrameEmbedding, pResponse);
+   setCSRFTokenCookie(request, expiresFromNow, token, secure, iFrameEmbedding, noSameSite, pResponse);
 }
 
 void setCSRFTokenCookie(const http::Request& request,
@@ -48,6 +49,7 @@ void setCSRFTokenCookie(const http::Request& request,
                         const std::string& token,
                         bool secure,
                         bool iFrameEmbedding,
+                        bool noSameSite,
                         http::Response* pResponse)
 {
    // generate UUID for token if unspecified
@@ -61,48 +63,23 @@ void setCSRFTokenCookie(const http::Request& request,
             kCSRFTokenCookie,
             csrfToken,
             "/",  // cookie for root path
-            iFrameEmbedding
-               ? http::Cookie::SameSite::NONE
-               : http::Cookie::SameSite::LAX,
+            Cookie::selectSameSite(noSameSite, iFrameEmbedding),
             true, // HTTP only
-            iFrameEmbedding ? true : secure);
+            secure);
 
    // set expiration for cookie
    if (expiresFromNow.is_initialized())
       cookie.setExpires(*expiresFromNow);
 
-   pResponse->addCookie(cookie);
-   // some browsers may swallow a cookie with SameSite=None
-   // so create an additional legacy cookie without SameSite
-   // which would be swalllowed by a standard-conforming browser
-   if (iFrameEmbedding)
-   {
-      http::Cookie cookie(
-               request,
-               kCSRFTokenCookie "-legacy",
-               csrfToken,
-               "/",  // cookie for root path
-               http::Cookie::SameSite::UNDEFINED,
-               true, // HTTP only
-               secure);
-
-      // set expiration for cookie
-      if (expiresFromNow.is_initialized())
-         cookie.setExpires(*expiresFromNow);
-
-      pResponse->addCookie(cookie);
-   }
+   pResponse->addCookie(cookie, iFrameEmbedding);
 }
 
 bool validateCSRFForm(const http::Request& request, 
-                      http::Response* pResponse)
+                      http::Response* pResponse,
+                      bool iFrameEmbedding)
 {
    // extract token from HTTP cookie (set above)
-   std::string headerToken = request.cookieValue(kCSRFTokenCookie);
-   if (headerToken.empty())
-   {
-      headerToken = request.cookieValue(kCSRFTokenCookie "-legacy");
-   }
+   std::string headerToken = request.cookieValue(kCSRFTokenCookie, iFrameEmbedding);
    http::Fields fields;
 
    // parse the form and check for a matching token
@@ -122,14 +99,10 @@ bool validateCSRFForm(const http::Request& request,
    return true;
 }
 
-bool validateCSRFHeaders(const http::Request& request)
+bool validateCSRFHeaders(const http::Request& request, bool iFrameEmbedding)
 {
    std::string headerToken = request.headerValue(kCSRFTokenHeader);
-   std::string cookieToken = request.cookieValue(kCSRFTokenCookie);
-   if (cookieToken.empty())
-   {
-      cookieToken = request.cookieValue(kCSRFTokenCookie "-legacy");
-   }
+   std::string cookieToken = request.cookieValue(kCSRFTokenCookie, iFrameEmbedding);
    if (headerToken.empty() || headerToken != cookieToken)
    {
       return false;

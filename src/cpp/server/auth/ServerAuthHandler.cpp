@@ -286,7 +286,7 @@ std::string getUserIdentifier(const core::http::Request& request,
                               bool requireUserListCookie,
                               http::Response* pResponse)
 {
-   if (isCookieRevoked(request.cookieValue(kUserIdCookie)))
+   if (isCookieRevoked(request.cookieValue(kUserIdCookie, options().wwwIFrameEmbedding())))
       return std::string();
 
    std::string userIdentifier = s_handler.getUserIdentifier(request, pResponse);
@@ -295,7 +295,7 @@ std::string getUserIdentifier(const core::http::Request& request,
 
    if (requireUserListCookie)
    {
-      if (!overlay::isUserListCookieValid(request.cookieValue(kUserListCookie)))
+      if (!overlay::isUserListCookieValid(request.cookieValue(kUserListCookie, options().wwwIFrameEmbedding())))
          return std::string();
    }
 
@@ -415,9 +415,7 @@ void refreshAuthCookies(const std::string& userIdentifier,
       // clear any existing auth cookies first - this method can be invoked multiple
       // times depending on the handler type (for example, an upload handler)
       pResponse->clearCookies();
-      std::string persistCookie = request.cookieValue(kPersistAuthCookie);
-      if (persistCookie.empty())
-         persistCookie = request.cookieValue(kPersistAuthCookie "-legacy");
+      std::string persistCookie = request.cookieValue(kPersistAuthCookie, options().wwwIFrameEmbedding());
       bool persist = persistCookie == "1" ? true : false;
       s_handler.refreshAuthCookies(request, userIdentifier, persist, pResponse);
    }

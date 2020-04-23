@@ -392,7 +392,7 @@ bool Server::getRequestUser(const http::Request& request,
    if (pRealUser->empty())
    {
       // no bearer token found - attempt to read auth token from cookie
-      *pRealUser = core::http::secure_cookie::readSecureCookie(request, "user-id");
+      *pRealUser = core::http::secure_cookie::readSecureCookie(request, "user-id", false);
    }
 
    if (pRealUser->empty())

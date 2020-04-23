@@ -259,6 +259,9 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       (kIFrameEmbeddingSessionOption,
        value<bool>(&iFrameEmbedding_)->default_value(false),
        "whether to mark cookies as samesite=none for iframe embedding")
+      (kNoSameSiteSessionOption,
+       value<bool>(&noSameSite_)->default_value(false),
+       "whether to use legacy cookie without a samesite value")
       ("restrict-directory-view",
        value<bool>(&restrictDirectoryView_)->default_value(false),
        "whether to restrict the directories that can be viewed in the IDE")

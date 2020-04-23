@@ -37,23 +37,18 @@ namespace core {
 namespace http {
 namespace secure_cookie {
 
-enum class SameSiteMode
-{
-   LEGACY,
-   IFRAME,
-   SECURE,
-};
-
 http::Cookie createSecureCookie(const std::string& name,
                                 const std::string& value,
                                 const core::http::Request& request,
                                 const boost::posix_time::time_duration& validDuration,
                                 const std::string& path,
                                 bool secure,
-                                SameSiteMode mode = SameSiteMode::LEGACY);
+                                bool iFrameEmbedding,
+                                bool noSameSite);
 
 std::string readSecureCookie(const core::http::Request& request,
-                             const std::string& name);
+                             const std::string& name,
+                             bool iFrameEmbedding);
 
 std::string readSecureCookie(const std::string& signedCookieValue);
 
@@ -66,7 +61,8 @@ void set(const std::string& name,
          const std::string& path,
          http::Response* pResponse,
          bool secure,
-         SameSiteMode mode = SameSiteMode::LEGACY);
+         bool iFrameEmbedding,
+         bool noSameSite);
 
 void set(const std::string& name,
          const std::string& value,
@@ -76,7 +72,8 @@ void set(const std::string& name,
          const std::string& path,
          http::Response* pResponse,
          bool secure,
-         SameSiteMode mode = SameSiteMode::LEGACY);
+         bool iFrameEmbedding,
+         bool noSameSite);
 
 void set(const std::string& name,
          const std::string& value,
@@ -86,14 +83,16 @@ void set(const std::string& name,
          const std::string& path,
          http::Response* pResponse,
          bool secure,
-         SameSiteMode mode = SameSiteMode::LEGACY);
+         bool iFrameEmbedding,
+         bool noSameSite);
 
 void remove(const http::Request& request,
             const std::string& name,
             const std::string& path,
             core::http::Response* pResponse,
             bool secure,
-            SameSiteMode mode = SameSiteMode::LEGACY);
+            bool iFrameEmbedding,
+            bool noSameSite);
 
 // initialize with default secure cookie key file
 core::Error initialize();

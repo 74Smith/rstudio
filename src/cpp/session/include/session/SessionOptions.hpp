@@ -619,6 +619,11 @@ public:
       return iFrameEmbedding_;
    }
 
+   bool noSameSite() const
+   {
+      return noSameSite_;
+   }
+
    bool restrictDirectoryView() const
    {
       return restrictDirectoryView_;
@@ -709,6 +714,7 @@ private:
    std::string terminalPort_;
    bool useSecureCookies_;
    bool iFrameEmbedding_;
+   bool noSameSite_;
    bool restrictDirectoryView_;
    std::string directoryViewWhitelist_;
    std::string envVarSaveBlacklist_;

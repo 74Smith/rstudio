@@ -154,10 +154,10 @@ void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
        cookieName == kCSRFTokenCookie ||
        cookieName == kPersistAuthCookie ||
        cookieName == kUserListCookie ||
-       cookieName == kUserIdCookie "-legacy" ||
-       cookieName == kCSRFTokenCookie "-legacy" ||
-       cookieName == kUserListCookie "-legacy" ||
-       cookieName == kPersistAuthCookie "-legacy")
+       cookieName == kUserIdCookie kLegacyCookieSuffix ||
+       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
+       cookieName == kUserListCookie kLegacyCookieSuffix ||
+       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
    {
       bool hasAuthCookies = false;
 
@@ -167,10 +167,9 @@ void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
 
          // we do not consider persist-auth as a required cookie as it is optional
          hasAuthCookies =
-               (authCookies_.count(kUserIdCookie) > 0 || authCookies_.count(kUserIdCookie "-legacy") > 0) &&
-               (authCookies_.count(kCSRFTokenCookie) > 0 || authCookies_.count(kCSRFTokenCookie "-legacy") > 0) &&
-               (authCookies_.count(kUserListCookie) > 0 || authCookies_.count(kUserListCookie "-legacy") > 0) &&
-               (authCookies_.count(kPersistAuthCookie) > 0 || authCookies_.count(kPersistAuthCookie "-legacy") > 0);
+               (authCookies_.count(kUserIdCookie) > 0 || authCookies_.count(kUserIdCookie kLegacyCookieSuffix) > 0) &&
+               (authCookies_.count(kCSRFTokenCookie) > 0 || authCookies_.count(kCSRFTokenCookie kLegacyCookieSuffix) > 0) &&
+               (authCookies_.count(kUserListCookie) > 0 || authCookies_.count(kUserListCookie kLegacyCookieSuffix) > 0);
       }
       END_LOCK_MUTEX
 

@@ -65,9 +65,8 @@ void writeProxyResponse(
                                      "/",
                                      &responseWithRoute,
                                      secureCookie,
-                                     options().wwwIFrameEmbedding()
-                                       ? core::http::secure_cookie::SameSiteMode::IFRAME
-                                       : core::http::secure_cookie::SameSiteMode::SECURE);
+                                     options().wwwIFrameEmbedding(),
+                                     options().wwwNoSameSite());
 
       pResponse = &responseWithRoute;
    }

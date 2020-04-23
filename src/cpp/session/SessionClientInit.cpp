@@ -135,30 +135,12 @@ Error makePortTokenCookie(boost::shared_ptr<HttpConnection> ptrConnection,
             kPortTokenCookie, 
             persistentState().portToken(), 
             path,
-            options().iFrameEmbedding()
-               ? http::Cookie::SameSite::NONE
-               : http::Cookie::SameSite::LAX,
+            http::Cookie::selectSameSite(options().noSameSite(),
+                                         options().iFrameEmbedding()),
             true, // HTTP only -- client doesn't get to read this token
-            options().iFrameEmbedding() ? true : baseURL.substr(0, 5) == "https" // secure if using HTTPS
+            baseURL.substr(0, 5) == "https" // secure if using HTTPS
          );
-   response.addCookie(cookie);
-
-   // some browsers may swallow a cookie with SameSite=None
-   // so create an additional legacy cookie without SameSite
-   // which would be swalllowed by a standard-conforming browser
-   if (options().iFrameEmbedding())
-   {
-      http::Cookie cookie(
-               ptrConnection->request(), 
-               kPortTokenCookie "-legacy", 
-               persistentState().portToken(), 
-               path,
-               http::Cookie::SameSite::UNDEFINED,
-               true, // HTTP only -- client doesn't get to read this token
-               baseURL.substr(0, 5) == "https" // secure if using HTTPS
-            );
-      response.addCookie(cookie);
-   }
+   response.addCookie(cookie, options().iFrameEmbedding());
 
    return Success();
 }
@@ -174,7 +156,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
    
    // check for valid CSRF headers in server mode 
    if (options.programMode() == kSessionProgramModeServer && 
-       !core::http::validateCSRFHeaders(ptrConnection->request()))
+       !core::http::validateCSRFHeaders(ptrConnection->request(), options.iFrameEmbedding()))
    {
       ptrConnection->sendJsonRpcError(Error(json::errc::Unauthorized, ERROR_LOCATION));
       return;

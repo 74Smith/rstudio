@@ -90,6 +90,11 @@ public:
       return upstreamVersion_.c_str();
    }
 
+   bool iFrameEmbedding() const
+   {
+      return iFrameEmbedding_;
+   }
+
    const std::string& wwwFrameOrigin() const 
    {
       return wwwFrameOrigin_;
@@ -116,6 +121,7 @@ private:
    std::string wwwPath_;
    std::string metricsPath_;
    std::string wwwFrameOrigin_;
+   bool iFrameEmbedding_;
    int monitorMinuteArchiveDays_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;

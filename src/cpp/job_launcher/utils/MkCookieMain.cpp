@@ -51,7 +51,7 @@ int main(int argc, char** argv)
    http::Cookie authCookie =
          http::secure_cookie::createSecureCookie(kUserIdCookie, userId, http::Request(),
                                                   boost::posix_time::time_duration(expireHours, 0, 0, 0),
-                                                  "/", false);
+                                                  "/", false, false, false);
 
    std::string cookieValue = authCookie.cookieHeaderValue();
 

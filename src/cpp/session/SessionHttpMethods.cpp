@@ -114,7 +114,7 @@ bool parseAndValidateJsonRpcConnection(
 
    // check for valid CSRF headers in server mode 
    if (options().programMode() == kSessionProgramModeServer && 
-       !core::http::validateCSRFHeaders(ptrConnection->request()))
+       !core::http::validateCSRFHeaders(ptrConnection->request(), options().iFrameEmbedding()))
    {
       ptrConnection->sendJsonRpcError(Error(json::errc::Unauthorized, ERROR_LOCATION));
       return false;
@@ -836,6 +836,7 @@ void registerGwtHandlers()
    s_defaultUriHandler = gwt::fileHandlerFunction(options.wwwLocalPath(),
                                                   options.useSecureCookies(),
                                                   options.iFrameEmbedding(),
+                                                  options.noSameSite(),
                                                   "/",
                                                   http::UriFilterFunction(),
                                                   initJs);

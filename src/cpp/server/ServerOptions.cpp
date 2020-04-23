@@ -264,6 +264,9 @@ ProgramStatus Options::read(int argc,
       ("www-iframe-embedding",
          value<bool>(&wwwIFrameEmbedding_)->default_value(false),
          "indicate whether RStudio is embedded into an iFrame so cookies' SameSite behavior can be adjusted")
+      ("www-no-same-site",
+         value<bool>(&wwwNoSameSite_)->default_value(false),
+         "indicate whether RStudio should revert to legacy behavior and not set SameSite on cookies")
       ("www-frame-origin",
          value<std::string>(&wwwFrameOrigin_)->default_value("none"),
          "allowed origin for hosting frame")
