@@ -15,12 +15,6 @@
 #
 #
 #
-# RSP must be run as root - it does not work properly in lowered privilege mode 
-if [[ $EUID -ne 0 ]]; then
-   echo "This script must be run as root" 
-   exit 1
-fi
-
 # remove stream files/dirs
 cleanupStreams()
 {
