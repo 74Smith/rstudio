@@ -6,17 +6,10 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
-Raw dialog should auto-add if it doesn't recognize the format
-
-If we detect docTypes at the project level we need to make sure the edited file is in the project!
-
-Does the smarty plugin paste handler stand down for noInputRules?
-
-Link popups no longer truncated (see advanced_ui.Rmd)
-
-Positioning of ellipses in props button
-Button ellipses shouldn't require positioning override
-(see EditorPane.module.scss)
+Don't blow away line widgets when setting code
+Consider applying source/visual transforms as patches. 
+https://gitlab.com/mpapp-public/prosemirror-recreate-steps
+https://www.npmjs.com/package/diff
 
 Alison on blogdown engines, etc.
 
@@ -34,6 +27,8 @@ Possibly have a special editing mode for thereoms?
 
 
 ## Future
+
+Markup extension filtering (e.g. shortcodes) might be better done in Lua
 
 Aggregated fixup/appendTransaction transactions:
 - fixups and mutating appendTransaction handlers should be passed a transform 
