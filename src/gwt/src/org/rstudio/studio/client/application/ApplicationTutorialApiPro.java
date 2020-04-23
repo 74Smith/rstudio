@@ -100,6 +100,15 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             if (clientOrigin_.length() == 0)
                return;
 
+            if (clientOrigin_.length() == 1)
+            {
+               // Don't rely on getting the `hostReady` callback; this allows older `rstudio.js` to function
+               // with this newer logic so long as only one client origin is configured. Short-term
+               // mitigation for https://github.com/rstudio/rstudio-pro/issues/1614
+               hostReady_ = true;
+               knownHostUrl_ = clientOrigin_.get(0);
+            }
+
             exportPostMessageApi(clientOrigin_);
 
             // Optional SendMessage to parent frame
@@ -201,13 +210,8 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          getState(params.get(0));
       else if (message.getMethod().equals("hostReady"))
       {
-         if (clientOrigin_.length() == 1)
-         {
-            // already know the only origin we support
-            hostReady_ = true;
-            knownHostUrl_ = clientOrigin_.get(0);
+         if (hostReady_)
             return;
-         }
          for (int i = 0; i < clientOrigin_.length(); i++)
          {
             if (params.get(0).startsWith(clientOrigin_.get(i)))
