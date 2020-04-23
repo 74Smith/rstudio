@@ -575,11 +575,16 @@ public class Application implements ApplicationEventHandlers
       switch (event.getType())
       {
       case RELAUNCH_INITIATED:
-         view_.showSerializationProgress(
-               "Relaunching R session (this may take awhile)...",
-               true, // modal - we don't want the user using the session while we relaunch it
-               0, // show immediately
-               0); // never timeout
+         // session needs to be relaunched - take the user home to do so
+         if (!event.getRedirectUrl().isEmpty())
+         {
+            String url = ApplicationUtils.getHostPageBaseURLWithoutContext(false) + event.getRedirectUrl();
+            navigateWindowWithDelay(url);
+         }
+         else
+         {
+            loadUserHomePage();
+         }
          break;
       case RELAUNCH_COMPLETE:
          view_.hideSerializationProgress();
