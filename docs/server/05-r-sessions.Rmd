@@ -207,7 +207,7 @@ Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e.
 
 To configure the maximum allowed number of sessions you can use the `session-limit` option. This is a more flexible choice than disabling multiple sessions entirely with `server-multiple-sessions`.
 
-For example to limit user to single sessions:
+For example to limit user to 5 sessions:
 
 ```ini
 session-limit=1
