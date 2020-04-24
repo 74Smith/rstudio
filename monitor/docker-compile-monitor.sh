@@ -80,6 +80,10 @@ case "$IMAGE_SHORT" in
       CONTAINER_OS="xenial"
       CONTAINER_ARCH="x86_64"
       ;;
+   bionic)
+      CONTAINER_OS="bionic"
+      CONTAINER_ARCH="x86_64"
+      ;;
    centos6)
       CONTAINER_OS="centos6"
       CONTAINER_ARCH="x86_64"
@@ -111,6 +115,7 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "Compiles RStudio Monitor inside a Docker container."
     echo -e "Usage: docker-compile-monitor.sh distro-name product-name [version] [variant]\n"
     echo -e "Valid distros (all are x86_64):\n"
+    echo -e "bionic"
     echo -e "xenial"
     echo -e "centos6"
     echo -e "centos8"
