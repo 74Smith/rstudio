@@ -62,7 +62,7 @@ Error readOptions(const std::string& databaseConfigFile,
                   ConnectionOptions* pOptions)
 {
    // read the options from the specified configuration file
-   // if not specified (or non-existent), fall back to system configuration
+   // if not specified, fall back to system configuration
    FilePath optionsFile = !databaseConfigFile.empty() ?
             FilePath(databaseConfigFile) :
             core::system::xdg::systemConfigFile("database.conf");
