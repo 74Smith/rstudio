@@ -12,7 +12,7 @@ In order to set up a database connection, modify the file */etc/rstudio/database
 
 ### SQLite
 
-By default, RStudio creates a SQLite database for you automatically under the `server-data-dir` directory, which is typically located at `/var/run/rstudio-server`. For single-node installations, this is sufficient, but as stated before, will not be sufficient for load balanced deployments.
+By default, RStudio creates a SQLite database for you automatically under the `/var/lib/rstudio-server` directory. For single-node installations, this is sufficient, but as stated before, will not be sufficient for load balanced deployments.
 
 You should **never** specify a SQLite directory that is on shared storage, such as NFS. Per the [SQLite documentation](https://www.sqlite.org/lockingv3.html), this can cause data corruption.
 
@@ -24,7 +24,7 @@ Sample configuration:
 provider=sqlite
 
 # Directory in which the sqlite database will be written
-directory=/var/run/rstudio-server
+directory=/var/lib/rstudio-server
 ```
 
 ### PostgreSQL
