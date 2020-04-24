@@ -189,7 +189,7 @@ const Fields& Request::queryParams() const
    return queryParams_;
 }
    
-std::string Request::cookieValue(const std::string& name, bool iFramed) const
+std::string Request::cookieValue(const std::string& name, bool iFrameLegacyCookies) const
 {
    // parse cookies on demand
    if ( !parsedCookies_ )
@@ -207,7 +207,7 @@ std::string Request::cookieValue(const std::string& name, bool iFramed) const
 
    // when embedded into an iFrame a legacy cookie
    // may be present for old, non-conforming browsers
-   if (cookie.empty() && iFramed)
+   if (cookie.empty() && iFrameLegacyCookies)
    {
       cookie = util::fieldValue(cookies_, name + kLegacyCookieSuffix);
    }

@@ -99,7 +99,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.args.push_back(
          std::make_pair("--iframe-embedding", options().wwwIFrameEmbedding() ? "1" : "0"));
       pProfile->config.args.push_back(
-         std::make_pair("--no-same-site", options().wwwNoSameSite() ? "1" : "0"));
+         std::make_pair("--legacy-cookies", options().wwwLegacyCookies() ? "1" : "0"));
    }
 
    // for both rworkspaces and rsession set an environment variable indicating

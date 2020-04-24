@@ -37,7 +37,8 @@ void setCSRFTokenCookie(const Request& request,
       const std::string& token,
       bool secure,
       bool iFrameEmbedding,
-      bool noSameSite,
+      bool legacyCookies,
+      bool iFrameLegacyCookies,
       core::http::Response* pResponse);
 
 void setCSRFTokenCookie(const Request& request,
@@ -45,16 +46,20 @@ void setCSRFTokenCookie(const Request& request,
       const std::string& token,
       bool secure,
       bool iFrameEmbedding,
-      bool noSameSite,
+      bool legacyCookies,
+      bool iFrameLegacyCookies,
       core::http::Response* pResponse);
 
 // Validates an HTTP POST request by ensuring that the submitted fields include
 // a valid CSRF token.
-bool validateCSRFForm(const Request& request, Response* response, bool iFrameEmbedding);
+bool validateCSRFForm(const Request& request,
+                      Response* response,
+                      bool iFrameLegacyCookies);
 
 // Validates any other HTTP request by ensuring that the CSRF HTTP header matches the accompanying
 // token cookie.
-bool validateCSRFHeaders(const Request& request, bool iFrameEmbedding);
+bool validateCSRFHeaders(const Request& request,
+                         bool iFrameLegacyCookies);
 
 } // namespace http
 } // namespace core

@@ -138,7 +138,7 @@ Node connectionRoute(
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    const http::Request& request = ptrConnection->request();
-   std::string route = core::http::secure_cookie::readSecureCookie(request, kRouteCookie, options().wwwIFrameEmbedding());
+   std::string route = core::http::secure_cookie::readSecureCookie(request, kRouteCookie, options().wwwIFrameLegacyCookies());
    if (!route.empty())
    {
       std::size_t colonPos = route.find(':');

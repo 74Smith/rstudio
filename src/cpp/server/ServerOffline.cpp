@@ -93,7 +93,8 @@ Error httpServerAddHandlers()
                              gwt::fileHandlerFunction(options.wwwLocalPath(),
                                                       useSecureCookies,
                                                       options.wwwIFrameEmbedding(),
-                                                      options.wwwNoSameSite(),
+                                                      options.wwwLegacyCookies(),
+                                                      options.wwwIFrameLegacyCookies(),
                                                       "/"));
    
    // default handler sends back offline page or json error as appropriate

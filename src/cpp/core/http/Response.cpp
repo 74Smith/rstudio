@@ -383,14 +383,14 @@ void Response::setBrowserCompatible(const Request& request)
       setHeader("X-UA-Compatible", "IE=edge");
 }
 
-void Response::addCookie(const Cookie& cookie, bool iFramed) 
+void Response::addCookie(const Cookie& cookie, bool iFrameLegacyCookies) 
 {
    addHeader("Set-Cookie", cookie.cookieHeaderValue());
 
    // some browsers may swallow a cookie with SameSite=None
    // so create an additional legacy cookie without SameSite
    // which would be swalllowed by a standard-conforming browser
-   if (iFramed && cookie.sameSite() != Cookie::SameSite::UNDEFINED)
+   if (iFrameLegacyCookies && cookie.sameSite() != Cookie::SameSite::UNDEFINED)
    {
       Cookie legacyCookie = cookie;
       legacyCookie.setName(legacyCookie.name() + kLegacyCookieSuffix);
@@ -399,7 +399,7 @@ void Response::addCookie(const Cookie& cookie, bool iFramed)
    }
 }
 
- Headers Response::getCookies(const std::vector<std::string>& names /*= {}*/, bool iFramed /*= false*/) const
+ Headers Response::getCookies(const std::vector<std::string>& names /*= {}*/, bool iFrameLegacyCookies /*= false*/) const
  {
     http::Headers headers;
     for (const http::Header& header : headers_)
@@ -416,7 +416,7 @@ void Response::addCookie(const Cookie& cookie, bool iFramed)
              {
                if (boost::algorithm::starts_with(header.value, name))
                   headers.push_back(header);
-               else if (iFramed && boost::algorithm::starts_with(header.value, name + kLegacyCookieSuffix))
+               else if (iFrameLegacyCookies && boost::algorithm::starts_with(header.value, name + kLegacyCookieSuffix))
                   headers.push_back(header);
              }
           }

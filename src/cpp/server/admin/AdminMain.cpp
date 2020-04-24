@@ -96,7 +96,7 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    }
 
    // process the main page template and return it
-   std::string csrfToken = request.cookieValue(kCSRFTokenCookie, rstudio::admin::options().iFrameEmbedding());
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie, rstudio::admin::options().iFrameLegacyCookies());
    std::map<std::string,std::string> vars;
    vars["username"] = request.headerValue(kAdminUsernameHeader);
    vars["host"] = request.host();

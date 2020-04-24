@@ -43,11 +43,11 @@ public:
    static SameSite selectSameSite(bool legacy, bool iFramed)
    {
       // select between legacy and iframe behaviors for the cookie
-      return legacy
-         ? SameSite::UNDEFINED
-         : (iFramed
+      return iFramed
                ? SameSite::NONE
-               : SameSite::LAX);
+               : (legacy
+                     ? SameSite::UNDEFINED
+                     : SameSite::LAX);
    }
 
    Cookie(const Request& request,

@@ -138,9 +138,8 @@ std::string Cookie::cookieHeaderValue() const
          break;
    }
 
-   // secure if specified or if 
-   // SameSite=None as per RFC6265bis
-   if (secure_ || sameSite_ == SameSite::NONE)
+   // secure if specified
+   if (secure_)
       headerValue << "; secure";
 
    // return the header value 

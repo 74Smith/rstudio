@@ -101,7 +101,7 @@ http::Cookie createSecureCookie(const std::string& name,
                                 const std::string& path,
                                 bool secure,
                                 bool iFrameEmbedding,
-                                bool noSameSite)
+                                bool legacyCookies)
 {
    // generate expires string
    std::string expires = http::util::httpDate(
@@ -133,17 +133,17 @@ http::Cookie createSecureCookie(const std::string& name,
                        name,
                        signedCookieValue,
                        path,
-                       http::Cookie::selectSameSite(noSameSite, iFrameEmbedding),
+                       http::Cookie::selectSameSite(legacyCookies, iFrameEmbedding),
                        true, // HTTP only
                        secure);
 }
 
 std::string readSecureCookie(const core::http::Request& request,
                              const std::string& name,
-                             bool iFrameEmbedding)
+                             bool iFrameLegacyCookies)
 {
    // get the signed cookie value
-   std::string signedCookieValue = request.cookieValue(name, iFrameEmbedding);
+   std::string signedCookieValue = request.cookieValue(name, iFrameLegacyCookies);
    if (signedCookieValue.empty())
       return std::string();
 
@@ -214,7 +214,8 @@ void set(const std::string& name,
          http::Response* pResponse,
          bool secure,
          bool iFrameEmbedding,
-         bool noSameSite)
+         bool legacyCookies,
+         bool iFrameLegacyCookies)
 {
    secure_cookie::set(name,
                       value,
@@ -225,7 +226,8 @@ void set(const std::string& name,
                       pResponse,
                       secure,
                       iFrameEmbedding,
-                      noSameSite);
+                      legacyCookies,
+                      iFrameLegacyCookies);
 }
 
 void set(const std::string& name,
@@ -237,7 +239,8 @@ void set(const std::string& name,
          http::Response* pResponse,
          bool secure,
          bool iFrameEmbedding,
-         bool noSameSite)
+         bool legacyCookies,
+         bool iFrameLegacyCookies)
 {
    // create secure cookie
    http::Cookie cookie = createSecureCookie(name,
@@ -247,14 +250,14 @@ void set(const std::string& name,
                                             path,
                                             secure,
                                             iFrameEmbedding,
-                                            noSameSite);
+                                            legacyCookies);
 
    // expire from browser as requested
    if (cookieExpiresDays.is_initialized())
       cookie.setExpires(*cookieExpiresDays);
 
    // add to response
-   pResponse->addCookie(cookie, iFrameEmbedding);
+   pResponse->addCookie(cookie, iFrameLegacyCookies);
 }
 
 void set(const std::string& name,
@@ -266,7 +269,8 @@ void set(const std::string& name,
          http::Response* pResponse,
          bool secure,
          bool iFrameEmbedding,
-         bool noSameSite)
+         bool legacyCookies,
+         bool iFrameLegacyCookies)
 {
    // create secure cookie
    http::Cookie cookie = createSecureCookie(name,
@@ -276,14 +280,14 @@ void set(const std::string& name,
                                             path,
                                             secure,
                                             iFrameEmbedding,
-                                            noSameSite);
+                                            legacyCookies);
 
    // expire from browser as requested
    if (expiresFromNow.is_initialized())
       cookie.setExpires(*expiresFromNow);
 
    // add to response
-   pResponse->addCookie(cookie, iFrameEmbedding);
+   pResponse->addCookie(cookie, iFrameLegacyCookies);
 }
 
 void remove(const http::Request& request,
@@ -292,7 +296,8 @@ void remove(const http::Request& request,
             core::http::Response* pResponse,
             bool secure,
             bool iFrameEmbedding,
-            bool noSameSite)
+            bool legacyCookies,
+            bool iFrameLegacyCookies)
 {
    // create cookie
    http::Cookie cookie(request, name, std::string(), path);
@@ -311,10 +316,10 @@ void remove(const http::Request& request,
       cookie.setSecure();
    }
 
-   cookie.setSameSite(http::Cookie::selectSameSite(noSameSite, iFrameEmbedding));
+   cookie.setSameSite(http::Cookie::selectSameSite(legacyCookies, iFrameEmbedding));
 
    // add to response
-   pResponse->addCookie(cookie, iFrameEmbedding);
+   pResponse->addCookie(cookie, iFrameLegacyCookies);
 }
 
 const std::string& getKey()

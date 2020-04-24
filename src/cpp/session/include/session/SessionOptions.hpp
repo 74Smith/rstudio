@@ -619,9 +619,14 @@ public:
       return iFrameEmbedding_;
    }
 
-   bool noSameSite() const
+   bool legacyCookies() const
    {
-      return noSameSite_;
+      return legacyCookies_;
+   }
+
+   bool iFrameLegacyCookies() const
+   {
+      return iFrameEmbedding_ && legacyCookies_;
    }
 
    bool restrictDirectoryView() const
@@ -714,7 +719,7 @@ private:
    std::string terminalPort_;
    bool useSecureCookies_;
    bool iFrameEmbedding_;
-   bool noSameSite_;
+   bool legacyCookies_;
    bool restrictDirectoryView_;
    std::string directoryViewWhitelist_;
    std::string envVarSaveBlacklist_;

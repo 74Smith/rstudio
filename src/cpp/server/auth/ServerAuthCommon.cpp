@@ -43,7 +43,7 @@ namespace common {
 
 std::string getUserIdentifier(const core::http::Request& request)
 {
-   return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie, options().wwwIFrameEmbedding());
+   return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie, options().wwwIFrameLegacyCookies());
 }
 
 bool mainPageFilter(const core::http::Request& request,
@@ -190,7 +190,7 @@ std::string signOut(const core::http::Request& request,
                     std::string signOutUrl)
 {
    // validate sign-out request
-   if (!core::http::validateCSRFForm(request, pResponse, server::options().wwwIFrameEmbedding()))
+   if (!core::http::validateCSRFForm(request, pResponse, server::options().wwwIFrameLegacyCookies()))
    {
       return "";
    }
@@ -210,7 +210,7 @@ std::string signOut(const core::http::Request& request,
 
    // invalidate the auth cookie so that it can no longer be used
    clearSignInCookies(request, pResponse);
-   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie, options().wwwIFrameEmbedding()));
+   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie, options().wwwIFrameLegacyCookies()));
 
    // adjust sign out url point internally
    if (!signOutUrl.empty() && signOutUrl[0] == '/')
@@ -238,7 +238,8 @@ void clearSignInCookies(const core::http::Request& request,
                                      pResponse,
                                      isSecureCookie(request),
                                      server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwNoSameSite());
+                                     server::options().wwwLegacyCookies(),
+                                     server::options().wwwIFrameLegacyCookies());
 
    core::http::secure_cookie::remove(request,
                                      kUserListCookie,
@@ -246,7 +247,8 @@ void clearSignInCookies(const core::http::Request& request,
                                      pResponse,
                                      isSecureCookie(request),
                                      server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwNoSameSite());
+                                     server::options().wwwLegacyCookies(),
+                                     server::options().wwwIFrameLegacyCookies());
 
    if (options().authTimeoutMinutes() > 0)
    {
@@ -257,7 +259,8 @@ void clearSignInCookies(const core::http::Request& request,
                                         pResponse,
                                         isSecureCookie(request),
                                         server::options().wwwIFrameEmbedding(),
-                                        server::options().wwwNoSameSite());
+                                        server::options().wwwLegacyCookies(),
+                                        server::options().wwwIFrameLegacyCookies());
    }
 }
 
@@ -267,7 +270,7 @@ void setSignInCookies(const core::http::Request& request,
                       core::http::Response* pResponse,
                       bool reuseCsrf /*= false*/)
 {
-   std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie, options().wwwIFrameEmbedding()) : std::string();
+   std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie, options().wwwIFrameLegacyCookies()) : std::string();
 
    int staySignedInDays = server::options().authStaySignedInDays();
    int authTimeoutMinutes = server::options().authTimeoutMinutes();
@@ -296,7 +299,8 @@ void setSignInCookies(const core::http::Request& request,
                                      pResponse,
                                      secureCookie,
                                      server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwNoSameSite());
+                                     server::options().wwwLegacyCookies(),
+                                     server::options().wwwIFrameLegacyCookies());
 
       // set a cookie that is tied to the specific user list we have written
       // if the user list ever has conflicting changes (e.g. a user is locked),
@@ -310,7 +314,8 @@ void setSignInCookies(const core::http::Request& request,
                                      pResponse,
                                      secureCookie,
                                      server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwNoSameSite());
+                                     server::options().wwwLegacyCookies(),
+                                     server::options().wwwIFrameLegacyCookies());
 
       // add cross site request forgery detection cookie
       core::http::setCSRFTokenCookie(request,
@@ -318,7 +323,8 @@ void setSignInCookies(const core::http::Request& request,
                                      csrfToken,
                                      secureCookie,
                                      server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwNoSameSite(),
+                                     server::options().wwwLegacyCookies(),
+                                     server::options().wwwIFrameLegacyCookies(),
                                      pResponse);
    }
    else
@@ -341,7 +347,8 @@ void setSignInCookies(const core::http::Request& request,
                                      pResponse,
                                      secureCookie,
                                      server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwNoSameSite());
+                                     server::options().wwwLegacyCookies(),
+                                     server::options().wwwIFrameLegacyCookies());
 
       // set a cookie that is tied to the specific user list we have written
       // if the user list ever has conflicting changes (e.g. a user is locked),
@@ -355,7 +362,8 @@ void setSignInCookies(const core::http::Request& request,
                                      pResponse,
                                      secureCookie,
                                      server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwNoSameSite());
+                                     server::options().wwwLegacyCookies(),
+                                     server::options().wwwIFrameLegacyCookies());
 
       // set a cookie indicating whether or not we should persist the auth cookie
       // when it is automatically refreshed
@@ -363,19 +371,20 @@ void setSignInCookies(const core::http::Request& request,
                                        kPersistAuthCookie,
                                        staySignedIn ? "1" : "0",
                                        "/",
-                                       core::http::Cookie::selectSameSite(options().wwwNoSameSite(),
+                                       core::http::Cookie::selectSameSite(options().wwwLegacyCookies(),
                                                                           options().wwwIFrameEmbedding()),
                                        true,
                                        secureCookie);
       persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
-      pResponse->addCookie(persistCookie, options().wwwIFrameEmbedding());
+      pResponse->addCookie(persistCookie, options().wwwIFrameLegacyCookies());
 
       core::http::setCSRFTokenCookie(request,
                                      expiry,
                                      csrfToken,
                                      secureCookie,
                                      server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwNoSameSite(), 
+                                     server::options().wwwLegacyCookies(),
+                                     server::options().wwwIFrameLegacyCookies(), 
                                      pResponse);
    }
 }

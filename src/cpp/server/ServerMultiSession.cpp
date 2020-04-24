@@ -266,7 +266,7 @@ void sessionContextRequestFilter(
                // check to see if the base address is specified on a cookie
                // in some cases (like websocket requests), the referer is not specified
                // but we should still have our base address cookie
-               baseAddress = pRequest->cookieValue(kBaseAddressCookie, options().wwwIFrameEmbedding());
+               baseAddress = pRequest->cookieValue(kBaseAddressCookie, options().wwwIFrameLegacyCookies());
             }
 
             std::string trimmedPrefix = boost::trim_right_copy_if(context.uriPrefix, boost::is_any_of("/"));

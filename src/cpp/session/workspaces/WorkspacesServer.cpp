@@ -220,7 +220,7 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
       std::map<std::string, std::string> vars;
 
       // read existing CSRF token 
-      std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options().iFrameEmbedding());
+      std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options().iFrameLegacyCookies());
       if (csrfToken.empty())
       {
          // no CSRF token set up yet; we usually set this at login but it's normal for it to not be
@@ -233,7 +233,8 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
                                         csrfToken,
                                         secure,
                                         options().iFrameEmbedding(),
-                                        options().noSameSite(),
+                                        options().legacyCookies(),
+                                        options().iFrameLegacyCookies(),
                                         pResponse);
       }
       vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
@@ -600,7 +601,7 @@ bool refreshLocks()
 void pageNotFoundHandler(const http::Request& request,
                          http::Response* pResponse)
 {
-   std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options().iFrameEmbedding());
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options().iFrameLegacyCookies());
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
@@ -803,7 +804,7 @@ void showErrorPage(const core::Error& error,
                    const core::http::Request& request,
                    core::http::Response& response)
 {
-   std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options().iFrameEmbedding());
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options().iFrameLegacyCookies());
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);

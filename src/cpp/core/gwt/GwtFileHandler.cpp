@@ -46,7 +46,8 @@ struct FileRequestOptions
    {
       bool useSecureCookies;
       bool iFrameEmbedding;
-      bool noSameSite;
+      bool legacyCookies;
+      bool iFrameLegacyCookies;
    } cookies;
    std::string frameOptions;
 };
@@ -150,7 +151,7 @@ void handleFileRequest(const FileRequestOptions& options,
 #endif
 
       // read existing CSRF token
-      std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options.cookies.iFrameEmbedding);
+      std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options.cookies.iFrameLegacyCookies);
       if (csrfToken.empty())
       {
          // no CSRF token set up yet; we usually set this at login but it's normal for it to not be
@@ -162,7 +163,8 @@ void handleFileRequest(const FileRequestOptions& options,
                                         csrfToken,
                                         secure,
                                         options.cookies.iFrameEmbedding,
-                                        options.cookies.noSameSite,
+                                        options.cookies.legacyCookies,
+                                        options.cookies.iFrameLegacyCookies,
                                         pResponse);
       }
       vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
@@ -190,7 +192,8 @@ http::UriHandlerFunction fileHandlerFunction(
                                        const std::string& wwwLocalPath,
                                        bool useSecureCookies,
                                        bool iFrameEmbedding,
-                                       bool noSameSite,
+                                       bool legacyCookies,
+                                       bool iFrameLegacyCookies,
                                        const std::string& baseUri,
                                        http::UriFilterFunction mainPageFilter,
                                        const std::string& initJs,
@@ -201,7 +204,10 @@ http::UriHandlerFunction fileHandlerFunction(
    FileRequestOptions options { wwwLocalPath, baseUri, mainPageFilter, initJs,
                                 gwtPrefix, useEmulatedStack, 
                                 FileRequestOptions::CookieOptions { 
-                                   useSecureCookies, iFrameEmbedding, noSameSite
+                                   useSecureCookies,
+                                   iFrameEmbedding,
+                                   legacyCookies,
+                                   iFrameLegacyCookies
                                 }, frameOptions };
 
    return boost::bind(handleFileRequest,

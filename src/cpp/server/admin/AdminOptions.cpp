@@ -68,6 +68,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kAdminWwwIFrameEmbedding,
        value<bool>(&iFrameEmbedding_)->default_value(false),
        "whether to mark cookies as samesite=none for iframe embedding")
+      (kAdminLegacyCookies,
+       value<bool>(&legacyCookies_)->default_value(false),
+       "whether to use legacy cookies without a samesite value or to emit a second legacy cookie for backwards compatibility when iframe embedding is in use")
       (kAdminUpstreamVersion,
        value<std::string>(&upstreamVersion_),
        "upstream version")

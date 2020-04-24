@@ -21,6 +21,7 @@
 #define kAdminRrdRrdToolBinary             "admin-rrd-rrdtool-binary"
 #define kAdminWwwPath                      "admin-www-path"
 #define kAdminWwwIFrameEmbedding           "www-iframe-embedding"
+#define kAdminLegacyCookies                "www-legacy-cookies"
 #define kAdminWwwFrameOrigin               "www-frame-origin"
 #define kAdminUpstreamVersion              "admin-upstream-version"
 #define kServerAdminSocket                 "rserver-admin.socket"

@@ -164,9 +164,14 @@ public:
       return wwwIFrameEmbedding_;
    }
 
-   bool wwwNoSameSite() const
+   bool wwwLegacyCookies() const
    {
-      return wwwNoSameSite_;
+      return wwwLegacyCookies_;
+   }
+
+   bool wwwIFrameLegacyCookies() const
+   {
+      return wwwIFrameEmbedding_ && wwwLegacyCookies_;
    }
 
    // auth
@@ -344,7 +349,7 @@ private:
    bool wwwEnableOriginCheck_;
    std::vector<boost::regex> wwwAllowedOrigins_;
    bool wwwIFrameEmbedding_;
-   bool wwwNoSameSite_;
+   bool wwwLegacyCookies_;
    bool authNone_;
    bool authValidateUsers_;
    int authStaySignedInDays_;

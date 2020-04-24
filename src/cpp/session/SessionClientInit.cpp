@@ -135,12 +135,12 @@ Error makePortTokenCookie(boost::shared_ptr<HttpConnection> ptrConnection,
             kPortTokenCookie, 
             persistentState().portToken(), 
             path,
-            http::Cookie::selectSameSite(options().noSameSite(),
+            http::Cookie::selectSameSite(options().legacyCookies(),
                                          options().iFrameEmbedding()),
             true, // HTTP only -- client doesn't get to read this token
             baseURL.substr(0, 5) == "https" // secure if using HTTPS
          );
-   response.addCookie(cookie, options().iFrameEmbedding());
+   response.addCookie(cookie, options().iFrameLegacyCookies());
 
    return Success();
 }
@@ -156,7 +156,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
    
    // check for valid CSRF headers in server mode 
    if (options.programMode() == kSessionProgramModeServer && 
-       !core::http::validateCSRFHeaders(ptrConnection->request(), options.iFrameEmbedding()))
+       !core::http::validateCSRFHeaders(ptrConnection->request(), options.iFrameLegacyCookies()))
    {
       ptrConnection->sendJsonRpcError(Error(json::errc::Unauthorized, ERROR_LOCATION));
       return;

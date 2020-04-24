@@ -342,12 +342,12 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                 kBaseAddressCookie,
                                 baseAddress,
                                 baseAddress,
-                                http::Cookie::selectSameSite(options().wwwNoSameSite(),
+                                http::Cookie::selectSameSite(options().wwwLegacyCookies(),
                                                              options().wwwIFrameEmbedding()),
                                 true, // HTTP only
                                 isSecure);
             cookie.setExpires(authExpirationDuration());
-            alteredResponse.addCookie(cookie, options().wwwIFrameEmbedding());
+            alteredResponse.addCookie(cookie, options().wwwIFrameLegacyCookies());
          }
 
          // copy over auth cookies that were refreshed
@@ -361,7 +361,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          bool copyAuthCookies = (pContext->context().scope.isJupyterLab() ||
                                  pContext->context().scope.isVSCode()) ||
                (pContext->context().scope.isJupyterNotebook() &&
-                pContext->request()->cookieValue(kUserIdCookie, options().wwwIFrameEmbedding()).empty());
+                pContext->request()->cookieValue(kUserIdCookie, options().wwwIFrameLegacyCookies()).empty());
          http::Headers extraHeaders = copyAuthCookies ?
                   getAuthCookies(pContext->connection()->response()) :
                   http::Headers();

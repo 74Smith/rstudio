@@ -121,10 +121,15 @@ public:
       return iFrameEmbedding_;
    }
 
-   bool noSameSite() const
+   bool legacyCookies() const
    {
-      return noSameSite_;
+      return legacyCookies_;
    }   
+
+   bool iFrameLegacyCookies() const
+   {
+      return iFrameEmbedding_ && legacyCookies_;
+   }
 
    bool launcherSessionsEnabled() const
    {
@@ -166,7 +171,7 @@ private:
    std::string firstProjectTemplatePath_;
    bool useSecureCookies_;
    bool iFrameEmbedding_;
-   bool noSameSite_;
+   bool legacyCookies_;
 
    std::string launcherSessionsEnabled_;
    std::string launcherJobsEnabled_;
