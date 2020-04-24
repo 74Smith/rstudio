@@ -282,21 +282,10 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
 {
    int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
-   int allowedSessions = maxSessions;
 
    using namespace user_profiles;
    UserProfile profile = profileForUser(username);
-   if (profile.sessionLimit != boost::none)
-   {
-      if (maxSessions > 0)
-      {
-         allowedSessions = std::min(maxSessions, profile.sessionLimit.get());
-      }
-      else
-      {
-         allowedSessions = profile.sessionLimit.get();
-      }
-   }
+   int allowedSessions = effectiveSessionLimit(profile, maxSessions);
 
    LOCK_MUTEX(s_licenseMutex)
    {

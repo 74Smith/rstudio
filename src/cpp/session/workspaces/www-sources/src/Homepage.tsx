@@ -254,7 +254,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const sessionsTitleButtons = enabled ? (
       <div className="actionBar inline showTitles">
-      {model.remaining_sessions !== 0 &&
+      {model.remaining_sessions > 0 &&
           <button className="action newSession emphasize" type="button" onClick={launchEmptyLambda}>
             <span className="actionTitle">New Session</span>
           </button>
@@ -393,7 +393,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             <div id="sessionsList" className="section extraMarginBottom">
               {sessionsTitle}
               {sessionsElem}
-              {model.remaining_sessions === 0 &&
+              {model.remaining_sessions <= 0 &&
               <span>
                 You have reached the maximum allowed number of sessions.
               </span>

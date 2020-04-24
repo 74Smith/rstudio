@@ -86,6 +86,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("server-shared-storage-path",
           value<std::string>(&sharedStoragePath_)->default_value(""),
           "path to shared storage directory")
+         ("session-limit",
+          value<int>(&sessionLimit_)->default_value(0),
+          "the maximum allowed number of sessions")
          ("workspaces-www-path",
           value<std::string>(&wwwPath_)->default_value("www-workspaces"),
           "path for workspaces www files")

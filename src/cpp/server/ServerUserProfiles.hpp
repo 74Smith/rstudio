@@ -54,6 +54,8 @@ struct UserProfile
    core::system::ProcessLimits limits;
 };
 
+int effectiveSessionLimit(const UserProfile& userProfile, int activationSessions);
+
 core::r_util::RVersion defaultRVersion();
 
 UserProfile profileForUser(const std::string& username);

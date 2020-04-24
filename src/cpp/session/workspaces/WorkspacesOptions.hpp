@@ -86,6 +86,11 @@ public:
       return core::FilePath(sharedStoragePath_.c_str());
    }
 
+   int sessionLimit()
+   {
+      return sessionLimit_;
+   }
+
    bool showUserHomePage() const
    {
       return showUserHomePage_;
@@ -149,6 +154,7 @@ private:
    core::FilePath userHomePath_;
    core::FilePath userScratchPath_;
    std::string sharedStoragePath_;
+   int sessionLimit_;
    std::string wwwPath_;
    std::string wwwFrameOrigin_;
    std::string allowProjectSharing_;
