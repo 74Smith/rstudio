@@ -65,7 +65,7 @@ To interact programmatically with RStudio Server in an IFrame, see the [Tutorial
 
 ## Same Site cookies
 
-Recent security standards require the use of a `SameSite` value in cookies. RStudio uses `SameSite=Lax` by default which offers a good balance between security and easy of use. If for some reason the presence of `SameSite` in RStudio cookies cause any issues, you can use the option `www-legacy-cookies` to omit `SameSime` from cookies.
+Recent security standards require the use of a `SameSite` value in cookies. RStudio uses `SameSite=Lax` by default which offers a good balance between security and ease of use. If for some reason the presence of `SameSite` in RStudio cookies cause any issues, you can use the option `www-legacy-cookies` to omit `SameSime` from cookies.
 
 */etc/rstudio/rserver.conf*
 
@@ -474,5 +474,4 @@ In order to customize it, you can create any of the following three files. Each 
 Simply add the desired nginx configuration in the files above to modify the desired section - the contents of each file is copied into the `rserver-http.conf` template verbatim. Then, restart `rstudio-server` for the changes to take effect.
 
 In most cases, you should not need to create these files and modify the nginx template that is provided.
-
 
