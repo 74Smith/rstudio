@@ -210,7 +210,7 @@ To configure the maximum allowed number of sessions you can use the `session-lim
 For example to limit user to 5 sessions:
 
 ```ini
-session-limit=1
+session-limit=5
 ```
 
 By default there is no limit to the number of sessions other than the one specified by the license. This limit has no effect if greater than the number of sessions allowed by your license.
