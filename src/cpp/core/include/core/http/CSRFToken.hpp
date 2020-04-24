@@ -50,7 +50,7 @@ void setCSRFTokenCookie(const Request& request,
 
 // Validates an HTTP POST request by ensuring that the submitted fields include
 // a valid CSRF token.
-bool validateCSRFForm(const Request& request, Response* response,bool iFrameEmbedding);
+bool validateCSRFForm(const Request& request, Response* response, bool iFrameEmbedding);
 
 // Validates any other HTTP request by ensuring that the CSRF HTTP header matches the accompanying
 // token cookie.
@@ -61,4 +61,3 @@ bool validateCSRFHeaders(const Request& request, bool iFrameEmbedding);
 } // namespace rstudio
 
 #endif // CORE_HTTP_CSRF_TOKEN_HPP
-
