@@ -686,56 +686,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
                        std::string("/var/lib/rstudio-server/shared-storage"));
    }
 
-   // validate that the conditions for using PAM sessions exist, and if
-   // they don't then disable PAM sessions
-   bool usePamSessions = getServerBoolOption(kAuthPamSessionsEnabled);
-   if (usePamSessions)
-   {
-      // get the pam profile path
-      std::string pamProfile = getServerStringOption(kAuthPamSessionsProfile);
-      FilePath pamProfilePath = FilePath("/etc/pam.d").completeChildPath(pamProfile);
-
-      // ensure that the profile exists
-      if (!pamProfilePath.exists())
-      {
-         osWarnings <<
-           "The " + std::string(kAuthPamSessionsEnabled) + " option"
-           " requires the PAM profile " + pamProfilePath.getAbsolutePath() +
-           " however that profile does not exist. Disabling support for"
-           " PAM sessions." << std::endl;
-         setOverlayOption(kAuthPamSessionsEnabled, false);
-      }
-      else
-      {
-         // if we aren't explicitly using passwords then ensure that we
-         // contains auth sufficient pam_rootok.so
-         if (!getServerBoolOption(kAuthPamSessionsUsePassword))
-         {
-            std::string contents;
-            Error error = core::readStringFromFile(pamProfilePath, &contents);
-            if (!error)
-            {
-               boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
-               if (!boost::regex_search(contents, re))
-               {
-                  osWarnings <<
-                    "The " + std::string(kAuthPamSessionsEnabled) + " option"
-                    " requires that PAM profile " + pamProfilePath.getAbsolutePath() +
-                    " contain an auth directive that allows root to authenticate" +
-                    " users without a password (pam_rootok.so). This directive" +
-                    " was not found so PAM sessions have been disabled."
-                    << std::endl;
-                  setOverlayOption(kAuthPamSessionsEnabled, false);
-               }
-            }
-            else
-            {
-               LOG_ERROR(error);
-            }
-         }
-      }
-   }   
-
    // verify that only one type of custom auth is in effect
    if (getServerBoolOption(kAuthProxy) &&
        getServerBoolOption(kAuthGoogleAccounts))
@@ -799,6 +749,69 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       *pErrMsg = "Invalid value for " + std::string(kAuthSamlSsoInitiation) +
                  " (must be '" kSamlSsoInitiationIdp "' or '" kSamlSsoInitiationSp "')";
       return false;
+   }
+
+   // validate that the conditions for using PAM sessions exist, and if
+   // they don't then disable PAM sessions
+   bool pamAuth = !getServerBoolOption(kAuthProxy) &&
+                  !getServerBoolOption(kAuthGoogleAccounts) &&
+                  !getServerBoolOption(kAuthSaml);
+   bool usePamSessions = getServerBoolOption(kAuthPamSessionsEnabled);
+   if (usePamSessions)
+   {
+      // do not allow password forwarding if we are not using pam auth
+      // in this case, we have no passwords to forward, which makes this combation meaningless
+      if (!pamAuth && getServerBoolOption(kAuthPamSessionsUsePassword))
+      {
+         osWarnings <<
+           "The " + std::string(kAuthPamSessionsUsePassword) + " option"
+           " requires the use of PAM authentication. Disabling password forwarding." << std::endl;
+         setOverlayOption(kAuthPamSessionsUsePassword, false);
+      }
+
+      // get the pam profile path
+      std::string pamProfile = getServerStringOption(kAuthPamSessionsProfile);
+      FilePath pamProfilePath = FilePath("/etc/pam.d").completeChildPath(pamProfile);
+
+      // ensure that the profile exists
+      if (!pamProfilePath.exists())
+      {
+         osWarnings <<
+           "The " + std::string(kAuthPamSessionsEnabled) + " option"
+           " requires the PAM profile " + pamProfilePath.getAbsolutePath() +
+           " however that profile does not exist. Disabling support for"
+           " PAM sessions." << std::endl;
+         setOverlayOption(kAuthPamSessionsEnabled, false);
+      }
+      else
+      {
+         // if we aren't explicitly using passwords then ensure that we
+         // contains auth sufficient pam_rootok.so
+         if (!getServerBoolOption(kAuthPamSessionsUsePassword))
+         {
+            std::string contents;
+            Error error = core::readStringFromFile(pamProfilePath, &contents);
+            if (!error)
+            {
+               boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
+               if (!boost::regex_search(contents, re))
+               {
+                  osWarnings <<
+                    "The " + std::string(kAuthPamSessionsEnabled) + " option"
+                    " requires that PAM profile " + pamProfilePath.getAbsolutePath() +
+                    " contain an auth directive that allows root to authenticate" +
+                    " users without a password (pam_rootok.so). This directive" +
+                    " was not found so PAM sessions have been disabled."
+                    << std::endl;
+                  setOverlayOption(kAuthPamSessionsEnabled, false);
+               }
+            }
+            else
+            {
+               LOG_ERROR(error);
+            }
+         }
+      }
    }
 
    // validate that integers were provided for monitor options
@@ -1007,30 +1020,31 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             "to run containers as the launching user." << std::endl;
       }
 
-      // disable PAM logins if password forwarding was not specified
-      // this is required since launcher jobs do not run as root, and thus do not have permission
+      // warn about PAM if password forwarding was not specified
+      // this is generally required since launcher jobs do not run as root, and thus do not have permission
       // to use the pam_rootok model to login as other users
       if (getServerBoolOption(kAuthPamSessionsEnabled) &&
           !getServerBoolOption(kAuthPamSessionsUsePassword))
       {
          osWarnings <<
            "The " << std::string(kAuthPamSessionsEnabled) << " option"
-           " cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
-           " option if using Launcher Sessions, as they run as unprivileged (non-root) users"
-           " and can not use pam_rootok. Disabling PAM sessions." << std::endl;
-         setOverlayOption(kAuthPamSessionsEnabled, false);
+           " generally cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
+           " option if using launcher sessions, as they run as unprivileged (non-root) users"
+           " and can not use pam_rootok. If you are unsure about this, you should likely enable " <<
+           std::string(kAuthPamSessionsUsePassword) << std::endl;
       }
 
-      // disable PAM logins if SSL is not used with the launcher
+      // disable PAM logins if SSL is not used with the launcher while password forwarding is in place
       // without SSL it is not safe to forward the password into the launcher session
       // as it could be sniffed over the network
       if (getServerBoolOption(kAuthPamSessionsEnabled) &&
+          getServerBoolOption(kAuthPamSessionsUsePassword) &&
           !getServerBoolOption(kLauncherUseSsl))
       {
          osWarnings <<
            "The " << std::string(kAuthPamSessionsEnabled) << " option"
            " cannot be used without the " << std::string(kLauncherUseSsl) <<
-           " option if using Launcher Sessions to protect user passwords. Disabling PAM sessions." << std::endl;
+           " option if using launcher sessions to protect user passwords. Disabling PAM sessions." << std::endl;
          setOverlayOption(kAuthPamSessionsEnabled, false);
       }
    }
