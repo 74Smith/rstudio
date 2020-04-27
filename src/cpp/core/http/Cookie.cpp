@@ -30,7 +30,7 @@ Cookie::Cookie(const Request& request,
                const std::string& name,
                const std::string& value, 
                const std::string& path,
-               SameSite sameSite /*= SameSite::UNDEFINED*/,
+               SameSite sameSite /*= SameSite::Undefined*/,
                bool httpOnly /*= false*/, 
                bool secure /*= false*/) 
    :  name_(name), 
@@ -124,16 +124,16 @@ std::string Cookie::cookieHeaderValue() const
 
    switch (sameSite_)
    {
-      case SameSite::NONE:
+      case SameSite::None:
          headerValue << "; SameSite=None";
          break;
-      case SameSite::LAX:
+      case SameSite::Lax:
          headerValue << "; SameSite=Lax";
          break;
-      case SameSite::STRICT:
+      case SameSite::Strict:
          headerValue << "; SameSite=Strict";
          break;
-      case SameSite::UNDEFINED:
+      case SameSite::Undefined:
          // do nothing
          break;
    }

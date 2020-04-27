@@ -34,27 +34,27 @@ class Cookie
 public:
    enum class SameSite
    {
-      UNDEFINED,
-      NONE,
-      LAX,
-      STRICT,
+      Undefined,
+      None,
+      Lax,
+      Strict
    };
 
    static SameSite selectSameSite(bool legacy, bool iFramed)
    {
       // select between legacy and iframe behaviors for the cookie
       return iFramed
-               ? SameSite::NONE
+               ? SameSite::None
                : (legacy
-                     ? SameSite::UNDEFINED
-                     : SameSite::LAX);
+                     ? SameSite::Undefined
+                     : SameSite::Lax);
    }
 
    Cookie(const Request& request,
           const std::string& name,
           const std::string& value, 
           const std::string& path,
-          SameSite sameSite = SameSite::UNDEFINED,
+          SameSite sameSite = SameSite::Undefined,
           bool httpOnly = false,
           bool secure = false);
    virtual ~Cookie();
