@@ -132,6 +132,7 @@ const exampleModel: IModel = {
     "sessions" : [
        session1
     ],
+    "remaining_sessions": 1,
     "shared_projects" : [
     ],
     "systemUsername": "jmcphers",

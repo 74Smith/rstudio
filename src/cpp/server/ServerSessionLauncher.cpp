@@ -51,6 +51,7 @@
 
 #include <session/SessionOptionsOverlay.hpp>
 
+#include "ServerUserProfiles.hpp"
 #include "ServerActivation.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerJobLauncher.hpp"
@@ -282,20 +283,36 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
    int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
 
+   using namespace user_profiles;
+   UserProfile profile = profileForUser(username);
+   int allowedSessions = effectiveSessionLimit(profile, maxSessions);
+
    LOCK_MUTEX(s_licenseMutex)
    {
       bool addPendingLaunch = false;
 
-      if (maxSessions > 0)
+      if (allowedSessions > 0)
       {
          int numSessions = activeSessions.size();
 
-         if (numSessions > maxSessions - s_pendingLaunchCount - 1)
+         if (numSessions > allowedSessions - s_pendingLaunchCount - 1)
          {
+            if (profile.sessionLimit != boost::none && 
+                (maxSessions <= 0 || profile.sessionLimit.get() < maxSessions))
+            {
+               // maximum amount of sessions has been hit
+               Error error = systemError(boost::system::errc::operation_not_permitted,
+                                       "The maximum amount of concurrent sessions (" +
+                                          safe_convert::numberToString(allowedSessions) + ") "
+                                          "for this user profile has been reached",
+                                       ERROR_LOCATION);
+               error.addProperty("profileError", "sessions");
+               return error;
+            }
             // maximum amount of sessions has been hit
             Error error = systemError(boost::system::errc::operation_not_permitted,
                                       "The maximum amount of concurrent sessions (" +
-                                         safe_convert::numberToString(maxSessions) + ") "
+                                         safe_convert::numberToString(allowedSessions) + ") "
                                          "for this license has been reached",
                                       ERROR_LOCATION);
             error.addProperty("licenseError", "sessions");
@@ -371,8 +388,9 @@ void getLauncherSessionLimit(const std::string& username,
 {
    int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
-
-   if (maxUsers <= 0 && maxSessions <= 0)
+   using namespace user_profiles;
+   UserProfile profile = profileForUser(username);
+   if (maxUsers <= 0 && maxSessions <= 0 && profile.sessionLimit == boost::none)
    {
       // we're done - there is no license limit in place
       onComplete(false, false);
@@ -404,8 +422,10 @@ Error getSessionLimit(const std::string& username,
 
    int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
+   using namespace user_profiles;
+   UserProfile profile = profileForUser(username);
 
-   if (maxUsers > 0 || maxSessions > 0)
+   if (maxUsers > 0 || maxSessions > 0 || profile.sessionLimit != boost::none)
    {
       *pLicenseLimitedSession = true;
 
