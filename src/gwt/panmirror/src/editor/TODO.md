@@ -6,47 +6,47 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
-The editor can sometimes come up empty (on cold start). setTimeout
-issue during init sequence?
 
-Consider settings for:
-  - Editor width in pixels
-  - Editor font size
+Consider whether we still need a cursor sentinel? Detection went
+wrong last time b/c we called applyFixups first
 
-Implement shortcode handling (https://gohugo.io/content-management/shortcodes/)
-  - Pattern matching based mark detector for just the standard and close variations (standalone marks)
-  - WriteRawMarkdown for < > delimiters
-  - Command in UI?
-  - Consider shortcode blocks?
+See about using scope tree for src to visual
 
-For .unnumbered write all the attributes with writeRawMarkdown (with quote escaping and \ escaping)
-Bookdown parts: eliminate the \ in (PART\*) if they type it (check if it's H1 only). Need a
-BookdownExtensions.partHeader for this.
-
-Consider math in code feature for blackfriday (wrap/unwrap). Would need BlogdownExtensions.mathInCode
-
-Link popups no longer truncated (see advanced_ui.Rmd)
-
-Positioning of ellipses in props button
-Button ellipses shouldn't require positioning override
-(see EditorPane.module.scss)
-
-Alison on blogdown engines, etc.
+Disable visual mode for collaborative editing
+(b/c we have no way to propagate changes from source to visual
+other than when the document swtich happens)
 
 Bookdown & Blogdown docs:
   - Math in code
   - @ref has no \
   - Heading parts (need to explicitly use .unnumbered and don't use the \* escape)
   - Using blackfriday explicitly
+  - Setting the doctype(s) explicitly (should xref be a doctype or should it be distill)
+
+Alison on blogdown engines, etc.
 
 MathJax preview. When containing the selection, the math will show both the code and the preview. When not containing the selection will show the preview. (so probably require a node view for this). Consider a “done” gesture for display math. May need to bring back
 escaping of $ in math as this mode will clearly not be "source mode" style latex equation editing
 
 Possibly have a special editing mode for thereoms?
 
-
 ## Future
 
+Revisit doing smart patches of Prosemirror doc: https://github.com/rstudio/rstudio/tree/feature/panmirror-smart-patch
+
+Consider porting https://gitlab.com/mpapp-public/manuscripts-symbol-picker
+
+Markup extension filtering (e.g. shortcodes) might be better done in Lua
+
+Use Joe's trFindNodes (for loop requires ES6)
+
+Aggregated fixup/appendTransaction transactions:
+- fixups and mutating appendTransaction handlers should be passed a transform 
+(so that no calls to trTranform are necessary in handlers). this will mean
+that we lose access to selection oriented functions and tr.setMeta. this in 
+turn could ripple out to some other handler code. 
+- We should also always call mapResult and check for deleted
+- alternatively, could we give each handler a fresh transaction and then merge them
 
 Google Docs style list toggling
 
