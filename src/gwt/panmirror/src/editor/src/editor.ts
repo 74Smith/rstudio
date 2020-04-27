@@ -18,15 +18,16 @@ import { keydownHandler } from 'prosemirror-keymap';
 import { MarkSpec, Node as ProsemirrorNode, NodeSpec, Schema, DOMParser, ParseOptions } from 'prosemirror-model';
 import { EditorState, Plugin, PluginKey, Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { setTextSelection, findParentNodeOfTypeClosestToPos, findParentNode } from 'prosemirror-utils';
 import 'prosemirror-view/style/prosemirror.css';
+
+import { setTextSelection } from 'prosemirror-utils';
 
 import polyfill from './polyfill/index';
 
 import { EditorOptions } from './api/options';
 import { ProsemirrorCommand, CommandFn, EditorCommand } from './api/command';
 import { PandocMark, markIsActive } from './api/mark';
-import { PandocNode } from './api/node';
+import { PandocNode, findTopLevelBodyNodes } from './api/node';
 import { EditorUI, attrPropsToInput, attrInputToProps, AttrProps, AttrEditInput } from './api/ui';
 import { Extension } from './api/extension';
 import { ExtensionManager, initExtensions } from './extensions';
@@ -38,7 +39,7 @@ import {
   PandocFormat,
   resolvePandocFormat,
   PandocFormatComment,
-  pandocFormatCommentFromCode
+  pandocFormatCommentFromCode,
 } from './api/pandoc_format';
 import { baseKeysPlugin } from './api/basekeys';
 import {
@@ -49,13 +50,14 @@ import {
   kSetMarkdownTransaction,
 } from './api/transaction';
 import { EditorOutline } from './api/outline';
-import { EditingLocation, getEditingLocation, restoreEditingLocation } from './api/location';
+import { EditingLocation, getEditingLocation, EditingOutlineLocation, setEditingLocation } from './api/location';
 import { navigateTo } from './api/navigation';
 import { FixupContext } from './api/fixup';
 import { unitToPixels, pixelsToUnit, roundUnit, kValidUnits } from './api/image';
 import { kPercentUnit } from './api/css';
 import { defaultEditorUIImages } from './api/ui-images';
 import { EditorFormat } from './api/format';
+import { diffChars, EditorChange } from './api/change';
 
 import { getTitle, setTitle } from './nodes/yaml_metadata/yaml_metadata-title';
 
@@ -75,7 +77,7 @@ import {
 
 import { PandocConverter, PandocWriterOptions } from './pandoc/converter';
 
-import { applyTheme, defaultTheme, EditorTheme } from './theme';
+import { defaultTheme, EditorTheme, applyTheme, applyPadding } from './theme';
 
 import './styles/frame.css';
 import './styles/styles.css';
@@ -86,8 +88,8 @@ polyfill();
 const kMac = typeof navigator !== 'undefined' ? /Mac/.test(navigator.platform) : false;
 
 export interface EditorCode {
-  markdown: string;
-  cursorSentinel?: string;
+  code: string;
+  cursor?: { row: number, column: number };
 }
 
 export interface EditorContext {
@@ -141,10 +143,15 @@ export interface UIToolsFormat {
   parseFormatComment(markdown: string): PandocFormatComment;
 }
 
+export interface UIToolsSource {
+  diffChars(from: string, to: string): EditorChange[];
+}
+
 export class UITools {
   public readonly attr: UIToolsAttr;
   public readonly image: UIToolsImage;
   public readonly format: UIToolsFormat;
+  public readonly source: UIToolsSource;
 
   constructor() {
     this.attr = {
@@ -161,7 +168,11 @@ export class UITools {
     };
 
     this.format = {
-      parseFormatComment: pandocFormatCommentFromCode
+      parseFormatComment: pandocFormatCommentFromCode,
+    };
+
+    this.source = {
+      diffChars
     };
   }
 }
@@ -199,19 +210,22 @@ export class Editor {
   private maxContentWidth = 0;
   private minContentPadding = 0;
 
+  // keep track of whether the last transaction was selection-only
+  // (indicates that we should use a cursorSentinel when going to source mode)
+  private lastTrSelectionOnly = false;
+
   // event sinks
   private readonly events: ReadonlyMap<string, Event>;
 
   // create the editor -- note that the markdown argument does not substitute for calling
-  // setMarkdown, rather it's used to read the format comment to determine how to 
+  // setMarkdown, rather it's used to read the format comment to determine how to
   // initialize the various editor features
   public static async create(
     parent: HTMLElement,
     context: EditorContext,
     format: EditorFormat,
-    options: EditorOptions
+    options: EditorOptions,
   ): Promise<Editor> {
-
     // provide option defaults
     options = {
       autoFocus: false,
@@ -230,11 +244,13 @@ export class Editor {
       rmdExtensions: {
         codeChunks: false,
         bookdownXRef: false,
-        ...format.rmdExtensions
+        bookdownPart: false,
+        blogdownMathInCode: false,
+        ...format.rmdExtensions,
       },
       hugoExtensions: {
         shortcodes: false,
-        ...format.hugoExtensions
+        ...format.hugoExtensions,
       },
       wrapColumn: 0,
       docTypes: [],
@@ -243,21 +259,18 @@ export class Editor {
 
     // provide context defaults
     context = {
+      ...context,
       ui: {
+        ...context.ui,
         images: {
           ...defaultEditorUIImages(),
-          ...context.ui.images
+          ...context.ui.images,
         },
-        ...context.ui,
       },
-      ...context,
     };
 
     // resolve the format
-    const pandocFmt = await resolvePandocFormat(
-      context.pandoc, 
-      format.pandocMode + format.pandocExtensions
-    );
+    const pandocFmt = await resolvePandocFormat(context.pandoc, format);
 
     // get pandoc capabilities
     const pandocCapabilities = await getPandocCapabilities(context.pandoc);
@@ -270,13 +283,13 @@ export class Editor {
   }
 
   private constructor(
-    parent: HTMLElement, 
-    context: EditorContext, 
-    options: EditorOptions, 
+    parent: HTMLElement,
+    context: EditorContext,
+    options: EditorOptions,
     format: EditorFormat,
     pandocFormat: PandocFormat,
-    pandocCapabilities: PandocCapabilities) 
-  {
+    pandocCapabilities: PandocCapabilities,
+  ) {
     // initialize references
     this.parent = parent;
     this.context = context;
@@ -317,13 +330,13 @@ export class Editor {
     });
 
     // add custom restoreFocus handler to the view -- this provides a custom
-    // handler for RStudio's FocusContext, necessary because the default 
-    // ProseMirror dom mutation handler picks up the focus and changes the 
+    // handler for RStudio's FocusContext, necessary because the default
+    // ProseMirror dom mutation handler picks up the focus and changes the
     // selection.
     Object.defineProperty(this.view.dom, 'restoreFocus', {
       value: () => {
         this.focus();
-      }
+      },
     });
 
     // add proportinal font class to parent
@@ -371,13 +384,12 @@ export class Editor {
   }
 
   public async setMarkdown(markdown: string, preserveHistory: boolean, emitUpdate = true): Promise<boolean> {
-     
     // get the doc
     const doc = await this.pandocConverter.toProsemirror(markdown, this.pandocFormat.fullName);
 
     // if we are preserving history but the existing doc is empty then create a new state
     // (resets the undo stack so that the intial setting of the document can't be undone)
-    if (!preserveHistory ||this.state.doc.attrs.initial) {
+    if (!preserveHistory || this.state.doc.attrs.initial) {
       this.state = EditorState.create({
         schema: this.state.schema,
         doc,
@@ -411,24 +423,26 @@ export class Editor {
     return true;
   }
 
-  public async getMarkdown(options: PandocWriterOptions, cursorSentinel: boolean): Promise<EditorCode> {
-    
+  public async getMarkdown(options: PandocWriterOptions): Promise<EditorCode> {
     // override wrapColumn option if it was specified
     options.wrapColumn = this.format.wrapColumn || options.wrapColumn;
+
+    // do we need the cursor sentinel?
+    const useCursorSentinel = this.lastTrSelectionOnly;
 
     // apply layout fixups
     this.applyFixups(FixupContext.Save);
 
-    // convert doc
-    const docWithCursor = cursorSentinel
-      ? this.docWithCursorSentinel()
-      : { doc: this.state.doc, cursorSentinel: undefined };
-    const markdown = await this.pandocConverter.fromProsemirror(docWithCursor.doc, this.pandocFormat, options);
+    // insert cursor sentinel if appropriate
+    const target = useCursorSentinel 
+      ? docWithCursorSentinel(this.state)
+      : { doc: this.state.doc, sentinel: null };
+    
+    // get the code
+    const code = await this.pandocConverter.fromProsemirror(target.doc, this.pandocFormat, options);
 
-    return {
-      markdown,
-      cursorSentinel: docWithCursor.cursorSentinel,
-    };
+    // return 
+    return codeWithCursor(code, target.sentinel);
   }
 
   public getHTML(): string {
@@ -448,13 +462,8 @@ export class Editor {
     return getEditingLocation(this.view);
   }
 
-  public restoreEditingLocation(location: EditingLocation) {
-    // delay the restore so all of our code mirror instances
-    // can become visible (which allows decorators that reference
-    // offsetTop to draw at the proper location)
-    setTimeout(() => {
-      restoreEditingLocation(this.view, location);
-    }, 100);
+  public setEditingLocation(outlineLocation?: EditingOutlineLocation, previousLocation?: EditingLocation) {
+    setEditingLocation(this.view, outlineLocation, previousLocation);
   }
 
   public getOutline(): EditorOutline {
@@ -549,6 +558,9 @@ export class Editor {
     // track previous outline
     const previousOutline = getOutline(this.state);
 
+    // track whether this was a selection-only transaction
+    this.lastTrSelectionOnly = tr.selectionSet && !tr.docChanged;
+
     // apply the transaction
     this.state = this.state.apply(tr);
     this.view.updateState(this.state);
@@ -594,7 +606,7 @@ export class Editor {
       { subscribe: this.subscribe.bind(this) },
       this.context.extensions,
       this.pandocFormat.extensions,
-      this.pandocCapabilities
+      this.pandocCapabilities,
     );
   }
 
@@ -603,7 +615,7 @@ export class Editor {
     const nodes: { [name: string]: NodeSpec } = {
       doc: {
         attrs: {
-          initial: { default: false }
+          initial: { default: false },
         },
         content: 'body notes',
       },
@@ -613,9 +625,11 @@ export class Editor {
         isolating: true,
         parseDOM: [{ tag: 'div[class*="body"]' }],
         toDOM() {
-          return ['div', { class: 'body pm-cursor-color pm-text-color pm-background-color pm-editing-root-node' }, 
-                   ['div', { class: 'pm-content'}, 0]
-                 ];
+          return [
+            'div',
+            { class: 'body pm-cursor-color pm-text-color pm-background-color pm-editing-root-node' },
+            ['div', { class: 'pm-content' }, 0],
+          ];
         },
       },
 
@@ -623,9 +637,11 @@ export class Editor {
         content: 'note*',
         parseDOM: [{ tag: 'div[class*="notes"]' }],
         toDOM() {
-          return ['div', { class: 'notes pm-cursor-color pm-text-color pm-background-color pm-editing-root-node' }, 
-                   ['div', { class: 'pm-content'}, 0]
-                 ];
+          return [
+            'div',
+            { class: 'notes pm-cursor-color pm-text-color pm-background-color pm-editing-root-node' },
+            ['div', { class: 'pm-content' }, 0],
+          ];
         },
       },
 
@@ -762,20 +778,14 @@ export class Editor {
   }
 
   // update parent padding based on content width settings (if specified)
-  private syncContentWidth()
-  {
-    const setPadding = (padding: string) => {
-      this.parent.style.paddingLeft = padding;
-      this.parent.style.paddingRight = padding;
-    };
-
-    if (this.maxContentWidth) {
+  private syncContentWidth() {
+    if (this.maxContentWidth && this.parent.clientWidth) {
       const minContentPadding = this.minContentPadding || 10;
       const parentWidth = this.parent.clientWidth;
-      if (parentWidth > (this.maxContentWidth + (2 * minContentPadding))) {
-        setPadding(`calc((100% - ${this.maxContentWidth}px)/2)`);
+      if (parentWidth > this.maxContentWidth + 2 * minContentPadding) {
+        applyPadding(`calc((100% - ${this.maxContentWidth}px)/2)`);
       } else {
-        setPadding(this.minContentPadding + 'px');
+        applyPadding(this.minContentPadding + 'px');
       }
     }
   }
@@ -805,7 +815,7 @@ export class Editor {
     return this.schema.nodeFromJSON({
       type: 'doc',
       attrs: {
-        initial: true
+        initial: true,
       },
       content: [
         { type: 'body', content: [{ type: 'paragraph' }] },
@@ -813,36 +823,72 @@ export class Editor {
       ],
     });
   }
+}
 
-  private docWithCursorSentinel() {
-    // transaction for inserting the sentinel (won't actually commit since it will
-    // have the sentinel in it but rather will use the computed tr.doc)
-    const tr = this.state.tr;
+function docWithCursorSentinel(state: EditorState) {
+  // transaction for inserting the sentinel (won't actually commit since it will
+  // have the sentinel in it but rather will use the computed tr.doc)
+  const tr = state.tr;
 
-    // cursorSentinel to return
-    let cursorSentinel: string | undefined;
+  // cursorSentinel to return
+  let sentinel: string | null = null;
 
-    // find the beginning of the nearest text block
-    const textBlock = findParentNode(node => node.isTextblock)(tr.selection);
-    if (textBlock) {
-      // only proceed if we are not inside a table (as the sentinel will mess up
-      // table column formatting)
-      const textBlockPos = tr.doc.resolve(textBlock.pos);
-      if (!this.schema.nodes.table || !findParentNodeOfTypeClosestToPos(textBlockPos, this.schema.nodes.table)) {
-        // space at the end of the sentinel so that it doesn't interere with
-        // markdown that is sensitive to contiguous characters (e.g. math)
-        cursorSentinel = 'CursorSentinel-CAFB04C4-080D-4074-898C-F670CAACB8AF';
-        setTextSelection(textBlock.pos)(tr);
-        tr.insertText(cursorSentinel);
-      }
+  // find the anchor of the current selection
+  const { anchor } = tr.selection; 
+
+  // find the closest top-level text block that isn't an Rmd chunk (their
+  // first line gets special processing so we can't put the sentinel there)
+  const topLevelTextBlocks = findTopLevelBodyNodes(tr.doc, node => { 
+    return node.isTextblock && node.type !== state.doc.type.schema.nodes.rmd_chunk;
+  });
+  const textBlock = topLevelTextBlocks.reverse().find(block => block.pos < anchor);
+  if (textBlock) {
+    sentinel = 'CursorSentinel-CAFB04C4-080D-4074-898C-F670CAACB8AF';
+    let pos = textBlock.pos;
+    if ((textBlock.pos + textBlock.node.nodeSize) < anchor) {
+      pos = textBlock.pos + textBlock.node.nodeSize - 1;
     }
-
-    // return the doc and sentinel (if any)
-    return {
-      doc: tr.doc,
-      cursorSentinel,
-    };
+    setTextSelection(pos)(tr);
+    tr.insertText(sentinel);
   }
+
+  // return the doc and sentinel (if any)
+  return {
+    doc: tr.doc,
+    sentinel,
+  };
+}
+
+// get editor code + cursor location and jsdiff changes from previousCode
+function codeWithCursor(code: string, cursorSentinel: string | null) {
+
+  // determine the cursor row and column using the sentinel (remove the sentinel from the code)
+  let newCode = code;
+  let cursor: { row: number, column: number} | undefined;
+  if (cursorSentinel) {
+    newCode = code
+      .split(/\r?\n/)
+      .map((line, index) => {
+        if (!cursor) {
+          const sentinelLoc = line.indexOf(cursorSentinel);
+          if (sentinelLoc !== -1) {
+            line = line.replace(cursorSentinel, '');
+            cursor = {
+              row: index,
+              column: sentinelLoc
+            };
+          }
+        }
+        return line;
+      })
+      .join('\n');
+  }
+
+  return {
+    code: newCode,
+    cursor
+  };
+  
 }
 
 // custom DOMParser that preserves all whitespace (required by display math marks)

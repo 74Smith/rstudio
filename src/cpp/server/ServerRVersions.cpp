@@ -172,7 +172,12 @@ Error initialize()
 
       server::getServerPathOption(kRVersionsPath).changeOwnership(serverUser);
       if (error)
-         return error;
+      {
+         error.addProperty("description",
+                           "Could not change owner for path " + server::getServerPathOption(kRVersionsPath).getAbsolutePath() +
+                              ". Is root squash enabled?");
+         LOG_ERROR(error);
+      }
    }
 
    // install a session launch profile filter to pass along the kRVersionsPath

@@ -14,6 +14,7 @@
  */
 
 import { PandocEngine, PandocExtensions } from './pandoc';
+import { EditorFormat } from './format';
 
 export const kMarkdownFormat = 'markdown';
 export const kMarkdownPhpextraFormat = 'markdown_phpextra';
@@ -61,9 +62,7 @@ export function pandocFormatCommentFromCode(code: string): PandocFormatComment {
         variables[keyValueMatch[1].trim()] = keyValueMatch[2].trim();
       }
     });
-    const formatComment: PandocFormatComment = {
-      
-    };
+    const formatComment: PandocFormatComment = {};
     if (variables.mode) {
       formatComment.mode = variables.mode;
     }
@@ -75,38 +74,39 @@ export function pandocFormatCommentFromCode(code: string): PandocFormatComment {
     }
     if (variables.doctype) {
       formatComment.doctypes = variables.doctype.split(',').map(str => str.trim());
-    } 
+    }
     return formatComment;
   } else {
     return {};
   }
 }
 
-export async function resolvePandocFormat(pandoc: PandocEngine, format: string) {
-
+export async function resolvePandocFormat(pandoc: PandocEngine, format: EditorFormat) {
   // additional markdown variants we support
-  const kMarkdownVariants : { [key: string] : string[] } = {
-    // https://github.com/russross/blackfriday/tree/v2#extensions
-    blackfriday: [
-      'intraword_underscores', 'pipe_tables', 'backtick_code_blocks', 
-      'definition_lists', 'footnotes', 'autolink_bare_uris', 'strikeout',  
-      'smart', 'yaml_metadata_block'
-    ]
+  const kMarkdownVariants: { [key: string]: string[] } = {
+    blackfriday: blackfridayExtensions(format),
   };
 
   // setup warnings
   const warnings: PandocFormatWarnings = { invalidFormat: '', invalidOptions: [] };
 
-  // split out base format from options
-  const split = splitPandocFormatString(format);
-  let options = split.options;
-  let baseName = split.format;
+  // alias options and basename
+  let options = format.pandocExtensions;
+  let baseName = format.pandocMode;
 
   // validate the base format (fall back to markdown if it's not known)
   if (
-    ![kMarkdownFormat, kMarkdownPhpextraFormat, kMarkdownGithubFormat, kMarkdownMmdFormat, kMarkdownStrictFormat,
-      kGfmFormat, kCommonmarkFormat].concat(Object.keys(kMarkdownVariants))
-    .includes(baseName)
+    ![
+      kMarkdownFormat,
+      kMarkdownPhpextraFormat,
+      kMarkdownGithubFormat,
+      kMarkdownMmdFormat,
+      kMarkdownStrictFormat,
+      kGfmFormat,
+      kCommonmarkFormat,
+    ]
+      .concat(Object.keys(kMarkdownVariants))
+      .includes(baseName)
   ) {
     warnings.invalidFormat = baseName;
     baseName = 'markdown';
@@ -127,7 +127,6 @@ export async function resolvePandocFormat(pandoc: PandocEngine, format: string) 
     const extraOptions = (validOptions = await pandoc.listExtensions(baseName));
     formatOptions = formatOptions + extraOptions;
   } else {
-
     // if it's a variant then convert to strict
     if (kMarkdownVariants[baseName]) {
       options = kMarkdownVariants[baseName].map(option => `+${option}`).join('');
@@ -135,7 +134,7 @@ export async function resolvePandocFormat(pandoc: PandocEngine, format: string) 
     }
 
     // query for format options
-    formatOptions = validOptions = await pandoc.listExtensions(baseName);   
+    formatOptions = validOptions = await pandoc.listExtensions(baseName);
   }
 
   // active pandoc extensions
@@ -204,3 +203,21 @@ export function splitPandocFormatString(format: string) {
   };
 }
 
+// https://github.com/russross/blackfriday/tree/v2#extensions
+function blackfridayExtensions(format: EditorFormat) {
+  const extensions = [
+    'intraword_underscores',
+    'pipe_tables',
+    'backtick_code_blocks',
+    'definition_lists',
+    'footnotes',
+    'autolink_bare_uris',
+    'strikeout',
+    'smart',
+    'yaml_metadata_block',
+  ];
+  if (format.rmdExtensions.blogdownMathInCode) {
+    extensions.push('tex_math_dollars');
+  }
+  return extensions;
+}

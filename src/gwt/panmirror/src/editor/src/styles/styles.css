@@ -32,6 +32,10 @@
   margin-top: 10px;
 }
 
+h3.pm-heading {
+  font-size: 1.25em;
+}
+
 .pm-link {
   text-decoration: underline;
 }
@@ -46,6 +50,15 @@
   border-left: 0.25em solid;
   margin-left: 0; 
   margin-right: 0;
+}
+
+.pm-figure {
+  margin: 0;
+  margin-block-end: 1em;
+}
+
+.pm-img {
+  max-width: 100%;
 }
 
 .pm-div {
@@ -66,7 +79,7 @@
 }
 
 .pm-table-container {
-  margin-bottom: 1em;
+  margin-block-end: 1.5em;
 }
 
 .pm-table-container th {
@@ -87,7 +100,7 @@
 
 .pm-code-editor {
   border: 1px solid;
-  margin-block-end: 1em;
+  margin-block-end: 1.5em;
   margin-top: 10px;
 }
 

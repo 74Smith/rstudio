@@ -35,6 +35,8 @@ import org.rstudio.studio.client.panmirror.command.PanmirrorToolbar;
 import org.rstudio.studio.client.panmirror.findreplace.PanmirrorFindReplace;
 import org.rstudio.studio.client.panmirror.findreplace.PanmirrorFindReplaceWidget;
 import org.rstudio.studio.client.panmirror.format.PanmirrorFormat;
+import org.rstudio.studio.client.panmirror.location.PanmirrorEditingLocation;
+import org.rstudio.studio.client.panmirror.location.PanmirrorEditingOutlineLocation;
 import org.rstudio.studio.client.panmirror.outline.PanmirrorOutlineItem;
 import org.rstudio.studio.client.panmirror.outline.PanmirrorOutlineNavigationEvent;
 import org.rstudio.studio.client.panmirror.outline.PanmirrorOutlineVisibleEvent;
@@ -211,33 +213,7 @@ public class PanmirrorWidget extends DockLayoutPanel implements
    {
       userPrefs_ = userPrefs;
       userState_ = userState;
-      registrations_.add(events.addHandler(EditorThemeChangedEvent.TYPE, 
-         (EditorThemeChangedEvent event) -> {
-            new Timer()
-            {
-               @Override
-               public void run()
-               {
-                  toolbar_.sync(true);
-                  syncEditorTheme(event.getTheme());
-               }
-            }.schedule(150);
-      }));
-      
-      registrations_.add(events.addHandler(ChangeFontSizeEvent.TYPE, (event) -> {
-         syncEditorTheme();
-      }));
-      
-      registrations_.add(
-         userPrefs.visualMarkdownEditingMaxContentWidth().addValueChangeHandler((event) -> {
-         syncContentWidth();
-      }));
-      
-      registrations_.add(
-         userPrefs_.visualMarkdownEditingFontSizePoints().addValueChangeHandler((event) -> {
-            syncEditorTheme();
-         })
-      );
+      events_ = events;
    }
    
    private void attachEditor(PanmirrorEditor editor) {
@@ -290,6 +266,33 @@ public class PanmirrorWidget extends DockLayoutPanel implements
          
       }));
       
+      registrations_.add(events_.addHandler(EditorThemeChangedEvent.TYPE, 
+         (EditorThemeChangedEvent event) -> {
+            new Timer()
+            {
+               @Override
+               public void run()
+               {
+                  toolbar_.sync(true);
+                  syncEditorTheme(event.getTheme());
+               }
+            }.schedule(150);
+      }));
+      
+      registrations_.add(events_.addHandler(ChangeFontSizeEvent.TYPE, (event) -> {
+         syncEditorTheme();
+      }));
+      
+      registrations_.add(
+         userPrefs_.visualMarkdownEditingMaxContentWidth().addValueChangeHandler((event) -> {
+         syncContentWidth();
+      }));
+      
+      registrations_.add(
+         userPrefs_.visualMarkdownEditingFontSizePoints().addValueChangeHandler((event) -> {
+            syncEditorTheme();
+         })
+      );   
    }
    
    @Override
@@ -340,9 +343,9 @@ public class PanmirrorWidget extends DockLayoutPanel implements
       );
    }
    
-   public void getMarkdown(PanmirrorWriterOptions options, boolean cursorSentinel, CommandWithArg<PanmirrorCode> completed) {
+   public void getMarkdown(PanmirrorWriterOptions options, CommandWithArg<PanmirrorCode> completed) {
       new PromiseWithProgress<PanmirrorCode>(
-         editor_.getMarkdown(options, cursorSentinel),
+         editor_.getMarkdown(options),
          null,
          kSerializationProgressDelayMs,
          completed   
@@ -450,9 +453,11 @@ public class PanmirrorWidget extends DockLayoutPanel implements
       return editor_.getEditingLocation();
    }
    
-   public void restoreEditingLocation(PanmirrorEditingLocation location)
+   public void setEditingLocation(
+      PanmirrorEditingOutlineLocation outlineLocation, 
+      PanmirrorEditingLocation previousLocation) 
    {
-      editor_.restoreEditingLocation(location);
+      editor_.setEditingLocation(outlineLocation, previousLocation);
    }
    
    public void focus()
@@ -547,6 +552,7 @@ public class PanmirrorWidget extends DockLayoutPanel implements
    
    private UserPrefs userPrefs_ = null;
    private UserState userState_ = null;
+   private EventBus events_ = null;
    
    private PanmirrorToolbar toolbar_ = null;
    private boolean findReplaceShowing_ = false;

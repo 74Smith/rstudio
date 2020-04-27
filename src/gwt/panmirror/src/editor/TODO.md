@@ -6,47 +6,66 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
-The editor can sometimes come up empty (on cold start). setTimeout
-issue during init sequence?
+Keyboard selection of image node (arrow handlers)
+Also backspace handler for paragraph just after an image (currently deletes image)
 
-Consider settings for:
-  - Editor width in pixels
-  - Editor font size
+Tab key handling for image shelf
 
-Implement shortcode handling (https://gohugo.io/content-management/shortcodes/)
-  - Pattern matching based mark detector for just the standard and close variations (standalone marks)
-  - WriteRawMarkdown for < > delimiters
-  - Command in UI?
-  - Consider shortcode blocks?
+Check into copy/paste behavior with several sections + image
+(saw some strange header artifacts when doing this, also saw some slow performance when doing this)
 
-For .unnumbered write all the attributes with writeRawMarkdown (with quote escaping and \ escaping)
-Bookdown parts: eliminate the \ in (PART\*) if they type it (check if it's H1 only). Need a
-BookdownExtensions.partHeader for this.
+attr_edit still off in panmirror-next
 
-Consider math in code feature for blackfriday (wrap/unwrap). Would need BlogdownExtensions.mathInCode
+Remove hack for light/dark comments once themes are regenerated
+(https://github.com/rstudio/rstudio/commit/5526db30d26efa570c6663c83298970ff8d4a3da)
 
-Link popups no longer truncated (see advanced_ui.Rmd)
+## Docs
 
-Positioning of ellipses in props button
-Button ellipses shouldn't require positioning override
-(see EditorPane.module.scss)
+Emphasize goals: Writing prose, collab w/ non-markdown users, easier to 
+learn introduction to notebooks.
 
-Alison on blogdown engines, etc.
+Comment and review (discuss @ top)
+
+Tables section in docs? (column and row operations)
+
+In docs we should get to an editor screenshot sooner 
+(do this instead of showing the latcher and command toolbar).
+
+For main screenshot use image + table + footnote?
 
 Bookdown & Blogdown docs:
   - Math in code
   - @ref has no \
   - Heading parts (need to explicitly use .unnumbered and don't use the \* escape)
   - Using blackfriday explicitly
+  - Setting the doctype(s) explicitly (should xref be a doctype or should it be distill)
+
+In docs explain that this is for experienced users.
+
+Alison on blogdown engines, etc.
 
 MathJax preview. When containing the selection, the math will show both the code and the preview. When not containing the selection will show the preview. (so probably require a node view for this). Consider a “done” gesture for display math. May need to bring back
 escaping of $ in math as this mode will clearly not be "source mode" style latex equation editing
 
 Possibly have a special editing mode for thereoms?
 
-
 ## Future
 
+Revisit doing smart patches of Prosemirror doc: https://github.com/rstudio/rstudio/tree/feature/panmirror-smart-patch
+
+Consider porting https://gitlab.com/mpapp-public/manuscripts-symbol-picker
+
+Markup extension filtering (e.g. shortcodes) might be better done in Lua
+
+Use Joe's trFindNodes (for loop requires ES6)
+
+Aggregated fixup/appendTransaction transactions:
+- fixups and mutating appendTransaction handlers should be passed a transform 
+(so that no calls to trTranform are necessary in handlers). this will mean
+that we lose access to selection oriented functions and tr.setMeta. this in 
+turn could ripple out to some other handler code. 
+- We should also always call mapResult and check for deleted
+- alternatively, could we give each handler a fresh transaction and then merge them
 
 Google Docs style list toggling
 

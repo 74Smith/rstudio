@@ -1,7 +1,7 @@
 #
 #  compile-themes.R
 #
-# Copyright (C) 2019 by RStudio, PBC
+# Copyright (C) 2019-20 by RStudio, PBC
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -512,7 +512,7 @@
 .rs.addFunction("createCommentBgRule", function(themeName, isDark, overrides = list()) {
    commentBgColor <- overrides[[themeName]]
    if (is.null(commentBgColor))
-      commentBgColor <- if (isDark) "#5C4916" else "rgb(254, 155, 243)"
+      commentBgColor <- if (isDark) "#D1B78A" else "#FFECCB"
    
    sprintf(paste(sep = "\n",
                  ".ace_comment-highlight {",
