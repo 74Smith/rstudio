@@ -277,7 +277,8 @@ std::string getField(const std::map<std::string, std::string>& fields,
    return string_utils::trimWhitespace(iter->second);
 }
 
-Error parseLauncherMount(const std::map<std::string, std::string>& fields,
+Error parseLauncherMount(int lineNumber,
+                         const std::map<std::string, std::string>& fields,
                          JobTypeScope* pJobScope,
                          WorkbenchScope* pWorkbenchScope,
                          std::string* pCluster,
@@ -295,10 +296,13 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
    // is not set, attempt to infer it
    if (mountType.empty())
    {
-      LOG_WARNING_MESSAGE("Launcher mount specified without a MountType - it is strongly recommended "
+      std::string lineNumberStr = safe_convert::numberToString(lineNumber);
+      mountType = host.empty() ? "Host" : "Nfs";
+      LOG_WARNING_MESSAGE("Launcher mount on line " + lineNumberStr +
+                          " specified without a MountType, inferred to be " + mountType +
+                          " - it is strongly recommended "
                           "that all mounts within the " kLauncherMountsFile " file explicitly specify "
                           "the desired mount type");
-      mountType = host.empty() ? "Host" : "Nfs";
    }
 
    bool readOnly = (boost::iequals(getField(fields, "ReadOnly"), "true"));
@@ -478,14 +482,14 @@ Error parseLauncherMountsFile()
       return Success();
 
    Error error = text::parseMultiDcfFile(mountsFile, true,
-    [](const std::map<std::string, std::string>& mountEntry) -> Error
+    [](int lineNumber, const std::map<std::string, std::string>& mountEntry) -> Error
     {
        JobTypeScope jobScope;
        WorkbenchScope workbenchScope;
        std::string cluster;
        Mount mount;
 
-       Error error = parseLauncherMount(mountEntry, &jobScope, &workbenchScope, &cluster, &mount);
+       Error error = parseLauncherMount(lineNumber, mountEntry, &jobScope, &workbenchScope, &cluster, &mount);
        if (error)
           return error;
 
@@ -575,7 +579,7 @@ Error parseLauncherEnvironmentFile()
 
    // attempt to read extended DCF format first
    Error error = text::parseMultiDcfFile(envFile, true,
-    [](const std::map<std::string, std::string>& fields) -> Error
+    [](int, const std::map<std::string, std::string>& fields) -> Error
     {
        std::string cluster = getField(fields, "Cluster");
 
@@ -669,7 +673,7 @@ Error parseLauncherPortsFile()
 
    // attempt to read extended DCF format first
    Error error = text::parseMultiDcfFile(portsFile, true,
-    [](const std::map<std::string, std::string>& fields) -> Error
+    [](int, const std::map<std::string, std::string>& fields) -> Error
     {
        std::string cluster = getField(fields, "Cluster");
 
