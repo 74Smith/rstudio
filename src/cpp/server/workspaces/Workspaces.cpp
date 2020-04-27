@@ -96,6 +96,10 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
                               options().getOverlayOption("ssl-enabled") == "1";
       pProfile->config.args.push_back(
          std::make_pair("--use-secure-cookies", useSecureCookies ? "1" : "0"));
+      pProfile->config.args.push_back(
+         std::make_pair("--iframe-embedding", options().wwwIFrameEmbedding() ? "1" : "0"));
+      pProfile->config.args.push_back(
+         std::make_pair("--legacy-cookies", options().wwwLegacyCookies() ? "1" : "0"));
    }
 
    // for both rworkspaces and rsession set an environment variable indicating

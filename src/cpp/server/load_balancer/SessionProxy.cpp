@@ -64,7 +64,10 @@ void writeProxyResponse(
                                      boost::posix_time::hours(24 * 365),
                                      "/",
                                      &responseWithRoute,
-                                     secureCookie);
+                                     secureCookie,
+                                     options().wwwIFrameEmbedding(),
+                                     options().wwwLegacyCookies(),
+                                     options().wwwIFrameLegacyCookies());
 
       pResponse = &responseWithRoute;
    }

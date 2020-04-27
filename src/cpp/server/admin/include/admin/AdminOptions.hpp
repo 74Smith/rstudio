@@ -90,6 +90,21 @@ public:
       return upstreamVersion_.c_str();
    }
 
+   bool iFrameEmbedding() const
+   {
+      return iFrameEmbedding_;
+   }
+
+   bool legacyCookies() const
+   {
+      return legacyCookies_;
+   }
+
+   bool iFrameLegacyCookies() const
+   {
+      return iFrameEmbedding_ && legacyCookies_;
+   }
+
    const std::string& wwwFrameOrigin() const 
    {
       return wwwFrameOrigin_;
@@ -116,6 +131,8 @@ private:
    std::string wwwPath_;
    std::string metricsPath_;
    std::string wwwFrameOrigin_;
+   bool iFrameEmbedding_;
+   bool legacyCookies_;
    int monitorMinuteArchiveDays_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;

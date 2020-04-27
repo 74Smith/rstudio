@@ -28,6 +28,7 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>
+#include <core/http/CSRFToken.hpp>
 #include <core/system/System.hpp>
 #include <core/text/TemplateFilter.hpp>
 
@@ -95,13 +96,12 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    }
 
    // process the main page template and return it
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie, rstudio::admin::options().iFrameLegacyCookies());
    std::map<std::string,std::string> vars;
    vars["username"] = request.headerValue(kAdminUsernameHeader);
    vars["host"] = request.host();
    vars["page_contents"] = ostr.str();
-   vars["csrf_token"] = string_utils::htmlEscape(
-         request.cookieValue("csrf-token"), 
-         true /* isAttribute */);
+   vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
    std::ostringstream pageStream;
    FilePath indexTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/index.html");
    rstudio::core::text::renderTemplate(indexTemplate, vars, pageStream);

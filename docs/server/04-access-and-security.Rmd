@@ -63,6 +63,35 @@ There are several special values available for the `www-frame-origin` option:
 
 To interact programmatically with RStudio Server in an IFrame, see the [Tutorial API].
 
+## Same Site cookies
+
+Recent security standards require the use of a `SameSite` value in cookies. RStudio uses `SameSite=Lax` by default which offers a good balance between security and ease of use. If for some reason the presence of `SameSite` in RStudio cookies cause any issues, you can use the option `www-legacy-cookies` to omit `SameSime` from cookies.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-legacy-cookies=1
+```
+
+However, if RStudio is being embedded into another site as an IFrame or frameset, `SameSite=Lax` will prevent cookies from being delivered in newer browsers. You can modify this behavior by using the `www-iframe-embedding` option which causes cookies to be marked as `SameSite=None` ensuring their delivery.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-iframe-embedding=1
+```
+
+> Important: `SameSite=None` is insufficient without SSL enabled and may still prevent RStudio from working over non-HTTPS connections.
+
+Some browsers will not behave as expected in the presence of the `SameSite=None`; Safari on MacOS 10.14 and iOS 12.x or older notably will not work. To workaround these limitations, enable both `www-iframe-embedding` and `www-legacy-cookies`. This will cause RStudio to emit a pair of cookies, one with `SameSite=None` for standard-conforming browsers and one without `SameSite` for non-conforming browsers.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-iframe-embedding=1
+www-legacy-cookies=1
+```
+
 ## Additional Security Considerations
 
 To help mitigate against CSRF attacks, RStudio Server can automatically reject any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, `Forwarded: host` or `X-RSP-Request` headers. To enable this check, add the following configuration:
@@ -445,5 +474,3 @@ In order to customize it, you can create any of the following three files. Each 
 Simply add the desired nginx configuration in the files above to modify the desired section - the contents of each file is copied into the `rserver-http.conf` template verbatim. Then, restart `rstudio-server` for the changes to take effect.
 
 In most cases, you should not need to create these files and modify the nginx template that is provided.
-
-
