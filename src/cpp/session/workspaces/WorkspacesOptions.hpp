@@ -86,6 +86,11 @@ public:
       return core::FilePath(sharedStoragePath_.c_str());
    }
 
+   int sessionLimit()
+   {
+      return sessionLimit_;
+   }
+
    bool showUserHomePage() const
    {
       return showUserHomePage_;
@@ -114,6 +119,21 @@ public:
    bool useSecureCookies() const
    {
       return useSecureCookies_;
+   }
+
+   bool iFrameEmbedding() const
+   {
+      return iFrameEmbedding_;
+   }
+
+   bool legacyCookies() const
+   {
+      return legacyCookies_;
+   }   
+
+   bool iFrameLegacyCookies() const
+   {
+      return iFrameEmbedding_ && legacyCookies_;
    }
 
    bool launcherSessionsEnabled() const
@@ -149,12 +169,15 @@ private:
    core::FilePath userHomePath_;
    core::FilePath userScratchPath_;
    std::string sharedStoragePath_;
+   int sessionLimit_;
    std::string wwwPath_;
    std::string wwwFrameOrigin_;
    std::string allowProjectSharing_;
    bool showUserHomePage_;
    std::string firstProjectTemplatePath_;
    bool useSecureCookies_;
+   bool iFrameEmbedding_;
+   bool legacyCookies_;
 
    std::string launcherSessionsEnabled_;
    std::string launcherJobsEnabled_;

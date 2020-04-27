@@ -44,6 +44,26 @@ public:
       return mount.host == host_ && mount.path == nfsPath_;
    }
 
+   bool operator()(const CephFsMount& mount) const
+   {
+      return false;
+   }
+
+   bool operator()(const GlusterFsMount& mount) const
+   {
+      return false;
+   }
+
+   bool operator()(const AzureFileMount& mount) const
+   {
+      return false;
+   }
+
+   bool operator()(const PassthroughMount& mount) const
+   {
+      return false;
+   }
+
 private:
    std::string hostPath_;
    std::string host_;
@@ -171,12 +191,11 @@ test_context("KubernetesObjectHelpersTests")
             "    }"
             "}";
 
-      json::Value kubeJob;
-      REQUIRE(kubeJob.parse(kubernetesJobStr));
-      REQUIRE(kubeJob.isObject());
+      json::Object kubeJob;
+      REQUIRE_FALSE(kubeJob.parse(kubernetesJobStr));
 
       JobPtr pJob;
-      Error error = kubernetesJobObjectToJob(kubeJob.getObject(), &pJob);
+      Error error = kubernetesJobObjectToJob(kubeJob, &pJob);
       REQUIRE_FALSE(error);
 
       CHECK(pJob->name == "Test Job");
@@ -193,11 +212,11 @@ test_context("KubernetesObjectHelpersTests")
       CHECK(pJob->mounts.at(0).mountPath == "/mount");
       CHECK(pJob->mounts.at(0).readOnly == false);
       CHECK(boost::apply_visitor(ValidationVisitor("/hosthome/testuser/mount"),
-                                 pJob->mounts.at(0).mount));
+                                 pJob->mounts.at(0).mountSource.mount.get()));
       CHECK(pJob->mounts.at(1).mountPath == "/mount2");
       CHECK(pJob->mounts.at(1).readOnly == true);
       CHECK(boost::apply_visitor(ValidationVisitor("/hosthome/testuser/mount2"),
-                                 pJob->mounts.at(1).mount));
+                                 pJob->mounts.at(1).mountSource.mount.get()));
       CHECK(pJob->resourceLimits.size() == 2);
       CHECK(pJob->resourceLimits.at(0).type == ResourceLimit::Type::CpuCount);
       CHECK(pJob->resourceLimits.at(0).value == "1");

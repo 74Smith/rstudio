@@ -1,5 +1,5 @@
 /*
- * PanmirrorEditingLocation.java
+ * PanmirrorCursor.java
  *
  * Copyright (C) 2009-20 by RStudio, PBC
  *
@@ -19,8 +19,8 @@ package org.rstudio.studio.client.panmirror;
 import jsinterop.annotations.JsType;
 
 @JsType
-public class PanmirrorEditingLocation
+public class PanmirrorCursor
 {    
-   public int pos;
-   public int scrollTop;
+   public int row;
+   public int column;
 }

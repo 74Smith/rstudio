@@ -54,7 +54,7 @@ FilePath adminConfFile()
 
 FilePath userConfFile()
 {
-   return core::system::xdg::systemConfigDir().completeChildPath(kSessionServersConf);
+   return core::system::xdg::userConfigDir().completeChildPath(kSessionServersConf);
 }
 
 SessionLocation sessionLocationFromStr(const std::string& str)

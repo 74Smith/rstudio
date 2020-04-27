@@ -1067,6 +1067,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       }
    }
 
+   // forcefully disable project sharing
+   // launcher validation above may have enabled multi session
+   if (!getServerBoolOption(kServerMultiSession) && getServerBoolOption(kServerProjectSharing))
+   {
+      LOG_WARNING_MESSAGE("Multi session support is required for project sharing "
+                           "so it has automatically been disabled.");
+      overlayOptions_[kServerProjectSharing] = "0";
+   }
+
    return true;
 }
 
