@@ -85,6 +85,8 @@ public:
 
    Diagnostics diagnostics() const;
 
+   boost::posix_time::time_duration connectionTimeout() const;
+
 private:
    mutable boost::mutex mutex_;
    Node localNode_;
@@ -93,6 +95,7 @@ private:
    Balancer balancer_;
    core::FilePath balancerScript_;
    Diagnostics diagnostics_;
+   boost::posix_time::time_duration connectionTimeout_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

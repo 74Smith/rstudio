@@ -63,7 +63,9 @@ void sendRequest(boost::asio::io_service& ioService,
                  const NodeResponseHandler& responseHandler,
                  const rstudio::core::http::ErrorHandler& errorHandler,
                  const boost::shared_ptr<core::http::AsyncConnection>& pClientConnection
-                    = boost::shared_ptr<core::http::AsyncConnection>());
+                    = boost::shared_ptr<core::http::AsyncConnection>(),
+                 const boost::posix_time::time_duration& connectionTimeout
+                    = boost::posix_time::time_duration(boost::posix_time::pos_infin));
 
 
 void DIAGNOSTICS(const std::string& diagnostics,

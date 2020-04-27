@@ -152,7 +152,8 @@ void SessionProxy::tryNextNode()
                      boost::bind(&SessionProxy::errorHandler,
                                  SessionProxy::shared_from_this(),
                                  _1),
-                     ptrConnection_);
+                     ptrConnection_,
+                     config().connectionTimeout());
       }
       else
       {

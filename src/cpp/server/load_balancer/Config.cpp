@@ -89,6 +89,7 @@ Error Config::read()
          std::string section;
          std::string balancer;
          std::string diagnostics;
+         std::string connectionTimeout;
          BOOST_FOREACH(const std::string& line, lines)
          {
             // skip comments
@@ -128,6 +129,10 @@ Error Config::read()
                   else if (name == "diagnostics")
                   {
                      diagnostics = matches[2];
+                  }
+                  else if (name == "timeout")
+                  {
+                     connectionTimeout = matches[2];
                   }
                   else
                   {
@@ -255,6 +260,15 @@ Error Config::read()
             diagnostics_ = DiagnosticsNone;
          }
 
+         if (!connectionTimeout.empty())
+         {
+            int timeout = safe_convert::stringTo<int>(connectionTimeout, 0);
+            if (timeout > 0)
+               connectionTimeout_ = boost::posix_time::seconds(timeout);
+            else
+               connectionTimeout_ = boost::posix_time::time_duration(boost::posix_time::pos_infin);
+         }
+
          // validate that there is a secure-cookie-key and that it
          // has the correct permissions
          // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
@@ -375,6 +389,19 @@ Diagnostics Config::diagnostics() const
 
    return diagnostics;
 
+}
+
+boost::posix_time::time_duration Config::connectionTimeout() const
+{
+   boost::posix_time::time_duration connectionTimeout;
+
+   LOCK_MUTEX(mutex_)
+   {
+      connectionTimeout = connectionTimeout_;
+   }
+   END_LOCK_MUTEX
+
+   return connectionTimeout;
 }
 
 std::vector<Node> Config::nodes(const Node& priorityNode) const

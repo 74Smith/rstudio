@@ -89,7 +89,9 @@ private:
                                  node, _1),
                      boost::bind(&NodeStatusCollector::errorHandler,
                                  NodeStatusCollector::shared_from_this(),
-                                 node, _1));
+                                 node, _1),
+                     boost::shared_ptr<core::http::AsyncConnection>(),
+                     config().connectionTimeout());
       }
       else
       {
