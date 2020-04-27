@@ -77,6 +77,7 @@ import org.rstudio.studio.client.workbench.views.source.DocumentOutlineWidget;
 import org.rstudio.studio.client.workbench.views.source.PanelWithToolbars;
 import org.rstudio.studio.client.workbench.views.source.editors.EditingTargetToolbar;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTarget.Display;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.findreplace.FindReplaceBar;
 import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.TextEditingTargetNotebook;
 import org.rstudio.studio.client.workbench.views.source.editors.text.status.StatusBar;
@@ -1655,14 +1656,21 @@ public class TextEditingTargetWidget
       }
      
       @Override
-      public void setCode(TextEditorContainer.EditorCode editorCode, boolean activatingEditor)
+      public void applyChanges(TextEditorContainer.Changes changes, boolean activatingEditor)
       {   
          // apply changes
-         editor_.applyCodeChanges(editorCode.changes);
+         editor_.applyChanges(changes.changes);
          
-         // flag activation pending (triggers autoscroll)
+         // additional actions when activating
          if (activatingEditor)
+         {
+            // set cursor position if one was provided
+            if (changes.cursor != null)
+               editor_.setCursorPosition(Position.create(changes.cursor.row, changes.cursor.column));
+            
+            // flag activation pending (triggers autoscroll)
             activationPending_ = true;
+         }
       }
       
       @Override
