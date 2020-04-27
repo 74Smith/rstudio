@@ -103,7 +103,7 @@ createClient(boost::asio::io_service& ioService,
       http::Cookie authCookie =
             http::secure_cookie::createSecureCookie(kUserIdCookie, username, request,
                                                      boost::posix_time::time_duration(1, 0, 0, 0),
-                                                     "/", false);
+                                                     "/", false, false, false);
       request.setHeader("Cookie", authCookie.cookieHeaderValue());
 
       Error error = server_core::sessions::signRequest(job_launcher::launcherKey(), request, false);
