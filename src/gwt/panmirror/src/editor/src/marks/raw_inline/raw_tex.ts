@@ -156,7 +156,6 @@ function texInputRule(schema: Schema) {
       tr.insertText('\\');
 
       // extend the mark to cover any valid tex that immediately follows the \
-      let extended = false;
       const { parent, parentOffset } = tr.selection.$head;
       const text = parent.textContent.slice(parentOffset - 1);
       if (text.length > 0) {
@@ -164,26 +163,26 @@ function texInputRule(schema: Schema) {
         if (length > 1) {
           const startTex = tr.selection.from - 1;
           tr.addMark(startTex, startTex + length, mark);
-          extended = true;
+          return tr;
         }
       }
 
-      // if it wasn't extended then insert/select placeholder
-      if (!extended) {
+      // insert placeholder if it's a standalone \
+      if (text === '\\' || text.startsWith('\\ ')) {
         tr.insertText(kTexPlaceholder);
         setTexSelectionAfterInsert(tr);
+        return tr;
       }
-
-      return tr;
-    } else {
-      return null;
     }
+
+    // didn't find a valid context for a tex comand
+    return null;
   });
 }
 
 class InsertInlineLatexCommand extends RawInlineInsertCommand {
   constructor(schema: Schema) {
-    super(EditorCommandId.TexInline, schema.marks.raw_tex, (tr: Transaction) => {
+    super(EditorCommandId.TexInline, [], schema.marks.raw_tex, (tr: Transaction) => {
       const mark = schema.marks.raw_tex.create();
       const tex = '\\' + kTexPlaceholder;
       const node = schema.text(tex, [mark]);
@@ -203,13 +202,10 @@ const key = new PluginKey<DecorationSet>('latex-highlight');
 
 export function latexHighlightingPlugin(schema: Schema) {
   const kLightTextClass = 'pm-light-text-color';
-  const delimiterRegex = /[{}[\]]/g;
-
   return markHighlightPlugin(key, schema.marks.raw_tex, (text, _attrs, markRange) => {
     const kIdClass = 'pm-markup-text-color';
-    const idRegEx = /\\[A-Za-z]+/g;
-    let decorations = markHighlightDecorations(markRange, text, idRegEx, kIdClass);
-    decorations = decorations.concat(markHighlightDecorations(markRange, text, delimiterRegex, kLightTextClass));
+    let decorations = markHighlightDecorations(markRange, text, /\\[A-Za-z]+/g, kIdClass);
+    decorations = decorations.concat(markHighlightDecorations(markRange, text, /[{}[\]]/g, kLightTextClass));
     return decorations;
   });
 }

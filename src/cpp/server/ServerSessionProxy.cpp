@@ -226,7 +226,7 @@ void rewriteLocalhostAddressHeader(const std::string& headerName,
    if (portNum)
    {
       // for numeric ports, use the port token to translate them to opaque identifiers
-      std::string portToken = originalRequest.cookieValue(kPortTokenCookie);
+      std::string portToken = originalRequest.cookieValue(kPortTokenCookie, options().wwwIFrameLegacyCookies());
       if (portToken.empty())
       {
          // we'll try the default token if no token was supplied on the request
@@ -250,12 +250,12 @@ void rewriteLocalhostAddressHeader(const std::string& headerName,
    else if (boost::algorithm::starts_with(address, proxiedAddress))
    {
       // find the base url from the original request
-      std::string originalUri = originalRequest.absoluteUri();
-      std::string::size_type pos = originalUri.find(portPath);
+      std::string absoluteUri = originalRequest.absoluteUri();
+      std::string::size_type pos = absoluteUri.find(portPath);
       if (pos != std::string::npos) // precaution, should always be true
       {
           // substitute the base url for the proxied address
-         std::string baseUrl = originalUri.substr(0, pos + portPath.length());
+         std::string baseUrl = absoluteUri.substr(0, pos + portPath.length());
          address = baseUrl + address.substr(proxiedAddress.length());
       }
    }
@@ -386,14 +386,21 @@ bool handleLicenseError(
    if (error.getCode() == boost::system::errc::operation_not_permitted)
    {
       std::string licenseError = error.getProperty("licenseError");
-      if (licenseError.empty())
-         return false;
+      if (!licenseError.empty())
+      {
+         json::setJsonRpcError(licenseError == "users" ?
+                                 Error(json::errc::MaxUsersReached, ERROR_LOCATION) :
+                                 Error(json::errc::MaxSessionsReached, ERROR_LOCATION),
+                              &(ptrConnection->response())) ;
+      }
 
-      json::setJsonRpcError(licenseError == "users" ?
-                               Error(json::errc::MaxUsersReached, ERROR_LOCATION) :
-                               Error(json::errc::MaxSessionsReached, ERROR_LOCATION),
-                            &(ptrConnection->response())) ;
-      return true;
+      std::string profileError = error.getProperty("profileError");
+      if (profileError == "sessions")
+      {
+         json::setJsonRpcError(Error(json::errc::LimitSessionsReached, ERROR_LOCATION),
+                               &(ptrConnection->response())) ;
+      }
+      return false;
    }
 
    return false;
@@ -771,12 +778,13 @@ bool shouldRefreshCredentials(const http::Request& request)
 http::Headers getAuthCookies(const http::Response& response)
 {
    http::Headers authCookies;
-   for (const http::Header& cookie : response.getCookies())
+   for (const http::Header& cookie : response.getCookies({ 
+      kCSRFTokenCookie,
+      kUserIdCookie,
+      kUserListCookie,
+      kPersistAuthCookie }, options().wwwIFrameLegacyCookies()))
    {
-      if ((cookie.value.find(kUserIdCookie) != std::string::npos) ||
-          (cookie.value.find(kPersistAuthCookie) != std::string::npos) ||
-          (cookie.value.find(kCSRFTokenCookie) != std::string::npos))
-         authCookies.push_back(cookie);
+      authCookies.push_back(cookie);
    }
    return authCookies;
 }
@@ -1011,7 +1019,7 @@ void proxyLocalhostRequest(
    }
 
    // extract the port token
-   std::string portToken = ptrConnection->request().cookieValue(kPortTokenCookie);
+   std::string portToken = ptrConnection->request().cookieValue(kPortTokenCookie, options().wwwIFrameLegacyCookies());
    if (portToken.empty())
    {
       // we'll try the default token if no token was supplied on the request

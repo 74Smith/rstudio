@@ -69,6 +69,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerSharedStorage.cpp
    ServerUserProfiles.cpp
    ServerSessionLauncher.cpp
+   ServerXdgVars.cpp
    ServerJobLauncher.cpp
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp

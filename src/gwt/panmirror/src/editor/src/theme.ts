@@ -23,6 +23,7 @@ export interface EditorTheme {
   chunkBackgroundColor: string;
   spanBackgroundColor: string;
   divBackgroundColor: string;
+  commentColor: string;
   commentBackgroundColor: string;
   gutterBackgroundColor: string;
   gutterTextColor: string;
@@ -74,7 +75,8 @@ export function defaultTheme(): EditorTheme {
     chunkBackgroundColor: 'rgb(251,251,251)',
     spanBackgroundColor: '#fff8dc',
     divBackgroundColor: 'rgb(243, 243, 243)',
-    commentBackgroundColor: 'rgb(254, 155, 243)',
+    commentColor: '#3c4c72',
+    commentBackgroundColor: '#FFECCB',
     gutterBackgroundColor: '#f0f0f0',
     gutterTextColor: '#333',
     textColor: 'black',
@@ -144,6 +146,9 @@ export function applyTheme(theme: EditorTheme) {
     }
     .pm-div-background-color {
       background-color: ${theme.divBackgroundColor} !important;
+    }
+    .pm-comment-color {
+      color: ${theme.commentColor} !important;
     }
     .pm-comment-background-color {
       background-color: ${theme.commentBackgroundColor} !important;
@@ -265,16 +270,30 @@ export function applyTheme(theme: EditorTheme) {
     .cm-s-default .cm-error {color: ${theme.code.errorColor};}
   `;
 
-  // get access to theme element (create if necessary)
-  const themeElementId = 'pm-editor-theme';
-  let themeElement = window.document.getElementById(themeElementId);
-  if (themeElement === null) {
-    themeElement = window.document.createElement('style');
-    themeElement.setAttribute('id', themeElementId);
-    themeElement.setAttribute('type', 'text/css');
-    window.document.head.appendChild(themeElement);
+  // set style
+  setStyleElement('pm-editor-theme-styles-id', themeCss);
+}
+
+export function applyPadding(padding: string) {
+  const paddingCss = `
+    .pm-editing-root-node {
+      padding-left: ${padding} !important;
+      padding-right: ${padding} !important;
+    }
+  `;
+  setStyleElement('pm-editor-padding-styles-id', paddingCss);
+}
+
+function setStyleElement(id: string, css: string) {
+  // get access to style element (create if necessary)
+  let styleEl = window.document.getElementById(id);
+  if (styleEl === null) {
+    styleEl = window.document.createElement('style');
+    styleEl.setAttribute('id', id);
+    styleEl.setAttribute('type', 'text/css');
+    window.document.head.appendChild(styleEl);
   }
 
-  // set theme
-  themeElement.innerHTML = themeCss;
+  // set css
+  styleEl.innerHTML = css;
 }

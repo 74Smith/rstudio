@@ -73,17 +73,22 @@ public:
 
    core::FilePath userHomePath()
    {
-      return core::FilePath(userHomePath_.c_str());
+      return userHomePath_;
    }
 
    core::FilePath userScratchPath()
    {
-      return core::FilePath(userScratchPath_.c_str());
+      return userScratchPath_;
    }
 
    core::FilePath sharedStoragePath()
    {
       return core::FilePath(sharedStoragePath_.c_str());
+   }
+
+   int sessionLimit()
+   {
+      return sessionLimit_;
    }
 
    bool showUserHomePage() const
@@ -116,6 +121,21 @@ public:
       return useSecureCookies_;
    }
 
+   bool iFrameEmbedding() const
+   {
+      return iFrameEmbedding_;
+   }
+
+   bool legacyCookies() const
+   {
+      return legacyCookies_;
+   }   
+
+   bool iFrameLegacyCookies() const
+   {
+      return iFrameEmbedding_ && legacyCookies_;
+   }
+
    bool launcherSessionsEnabled() const
    {
       return launcherSessionsEnabled_ == "1";
@@ -146,15 +166,18 @@ private:
    std::string monitorSharedSecret_;
    std::string rpcSharedSecret_;
    int limitRpcClientUid_;
-   std::string userHomePath_;
-   std::string userScratchPath_;
+   core::FilePath userHomePath_;
+   core::FilePath userScratchPath_;
    std::string sharedStoragePath_;
+   int sessionLimit_;
    std::string wwwPath_;
    std::string wwwFrameOrigin_;
    std::string allowProjectSharing_;
    bool showUserHomePage_;
    std::string firstProjectTemplatePath_;
    bool useSecureCookies_;
+   bool iFrameEmbedding_;
+   bool legacyCookies_;
 
    std::string launcherSessionsEnabled_;
    std::string launcherJobsEnabled_;

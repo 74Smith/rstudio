@@ -22,6 +22,7 @@
 
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <core/r_util/RUserData.hpp>
 
@@ -72,16 +73,22 @@ ProgramStatus Options::read(int argc, char * const argv[])
    }
 
    // get the names of the user directories
-   r_util::UserDirectories userDirs = r_util::userDirectories(
-                                                  r_util::SessionTypeServer);
-   userHomePath_ = userDirs.homePath;
-   userScratchPath_ = userDirs.scratchPath;
+   userHomePath_ = core::system::userHomePath("R_USER|HOME");
+   userScratchPath_ = core::system::xdg::userDataDir();
+
+   // migrate data from the old state folder if necessary
+   Error error = core::r_util::migrateUserStateIfNecessary(r_util::SessionTypeServer);
+   if (error)
+     LOG_ERROR(error);
 
    options_description workspaces("workspaces");
    workspaces.add_options()
          ("server-shared-storage-path",
           value<std::string>(&sharedStoragePath_)->default_value(""),
           "path to shared storage directory")
+         ("session-limit",
+          value<int>(&sessionLimit_)->default_value(0),
+          "the maximum allowed number of sessions")
          ("workspaces-www-path",
           value<std::string>(&wwwPath_)->default_value("www-workspaces"),
           "path for workspaces www files")
@@ -106,6 +113,12 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("vscode-enabled",
           value<std::string>(&vscodeEnabled_)->default_value("0"),
           "whether or not vscode sessions are enabled")
+         ("iframe-embedding",
+          value<bool>(&iFrameEmbedding_)->default_value(false),
+          "whether to mark cookies as samesite=none for iframe embedding")
+         ("legacy-cookies",
+          value<bool>(&legacyCookies_)->default_value(false),
+          "whether to use legacy cookies without a samesite value or to emit a second legacy cookie for backwards compatibility when iframe embedding is in use")
          ("use-secure-cookies",
           value<bool>(&useSecureCookies_)->default_value(false),
           "whether to mark cookies as secure");
@@ -122,7 +135,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    optionsDesc.commandLine.add(workspaces);
 
    // session options that are needed by workspaces
-   FilePath defaultConfigPath("/etc/rstudio/rsession.conf");
+   FilePath defaultConfigPath(
+             core::system::xdg::systemConfigFile("rsession.conf"));
    std::string configFile = defaultConfigPath.exists() ?
                                  defaultConfigPath.getAbsolutePath() : "";
 

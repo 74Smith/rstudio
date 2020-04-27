@@ -20,6 +20,7 @@
 
 #include <shared_core/FilePath.hpp>
 #include <core/http/Cookie.hpp>
+#include <core/http/AuthCookies.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -350,9 +351,9 @@ test_context("ServerTests")
 
       // create secure cookie
       core::http::Cookie authCookie =
-            core::http::secure_cookie::createSecureCookie("user-id", "kfeinauer",request,
+            core::http::secure_cookie::createSecureCookie(kUserIdCookie, "kfeinauer",request,
                                                           boost::posix_time::time_duration(1, 0, 0, 0),
-                                                          "/", false);
+                                                          "/", false, false, false);
       request.setHeader("Cookie", authCookie.cookieHeaderValue());
 
       // sign request

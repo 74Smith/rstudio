@@ -32,8 +32,9 @@ public class PanmirrorThemeCreator
       // create theme from current app theme
       PanmirrorTheme theme = new PanmirrorTheme(); 
       
-      // set dark mode
+      // set mode info
       theme.darkMode = aceTheme.isDark();
+      boolean solarizedLight = aceTheme.getName().equals("Solarized Light");
       
       theme.cursorColor = DomUtils.extractCssValue("ace_cursor", "color");
       
@@ -53,8 +54,7 @@ public class PanmirrorThemeCreator
       theme.backgroundColor = DomUtils.extractCssValue("ace_editor", "backgroundColor");
       theme.metadataBackgroundColor = theme.backgroundColor;
       theme.nodeSelectionColor = DomUtils.extractCssValue("ace_node-selector", "backgroundColor");
-      theme.commentBackgroundColor = DomUtils.extractCssValue("ace_comment-highlight", "backgroundColor");
-         
+
       JsArrayString regionBkgdClasses = JsArrayString.createArray().cast();
       regionBkgdClasses.push("ace_marker-layer");
       regionBkgdClasses.push("ace_foreign_line");
@@ -70,6 +70,23 @@ public class PanmirrorThemeCreator
       theme.lightTextColor = DomUtils.extractCssValue("ace_support ace_function", "color");
       theme.linkTextColor = DomUtils.extractCssValue("ace_keyword", "color");
       theme.markupTextColor = DomUtils.extractCssValue("ace_markup ace_list ace_string", "color");
+      
+      // hard code comment colors until themes are regenerated
+      if (solarizedLight)
+      {
+         theme.commentColor = "#5A776B";
+         theme.commentBackgroundColor = "#FAE5B7";
+      }
+      else if (aceTheme.isDark())
+      {
+         theme.commentColor = "#4D4333";
+         theme.commentBackgroundColor = "#D1B78A";
+      }
+      else
+      {
+         theme.commentColor = "#3c4c72";
+         theme.commentBackgroundColor = "#FFECCB";
+      }
       
       JsArrayString findTextClasses = JsArrayString.createArray().cast();
       findTextClasses.push("ace_marker-layer");
@@ -93,7 +110,9 @@ public class PanmirrorThemeCreator
       theme.paneBorderColor =  DomUtils.extractCssValue(DocumentOutlineWidget.RES.styles().leftSeparator(), "borderLeftColor");
       
       // calculate standard font size in pts
-      double fontSize = prefs.fontSizePoints().getValue();
+      double fontSize = prefs.visualMarkdownEditingFontSizePoints().getValue();
+      if (fontSize == 0)
+         fontSize = prefs.fontSizePoints().getValue();
       fontSize = fontSize + BrowseCap.getFontSkew();
       theme.fixedWidthFont = ThemeFonts.getFixedWidthFont();
       theme.fixedWidthFontSizePt = fontSize;

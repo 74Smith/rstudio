@@ -63,9 +63,38 @@ There are several special values available for the `www-frame-origin` option:
 
 To interact programmatically with RStudio Server in an IFrame, see the [Tutorial API].
 
+## Same Site cookies
+
+Recent security standards require the use of a `SameSite` value in cookies. RStudio uses `SameSite=Lax` by default which offers a good balance between security and ease of use. If for some reason the presence of `SameSite` in RStudio cookies cause any issues, you can use the option `www-legacy-cookies` to omit `SameSime` from cookies.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-legacy-cookies=1
+```
+
+However, if RStudio is being embedded into another site as an IFrame or frameset, `SameSite=Lax` will prevent cookies from being delivered in newer browsers. You can modify this behavior by using the `www-iframe-embedding` option which causes cookies to be marked as `SameSite=None` ensuring their delivery.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-iframe-embedding=1
+```
+
+> Important: `SameSite=None` is insufficient without SSL enabled and may still prevent RStudio from working over non-HTTPS connections.
+
+Some browsers will not behave as expected in the presence of the `SameSite=None`; Safari on MacOS 10.14 and iOS 12.x or older notably will not work. To workaround these limitations, enable both `www-iframe-embedding` and `www-legacy-cookies`. This will cause RStudio to emit a pair of cookies, one with `SameSite=None` for standard-conforming browsers and one without `SameSite` for non-conforming browsers.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-iframe-embedding=1
+www-legacy-cookies=1
+```
+
 ## Additional Security Considerations
 
-To help mitigate against CSRF attacks, RStudio Server can automatically reject any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, or `Forwarded: host` headers. To enable this check, add the following configuration:
+To help mitigate against CSRF attacks, RStudio Server can automatically reject any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, `Forwarded: host` or `X-RSP-Request` headers. To enable this check, add the following configuration:
 
 */etc/rstudio/rserver.conf*
 
@@ -286,8 +315,13 @@ http {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
+      # Use preferably
+      proxy_set_header X-RSP-Request $scheme://$host:$server_port$request_uri;
+      # OR existing X-Forwarded headers
       proxy_set_header X-Forwarded-Host $host;
       proxy_set_header X-Forwarded-Proto $scheme;
+      # OR alternatively the Forwarded header (just an example)
+      proxy_set_header Forwarded "host=$host:$server_port;proto=$scheme;";
     }
   }
 }
@@ -314,8 +348,13 @@ http {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
+      # Use preferably
+      proxy_set_header X-RSP-Request $scheme://$host:$server_port$request_uri;
+      # OR existing X-Forwarded headers
       proxy_set_header X-Forwarded-Host $host;
       proxy_set_header X-Forwarded-Proto $scheme;
+      # OR alternatively the Forwarded header (just an example)
+      proxy_set_header Forwarded "host=$host:$server_port;proto=$scheme;";
     }
 ```
 
@@ -325,7 +364,7 @@ After adding these entries you'll then need to restart Nginx so that the proxy s
 sudo /etc/init.d/nginx restart
 ```
 
-Note that RStudio needs the `X-Forwarded-Host` header set for various security reasons, and nginx does not supply this header by default. It must contain the original `Host` value of the request, which is usually set to `$host` in the nginx configuration file.
+Note that RStudio needs the `X-RSP-Request`, `X-Forwarded-[Host|Port|Proto]`, or `Forwarded` headers set for various security reasons, and nginx does not supply this header by default. It must contain the original `Host` value of the request, which is usually set to `$host` in the nginx configuration file.
 
 In some cases, such as when streaming job statuses from the launcher, the default response buffering in nginx can be too slow for delivering real-time updates, especially when configured to use SSL. If job output streams are not working properly from the home page, we recommend disabling response buffering by adding the following line under the `server` directive:
 
@@ -338,7 +377,7 @@ server {
 
 ### Apache Configuration
 
-To enable an instance of Apache running on the same server to act as a front-end proxy to RStudio Server you need to use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details.
+To enable an instance of Apache running on the same server to act as a front-end proxy to RStudio Server you need to use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details. Apache as reverse proxy already includes `X-Forwarded-Host` (with port) and `X-Forwarded-Proto` by default.
 
 On Debian and Ubuntu systems Apache can be installed with `mod_proxy` using the following commands:
 
@@ -383,6 +422,8 @@ Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache instal
   RewriteRule /(.*)     http://localhost:8787/$1 [P,L]
   ProxyPass / http://localhost:8787/
   ProxyPassReverse / http://localhost:8787/
+  # Use preferably
+  RequestHeader set X-RSP-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
   ProxyRequests Off
 
 </VirtualHost>
@@ -398,6 +439,8 @@ RewriteCond %{HTTP:Upgrade} !=websocket
 RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
 ProxyPass /rstudio/ http://localhost:8787/
 ProxyPassReverse /rstudio/ http://localhost:8787/
+# Use preferably
+RequestHeader set X-RSP-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
 ProxyRequests Off
 ```
 
@@ -431,5 +474,3 @@ In order to customize it, you can create any of the following three files. Each 
 Simply add the desired nginx configuration in the files above to modify the desired section - the contents of each file is copied into the `rserver-http.conf` template verbatim. Then, restart `rstudio-server` for the changes to take effect.
 
 In most cases, you should not need to create these files and modify the nginx template that is provided.
-
-

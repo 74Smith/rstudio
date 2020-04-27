@@ -139,7 +139,6 @@ ProgramStatus initialize(
             osWarnings << "Could not change ownership of scratch path to server user: "
                        << options->scratchPath().getAbsolutePath()
                        << std::endl;
-            return ProgramStatus(true, error.getCode());
          }
 
          error = temporarilyDropPriv(options->serverUser());
@@ -160,7 +159,6 @@ ProgramStatus initialize(
                  << options->scratchPath().getAbsolutePath()
                  << ")- it is recommended to set them to rwxr-xr-x"
                  << std::endl;
-      return ProgramStatus(true, error.getCode());
    }
 
    // disable stderr logging and just log to syslog now

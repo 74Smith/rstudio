@@ -712,17 +712,19 @@ Error SlurmApi::submitJob(
    }
 
    auto fullJobName = boost::make_shared<std::string>();
-   jobToSlurmCommand(
+   error = jobToSlurmCommand(
       pJob,
       username != pJob->user,
       userStoragePath,
       fullJobName.get(),
       &submitJobCommand);
+
+   if (error)
+      return error;
+
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
-
    SharedThis instance = shared_from_this();
-
    GetJobHandler onGetJob = [pJob, onResult, instance](const JobDesc& job, Error jobError)
    {
       if (jobError)

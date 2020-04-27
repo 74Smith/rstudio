@@ -25,6 +25,7 @@
 #include <core/http/Util.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -176,15 +177,18 @@ void Options::addOverlayOptions(
        "write http access log to /var/log/rstudio-server")
       (kServerNginxHttpDirectivesPathOption,
        value<std::string>(&overlayOptions_[kServerNginxHttpDirectivesPathOption])
-                              ->default_value("/etc/rstudio/nginx.http.conf"),
+                              ->default_value(core::system::xdg::systemConfigFile(
+                                                  "nginx.http.conf").getAbsolutePath()),
        "path to custom nginx http directives")
       (kServerNginxServerDirectivesPathOption,
        value<std::string>(&overlayOptions_[kServerNginxServerDirectivesPathOption])
-                              ->default_value("/etc/rstudio/nginx.server.conf"),
+                              ->default_value(core::system::xdg::systemConfigFile(
+                                                  "nginx.server.conf").getAbsolutePath()),
        "path to custom nginx server directives")
       (kServerNginxSiteDirectivesPathOption,
        value<std::string>(&overlayOptions_[kServerNginxSiteDirectivesPathOption])
-                              ->default_value("/etc/rstudio/nginx.site.conf"),
+                              ->default_value(core::system::xdg::systemConfigFile(
+                                                  "nginx.site.conf").getAbsolutePath()),
        "path to custom nginx site directives")
       (kServerUpstreamVersionPathOption,
        value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])
@@ -230,6 +234,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerProjectSharing])
                                                   ->default_value("1"),
        "allow project sharing")
+      (kServerProjectSharingRootDir,
+       value<std::string>(&overlayOptions_[kServerProjectSharingRootDir])
+                                                  ->default_value(""),
+       "root directory for shared projects in addition to users' own home directories")
       (kServerUserHomePage,
        value<std::string>(&overlayOptions_[kServerUserHomePage])
                                                   ->default_value("1"),
@@ -391,7 +399,7 @@ void Options::addOverlayOptions(
         (kAuthGoogleAccountsRedirectBaseUri,
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])
                              ->default_value(""),
-         "override the detected redirect URI for Google accounts (needed if running behind a proxy without X-Forwarded headers)")
+         "override the detected redirect URI for Google accounts (needed if running behind a proxy without the X-RSP-Request header)")
         (kAuthSaml,
          value<std::string>(&overlayOptions_[kAuthSaml])
                              ->default_value("0"),
@@ -431,7 +439,7 @@ void Options::addOverlayOptions(
         (kAuthSamlSpBaseUri,
          value<std::string>(&overlayOptions_[kAuthSamlSpBaseUri])
                                       ->default_value(""),
-        "override the detected base URI for the server (needed if running behind a proxy without X-Forwarded headers)")
+        "override the detected base URI for the server (needed if running behind a proxy without the X-RSP-Request header)")
         (kAuthSamlSpEncryptionKeyPath,
          value<std::string>(&overlayOptions_[kAuthSamlSpEncryptionKeyPath])
                                       ->default_value(""),
@@ -805,7 +813,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    // see if there is a file with the kAuthProxyUserHeader value in
    // it (this would take precedence over the option)
-   FilePath secureUserHeaderPath("/etc/rstudio/secure-proxy-user-header");
+   FilePath secureUserHeaderPath = core::system::xdg::systemConfigFile("secure-proxy-user-header");
    if (secureUserHeaderPath.exists())
    {
       std::string headerName;
@@ -975,7 +983,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       // forcefully enable multiple sessions
       if (!getServerBoolOption(kServerMultiSession))
       {
-         LOG_WARNING_MESSAGE("Multi session support is requred for launcher sessions "
+         LOG_WARNING_MESSAGE("Multi session support is required for launcher sessions "
                              "so it has automatically been enabled.");
          overlayOptions_[kServerMultiSession] = "1";
       }
@@ -1043,6 +1051,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          *pErrMsg = "Launcher SSL connections can only be used over TCP/IP";
          return false;
       }
+   }
+
+   // forcefully disable project sharing
+   // launcher validation above may have enabled multi session
+   if (!getServerBoolOption(kServerMultiSession) && getServerBoolOption(kServerProjectSharing))
+   {
+      LOG_WARNING_MESSAGE("Multi session support is required for project sharing "
+                           "so it has automatically been disabled.");
+      overlayOptions_[kServerProjectSharing] = "0";
    }
 
    return true;

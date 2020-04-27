@@ -41,7 +41,7 @@
 
 #include "session-config.h"
 
-#define kLoadBalancerConfig          "/etc/rstudio/load-balancer"
+#define kLoadBalancerConfig          "load-balancer"
 
 using namespace rstudio::core ;
 using namespace rstudio::server_core;
@@ -478,6 +478,8 @@ private:
                                                    &vscodeSessions);
             for (const json::Value& val : vscodeSessions)
                result["sessions"].getArray().push_back(val);
+
+            result["remaining_sessions"] = options().sessionLimit() - static_cast<int>(result["sessions"].getArray().getSize());
          }
          else
          {
@@ -555,6 +557,7 @@ private:
       // active sessions
       json::Array sessionsJson = api::getActiveSessions(hostPageUrl);
       modelJson["sessions"] = sessionsJson;
+      modelJson["remaining_sessions"] = options().sessionLimit() - static_cast<int>(sessionsJson.getSize());
 
       // action urls
       modelJson["new_session_url"] = newSessionUrl(hostPageUrl);
@@ -695,7 +698,7 @@ bool shouldSendDistributedEvent()
 {
    // do not send distributed event if we are using launcher sessions
    // since they are not tied directly to the rserver machines
-   return FilePath(kLoadBalancerConfig).exists() &&
+   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists() &&
           !options().launcherSessionsEnabled();
 }
 

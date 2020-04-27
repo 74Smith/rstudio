@@ -1,7 +1,7 @@
 /*
  * LoadBalancer.cpp
  *
- * Copyright (C) 2009-12 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -36,6 +36,7 @@
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server_core/ServerDatabase.hpp>
 
@@ -184,7 +185,7 @@ std::vector<Node> nodes()
 
 bool isLoadBalanced()
 {
-   return FilePath(kLoadBalancerConfig).exists();
+   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
 
 bool reloadConfiguration()

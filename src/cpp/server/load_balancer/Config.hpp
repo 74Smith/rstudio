@@ -1,7 +1,7 @@
 /*
  * Config.hpp
  *
- * Copyright (C) 2009-12 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -28,7 +28,7 @@
 
 #include "Node.hpp"
 
-#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+#define kLoadBalancerConfig "load-balancer"
 
 namespace rstudio {
 namespace core {

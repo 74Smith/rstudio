@@ -20,6 +20,9 @@ import jsinterop.annotations.JsType;
 import org.rstudio.core.client.jsinterop.JsVoidFunction;
 import org.rstudio.studio.client.panmirror.command.PanmirrorCommand;
 import org.rstudio.studio.client.panmirror.findreplace.PanmirrorFindReplace;
+import org.rstudio.studio.client.panmirror.format.PanmirrorFormat;
+import org.rstudio.studio.client.panmirror.location.PanmirrorEditingLocation;
+import org.rstudio.studio.client.panmirror.location.PanmirrorEditingOutlineLocation;
 import org.rstudio.studio.client.panmirror.outline.PanmirrorOutlineItem;
 import org.rstudio.studio.client.panmirror.pandoc.PanmirrorPandocFormat;
 import org.rstudio.studio.client.panmirror.theme.PanmirrorTheme;
@@ -35,16 +38,16 @@ public class PanmirrorEditor
 {
    public native static Promise<PanmirrorEditor> create(Element parent, 
                                                         PanmirrorContext context, 
-                                                        PanmirrorOptions options, 
-                                                        String code);
+                                                        PanmirrorFormat format,
+                                                        PanmirrorOptions options);
    
    public native void destroy();
    
    public native void setTitle(String title);
    public native String getTitle();
    
-   public native Promise<Boolean> setMarkdown(String code, boolean emitUpdate);
-   public native Promise<PanmirrorCode> getMarkdown(PanmirrorWriterOptions options, boolean cursorSentinel);
+   public native Promise<Boolean> setMarkdown(String code, boolean preseveHistory, boolean emitUpdate);
+   public native Promise<PanmirrorCode> getMarkdown(PanmirrorWriterOptions option);
    
    public native JsVoidFunction subscribe(String event, JsVoidFunction handler);
    
@@ -59,7 +62,11 @@ public class PanmirrorEditor
    public native PanmirrorFindReplace getFindReplace();
    
    public native PanmirrorEditingLocation getEditingLocation();
-   public native void restoreEditingLocation(PanmirrorEditingLocation location);
+   
+   public native void setEditingLocation(
+      PanmirrorEditingOutlineLocation outlineLocation, 
+      PanmirrorEditingLocation previousLocation
+   );
    
    public native void focus();
    public native void blur();
@@ -70,7 +77,7 @@ public class PanmirrorEditor
 
    public native void applyTheme(PanmirrorTheme theme);
    
-   public native void useFixedPadding(boolean fixed);
+   public native void setMaxContentWidth(int maxWidth, int minPadding);
    
    public native void setKeybindings(PanmirrorKeybindings keybindings);
    

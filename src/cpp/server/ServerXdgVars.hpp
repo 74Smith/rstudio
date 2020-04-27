@@ -1,7 +1,7 @@
 /*
- * PanmirrorEditingLocation.java
+ * ServerXdgVars.hpp
  *
- * Copyright (C) 2009-20 by RStudio, PBC
+ * Copyright (C) 2020 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,14 +13,23 @@
  *
  */
 
-package org.rstudio.studio.client.panmirror;
+#ifndef SERVER_XDG_VARS_HPP
+#define SERVER_XDG_VARS_HPP
 
-
-import jsinterop.annotations.JsType;
-
-@JsType
-public class PanmirrorEditingLocation
-{    
-   public int pos;
-   public int scrollTop;
+namespace rstudio {
+namespace core {
+   class Error;
 }
+}
+
+namespace rstudio {
+namespace server {
+namespace xdg_vars {
+
+core::Error initialize();
+
+} // namespace xdg_vars
+} // namespace server
+} // namespace rstudio
+
+#endif // SERVER_XDG_VARS_HPP

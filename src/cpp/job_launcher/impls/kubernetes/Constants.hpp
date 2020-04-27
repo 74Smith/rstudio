@@ -1,7 +1,7 @@
 /*
  * Constants.hpp
  *
- * Copyright (C) 2018 by RStudio, PBC
+ * Copyright (C) 2018-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,8 +16,8 @@
 #ifndef LAUNCHER_IMPLS_KUBERNETES_CONSTANTS_HPP
 #define LAUNCHER_IMPLS_KUBERNETES_CONSTANTS_HPP
 
-#define kConfDefaultFile     "/etc/rstudio/launcher.kubernetes.conf"
-#define kProfilesDefaultFile "/etc/rstudio/launcher.kubernetes.profiles.conf"
+#define kConfDefaultFile     "launcher.kubernetes.conf"
+#define kProfilesDefaultFile "launcher.kubernetes.profiles.conf"
 #define kKubernetesUid       "kubernetes-uid"
 
 #endif // LAUNCHER_IMPLS_KUBERNETES_CONSTANTS_HPP

@@ -1,7 +1,7 @@
 /*
  * ServerGoogleOAuth.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -22,6 +22,8 @@
 
 #include <core/http/URL.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
+
+#include <core/system/Xdg.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
@@ -52,7 +54,7 @@ namespace {
 
 FilePath clientSecretPath()
 {
-   return FilePath("/etc/rstudio/google-client-secret");
+   return core::system::xdg::systemConfigFile("google-client-secret");
 }
 
 struct ClientSecret
@@ -249,7 +251,7 @@ void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
       bodyFields.push_back(std::make_pair("redirect_uri",
                                           generateCallbackUrl(request, 
                                                             kAuthGoogleAccountsRedirectBaseUri,
-                                                            kAuthGoogleCallback)));
+                                                            "/" kAuthGoogleCallback)));
       bodyFields.push_back(std::make_pair("grant_type", "authorization_code"));
       std::string body;
       core::http::util::buildQueryString(bodyFields, &body);
@@ -280,7 +282,7 @@ void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    http::Response& response = pConn->response();
 
    // get the state (appUri and remember me)
-   LoginState loginState = getLoginState(request, pConn->originalUri(), kAuthGoogleSignIn);
+   LoginState loginState = getLoginState(request, kAuthGoogleSignIn);
    std::string state = loginStateToString(loginState);
 
    // get username hint
@@ -293,7 +295,7 @@ void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    queryParams.push_back(std::make_pair("redirect_uri",
                                         generateCallbackUrl(request, 
                                                             kAuthGoogleAccountsRedirectBaseUri,
-                                                            kAuthGoogleCallback)));
+                                                            "/" kAuthGoogleCallback)));
    queryParams.push_back(std::make_pair("response_type", "code"));
    queryParams.push_back(std::make_pair("client_id", clientSecret().id));
    queryParams.push_back(std::make_pair("access_type", "online"));
