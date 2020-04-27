@@ -67,7 +67,7 @@ struct NfsMount
       host(host), path(path) {}
 
    static core::Error fromJson(const core::json::Object& json,
-                               NfsMount *pOut);
+                               NfsMount* pOut);
 
    core::json::Object toJson() const;
 
@@ -75,13 +75,122 @@ struct NfsMount
    std::string path;
 };
 
+struct CephFsMount
+{
+   CephFsMount() {}
+   CephFsMount(const std::vector<std::string>& monitors,
+               const std::string& path,
+               const std::string& user,
+               const std::string& secretFile,
+               const std::string& secretRef) :
+      monitors(monitors),
+      path(path),
+      user(user),
+      secretFile(secretFile),
+      secretRef(secretRef)
+   {
+   }
+
+   static core::Error fromJson(const core::json::Object& json,
+                               CephFsMount* pOut);
+
+   core::json::Object toJson() const;
+
+   std::vector<std::string> monitors;
+   std::string path;
+   std::string user;
+   std::string secretFile;
+   std::string secretRef;
+};
+
+struct GlusterFsMount
+{
+   GlusterFsMount() {}
+   GlusterFsMount(const std::string& endpoints,
+                  const std::string& path) :
+      endpoints(endpoints), path(path) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               GlusterFsMount* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string endpoints;
+   std::string path;
+};
+
+struct AzureFileMount
+{
+   AzureFileMount() {}
+   AzureFileMount(const std::string& secretName,
+                  const std::string& shareName) :
+      secretName(secretName), shareName(shareName) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               AzureFileMount* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string secretName;
+   std::string shareName;
+};
+
+struct PassthroughMount
+{
+   PassthroughMount() {}
+   PassthroughMount(const core::json::Object& mountObj) :
+      mountObj(mountObj) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               PassthroughMount* pOut)
+   {
+      pOut->mountObj = json;
+      return core::Success();
+   }
+
+   core::json::Object toJson() const
+   {
+      return mountObj;
+   }
+
+   core::json::Object mountObj;
+};
+
+typedef boost::variant<HostMount,
+                       NfsMount,
+                       CephFsMount,
+                       GlusterFsMount,
+                       AzureFileMount,
+                       PassthroughMount> CommonMountSource;
+
+struct MountSource
+{
+   MountSource();
+
+   MountSource(const std::string& type,
+               const core::json::Object& source);
+
+   MountSource(const CommonMountSource& mountSource);
+
+   static core::Error fromJson(const core::json::Object& json,
+                               MountSource* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string type;
+   core::json::Object source;
+
+   boost::optional<core::Error> error;
+   boost::optional<CommonMountSource> mount;
+};
+
 struct Mount
 {
    Mount() : readOnly(false) {}
    Mount(const std::string& mountPath,
          bool readOnly,
-         const boost::variant<HostMount, NfsMount>& mount) :
-      mountPath(mountPath), readOnly(readOnly), mount(mount) {}
+         const MountSource& mountSource) :
+      mountPath(mountPath), readOnly(readOnly), mountSource(mountSource) {}
 
    static core::Error fromJson(const core::json::Object& json,
                                Mount* pOut);
@@ -90,7 +199,7 @@ struct Mount
 
    std::string mountPath;
    bool readOnly;
-   boost::variant<HostMount, NfsMount> mount;
+   MountSource mountSource;
 };
 
 struct JobConfig
