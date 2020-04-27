@@ -6,15 +6,32 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
+Keyboard selection of image node (arrow handlers)
+Also backspace handler for paragraph just after an image (currently deletes image)
 
-Consider whether we still need a cursor sentinel? Detection went
-wrong last time b/c we called applyFixups first
+Tab key handling for image shelf
 
-See about using scope tree for src to visual
+Check into copy/paste behavior with several sections + image
+(saw some strange header artifacts when doing this, also saw some slow performance when doing this)
 
-Disable visual mode for collaborative editing
-(b/c we have no way to propagate changes from source to visual
-other than when the document swtich happens)
+attr_edit still off in panmirror-next
+
+Remove hack for light/dark comments once themes are regenerated
+(https://github.com/rstudio/rstudio/commit/5526db30d26efa570c6663c83298970ff8d4a3da)
+
+## Docs
+
+Emphasize goals: Writing prose, collab w/ non-markdown users, easier to 
+learn introduction to notebooks.
+
+Comment and review (discuss @ top)
+
+Tables section in docs? (column and row operations)
+
+In docs we should get to an editor screenshot sooner 
+(do this instead of showing the latcher and command toolbar).
+
+For main screenshot use image + table + footnote?
 
 Bookdown & Blogdown docs:
   - Math in code
@@ -22,6 +39,8 @@ Bookdown & Blogdown docs:
   - Heading parts (need to explicitly use .unnumbered and don't use the \* escape)
   - Using blackfriday explicitly
   - Setting the doctype(s) explicitly (should xref be a doctype or should it be distill)
+
+In docs explain that this is for experienced users.
 
 Alison on blogdown engines, etc.
 
