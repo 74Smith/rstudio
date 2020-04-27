@@ -43,6 +43,12 @@ gather_info () {
 
     add_label "R config files"
     R_CONFIG_DIR="$(echo $R_HOME | cut -d '"' -f2)/etc"
+
+    # 'find' instead of 'ls' allows us to filter out directory results.
+    # '-maxdepth 1' keeps the scope to the parent directory, in keeping with the functionality delivered by 'ls'.
+    # 'while IFS= read -r' allows for handling of whitespace characters in filenames, along with backslash characters.
+    # Redirecting stderr to '/dev/null' results in a less noisy diagnostics report.
+
     find "$R_CONFIG_DIR/" -maxdepth 1 ! -type d | while IFS= read -r f
     do
       echo "$f:"
