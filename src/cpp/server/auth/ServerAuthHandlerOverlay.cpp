@@ -440,18 +440,20 @@ Error initializeNamedUsers()
       Error error = file_utils::changeOwnership(usersFile, options().serverUser());
       if (error)
       {
-         LOG_ERROR_MESSAGE("Could not change ownership of user license file at " +
-                           usersFile.getAbsolutePath());
-         return error;
+         error.addProperty("description",
+                           "Could not change owner for path " + usersFile.getAbsolutePath() +
+                              ". Is root squash enabled?");
+         LOG_ERROR(error);
       }
    }
 
    Error error = core::system::changeFileMode(usersFile, core::system::UserReadWriteMode);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not set user license file permissions at " +
-                        usersFile.getAbsolutePath());
-      return error;
+      error.addProperty("description",
+                        "Could not set user license file permissions to 600 on " + usersFile.getAbsolutePath() +
+                           ". Is root squash enabled?");
+      LOG_ERROR(error);
    }
 
    error = reloadNamedUsers(lock);
