@@ -6,22 +6,10 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
-- Selection moves around a ton during load of MANUAL.Rmd. Is it because by applying
-  changes to the source buffer incrementally we're driving sets back into the visual editor?
-
-- Use Google diff-match-patch w/ timeout if possible: 
-  https://github.com/google/diff-match-patch/wiki/API#diff_maintext1-text2--diffs
 
 - getMarkdown from the source editor has an out-of-order issue b/c the fetch of source
   from the syncOnIdle_ might overlap w/ the one from save or deactivate. Perhaps we 
   need to wrap this with an invalidation token?
-
-- Get the pandoc-api-version up-front (and use it for getMarkdown so we don't have an ordering issue)
-
-- If you close the tab during document initialization (e.g. try with MANUAL.Rmd) you get some null refs
-
-- Headers acquire {.} attribute during cut/paste
-
 
 attr_edit still off in panmirror-next
 

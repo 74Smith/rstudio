@@ -197,7 +197,7 @@ public class TextEditingTargetVisualMode
    }
 
    
-   private void syncFromEditor(Command ready)
+   private void syncFromEditor(Command ready, boolean focus)
    {      
       // flag to prevent the document being set to dirty when loading
       // from source mode
@@ -237,6 +237,10 @@ public class TextEditingTargetVisualMode
                // set editing location
                panmirror_.setEditingLocation(getOutlineLocation(), savedEditingLocation()); 
                
+               // set focus
+               if (focus)
+                  panmirror_.focus();
+               
                // show any format or extension warnings
                PanmirrorPandocFormat format = panmirror_.getPandocFormat();
                if (format.warnings.invalidFormat.length() > 0)
@@ -271,7 +275,7 @@ public class TextEditingTargetVisualMode
             // re-activate panmirror widget
             editorContainer.activateWidget(panmirror_, false);
             
-         });
+         }, false);
       }
    }
  
@@ -451,7 +455,7 @@ public class TextEditingTargetVisualMode
             // on what's currently in the source ditor
             if (!isPanmirrorActive()) 
             {
-               syncFromEditor(activator);
+               syncFromEditor(activator, focus);
             }
             else
             {
@@ -1086,10 +1090,15 @@ public class TextEditingTargetVisualMode
       // code to diff
       String fromCode = getEditorCode();
       String toCode = panmirrorCode.code;
-      
-      // do the diff
+         
+      // do the diff (timeout after 1 second). note that we only do this 
+      // once the user has stopped typing for 1 second so it's not something
+      // that will run continuously during editing (in which case a much
+      // lower timeout would be warranted). note also that timeouts are for
+      // the diff planning phase so we will still get a valid diff back
+      // even if the timeout occurs.
       PanmirrorUIToolsSource sourceTools = new PanmirrorUITools().source;
-      TextChange[] changes = sourceTools.diffChars(fromCode, toCode);
+      TextChange[] changes = sourceTools.diffChars(fromCode, toCode, 1);
      
       // return changes w/ cursor
       return new TextEditorContainer.Changes(
@@ -1115,11 +1124,11 @@ public class TextEditingTargetVisualMode
    private final DocUpdateSentinel docUpdateSentinel_;
    
    private DebouncedCommand syncOnIdle_; 
+   private DebouncedCommand saveLocationOnIdle_;
+   
    private boolean isDirty_ = false;
    private boolean loadingFromSource_ = false;
    private boolean haveEditedInVisualMode_ = false; 
-   
-   private DebouncedCommand saveLocationOnIdle_;
    
    private PanmirrorWidget panmirror_;
    private FormatComment panmirrorFormatComment_;

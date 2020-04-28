@@ -20,7 +20,7 @@ import { EditorState, Plugin, PluginKey, Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import 'prosemirror-view/style/prosemirror.css';
 
-import { setTextSelection } from 'prosemirror-utils';
+import { setTextSelection, findChildrenByType } from 'prosemirror-utils';
 
 import polyfill from './polyfill/index';
 
@@ -144,7 +144,7 @@ export interface UIToolsFormat {
 }
 
 export interface UIToolsSource {
-  diffChars(from: string, to: string): EditorChange[];
+  diffChars(from: string, to: string, timeout: number): EditorChange[];
 }
 
 export class UITools {
@@ -346,7 +346,7 @@ export class Editor {
     this.applyTheme(defaultTheme());
 
     // create pandoc translator
-    this.pandocConverter = new PandocConverter(this.schema, this.extensions, context.pandoc);
+    this.pandocConverter = new PandocConverter(this.schema, this.extensions, context.pandoc, this.pandocCapabilities);
 
     // focus editor immediately if requested
     if (this.options.autoFocus) {
@@ -407,6 +407,10 @@ export class Editor {
         i++;
         return false;
       });
+      // set selection to the beginning of the doc
+      const bodyNode = findChildrenByType(tr.doc, this.schema.nodes.body)[0];
+      setTextSelection(bodyNode.pos)(tr);
+      // dispatch
       this.view.dispatch(tr);
     }
 
