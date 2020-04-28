@@ -164,7 +164,8 @@
                 function(path, mountPath, readOnly = TRUE) {
 
   hostMount <- list(path = .rs.scalar(path))
-  structure(list(hostMount = .rs.scalar(hostMount), mountPath = .rs.scalar(mountPath), readOnly = .rs.scalar(readOnly)),
+  hostMountSource <- list(type = .rs.scalar("host"), source = .rs.scalar(hostMount))
+  structure(list(mountSource = hostMountSource, mountPath = .rs.scalar(mountPath), readOnly = .rs.scalar(readOnly)),
             class = c("rs_launcher_hostMount", "rs_launcher_mount"))
 })
 
@@ -172,7 +173,8 @@
                 function(host, path, mountPath, readOnly = TRUE) {
 
   nfsMount <- list(host = .rs.scalar(host), path = .rs.scalar(path))
-  structure(list(nfsMount = .rs.scalar(nfsMount), mountPath = .rs.scalar(mountPath), readOnly = .rs.scalar(readOnly)),
+  nfsMountSource <- list(type = .rs.scalar("nfs"), source = .rs.scalar(nfsMount))
+  structure(list(mountSource = nfsMountSource, mountPath = .rs.scalar(mountPath), readOnly = .rs.scalar(readOnly)),
             class = c("rs_launcher_nfsMount", "rs_launcher_mount"))
 })
 

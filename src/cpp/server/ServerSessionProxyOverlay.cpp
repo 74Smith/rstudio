@@ -336,14 +336,17 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
             bool isSecure = options().authCookiesForceSecure() ||
                             options().getOverlayOption("ssl-enabled") == "1" ||
                             pContext->request()->isSecure();
+
             http::Cookie cookie(*pContext->request().get(),
                                 kBaseAddressCookie,
                                 baseAddress,
                                 baseAddress,
-                                true,        // HTTP only
+                                http::Cookie::selectSameSite(options().wwwLegacyCookies(),
+                                                             options().wwwIFrameEmbedding()),
+                                true, // HTTP only
                                 isSecure);
             cookie.setExpires(authExpirationDuration());
-            alteredResponse.addCookie(cookie);
+            alteredResponse.addCookie(cookie, options().wwwIFrameLegacyCookies());
          }
 
          // copy over auth cookies that were refreshed
@@ -357,7 +360,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          bool copyAuthCookies = (pContext->context().scope.isJupyterLab() ||
                                  pContext->context().scope.isVSCode()) ||
                (pContext->context().scope.isJupyterNotebook() &&
-                pContext->request()->cookieValue(kUserIdCookie).empty());
+                pContext->request()->cookieValue(kUserIdCookie, options().wwwIFrameLegacyCookies()).empty());
          http::Headers extraHeaders = copyAuthCookies ?
                   getAuthCookies(pContext->connection()->response()) :
                   http::Headers();

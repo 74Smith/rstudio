@@ -6,19 +6,29 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
-Raw dialog should auto-add if it doesn't recognize the format
 
-If we detect docTypes at the project level we need to make sure the edited file is in the project!
+- getMarkdown from the source editor has an out-of-order issue b/c the fetch of source
+  from the syncOnIdle_ might overlap w/ the one from save or deactivate. Perhaps we 
+  need to wrap this with an invalidation token?
 
-Does the smarty plugin paste handler stand down for noInputRules?
+attr_edit still off in panmirror-next
 
-Link popups no longer truncated (see advanced_ui.Rmd)
+Remove hack for light/dark comments once themes are regenerated
+(https://github.com/rstudio/rstudio/commit/5526db30d26efa570c6663c83298970ff8d4a3da)
 
-Positioning of ellipses in props button
-Button ellipses shouldn't require positioning override
-(see EditorPane.module.scss)
+## Docs
 
-Alison on blogdown engines, etc.
+Emphasize goals: Writing prose, collab w/ non-markdown users, easier to 
+learn introduction to notebooks.
+
+Comment and review (discuss @ top)
+
+Tables section in docs? (column and row operations)
+
+In docs we should get to an editor screenshot sooner 
+(do this instead of showing the latcher and command toolbar).
+
+For main screenshot use image + table + footnote?
 
 Bookdown & Blogdown docs:
   - Math in code
@@ -27,13 +37,36 @@ Bookdown & Blogdown docs:
   - Using blackfriday explicitly
   - Setting the doctype(s) explicitly (should xref be a doctype or should it be distill)
 
+In docs explain that this is for experienced users.
+
+Alison on blogdown engines, etc.
+
 MathJax preview. When containing the selection, the math will show both the code and the preview. When not containing the selection will show the preview. (so probably require a node view for this). Consider a “done” gesture for display math. May need to bring back
 escaping of $ in math as this mode will clearly not be "source mode" style latex equation editing
 
 Possibly have a special editing mode for thereoms?
 
-
 ## Future
+
+Revisit use of jsdiff (currently it can end up in a nearly endless loop calling execEditLength,
+see: https://github.com/kpdecker/jsdiff/issues/79). Seems like it's not endless per-se but
+gets exponentially worse with the size of the change.
+
+Alternative: https://github.com/jhchen/fast-diff
+https://github.com/google/diff-match-patch
+
+Revisit doing smart patches of Prosemirror doc: https://github.com/rstudio/rstudio/tree/feature/panmirror-smart-patch
+
+Consider porting https://gitlab.com/mpapp-public/manuscripts-symbol-picker
+
+Keyboard selection of image node (arrow handlers)
+Also backspace handler for paragraph just after an image (currently deletes image)
+
+Tab key handling for image shelf
+
+Markup extension filtering (e.g. shortcodes) might be better done in Lua
+
+Use Joe's trFindNodes (for loop requires ES6)
 
 Aggregated fixup/appendTransaction transactions:
 - fixups and mutating appendTransaction handlers should be passed a transform 

@@ -212,7 +212,7 @@ void AdminNotificationHandler::handleNewAdminNotifications()
 
    std::vector<NotificationEntry> notifications;
    Error error = text::parseMultiDcfFile(notificationsFile_, true,
-    [&](const std::map<std::string, std::string>& entry) -> Error
+    [&](int, const std::map<std::string, std::string>& entry) -> Error
     {
        NotificationEntry notification;
        Error error = parseNotificationEntry(entry, &notification);

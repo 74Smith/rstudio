@@ -1654,43 +1654,29 @@ public class TextEditingTargetWidget
       {
         return editorPanel_;
       }
+      
+      @Override
+      public void setCode(String code)
+      {
+         editor_.setCode(code, true);
+      }
      
       @Override
-      public void setCode(TextEditorContainer.EditorCode editorCode, boolean preserveCursorLocation, boolean activatingEditor)
-      {
-         // if the cursor location is a sentinel within the code string, then pull it out and note it's position
-         final Position cursorPosition = Position.create(0, 0);
+      public void applyChanges(TextEditorContainer.Changes changes, boolean activatingEditor)
+      {   
+         // apply changes
+         editor_.applyChanges(changes.changes);
          
-      
-         if (editorCode.cursorSentinel != null) {
-            
-            final Position kNoPosition = Position.create(0,0);
-            
-            editorCode.code = filterCode(editorCode.code, (line, number) -> {
-               if (cursorPosition.isEqualTo(kNoPosition)) {
-                  int sentinelLoc = line.indexOf(editorCode.cursorSentinel);
-                  if (sentinelLoc != -1) {
-                     line = line.substring(0, sentinelLoc) + 
-                            line.substring(sentinelLoc + editorCode.cursorSentinel.length());
-                     cursorPosition.setRow(number); 
-                     cursorPosition.setColumn(sentinelLoc);
-                  }
-               }
-               return line;
-            });        
-         }
-         
-         // set the code
-         editor_.setCode(editorCode.code, preserveCursorLocation);
-         
-         // set cursor position if we need to
-         if (editorCode.cursorSentinel != null) {
-            editor_.setCursorPosition(cursorPosition);
-         }
-         
-         // indicate that an activation is pending
+         // additional actions when activating
          if (activatingEditor)
+         {
+            // set cursor position if one was provided
+            if (changes.cursor != null)
+               editor_.setCursorPosition(Position.create(changes.cursor.row, changes.cursor.column));
+            
+            // flag activation pending (triggers autoscroll)
             activationPending_ = true;
+         }
       }
       
       @Override
@@ -1701,21 +1687,6 @@ public class TextEditingTargetWidget
       
       private boolean activationPending_ = false;
    };
-   
-   private String filterCode(String code, LineFilter filter) 
-   {
-      ArrayList<String> codeLines = new ArrayList<String>();
-      int lineNumber = 0;
-      for (String line : StringUtil.getLineIterator(code)) {
-         codeLines.add(filter.filterLine(line, lineNumber++));
-      }
-      return String.join("\n", codeLines);         
-   }
-   
-   private interface LineFilter
-   {
-      String filterLine(String line, int number);
-   }
 
    private final TextEditingTarget target_;
    private final DocUpdateSentinel docUpdateSentinel_;

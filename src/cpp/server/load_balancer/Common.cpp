@@ -46,8 +46,9 @@ class TcpIpProxyAsyncClient : public core::http::TcpIpAsyncClient
 public:
    TcpIpProxyAsyncClient(boost::asio::io_service& ioService,
                          const std::string& address,
-                         const std::string& port)
-      : core::http::TcpIpAsyncClient(ioService, address, port)
+                         const std::string& port,
+                         const boost::posix_time::time_duration& connectionTimeout)
+      : core::http::TcpIpAsyncClient(ioService, address, port, connectionTimeout)
    {
    }
 
@@ -76,8 +77,9 @@ class TcpIpProxyAsyncClientSsl : public core::http::TcpIpAsyncClientSsl
 public:
    TcpIpProxyAsyncClientSsl(boost::asio::io_service& ioService,
                             const std::string& address,
-                            const std::string& port)
-      : core::http::TcpIpAsyncClientSsl(ioService, address, port, false)
+                            const std::string& port,
+                            const boost::posix_time::time_duration& connectionTimeout)
+      : core::http::TcpIpAsyncClientSsl(ioService, address, port, false, "", connectionTimeout)
    {
    }
 
@@ -138,7 +140,7 @@ Node connectionRoute(
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    const http::Request& request = ptrConnection->request();
-   std::string route = core::http::secure_cookie::readSecureCookie(request, kRouteCookie);
+   std::string route = core::http::secure_cookie::readSecureCookie(request, kRouteCookie, options().wwwIFrameLegacyCookies());
    if (!route.empty())
    {
       std::size_t colonPos = route.find(':');
@@ -164,18 +166,19 @@ void sendRequest(boost::asio::io_service& ioService,
                  const core::http::Headers & extraHeaders,
                  const NodeResponseHandler& responseHandler,
                  const core::http::ErrorHandler& errorHandler,
-                 const boost::shared_ptr<core::http::AsyncConnection>& pClientConnection)
+                 const boost::shared_ptr<core::http::AsyncConnection>& pClientConnection,
+                 const boost::posix_time::time_duration& connectionTimeout)
 {
    if (getServerBoolOption(kSslEnabled))
    {
       boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
-         new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port));
+         new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port, connectionTimeout));
       sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection);
    }
    else
    {
       boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
-         new TcpIpProxyAsyncClient(ioService, node.address, node.port));
+         new TcpIpProxyAsyncClient(ioService, node.address, node.port, connectionTimeout));
       sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection);
    }
 }

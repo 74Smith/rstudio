@@ -26,6 +26,7 @@
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/URL.hpp>
+#include <core/http/AuthCookies.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/Environment.hpp>
@@ -916,10 +917,14 @@ void JobLauncherImpl::onRpcError(const Error& error,
 void JobLauncherImpl::onCookieAdded(const QNetworkCookie& cookie)
 {
    std::string cookieName = cookie.name().toStdString();
-   if (cookieName == "user-id" ||
+   if (cookieName == kUserIdCookie ||
        cookieName == kCSRFTokenCookie ||
-       cookieName == "persist-auth" ||
-       cookieName == "user-list-id")
+       cookieName == kPersistAuthCookie ||
+       cookieName == kUserListCookie ||
+       cookieName == kUserIdCookie kLegacyCookieSuffix ||
+       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
+       cookieName == kUserListCookie kLegacyCookieSuffix ||
+       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
@@ -947,10 +952,14 @@ void JobLauncherImpl::onCookieAdded(const QNetworkCookie& cookie)
 void JobLauncherImpl::onLocalCookieAdded(const QNetworkCookie& cookie)
 {
    std::string cookieName = cookie.name().toStdString();
-   if (cookieName == "user-id" ||
+   if (cookieName == kUserIdCookie ||
        cookieName == kCSRFTokenCookie ||
-       cookieName == "persist-auth" ||
-       cookieName == "user-list-id")
+       cookieName == kPersistAuthCookie ||
+       cookieName == kUserListCookie ||
+       cookieName == kUserIdCookie kLegacyCookieSuffix ||
+       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
+       cookieName == kUserListCookie kLegacyCookieSuffix ||
+       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {

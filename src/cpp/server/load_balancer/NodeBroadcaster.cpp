@@ -65,7 +65,9 @@ void broadcastRequest(boost::asio::io_service &ioService,
                   nodeRequest,
                   core::http::Headers(),
                   responseAccumulator,
-                  errorHandler);
+                  errorHandler,
+                  boost::shared_ptr<core::http::AsyncConnection>(),
+                  config().connectionTimeout());
    }
 }
 

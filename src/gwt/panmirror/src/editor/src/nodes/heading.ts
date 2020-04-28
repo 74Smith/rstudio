@@ -82,7 +82,10 @@ const extension = (
           if (headingAttr) {
             return {
               type: (schema: Schema) => schema.nodes.heading,
-              offset: 8,
+              offset: {
+                top: 8,
+                right: 10
+              },
             };
           } else {
             return null;

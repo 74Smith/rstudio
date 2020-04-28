@@ -21,16 +21,18 @@ import java.util.List;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.DebouncedCommand;
 import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.Pair;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.patch.TextChange;
 import org.rstudio.core.client.widget.HasFindReplace;
 import org.rstudio.core.client.widget.ProgressPanel;
 import org.rstudio.core.client.widget.images.ProgressImages;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.panmirror.PanmirrorCode;
 import org.rstudio.studio.client.panmirror.PanmirrorContext;
-import org.rstudio.studio.client.panmirror.PanmirrorEditingLocation;
 import org.rstudio.studio.client.panmirror.PanmirrorKeybindings;
 import org.rstudio.studio.client.panmirror.PanmirrorOptions;
 import org.rstudio.studio.client.panmirror.PanmirrorUIContext;
@@ -42,10 +44,15 @@ import org.rstudio.studio.client.panmirror.format.PanmirrorExtendedDocType;
 import org.rstudio.studio.client.panmirror.format.PanmirrorFormat;
 import org.rstudio.studio.client.panmirror.format.PanmirrorHugoExtensions;
 import org.rstudio.studio.client.panmirror.format.PanmirrorRmdExtensions;
+import org.rstudio.studio.client.panmirror.location.PanmirrorEditingLocation;
+import org.rstudio.studio.client.panmirror.location.PanmirrorEditingOutlineLocation;
+import org.rstudio.studio.client.panmirror.location.PanmirrorEditingOutlineLocationItem;
+import org.rstudio.studio.client.panmirror.outline.PanmirrorOutlineItemType;
 import org.rstudio.studio.client.panmirror.pandoc.PanmirrorPandocFormat;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorFormatComment;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorUITools;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorUIToolsFormat;
+import org.rstudio.studio.client.panmirror.uitools.PanmirrorUIToolsSource;
 import org.rstudio.studio.client.rmarkdown.model.YamlFrontMatter;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
@@ -53,10 +60,13 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
 import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperations;
 
+
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.core.client.Scheduler.ScheduledCommand;
 import com.google.gwt.event.dom.client.ChangeEvent;
@@ -162,14 +172,17 @@ public class TextEditingTargetVisualMode
       if (isPanmirrorActive() && (activatingEditor || isDirty_))
       {
          withPanmirror(() -> {
-            PanmirrorWriterOptions options = new PanmirrorWriterOptions();
-            options.atxHeaders = true;
-            if (prefs_.visualMarkdownEditingWrapAuto().getValue())
-               options.wrapColumn = prefs_.visualMarkdownEditingWrapColumn().getValue();
-            panmirror_.getMarkdown(options, activatingEditor, markdown -> { 
-               TextEditorContainer.EditorCode editorCode = new TextEditorContainer.EditorCode(markdown);
-               getSourceEditor().setCode(editorCode, true, activatingEditor); 
+            getMarkdown(markdown -> { 
+               // determine changes
+               TextEditorContainer.Changes changes = toEditorChanges(markdown);
+               
+               // apply them 
+               getSourceEditor().applyChanges(changes, activatingEditor); 
+               
+               // set flags
                isDirty_ = false;
+               
+               // callback
                if (ready != null)
                   ready.execute();
             });
@@ -182,9 +195,9 @@ public class TextEditingTargetVisualMode
             ready.execute();
       }
    }
+
    
-   
-   public void syncFromEditor(Command ready, boolean focus)
+   private void syncFromEditor(Command ready, boolean focus)
    {      
       // flag to prevent the document being set to dirty when loading
       // from source mode
@@ -201,25 +214,32 @@ public class TextEditingTargetVisualMode
       
       withPanmirror(() -> {
          
-         panmirror_.setMarkdown(getEditorCode(), true, (done) -> {  
+         String editorCode = getEditorCode();
+         
+         panmirror_.setMarkdown(editorCode, this.panmirrorWriterOptions(), true, (markdown) -> {  
                
             // activate editor
             if (ready != null)
                ready.execute();
             
+            // update flags
             isDirty_ = false;
             loadingFromSource_ = false;
-          
-            // restore selection if we have one
+            
+            // if pandoc's view of the document doesn't match the editor's we 
+            // need to reset the editor's code (for both dirty state and 
+            // so that diffs are efficient)
+            if (markdown != null && markdown != editorCode)
+               getSourceEditor().setCode(markdown);
+            
             Scheduler.get().scheduleDeferred(() -> {
                
-               // restore saved location
-               PanmirrorEditingLocation location = savedEditingLocation();
-               if (location != null)
-                  panmirror_.restoreEditingLocation(location);
+               // set editing location
+               panmirror_.setEditingLocation(getOutlineLocation(), savedEditingLocation()); 
                
+               // set focus
                if (focus)
-                 panmirror_.focus();
+                  panmirror_.focus();
                
                // show any format or extension warnings
                PanmirrorPandocFormat format = panmirror_.getPandocFormat();
@@ -232,7 +252,7 @@ public class TextEditingTargetVisualMode
                   view_.showWarningBar("Pandoc format " + format.baseName + " does not support options: " + 
                                           String.join(", ", format.warnings.invalidOptions));
                }
-            });                
+            });          
          });
       });
    }
@@ -272,7 +292,7 @@ public class TextEditingTargetVisualMode
          }
          else
          {
-            syncDevTools();
+            onActivating();
          }
       }
       
@@ -370,7 +390,6 @@ public class TextEditingTargetVisualMode
          saveLocationOnIdle_.suspend();
    }
   
-  
    private void manageUI(boolean activate, boolean focus)
    {
       manageUI(activate, focus, () -> {});
@@ -378,6 +397,18 @@ public class TextEditingTargetVisualMode
    
    private void manageUI(boolean activate, boolean focus, ScheduledCommand completed)
    {
+      // validate the activation
+      if (activate)
+      {
+         String invalid = validateActivation();
+         if (invalid != null) 
+         {
+            docUpdateSentinel_.setBoolProperty(TextEditingTarget.RMD_VISUAL_MODE, false);
+            view_.showWarningBar(invalid);
+            return;
+         }
+      }
+      
       // manage commands
       manageCommands();
       
@@ -412,8 +443,8 @@ public class TextEditingTargetVisualMode
             syncOnIdle_.resume();
             saveLocationOnIdle_.resume();
             
-            // activate devtools if they are loaded
-            syncDevTools();
+            // run activating logic
+            onActivating();
                
             // execute completed hook
             Scheduler.get().scheduleDeferred(completed);    
@@ -439,6 +470,8 @@ public class TextEditingTargetVisualMode
          // sync any pending edits, then activate the editor
          syncToEditor(true, () -> {
             
+            unmanageCommands();
+            
             editorContainer.activateEditor(focus); 
             
             if (syncOnIdle_ != null)
@@ -452,6 +485,13 @@ public class TextEditingTargetVisualMode
          });  
       }
    }
+   
+   private void onActivating()
+   {
+      syncDevTools();
+      target_.checkForExternalEdit(500);
+   }
+  
    
    private void syncDevTools()
    {
@@ -490,7 +530,7 @@ public class TextEditingTargetVisualMode
                @Override
                protected void execute()
                {
-                  if (isDirty_)
+                  if (isDirty_ && !panmirror_.isInitialDoc())
                      syncToEditor(false);
                }
             };
@@ -579,6 +619,21 @@ public class TextEditingTargetVisualMode
       */
    }
    
+   private void getMarkdown(CommandWithArg<PanmirrorCode> completed)
+   {
+      panmirror_.getMarkdown(panmirrorWriterOptions(), completed);
+   }
+   
+   private PanmirrorWriterOptions panmirrorWriterOptions()
+   {
+      PanmirrorWriterOptions options = new PanmirrorWriterOptions();
+      options.atxHeaders = true;
+      if (prefs_.visualMarkdownEditingWrapAuto().getValue())
+         options.wrapColumn = prefs_.visualMarkdownEditingWrapColumn().getValue();
+      return options;
+   }
+   
+   
    private String getEditorCode()
    {
       TextEditorContainer editorContainer = view_.editorContainer();
@@ -641,6 +696,77 @@ public class TextEditingTargetVisualMode
          return null;
       }
       
+   }
+   
+   private PanmirrorEditingOutlineLocation getOutlineLocation()
+   {
+      // if we are at the very top of the file then this is a not a good 'hint'
+      // for where to navigate to, in that case return null
+      Position cursorPosition = docDisplay_.getCursorPosition();
+      if (cursorPosition.getRow() == 0 && cursorPosition.getColumn() == 0)
+         return null;
+      
+      // build the outline
+      ArrayList<Pair<PanmirrorEditingOutlineLocationItem, Scope>> outlineItems = 
+         new ArrayList<Pair<PanmirrorEditingOutlineLocationItem, Scope>>();
+      buildOutlineLocation(docDisplay_.getScopeTree(), outlineItems);
+      
+      // return the location, set the active item by scanning backwards until
+      // we find an item with a position before the cursor
+      boolean foundActive = false;
+      Position cursorPos = docDisplay_.getCursorPosition();
+      ArrayList<PanmirrorEditingOutlineLocationItem> items = new ArrayList<PanmirrorEditingOutlineLocationItem>();
+      for (int i = outlineItems.size() - 1; i >= 0; i--) 
+      {
+         Pair<PanmirrorEditingOutlineLocationItem, Scope> outlineItem = outlineItems.get(i);
+         PanmirrorEditingOutlineLocationItem item = outlineItem.first;
+         Scope scope = outlineItem.second;
+         if (!foundActive && scope.getPreamble().isBefore(cursorPos))
+         {
+            item.active = true;
+            foundActive = true;
+         }
+         items.add(0, item);
+      }
+   
+      PanmirrorEditingOutlineLocation location = new PanmirrorEditingOutlineLocation();
+      location.items = items.toArray(new PanmirrorEditingOutlineLocationItem[] {});
+      return location;
+   }
+   
+   private void buildOutlineLocation(JsArray<Scope> scopes, 
+                                     ArrayList<Pair<PanmirrorEditingOutlineLocationItem, Scope>> outlineItems)
+   {
+      for (int i = 0; i<scopes.length(); i++)
+      {
+         // get scope
+         Scope scope = scopes.get(i);
+         
+         // create item + default values
+         PanmirrorEditingOutlineLocationItem item = new PanmirrorEditingOutlineLocationItem();
+         item.level = scope.getDepth();
+         item.title = scope.getLabel();
+         item.active = false;
+         
+         // process yaml, headers, and chunks
+         if (scope.isYaml())
+         {
+            item.type = PanmirrorOutlineItemType.YamlMetadata;
+            outlineItems.add(new Pair<PanmirrorEditingOutlineLocationItem, Scope>(item, scope));
+         }
+         else if (scope.isMarkdownHeader())
+         {
+            item.type = PanmirrorOutlineItemType.Heading;
+            outlineItems.add(new Pair<PanmirrorEditingOutlineLocationItem, Scope>(item, scope));
+            buildOutlineLocation(scope.getChildren(), outlineItems);
+         }
+         else if (scope.isChunk())
+         {
+            item.type = PanmirrorOutlineItemType.RmdChunk;
+            item.title = scope.getChunkLabel();
+            outlineItems.add(new Pair<PanmirrorEditingOutlineLocationItem, Scope>(item, scope));
+         }
+      }
    }
    
    private void disableKeys(String... commands)
@@ -824,6 +950,22 @@ public class TextEditingTargetVisualMode
       };
    }
    
+   private String validateActivation()
+   {
+      if (this.docDisplay_.hasActiveCollabSession())
+      {
+         return "You cannot enter visual mode while using realtime collaboration.";
+      }
+      else if (isXaringanDocument())
+      {
+         return "Xaringan presentations cannot be edited in visual mode.";
+      }
+      else
+      {
+         return null;
+      }
+   }
+   
    private boolean isXRefDocument()
    {
       return isBookdownDocument() || isBlogdownDocument() || isDistillDocument();
@@ -831,18 +973,29 @@ public class TextEditingTargetVisualMode
    
    private boolean isBookdownDocument() 
    {
-      return sessionInfo_.getBuildToolsBookdownWebsite();
+      return sessionInfo_.getBuildToolsBookdownWebsite() && isDocInProject();
    }
    
    private boolean isBlogdownDocument() 
    {
-      return sessionInfo_.getIsBlogdownProject();
+      return sessionInfo_.getIsBlogdownProject() && isDocInProject();
    }
    
    private boolean isDistillDocument()
    {
-      return sessionInfo_.getIsDistillProject() ||
+      return (sessionInfo_.getIsDistillProject() && isDocInProject()) ||
              getOutputFormats().contains("distill::distill_article");
+   }
+   
+   private boolean isXaringanDocument()
+   {
+      List<String> formats = getOutputFormats();
+      for (String format : formats)
+      {
+         if (format.startsWith("xaringan"))
+            return true;
+      }
+      return false;
    }
  
    // automatically enable blackfriday markdown engine if this is a blogdown
@@ -854,25 +1007,45 @@ public class TextEditingTargetVisualMode
       
       // if we have a doc
       if (docPath != null)
-      {
-         // if we are in a blogdown project
-         if (sessionInfo_.getIsBlogdownProject())
+      {      
+         // if we are in a blogdown project and the doc is in the project
+         if (sessionInfo_.getIsBlogdownProject() && isDocInProject())
          {
-            // if the doc is in the project directory
-            FileSystemItem docFile = FileSystemItem.createFile(docPath);
-            FileSystemItem projectDir = context_.getActiveProjectDir();
-            if (docFile.getPathRelativeTo(projectDir) != null)
-            {
-               // if it has an extension indicating hugo will render markdown
-               String extension = FileSystemItem.getExtensionFromPath(docPath);
-               return extension.compareToIgnoreCase(".md") == 0 ||
-                      extension.compareToIgnoreCase("Rmarkdown") == 0;
-            }
+            // if it has an extension indicating hugo will render markdown
+            String extension = FileSystemItem.getExtensionFromPath(docPath);
+            return extension.compareToIgnoreCase(".md") == 0 ||
+                   extension.compareToIgnoreCase("Rmarkdown") == 0;
          }
       }
       
       // default to false
       return false;
+   }
+   
+   private boolean isDocInProject()
+   {  
+      // if we are in a project
+      if (context_.isProjectActive())
+      {
+         // if the doc path is  null let's assume it's going to be saved
+         // within the current project
+         String docPath = docUpdateSentinel_.getPath();
+         if (docPath != null)
+         {
+            // if the doc is in the project directory
+            FileSystemItem docFile = FileSystemItem.createFile(docPath);
+            FileSystemItem projectDir = context_.getActiveProjectDir();
+            return docFile.getPathRelativeTo(projectDir) != null;
+         }
+         else
+         {
+            return true;
+         }
+      }
+      else
+      {
+         return false;
+      }
    }
    
   
@@ -912,6 +1085,32 @@ public class TextEditingTargetVisualMode
    }
    
    
+   private TextEditorContainer.Changes toEditorChanges(PanmirrorCode panmirrorCode)
+   {
+      // code to diff
+      String fromCode = getEditorCode();
+      String toCode = panmirrorCode.code;
+         
+      // do the diff (timeout after 1 second). note that we only do this 
+      // once the user has stopped typing for 1 second so it's not something
+      // that will run continuously during editing (in which case a much
+      // lower timeout would be warranted). note also that timeouts are for
+      // the diff planning phase so we will still get a valid diff back
+      // even if the timeout occurs.
+      PanmirrorUIToolsSource sourceTools = new PanmirrorUITools().source;
+      TextChange[] changes = sourceTools.diffChars(fromCode, toCode, 1);
+     
+      // return changes w/ cursor
+      return new TextEditorContainer.Changes(
+         changes, 
+         panmirrorCode.cursor != null 
+            ? new TextEditorContainer.Cursor(
+                  panmirrorCode.cursor.row, panmirrorCode.cursor.column
+              )
+            : null
+      );
+   }
+   
    private Commands commands_;
    private UserPrefs prefs_;
    private WorkbenchContext context_;
@@ -925,11 +1124,11 @@ public class TextEditingTargetVisualMode
    private final DocUpdateSentinel docUpdateSentinel_;
    
    private DebouncedCommand syncOnIdle_; 
+   private DebouncedCommand saveLocationOnIdle_;
+   
    private boolean isDirty_ = false;
    private boolean loadingFromSource_ = false;
    private boolean haveEditedInVisualMode_ = false; 
-   
-   private DebouncedCommand saveLocationOnIdle_;
    
    private PanmirrorWidget panmirror_;
    private FormatComment panmirrorFormatComment_;

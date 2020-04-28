@@ -86,6 +86,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("server-shared-storage-path",
           value<std::string>(&sharedStoragePath_)->default_value(""),
           "path to shared storage directory")
+         ("session-limit",
+          value<int>(&sessionLimit_)->default_value(0),
+          "the maximum allowed number of sessions")
          ("workspaces-www-path",
           value<std::string>(&wwwPath_)->default_value("www-workspaces"),
           "path for workspaces www files")
@@ -110,6 +113,12 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("vscode-enabled",
           value<std::string>(&vscodeEnabled_)->default_value("0"),
           "whether or not vscode sessions are enabled")
+         ("iframe-embedding",
+          value<bool>(&iFrameEmbedding_)->default_value(false),
+          "whether to mark cookies as samesite=none for iframe embedding")
+         ("legacy-cookies",
+          value<bool>(&legacyCookies_)->default_value(false),
+          "whether to use legacy cookies without a samesite value or to emit a second legacy cookie for backwards compatibility when iframe embedding is in use")
          ("use-secure-cookies",
           value<bool>(&useSecureCookies_)->default_value(false),
           "whether to mark cookies as secure");

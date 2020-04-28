@@ -184,6 +184,7 @@ Here's an example profiles file that illustrates each of these types:
 cpu-affinity = 1-4
 max-processes = 800
 max-memory-mb = 2048
+session-limit=5
 session-timeout-minutes=60
 session-timeout-kill-hours=24
 
@@ -191,6 +192,7 @@ session-timeout-kill-hours=24
 cpu-affinity = 5-16
 nice = -10
 max-memory-mb = 4096
+session-limit=10
 
 [jsmith]
 r-version = /opt/R/3.1.0
@@ -200,6 +202,19 @@ session-timeout-minutes=360
 This configuration specifies that by default users will run on cores 1 to 4 with a limit of 800 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
 
 Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). The settings available within `/etc/rstudio/profiles` are described in more depth below.
+
+### Session Limit
+
+To configure the maximum allowed number of sessions you can use the `session-limit` option. This is a more flexible choice than disabling multiple sessions entirely with `server-multiple-sessions`.
+
+For example to limit user to 5 sessions:
+
+```ini
+session-limit=5
+```
+
+By default there is no limit to the number of sessions other than the one specified by the license. This limit has no effect if greater than the number of sessions allowed by your license.
+
 
 ### Session Timeout
 
@@ -1527,4 +1542,3 @@ Define additional system languages by placing Hunspell `.aff` files in:
 Define additional custom dictionaries by placing Hunspell`.dic` files in:
 
     /etc/rstudio/dictionaries/custom
-

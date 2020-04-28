@@ -75,6 +75,9 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
    if (from.rVersionsMultiple != boost::none)
       pTo->rVersionsMultiple = from.rVersionsMultiple.get();
 
+   if (from.sessionLimit != boost::none)
+      pTo->sessionLimit = from.sessionLimit.get();
+
    if (from.sessionTimeoutMinutes != boost::none)
       pTo->sessionTimeoutMinutes = from.sessionTimeoutMinutes.get();
 
@@ -394,6 +397,10 @@ private:
                bool multiVersion = boost::algorithm::trim_copy(value) == "1";
                userProfile.rVersionsMultiple = multiVersion;
             }
+            else if (child.first == kLimitSessionOption)
+            {
+               userProfile.sessionLimit = child.second.get_value<int>();
+            }
             else if (child.first == kTimeoutSessionOption)
             {
                userProfile.sessionTimeoutMinutes = child.second.get_value<int>();
@@ -581,6 +588,19 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 
 } // anonymous namespace
 
+int effectiveSessionLimit(const UserProfile& userProfile, int activationSessions)
+{
+   // we get the smaller number of sessions between profile and license
+   if (userProfile.sessionLimit != boost::none)
+   {
+      int sessionLimit = userProfile.sessionLimit.get();
+      if (activationSessions > 0)
+         return std::min(activationSessions, sessionLimit);
+
+      return sessionLimit;
+   }
+   return activationSessions;
+}
 
 std::vector<FilePath> rHomeDirs()
 {

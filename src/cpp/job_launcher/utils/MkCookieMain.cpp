@@ -14,6 +14,7 @@
  */
 
 #include <core/http/Cookie.hpp>
+#include <core/http/AuthCookies.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <core/http/Request.hpp>
 #include <shared_core/SafeConvert.hpp>
@@ -48,9 +49,9 @@ int main(int argc, char** argv)
    int expireHours = (argc > 2) ? (safe_convert::stringTo(argv[2], 1)) : (24 * 7);
 
    http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie("user-id", userId, http::Request(),
+         http::secure_cookie::createSecureCookie(kUserIdCookie, userId, http::Request(),
                                                   boost::posix_time::time_duration(expireHours, 0, 0, 0),
-                                                  "/", false);
+                                                  "/", false, false, false);
 
    std::string cookieValue = authCookie.cookieHeaderValue();
 
