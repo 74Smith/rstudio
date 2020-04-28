@@ -174,6 +174,7 @@ void initMonitorClient()
          monitor::initializeMonitorClient(serverAddress,
                                           tcpPort,
                                           false,
+                                          false,
                                           "/monitor",
                                           core::system::getenv(kRstudioRpcCookieEnvVar),
                                           s_ioService);
@@ -184,6 +185,7 @@ void initMonitorClient()
          monitor::initializeMonitorClient(url.hostname(),
                                           url.portStr(),
                                           url.protocol() == "https",
+                                          options().getOverlayOption(kRServerSslVerify) == "1",
                                           url.path() + "/monitor",
                                           core::system::getenv(kRstudioRpcCookieEnvVar),
                                           s_ioService);

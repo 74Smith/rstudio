@@ -90,6 +90,7 @@ Error Config::read()
          std::string balancer;
          std::string diagnostics;
          std::string connectionTimeout;
+         std::string sslVerify;
          BOOST_FOREACH(const std::string& line, lines)
          {
             // skip comments
@@ -133,6 +134,10 @@ Error Config::read()
                   else if (name == "timeout")
                   {
                      connectionTimeout = matches[2];
+                  }
+                  else if (name == "ssl-verify")
+                  {
+                     sslVerify = matches[2];
                   }
                   else
                   {
@@ -269,6 +274,11 @@ Error Config::read()
                connectionTimeout_ = boost::posix_time::time_duration(boost::posix_time::pos_infin);
          }
 
+         if (sslVerify.empty())
+            sslVerify_ = true;
+         else
+            sslVerify_ = (sslVerify != "0");
+
          // validate that there is a secure-cookie-key and that it
          // has the correct permissions
          // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
@@ -402,6 +412,19 @@ boost::posix_time::time_duration Config::connectionTimeout() const
    END_LOCK_MUTEX
 
    return connectionTimeout;
+}
+
+bool Config::sslVerify() const
+{
+   bool sslVerify = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      sslVerify = sslVerify_;
+   }
+   END_LOCK_MUTEX
+
+   return sslVerify;
 }
 
 std::vector<Node> Config::nodes(const Node& priorityNode) const

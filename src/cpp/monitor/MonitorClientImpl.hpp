@@ -34,10 +34,11 @@ public:
    SyncClient(const std::string& tcpAddress,
               const std::string& tcpPort,
               bool useSsl,
+              bool sslVerify,
               const std::string& prefixUri,
               const std::string& auth,
               bool useSharedSecret = false)
-      : Client(tcpAddress, tcpPort, useSsl, prefixUri, auth, useSharedSecret)
+      : Client(tcpAddress, tcpPort, useSsl, sslVerify, prefixUri, auth, useSharedSecret)
    {
    }
 
@@ -69,11 +70,12 @@ public:
    AsyncClient(const std::string& tcpAddress,
                const std::string& tcpPort,
                bool useSsl,
+               bool sslVerify,
                const std::string& prefixUri,
                const std::string& auth,
                boost::asio::io_service& ioService,
                bool useSharedSecret = false)
-      : Client(tcpAddress, tcpPort, useSsl, prefixUri, auth, useSharedSecret),
+      : Client(tcpAddress, tcpPort, useSsl, sslVerify, prefixUri, auth, useSharedSecret),
         ioService_(ioService)
    {
    }

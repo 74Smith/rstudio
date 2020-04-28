@@ -78,8 +78,9 @@ public:
    TcpIpProxyAsyncClientSsl(boost::asio::io_service& ioService,
                             const std::string& address,
                             const std::string& port,
+                            bool verify,
                             const boost::posix_time::time_duration& connectionTimeout)
-      : core::http::TcpIpAsyncClientSsl(ioService, address, port, false, "", connectionTimeout)
+      : core::http::TcpIpAsyncClientSsl(ioService, address, port, verify, "", connectionTimeout)
    {
    }
 
@@ -172,7 +173,7 @@ void sendRequest(boost::asio::io_service& ioService,
    if (getServerBoolOption(kSslEnabled))
    {
       boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
-         new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port, connectionTimeout));
+         new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port, config().sslVerify(), connectionTimeout));
       sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection);
    }
    else

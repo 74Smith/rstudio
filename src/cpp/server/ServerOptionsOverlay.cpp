@@ -303,6 +303,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kLauncherUseSsl])
                                    ->default_value("0"),
        "use ssl connection to launcher (if not using unix domain socket)")
+      (kLauncherSslVerify,
+       value<std::string>(&overlayOptions_[kLauncherSslVerify])
+                                   ->default_value("1"),
+       "verify certificate when using ssl connection)")
       (kLauncherSessionsEnabled,
        value<std::string>(&overlayOptions_[kLauncherSessionsEnabled])
                                    ->default_value("0"),
@@ -315,6 +319,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kLauncherSessionsCallbackAddress])
                                    ->default_value(""),
        "callback address (hostname, IP, or http url) for Launcher sessions to communicate with rserver")
+      (kLauncherSessionsCallbackSslVerify,
+       value<std::string>(&overlayOptions_[kLauncherSessionsCallbackSslVerify])
+                                   ->default_value("1"),
+       "enforce ssl certificate verification for the callback address")
       (kLauncherSessionsContainerImage,
        value<std::string>(&overlayOptions_[kLauncherSessionsContainerImage])
                                    ->default_value(""),

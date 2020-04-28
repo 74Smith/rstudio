@@ -139,7 +139,7 @@ boost::shared_ptr<http::IAsyncClient> launcherClient()
                   new http::TcpIpAsyncClientSsl(s_httpServer->ioService(),
                                                 address,
                                                 job_launcher::config().port(),
-                                                true));
+                                                job_launcher::config().sslVerify()));
       }
    }
 }

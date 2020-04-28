@@ -56,12 +56,14 @@ protected:
    Client(const std::string& tcpAddress,
           const std::string& tcpPort,
           bool useSsl,
+          bool sslVerify,
           const std::string& prefixUri,
           const std::string& auth,
           bool useSharedSecret)
       : address_(tcpAddress),
         port_(tcpPort),
         useSsl_(useSsl),
+        sslVerify_(sslVerify),
         prefixUri_(prefixUri),
         auth_(auth),
         useSharedSecret_(useSharedSecret)
@@ -92,6 +94,7 @@ public:
    const std::string& tcpAddress() const { return address_; }
    const std::string& tcpPort() const { return port_; }
    bool useSsl() const { return useSsl_; }
+   bool sslVerify() const { return sslVerify_; }
    const std::string& prefixUri() const { return prefixUri_; }
 
    bool useSharedSecret() const { return useSharedSecret_; }
@@ -105,6 +108,7 @@ private:
    std::string address_;
    std::string port_;
    bool useSsl_;
+   bool sslVerify_;
    std::string prefixUri_;
 
    std::string auth_;
@@ -123,6 +127,7 @@ void initializeMonitorClient(const std::string& metricsSocket,
 void initializeMonitorClient(const std::string& tcpAddress,
                              const std::string& tcpPort,
                              bool useSsl,
+                             bool verifySsl,
                              const std::string& prefixUri,
                              const std::string& auth,
                              bool useSharedSecret = false);
@@ -130,6 +135,7 @@ void initializeMonitorClient(const std::string& tcpAddress,
 void initializeMonitorClient(const std::string& tcpAddress,
                              const std::string& tcpPort,
                              bool useSsl,
+                             bool verifySsl,
                              const std::string& prefixUri,
                              const std::string& auth,
                              boost::asio::io_service& ioService,

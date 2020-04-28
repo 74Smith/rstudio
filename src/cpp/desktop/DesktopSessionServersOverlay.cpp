@@ -298,6 +298,7 @@ Error SessionServer::test()
       error = http::sendSslRequest(url.hostname(),
                                    url.portStr(),
                                    true,
+                                   desktop::optionsPro().sslVerify(),
                                    desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
                                    request,
                                    &response);

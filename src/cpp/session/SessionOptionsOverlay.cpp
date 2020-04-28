@@ -72,6 +72,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kRServerTcpPort])
                           ->default_value(""),
        "rserver port to connect to for RPCs (used in launcher mode)")
+      (kRServerSslVerify,
+       value<std::string>(&overlayOptions_[kRServerSslVerify])
+                          ->default_value("1"),
+       "enforce ssl certificate verification for the rserver address")
       (kCloudFolderEnabled,
        value<std::string>(&overlayOptions_[kCloudFolderEnabled])
                           ->default_value("0"),

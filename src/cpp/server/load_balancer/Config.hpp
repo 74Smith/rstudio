@@ -87,6 +87,8 @@ public:
 
    boost::posix_time::time_duration connectionTimeout() const;
 
+   bool sslVerify() const;
+
 private:
    mutable boost::mutex mutex_;
    Node localNode_;
@@ -96,6 +98,7 @@ private:
    core::FilePath balancerScript_;
    Diagnostics diagnostics_;
    boost::posix_time::time_duration connectionTimeout_;
+   bool sslVerify_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);
