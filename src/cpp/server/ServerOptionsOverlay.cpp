@@ -326,11 +326,11 @@ void Options::addOverlayOptions(
       (kLauncherSessionsCreateContainerUser,
        value<std::string>(&overlayOptions_[kLauncherSessionsCreateContainerUser])
                                    ->default_value("1"),
-       "whether to create a user for the container's owner when running launcher session containers")
+       "whether to create a user for the container's owner when running Launcher session containers")
       (kLauncherSessionsConnectionTimeoutSeconds,
        value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])
                                    ->default_value("3"),
-       "connection timeout when establishing a connection to a launcher session")
+       "connection timeout when establishing a connection to a Launcher session")
       (kLauncherSessionsClusters,
        value<std::string>(&overlayOptions_[kLauncherSessionsClusters])
                                    ->default_value(""),
@@ -996,7 +996,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       // forcefully enable multiple sessions
       if (!getServerBoolOption(kServerMultiSession))
       {
-         LOG_WARNING_MESSAGE("Multi session support is requred for Launcher sessions "
+         LOG_WARNING_MESSAGE("Multi session support is required for Launcher sessions "
                              "so it has automatically been enabled.");
          overlayOptions_[kServerMultiSession] = "1";
       }
@@ -1035,7 +1035,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       }
 
       // disable PAM logins if SSL is not used with the launcher while password forwarding is in place
-      // without SSL it is not safe to forward the password into the launcher session
+      // without SSL it is not safe to forward the password into the Launcher session
       // as it could be sniffed over the network
       if (getServerBoolOption(kAuthPamSessionsEnabled) &&
           getServerBoolOption(kAuthPamSessionsUsePassword) &&

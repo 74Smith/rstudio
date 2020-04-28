@@ -34,7 +34,7 @@ if(NOT WIN32)
            set(QT_COMPILER "gcc")
          endif()
       endif()
-         
+
       set(QT_CANDIDATES 5.12.8)
 
       # find the newest installed Qt version among the versions we build
