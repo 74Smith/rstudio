@@ -212,6 +212,20 @@ Reloading the load balancer configuration will also cause the `rserver-http` pro
 
 If users are having difficulty accessing RStudio Server in a load balanced configuration it's likely due to one of the load balancing requirements not being satisfied. This section describes several scenarios where a failure due to unsatisfied requirements might occur.
 
+#### Node network instability
+
+Some scenarios may causes RStudio to wait a long time for a node to respond due to network instability. You can limit how long is this waiting period with the `timeout` option, which is set to 10 seconds by default. This disable this timeout and use the system defaults, set it to zero.
+
+**/etc/rstudio/load-balancer**
+
+```bash
+[config]
+
+balancer = sessions
+timeout = 5
+...
+```
+
 #### User Accounts Not Synchronized
 
 One of the load balancing requirements is that user accounts must be accessible from each node and usernames and user ids must be identical on all nodes. If a user has the same username but *different* user ids on different nodes then permissions problems will result when the same user attempts to access shared storage using different user-ids.
