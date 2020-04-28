@@ -262,7 +262,7 @@ Error Config::read()
 
          if (!connectionTimeout.empty())
          {
-            int timeout = safe_convert::stringTo<int>(connectionTimeout, 0);
+            int timeout = safe_convert::stringTo<int>(connectionTimeout, 10);
             if (timeout > 0)
                connectionTimeout_ = boost::posix_time::seconds(timeout);
             else

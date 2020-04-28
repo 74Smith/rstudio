@@ -214,7 +214,7 @@ If users are having difficulty accessing RStudio Server in a load balanced confi
 
 #### Node network instability
 
-Some scenarios may causes RStudio to wait a long time for a node to respond due to network instability. You can limit how long is this waiting period with the `timeout` option, in seconds.
+Some scenarios may causes RStudio to wait a long time for a node to respond due to network instability. You can limit how long is this waiting period with the `timeout` option, which is set to 10 seconds by default. This disable this timeout and use the system defaults, set it to zero.
 
 **/etc/rstudio/load-balancer**
 
