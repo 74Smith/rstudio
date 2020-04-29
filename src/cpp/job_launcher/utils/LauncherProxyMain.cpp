@@ -31,6 +31,8 @@
 #include <launcher/LauncherConfig.hpp>
 #include <launcher/LauncherKey.hpp>
 
+#include "LauncherProxyOptions.hpp"
+
 using namespace rstudio;
 using namespace rstudio::core;
 
@@ -139,7 +141,7 @@ boost::shared_ptr<http::IAsyncClient> launcherClient()
                   new http::TcpIpAsyncClientSsl(s_httpServer->ioService(),
                                                 address,
                                                 job_launcher::config().port(),
-                                                job_launcher::config().verifySslCerts()));
+                                                job_launcher::utils::options().verifySslCerts()));
       }
    }
 }
@@ -267,6 +269,17 @@ int main(int argc, char** argv)
 {
    core::log::setProgramId("launcher-proxy");
    core::system::initializeStderrLog("launcher-proxy", core::log::LogLevel::INFO);
+
+   // read program options
+   std::ostringstream osWarnings;
+   ProgramStatus status = job_launcher::utils::options().read(argc, argv, osWarnings) ;
+   std::string optionsWarnings = osWarnings.str();
+
+   if (!optionsWarnings.empty())
+      program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
+
+   if (status.exit())
+      return status.exitCode() ;
 
    if (argc > 1)
       s_proxyPort = argv[1];

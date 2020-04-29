@@ -34,6 +34,8 @@
 #include <launcher/LauncherKey.hpp>
 #include <launcher/Util.hpp>
 
+#include "Options.hpp"
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -901,7 +903,7 @@ void NodeManager::connectToNextAddress(const boost::shared_ptr<ConnectionState>&
       pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService_,
                                                               address,
                                                               config().port(),
-                                                              config().verifySslCerts(),
+                                                              options().verifySslCerts(),
                                                               std::string(),
                                                               nodeConnectionTimeout_);
    }

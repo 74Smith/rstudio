@@ -570,11 +570,6 @@ bool Config::enableSsl() const
    return pImpl_->enableSsl_;
 }
 
-bool Config::verifySslCerts() const
-{
-   return pImpl_->verifySslCerts_;
-}
-
 const std::string& Config::certFile() const
 {
    return pImpl_->certFile_;
