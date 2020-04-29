@@ -78,9 +78,9 @@ public:
    TcpIpProxyAsyncClientSsl(boost::asio::io_service& ioService,
                             const std::string& address,
                             const std::string& port,
-                            bool verify,
+                            bool verifySslCerts,
                             const boost::posix_time::time_duration& connectionTimeout)
-      : core::http::TcpIpAsyncClientSsl(ioService, address, port, verify, "", connectionTimeout)
+      : core::http::TcpIpAsyncClientSsl(ioService, address, port, verifySslCerts, "", connectionTimeout)
    {
    }
 
