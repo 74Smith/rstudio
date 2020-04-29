@@ -295,7 +295,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
       {
          int numSessions = activeSessions.size();
 
-         if (numSessions > allowedSessions - s_pendingLaunchCount - 1)
+         if (numSessions > allowedSessions - (s_pendingLaunchCount - 1))
          {
             if (profile.sessionLimit != boost::none && 
                 (maxSessions <= 0 || profile.sessionLimit.get() < maxSessions))
