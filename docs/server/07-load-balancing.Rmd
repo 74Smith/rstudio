@@ -226,6 +226,20 @@ timeout = 5
 ...
 ```
 
+#### SSL
+
+If one of the nodes is temporarily using a self-signed or otherwise functional but invalid certificate the load balancing may fail to use that node. You skip SSL certificate verification by disabling the option `verify-ssl-certs`, which is only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but can be disabled for testing purposes.
+
+**/etc/rstudio/load-balancer**
+
+```bash
+[config]
+
+balancer = sessions
+verify-ssl-certs = 0
+...
+```
+
 #### User Accounts Not Synchronized
 
 One of the load balancing requirements is that user accounts must be accessible from each node and usernames and user ids must be identical on all nodes. If a user has the same username but *different* user ids on different nodes then permissions problems will result when the same user attempts to access shared storage using different user-ids.
