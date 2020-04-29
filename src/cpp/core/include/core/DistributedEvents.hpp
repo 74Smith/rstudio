@@ -140,8 +140,8 @@ core::Error emitDistributedEvent(const std::string& targetType,
                                  const DistributedEvent& distEvt,
                                  const std::string& tcpAddress,
                                  const std::string& port,
-                                 bool ssl,
-                                 bool verifySsl,
+                                 bool useSsl,
+                                 bool verifySslCerts,
                                  const std::string& baseUri = std::string());
 
 // receives a distributed session event from the server and broadcasts it

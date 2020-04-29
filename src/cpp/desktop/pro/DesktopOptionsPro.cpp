@@ -99,8 +99,8 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
       ("session-server-connection-timeout-seconds",
        value<int>(&sessionServerConnectionTimeoutSeconds_)->default_value(3),
        "number of seconds to wait when connected to session servers before it is considered timed out")
-      ("ssl-verify",
-       value<bool>(&sslVerify_)->default_value(true),
+      ("verify-ssl-certs",
+       value<bool>(&verifySslCerts_)->default_value(true),
        "enforce verification of ssl certificates")
       ("use-temp-cookies",
        bool_switch(&useTempCookies_)->default_value(false),
@@ -224,9 +224,9 @@ boost::posix_time::time_duration OptionsPro::getSessionServerConnectionTimeoutSe
    return boost::posix_time::seconds(sessionServerConnectionTimeoutSeconds_);
 }
 
-bool OptionsPro::sslVerify() const
+bool OptionsPro::verifySslCerts() const
 {
-   return sslVerify_;
+   return verifySslCerts_;
 }
 
 bool OptionsPro::useTempCookies() const

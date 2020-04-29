@@ -901,7 +901,7 @@ void NodeManager::connectToNextAddress(const boost::shared_ptr<ConnectionState>&
       pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService_,
                                                               address,
                                                               config().port(),
-                                                              config().sslVerify(),
+                                                              config().verifySslCerts(),
                                                               std::string(),
                                                               nodeConnectionTimeout_);
    }

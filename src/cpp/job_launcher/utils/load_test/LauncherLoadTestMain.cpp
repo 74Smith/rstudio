@@ -91,7 +91,7 @@ Error initClient()
          address = "localhost";
 
       // TCP/IP client
-      s_launcherClient.reset(new client::LauncherClient(s_clientIoService, address, config.port(), config.enableSsl(), config.sslVerify()));
+      s_launcherClient.reset(new client::LauncherClient(s_clientIoService, address, config.port(), config.enableSsl(), config.verifySslCerts()));
    }
    else
    {

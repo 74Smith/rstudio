@@ -90,7 +90,7 @@ Error Config::read()
          std::string balancer;
          std::string diagnostics;
          std::string connectionTimeout;
-         std::string sslVerify;
+         std::string verifySslCerts;
          BOOST_FOREACH(const std::string& line, lines)
          {
             // skip comments
@@ -135,9 +135,9 @@ Error Config::read()
                   {
                      connectionTimeout = matches[2];
                   }
-                  else if (name == "ssl-verify")
+                  else if (name == "verify-ssl-certs")
                   {
-                     sslVerify = matches[2];
+                     verifySslCerts = matches[2];
                   }
                   else
                   {
@@ -274,10 +274,10 @@ Error Config::read()
                connectionTimeout_ = boost::posix_time::time_duration(boost::posix_time::pos_infin);
          }
 
-         if (sslVerify.empty())
-            sslVerify_ = true;
+         if (verifySslCerts.empty())
+            verifySslCerts_ = true;
          else
-            sslVerify_ = (sslVerify != "0");
+            verifySslCerts_ = (verifySslCerts != "0");
 
          // validate that there is a secure-cookie-key and that it
          // has the correct permissions
@@ -414,17 +414,17 @@ boost::posix_time::time_duration Config::connectionTimeout() const
    return connectionTimeout;
 }
 
-bool Config::sslVerify() const
+bool Config::verifySslCerts() const
 {
-   bool sslVerify = false;
+   bool verifySslCerts = false;
 
    LOCK_MUTEX(mutex_)
    {
-      sslVerify = sslVerify_;
+      verifySslCerts = verifySslCerts_;
    }
    END_LOCK_MUTEX
 
-   return sslVerify;
+   return verifySslCerts;
 }
 
 std::vector<Node> Config::nodes(const Node& priorityNode) const

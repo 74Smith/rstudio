@@ -27,7 +27,7 @@
 #define kTimeoutSessionKillOption            "session-timeout-kill-hours"
 #define kRServerAddress                      "rserver-address"
 #define kRServerTcpPort                      "rserver-tcp-port"
-#define kRServerSslVerify                    "rserver-ssl-verify"
+#define kRServerVerifySslCerts               "rserver-verify-ssl-certs"
 #define kCloudFolderEnabled                  "cloud-folder-enabled"
 #define kRStudioRVersionsJson                "RS_R_VERSIONS_JSON"
 #define kRVersionsJson                       "r-versions-json"

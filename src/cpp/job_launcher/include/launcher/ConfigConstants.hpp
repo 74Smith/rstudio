@@ -25,7 +25,7 @@ namespace job_launcher {
 #define kConfigAddress                  "address"
 #define kConfigPort                     "port"
 #define kEnableSsl                      "enable-ssl"
-#define kSslVerify                      "ssl-verify"
+#define kVerifySslCerts                 "verify-ssl-certs"
 #define kCertFile                       "certificate-file"
 #define kCertKeyFile                    "certificate-key-file"
 #define kConfigServerUser               "server-user"

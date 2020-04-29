@@ -173,7 +173,7 @@ void sendRequest(boost::asio::io_service& ioService,
    if (getServerBoolOption(kSslEnabled))
    {
       boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
-         new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port, config().sslVerify(), connectionTimeout));
+         new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port, config().verifySslCerts(), connectionTimeout));
       sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection);
    }
    else

@@ -185,7 +185,7 @@ void initMonitorClient()
          monitor::initializeMonitorClient(url.hostname(),
                                           url.portStr(),
                                           url.protocol() == "https",
-                                          options().getOverlayOption(kRServerSslVerify) == "1",
+                                          options().getOverlayOption(kRServerVerifySslCerts) == "1",
                                           url.path() + "/monitor",
                                           core::system::getenv(kRstudioRpcCookieEnvVar),
                                           s_ioService);

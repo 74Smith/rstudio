@@ -454,7 +454,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
          pClient.reset(new server_core::http::LocalhostAsyncClientSsl(pContext->connection()->ioService(),
                                                                       endpoint.host,
                                                                       endpoint.port,
-                                                                      server::getServerBoolOption(kLauncherSslVerify)));
+                                                                      server::getServerBoolOption(kLauncherVerifySslCerts)));
       }
       else
       {
@@ -474,7 +474,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
             pClient.reset(new http::TcpIpAsyncClientSsl(pContext->connection()->ioService(),
                                                         endpoint.host,
                                                         endpoint.port,
-                                                        server::getServerBoolOption(kLauncherSslVerify),
+                                                        server::getServerBoolOption(kLauncherVerifySslCerts),
                                                         std::string(),
                                                         timeoutSeconds));
          }
@@ -494,7 +494,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
             pClient.reset(new http::TcpIpAsyncClientSsl(pContext->connection()->ioService(),
                                                         endpoint.host,
                                                         endpoint.port,
-                                                        server::getServerBoolOption(kLauncherSslVerify)));
+                                                        server::getServerBoolOption(kLauncherVerifySslCerts)));
          }
          else
          {

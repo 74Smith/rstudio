@@ -116,7 +116,7 @@ LauncherClient::LauncherClient(boost::asio::io_service& ioService_,
    ioService_(ioService_),
    address_(unixSocketAddress),
    socketType_(UnixSocket),
-   sslVerify_(false)
+   verifySslCerts_(false)
 {
 }
 
@@ -124,12 +124,12 @@ LauncherClient::LauncherClient(boost::asio::io_service& ioService_,
                                const std::string& tcpAddress,
                                const std::string& port,
                                bool useSsl,
-                               bool sslVerify) :
+                               bool verifySslCerts) :
    ioService_(ioService_),
    address_(tcpAddress),
    port_(port),
    socketType_(useSsl ? SslSocket : TcpSocket),
-   sslVerify_(useSsl && sslVerify)
+   verifySslCerts_(useSsl && verifySslCerts)
 {
 }
 
@@ -678,7 +678,7 @@ void LauncherClient::sendRequestToEndpoints(const boost::shared_ptr<SessionEndpo
    // create async client
    boost::shared_ptr<http::IAsyncClient> pClient;
    if (endpoint.protocol == "https")
-      pClient.reset(new http::TcpIpAsyncClientSsl(ioService_, endpoint.host, endpoint.port, sslVerify_));
+      pClient.reset(new http::TcpIpAsyncClientSsl(ioService_, endpoint.host, endpoint.port, verifySslCerts_));
    else
       pClient.reset(new http::TcpIpAsyncClient(ioService_, endpoint.host, endpoint.port));
 
@@ -1370,7 +1370,7 @@ boost::shared_ptr<http::IAsyncClient> LauncherClient::launcherClient()
       else
       {
          return boost::shared_ptr<http::IAsyncClient>(
-                  new http::TcpIpAsyncClientSsl(ioService_, address_, port_.get(), sslVerify_));
+                  new http::TcpIpAsyncClientSsl(ioService_, address_, port_.get(), verifySslCerts_));
       }
    }
 }

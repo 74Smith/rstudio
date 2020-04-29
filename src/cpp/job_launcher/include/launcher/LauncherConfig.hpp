@@ -59,7 +59,7 @@ public:
    const std::string& address() const;
    const std::string& port() const;
    bool enableSsl() const;
-   bool sslVerify() const;
+   bool verifySslCerts() const;
    const std::string& certFile() const;
    const std::string& certKeyFile() const;
    const std::string& serverUser() const;

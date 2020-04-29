@@ -58,9 +58,9 @@ inline Error emitDistributedEvent(const std::string& targetType,
       else
       {
          // valid url - combine url path with requested endpoint
-         bool sslVerify = options().getOverlayOption(kRServerSslVerify) == "1";
+         bool verifySslCerts = options().getOverlayOption(kRServerVerifySslCerts) == "1";
          return distributed_events::emitDistributedEvent(
-                  targetType, target, distEvt, url.hostname(), url.portStr(), url.protocol() == "https", sslVerify, url.path());
+                  targetType, target, distEvt, url.hostname(), url.portStr(), url.protocol() == "https", verifySslCerts, url.path());
       }
    }
 }

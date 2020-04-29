@@ -1301,8 +1301,8 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.args.push_back({"--" kRServerAddress,
                                     options().getOverlayOption(kLauncherSessionsCallbackAddress)});
       pProfile->config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
-      pProfile->config.args.push_back({"--" kRServerSslVerify,
-                                    options().getOverlayOption(kLauncherSessionsCallbackSslVerify)});
+      pProfile->config.args.push_back({"--" kRServerVerifySslCerts,
+                                    options().getOverlayOption(kLauncherSessionsCallbackVerifySslCerts)});
    }
 
    // set file locking to distributed mode - this is necessary for the session file locks
@@ -1743,7 +1743,7 @@ createLauncherClient(boost::asio::io_service& ioService)
                getServerStringOption(kLauncherAddress),
                port,
                getServerBoolOption(kLauncherUseSsl),
-               getServerBoolOption(kLauncherSslVerify));
+               getServerBoolOption(kLauncherVerifySslCerts));
    }
 }
 

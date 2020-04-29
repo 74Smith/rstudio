@@ -1296,7 +1296,7 @@ boost::shared_ptr<http::IAsyncClient> JobLauncherImpl::createClient(const http::
       pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(rpcRouteServer_.ioService(),
                                                               hostStr,
                                                               portStr,
-                                                              desktop::optionsPro().sslVerify());
+                                                              desktop::optionsPro().verifySslCerts());
    }
    else
    {
