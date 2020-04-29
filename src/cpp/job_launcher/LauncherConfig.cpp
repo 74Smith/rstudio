@@ -81,7 +81,6 @@ private:
    std::string address_;
    std::string port_;
    bool enableSsl_;
-   bool verifySslCerts_;
    std::string certFile_;
    std::string certKeyFile_;
    std::string serverUser_;
@@ -109,8 +108,6 @@ private:
                                                   "port to listen on", "");
       serverSettings_.addConfigParam<bool>(kEnableSsl, &enableSsl_,
                                            "enable/disable SSL", false);
-      serverSettings_.addConfigParam<bool>(kVerifySslCerts, &verifySslCerts_,
-                                           "enable/disable SSL ceritifcate verification", true);
       serverSettings_.addConfigParam<std::string>(kCertFile, &certFile_,
                                                   "certificate store file", std::string());
       serverSettings_.addConfigParam<std::string>(kCertKeyFile, &certKeyFile_,
