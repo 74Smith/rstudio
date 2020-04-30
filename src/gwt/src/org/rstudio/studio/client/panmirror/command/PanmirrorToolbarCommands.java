@@ -52,6 +52,8 @@ public class PanmirrorToolbarCommands
       add(PanmirrorCommands.Heading6, "Heading 6", Roles.getMenuitemradioRole());
       add(PanmirrorCommands.CodeBlock, "Code Block", Roles.getMenuitemradioRole());
       add(PanmirrorCommands.CodeBlockFormat, "Code Block...");
+      add(PanmirrorCommands.CodeBlockInsert, "Code Block...");
+      
       add(PanmirrorCommands.Blockquote, "Blockquote", Roles.getMenuitemcheckboxRole(), icons.BLOCKQUOTE);
       add(PanmirrorCommands.LineBlock, "Line Block", Roles.getMenuitemcheckboxRole());
       add(PanmirrorCommands.Div, "Div Block...");
@@ -104,7 +106,7 @@ public class PanmirrorToolbarCommands
       add(PanmirrorCommands.HTMLComment, "Comment", icons.COMMENT);
       add(PanmirrorCommands.YamlMetadata, "YAML Block");
       add(PanmirrorCommands.Shortcode, "Shortcode");
-      add(PanmirrorCommands.RmdChunk, "Code Chunk");
+      add(PanmirrorCommands.RmdChunk, "Rmd Chunk", icons.RMD_CHUNK);
       add(PanmirrorCommands.InsertDiv, "Div Block...");
       add(PanmirrorCommands.InlineMath, "Inline Math");
       add(PanmirrorCommands.DisplayMath, "Display Math");

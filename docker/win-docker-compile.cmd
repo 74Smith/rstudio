@@ -48,7 +48,7 @@ if defined DOCKER_GITHUB_LOGIN (
 )
 
 REM rebuild the image if necessary
-docker build --tag %REPO%:%IMAGE% --file docker\jenkins\Dockerfile.%IMAGE% %BUILD_ARGS% -m 2GB .\docker\jenkins
+docker build --tag %REPO%:%IMAGE% --file docker\jenkins\Dockerfile.%IMAGE% %BUILD_ARGS% -m 4GB .\docker\jenkins
 
 REM set up build flags
 git rev-parse HEAD > %TEMPFILE%
@@ -67,7 +67,7 @@ docker rm %CONTAINER_ID%
 for %%A in ("%cd%") do set HOSTPATH=%%~sA
 
 echo Creating container %CONTAINER_ID%...
-docker create -i --name %CONTAINER_ID% %REPO%:%IMAGE% cmd.exe
+docker create -m 6GB -i --name %CONTAINER_ID% %REPO%:%IMAGE% cmd.exe
 
 :: Copy sources into the container; a volume mount doesn't work due to problems with the 
 :: MSVC toolchain used by RStudio: https://github.com/docker/for-win/issues/829
@@ -75,8 +75,12 @@ docker create -i --name %CONTAINER_ID% %REPO%:%IMAGE% cmd.exe
 :: This issue is apparently fixed in latest MSVC 2019 so can reevaluate this approach when
 :: we update to newer toolchain and use -v %HOSTPATH%:c:/src instead of copying repo.
 :: 
-:: A volume mount does work when using "--isolation process" but this Docker option isn't 
-:: available with Windows-10 Pro, only with Windows Server.
+:: A volume mount does work when using "--isolation process" but this mode of operation
+:: requires a close Windows version match between the base image and the host operating
+:: system (largely defeating the whole point of containerization).
+::
+:: https://docs.microsoft.com/en-us/virtualization/windowscontainers/deploy-containers/version-compatibility
+::
 echo Copying repo into container...
 docker cp %HOSTPATH% %CONTAINER_ID%:/src
 
@@ -92,7 +96,11 @@ docker exec %CONTAINER_ID% cmd.exe /C "cd \src\package\win32 && make-package.bat
 echo Stopping container...
 docker stop %CONTAINER_ID%
 
-set PKG_FILENAME=RStudio-99.9.9-RelWithDebInfo
+if "%REPO%" == "rstudio-pro" (
+    set PKG_FILENAME=RStudio-pro-99.9.9-RelWithDebInfo
+) ELSE (
+    set PKG_FILENAME=RStudio-99.9.9-RelWithDebInfo
+)
 echo Copying build result (%PKG_FILENAME%.zip) to %HOSTPATH%/docker/package
 docker cp %CONTAINER_ID%:/src/package/win32/build/%PKG_FILENAME%.zip %HOSTPATH%/docker/package/%PKG_FILENAME%.zip
 

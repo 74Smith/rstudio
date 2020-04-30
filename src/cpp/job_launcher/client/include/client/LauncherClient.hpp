@@ -143,7 +143,8 @@ public:
    LauncherClient(boost::asio::io_service& ioService_,
                   const std::string& tcpAddress,
                   const std::string& port,
-                  bool useSsl);
+                  bool useSsl,
+                  bool verifySslCerts);
 
    core::Error initialize();
 
@@ -328,6 +329,7 @@ private:
    std::string address_;
    boost::optional<std::string> port_;
    SocketType socketType_;
+   bool verifySslCerts_;
 
    boost::regex portRegex_;
    boost::regex jupyterRegex_;

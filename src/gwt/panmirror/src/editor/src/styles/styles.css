@@ -61,12 +61,16 @@ h3.pm-heading {
   max-width: 100%;
 }
 
+.pm-image-preview img {
+  max-width: 100%;
+}
+
 .pm-div {
   padding: 1em;
   margin-block-end: 1em;
 }
 
-.pm-div p:last-child {
+.pm-div *:last-child {
   margin-bottom: 0;
 }
 

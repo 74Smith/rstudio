@@ -48,7 +48,10 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
           "maximum amount of jobs to submit")
       ("user",
           value<std::string>(&user_)->default_value(""),
-          "user to make requests as");
+          "user to make requests as")
+      ("verify-ssl-certs",
+          value<bool>(&verifySslCerts_)->default_value(true),
+          "whether or not to enforce validation of ssl certificates when connecting to the api-url");
 
    program_options::OptionsDescription description("rstudio-load-test");
    description.commandLine.add(program);
