@@ -31,7 +31,10 @@ include_directories(
 
 # define executables
 add_executable(mkcookie MkCookieMain.cpp)
-add_executable(launcher-proxy LauncherProxyMain.cpp)
+add_executable(launcher-proxy
+   LauncherProxyMain.cpp
+   LauncherProxyOptions.cpp
+)
 
 # define link params
 target_link_libraries(mkcookie

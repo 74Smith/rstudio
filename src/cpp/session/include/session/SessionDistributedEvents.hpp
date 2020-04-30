@@ -53,13 +53,14 @@ inline Error emitDistributedEvent(const std::string& targetType,
          // not a url - we assume this is just a hostname or IP address
          std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
          return distributed_events::emitDistributedEvent(
-                  targetType, target, distEvt, serverAddress, tcpPort, false);
+                  targetType, target, distEvt, serverAddress, tcpPort, false, false);
       }
       else
       {
          // valid url - combine url path with requested endpoint
+         bool verifySslCerts = options().getOverlayOption(kRServerVerifySslCerts) == "1";
          return distributed_events::emitDistributedEvent(
-                  targetType, target, distEvt, url.hostname(), url.portStr(), url.protocol() == "https", url.path());
+                  targetType, target, distEvt, url.hostname(), url.portStr(), url.protocol() == "https", verifySslCerts, url.path());
       }
    }
 }

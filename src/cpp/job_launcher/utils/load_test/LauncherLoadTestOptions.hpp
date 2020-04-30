@@ -50,12 +50,14 @@ public:
    unsigned int requestsPerSecond() const { return requestsPerSecond_; }
    unsigned int maxJobs() const { return maxJobs_; }
    std::string user() const { return user_; }
+   bool verifySslCerts() const { return verifySslCerts_; }
 
 private:
    unsigned int numThreads_;
    unsigned int requestsPerSecond_;
    unsigned int maxJobs_;
    std::string user_;
+   bool verifySslCerts_;
 };
 
 } // namespace load_test

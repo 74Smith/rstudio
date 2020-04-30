@@ -74,7 +74,10 @@ core::ProgramStatus Options::readImpl(
       ("node-connection-timeout-seconds",
        value<int>(&nodeConnectionTimeoutSeconds_)->default_value(3),
        "amount of seconds to allow for outgoing connections to other nodes in a load balanced cluster "
-       "or 0 to use the system default");
+       "or 0 to use the system default")
+      ("verify-ssl-certs",
+       value<bool>(&verifySslCerts_)->default_value(true),
+       "whether or not to enforce validation of ssl certificates when connecting to the api-url");
 
    program_options::OptionsDescription optionsDesc("rstudio-local-launcher", configFile);
 

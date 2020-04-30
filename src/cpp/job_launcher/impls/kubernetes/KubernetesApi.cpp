@@ -716,10 +716,10 @@ void KubernetesApi::deleteJobService(const std::string& jobName,
 
 boost::shared_ptr<IWebsocketClient> KubernetesApi::createWsClient(const std::string& url)
 {
-   bool ssl = (protocol_ == "https");
+   bool useSsl = (protocol_ == "https");
    http::Headers headers = {{"Authorization", "Bearer " + authToken_}};
 
-   if (ssl)
+   if (useSsl)
    {
      return boost::make_shared<WsClientSsl>(ioService_, url, headers);
    }

@@ -223,7 +223,7 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
       executePrivileged(boost::bind(&PAMSession::login, pPAM,
                                     profile.context.username, profile.password));
       if (pPAM->status() != PAM_SUCCESS)
-         return systemError(pPAM->status(), ERROR_LOCATION);
+         return Error("PAM", pPAM->status(), pPAM->lastError(), ERROR_LOCATION);
 
       // append PAM environment to config
       for (core::system::Options::const_iterator
