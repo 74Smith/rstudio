@@ -285,7 +285,6 @@ Error RemoteDesktopSessionLauncher::sendRequest(const http::Request& request,
    {
       Error error = http::sendSslRequest(url.hostname(),
                                          url.portStr(),
-                                         true,
                                          desktop::optionsPro().verifySslCerts(),
                                          desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
                                          request,
