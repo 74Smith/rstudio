@@ -188,6 +188,9 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
        !pContext->context().scope.isVSCode())
    {
       // regular R IDE sesisons redirect via a JSON RPC mechanism
+      // append session id to the home url so the home page will prompt the user
+      // to restart this particular session
+      homeUrl += "?resumeSession=" + pContext->context().scope.id();
       core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
                                           homeUrl,
                                           &response);

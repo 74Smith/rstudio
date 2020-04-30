@@ -33,6 +33,7 @@ interface IHomepageProps {
   remote: Model;
   transitioning: string[];
   onTransition: (sessionIds: string[]) => void;
+  resumeSession: string | null;
 }
 
 interface IHomepageState {
@@ -60,6 +61,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   private launchModal: React.RefObject<LaunchModal>;
   private csrf: React.RefObject<HTMLInputElement>;
   private sessionIDs: ISessionMap[];
+  private sessionShown: boolean = false;
 
   constructor(props: IHomepageProps) {
     super(props);
@@ -375,6 +377,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         </div>
       </div>
     );
+
+    // resume session after UI has rendered, if specified
+    if (this.props.resumeSession && !this.sessionShown) {
+       const session = this.props.display.model.sessions.find(s => s.id === this.props.resumeSession);
+       if (typeof session !== 'undefined') {
+         const sessionCapture: ISession = session;
+         setTimeout(() => this.navigateSession(sessionCapture), 500);
+       }
+       this.sessionShown = true;
+    }
 
     return (
       <div id="main">
