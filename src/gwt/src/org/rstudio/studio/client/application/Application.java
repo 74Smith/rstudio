@@ -564,7 +564,8 @@ public class Application implements ApplicationEventHandlers
       switch (event.getType())
       {
       case RELAUNCH_INITIATED:
-         // session needs to be relaunched - take the user home to do so
+         // session needs to be relaunched
+         // redirect to where the server instructed us to go
          if (!event.getRedirectUrl().isEmpty())
          {
             String url = ApplicationUtils.getHostPageBaseURLWithoutContext(false) + event.getRedirectUrl();
@@ -572,6 +573,7 @@ public class Application implements ApplicationEventHandlers
          }
          else
          {
+            // server did not specify where to redirect - fallback to the home page
             loadUserHomePage();
          }
          break;

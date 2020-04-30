@@ -820,7 +820,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                   // we used to allow a job to be implicitly launched here, but we've seen
                   // a few instances in the wild where we get into a tight loop and peg the launcher
                   // to query for endpoints over and over, for multiple different requests - this is
-                  // posible if for example there are a lot of requests being made from the front end
+                  // possible if for example there are a lot of requests being made from the front end
                   //
                   // each one of these requests can create several requests each, as each of them have to poll
                   // the launcher to get its available endpoints, which can create a request storm
