@@ -405,10 +405,36 @@ json::Array getActiveUsers(const json::Array& users)
 
 Error initializeNamedUsers()
 {
+   FilePath usersFile = namedUsersFile();
+
+   // first, if we are running as root, attempt to fixup the user file permissions
+   // we attempt to do this to be more flexible in allowing
+   // admins to change the server-user when convenient
+   if (core::system::effectiveUserIsRoot())
+   {
+      if (usersFile.exists())
+      {
+         Error error = file_utils::changeOwnership(usersFile, options().serverUser());
+         if (error)
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + usersFile.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
+      }
+
+      // now that we have attempted to fix up permissions on the file, lower privilege
+      // we want to ensure the file is created by the server user itself instead of root,
+      // as root is problematic (i.e. has no actual permissions) on root squash mounts
+      Error error = core::system::temporarilyDropPriv(options().serverUser());
+      if (error)
+         return error;
+   }
+
    boost::unique_lock<boost::timed_mutex> lock(s_mutex);
 
    // ensure the user file exists
-   FilePath usersFile = namedUsersFile();
    if (!usersFile.exists())
    {
       Error error = usersFile.ensureFile();
@@ -434,25 +460,11 @@ Error initializeNamedUsers()
       writeUserLicenseFile(lock, s_userListSeq, uid, json::Array());
    }
 
-   // ensure only the server user can access it
-   if (core::system::effectiveUserIsRoot())
-   {
-      Error error = file_utils::changeOwnership(usersFile, options().serverUser());
-      if (error)
-      {
-         error.addProperty("description",
-                           "Could not change owner for path " + usersFile.getAbsolutePath() +
-                              ". Is root squash enabled?");
-         LOG_ERROR(error);
-      }
-   }
-
    Error error = core::system::changeFileMode(usersFile, core::system::UserReadWriteMode);
    if (error)
    {
       error.addProperty("description",
-                        "Could not set user license file permissions to 600 on " + usersFile.getAbsolutePath() +
-                           ". Is root squash enabled?");
+                        "Could not set user license file permissions to 600 on " + usersFile.getAbsolutePath());
       LOG_ERROR(error);
    }
 
@@ -496,6 +508,15 @@ Error initializeNamedUsers()
          // because we are still initializing and cannot send distributed events yet
          writeUserLicenseFile(lock, s_userListSeq, s_userListUid, namedUsers);
       }
+   }
+
+   // now that we have fully initialized, restore root privilege
+   // so the rest of initialization routines have proper permissions
+   if (core::system::realUserIsRoot())
+   {
+      error = core::system::restorePriv();
+      if (error)
+         return error;
    }
 
    return Success();

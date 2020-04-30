@@ -237,7 +237,7 @@ The above example will quit idle sessions after 90 minutes, discarding any unsav
 
 To configure the amount of time to wait before forcefully killing and destroying sessions you can use the `session-timeout-kill-hours` option in the `/etc/rstudio/rsession.conf` file. This allows you to specify how much time should pass before a session is automatically cleaned up. This is the length of time during which a session exists without user input (**regardless of computation status**) allowing you to automatically reclaim temporary disk space used by the session, and to stop its processes and children.
 
-This setting should only be used to ensure that any sessions that users have forgotten about are destroyed, reclaiming valuable disk space.
+This setting should only be used to ensure that any sessions that users have forgotten about are destroyed, reclaiming valuable disk space. Note that this setting does not work if the `server-shared-storage-path` is located on a root squash mount.
 
 **Sessions can be destroyed while important computations are executing**.
 The user whose session is cleaned will also lose all unsaved code and data.
