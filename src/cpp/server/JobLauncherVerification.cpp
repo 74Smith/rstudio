@@ -68,6 +68,7 @@ void startServerThread()
 void stopServerThread()
 {
    server()->stop();
+   server()->waitUntilStopped();
    processMonitor().terminateProcesses(boost::posix_time::seconds(5));
    s_serverThread->join();
 }
@@ -317,7 +318,7 @@ Error switchUser(const std::string& username)
 
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
 {
-   FilePath scratchPath = core::system::userSettingsPath(s_userInfo.getHomePath(), "rstudio");
+   FilePath scratchPath = core::system::xdg::userDataDir();
    *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(scratchPath));
 }
 
