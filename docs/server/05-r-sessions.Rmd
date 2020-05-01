@@ -151,6 +151,8 @@ To skip executing `.Rprofile`, append `run_rprofile=0` to the R session's full U
 
 Just like `restore_workspace`, this can only be used prior to the session starting.
 
+Note that Safe Mode is only available when RStudio Server itself is starting sessions, so it is not a useful troubleshooting technique when sessions are being run using the Job Launcher.
+
 ## Session Startup Scripts
 
 When an R session starts up, the following scripts are run:
