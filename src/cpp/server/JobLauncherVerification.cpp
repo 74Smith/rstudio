@@ -65,6 +65,7 @@ void startServerThread()
 void stopServerThread()
 {
    server()->stop();
+   server()->waitUntilStopped();
    processMonitor().terminateProcesses(boost::posix_time::seconds(5));
    s_serverThread->join();
 }
