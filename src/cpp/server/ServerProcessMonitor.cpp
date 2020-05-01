@@ -227,7 +227,16 @@ void ProcessMonitor::onProcessStderr(Process process,
    {
       std::string processName = process.executablePath().getFilename();
       if (logProcessStderr(processName, output))
-        LOG_ERROR_MESSAGE(processName + ": " + output);
+      {
+         if (output.find("Warning") == 0)
+         {
+            LOG_WARNING_MESSAGE(processName + ": " + output);
+         }
+         else
+         {
+            LOG_ERROR_MESSAGE(processName + ": " + output);
+         }
+      }
    }
 }
 

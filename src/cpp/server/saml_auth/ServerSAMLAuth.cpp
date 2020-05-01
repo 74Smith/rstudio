@@ -300,16 +300,26 @@ Error initialize()
           return Success();
       }
 
+      if (!result.stdOut.empty())
+      {
+         LOG_INFO_MESSAGE(samlPath.getFilename() + " " + result.stdOut);
+      }
+      if (!result.stdErr.empty())
+      {
+         if (result.stdErr.find("Warning") == 0)
+         {
+            LOG_WARNING_MESSAGE(samlPath.getFilename() + " " + result.stdErr);
+         }
+         else
+         {
+            LOG_ERROR_MESSAGE(samlPath.getFilename() + " " + result.stdErr);
+         }
+      }
       if (result.exitStatus != 0)
       {
-         if (!result.stdOut.empty())
-         {
-            LOG_WARNING_MESSAGE(samlPath.getFilename() + " " + result.stdOut);
-         }
-         LOG_ERROR_MESSAGE(samlPath.getFilename() + " " + result.stdErr);
          return Success();
       }
-      args.pop_back(); // remove --dry-run
+      args[args.size() - 1] = "--skip-checks"; // don't repeat dry-run checks
 
       processMonitor().registerProcess(samlPath,
                                        args,
