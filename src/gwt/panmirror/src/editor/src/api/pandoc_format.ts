@@ -84,6 +84,7 @@ export function pandocFormatCommentFromCode(code: string): PandocFormatComment {
 export async function resolvePandocFormat(pandoc: PandocEngine, format: EditorFormat) {
   // additional markdown variants we support
   const kMarkdownVariants: { [key: string]: string[] } = {
+    goldmark: goldmarkExtensions(format),
     blackfriday: blackfridayExtensions(format),
   };
 
@@ -127,9 +128,11 @@ export async function resolvePandocFormat(pandoc: PandocEngine, format: EditorFo
     const extraOptions = (validOptions = await pandoc.listExtensions(baseName));
     formatOptions = formatOptions + extraOptions;
   } else {
-    // if it's a variant then convert to strict
+    // if it's a variant then convert to strict, add the variant's default options
+    // then add back any options provided by the caller (so they override the defaults)
     if (kMarkdownVariants[baseName]) {
-      options = kMarkdownVariants[baseName].map(option => `+${option}`).join('');
+      const variant = kMarkdownVariants[baseName];
+      options = variant.map(option => `${option}`).join('') + options;
       baseName = 'markdown_strict';
     }
 
@@ -203,21 +206,53 @@ export function splitPandocFormatString(format: string) {
   };
 }
 
+export function hasFencedCodeBlocks(pandocExtensions: PandocExtensions) {
+  return pandocExtensions.backtick_code_blocks || pandocExtensions.fenced_code_blocks;
+}
+
+// https://gohugo.io/getting-started/configuration-markup/#goldmark
+// https://github.com/yuin/goldmark/#html-renderer-options
+function goldmarkExtensions(format: EditorFormat) {
+  const extensions = [
+     // disables raw_html by default
+    '-raw_html',
+    
+    // adds most of gfm
+    '+pipe_tables',
+    '+strikeout',
+    '+autolink_bare_uris',
+    '+task_lists',
+    '+backtick_code_blocks',
+
+    // plus some extras
+    '+definition_lists',
+    '+footnotes',
+    '+smart',
+
+    // hugo preprocessor supports yaml metadata
+    '+yaml_metadata_block'
+  ];
+  if (format.rmdExtensions.blogdownMathInCode) {
+    extensions.push('+tex_math_dollars');
+  }
+  return extensions;
+}
+
 // https://github.com/russross/blackfriday/tree/v2#extensions
 function blackfridayExtensions(format: EditorFormat) {
   const extensions = [
-    'intraword_underscores',
-    'pipe_tables',
-    'backtick_code_blocks',
-    'definition_lists',
-    'footnotes',
-    'autolink_bare_uris',
-    'strikeout',
-    'smart',
-    'yaml_metadata_block',
+    '+intraword_underscores',
+    '+pipe_tables',
+    '+backtick_code_blocks',
+    '+definition_lists',
+    '+footnotes',
+    '+autolink_bare_uris',
+    '+strikeout',
+    '+smart',
+    '+yaml_metadata_block',
   ];
   if (format.rmdExtensions.blogdownMathInCode) {
-    extensions.push('tex_math_dollars');
+    extensions.push('+tex_math_dollars');
   }
   return extensions;
 }

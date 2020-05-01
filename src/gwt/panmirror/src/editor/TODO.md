@@ -6,12 +6,28 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## TODO
 
-Goldmark engine
+Extension raw_attribute not supported for gfm -- error
+- May need to manually define gfm and commonmark subsets
 
-MathJax preview. When containing the selection, the math will show both the code and the preview. When not containing the selection will show the preview. (so probably require a node view for this). Consider a “done” gesture for display math. May need to bring back
+When code block is a list item the attr_edit button is too high
+
+When existing definition_list w/ enter an extra term ends up below
+
+Edit props button goes off the right for long link
+
+Task lists getting extra bullet when create using input rule
+
+Table column alignment is applying to cols 2 and 3 even though only col 2 selected
+
+Dragging RStudio logo from https://www.google.com/search?q=rstudio+logo&rlz=1C5CHFA_enUS876US876&tbm=isch&source=iu&ictx=1&fir=8E1_BBssraY4wM%253A%252CXPdzCFYOHCtk2M%252C_&vet=1&usg=AI4_-kRG-CQGiFkAxrnefmboFqB3d_U_Vw&sa=X&ved=2ahUKEwiBm6yR7pDpAhWalnIEHQ55COsQ9QEwAHoECAoQIg#imgrc=ZCE4td9TNKG2ZM
+should strip these: data-noaft="1" jsname="HiaYvf" jsaction="load:XAeZkd;"
+
+Math:
+
+- MathJax preview. When containing the selection, the math will show both the code and the preview. When not containing the selection will show the preview. (so probably require a node view for this). Consider a “done” gesture for display math. May need to bring back
 escaping of $ in math as this mode will clearly not be "source mode" style latex equation editing
 
-Possibly have a special editing mode for thereoms?
+- Possibly have a special editing mode for thereoms?
 
 ## Docs
 
@@ -95,6 +111,8 @@ pandoc scholar: <https://pandoc-scholar.github.io/> pandoc jats: <https://github
 Notes on preformance implications of scanning the entire document + some discussion of the tricky nature of doing step by step inspection: <https://discuss.prosemirror.net/t/changed-part-of-document/992> <https://discuss.prosemirror.net/t/reacting-to-node-adding-removing-changing/676> <https://discuss.prosemirror.net/t/undo-and-cursor-position/677/5>
 
 ## Known issues:
+
+- Can only preview images in the first listed hugo static dir
 
 - When dragging and dropping an image to a place in the document above the original position the shelf sometimes
   stays in it's original position (until you scroll)
