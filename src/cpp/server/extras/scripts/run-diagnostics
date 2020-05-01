@@ -43,10 +43,16 @@ gather_info () {
 
     add_label "R config files"
     R_CONFIG_DIR="$(echo $R_HOME | cut -d '"' -f2)/etc"
-    for f in $(ls $R_CONFIG_DIR)
+
+    # 'find' instead of 'ls' allows us to filter out directory results.
+    # '-maxdepth 1' keeps the scope to the parent directory, in keeping with the functionality delivered by 'ls'.
+    # 'while IFS= read -r' allows for handling of whitespace characters in filenames, along with backslash characters.
+    # Redirecting stderr to '/dev/null' results in a less noisy diagnostics report.
+
+    find "$R_CONFIG_DIR/" -maxdepth 1 ! -type d | while IFS= read -r f
     do
-      echo "$R_CONFIG_DIR/$f"
-      cat $R_CONFIG_DIR/$f
+      echo "$f:"
+      cat "$f" 2> /dev/null
       echo ""
     done
   else
@@ -74,16 +80,25 @@ gather_info () {
 
   add_label "RStudio Server config files"
   RSP_CONFIG_DIR="/etc/rstudio"
-  for f in $(ls $RSP_CONFIG_DIR)
+  find "$RSP_CONFIG_DIR/" -maxdepth 1 ! -type d | while IFS= read -r f
   do
     echo "$f:"
-    cat $RSP_CONFIG_DIR/$f
+    cat "$f" 2> /dev/null
     echo ""
   done
   
   cat /etc/profile
   cat /etc/environment
   cat /etc/security/pam_env.conf  
+
+  cat /etc/pam.conf
+  PAM_CONFIG_DIR="/etc/pam.d"
+  find "$PAM_CONFIG_DIR/" -maxdepth 1 ! -type d | while IFS= read -r f
+  do
+    echo "$f:"
+    cat "$f" 2> /dev/null
+    echo ""
+  done
 
   add_label "License manager status"
   if ping -c 1 www.wyday.com &> /dev/null; then
