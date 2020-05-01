@@ -24,6 +24,7 @@ import "core-js"
 
 interface IAppProps {
    page: string;
+   resumeSession: string | null;
  }
 
 interface IAppState {
@@ -34,11 +35,13 @@ interface IAppState {
 class App extends React.Component <IAppProps, IAppState> {
    private model: Model;
    private page: string;
+   private resumeSession: string | null;
 
    constructor(props: IAppProps) {
       super(props);
       this.model = new Model();
       this.page = props.page;
+      this.resumeSession = props.resumeSession;
       this.state = {
          display: null,
          transitioning: []
@@ -58,7 +61,8 @@ class App extends React.Component <IAppProps, IAppState> {
             ( <Homepage display={this.state.display} 
                         remote={this.model}
                         transitioning={this.state.transitioning}
-                        onTransition={onTransition}/> ) :
+                        onTransition={onTransition}
+                        resumeSession={this.resumeSession}/> ) :
             ( <RdpLaunch display={this.state.display}
                          remote={this.model}
                          transitioning={this.state.transitioning}

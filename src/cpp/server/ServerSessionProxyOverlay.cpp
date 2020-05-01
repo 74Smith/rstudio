@@ -172,7 +172,6 @@ boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
 boost::regex s_vscodeKeyRegex("(?:No authentication|Password is ([\\w]+)\n)");
 
 boost::mutex s_mutex;
-std::set<std::string> s_quittingSessions;
 std::map<std::string, boost::shared_ptr<http::AsyncConnection>> s_connectionInfoConnections;
 
 collection::LruCache<std::string, std::string> s_sessionProxyPortCache(1000);
@@ -189,6 +188,9 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
        !pContext->context().scope.isVSCode())
    {
       // regular R IDE sesisons redirect via a JSON RPC mechanism
+      // append session id to the home url so the home page will prompt the user
+      // to restart this particular session
+      homeUrl += "?resumeSession=" + pContext->context().scope.id();
       core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
                                           homeUrl,
                                           &response);
@@ -713,89 +715,6 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
    }
 }
 
-bool isSessionQuitting(const std::string& sessionIdentifier)
-{
-   LOCK_MUTEX(s_mutex)
-   {
-      return s_quittingSessions.count(sessionIdentifier) == 1;
-   }
-   END_LOCK_MUTEX
-
-   // unnecessary return - silence compile warnings
-   return false;
-}
-
-void setSessionQuitting(const std::string& sessionIdentifier,
-                        bool quitting)
-{
-   LOCK_MUTEX(s_mutex)
-   {
-      if (quitting)
-         s_quittingSessions.insert(sessionIdentifier);
-      else
-         s_quittingSessions.erase(sessionIdentifier);
-   }
-   END_LOCK_MUTEX
-}
-
-Error launchSessionJob(const boost::shared_ptr<AsyncConnectionContext>& pContext,
-                       const boost::function<void(rstudio::job_launcher::impls::JobPtr)> onLaunch,
-                       const http::ErrorHandler& errorHandler)
-{
-   return sessionManager().launchSession(pContext->connection()->ioService(), pContext->context(), *pContext->request(),
-    [=](const http::Response& response) mutable
-    {
-       // clear the quitting status of the session
-       setSessionQuitting(pContext->sessionIdentifier(), false);
-
-       // parse the response to get the returned job id
-       json::Value val;
-       if (val.parse(response.body()))
-       {
-          LOG_ERROR_MESSAGE("Job Launcher launch returned invalid response: " + response.body());
-
-          sessionManager().removePendingLaunch(pContext->context());
-          errorHandler(systemError(core::json::errc::ParamTypeMismatch,
-                                   "Invalid launch response", ERROR_LOCATION));
-          return;
-       }
-
-       if (!val.isObject())
-       {
-          LOG_ERROR_MESSAGE("Job Launcher launch returned invalid response: " + response.body());
-
-          sessionManager().removePendingLaunch(pContext->context());
-          errorHandler(systemError(core::json::errc::ParamTypeMismatch,
-                                   "Invalid launch response", ERROR_LOCATION));
-          return;
-       }
-
-       const json::Object& jobObj = val.getObject();
-       rstudio::job_launcher::impls::JobPtr job;
-
-       Error error = rstudio::job_launcher::impls::Job::fromJson(jobObj, &job, false);
-       if (error)
-       {
-          LOG_ERROR_MESSAGE("Job Launcher launch returned invalid job: " + response.body());
-
-          sessionManager().removePendingLaunch(pContext->context());
-          errorHandler(systemError(core::json::errc::ParamTypeMismatch,
-                                   "Invalid launch response", ERROR_LOCATION));
-          return;
-       }
-
-       onLaunch(job);
-   },
-   [=](const Error& error)
-   {
-      // ensure that we remove the pending launch so future requests to this
-      // session can attempt to restart it
-      sessionManager().removePendingLaunch(pContext->context());
-
-      errorHandler(error);
-   });
-}
-
 boost::regex getPortRegexForScope(const r_util::SessionScope& scope)
 {
    boost::regex portRegex;
@@ -819,23 +738,8 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
    {
       auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
       {
-         bool quitting = isSessionQuitting(pContext->sessionIdentifier());
-
          if (endpoints.size() != 0)
          {
-            // if the session is in the process of quitting, we need to wait for it to stop
-            // before attempting to proxy further requests to it (as they should start the session anew)
-            if (quitting)
-            {
-               bool keepTrying = pBackoff->next();
-               if (!keepTrying)
-               {
-                  errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
-               }
-
-               return;
-            }
-
             boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                      new rstudio::job_launcher::client::SessionEndpoints());
             *pSessionEndpoints = endpoints;
@@ -913,38 +817,23 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
              {
                if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
                {
-                  auto onLaunchError = [=](const Error& error)
-                  {
-                     if (error.getCode() == core::json::errc::LaunchParametersMissing)
-                     {
-                        // missing required launch params - redirect back to the homepage
-                        // so the user can properly create their session
-                        redirectToHomePage(pContext);
-                        return;
-                     }
-
-                     errorHandler(error);
-                  };
-
-                  // job has not yet been created - create it!
-                  emitConnectionStatusInfo(pContext->clientInitId(),
-                                           "Creating new job for session");
-
-                  Error error = launchSessionJob(pContext,
-                   [=](const rstudio::job_launcher::impls::JobPtr& pJob) mutable
-                   {
-                      *launchedSession = true;
-                      *jobId = pJob->id;
-
-                      streamJobStatus(pJob->id);
-
-                   }, onLaunchError);
-
-                  if (error)
-                  {
-                     onLaunchError(error);
-                     return;
-                  }
+                  // job has not yet been created - redirect back to the homepage to
+                  // force the user to launch a new session
+                  //
+                  // we used to allow a job to be implicitly launched here, but we've seen
+                  // a few instances in the wild where we get into a tight loop and peg the launcher
+                  // to query for endpoints over and over, for multiple different requests - this is
+                  // possible if for example there are a lot of requests being made from the front end
+                  //
+                  // each one of these requests can create several requests each, as each of them have to poll
+                  // the launcher to get its available endpoints, which can create a request storm
+                  // and prevent the system from functioning entirely
+                  //
+                  // another reason to avoid an implicit launch is depending on timing, it is possible
+                  // that multiple jobs could be launched for the same session - while not disastrous
+                  // this is wasteful at the very least
+                  redirectToHomePage(pContext);
+                  return;
                }
                else
                {
@@ -1131,40 +1020,6 @@ bool proxyRequest(
    {
       handleGetJobConnectionStatus(pRequest, ptrConnection, pContext->sessionIdentifier(), context.username);
       return true;
-   }
-
-   // if the session is quitting, mark it so we can properly handle retries
-   // when proxying requests to the session - there is a race condition where
-   // the rsession process is closing down, but the browser is unaware if it has quit yet,
-   // so it starts proxying requests to the session that is already running -
-   // in this case, we need to wait for the job to quit before continuing to proxy the requests
-   if (boost::algorithm::ends_with(pRequest->uri(), kQuitSessionEndpoint))
-   {
-      setSessionQuitting(pContext->sessionIdentifier(), true);
-
-      auto onError = [=](const Error& error)
-      {
-         LOG_ERROR(error);
-      };
-
-      Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(), context.username, true,
-       [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-       {
-         // wait for the job to quit and update its quitting status
-         Error error = job_launcher::launcherClient()->getJobStatus(pJob->id, context.username,
-          [=](const std::string& jobStatus, const std::string& /*statusMessage*/)
-          {
-             if (rstudio::job_launcher::impls::Job::Status::isTerminal(jobStatus))
-             {
-                setSessionQuitting(pContext->sessionIdentifier(), false);
-                return false;
-             }
-
-             // keep streaming until job stops
-             return true;
-
-          }, onError);
-       }, onError);
    }
 
    rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
