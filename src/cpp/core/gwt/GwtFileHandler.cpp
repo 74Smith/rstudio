@@ -152,21 +152,6 @@ void handleFileRequest(const FileRequestOptions& options,
 
       // read existing CSRF token
       std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options.cookies.iFrameLegacyCookies);
-      if (csrfToken.empty())
-      {
-         // no CSRF token set up yet; we usually set this at login but it's normal for it to not be
-         // set when using proxied authentication. generate and apply a new token.
-         csrfToken = core::system::generateUuid();
-         bool secure = options.cookies.useSecureCookies || request.isSecure();
-         core::http::setCSRFTokenCookie(request,
-                                        boost::optional<boost::gregorian::days>(),
-                                        csrfToken,
-                                        secure,
-                                        options.cookies.iFrameEmbedding,
-                                        options.cookies.legacyCookies,
-                                        options.cookies.iFrameLegacyCookies,
-                                        pResponse);
-      }
       vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 
       // don't allow main page to be framed by other domains (clickjacking
