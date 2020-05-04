@@ -419,7 +419,8 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    // for the project)
    std::string contextIdentifier;
    core::json::Object settings;
-   error = mergeSettings(core::system::xdg::userDataDir().completePath(kUserStateFile), &settings);
+   error = mergeSettings(core::system::xdg::userDataDir().completePath(
+            kUserStateFileServer), &settings);
    if (error)
    {
       LOG_ERROR(error);
