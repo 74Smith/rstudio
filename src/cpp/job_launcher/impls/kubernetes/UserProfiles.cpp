@@ -42,6 +42,10 @@ using namespace core;
 #define kJobJsonOverrides             "job-json-overrides"
 #define kCpuRequestRatio              "cpu-request-ratio"
 #define kMemoryRequestRatio           "memory-request-ratio"
+#define kNvidiaGpuDefault             "default-nvidia-gpus"
+#define kNvidiaGpuLimit               "max-nvidia-gpus"
+#define kAmdGpuDefault                "default-amd-gpus"
+#define kAmdGpuLimit                  "max-amd-gpus"
 
 namespace {
 
@@ -183,7 +187,11 @@ UserProfiles::UserProfiles()
                       kMemoryLimit, 0.0,
                       kJobJsonOverrides, std::string(),
                       kCpuRequestRatio, 1.0,
-                      kMemoryRequestRatio, 1.0);
+                      kMemoryRequestRatio, 1.0,
+                      kNvidiaGpuDefault, 0,
+                      kNvidiaGpuLimit, 0,
+                      kAmdGpuDefault, 0,
+                      kAmdGpuLimit, 0);
 
    profile_.addValidators(kPlacementConstraints,
     [](const std::string& placementStr, std::string* pErrorStr)
@@ -229,7 +237,22 @@ UserProfiles::UserProfiles()
       return true;
    };
 
+   auto gpuValidator = [](const std::string& value, std::string* pErrorStr)
+   {
+      // check to make sure that the value is a whole number
+      // Kubernetes does not support fractional GPU resources
+      boost::optional<int> val = safe_convert::stringTo<int>(value);
+      if (!val.has_value())
+      {
+         *pErrorStr = "GPU values may only be whole/integer numbers";
+      }
+
+      return true;
+   };
+
    profile_.addValidators(kCpuRequestRatio, ratioValidator, kMemoryRequestRatio, ratioValidator);
+   profile_.addValidators(kNvidiaGpuDefault, gpuValidator, kNvidiaGpuLimit, gpuValidator,
+                          kAmdGpuDefault, gpuValidator, kAmdGpuLimit, gpuValidator);
 }
 
 Error UserProfiles::load(const std::string& file)
@@ -448,6 +471,70 @@ double UserProfiles::memoryRequestRatio(const std::vector<core::system::group::G
    }
 
    return memoryRequestRatio;
+}
+
+int UserProfiles::nvidiaGpuLimit(const std::vector<system::group::Group>& groups,
+                                 const std::string& userName) const
+{
+   int limit = 0;
+   Error error = profile_.getParam(
+      kNvidiaGpuLimit,
+      &limit,
+      createUserProfileLevels(groups, userName));
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   return limit;
+}
+
+int UserProfiles::amdGpuLimit(const std::vector<system::group::Group>& groups,
+                              const std::string& userName) const
+{
+   int limit = 0;
+   Error error = profile_.getParam(
+      kAmdGpuLimit,
+      &limit,
+      createUserProfileLevels(groups, userName));
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   return limit;
+}
+
+int UserProfiles::defaultNvidiaGpu(const std::vector<system::group::Group>& groups,
+                                   const std::string& userName) const
+{
+   int limit = 0;
+   Error error = profile_.getParam(
+      kNvidiaGpuDefault,
+      &limit,
+      createUserProfileLevels(groups, userName));
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   return limit;
+}
+
+int UserProfiles::defaultAmdGpu(const std::vector<system::group::Group>& groups,
+                                const std::string& userName) const
+{
+   int limit = 0;
+   Error error = profile_.getParam(
+      kAmdGpuDefault,
+      &limit,
+      createUserProfileLevels(groups, userName));
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   return limit;
 }
 
 } // namespace kubernetes

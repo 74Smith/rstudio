@@ -36,6 +36,7 @@ class ResourceControl extends LauncherControl {
          case "memorySwap":
             units = "MB";
             break;
+         
       }
       return units;
    }
@@ -54,6 +55,10 @@ class ResourceControl extends LauncherControl {
             break;
          case "memorySwap":
             description = "Swap";
+            break;
+         default:
+            // unknown type - must be plugin specific
+            description = this.limit.type;
             break;
       }
       return description;

@@ -219,7 +219,23 @@ var LimitInput = (function () {
             this.showError("Enter a number.");
             return false;
         }
-        if (num <= 0) {
+        var allowZero = false;
+        switch (this.limit.type) {
+            case "cpuCount":
+            case "cpuTime":
+            case "memory":
+            case "memorySwap":
+                allowZero = false;
+                break;
+            default:
+                allowZero = true;
+                break;
+        }
+        if (num < 0) {
+            this.showError("Enter a positive number");
+            return false;
+        }
+        if (!allowZero && num == 0) {
             this.showError("Enter a number greater than 0.");
             return false;
         }
@@ -382,6 +398,9 @@ var ResourceControl = (function (_super) {
                 break;
             case "memorySwap":
                 description = "Swap";
+                break;
+            default:
+                description = this.limit.type;
                 break;
         }
         return description;
