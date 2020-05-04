@@ -336,10 +336,8 @@ Error initialize()
       args.push_back(upstreamVersion());
       args.push_back("--" kAdminWwwFrameOrigin);
       args.push_back(options().wwwFrameOrigin());
-      args.push_back("--" kAdminWwwIFrameEmbedding);
-      args.push_back(options().wwwIFrameEmbedding() ? "1" : "0");
-      args.push_back("--" kAdminLegacyCookies);
-      args.push_back(options().wwwLegacyCookies() ? "1" : "0");
+      args.push_back("--" kAdminIFrameLegacyCookies);
+      args.push_back(options().wwwIFrameLegacyCookies() ? "1" : "0");
       args.push_back("--" kAdminMonitorLogUseServerTimeZone);
       args.push_back(options().getOverlayOption(kAdminMonitorLogUseServerTimeZone));
       args.push_back("--" kLauncherSessionsEnabled);

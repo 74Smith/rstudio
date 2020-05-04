@@ -45,8 +45,6 @@ struct FileRequestOptions
    struct CookieOptions
    {
       bool useSecureCookies;
-      bool iFrameEmbedding;
-      bool legacyCookies;
       bool iFrameLegacyCookies;
    } cookies;
    std::string frameOptions;
@@ -176,8 +174,6 @@ void handleFileRequest(const FileRequestOptions& options,
 http::UriHandlerFunction fileHandlerFunction(
                                        const std::string& wwwLocalPath,
                                        bool useSecureCookies,
-                                       bool iFrameEmbedding,
-                                       bool legacyCookies,
                                        bool iFrameLegacyCookies,
                                        const std::string& baseUri,
                                        http::UriFilterFunction mainPageFilter,
@@ -188,10 +184,8 @@ http::UriHandlerFunction fileHandlerFunction(
 {
    FileRequestOptions options { wwwLocalPath, baseUri, mainPageFilter, initJs,
                                 gwtPrefix, useEmulatedStack, 
-                                FileRequestOptions::CookieOptions { 
+                                FileRequestOptions::CookieOptions {
                                    useSecureCookies,
-                                   iFrameEmbedding,
-                                   legacyCookies,
                                    iFrameLegacyCookies
                                 }, frameOptions };
 

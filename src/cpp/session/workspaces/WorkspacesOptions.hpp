@@ -121,19 +121,9 @@ public:
       return useSecureCookies_;
    }
 
-   bool iFrameEmbedding() const
-   {
-      return iFrameEmbedding_;
-   }
-
-   bool legacyCookies() const
-   {
-      return legacyCookies_;
-   }   
-
    bool iFrameLegacyCookies() const
    {
-      return iFrameEmbedding_ && legacyCookies_;
+      return iFrameLegacyCookies_;
    }
 
    bool launcherSessionsEnabled() const
@@ -176,8 +166,7 @@ private:
    bool showUserHomePage_;
    std::string firstProjectTemplatePath_;
    bool useSecureCookies_;
-   bool iFrameEmbedding_;
-   bool legacyCookies_;
+   bool iFrameLegacyCookies_;
 
    std::string launcherSessionsEnabled_;
    std::string launcherJobsEnabled_;

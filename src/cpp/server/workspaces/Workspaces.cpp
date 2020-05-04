@@ -100,9 +100,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.args.push_back(
          std::make_pair("--use-secure-cookies", useSecureCookies ? "1" : "0"));
       pProfile->config.args.push_back(
-         std::make_pair("--iframe-embedding", options().wwwIFrameEmbedding() ? "1" : "0"));
-      pProfile->config.args.push_back(
-         std::make_pair("--legacy-cookies", options().wwwLegacyCookies() ? "1" : "0"));
+         std::make_pair("--iframe-legacy-cookies", options().wwwIFrameLegacyCookies() ? "1" : "0"));
 
       // determine the limit of sessions
       using namespace user_profiles;
