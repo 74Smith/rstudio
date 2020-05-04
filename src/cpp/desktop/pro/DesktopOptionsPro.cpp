@@ -17,11 +17,14 @@
 
 #include <core/ProgramOptions.hpp>
 #include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <boost/algorithm/string/trim.hpp>
 
 #include "DesktopOptions.hpp"
 #include "DesktopWinOptionsPro.hpp"
+
+#define kDesktopConf "rdesktop.conf"
 
 namespace rstudio {
 namespace desktop {
@@ -33,12 +36,7 @@ namespace {
 
 core::FilePath getProConfigPath()
 {
-#ifdef _WIN32
-   core::FilePath proConfigPath = core::system::systemSettingsPath("RStudio", false).completePath("rdesktop.conf");
-#else
-   core::FilePath proConfigPath("/etc/rstudio/rdesktop.conf");
-#endif
-   return proConfigPath;
+  return core::system::xdg::systemConfigFile(kDesktopConf);
 }
 
 } // anonymous namespace
@@ -100,7 +98,13 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
        "amount of seconds between automatic auth refreshes for connected launcher servers")
       ("session-server-connection-timeout-seconds",
        value<int>(&sessionServerConnectionTimeoutSeconds_)->default_value(3),
-       "number of seconds to wait when connected to session servers before it is considered timed out");
+       "number of seconds to wait when connected to session servers before it is considered timed out")
+      ("verify-ssl-certs",
+       value<bool>(&verifySslCerts_)->default_value(true),
+       "enforce verification of ssl certificates")
+      ("use-temp-cookies",
+       bool_switch(&useTempCookies_)->default_value(false),
+       "whether or not to use temp auth cookies when connecting to the remote session server");
 
    std::vector<std::string> fileIgnored;
    options_description files("files");
@@ -218,6 +222,16 @@ boost::posix_time::time_duration OptionsPro::getSessionServerConnectionTimeoutSe
       return boost::posix_time::pos_infin;
 
    return boost::posix_time::seconds(sessionServerConnectionTimeoutSeconds_);
+}
+
+bool OptionsPro::verifySslCerts() const
+{
+   return verifySslCerts_;
+}
+
+bool OptionsPro::useTempCookies() const
+{
+   return useTempCookies_;
 }
 
 } // namespace desktop

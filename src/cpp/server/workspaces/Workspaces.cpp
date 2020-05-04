@@ -29,6 +29,9 @@
 #include <server/vscode/VSCode.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
+#include <core/activation/Activation.hpp>
+
+#include "../ServerUserProfiles.hpp"
 #include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
@@ -96,6 +99,18 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
                               options().getOverlayOption("ssl-enabled") == "1";
       pProfile->config.args.push_back(
          std::make_pair("--use-secure-cookies", useSecureCookies ? "1" : "0"));
+      pProfile->config.args.push_back(
+         std::make_pair("--iframe-embedding", options().wwwIFrameEmbedding() ? "1" : "0"));
+      pProfile->config.args.push_back(
+         std::make_pair("--legacy-cookies", options().wwwLegacyCookies() ? "1" : "0"));
+
+      // determine the limit of sessions
+      using namespace user_profiles;
+      UserProfile profile = profileForUser(pProfile->context.username);
+      int sessionLimit = effectiveSessionLimit(profile, core::activation::sessions());
+      pProfile->config.args.push_back(
+         std::make_pair("--session-limit", boost::lexical_cast<std::string>(sessionLimit))
+      );
    }
 
    // for both rworkspaces and rsession set an environment variable indicating

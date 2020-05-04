@@ -104,7 +104,7 @@ void FilebaseContainerNode::addChild(const std::string &name,
 
    // if there's non-null content, fire a child_added event
    const core::json::Value& data = node->dataSnapshot();
-   if (data.isNull())
+   if (!data.isNull())
       fireEvent(ChildAdded, name, data);
 }
 

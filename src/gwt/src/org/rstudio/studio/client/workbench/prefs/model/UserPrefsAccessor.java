@@ -261,6 +261,7 @@ public class UserPrefsAccessor extends Prefs
       public final static String QUADRANTS_CONSOLE = "Console";
       public final static String QUADRANTS_TABSET1 = "TabSet1";
       public final static String QUADRANTS_TABSET2 = "TabSet2";
+      public final static String QUADRANTS_HIDDENTABSET = "HiddenTabSet";
 
       public final native JsArrayString getQuadrants() /*-{
          return this.quadrants;
@@ -272,6 +273,10 @@ public class UserPrefsAccessor extends Prefs
 
       public final native JsArrayString getTabSet2() /*-{
          return this.tabSet2;
+      }-*/;
+
+      public final native JsArrayString getHiddenTabSet() /*-{
+         return this.hiddenTabSet;
       }-*/;
 
       public final native boolean getConsoleLeftOnTop() /*-{
@@ -647,6 +652,14 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * Whether to soft-wrap R Markdown files (and similar types such as R HTML and R Notebooks)
+    */
+   public PrefValue<Boolean> softWrapRmdFiles()
+   {
+      return bool("soft_wrap_rmd_files", true);
+   }
+
+   /**
     * Whether to focus the R console after executing an R command from a script.
     */
    public PrefValue<Boolean> focusConsoleAfterExec()
@@ -771,6 +784,22 @@ public class UserPrefsAccessor extends Prefs
    public PrefValue<String> editorTheme()
    {
       return string("editor_theme", "Textmate (default)");
+   }
+
+   /**
+    * Whether to use a custom editor font in RStudio Server.
+    */
+   public PrefValue<Boolean> serverEditorFontEnabled()
+   {
+      return bool("server_editor_font_enabled", false);
+   }
+
+   /**
+    * The name of the fixed-width editor font to use with RStudio Server.
+    */
+   public PrefValue<String> serverEditorFont()
+   {
+      return string("server_editor_font", "");
    }
 
    /**
@@ -1234,6 +1263,14 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * Whether to sort file names naturally, so that e.g., file10.R comes after file9.R
+    */
+   public PrefValue<Boolean> sortFileNamesNaturally()
+   {
+      return bool("sort_file_names_naturally", true);
+   }
+
+   /**
     * The visibility of the Jobs tab.
     */
    public PrefValue<String> jobsTabVisibility()
@@ -1497,6 +1534,14 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * The number of seconds after which a project is deemed to have successfully started.
+    */
+   public PrefValue<Integer> projectSafeStartupSeconds()
+   {
+      return integer("project_safe_startup_seconds", 30);
+   }
+
+   /**
     * Use tinytex to compile .tex files.
     */
    public PrefValue<Boolean> useTinytex()
@@ -1691,6 +1736,22 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * Maximum content width for visual editing mode, in pixels
+    */
+   public PrefValue<Integer> visualMarkdownEditingMaxContentWidth()
+   {
+      return integer("visual_markdown_editing_max_content_width", 700);
+   }
+
+   /**
+    * The default visual editing mode font size, in points
+    */
+   public PrefValue<Integer> visualMarkdownEditingFontSizePoints()
+   {
+      return integer("visual_markdown_editing_font_size_points", 0);
+   }
+
+   /**
     * List of aria-live announcements to disable.
     */
    public PrefValue<JsArrayString> disabledAriaLiveAnnouncements()
@@ -1720,6 +1781,42 @@ public class UserPrefsAccessor extends Prefs
    public PrefValue<Boolean> installPkgDepsIndividually()
    {
       return bool("install_pkg_deps_individually", true);
+   }
+
+   /**
+    * R graphics backend.
+    */
+   public PrefValue<String> graphicsBackend()
+   {
+      return string("graphics_backend", "default");
+   }
+
+   public final static String GRAPHICS_BACKEND_DEFAULT = "default";
+   public final static String GRAPHICS_BACKEND_CAIRO = "cairo";
+   public final static String GRAPHICS_BACKEND_CAIRO_PNG = "cairo-png";
+   public final static String GRAPHICS_BACKEND_QUARTZ = "quartz";
+   public final static String GRAPHICS_BACKEND_WINDOWS = "windows";
+   public final static String GRAPHICS_BACKEND_RAGG = "ragg";
+
+   /**
+    * Type of anti-aliasing to be used for generated R plots.
+    */
+   public PrefValue<String> graphicsAntialiasing()
+   {
+      return string("graphics_antialiasing", "default");
+   }
+
+   public final static String GRAPHICS_ANTIALIASING_DEFAULT = "default";
+   public final static String GRAPHICS_ANTIALIASING_NONE = "none";
+   public final static String GRAPHICS_ANTIALIASING_GRAY = "gray";
+   public final static String GRAPHICS_ANTIALIASING_SUBPIXEL = "subpixel";
+
+   /**
+    * List of fixed-width fonts to check for browser support.
+    */
+   public PrefValue<JsArrayString> browserFixedWidthFonts()
+   {
+      return object("browser_fixed_width_fonts", JsArrayUtil.createStringArray("Andale Mono", "Bitstream Vera Sans Mono", "Cascadia Code", "Consolas", "Courier New", "Courier", "DejaVu Sans Mono", "Droid Sans Mono", "Fira Code", "Hack", "IBM Plex Mono", "Inconsolata", "JetBrains Mono", "Lucida Console", "Lucida Sans Typewriter", "Menlo", "Monaco", "Monoid", "Operator Mono", "Pragmata", "SF Mono", "Source Code Pro", "Vera Sans Mono", "Victor Mono", "Ubuntu Mono"));
    }
 
    public void syncPrefs(String layer, JsObject source)
@@ -1850,6 +1947,8 @@ public class UserPrefsAccessor extends Prefs
          verticallyAlignArgumentsIndent().setValue(layer, source.getBool("vertically_align_arguments_indent"));
       if (source.hasKey("soft_wrap_r_files"))
          softWrapRFiles().setValue(layer, source.getBool("soft_wrap_r_files"));
+      if (source.hasKey("soft_wrap_rmd_files"))
+         softWrapRmdFiles().setValue(layer, source.getBool("soft_wrap_rmd_files"));
       if (source.hasKey("focus_console_after_exec"))
          focusConsoleAfterExec().setValue(layer, source.getBool("focus_console_after_exec"));
       if (source.hasKey("fold_style"))
@@ -1880,6 +1979,10 @@ public class UserPrefsAccessor extends Prefs
          helpFontSizePoints().setValue(layer, source.getDbl("help_font_size_points"));
       if (source.hasKey("editor_theme"))
          editorTheme().setValue(layer, source.getString("editor_theme"));
+      if (source.hasKey("server_editor_font_enabled"))
+         serverEditorFontEnabled().setValue(layer, source.getBool("server_editor_font_enabled"));
+      if (source.hasKey("server_editor_font"))
+         serverEditorFont().setValue(layer, source.getString("server_editor_font"));
       if (source.hasKey("default_encoding"))
          defaultEncoding().setValue(layer, source.getString("default_encoding"));
       if (source.hasKey("toolbar_visible"))
@@ -1986,6 +2089,8 @@ public class UserPrefsAccessor extends Prefs
          enableTextDrag().setValue(layer, source.getBool("enable_text_drag"));
       if (source.hasKey("show_hidden_files"))
          showHiddenFiles().setValue(layer, source.getBool("show_hidden_files"));
+      if (source.hasKey("sort_file_names_naturally"))
+         sortFileNamesNaturally().setValue(layer, source.getBool("sort_file_names_naturally"));
       if (source.hasKey("jobs_tab_visibility"))
          jobsTabVisibility().setValue(layer, source.getString("jobs_tab_visibility"));
       if (source.hasKey("show_launcher_jobs_tab"))
@@ -2044,6 +2149,8 @@ public class UserPrefsAccessor extends Prefs
          hideObjectFiles().setValue(layer, source.getBool("hide_object_files"));
       if (source.hasKey("restore_last_project"))
          restoreLastProject().setValue(layer, source.getBool("restore_last_project"));
+      if (source.hasKey("project_safe_startup_seconds"))
+         projectSafeStartupSeconds().setValue(layer, source.getInteger("project_safe_startup_seconds"));
       if (source.hasKey("use_tinytex"))
          useTinytex().setValue(layer, source.getBool("use_tinytex"));
       if (source.hasKey("clean_texi2dvi_output"))
@@ -2086,6 +2193,10 @@ public class UserPrefsAccessor extends Prefs
          visualMarkdownEditingWrapAuto().setValue(layer, source.getBool("visual_markdown_editing_wrap_auto"));
       if (source.hasKey("visual_markdown_editing_wrap_column"))
          visualMarkdownEditingWrapColumn().setValue(layer, source.getInteger("visual_markdown_editing_wrap_column"));
+      if (source.hasKey("visual_markdown_editing_max_content_width"))
+         visualMarkdownEditingMaxContentWidth().setValue(layer, source.getInteger("visual_markdown_editing_max_content_width"));
+      if (source.hasKey("visual_markdown_editing_font_size_points"))
+         visualMarkdownEditingFontSizePoints().setValue(layer, source.getInteger("visual_markdown_editing_font_size_points"));
       if (source.hasKey("disabled_aria_live_announcements"))
          disabledAriaLiveAnnouncements().setValue(layer, source.getObject("disabled_aria_live_announcements"));
       if (source.hasKey("screenreader_console_announce_limit"))
@@ -2094,6 +2205,12 @@ public class UserPrefsAccessor extends Prefs
          fileMonitorIgnoredComponents().setValue(layer, source.getObject("file_monitor_ignored_components"));
       if (source.hasKey("install_pkg_deps_individually"))
          installPkgDepsIndividually().setValue(layer, source.getBool("install_pkg_deps_individually"));
+      if (source.hasKey("graphics_backend"))
+         graphicsBackend().setValue(layer, source.getString("graphics_backend"));
+      if (source.hasKey("graphics_antialiasing"))
+         graphicsAntialiasing().setValue(layer, source.getString("graphics_antialiasing"));
+      if (source.hasKey("browser_fixed_width_fonts"))
+         browserFixedWidthFonts().setValue(layer, source.getObject("browser_fixed_width_fonts"));
    }
    
 

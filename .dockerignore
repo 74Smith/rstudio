@@ -5,3 +5,5 @@
 !docker/docker-compile.sh
 !package/linux/install-dependencies
 !src/cpp/job_launcher/docker/r-session/*
+!src/gwt/panmirror/src/editor/yarn.lock
+!src/gwt/panmirror/src/editor/package.json

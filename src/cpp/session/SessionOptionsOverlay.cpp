@@ -14,11 +14,12 @@
  */
 
 #include <core/system/Environment.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
-#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+#define kLoadBalancerConfig "load-balancer"
 
 using namespace rstudio::core ;
 
@@ -71,6 +72,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kRServerTcpPort])
                           ->default_value(""),
        "rserver port to connect to for RPCs (used in launcher mode)")
+      (kRServerVerifySslCerts,
+       value<std::string>(&overlayOptions_[kRServerVerifySslCerts])
+                          ->default_value("1"),
+       "enforce ssl certificate verification for the rserver address")
       (kCloudFolderEnabled,
        value<std::string>(&overlayOptions_[kCloudFolderEnabled])
                           ->default_value("0"),
@@ -101,7 +106,7 @@ void Options::addOverlayOptions(
 
 bool isLoadBalanced()
 {
-   return FilePath(kLoadBalancerConfig).exists();
+   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarnings)

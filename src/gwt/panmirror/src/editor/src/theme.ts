@@ -14,6 +14,7 @@
  */
 
 export interface EditorTheme {
+  darkMode: boolean;
   cursorColor: string;
   selectionColor: string;
   nodeSelectionColor: string;
@@ -22,11 +23,14 @@ export interface EditorTheme {
   chunkBackgroundColor: string;
   spanBackgroundColor: string;
   divBackgroundColor: string;
+  commentColor: string;
+  commentBackgroundColor: string;
   gutterBackgroundColor: string;
   gutterTextColor: string;
   textColor: string;
   lightTextColor: string;
   linkTextColor: string;
+  surfaceWidgetTextColor: string;
   markupTextColor: string;
   findTextBackgroundColor: string;
   findTextBorderColor: string;
@@ -62,17 +66,21 @@ export interface CodeTheme {
 
 export function defaultTheme(): EditorTheme {
   return {
+    darkMode: false,
     cursorColor: 'black',
     selectionColor: '#8cf',
     nodeSelectionColor: 'rgb(102,155,243)',
     backgroundColor: 'white',
-    metadataBackgroundColor: 'rgb(251,251,251)',
+    metadataBackgroundColor: 'rgb(255, 255, 255)',
     chunkBackgroundColor: 'rgb(251,251,251)',
     spanBackgroundColor: '#fff8dc',
-    divBackgroundColor: 'rgb(236, 249, 250)',
+    divBackgroundColor: 'rgb(243, 243, 243)',
+    commentColor: '#3c4c72',
+    commentBackgroundColor: '#FFECCB',
     gutterBackgroundColor: '#f0f0f0',
     gutterTextColor: '#333',
     textColor: 'black',
+    surfaceWidgetTextColor: 'rgba(0,0,0,0.5)',
     lightTextColor: 'rgb(60, 76, 114)',
     linkTextColor: ' #106ba3',
     markupTextColor: 'rgb(185, 6, 144)',
@@ -139,8 +147,17 @@ export function applyTheme(theme: EditorTheme) {
     .pm-div-background-color {
       background-color: ${theme.divBackgroundColor} !important;
     }
+    .pm-comment-color {
+      color: ${theme.commentColor} !important;
+    }
+    .pm-comment-background-color {
+      background-color: ${theme.commentBackgroundColor} !important;
+    }
     .pm-text-color {
       color: ${theme.textColor} !important;
+    }
+    .pm-surface-widget-text-color {
+      color: ${theme.surfaceWidgetTextColor} !important;
     }
     .pm-light-text-color {
       color: ${theme.lightTextColor} !important;
@@ -170,6 +187,12 @@ export function applyTheme(theme: EditorTheme) {
     .pm-pane-border-color {
       border-color: ${theme.paneBorderColor} !important;
     }
+    .pm-div .pm-div {
+      border-color: ${theme.focusOutlineColor} !important;
+    }
+    .pm-raw-block-border {
+      border-color: ${theme.markupTextColor} !important;
+    }
     .pm-popup {
       box-shadow: 0 2px 10px ${theme.paneBorderColor} !important;
     }
@@ -180,29 +203,17 @@ export function applyTheme(theme: EditorTheme) {
     .pm-selected-node-border-color {
       border-color: ${theme.nodeSelectionColor} !important;
     }
-    .editor_dark .pm-selected-node-outline-color,
-    .editor_dark .ProseMirror-selectednode {
-      outline-color: ${theme.linkTextColor} !important;
+    .pm-dark-mode .pm-selected-node-outline-color,
+    .pm-dark-mode .ProseMirror-selectednode {
+      outline-color: ${theme.nodeSelectionColor} !important;
     }
-    .editor_dark .pm-selected-node-border-color {
-      border-color: ${theme.linkTextColor} !important;
+    .pm-dark-mode .pm-selected-node-border-color {
+      border-color: ${theme.nodeSelectionColor} !important;
     }
     .pm-background-color *::selection {
       background-color: ${theme.selectionColor} !important;
     }
     .pm-background-color *::-moz-selection {
-      background-color: ${theme.selectionColor} !important;
-    }
-    .ProseMirror-selectednode *::selection {
-      background-color: transparent !important;
-    }
-    .ProseMirror-selectednode *::-moz-selection {
-      background-color: transparent !important;
-    }
-    .ProseMirror-selectednode input:focus::selection {
-      background-color: ${theme.selectionColor} !important;
-    }
-    .ProseMirror-selectednode input:focus::-moz-selection {
       background-color: ${theme.selectionColor} !important;
     }
     .ProseMirror .CodeMirror .CodeMirror-selectedtext  { 
@@ -221,13 +232,19 @@ export function applyTheme(theme: EditorTheme) {
       font-family: ${theme.fixedWidthFont};
       font-size: ${theme.fixedWidthFontSizePt}pt !important;
     }
+    .CodeMirror {
+      background: ${theme.backgroundColor};
+    }
     .CodeMirror-selected { background: none  ; }
     .CodeMirror-focused .CodeMirror-selected { background: ${theme.selectionColor}  ; }
     .CodeMirror-line::selection, .CodeMirror-line > span::selection, .CodeMirror-line > span > span::selection { background: ${theme.selectionColor}  ; }
     .CodeMirror-line::-moz-selection, .CodeMirror-line > span::-moz-selection, .CodeMirror-line > span > span::-moz-selection { background: ${theme.selectionColor}  ; }
     .CodeMirror-cursor { border-left-color: ${theme.cursorColor}; }
     .CodeMirror pre.CodeMirror-line, .CodeMirror pre.CodeMirror-line-like  { color: ${theme.textColor}; }
-    .CodeMirror-gutters { background-color: ${theme.gutterBackgroundColor} !important; }
+    .CodeMirror-gutters { 
+      border-right-color: ${theme.blockBorderColor} !important;
+      background-color: ${theme.gutterBackgroundColor} !important; 
+    }
     .CodeMirror-linenumber { color: ${theme.gutterTextColor} !important; }
     .cm-s-default .cm-keyword {color: ${theme.code.keywordColor};}
     .cm-s-default .cm-atom {color: ${theme.code.atomColor};}
@@ -253,16 +270,30 @@ export function applyTheme(theme: EditorTheme) {
     .cm-s-default .cm-error {color: ${theme.code.errorColor};}
   `;
 
-  // get access to theme element (create if necessary)
-  const themeElementId = 'pm-editor-theme';
-  let themeElement = window.document.getElementById(themeElementId);
-  if (themeElement === null) {
-    themeElement = window.document.createElement('style');
-    themeElement.setAttribute('id', themeElementId);
-    themeElement.setAttribute('type', 'text/css');
-    window.document.head.appendChild(themeElement);
+  // set style
+  setStyleElement('pm-editor-theme-styles-id', themeCss);
+}
+
+export function applyPadding(padding: string) {
+  const paddingCss = `
+    .pm-editing-root-node {
+      padding-left: ${padding} !important;
+      padding-right: ${padding} !important;
+    }
+  `;
+  setStyleElement('pm-editor-padding-styles-id', paddingCss);
+}
+
+function setStyleElement(id: string, css: string) {
+  // get access to style element (create if necessary)
+  let styleEl = window.document.getElementById(id);
+  if (styleEl === null) {
+    styleEl = window.document.createElement('style');
+    styleEl.setAttribute('id', id);
+    styleEl.setAttribute('type', 'text/css');
+    window.document.head.appendChild(styleEl);
   }
 
-  // set theme
-  themeElement.innerHTML = themeCss;
+  // set css
+  styleEl.innerHTML = css;
 }

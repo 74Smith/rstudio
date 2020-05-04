@@ -37,18 +37,21 @@ public class PanmirrorEditAttrDialog extends ModalDialog<PanmirrorAttrEditResult
 { 
    public PanmirrorEditAttrDialog(
                String caption,
-               boolean removeEnabled,
+               String removeButtonCaption,
                PanmirrorAttrProps attr,
                OperationWithInput<PanmirrorAttrEditResult> operation)
    {
-      super(caption, Roles.getDialogRole(), operation);
+      super(caption, Roles.getDialogRole(), operation, () -> {
+         // cancel returns null
+         operation.execute(null);
+      });
       mainWidget_ = GWT.<Binder>create(Binder.class).createAndBindUi(this);
        
       editAttr_.setAttr(attr);
       
-      if (removeEnabled)
+      if (removeButtonCaption != null)
       {
-         ThemedButton removeAttributesButton = new ThemedButton("Remove Attributes");
+         ThemedButton removeAttributesButton = new ThemedButton(removeButtonCaption);
          removeAttributesButton.addClickHandler((event) -> {
             PanmirrorAttrEditResult result = collectInput();
             result.action = "remove";

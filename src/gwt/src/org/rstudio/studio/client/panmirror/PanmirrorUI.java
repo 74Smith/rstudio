@@ -18,6 +18,7 @@ package org.rstudio.studio.client.panmirror;
 
 import org.rstudio.studio.client.panmirror.dialogs.PanmirrorDialogs;
 
+import elemental2.core.JsObject;
 import jsinterop.annotations.JsType;
 
 @JsType
@@ -26,9 +27,11 @@ public class PanmirrorUI
    public PanmirrorUI(PanmirrorUIContext context)
    {
       this.context = context;
+      this.dialogs = new PanmirrorDialogs(this.context);
    }
    
-   public PanmirrorDialogs dialogs = new PanmirrorDialogs();
+   public PanmirrorDialogs dialogs;
    public PanmirrorUIDisplay display = new PanmirrorUIDisplay();
    public PanmirrorUIContext context;
+   public JsObject images;
 }

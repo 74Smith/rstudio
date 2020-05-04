@@ -20,6 +20,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     libcap-devel \
     libuser-devel \
     libuuid-devel \
+    libxml2-devel \
     libXcursor-devel \
     libXrandr-devel \
     lsof \
@@ -54,19 +55,18 @@ RUN bash /tmp/install-dependencies
 ARG GITHUB_LOGIN
 ENV RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN
 
-# install common dependencies
-ENV RSTUDIO_DISABLE_CRASHPAD=1
+# copy common dependency installation scripts
 RUN mkdir -p /opt/rstudio-tools/dependencies/common
 COPY dependencies/common/ /opt/rstudio-tools/dependencies/common/
-RUN cd /opt/rstudio-tools/dependencies/common && /bin/bash ./install-common
 
-# install Qt SDK
-COPY dependencies/linux/install-qt-sdk /tmp/
-RUN mkdir -p /opt/RStudio-QtSDK && \
-    export QT_VERSION=5.10.1 && \
-    export QT_SDK_DIR=/opt/RStudio-QtSDK/Qt${QT_VERSION} && \
-    export QT_SDK_CUSTOM=QtSDK-${QT_VERSION}-x86_64.tar.gz && \
-    /tmp/install-qt-sdk
+# copy panmirror project setup (so install-common can install needed deps)
+RUN mkdir -p /opt/rstudio-tools/panmirror
+COPY src/gwt/panmirror/src/editor/yarn.lock /opt/rstudio-tools/panmirror/
+COPY src/gwt/panmirror/src/editor/package.json /opt/rstudio-tools/panmirror/
+
+# install common dependencies
+ENV RSTUDIO_DISABLE_CRASHPAD=1
+RUN cd /opt/rstudio-tools/dependencies/common && /bin/bash ./install-common
 
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999

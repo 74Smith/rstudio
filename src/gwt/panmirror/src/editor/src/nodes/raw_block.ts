@@ -13,29 +13,39 @@
  *
  */
 
-import { Node as ProsemirrorNode, Schema } from 'prosemirror-model';
+import { Node as ProsemirrorNode, Schema, NodeType } from 'prosemirror-model';
 
 import { EditorState, Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { findParentNodeOfType, setTextSelection } from 'prosemirror-utils';
+import { setBlockType } from 'prosemirror-commands';
+
+import { findParentNode } from 'prosemirror-utils';
 
 import { Extension } from '../api/extension';
 
-import { PandocOutput, PandocToken, PandocTokenType, PandocExtensions, ProsemirrorWriter } from '../api/pandoc';
+import {
+  PandocOutput,
+  PandocToken,
+  PandocTokenType,
+  PandocExtensions,
+  ProsemirrorWriter,
+  kRawBlockContent,
+  kRawBlockFormat,
+} from '../api/pandoc';
 import { ProsemirrorCommand, EditorCommandId } from '../api/command';
 
-import { canInsertNode } from '../api/node';
-import { EditorUI, RawFormatResult } from '../api/ui';
+import { EditorUI } from '../api/ui';
+import { isSingleLineHTML } from '../api/html';
+import { kHTMLFormat, kTexFormat, editRawBlockCommand, isRawHTMLFormat } from '../api/raw';
+import { isSingleLineTex } from '../api/tex';
+import { PandocCapabilities } from '../api/pandoc_capabilities';
 
-const RAW_BLOCK_FORMAT = 0;
-const RAW_BLOCK_CONTENT = 1;
-
-const extension = (pandocExtensions: PandocExtensions): Extension | null => {
-  // requires either raw_attribute or raw_html
-  if (!pandocExtensions.raw_attribute && !pandocExtensions.raw_html) {
-    return null;
-  }
-
+const extension = (
+  pandocExtensions: PandocExtensions,
+  pandocCapabilities: PandocCapabilities,
+  ui: EditorUI,
+): Extension | null => {
+  
   return {
     nodes: [
       {
@@ -78,15 +88,33 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
           lang: (node: ProsemirrorNode) => {
             return node.attrs.format;
           },
+          attrEditFn: editRawBlockCommand(ui, pandocCapabilities.output_formats),
+          borderColorClass: 'pm-raw-block-border',
         },
+
+        attr_edit: () => ({
+          type: (schema: Schema) => schema.nodes.raw_block,
+          tags: (node: ProsemirrorNode) => [node.attrs.format],
+          editFn: () => editRawBlockCommand(ui, pandocCapabilities.output_formats),
+        }),
 
         pandoc: {
           readers: [
             {
               token: PandocTokenType.RawBlock,
-              handler: (schema: Schema) => readPandocRawBlock(schema),
+              block: 'raw_block',
             },
           ],
+          // we define a custom blockReader here so that we can convert html and tex blocks with
+          // a single line of code into paragraph with a raw inline
+          blockReader: (schema: Schema, tok: PandocToken, writer: ProsemirrorWriter) => {
+            if (tok.t === PandocTokenType.RawBlock) {
+              readPandocRawBlock(schema, tok, writer);
+              return true;
+            } else {
+              return false;
+            }
+          },
           writer: (output: PandocOutput, node: ProsemirrorNode) => {
             output.writeToken(PandocTokenType.RawBlock, () => {
               output.write(node.attrs.format);
@@ -97,107 +125,80 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
       },
     ],
 
-    commands: (_schema: Schema, ui: EditorUI) => {
+    commands: (schema: Schema) => {
+      const commands: ProsemirrorCommand[] = [];
+
       if (pandocExtensions.raw_attribute) {
-        return [new RawBlockCommand(ui)];
-      } else {
-        return [];
+        commands.push(new FormatRawBlockCommand(EditorCommandId.HTMLBlock, kHTMLFormat, schema.nodes.raw_block));
+        commands.push(new FormatRawBlockCommand(EditorCommandId.TexBlock, kTexFormat, schema.nodes.raw_block));
+        commands.push(new RawBlockCommand(ui, pandocCapabilities.output_formats));
       }
+
+      return commands;
     },
   };
 };
 
-function readPandocRawBlock(schema: Schema) {
-  return (writer: ProsemirrorWriter, tok: PandocToken) => {
-    const format = tok.c[RAW_BLOCK_FORMAT];
-    const text = tok.c[RAW_BLOCK_CONTENT] as string;
+function readPandocRawBlock(schema: Schema, tok: PandocToken, writer: ProsemirrorWriter) {
+  // single lines of html should be read as inline html (allows for
+  // highlighting and more seamless editing experience)
+  const format = tok.c[kRawBlockFormat];
+  const text = tok.c[kRawBlockContent] as string;
+  if (isRawHTMLFormat(format) && isSingleLineHTML(text.trimRight())) {
+    writer.openNode(schema.nodes.paragraph, {});
+    writer.writeInlineHTML(text.trimRight());
+    writer.closeNode();
 
-    // html comments should be read as inline html. this allows them to be
-    // edited more naturally in the editor and to be written without
-    // raw_block attribute formatting
-    const commentRe = /^<!--([\s\S]*?)-->\s*$/;
-    if (format === 'html' && text.trimRight().split('\n').length === 1) {
-      writer.openNode(schema.nodes.paragraph, {});
-      const mark = schema.marks.raw_inline.create({
-        format,
-        comment: commentRe.test(text),
-      });
-      writer.openMark(mark);
-      writer.writeText(text.trimRight());
-      writer.closeMark(mark);
-      writer.closeNode();
-    } else {
-      writer.openNode(schema.nodes.raw_block, { format });
-      writer.writeText(text);
-      writer.closeNode();
-    }
-  };
+    // similarly, single lines of tex should be read as inline tex
+  } else if (format === kTexFormat && isSingleLineTex(text.trimRight())) {
+    writer.openNode(schema.nodes.paragraph, {});
+    const rawTexMark = schema.marks.raw_tex.create();
+    writer.openMark(rawTexMark);
+    writer.writeText(text.trimRight());
+    writer.closeMark(rawTexMark);
+    writer.closeNode();
+  } else {
+    writer.openNode(schema.nodes.raw_block, { format });
+    writer.writeText(text);
+    writer.closeNode();
+  }
 }
 
-class RawBlockCommand extends ProsemirrorCommand {
-  constructor(ui: EditorUI) {
-    super(
-      EditorCommandId.RawBlock,
-      [],
-      (state: EditorState, dispatch?: (tr: Transaction) => void, view?: EditorView) => {
+// base class for format specific raw block commands (e.g. html/tex)
+class FormatRawBlockCommand extends ProsemirrorCommand {
+  private format: string;
+  private nodeType: NodeType;
+
+  constructor(id: EditorCommandId, format: string, nodeType: NodeType) {
+    super(id, [], (state: EditorState, dispatch?: (tr: Transaction<any>) => void, view?: EditorView) => {
+      if (!this.isActive(state) && !setBlockType(this.nodeType, { format })(state)) {
+        return false;
+      }
+
+      if (dispatch) {
         const schema = state.schema;
-
-        // enable if we are either insie a raw block or we can insert a raw block
-        const rawBlock = findParentNodeOfType(schema.nodes.raw_block)(state.selection);
-        if (!rawBlock && !canInsertNode(state, schema.nodes.raw_block)) {
-          return false;
+        if (this.isActive(state)) {
+          setBlockType(schema.nodes.paragraph)(state, dispatch);
+        } else {
+          setBlockType(this.nodeType, { format })(state, dispatch);
         }
+      }
 
-        async function asyncEditRawBlock() {
-          // function to create the node
-          function createRawNode(result: RawFormatResult) {
-            const rawText = result!.raw.content ? schema.text(result!.raw.content) : undefined;
-            return schema.nodes.raw_block.createAndFill({ format: result!.raw.format }, rawText)!;
-          }
+      return true;
+    });
+    this.format = format;
+    this.nodeType = nodeType;
+  }
 
-          if (dispatch) {
-            // get existing attributes (if any)
-            const raw = {
-              format: '',
-              content: '',
-            };
-            if (rawBlock) {
-              raw.format = rawBlock.node.attrs.format;
-              raw.content = state.doc.textBetween(rawBlock.pos, rawBlock.pos + rawBlock.node.nodeSize);
-            }
+  public isActive(state: EditorState) {
+    return !!findParentNode(node => node.type === this.nodeType && node.attrs.format === this.format)(state.selection);
+  }
+}
 
-            // show dialog
-            const result = await ui.dialogs.editRawBlock(raw);
-            if (result) {
-              const tr = state.tr;
-
-              // remove means convert the block to text
-              if (rawBlock) {
-                const range = { from: rawBlock.pos, to: rawBlock.pos + rawBlock.node.nodeSize };
-                if (result.action === 'remove') {
-                  tr.setBlockType(range.from, range.to, schema.nodes.paragraph);
-                } else if (result.action === 'edit') {
-                  tr.replaceRangeWith(range.from, range.to, createRawNode(result));
-                  setTextSelection(tr.selection.from - 1, -1)(tr);
-                }
-              } else {
-                tr.replaceSelectionWith(createRawNode(result));
-                setTextSelection(tr.mapping.map(state.selection.from), -1)(tr);
-              }
-
-              dispatch(tr);
-            }
-          }
-
-          if (view) {
-            view.focus();
-          }
-        }
-        asyncEditRawBlock();
-
-        return true;
-      },
-    );
+// generic raw block command (shows dialog to allow choosing from among raw formats)
+class RawBlockCommand extends ProsemirrorCommand {
+  constructor(ui: EditorUI, outputFormats: string[]) {
+    super(EditorCommandId.RawBlock, [], editRawBlockCommand(ui, outputFormats));
   }
 }
 

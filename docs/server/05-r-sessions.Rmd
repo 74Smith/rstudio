@@ -127,6 +127,32 @@ rsession-diagnostics-strace-enabled=1
 
 We recommend that you send these files to RStudio support to aid in troubleshooting any session launch issues should they arise.
 
+#### Safe Mode
+
+Two of the most common session startup problems are (1) oversized global R environments, which take a long time to load into memory when the session is resumed, and (2) problematic code in `.Rprofile` which takes too long to run or throws errors during startup.
+
+In order to help eliminate these variables as the cause of session startup issues, RStudio Server can start sessions in Safe Mode. This mode starts the session without running `.Rprofile` or restoring the global environment. If a session takes too long to start, the user will be given the option to restart a session in Safe Mode.
+
+It is also possible to control these features independently, which can be helpful when troubleshooting issues. 
+
+##### Skipping Workspace Restoration
+
+To skip workspace restoration (i.e. reloading the contents of the global environment), append `?restore_workspace=0` to the R session's full URL. For example:
+
+    https://yourcorp/rstudio/s/4cc57da229b59e81c306b/?restore_workspace=0
+
+Note that this will work *only if the session is not already running*. If you are currently waiting for the session to start, it is too late to try to skip workspace restoration, since it is already in progress. Kill or force-kill the session before restarting the attempt with the `restore_workspace` flag.
+
+##### Omitting .Rprofile
+
+To skip executing `.Rprofile`, append `run_rprofile=0` to the R session's full URL. For example:
+
+    https://yourcorp/rstudio/s/4cc57da229b59e81c306b/?run_rprofile=0
+
+Just like `restore_workspace`, this can only be used prior to the session starting.
+
+Note that Safe Mode is only available when RStudio Server itself is starting sessions, so it is not a useful troubleshooting technique when sessions are being run using the Job Launcher.
+
 ## Session Startup Scripts
 
 When an R session starts up, the following scripts are run:
@@ -184,6 +210,7 @@ Here's an example profiles file that illustrates each of these types:
 cpu-affinity = 1-4
 max-processes = 800
 max-memory-mb = 2048
+session-limit=5
 session-timeout-minutes=60
 session-timeout-kill-hours=24
 
@@ -191,6 +218,7 @@ session-timeout-kill-hours=24
 cpu-affinity = 5-16
 nice = -10
 max-memory-mb = 4096
+session-limit=10
 
 [jsmith]
 r-version = /opt/R/3.1.0
@@ -200,6 +228,19 @@ session-timeout-minutes=360
 This configuration specifies that by default users will run on cores 1 to 4 with a limit of 800 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
 
 Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). The settings available within `/etc/rstudio/profiles` are described in more depth below.
+
+### Session Limit
+
+To configure the maximum allowed number of sessions you can use the `session-limit` option. This is a more flexible choice than disabling multiple sessions entirely with `server-multiple-sessions`.
+
+For example to limit user to 5 sessions:
+
+```ini
+session-limit=5
+```
+
+By default there is no limit to the number of sessions other than the one specified by the license. This limit has no effect if greater than the number of sessions allowed by your license.
+
 
 ### Session Timeout
 
@@ -237,7 +278,7 @@ The above example will quit idle sessions after 90 minutes, discarding any unsav
 
 To configure the amount of time to wait before forcefully killing and destroying sessions you can use the `session-timeout-kill-hours` option in the `/etc/rstudio/rsession.conf` file. This allows you to specify how much time should pass before a session is automatically cleaned up. This is the length of time during which a session exists without user input (**regardless of computation status**) allowing you to automatically reclaim temporary disk space used by the session, and to stop its processes and children.
 
-This setting should only be used to ensure that any sessions that users have forgotten about are destroyed, reclaiming valuable disk space.
+This setting should only be used to ensure that any sessions that users have forgotten about are destroyed, reclaiming valuable disk space. Note that this setting does not work if the `server-shared-storage-path` is located on a root squash mount.
 
 **Sessions can be destroyed while important computations are executing**.
 The user whose session is cleaned will also lose all unsaved code and data.
@@ -740,6 +781,42 @@ If you wish to use different defaults you can define the `save.defaults` and/or 
 
 See <https://stat.ethz.ch/R-manual/R-devel/library/base/html/save.html> for additional details on how R saves objects and the storage and performance implications of using compression.
 
+### User State Storage
+
+By default, RStudio Server stores each user's state in their home directory, in the following folder:
+
+```
+~/.local/share/rstudio
+```
+
+This folder contains information on all of a user's active RStudio sessions, including all of the session data when the session is suspended. It also includes various internal RStudio state. Deleting it will result in a factory-fresh RStudio experience for the user, with the exception of their per-user settings (which are described in [Customizing Session Settings]).
+
+Because this folder can include arbitrary amounts of suspended session data, it can become very large. We recommend ensuring that each user has sufficient disk space quota to store suspended sessions along with the data for their R projects, and using other controls to clean up old data (such as `session-timeout-kill-hours`) 
+
+#### Storage Location Customization 
+
+If it is necessary to store user state in another folder to relieve disk quota pressure or comply with other requirements, you can customize it using the `XDG_DATA_HOME` environment variable. `XDG_DATA_HOME` must be set for the entire RStudio Server process tree, since RStudio Server needs to write and read user state both inside and outside R sessions (so attempting to set it in session startup scripts like `Rprofile.site` or `rsession-profile` is inadequate and may result in inconsistent behavior). 
+
+If your Linux distribution uses the `systemd` init system, run `sudo systemctl edit rstudio-server`. In the editor, add the following section to the file (replacing `/mnt/storage` with your choice of root, of course). Note that the `rstudio` folder is not included in this path; this is a configuration root directory that will be respected by other applications that use the XDG standard.
+
+```ini
+[Service]
+Environment="XDG_DATA_HOME=/mnt/storage/$USER"
+```
+
+If your Linux distribution does not use the `systemd` init system, consult the documentation for your Linux distribution to learn which init system it uses and the appropriate method for setting environment variables for the `rstudio-server` service.
+
+The special values `$USER` and `$HOME` can be included in the environment variable; they will be replaced with the user's Unix username and home directory, respectively. In this case, the state for the user `bob` would be stored in `/mnt/storage/bob/rstudio`. 
+
+#### Permissions Considerations
+
+You must ensure that the folder that hosts user state data is writable by all RStudio Server users, since the R session (running as the user) will create the state folder if it does not exist. In the example above, `bob` would need write access to `/mnt/storage` to create `/mnt/storage/bob/rstudio`. 
+
+Note that the user's default *umask* will be used to set permissions on this folder (i.e. RStudio Server does not attempt to set them). We recommend ensuring that user umasks are configured such that the folder, when created, will not be readable by other users. If you want the folder to be created with permissions other than those it would receive via umask, you can create it via some other means prior to a user's first interaction with rStudio Server; RStudio Server will not attempt to re-create the folder or change permissions if it already exists.
+
+#### Job Launcher Mounts
+
+Finally, if you are using containerized sessions with the Job Launcher, and you mount RStudio Server's user state data to a folder outside their home directory, you must ensure that directory is mounted into the containers in addition to the home directory itself. See [Launcher Mounts] for more information about mounting folders into containerized sessions.
 
 ## First Project Template
 
@@ -797,6 +874,18 @@ Project Sharing is a feature of RStudio Server Pro that enables users to work to
 To use Project Sharing, the directories hosting the projects to be shared must be on a volume that supports Access Control Lists (ACLs). RStudio Server uses ACLs to grant collaborators access to shared projects; ordinary file permissions are not modified.
 
 Instructions for enabling ACLs vary by Linux distribution and filesystem type (see the [Guide to enabling ACLs on Ubuntu](https://help.ubuntu.com/community/FilePermissionsACLs) or [RedHat](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/ch-acls.html), for example). RStudio supports both NFSv3 (POSIX compatible) and NFSv4 ACLs.
+
+#### Shared Projects Root Directory
+
+RStudio cannot grant access to shared projects in arbritary locations. This would lead to unintended changes to the file system ACLs.
+
+By default only projects stored within the users' home directories can be shared. If you want share projects in a different location you can configure RStudio with an additional root directory for all users:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+server-project-sharing-root-dir=/projects
+```
 
 #### Project Sharing and NFS
 
@@ -1390,6 +1479,67 @@ You can define additional custom themes for RStudio by placing `.rstheme` files 
 
 The `.rstheme` file contains plain-text CSS with some special metadata. You can create one by importing an existing TextMate theme file, or by starting from scratch (using an existing theme file as a template). Run the R command `?rstudioapi::addTheme` for more help.
 
+### Fonts
+
+RStudio's code editor and R console use a fixed-width font. By default, only fonts that end users have installed locally can be selected. If you wish to make additional fixed-width fonts available to your users, you can place them here:
+
+    /etc/rstudio/fonts
+
+Fonts placed here will be automatically made available for selection in RStudio's Appearances settings (Tools -> Global Options -> Appearance) for all users. It's helpful to place the fonts preferred by your users here because it allows the font to be used in RStudio Server regardless of what fonts they have installed locally.
+
+The following font formats are supported:
+
+- Web Open Font Format (.woff, .woff2)
+- OpenType (.otf)
+- Embedded OpenType (.eot)
+- TrueType (.ttf)
+
+Only fixed-width fonts are supported by the RStudio IDE. Proportional fonts will still be installed, but if users select a proportional font, they will experience cursor positioning problems.
+
+#### Naming and Directory Structure
+
+The name of the file is presumed to be the name of the font. If you wish to give the font a custom name, you can place it in a directory with your name of choice. For example:
+
+    + fonts/
+    |
+    +-- Coding-Font.ttf
+    |
+    +-- Coding Font Two/
+        |
+        +-- CodingFont2-Regular.woff
+
+This directory structure would make two fonts available, *Coding-Font* and *Coding Font Two*.
+
+Some fonts come in many different weights and styles. If you want these weights and styles to be treated as single font, you can place them underneath a single folder. This is useful when a theme uses bold or italic variants of a font to decorate code (e.g., to set comments in italics).
+
+To do this, create subfolders with the font's weight or style as the folder's name. For example, this creates a single font, "Coding Font 3", which has two weights (400 and 700 for regular and bold, respectively) and an italic style for each weight.
+
+    + fonts/
+    |
+    +-- Coding Font Three/
+        |
+        +-- 400/
+        |   |
+        |   +-- CodingFont3-Regular.woff
+        |   |
+        |   +-- italic/
+        |       |
+        |       +-- CodingFont3-Italic.woff
+        |
+        +-- 700/
+            |
+            +-- CodingFont3-Bold.woff
+            |
+            +-- italic/
+                |
+                +-- CodingFont3-BoldItalic.woff
+
+#### Autodetection
+
+In addition to displaying a list of fonts installed on the server, RStudio Server attempts to automatically detect available fixed-width fonts that are installed on a user's browser. For security reasons, it is not possible for RStudio Server to enumerate all the fonts on the user's machine, so a known list of popular programming fixed-width fonts are checked for compatibility. This list is stored in the option `browser_fixed_width_fonts`. 
+
+If your users have a font they prefer but it can't be installed on the server, you can cause RStudio Server to start scanning for it locally by including it in the set of `browser_fixed_width_fonts` in the global RStudio preferences file, `/etc/rstudio/rstudio-prefs.json`. See [User Preferences] for more information on setting global options. 
+
 ### Keybindings
 
 RStudio keybindings can be globally defined using the following two files:
@@ -1418,4 +1568,3 @@ Define additional system languages by placing Hunspell `.aff` files in:
 Define additional custom dictionaries by placing Hunspell`.dic` files in:
 
     /etc/rstudio/dictionaries/custom
-

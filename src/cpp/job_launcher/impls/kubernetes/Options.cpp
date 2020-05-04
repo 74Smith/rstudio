@@ -1,7 +1,7 @@
 /*
  * Options.cpp
  *
- * Copyright (C) 2018 by RStudio, PBC
+ * Copyright (C) 2018-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,11 +18,13 @@
 #include <boost/thread.hpp>
 
 #include <core/ProgramOptions.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/plugins/Plugin.hpp>
 
 #include <impls/Util.hpp>
+#include <impls/OptionsBase.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -35,6 +37,11 @@ Options& options()
 {
    static Options instance ;
    return instance ;
+}
+
+Options::Options():
+    OptionsBase(core::system::xdg::systemConfigFile(kConfDefaultFile).getAbsolutePath())
+{
 }
 
 core::ProgramStatus Options::readImpl(
@@ -65,7 +72,8 @@ core::ProgramStatus Options::readImpl(
        value<unsigned int>(&watchTimeoutSeconds_)->default_value(300), // 5 minutes
        "timeout for watch endpoints - recommended to have a proactive timeout to prevent hanging streams")
       ("profile-config",
-       value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
+       value<std::string>(&profileConfig_)->default_value(
+           core::system::xdg::systemConfigFile(kProfilesDefaultFile).getAbsolutePath()),
        "path to profile configuration")
       ("kubernetes-namespace",
        value<std::string>(&kubernetesNamespace_)->default_value("rstudio"),

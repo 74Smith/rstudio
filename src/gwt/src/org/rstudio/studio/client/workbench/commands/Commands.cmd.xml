@@ -208,6 +208,7 @@ well as menu structures (for main menu and popup menus).
          <cmd refid="goToFileFunction"/>
          <separator/>
          <cmd refid="toggleDocumentOutline"/>
+         <cmd refid="toggleSoftWrapMode"/>
          <separator/>
          <cmd refid="showDiagnosticsActiveDocument"/>
          <cmd refid="showDiagnosticsProject"/>
@@ -542,8 +543,6 @@ well as menu structures (for main menu and popup menus).
          <cmd refid="helpKeyboardShortcuts"/>
          <cmd refid="markdownHelp"/>
          <cmd refid="openRoxygenQuickReference"/>
-         <separator/>
-         <cmd refid="rstudioAgreement"/>
          <separator/>
          <menu label="Dia_gnostics">
             <cmd refid="showRequestLog"/>
@@ -1950,7 +1949,7 @@ well as menu structures (for main menu and popup menus).
         
    <cmd id="renameInScope"
         label="Rename Symbol in Scope"
-        menuLabel="Rename in Scope"
+        menuLabel="Ren_ame in Scope"
         desc="Rename symbol in current scope"
         context="editor"/>
         
@@ -2254,7 +2253,11 @@ well as menu structures (for main menu and popup menus).
    <cmd id="setAsWorkingDir"
         label="Set As Working Directory"
         rebindable="false"/>
-        
+
+   <cmd id="copyFilesPaneCurrentDirectory"
+        label="Copy Folder Path to Clipboard"
+        rebindable="false"/>
+
    <cmd id="showFolder"
         label="Show Folder in New Window"
         visible="false"
@@ -2279,14 +2282,12 @@ well as menu structures (for main menu and popup menus).
         buttonLabel="Diff"
         menuLabel="Diff"
         desc="Diff selected file(s)"
-        rebindable="false"
         context="vcs"/>
         
    <cmd id="vcsCommit"
         buttonLabel="Commit"
         menuLabel="_Commit..."
         desc="Commit pending changes"
-        rebindable="false"
         context="vcs"
         windowMode="review_changes"/>
 
@@ -2307,7 +2308,6 @@ well as menu structures (for main menu and popup menus).
         
    <cmd id="vcsRefresh"
         desc="Refresh listing"
-        rebindable="false"
         context="vcs"/>
         
    <cmd id="vcsRefreshNoError"
@@ -2330,21 +2330,18 @@ well as menu structures (for main menu and popup menus).
    <cmd id="vcsPull"
         menuLabel="_Pull Branches"
         buttonLabel="Pull"
-        rebindable="false"
         context="vcs"
         windowMode="review_changes"/>
         
    <cmd id="vcsPullRebase"
         menuLabel="_Pull with Rebase"
         buttonLabel="Pull with Rebase"
-        rebindable="false"
         context="vcs"
         windowMode="review_changes"/>
         
    <cmd id="vcsPush"
         menuLabel="P_ush Branch"
         buttonLabel="Push"
-        rebindable="false"
         context="vcs"
         windowMode="review_changes"/>
         
@@ -3126,10 +3123,6 @@ well as menu structures (for main menu and popup menus).
         rebindable="false"
         windowMode="main"/>
 
-   <cmd id="rstudioAgreement"
-        menuLabel="RStudio Agreement"
-        rebindable="false"/>
-
     <cmd id="rstudioLicense"
         menuLabel="RStudio _License"
         visible="false"
@@ -3274,6 +3267,12 @@ well as menu structures (for main menu and popup menus).
    <cmd id="openPreviousFileOnFilesystem"
         label="Open Previous File on Filesystem"/>
         
+   <cmd id="toggleSoftWrapMode"
+        label="Toggle Soft Wrap Mode"
+        menuLabel="Soft Wrap Long Lines"
+        checkable="true"
+        context="editor"/>
+
    <cmd id="maximizeConsole"
         menuLabel="Maximize Console"/>
 

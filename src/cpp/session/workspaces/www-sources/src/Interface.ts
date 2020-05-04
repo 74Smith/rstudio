@@ -186,6 +186,7 @@ interface IModel {
    username: string;
    systemUsername: string;
    sessions: ISession[];
+   remaining_sessions: number;
    shared_projects: ISharedProject[];
    projects: IRecentProject[];
    notebooks: IRecentNotebook[];
@@ -209,6 +210,7 @@ interface IModel {
 
 interface IModelFormatted extends IModel {
    sessions: ISessionFormatted[];
+   remaining_sessions: number;
    published_apps: IPublishRecord[];
    published_reports: IPublishRecord[];
    has_sessions: boolean;

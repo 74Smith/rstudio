@@ -14,6 +14,8 @@
  */
 package org.rstudio.core.client.patch;
 
+import java.util.ArrayList;
+
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.js.JsObject;
 
@@ -21,6 +23,8 @@ public class SubstringDiff
 {
    public SubstringDiff(String origVal, String newVal)
    {
+      origVal_ = origVal;
+      newVal_ = newVal;
       try
       {
          JsObject diff = diffImpl(origVal, newVal);
@@ -28,10 +32,12 @@ public class SubstringDiff
          offset_       = diff.getInteger("offset");
          length_       = diff.getInteger("length");
          valid_        = true;
+        
       }
       catch (Exception e)
       {
          Debug.logException(e);
+         
          replacement_ = "";
          offset_ = 0;
          length_ = 0;
@@ -39,12 +45,40 @@ public class SubstringDiff
       }
    }
    
+   public TextChange[] asTextChanges() 
+   {
+      ArrayList<TextChange> changes = new ArrayList<TextChange>();
+      if (valid_)
+      {
+         if (offset_ > 0)
+            changes.add(new TextChange(TextChange.Type.Equal, origVal_.substring(0, offset_)));
+         
+         if (length_ > 0)
+            changes.add(new TextChange(TextChange.Type.Delete, origVal_.substring(offset_, offset_ + length_)));
+         
+         if (replacement_.length() > 0)
+            changes.add(new TextChange(TextChange.Type.Insert, replacement_));
+         
+         if (offset_ + length_ < origVal_.length())
+            changes.add(new TextChange(TextChange.Type.Equal, origVal_.substring(offset_ + length_)));
+      }
+      else
+      {
+         if (origVal_.length() > 0)
+            changes.add(new TextChange(TextChange.Type.Delete, origVal_));
+         if (newVal_.length() > 0)
+            changes.add(new TextChange(TextChange.Type.Insert, newVal_));
+      }
+      return changes.toArray(new TextChange[] {});      
+   }
+
+   
    private static final native JsObject diffImpl(String origVal, String newVal)
    /*-{
    
       // Convert to UTF-8 byte array.
-      var o = new TextEncoder("utf-8").encode(origVal);
-      var n = new TextEncoder("utf-8").encode(newVal);
+      var o = new $wnd.TextEncoder("utf-8").encode(origVal);
+      var n = new $wnd.TextEncoder("utf-8").encode(newVal);
       
       var olen = o.length;
       var nlen = n.length;
@@ -93,8 +127,9 @@ public class SubstringDiff
       }
       
       // Extract the modified slice of data, and decode it back to a string.
-      var slice = n.slice(head, tail + tailDelta);
-      var replacement = new TextDecoder().decode(slice);
+      // NOTE: Internet Explorer does not support slice on Uint8Array objects.
+      var slice = n.subarray(head, tail + tailDelta);
+      var replacement = new $wnd.TextDecoder().decode(slice);
       
       return {
          "replacement": replacement,
@@ -129,6 +164,9 @@ public class SubstringDiff
    {
       return valid_;
    }
+
+   private final String origVal_;
+   private final String newVal_;
 
    private int offset_;
    private int length_;

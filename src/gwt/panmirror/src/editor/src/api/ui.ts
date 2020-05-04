@@ -16,17 +16,23 @@
 import { ListCapabilities } from './list';
 import { LinkTargets, LinkCapabilities, LinkType } from './link';
 import { TableCapabilities } from './table';
+import { ImageDimensions } from './image';
+import { EditorUIImages } from './ui-images';
+
+import { kStyleAttrib } from './pandoc_attr';
 
 export interface EditorUI {
   dialogs: EditorDialogs;
   display: EditorDisplay;
   context: EditorUIContext;
+  images: EditorUIImages;
 }
 
 export interface EditorDialogs {
   alert: AlertFn;
   editLink: LinkEditorFn;
   editImage: ImageEditorFn;
+  editCodeBlock: CodeBlockEditorFn;
   editOrderedList: OrderedListEditorFn;
   editAttr: AttrEditorFn;
   editSpan: AttrEditorFn;
@@ -38,12 +44,15 @@ export interface EditorDialogs {
 }
 
 export interface EditorUIContext {
-  // get the current resource directory (e.g. where relative links point to)
-  getResourceDir: () => string;
+  // get the default directory for resources (e.g. where relative links point to)
+  getDefaultResourceDir: () => string;
 
-  // provide a URL that can be used to fetch the given resource path
-  mapResourcePath: (path: string) => string;
+  // map from a filesystem path to a resource reference
+  mapPathToResource: (path: string) =>  string;
 
+  // map from a resource reference (e.g. images/foo.png) to a URL we can use in the document
+  mapResourceToURL: (path: string) =>  string;
+  
   // translate a string
   translateText: (text: string) => string;
 }
@@ -72,16 +81,22 @@ export type LinkEditorFn = (
 
 export type ImageEditorFn = (
   image: ImageProps,
-  resourceDir: string,
+  dims: ImageDimensions | null,
   editAttributes: boolean,
 ) => Promise<ImageEditResult | null>;
+
+export type CodeBlockEditorFn = (
+  codeBlock: CodeBlockProps,
+  attributes: boolean,
+  languages: string[],
+) => Promise<CodeBlockEditResult | null>;
 
 export type OrderedListEditorFn = (
   list: OrderedListProps,
   capabilities: ListCapabilities,
 ) => Promise<OrderedListEditResult | null>;
 
-export type RawFormatEditorFn = (raw: RawFormatProps) => Promise<RawFormatResult | null>;
+export type RawFormatEditorFn = (raw: RawFormatProps, outputFormats: string[]) => Promise<RawFormatResult | null>;
 
 export type InsertTableFn = (capabilities: TableCapabilities) => Promise<InsertTableResult | null>;
 
@@ -120,9 +135,20 @@ export interface ImageProps extends AttrProps {
   src: string | null;
   title?: string;
   alt?: string;
+  linkTo?: string;
+  width?: number;
+  height?: number;
+  units?: string;
+  lockRatio?: boolean;
 }
 
 export type ImageEditResult = ImageProps;
+
+export interface CodeBlockProps extends AttrProps {
+  lang: string;
+}
+
+export type CodeBlockEditResult = CodeBlockProps;
 
 export interface OrderedListProps {
   tight: boolean;
@@ -158,32 +184,79 @@ export interface RawFormatResult {
 export interface AttrEditInput {
   id?: string;
   classes?: string;
+  style?: string;
   keyvalue?: string;
 }
 
+export interface AttrKeyvaluePartitioned {
+  base: Array<[string, string]>;
+  partitioned: Array<[string, string]>;
+}
+
 export function attrPropsToInput(attr: AttrProps): AttrEditInput {
+  let style: string | undefined;
+  let keyvalue: string | undefined;
+  if (attr.keyvalue) {
+    const partitionedKeyvalue = attrPartitionKeyvalue([kStyleAttrib], attr.keyvalue);
+    if (partitionedKeyvalue.partitioned.length > 0) {
+      style = partitionedKeyvalue.partitioned[0][1];
+    }
+    keyvalue = attrTextFromKeyvalue(partitionedKeyvalue.base);
+  }
+
   return {
     id: asHtmlId(attr.id) || undefined,
     classes: attr.classes ? attr.classes.map(asHtmlClass).join(' ') : undefined,
-    keyvalue: attr.keyvalue ? attr.keyvalue.map(keyvalue => `${keyvalue[0]}=${keyvalue[1]}`).join('\n') : undefined,
+    style,
+    keyvalue,
   };
 }
 
 export function attrInputToProps(attr: AttrEditInput): AttrProps {
   const classes = attr.classes ? attr.classes.split(/\s+/) : [];
   let keyvalue: Array<[string, string]> | undefined;
-  if (attr.keyvalue) {
-    const lines = attr.keyvalue.trim().split('\n');
-    keyvalue = lines.map(line => {
-      const parts = line.trim().split('=');
-      return [parts[0], (parts[1] || '').replace(/^"/, '').replace(/"$/, '')];
-    });
+  if (attr.keyvalue || attr.style) {
+    let text = attr.keyvalue || '';
+    if (attr.style) {
+      text += `\nstyle=${attr.style}\n`;
+    }
+    keyvalue = attrKeyvalueFromText(text);
   }
   return {
     id: asPandocId(attr.id || ''),
     classes: classes.map(asPandocClass),
     keyvalue,
   };
+}
+
+export function attrPartitionKeyvalue(partition: string[], keyvalue: Array<[string, string]>): AttrKeyvaluePartitioned {
+  const base = new Array<[string, string]>();
+  const partitioned = new Array<[string, string]>();
+
+  keyvalue.forEach(kv => {
+    if (partition.includes(kv[0])) {
+      partitioned.push(kv);
+    } else {
+      base.push(kv);
+    }
+  });
+
+  return {
+    base,
+    partitioned,
+  };
+}
+
+function attrTextFromKeyvalue(keyvalue: Array<[string, string]>) {
+  return keyvalue.map(kv => `${kv[0]}=${kv[1]}`).join('\n');
+}
+
+function attrKeyvalueFromText(text: string): Array<[string, string]> {
+  const lines = text.trim().split('\n');
+  return lines.map(line => {
+    const parts = line.trim().split('=');
+    return [parts[0], (parts[1] || '').replace(/^"/, '').replace(/"$/, '')];
+  });
 }
 
 function asHtmlId(id: string | undefined) {

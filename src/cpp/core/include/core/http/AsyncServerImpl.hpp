@@ -76,13 +76,13 @@ public:
                    bool disableOriginCheck = true,
                    const std::vector<boost::regex>& allowedOrigins = std::vector<boost::regex>(),
                    const Headers& additionalResponseHeaders = Headers())
-      : abortOnResourceError_(false),
+      : acceptorService_(),
+        abortOnResourceError_(false),
         serverName_(serverName),
         baseUri_(baseUri),
         originCheckDisabled_(disableOriginCheck),
         allowedOrigins_(allowedOrigins),
         additionalResponseHeaders_(additionalResponseHeaders),
-        acceptorService_(),
         scheduledCommandInterval_(boost::posix_time::seconds(3)),
         scheduledCommandTimer_(acceptorService_.ioService()),
         running_(false)
@@ -247,8 +247,41 @@ public:
       // stop the server 
       acceptorService_.ioService().stop();
 
-      // update state
-      running_ = false;
+      std::set<boost::shared_ptr<AsyncConnectionImpl<typename ProtocolType::socket> >> connections;
+      boost::shared_ptr<AsyncConnectionImpl<typename ProtocolType::socket>> pendingConnection;
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         running_ = false;
+         connections = connections_;
+         pendingConnection = ptrNextConnection_;
+      }
+      END_LOCK_MUTEX
+
+      // gracefully stop all open connections to ensure they are freed
+      // before our io service (socket acceptor) is freed - if this is
+      // not gauranteed, boost will crash when attempting to free socket objects
+      //
+      // note that we create a copy of the connections list here because as connections
+      // are closed, they will remove themselves from the list
+      //
+      // we do this outside of the lock to prevent potential deadlock
+      // since the connection mutex and the server mutex are intertwined here
+      for (const auto& connection : connections)
+      {
+         connection->close();
+      }
+
+      // the list should be empty now, but clear it to make sure
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         connections_.clear();
+      }
+      END_LOCK_MUTEX
+
+      // ensure we "close" the empty connection that is always created to handle the next incoming connection
+      // if we do not specifically close it here, it will attempt to close itself when no shared_ptr to
+      // it is held by this server object, causing a bad_weak_ptr exception to be thrown
+      ptrNextConnection_->close();
    }
    
    virtual void waitUntilStopped()
@@ -287,6 +320,24 @@ private:
       CATCH_UNEXPECTED_EXCEPTION
    }
 
+   void addConnection(const boost::shared_ptr<AsyncConnectionImpl<typename ProtocolType::socket>>& connection)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         connections_.insert(connection);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void onConnectionClosed(const boost::shared_ptr<AsyncConnectionImpl<typename ProtocolType::socket>>& connection)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         connections_.erase(connection);
+      }
+      END_LOCK_MUTEX
+   }
+
    void acceptNextConnection()
    {
       ptrNextConnection_.reset(
@@ -305,6 +356,10 @@ private:
          // connection handler
          boost::bind(&AsyncServerImpl<ProtocolType>::handleConnection,
                      this, _1, _2),
+
+         // close handler
+         boost::bind(&AsyncServerImpl<ProtocolType>::onConnectionClosed,
+                     this, _1),
 
          // request filter
          boost::bind(&AsyncServerImpl<ProtocolType>::connectionRequestFilter,
@@ -330,6 +385,7 @@ private:
       {
          if (!ec) 
          {
+            addConnection(ptrNextConnection_);
             ptrNextConnection_->startReading();
          }
          else
@@ -419,23 +475,7 @@ private:
 
                // get the host header, which indicates the destination for the request
                // we check for proxy values first as any reverse proxies will modify the host header
-               std::string host = pRequest->headerValue("X-Forwarded-Host");
-               if (host.empty())
-               {
-                  // might be using new Forwarded header, so check there for the host
-                  std::string forwarded = pRequest->headerValue("Forwarded");
-                  if (!forwarded.empty())
-                  {
-                     boost::regex re("host=([\\w.:]+);?");
-                     boost::smatch matches;
-                     if (boost::regex_search(forwarded, matches, re))
-                        host = matches[1];
-                  }
-
-                  // no forwarded information, so use regular host header
-                  if (host.empty())
-                     host = pRequest->headerValue("Host");
-               }
+               std::string host = URL(pRequest->proxiedUri()).host();
 
                if (!originator.empty() && originator != host)
                {
@@ -543,7 +583,7 @@ private:
          continuation(boost::shared_ptr<http::Response>());
    }
 
-   void connectionResponseFilter(const std::string& originalUri,
+   void connectionResponseFilter(const std::string& absoluteUri,
                                  http::Response* pResponse)
    {
       // set server header (evade ref-counting to defend against
@@ -557,7 +597,7 @@ private:
       }
 
       if (responseFilter_)
-         responseFilter_(originalUri, pResponse);
+         responseFilter_(absoluteUri, pResponse);
    }
 
    void waitForScheduledCommandTimer()
@@ -684,6 +724,8 @@ private:
    }
 
 private:
+   boost::recursive_mutex mutex_;
+   SocketAcceptorService<ProtocolType> acceptorService_;
    bool abortOnResourceError_;
    std::string serverName_;
    std::string baseUri_;
@@ -692,10 +734,10 @@ private:
    Headers additionalResponseHeaders_;
    boost::shared_ptr<boost::asio::ssl::context> sslContext_;
    boost::shared_ptr<AsyncConnectionImpl<typename ProtocolType::socket> > ptrNextConnection_;
+   std::set<boost::shared_ptr<AsyncConnectionImpl<typename ProtocolType::socket> >> connections_;
    AsyncUriHandlers uriHandlers_ ;
    AsyncUriHandlerFunction defaultHandler_;
    std::vector<boost::shared_ptr<boost::thread> > threads_;
-   SocketAcceptorService<ProtocolType> acceptorService_;
    boost::posix_time::time_duration scheduledCommandInterval_;
    boost::asio::deadline_timer scheduledCommandTimer_;
    std::vector<boost::shared_ptr<ScheduledCommand> > scheduledCommands_;

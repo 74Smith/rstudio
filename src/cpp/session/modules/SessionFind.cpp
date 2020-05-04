@@ -1,7 +1,7 @@
 /*
  * SessionFind.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -436,7 +436,7 @@ private:
       std::string encodedContents;
    };
 
-   bool onContinue(const core::system::ProcessOperations& ops) const
+   bool onContinue(const core::system::ProcessOperations& /*ops*/) const
    {
       return findResults().isRunning() && findResults().handle() == handle();
    }
@@ -538,7 +538,7 @@ private:
          {
             *contents = contents->erase(0, firstMatchOn - 30);
             contents->insert(0, "...");
-            int leadingCharactersErased = firstMatchOn - 33;
+            int leadingCharactersErased = gsl::narrow_cast<int>(firstMatchOn - 33);
             json::Array newMatchOnArray;
             json::Array newMatchOffArray;
             for (size_t i = 0; i < pMatchOn->getSize(); i++)
@@ -875,7 +875,7 @@ private:
               file.find("/.Rhistory") != std::string::npos);
    }
 
-   void onStdout(const core::system::ProcessOperations& ops, const std::string& data)
+   void onStdout(const core::system::ProcessOperations& /*ops*/, const std::string& data)
    {
       json::Array files;
       json::Array lineNums;
@@ -999,17 +999,27 @@ private:
             matchOffs.push_back(matchOff);
             replaceMatchOns.push_back(replaceMatchOn);
             replaceMatchOffs.push_back(replaceMatchOff);
-            for (std::string newError : errorMessage)
-               errors.push_back(newError);
+            json::Array combinedErrors = json::toJsonArray(errorMessage);
+            errors.push_back(combinedErrors);
             recordsToProcess--;
          }
       }
+      // when doing a replace, we haven't completed the replace for the last file here
       if (findResults().replace() && !currentFile_.empty() && !findResults().preview())
       {
          std::set<std::string> errorMessage;
          completeFileReplace(&errorMessage);
-         for (std::string newError : errorMessage)
-            errors.push_back(json::Value(newError));
+
+         // it is unlikely there will be any errors if we've made it this far,
+         // but if so we must add them to the last array in errors
+         // if there is an error, there will only be one
+         if (!errorMessage.empty())
+         {
+            json::Array lastErrors = errors.getBack().getArray();
+            errors.erase(--errors.end());
+            lastErrors.push_back(json::Value(*errorMessage.begin()));
+            errors.push_back(lastErrors);
+         }
       }
 
       if (nextLineStart)
@@ -1058,14 +1068,14 @@ private:
       }
    }
 
-   void onStderr(const core::system::ProcessOperations& ops, const std::string& data)
+   void onStderr(const core::system::ProcessOperations& /*ops*/, const std::string& data)
    {
       LOG_ERROR_MESSAGE("grep: " + data);
       if (boost::algorithm::icontains(data, "not a git repository"))
          module_context::showErrorMessage("Not a Git Repository", data);
    }
 
-   void onExit(int exitCode)
+   void onExit(int /*exitCode*/)
    {
       findResults().onFindEnd(handle());
       module_context::enqueClientEvent(
@@ -1441,7 +1451,7 @@ core::Error beginFind(const json::JsonRpcRequest& request,
 }
 
 core::Error stopFind(const json::JsonRpcRequest& request,
-                     json::JsonRpcResponse* pResponse)
+                     json::JsonRpcResponse* /*pResponse*/)
 {
    std::string handle;
    Error error = json::readParams(request.params, &handle);
@@ -1453,8 +1463,8 @@ core::Error stopFind(const json::JsonRpcRequest& request,
    return Success();
 }
 
-core::Error clearFindResults(const json::JsonRpcRequest& request,
-                             json::JsonRpcResponse* pResponse)
+core::Error clearFindResults(const json::JsonRpcRequest& /*request*/,
+                             json::JsonRpcResponse* /*pResponse*/)
 {
    findResults().clear();
    return Success();
@@ -1528,7 +1538,7 @@ core::Error completeReplace(const json::JsonRpcRequest& request,
 }
 
 core::Error stopReplace(const json::JsonRpcRequest& request,
-                        json::JsonRpcResponse* pResponse)
+                        json::JsonRpcResponse* /*pResponse*/)
 {
    std::string handle;
    Error error = json::readParams(request.params, &handle);
@@ -1626,7 +1636,7 @@ core::Error Replacer::completeReplace(const boost::regex& searchRegex,
          "A regex error occurred during replace operation: " + std::string(e.what()),
          ERROR_LOCATION);
 
-      error.addProperty("position", e.position());
+      error.addProperty("position", gsl::narrow_cast<int>(e.position()));
       return error;
    }
 
@@ -1664,7 +1674,7 @@ core::Error Replacer::replaceRegexIgnoreCase(size_t matchOn, size_t matchOff,
          "A regex error occurred during replace operation: " + std::string(e.what()),
          ERROR_LOCATION);
 
-      error.addProperty("position", e.position());
+      error.addProperty("position", gsl::narrow_cast<int>(e.position()));
       return error;
    }
 }
@@ -1689,7 +1699,7 @@ core::Error Replacer::replaceRegexWithCase(size_t matchOn, size_t matchOff,
          "A regex error occurred during replace operation: " + std::string(e.what()),
          ERROR_LOCATION);
 
-      error.addProperty("position", e.position());
+      error.addProperty("position", gsl::narrow_cast<int>(e.position()));
       return error;
    }
 }

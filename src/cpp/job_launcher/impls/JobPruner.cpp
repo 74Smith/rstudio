@@ -81,7 +81,7 @@ void JobPruner::onSingleJobPruneTimerCallback(const boost::weak_ptr<JobPruner>& 
    }
 }
 
-bool JobPruner::shouldPruneJob(const boost::unique_lock<rstudio_boost::mutex>& jobLock,
+bool JobPruner::shouldPruneJob(const boost::unique_lock<boost::mutex>& jobLock,
                                const JobPtr& pJob)
 {
    BOOST_ASSERT(jobLock.owns_lock());

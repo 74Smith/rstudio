@@ -43,7 +43,6 @@
 #include "ServerSessionLauncher.hpp"
 #include "ServerMonitor.hpp"
 #include "ServerHealthCheck.hpp"
-#include "ServerProxyAuth.hpp"
 #include "ServerSessionExec.hpp"
 #include "ServerSharedStorage.hpp"
 #include "ServerUserProfiles.hpp"
@@ -59,6 +58,7 @@
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerUriHandlers.hpp>
 
+#include "proxied_auth/ServerProxyAuth.hpp"
 #include "google_auth/ServerGoogleOAuth.hpp"
 #include "saml_auth/ServerSAMLAuth.hpp"
 

@@ -22,7 +22,7 @@ namespace rstudio {
 namespace job_launcher {
 namespace plugins {
 
-PluginHeartbeatTimer::PluginHeartbeatTimer(rstudio_boost::asio::io_service &ioService,
+PluginHeartbeatTimer::PluginHeartbeatTimer(boost::asio::io_service &ioService,
                                            unsigned int heartbeatIntervalSeconds,
                                            boost::function<void(void)> onSendHeartbeatTimerElapsed,
                                            boost::optional<unsigned int> maxMissedHeartbeats,

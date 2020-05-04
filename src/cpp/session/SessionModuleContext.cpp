@@ -70,6 +70,7 @@
 #include <session/http/SessionRequest.hpp>
 
 #include "SessionClientEventQueue.hpp"
+#include "SessionMainProcess.hpp"
 
 #include <session/projects/SessionProjects.hpp>
 
@@ -400,6 +401,9 @@ SEXP rs_sourceDiagnostics()
 
 SEXP rs_packageLoaded(SEXP pkgnameSEXP)
 {
+   if (main_process::wasForked())
+      return R_NilValue;
+   
    std::string pkgname = r::sexp::safeAsString(pkgnameSEXP);
 
    // fire server event
@@ -416,11 +420,15 @@ SEXP rs_packageLoaded(SEXP pkgnameSEXP)
 
 SEXP rs_packageUnloaded(SEXP pkgnameSEXP)
 {
+   if (main_process::wasForked())
+      return R_NilValue;
+   
    std::string pkgname = r::sexp::safeAsString(pkgnameSEXP);
    ClientEvent packageUnloadedEvent(
             client_events::kPackageUnloaded,
             json::Value(pkgname));
    enqueClientEvent(packageUnloadedEvent);
+   
    return R_NilValue;
 }
 
@@ -2621,10 +2629,11 @@ bool usingMingwGcc49()
 
 namespace {
 
+#ifdef __APPLE__
 void warnXcodeLicense()
 {
-   const char* msg = 1 + R"EOF(
-Warning: macOS is reporting that you have not yet agreed to the Xcode license.
+   const char* msg =
+R"EOF(Warning: macOS is reporting that you have not yet agreed to the Xcode license.
 This can occur if Xcode has been updated or reinstalled (e.g. as part of a macOS update).
 Some features (e.g. Git / SVN) may be disabled.
 
@@ -2637,6 +2646,7 @@ in a terminal to accept the Xcode license, and then restart RStudio.
    
    std::cerr << msg << std::endl;
 }
+#endif
 
 } // end anonymous namespace
 

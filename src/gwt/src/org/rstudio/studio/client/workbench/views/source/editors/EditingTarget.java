@@ -74,7 +74,7 @@ public interface EditingTarget extends IsWidget,
    void onDeactivate();
 
    void onInitiallyLoaded();
-
+   
    void recordCurrentNavigationPosition();
    void navigateToPosition(SourcePosition position, 
                            boolean recordCurrent);

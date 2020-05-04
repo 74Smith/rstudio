@@ -73,6 +73,10 @@ public:
    std::string getSessionUrl() const;
    boost::posix_time::time_duration getLauncherServerAuthRefreshSeconds() const;
    boost::posix_time::time_duration getSessionServerConnectionTimeoutSeconds() const;
+   bool verifySslCerts() const;
+
+   // not persisted, must be invoked by command-line
+   bool useTempCookies() const;
 
 private:
    OptionsPro() : settings_(
@@ -97,6 +101,8 @@ private:
    std::string sessionUrl_;
    int launcherServerAuthRefreshSeconds_;
    int sessionServerConnectionTimeoutSeconds_;
+   bool verifySslCerts_ = true;
+   bool useTempCookies_ = false;
 };
 
 } // namespace desktop

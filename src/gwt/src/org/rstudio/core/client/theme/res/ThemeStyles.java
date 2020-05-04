@@ -50,8 +50,6 @@ public interface ThemeStyles extends CssResource
           
    String closeTabButton();
 
-   String fixedWidthFont();
-   
    String visuallyHidden();
    String tabLayout();
    String tabLayoutLeft();
@@ -139,6 +137,7 @@ public interface ThemeStyles extends CssResource
    
    String showFile();
    String showFileFixed();
+   String showFilePreFixed();
    
    String fileUploadPanel();
    String fileUploadField();

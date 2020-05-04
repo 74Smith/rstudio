@@ -114,28 +114,48 @@ int main(int argc, char** argv)
       {
          error = rootJobsDir.changeOwnership(serverUser);
          if (error)
-            return exitFailure(error, ERROR_LOCATION);
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + rootJobsDir.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       if (jobsDir.exists())
       {
          error = jobsDir.changeOwnership(serverUser, true);
          if (error)
-            return exitFailure(error, ERROR_LOCATION);
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + jobsDir.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       if (commandsDir.exists())
       {
          error = commandsDir.changeOwnership(serverUser, true);
          if (error)
-            return exitFailure(error, ERROR_LOCATION);
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + commandsDir.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       if (outputDir.exists())
       {
          error = outputDir.changeOwnership(serverUser);
          if (error)
-            return exitFailure(error, ERROR_LOCATION);
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + outputDir.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       // give up root privilege if requested
@@ -157,6 +177,7 @@ int main(int argc, char** argv)
 
    // initialize api to process requests from launcher framework
    boost::shared_ptr<impls::local::Api> api(new impls::local::Api(
+                                               options.pluginName(),
                                                hostname,
                                                options.scratchPath(),
                                                options.saveUnspecifiedOutput(),

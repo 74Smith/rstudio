@@ -16,10 +16,10 @@
 import { Schema } from 'prosemirror-model';
 import { EditorView } from 'prosemirror-view';
 import { Transaction } from 'prosemirror-state';
-
+import { Transform } from 'prosemirror-transform';
 import { tableEditing, columnResizing, goToNextCell, deleteColumn, deleteRow } from 'prosemirror-tables';
 
-import { findChildrenByType, setTextSelection } from 'prosemirror-utils';
+import { findChildrenByType } from 'prosemirror-utils';
 
 import { EditorUI } from '../../api/ui';
 import { Extension } from '../../api/extension';
@@ -28,15 +28,17 @@ import { BaseKey } from '../../api/basekeys';
 import { ProsemirrorCommand, EditorCommandId, exitNode } from '../../api/command';
 
 import {
-  deleteTable,
-  TableColumnAlignmentCommand,
   insertTable,
-  TableToggleHeaderCommand,
-  TableToggleCaptionCommand,
-  CssAlignment,
+  deleteTable,
   deleteTableCaption,
   addRows,
   addColumns,
+  TableColumnAlignmentCommand,
+  TableRowCommand,
+  TableColumnCommand,
+  TableToggleHeaderCommand,
+  TableToggleCaptionCommand,
+  CssAlignment,
 } from './table-commands';
 
 import {
@@ -55,6 +57,7 @@ import { tablePaste } from './table-paste';
 import 'prosemirror-tables/style/tables.css';
 import './table-styles.css';
 import { TableCapabilities } from '../../api/table';
+import { trTransform } from '../../api/transaction';
 
 const extension = (pandocExtensions: PandocExtensions): Extension | null => {
   // not enabled if there are no tables enabled
@@ -71,6 +74,7 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
   const capabilities: TableCapabilities = {
     captions: pandocExtensions.table_captions,
     headerOptional: pandocExtensions.grid_tables,
+    multiline: pandocExtensions.multiline_tables || pandocExtensions.grid_tables,
   };
 
   return {
@@ -85,19 +89,15 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
 
     commands: (_schema: Schema, ui: EditorUI) => {
       const commands = [
-        new ProsemirrorCommand(
-          EditorCommandId.TableInsertTable,
-          ['Alt-Mod-t'],
-          insertTable(capabilities, ui.dialogs.insertTable),
-        ),
+        new ProsemirrorCommand(EditorCommandId.TableInsertTable, ['Alt-Mod-t'], insertTable(capabilities, ui)),
         new ProsemirrorCommand(EditorCommandId.TableNextCell, ['Tab'], goToNextCell(1)),
         new ProsemirrorCommand(EditorCommandId.TablePreviousCell, ['Shift-Tab'], goToNextCell(-1)),
-        new ProsemirrorCommand(EditorCommandId.TableAddColumnAfter, [], addColumns(true)),
-        new ProsemirrorCommand(EditorCommandId.TableAddColumnBefore, [], addColumns(false)),
-        new ProsemirrorCommand(EditorCommandId.TableDeleteColumn, [], deleteColumn),
-        new ProsemirrorCommand(EditorCommandId.TableAddRowAfter, [], addRows(true)),
-        new ProsemirrorCommand(EditorCommandId.TableAddRowBefore, [], addRows(false)),
-        new ProsemirrorCommand(EditorCommandId.TableDeleteRow, [], deleteRow),
+        new TableColumnCommand(EditorCommandId.TableAddColumnAfter, [], addColumns(true)),
+        new TableColumnCommand(EditorCommandId.TableAddColumnBefore, [], addColumns(false)),
+        new TableColumnCommand(EditorCommandId.TableDeleteColumn, [], deleteColumn),
+        new TableRowCommand(EditorCommandId.TableAddRowAfter, [], addRows(true)),
+        new TableRowCommand(EditorCommandId.TableAddRowBefore, [], addRows(false)),
+        new TableRowCommand(EditorCommandId.TableDeleteRow, [], deleteRow),
         new ProsemirrorCommand(EditorCommandId.TableDeleteTable, [], deleteTable()),
         new TableColumnAlignmentCommand(EditorCommandId.TableAlignColumnLeft, CssAlignment.Left),
         new TableColumnAlignmentCommand(EditorCommandId.TableAlignColumnRight, CssAlignment.Right),
@@ -116,7 +116,7 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
     plugins: (_schema: Schema) => {
       return [
         columnResizing({
-          handleWidth: 8,
+          handleWidth: 5,
         }),
         tableEditing(),
         tablePaste(),
@@ -124,15 +124,25 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
     },
 
     baseKeys: (schema: Schema) => {
-      return [
+      // core keys
+      const keys = [
         { key: BaseKey.Backspace, command: deleteTableCaption() },
         { key: BaseKey.Enter, command: exitNode(schema.nodes.table_caption, -2, false) },
         { key: BaseKey.Tab, command: goToNextCell(1) },
         { key: BaseKey.ShiftTab, command: goToNextCell(-1) },
       ];
+
+      // turn enter key variations into tab if we don't support multi-line
+      if (!capabilities.multiline) {
+        keys.push({ key: BaseKey.Enter, command: goToNextCell(1) });
+        keys.push({ key: BaseKey.ShiftEnter, command: goToNextCell(-11) });
+        keys.push({ key: BaseKey.ModEnter, command: goToNextCell(1) });
+      }
+
+      return keys;
     },
 
-    layoutFixups: (_schema: Schema, view: EditorView) => {
+    fixups: (_schema: Schema, view: EditorView) => {
       return [fixupTableWidths(view)];
     },
 
@@ -142,38 +152,43 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
           name: 'table-repair',
           nodeFilter: node => node.type === node.type.schema.nodes.table,
           append: (tr: Transaction) => {
-            const schema = tr.doc.type.schema;
-            const tables = findChildrenByType(tr.doc, schema.nodes.table);
-            tables.forEach(table => {
-              // map the position
-              const pos = tr.mapping.map(table.pos);
-
-              // get containing node (pos is right before the table)
-              const containingNode = tr.doc.resolve(pos).node();
-
-              // table with no container
-              if (containingNode.type !== schema.nodes.table_container) {
-                // add the container
-                const caption = schema.nodes.table_caption.createAndFill({ inactive: true }, undefined)!;
-                const container = schema.nodes.table_container.createAndFill({}, [table.node, caption])!;
-                tr.replaceWith(pos, pos + table.node.nodeSize, container);
-              }
-
-              // table with no content (possible w/ half caption leftover)
-              if (table.node.firstChild && table.node.firstChild.childCount === 0) {
-                // delete the table
-                const hasContainer = containingNode.type === schema.nodes.table_container;
-                const start = hasContainer ? pos : pos + 1;
-                const end = start + (hasContainer ? containingNode.nodeSize : table.node.nodeSize);
-                tr.deleteRange(start, end);
-                setTextSelection(start, 1)(tr);
-              }
-            });
+            trTransform(tr, tableRepairTransform);
           },
         },
       ];
     },
   };
 };
+
+function tableRepairTransform(tr: Transform) {
+  const schema = tr.doc.type.schema;
+  const tables = findChildrenByType(tr.doc, schema.nodes.table);
+  tables.forEach(table => {
+    // map the position
+    const pos = tr.mapping.map(table.pos);
+
+    // get containing node (pos is right before the table)
+    const containingNode = tr.doc.resolve(pos).node();
+
+    // table with no container
+    if (containingNode.type !== schema.nodes.table_container) {
+      // add the container
+      const caption = schema.nodes.table_caption.createAndFill({ inactive: true }, undefined)!;
+      const container = schema.nodes.table_container.createAndFill({}, [table.node, caption])!;
+      tr.replaceWith(pos, pos + table.node.nodeSize, container);
+    }
+
+    // table with no content (possible w/ half caption leftover)
+    else if (table.node.firstChild && table.node.firstChild.childCount === 0) {
+      // delete the table (and container if necessary)
+      const hasContainer = containingNode.type === schema.nodes.table_container;
+      if (hasContainer) {
+        tr.deleteRange(pos - 1, pos - 1 + containingNode.nodeSize);
+      } else {
+        tr.deleteRange(pos, table.node.nodeSize);
+      }
+    }
+  });
+}
 
 export default extension;

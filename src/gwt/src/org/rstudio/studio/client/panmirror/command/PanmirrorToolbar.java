@@ -46,7 +46,6 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
  
    public void init(PanmirrorCommand[] commands, HasFindReplace findReplace)
    { 
-      PanmirrorCommandIcons icons = PanmirrorCommandIcons.INSTANCE;
       
       commands_ = new PanmirrorToolbarCommands(commands);
       commandObjects_.clear();
@@ -58,9 +57,12 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
       addLeftSeparator();
       
       formatWidgets_ = addWidgetGroup(
+         addLeftSeparator(),
          addLeftButton(PanmirrorCommands.Strong),
          addLeftButton(PanmirrorCommands.Em),
          addLeftButton(PanmirrorCommands.Code),
+         addLeftSeparator(),
+         addLeftButton(PanmirrorCommands.ClearFormatting),
          addLeftSeparator()
       );
       
@@ -72,26 +74,35 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
       );
       
       insertWidgets_ = addWidgetGroup(
+         addLeftButton(PanmirrorCommands.RmdChunk),
+         addLeftSeparator(),
          addLeftButton(PanmirrorCommands.Link),
          addLeftButton(PanmirrorCommands.Image),
-         addLeftSeparator(),
-         addLeftButton(PanmirrorCommands.RmdChunk),
          addLeftSeparator()
       );
       
-      PanmirrorToolbarMenu tableMenu = createTableMenu();
-      addLeftWidget(new ToolbarMenuButton(ToolbarButton.NoText, ToolbarButton.NoTitle, icons.get(icons.TABLE), tableMenu));
-      
-      addLeftSeparator();
       
       PanmirrorToolbarMenu formatMenu = createFormatMenu();
       addLeftTextMenu(new ToolbarMenuButton("Format", "Format", null, formatMenu, false));
-      
+            
       addLeftSeparator();
       
       PanmirrorToolbarMenu insertMenu = createInsertMenu();
       addLeftTextMenu(new ToolbarMenuButton("Insert", "Insert", null, insertMenu, false)); 
-          
+      
+      if (haveAnyOf(PanmirrorCommands.TableInsertTable)) 
+      {
+         addLeftSeparator();
+         PanmirrorToolbarMenu tableMenu = createTableMenu();
+         addLeftTextMenu(new ToolbarMenuButton("Table", "Table", null, tableMenu, false));
+      }
+             
+      if (haveAnyOf(PanmirrorCommands.HTMLComment))
+      {
+         addLeftSeparator();
+         addLeftButton(PanmirrorCommands.HTMLComment);
+      }
+     
       addLeftSeparator();
       findReplaceButton_ = new ToolbarButton(
          ToolbarButton.NoText,
@@ -123,6 +134,14 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
      );
    }
    
+   @Override 
+   public Widget addLeftSeparator()
+   {
+      Widget separator = super.addLeftSeparator();
+      separator.addStyleName(RES.styles().toolbarSeparator());
+      return separator;
+   }
+   
    @Override
    public void onResize()
    {
@@ -130,9 +149,9 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
       if (width == 0)
          return;
            
-      showGroup(formatWidgets_, width > 350);
-      showGroup(blockWidgets_, width > 450);
-      showGroup(insertWidgets_, width > 550);
+      showGroup(formatWidgets_, width > 475);
+      showGroup(blockWidgets_, width > 555);
+      showGroup(insertWidgets_, width > 610);
    }
    
    
@@ -152,21 +171,21 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
       return blockMenu;
    }
    
+   
    private PanmirrorToolbarMenu createFormatMenu()
    {
       PanmirrorToolbarMenu formatMenu = new PanmirrorToolbarMenu(commands_);
+      formatMenu.addCommand(PanmirrorCommands.Strong);
+      formatMenu.addCommand(PanmirrorCommands.Em);
+      formatMenu.addCommand(PanmirrorCommands.Code);
       PanmirrorToolbarMenu textMenu = formatMenu.addSubmenu("Text");
-      textMenu.addCommand(PanmirrorCommands.Strong);
-      textMenu.addCommand(PanmirrorCommands.Em);
-      textMenu.addCommand(PanmirrorCommands.Code);
       textMenu.addCommand(PanmirrorCommands.Strikeout);
       textMenu.addCommand(PanmirrorCommands.Superscript);
       textMenu.addCommand(PanmirrorCommands.Subscript);
       textMenu.addCommand(PanmirrorCommands.Smallcaps);
       textMenu.addSeparator();
-      textMenu.addCommand(PanmirrorCommands.RawInline);
-      textMenu.addSeparator();
       textMenu.addCommand(PanmirrorCommands.Span);
+      formatMenu.addSeparator();
       PanmirrorToolbarMenu listMenu = formatMenu.addSubmenu("Bullets & Numbering");
       listMenu.addCommand(PanmirrorCommands.BulletList);
       listMenu.addCommand(PanmirrorCommands.OrderedList);
@@ -184,7 +203,24 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
       formatMenu.addCommand(PanmirrorCommands.LineBlock);
       formatMenu.addSeparator();
       formatMenu.addCommand(PanmirrorCommands.Div);
-      formatMenu.addCommand(PanmirrorCommands.RawBlock);
+      formatMenu.addCommand(PanmirrorCommands.CodeBlockFormat);
+      formatMenu.addSeparator();
+      if (haveAnyOf(PanmirrorCommands.RawBlock, 
+            PanmirrorCommands.TexInline, 
+            PanmirrorCommands.HTMLInline))
+      {
+         PanmirrorToolbarMenu rawMenu = formatMenu.addSubmenu("Raw");
+         rawMenu.addCommand(PanmirrorCommands.HTMLInline);
+         rawMenu.addCommand(PanmirrorCommands.HTMLBlock);
+         rawMenu.addSeparator();
+         rawMenu.addCommand(PanmirrorCommands.TexInline);
+         rawMenu.addCommand(PanmirrorCommands.TexBlock);
+         rawMenu.addSeparator();
+         rawMenu.addCommand(PanmirrorCommands.RawInline);
+         rawMenu.addCommand(PanmirrorCommands.RawBlock);
+         formatMenu.addSeparator();
+      }  
+      formatMenu.addCommand(PanmirrorCommands.ClearFormatting);
       formatMenu.addSeparator();
       formatMenu.addCommand(PanmirrorCommands.AttrEdit);
       return formatMenu;
@@ -193,18 +229,12 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
    private PanmirrorToolbarMenu createInsertMenu()
    {
       PanmirrorToolbarMenu insertMenu = new PanmirrorToolbarMenu(commands_);
-      insertMenu.addCommand(PanmirrorCommands.Image);
-      insertMenu.addCommand(PanmirrorCommands.Link);
-      insertMenu.addSeparator();
       insertMenu.addCommand(PanmirrorCommands.RmdChunk);
       insertMenu.addSeparator();
-      insertMenu.addCommand(PanmirrorCommands.ParagraphInsert);
+      insertMenu.addCommand(PanmirrorCommands.Image);
+      insertMenu.addCommand(PanmirrorCommands.Link);
       insertMenu.addCommand(PanmirrorCommands.HorizontalRule);
       insertMenu.addSeparator();
-      insertMenu.addCommand(PanmirrorCommands.Footnote);
-      insertMenu.addCommand(PanmirrorCommands.Citation);
-      insertMenu.addSeparator();
-      
       if (haveAnyOf(PanmirrorCommands.DefinitionList,
                     PanmirrorCommands.DefinitionTerm,
                     PanmirrorCommands.DefinitionDescription))
@@ -214,17 +244,26 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
          definitionMenu.addSeparator();
          definitionMenu.addCommand(PanmirrorCommands.DefinitionTerm);
          definitionMenu.addCommand(PanmirrorCommands.DefinitionDescription);
-         insertMenu.addSeparator();
       }
-      
+      insertMenu.addSeparator();
       insertMenu.addCommand(PanmirrorCommands.InlineMath);
       insertMenu.addCommand(PanmirrorCommands.DisplayMath);
-      insertMenu.addCommand(PanmirrorCommands.InlineLatex);
       insertMenu.addSeparator();
-      insertMenu.addCommand(PanmirrorCommands.RawBlock);
-      insertMenu.addCommand(PanmirrorCommands.RawInline);
+      insertMenu.addCommand(PanmirrorCommands.CrossReference);
       insertMenu.addSeparator();
+      insertMenu.addCommand(PanmirrorCommands.Footnote);
+      insertMenu.addCommand(PanmirrorCommands.Citation);
+      insertMenu.addSeparator();
+      insertMenu.addCommand(PanmirrorCommands.InsertDiv);
+      insertMenu.addCommand(PanmirrorCommands.CodeBlockInsert);
       insertMenu.addCommand(PanmirrorCommands.YamlMetadata);
+      insertMenu.addSeparator();
+      insertMenu.addCommand(PanmirrorCommands.Shortcode);
+      insertMenu.addSeparator();
+      insertMenu.addCommand(PanmirrorCommands.HTMLComment);
+  
+   
+      
       return insertMenu;
    }
    
@@ -245,6 +284,7 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
       tableMenu.addSeparator();
       tableMenu.addCommand(PanmirrorCommands.TableAddRowBefore);
       tableMenu.addCommand(PanmirrorCommands.TableAddRowAfter);
+      tableMenu.addSeparator();
       tableMenu.addCommand(PanmirrorCommands.TableAddColumnBefore);
       tableMenu.addCommand(PanmirrorCommands.TableAddColumnAfter);
       tableMenu.addSeparator();

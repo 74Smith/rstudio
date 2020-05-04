@@ -142,7 +142,8 @@ Error emitDistributedEvent(const std::string& targetType,
                            const DistributedEvent& distEvt,
                            const std::string& tcpAddress,
                            const std::string& port,
-                           bool ssl,
+                           bool useSsl,
+                           bool verifySslCerts,
                            const std::string& baseUri)
 {
    // construct the event to broadcast
@@ -151,7 +152,7 @@ Error emitDistributedEvent(const std::string& targetType,
 
    // and broadcast it!
    json::Value result;
-   return socket_rpc::invokeRpc(tcpAddress, port, ssl,
+   return socket_rpc::invokeRpc(tcpAddress, port, useSsl, verifySslCerts,
                                 baseUri + kDistributedEventsEndpoint, event, &result);
 }
 

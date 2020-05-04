@@ -19,7 +19,7 @@ set WINPTY_FILES=winpty-0.4.3-msys2-2.7.0.zip
 set OPENSSL_FILES=openssl-1.1.1d.zip
 set BOOST_FILES=boost-1.69.0-win-msvc141.zip
 
-set PANDOC_VERSION=2.7.3
+set PANDOC_VERSION=2.9.2.1
 set PANDOC_NAME=pandoc-%PANDOC_VERSION%-windows-x86_64
 set PANDOC_FILE=%PANDOC_NAME%.zip
 
@@ -27,7 +27,7 @@ set LIBCLANG_VERSION=5.0.2
 set LIBCLANG_NAME=libclang-windows-%LIBCLANG_VERSION%
 set LIBCLANG_FILE=%LIBCLANG_NAME%.zip
 
-set NODE_VERSION=10.15.3
+set NODE_VERSION=10.19.0
 set NODE_ROOT=node
 set NODE_SUBDIR=%NODE_ROOT%\%NODE_VERSION%
 set NODE_BASE_URL=https://nodejs.org/dist/v%NODE_VERSION%/
@@ -160,12 +160,12 @@ if not exist %NODE_SUBDIR% (
 set YARN_DIR=%NODE_SUBDIR%\node_modules\yarn\bin
 if not exist %YARN_DIR%\yarn (
   echo "Installing yarn"
-  %NODE_SUBDIR%\npm install --global yarn
+  call %NODE_SUBDIR%\npm install --global yarn
 )
 
 set PATH=%CD%\%NODE_SUBDIR%;%CD%\%YARN_DIR%;%PATH%
-pushd ..\..\src\gwt\panmirror
-yarn install
+pushd ..\..\src\gwt\panmirror\src\editor
+call yarn install
 popd
 
 

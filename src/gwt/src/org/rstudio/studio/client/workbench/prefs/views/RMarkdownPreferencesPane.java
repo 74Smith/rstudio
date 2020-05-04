@@ -47,9 +47,8 @@ public class RMarkdownPreferencesPane extends PreferencesPane
       
       basic.add(headerLabel("R Markdown"));
       
-      basic.add(checkboxPref("Show inline toolbar for R code chunks", prefs_.showInlineToolbarForRCodeChunks()));
       basic.add(checkboxPref("Show document outline by default", prefs_.showDocOutlineRmd()));
-      basic.add(checkboxPref("Enable chunk background highlight", prefs_.highlightCodeChunks()));
+      basic.add(checkboxPref("Soft-wrap R Markdown files", prefs_.softWrapRmdFiles()));
       
       docOutlineDisplay_ = new SelectWidget(
             "Show in document outline: ",
@@ -134,11 +133,6 @@ public class RMarkdownPreferencesPane extends PreferencesPane
          knitWorkingDir_ = null;
       }
       
-      final CheckBox showRmdRenderCommand = checkboxPref(
-            "Display render command in R Markdown tab",
-            prefs_.showRmdRenderCommand());
-      basic.add(showRmdRenderCommand);
-      
       basic.add(spacedBefore(headerLabel("R Notebooks")));
 
       // auto-execute the setup chunk
@@ -159,12 +153,20 @@ public class RMarkdownPreferencesPane extends PreferencesPane
       VerticalTabPanel advanced = new VerticalTabPanel(ElementIds.RMARKDOWN_ADVANCED_PREFS);
       
      
-      advanced.add(headerLabel("Visual Markdown Editing"));
+      advanced.add(headerLabel("R Markdown"));
+
+      advanced.add(checkboxPref("Enable chunk background highlight", prefs_.highlightCodeChunks()));
+      advanced.add(checkboxPref("Show inline toolbar for R code chunks", prefs_.showInlineToolbarForRCodeChunks()));
+      final CheckBox showRmdRenderCommand = checkboxPref( "Display render command in R Markdown tab",
+            prefs_.showRmdRenderCommand());
+      advanced.add(showRmdRenderCommand);
+      
+      advanced.add(spacedBefore(headerLabel("Visual Markdown Editing")));
           
       Label visualMarkdownLabel = new Label(
             "Visual markdown editing is an experimental feature of " +
-            "RStudio v1.4. Please click the link below to learn more about " +
-            "what to expect before enabling this feature.");
+            "RStudio v1.4. Please click the link below for more details " +
+            "before enabling this feature.");
            
       visualMarkdownLabel.addStyleName(baseRes.styles().infoLabel());
       nudgeRight(visualMarkdownLabel);
@@ -173,7 +175,8 @@ public class RMarkdownPreferencesPane extends PreferencesPane
       
       HelpLink visualModeHelpLink = new HelpLink(
             "Learn more about visual markdown editing",
-            "visual_markdown_editing"
+            "visual_markdown_editing",
+            false // no version info
       );
       nudgeRight(visualModeHelpLink); 
       mediumSpaced(visualModeHelpLink);
@@ -186,12 +189,40 @@ public class RMarkdownPreferencesPane extends PreferencesPane
       advanced.add(enableVisualMarkdownEditor);
       
       VerticalPanel visualModeOptions = new VerticalPanel();
+      
+      final String kDefault = "(Default)";
+      String[] labels = {kDefault, "7", "8", "9", "10", "11", "12", "13", "14", "16", "18", "24", "36"};
+      String[] values = new String[labels.length];
+      for (int i = 0; i < labels.length; i++) 
+      {
+         if (labels[i].equals(kDefault))
+            values[i] = "0";
+         else
+            values[i] = Double.parseDouble(labels[i]) + "";
+      }
+      visualModeFontSize_ = new SelectWidget("Editor font size:", labels, values, false, true, false);
+      if (!visualModeFontSize_.setValue(prefs_.visualMarkdownEditingFontSizePoints().getGlobalValue() + ""))
+         visualModeFontSize_.getListBox().setSelectedIndex(0);
+      spaced(visualModeFontSize_);
+      visualModeOptions.add(visualModeFontSize_);
+      
+      visualModeContentWidth_ = numericPref(
+         "Editor content width (pixels):", 
+         100,
+         NumericValueWidget.NoMaximum,
+         prefs_.visualMarkdownEditingMaxContentWidth(),
+         false
+      );
+      visualModeContentWidth_.setWidth("42px");
+      visualModeContentWidth_.setLimits(100, NumericValueWidget.NoMaximum);
+      spaced(visualModeContentWidth_);
+      visualModeOptions.add(nudgeRightPlus(visualModeContentWidth_));
+     
       CheckBox checkBoxAutoWrap = checkboxPref(
          "Auto-wrap text (break lines at specified fill column)", 
          prefs.visualMarkdownEditingWrapAuto(),
          false
       );
-     
       visualModeOptions.add(checkBoxAutoWrap);
       visualModeOptions.add(indent(visualModeWrapColumn_ = numericPref(
           "Fill column:", 1, UserPrefs.MAX_WRAP_COLUMN,
@@ -225,7 +256,8 @@ public class RMarkdownPreferencesPane extends PreferencesPane
    @Override
    public boolean validate()
    {
-      return visualModeWrapColumn_.validate();
+      return visualModeWrapColumn_.validate() &&
+             visualModeContentWidth_.validate();
    }
 
    @Override
@@ -258,6 +290,9 @@ public class RMarkdownPreferencesPane extends PreferencesPane
       prefs_.latexPreviewOnCursorIdle().setGlobalValue(
             latexPreviewWidget_.getValue());
       
+      prefs_.visualMarkdownEditingFontSizePoints().setGlobalValue(
+            Integer.parseInt(visualModeFontSize_.getValue())); 
+      
       if (knitWorkingDir_ != null)
       {
          prefs_.knitWorkingDir().setGlobalValue(
@@ -276,7 +311,10 @@ public class RMarkdownPreferencesPane extends PreferencesPane
    private final SelectWidget latexPreviewWidget_;
    private final SelectWidget knitWorkingDir_;
    
+   private final SelectWidget visualModeFontSize_;
+   private final NumericValueWidget visualModeContentWidth_;
    private final NumericValueWidget visualModeWrapColumn_;
+  
    
    
 }

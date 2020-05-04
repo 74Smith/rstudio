@@ -1,7 +1,7 @@
 /*
  * Files.java
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,7 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.cellview.ColumnSortInfo;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
+import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.widget.*;
@@ -129,6 +130,8 @@ public class Files
       void showDataImportFileChoice(FileSystemItem file, 
                                     Command onView, 
                                     Command onImport);
+
+      void bringToFront();
    }
 
    @Inject
@@ -578,7 +581,12 @@ public class Files
       view_.bringToFront();
       navigateToDirectory(workbenchContext_.getCurrentWorkingDir());
    }
-   
+
+   void onCopyFilesPaneCurrentDirectory()
+   {
+      DomUtils.copyCodeToClipboard(currentPath_.getPath());
+   }
+
    @Handler
    void onSetAsWorkingDir()
    {

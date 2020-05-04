@@ -15,12 +15,19 @@
 
 import { NodeSpec, MarkSpec } from 'prosemirror-model';
 
-import { PandocToken } from './pandoc';
-import { extensionIfEnabled, Extension } from './extension';
+import { PandocToken, PandocExtensions } from './pandoc';
+import { extensionEnabled, extensionIfEnabled, Extension } from './extension';
 
 const PANDOC_ATTR_ID = 0;
 const PANDOC_ATTR_CLASSES = 1;
 const PANDOC_ATTR_KEYVAULE = 2;
+
+const kDataPmPandocAttr = 'data-pm-pandoc-attr';
+
+export const kWidthAttrib = 'width';
+export const kHeightAttrib = 'height';
+export const kStyleAttrib = 'style';
+export const kAlignAttrib = 'align';
 
 export interface PandocAttr {
   id: string;
@@ -67,7 +74,7 @@ export function pandocAttrReadAST(tok: PandocToken, index: number) {
   };
 }
 
-export function pandocAttrToDomAttr(attrs: any) {
+export function pandocAttrToDomAttr(attrs: any, marker = true) {
   // id and class
   const domAttr: any = {};
   if (attrs.id) {
@@ -82,23 +89,39 @@ export function pandocAttrToDomAttr(attrs: any) {
     domAttr[keyvalue[0]] = keyvalue[1];
   });
 
+  // marker
+  if (marker) {
+    domAttr[kDataPmPandocAttr] = '1';
+  }
+
   // return domAttr
   return domAttr;
 }
 
-export function pandocAttrParseDom(el: Element, attrs: { [key: string]: string | null }) {
-  const existingNames = Object.keys(attrs);
+export function pandocAttrParseDom(el: Element, attrs: { [key: string]: string | null }, forceAttrs = false) {
+  // exclude any keys passed to us
+  const excludedNames = Object.keys(attrs);
+
+  // if this isn't from a prosemirror pandoc node then exclude id, style, and classes
+  if (!forceAttrs && !el.hasAttribute(kDataPmPandocAttr)) {
+    excludedNames.push('id', 'class', 'style');
+  }
+
+  // read attributes
   const attr: any = {};
   attr.classes = [];
   attr.keyvalue = [];
   el.getAttributeNames().forEach(name => {
     const value: string = el.getAttribute(name) as string;
     // exclude attributes already parsed and prosemirror internal attributes
-    if (existingNames.indexOf(name) === -1 && !name.startsWith('data-pm')) {
+    if (excludedNames.indexOf(name) === -1 && !name.startsWith('data-pm')) {
       if (name === 'id') {
         attr.id = value;
       } else if (name === 'class') {
-        attr.classes = value.split(/\s+/).filter(val => !val.startsWith('pm-'));
+        attr.classes = value
+          .split(/\s+/)
+          .filter(val => !!val.length)
+          .filter(val => !val.startsWith('pm-'));
       } else {
         attr.keyvalue.push([name, value]);
       }
@@ -108,16 +131,22 @@ export function pandocAttrParseDom(el: Element, attrs: { [key: string]: string |
 }
 
 export function extensionIfPandocAttrEnabled(extension: Extension) {
-  return extensionIfEnabled(extension, [
-    'link_attributes',
-    'mmd_link_attributes',
-    'mmd_header_identifiers',
-    'header_attributes',
-    'fenced_code_attributes',
-    'inline_code_attributes',
-    'bracketed_spans',
-    'native_spans',
-    'fenced_divs',
-    'native_divs',
-  ]);
+  return extensionIfEnabled(extension, kPandocAttrExtensions);
 }
+
+export function pandocAttrEnabled(pandocExtensions: PandocExtensions) {
+  return extensionEnabled(pandocExtensions, kPandocAttrExtensions);
+}
+
+const kPandocAttrExtensions = [
+  'link_attributes',
+  'mmd_link_attributes',
+  'mmd_header_identifiers',
+  'header_attributes',
+  'fenced_code_attributes',
+  'inline_code_attributes',
+  'bracketed_spans',
+  'native_spans',
+  'fenced_divs',
+  'native_divs',
+];

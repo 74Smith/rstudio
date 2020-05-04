@@ -20,6 +20,9 @@ import org.rstudio.core.client.widget.Operation;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorAttrProps;
+import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorCodeBlockProps;
+import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorImageDimensions;
+import org.rstudio.studio.client.panmirror.PanmirrorUIContext;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorAttrEditResult;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorImageProps;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorInsertCitationResult;
@@ -53,7 +56,8 @@ enum AlertType {
 public class PanmirrorDialogs {
    
   
-   public PanmirrorDialogs() {
+   public PanmirrorDialogs(PanmirrorUIContext uiContext) {
+      this.uiContext_ = uiContext;
       RStudioGinjector.INSTANCE.injectMembers(this);
    }
    
@@ -102,16 +106,28 @@ public class PanmirrorDialogs {
       );
    }
    
-   public Promise<PanmirrorImageProps> editImage(PanmirrorImageProps image, String resourceDir, boolean editAttributes)
+   public Promise<PanmirrorImageProps> editImage(PanmirrorImageProps image, PanmirrorImageDimensions dims, boolean editAttributes)
    {
       return new Promise<PanmirrorImageProps>(
          (ResolveCallbackFn<PanmirrorImageProps> resolve, RejectCallbackFn reject) -> {  
-            PanmirrorEditImageDialog dialog = new PanmirrorEditImageDialog(image, resourceDir, editAttributes,
+            PanmirrorEditImageDialog dialog = new PanmirrorEditImageDialog(image, dims, editAttributes, uiContext_,
                (result) -> { resolve.onInvoke(result); }
             );
             dialog.showModal(false);
          }
       );      
+   }
+   
+   public Promise<PanmirrorCodeBlockProps> editCodeBlock(PanmirrorCodeBlockProps codeBlock, boolean attributes, String[] languages)
+   {
+      return new Promise<PanmirrorCodeBlockProps>(
+         (ResolveCallbackFn<PanmirrorCodeBlockProps> resolve, RejectCallbackFn reject) -> {  
+            PanmirrorEditCodeBlockDialog dialog = new PanmirrorEditCodeBlockDialog(codeBlock, attributes, languages,
+               (result) -> { resolve.onInvoke(result); }
+            );
+            dialog.showModal(false);
+         }
+      );   
    }
    
    public Promise<PanmirrorOrderedListProps> editOrderedList(PanmirrorOrderedListProps props, 
@@ -129,26 +145,26 @@ public class PanmirrorDialogs {
    
    public Promise<PanmirrorAttrEditResult> editAttr(PanmirrorAttrProps attr)
    {
-      return editPanmirrorAttr("Edit Attributes", false, attr);
+      return editPanmirrorAttr("Edit Attributes", null, attr);
    }
 
    
    public Promise<PanmirrorAttrEditResult> editSpan(PanmirrorAttrProps attr)
    {
-      return editPanmirrorAttr("Span Attributes", true, attr);
+      return editPanmirrorAttr("Span Attributes", "Unwrap Span", attr);
    }
    
    public Promise<PanmirrorAttrEditResult> editDiv(PanmirrorAttrProps attr, boolean removeEnabled)
    {
-      return editPanmirrorAttr("Section/Div Attributes", removeEnabled, attr);
+      return editPanmirrorAttr("Div Attributes", removeEnabled ? "Unwrap Div" : null, attr);
    }
 
 
-   private Promise<PanmirrorAttrEditResult> editPanmirrorAttr(String caption, boolean removeEnabled, PanmirrorAttrProps attr) 
+   private Promise<PanmirrorAttrEditResult> editPanmirrorAttr(String caption, String removeButtonCaption, PanmirrorAttrProps attr) 
    {
       return new Promise<PanmirrorAttrEditResult>(
          (ResolveCallbackFn<PanmirrorAttrEditResult> resolve, RejectCallbackFn reject) -> {  
-            PanmirrorEditAttrDialog dialog = new PanmirrorEditAttrDialog(caption, removeEnabled, attr, 
+            PanmirrorEditAttrDialog dialog = new PanmirrorEditAttrDialog(caption, removeButtonCaption, attr, 
                (result) -> { resolve.onInvoke(result); }
             );
             dialog.showModal(false);
@@ -157,22 +173,22 @@ public class PanmirrorDialogs {
    }
    
    
-   public Promise<PanmirrorRawFormatResult> editRawInline(PanmirrorRawFormatProps raw) 
+   public Promise<PanmirrorRawFormatResult> editRawInline(PanmirrorRawFormatProps raw, String[] outputFormats) 
    {
-      return editRaw(raw, 2);
+      return editRaw(raw, outputFormats, true);
    }
    
-   public Promise<PanmirrorRawFormatResult> editRawBlock(PanmirrorRawFormatProps raw) 
+   public Promise<PanmirrorRawFormatResult> editRawBlock(PanmirrorRawFormatProps raw, String[] outputFormats) 
    {
-      return editRaw(raw, 10);
+      return editRaw(raw, outputFormats, false);
    }
    
 
-   private Promise<PanmirrorRawFormatResult> editRaw(PanmirrorRawFormatProps raw, int minLines)
+   private Promise<PanmirrorRawFormatResult> editRaw(PanmirrorRawFormatProps raw, String[] outputFormats, boolean inline)
    {
       return new Promise<PanmirrorRawFormatResult>(
          (ResolveCallbackFn<PanmirrorRawFormatResult> resolve, RejectCallbackFn reject) -> {  
-            PanmirrorEditRawDialog dialog = new PanmirrorEditRawDialog(raw, minLines, 
+            PanmirrorEditRawDialog dialog = new PanmirrorEditRawDialog(raw, outputFormats, inline, 
                (result) -> { resolve.onInvoke(result); }
             );
             dialog.showModal(false);
@@ -207,6 +223,7 @@ public class PanmirrorDialogs {
 
    
    private GlobalDisplay globalDisplay_; 
+   private PanmirrorUIContext uiContext_;
 }
 
 

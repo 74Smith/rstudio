@@ -20,25 +20,29 @@ import JobPage from './JobPage';
 class AppRoute extends React.Component <{}, {}> {
    public render() {
 
-      // Read the job value from the querystring
+      // Read querystring parameters
       let job: string | null = null;
+      let resumeSession : string | null = null;
       const values = window.location.search.substring(1).split("&");
       for (const value of values) {
          const parsed = value.split("=");
          if (parsed[0] === "job" && parsed.length > 1) {
             job = decodeURIComponent(parsed[1]);
-            break;
+            continue;
+         } else if (parsed[0] === "resumeSession" && parsed.length > 1) {
+            resumeSession = decodeURIComponent(parsed[1]);
+            continue;
          }
       }
 
       if (job === null) {
-         // No querystring parameter specified; render homepage or rdplaunch page
+         // No job querystring parameter specified; render homepage or rdplaunch page
          let page = "home";
          if (window.location.pathname.search("rdplaunch.htm") !== -1) {
             page = "rdplaunch";
          }
          
-         return <App page={page}/>
+         return <App page={page} resumeSession={resumeSession}/>
       } else {
          // Load requested job
          return <JobPage id={job} />

@@ -42,6 +42,7 @@
 
 #define kServerMultiSession                        "server-multiple-sessions"
 #define kServerProjectSharing                      "server-project-sharing"
+#define kServerProjectSharingRootDir               "server-project-sharing-root-dir"
 #define kServerUserHomePage                        "server-user-home-page"
 
 #define kRSessionExecCommand                       "rsession-exec-command"
@@ -59,7 +60,7 @@
 #define kAuthStaySignedIn                          "auth-stay-signed-in"
 
 #define kAuthSaml                                  "auth-saml"
-#define kAuthSamlPath                              "auth-saml-path"
+#define kAuthSamlBinPath                           "auth-saml-bin-path"
 #define kAuthSamlMetadataPath                      "auth-saml-metadata-path"
 #define kAuthSamlMetadataUrl                       "auth-saml-metadata-url"
 #define kAuthSamlIdpEntityId                       "auth-saml-idp-entity-id"
@@ -67,6 +68,7 @@
 #define kAuthSamlIdpSignCertPath                   "auth-saml-idp-sign-cert-path"
 #define kAuthSamlIdpPostBinding                    "auth-saml-idp-post-binding"
 #define kAuthSamlSsoInitiation                     "auth-saml-sso-initiation"
+#define kAuthSamlSpBaseUri                         "auth-saml-sp-base-uri"
 #define kAuthSamlSpEncryptionKeyPath               "auth-saml-sp-encryption-key-path"
 #define kAuthSamlSpEncryptionCertPath              "auth-saml-sp-encryption-cert-path"
 #define kAuthSamlSpNameIdFormat                    "auth-saml-sp-name-id-format"
@@ -122,9 +124,11 @@
 #define kLauncherAddress                             "launcher-address"
 #define kLauncherPort                                "launcher-port"
 #define kLauncherUseSsl                              "launcher-use-ssl"
+#define kLauncherVerifySslCerts                      "launcher-verify-ssl-certs"
 #define kLauncherSessionsEnabled                     "launcher-sessions-enabled"
 #define kLauncherDefaultCluster                      "launcher-default-cluster"
 #define kLauncherSessionsCallbackAddress             "launcher-sessions-callback-address"
+#define kLauncherSessionsCallbackVerifySslCerts      "launcher-sessions-callback-verify-ssl-certs"
 #define kLauncherSessionsContainerImage              "launcher-sessions-container-image"
 #define kLauncherSessionsContainerRunAsRoot          "launcher-sessions-container-run-as-root"
 #define kLauncherSessionsCreateContainerUser         "launcher-sessions-create-container-user"

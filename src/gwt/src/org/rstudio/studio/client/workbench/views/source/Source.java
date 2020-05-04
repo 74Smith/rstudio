@@ -403,6 +403,7 @@ public class Source implements InsertSourceHandler,
       dynamicCommands_.add(commands.sourceAsJob());
       dynamicCommands_.add(commands.runSelectionAsJob());
       dynamicCommands_.add(commands.runSelectionAsLauncherJob());
+      dynamicCommands_.add(commands.toggleSoftWrapMode());
       for (AppCommand command : dynamicCommands_)
       {
          command.setVisible(false);
@@ -627,6 +628,7 @@ public class Source implements InsertSourceHandler,
       }
       
       restoreDocuments(session);
+
       
       // get the key to use for active tab persistence; use ordinal-based key
       // for source windows rather than their ID to avoid unbounded accumulation
@@ -641,7 +643,7 @@ public class Source implements InsertSourceHandler,
       {
          @Override
          protected void onInit(Integer value)
-         {
+         { 
             if (value == null)
                return;
             if (value >= 0 && view_.getTabCount() > value)
@@ -2812,6 +2814,7 @@ public class Source implements InsertSourceHandler,
    
    public void onEditPresentationSource(final EditPresentationSourceEvent event)
    { 
+      openingForSourceNavigation_ = true;
       openFile(
             event.getSourceFile(), 
             FileTypeRegistry.RPRESENTATION,
@@ -2819,6 +2822,7 @@ public class Source implements InsertSourceHandler,
                @Override
                public void execute(final EditingTarget editor)
                {   
+                  openingForSourceNavigation_ = false;
                   TextEditingTargetPresentationHelper.navigateToSlide(
                                                          editor, 
                                                          event.getSlideIndex());
@@ -2961,10 +2965,15 @@ public class Source implements InsertSourceHandler,
          @Override
          public void execute(FileSystemItem file)
          {
+            // set flag indicating we are opening for a source navigation
+            openingForSourceNavigation_ = position != null || pattern != null;
+            
             openFile(file,
                      fileType,
-                     editingTargetAction);
-                     
+                     (target) -> {
+                        openingForSourceNavigation_ = false;
+                        editingTargetAction.execute(target);
+                     });      
          }
       };
 
@@ -3338,7 +3347,7 @@ public class Source implements InsertSourceHandler,
 
    private void confirmOpenLargeFile(FileSystemItem file,
                                      Operation openOperation,
-                                     Operation cancelOperation)
+                                     Operation noOperation)
    {
       StringBuilder msg = new StringBuilder();
       msg.append("The source file '" + file.getName() + "' is large (");
@@ -3348,7 +3357,9 @@ public class Source implements InsertSourceHandler,
       globalDisplay_.showYesNoMessage(GlobalDisplay.MSG_WARNING,
                                       "Confirm Open",
                                       msg.toString(),
+                                      false, // Don't include cancel
                                       openOperation,
+                                      noOperation,
                                       false);   // 'No' is default
    }
 
@@ -3379,6 +3390,16 @@ public class Source implements InsertSourceHandler,
                @Override
                public void onResponseReceived(SourceDocument document)
                {
+                  // if we are opening for a source navigation then we 
+                  // need to force Rmds into source mode
+                  if (openingForSourceNavigation_) 
+                  {
+                     document.getProperties()._setBoolean(
+                        TextEditingTarget.RMD_VISUAL_MODE, 
+                        false
+                     );
+                  }
+                  
                   dismissProgress.execute();
                   pMruList_.get().add(document.getPath());
                   EditingTarget target = addTab(document, OPEN_INTERACTIVE);
@@ -4903,10 +4924,14 @@ public class Source implements InsertSourceHandler,
          EditingTarget target = activeEditor_;
          if (target != null && target instanceof TextEditingTarget)
          {
-            getEditorContext(
-                  target.getId(),
-                  target.getPath(),
-                  ((TextEditingTarget) target).getDocDisplay());
+            TextEditingTarget editingTarget = (TextEditingTarget)target;
+            editingTarget.ensureTextEditorActive(() -> {
+               getEditorContext(
+                  editingTarget.getId(),
+                  editingTarget.getPath(),
+                  editingTarget.getDocDisplay()
+               );
+            });
             return;
          }
       }
@@ -5014,6 +5039,7 @@ public class Source implements InsertSourceHandler,
    private static final String KEY_ACTIVETAB = "activeTab";
    private boolean initialized_;
    private Timer debugSelectionTimer_ = null;
+   private boolean openingForSourceNavigation_ = false;
    
    private final SourceWindowManager windowManager_;
 

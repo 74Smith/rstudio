@@ -20,9 +20,12 @@ import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.theme.VerticalTabPanel;
+import org.rstudio.core.client.widget.FormLabel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.ThemedButton;
+import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorAttrProps;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorLinkCapabilities;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorLinkEditResult;
@@ -32,7 +35,6 @@ import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorLinkType;
 
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.user.client.Command;
-import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.Widget;
 
@@ -73,6 +75,8 @@ public class PanmirrorEditLinkDialog extends ModalDialog<PanmirrorLinkEditResult
          addLeftButton(removeLinkButton, ElementIds.VISUAL_MD_LINK_REMOVE_LINK_BUTTON); 
       }
       
+      capabilities_ = capabilities;
+      
       href_ = new PanmirrorHRefSelect(targets, capabilities);
       href_.addStyleName(RES.styles().hrefSelect());
       href_.addStyleName(RES.styles().spaced());
@@ -81,13 +85,14 @@ public class PanmirrorEditLinkDialog extends ModalDialog<PanmirrorLinkEditResult
       text_ = PanmirrorDialogsUtil.addTextBox(
          linkTab, 
          ElementIds.VISUAL_MD_LINK_TEXT, 
-         textLabel_ = new Label("Text"), 
+         textLabel_ = new FormLabel("Text:"), 
          link.text
       );
+      
       title_ = PanmirrorDialogsUtil.addTextBox(
          linkTab, 
          ElementIds.VISUAL_MD_LINK_TITLE, 
-         titleLabel_ = new Label("Title/Tooltip"), 
+         titleLabel_ = new FormLabel("Title/Tooltip:"), 
          link.title
       );
         
@@ -145,7 +150,8 @@ public class PanmirrorEditLinkDialog extends ModalDialog<PanmirrorLinkEditResult
       result.link.href = href_.getHRef();
       if (result.link.type != PanmirrorLinkType.Heading)
       {
-         result.link.text = text_.getValue().trim();
+         String text = text_.getValue().trim();
+         result.link.text = text.length() > 0 ? text : result.link.href;
          result.link.title = title_.getValue().trim();
          PanmirrorAttrProps attr = editAttr_.getAttr();
          result.link.id = attr.id;
@@ -163,16 +169,29 @@ public class PanmirrorEditLinkDialog extends ModalDialog<PanmirrorLinkEditResult
    @Override
    protected boolean validate(PanmirrorLinkEditResult result)
    {
-      return true;
+      GlobalDisplay globalDisplay = RStudioGinjector.INSTANCE.getGlobalDisplay();
+      if (StringUtil.isNullOrEmpty(result.link.href))
+      {
+         globalDisplay.showErrorMessage(
+            "Error", "You must provide a value for the link target."
+         );
+         href_.focus();
+         return false;
+      }
+      else 
+      {
+         return true;
+      }
    }
    
    private void manageVisibility()
    {
-      text_.setVisible(href_.getType() != PanmirrorLinkType.Heading);
-      textLabel_.setVisible(text_.isVisible());
-      title_.setVisible(text_.isVisible());
-      titleLabel_.setVisible(text_.isVisible());
-      editAttr_.setVisible(text_.isVisible());
+      boolean isHeadingLink = href_.getType() == PanmirrorLinkType.Heading;
+      text_.setVisible(capabilities_.text && !isHeadingLink);
+      textLabel_.setVisible(capabilities_.text && !isHeadingLink);
+      title_.setVisible(!isHeadingLink);
+      titleLabel_.setVisible(!isHeadingLink);
+      editAttr_.setVisible(!isHeadingLink);
    }
    
    private static PanmirrorDialogsResources RES = PanmirrorDialogsResources.INSTANCE;
@@ -181,10 +200,12 @@ public class PanmirrorEditLinkDialog extends ModalDialog<PanmirrorLinkEditResult
    
    private final PanmirrorHRefSelect href_;
    
-   private final Label textLabel_;
+   private final FormLabel textLabel_;
    private final TextBox text_;
-   private final Label titleLabel_;
+   private final FormLabel titleLabel_;
    private final TextBox title_;
+   
+   private final PanmirrorLinkCapabilities capabilities_;
 
    private final PanmirrorEditAttrWidget editAttr_;
 }

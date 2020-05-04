@@ -1,7 +1,7 @@
 /*
  * ServerMain.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -66,6 +66,7 @@
 #include "ServerOffline.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerREnvironment.hpp"
+#include "ServerXdgVars.hpp"
 
 // Pro includes
 #include "ServerActivation.hpp"
@@ -116,6 +117,9 @@ http::UriHandlerFunction blockingFileHandler()
    // return file
    return gwt::fileHandlerFunction(options.wwwLocalPath(),
                                    secure,
+                                   options.wwwIFrameEmbedding(),
+                                   options.wwwLegacyCookies(),
+                                   options.wwwIFrameLegacyCookies(),
                                    "/",
                                    mainPageFilter,
                                    initJs,
@@ -235,6 +239,7 @@ void httpServerAddHandlers()
    uri_handlers::add("/mathjax", secureAsyncHttpHandler(proxyContentRequest));
    uri_handlers::add("/connections", secureAsyncHttpHandler(proxyContentRequest));
    uri_handlers::add("/theme", secureAsyncHttpHandler(proxyContentRequest));
+   uri_handlers::add("/fonts", secureAsyncHttpHandler(proxyContentRequest));
    uri_handlers::add("/python", secureAsyncHttpHandler(proxyContentRequest));
    uri_handlers::add("/tutorial", secureAsyncHttpHandler(proxyContentRequest));
 
@@ -560,6 +565,7 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
+      boost::optional<system::User> serverUser;
       if (core::system::effectiveUserIsRoot())
       {
          auto shouldChown = [&](int depth, const FilePath& file)
@@ -577,14 +583,21 @@ int main(int argc, char * const argv[])
             return true;
          };
 
-         system::User serverUser;
-         error = system::User::getUserFromIdentifier(options.serverUser(), serverUser);
+         system::User serverUserObj;
+         error = system::User::getUserFromIdentifier(options.serverUser(), serverUserObj);
          if (error)
             return core::system::exitFailure(error, ERROR_LOCATION);
 
-         error = serverDataDir.changeOwnership(serverUser, true, shouldChown);
+         serverUser = serverUserObj;
+
+         error = serverDataDir.changeOwnership(serverUserObj, true, shouldChown);
          if (error)
-            return core::system::exitFailure(error, ERROR_LOCATION);
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + serverDataDir.getAbsolutePath() +
+                                 ". Is root squash enabled?");
+            LOG_ERROR(error);
+         }
       }
 
       // ensure permissions - the folder needs to be readable and writeable
@@ -630,7 +643,7 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
 
       // initialize database connectivity
-      error = server_core::database::initialize(true);
+      error = server_core::database::initialize(options.databaseConfigFile(), true, serverUser);
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
@@ -663,6 +676,11 @@ int main(int argc, char * const argv[])
             monitor::client().createLogDestination(core::log::LogLevel::WARN, kProgramIdentity));
       }
 
+      // initialize XDG var insertion
+      error = xdg_vars::initialize();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
+
       // call overlay initialize
       error = overlay::initialize();
       if (error)
@@ -683,7 +701,7 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
-      // add handlers and initiliaze addins (offline has distinct behavior)
+      // add handlers and initialize addins (offline has distinct behavior)
       if (server::options().serverOffline())
       {
          offline::httpServerAddHandlers();

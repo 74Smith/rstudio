@@ -1,7 +1,7 @@
 /*
  * ServerJobLauncher.cpp
  *
- * Copyright (C) 2018-19 by RStudio, PBC
+ * Copyright (C) 2018-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -23,6 +23,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncServer.hpp>
 #include <core/http/Cookie.hpp>
+#include <core/http/AuthCookies.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
@@ -33,6 +34,7 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixGroup.hpp>
+#include <core/system/Xdg.hpp>
 #include <core/text/DcfParser.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
@@ -64,9 +66,9 @@
 #include "ServerSessionRpc.hpp"
 
 #define kPrivateKey                "pk"
-#define kLauncherMountsFile        "/etc/rstudio/launcher-mounts"
-#define kLauncherEnvFile           "/etc/rstudio/launcher-env"
-#define kLauncherPortsFile         "/etc/rstudio/launcher-ports"
+#define kLauncherMountsFile        "launcher-mounts"
+#define kLauncherEnvFile           "launcher-env"
+#define kLauncherPortsFile         "launcher-ports"
 
 #define kInvalidPropertyError      "invalidProperty"
 
@@ -216,8 +218,8 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
 Error loadLauncherKeys()
 {
    // validate that the rsa public/private keys exist
-   FilePath privateKey("/etc/rstudio/launcher.pem");
-   FilePath publicKey("/etc/rstudio/launcher.pub");
+   FilePath privateKey = core::system::xdg::systemConfigFile("launcher.pem");
+   FilePath publicKey = core::system::xdg::systemConfigFile("launcher.pub");
 
    // if we are in load balancing mode and the keys are not generated
    // return an error as the admin needs to set up the keys across nodes
@@ -277,7 +279,8 @@ std::string getField(const std::map<std::string, std::string>& fields,
    return string_utils::trimWhitespace(iter->second);
 }
 
-Error parseLauncherMount(const std::map<std::string, std::string>& fields,
+Error parseLauncherMount(int lineNumber,
+                         const std::map<std::string, std::string>& fields,
                          JobTypeScope* pJobScope,
                          WorkbenchScope* pWorkbenchScope,
                          std::string* pCluster,
@@ -285,10 +288,24 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
 {
    using namespace rstudio::job_launcher::impls;
 
-   std::string path = getField(fields, "Path");
+   std::string mountType = getField(fields, "MountType");
    std::string mountPath = getField(fields, "MountPath");
    std::string host = getField(fields, "Host");
    *pCluster = getField(fields, "Cluster");
+
+   // mount type is a newer edition - back when the only mounts supported were
+   // host and nfs, this was not required. for backwards compatibility, if it
+   // is not set, attempt to infer it
+   if (mountType.empty())
+   {
+      std::string lineNumberStr = safe_convert::numberToString(lineNumber);
+      mountType = host.empty() ? "Host" : "Nfs";
+      LOG_WARNING_MESSAGE("Launcher mount on line " + lineNumberStr +
+                          " specified without a MountType, inferred to be " + mountType +
+                          " - it is strongly recommended "
+                          "that all mounts within the " kLauncherMountsFile " file explicitly specify "
+                          "the desired mount type");
+   }
 
    bool readOnly = (boost::iequals(getField(fields, "ReadOnly"), "true"));
 
@@ -305,13 +322,6 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
    if (error)
       return error;
 
-   if (path.empty())
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Path must be specified to indicate where the data source lives",
-                         ERROR_LOCATION);
-   }
-
    if (mountPath.empty())
    {
       return systemError(boost::system::errc::protocol_error,
@@ -322,40 +332,165 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
    pMount->mountPath = mountPath;
    pMount->readOnly = readOnly;
 
-   if (host.empty())
+   if (boost::iequals(mountType, "host"))
    {
-      // host mount
-      pMount->mount = HostMount(path);
+      std::string path = getField(fields, "Path");
+      if (path.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Path must be specified for 'Host' mounts to indicate where the data source lives",
+                            ERROR_LOCATION);
+      }
+      pMount->mountSource = MountSource(HostMount(path));
+   }
+   else if (boost::iequals(mountType, "nfs"))
+   {
+      std::string path = getField(fields, "Path");
+      if (path.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Path must be specified for 'Nfs' mounts to indicate where the data source lives",
+                            ERROR_LOCATION);
+      }
+      pMount->mountSource = MountSource(NfsMount(host, path));
+   }
+   else if (boost::iequals(mountType, "cephfs"))
+   {
+      std::string monitorsStr = getField(fields, "Monitors");
+      if (monitorsStr.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "A comma-separated list of monitors must be  specified for 'CephFs' mounts",
+                            ERROR_LOCATION);
+      }
+
+      // separate the monitors into a vector
+      std::vector<std::string> monitors;
+      boost::split(monitors, monitorsStr, boost::is_any_of(","));
+
+      // all other fields are optional
+      std::string path = getField(fields, "Path");
+      std::string user = getField(fields, "User");
+      std::string secretFile = getField(fields, "SecretFile");
+      std::string secretRef = getField(fields, "SecretRef");
+      pMount->mountSource = MountSource(CephFsMount(monitors, path, user, secretFile, secretRef));
+   }
+   else if (boost::iequals(mountType, "glusterfs"))
+   {
+      std::string path = getField(fields, "Path");
+      if (path.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Path must be specified for 'GlusterFs' mounts",
+                            ERROR_LOCATION);
+      }
+
+      std::string endpoints = getField(fields, "Endpoints");
+      if (endpoints.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Endpoints must be specified for 'GlusterFs' mounts",
+                            ERROR_LOCATION);
+      }
+
+      pMount->mountSource = MountSource(GlusterFsMount(endpoints, path));
+   }
+   else if (boost::iequals(mountType, "azurefile"))
+   {
+      std::string secretName = getField(fields, "SecretName");
+      if (secretName.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "SecretName must be specified for 'AzureFile' mounts",
+                            ERROR_LOCATION);
+      }
+
+      std::string shareName = getField(fields, "ShareName");
+      if (shareName.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "ShareName must be specified for 'AzureFile' mounts",
+                            ERROR_LOCATION);
+      }
+
+      pMount->mountSource = MountSource(AzureFileMount(secretName, shareName));
+   }
+   else if (boost::iequals(mountType, "kubernetespersistentvolumeclaim"))
+   {
+      std::string claimName = getField(fields, "ClaimName");
+      if (claimName.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "ClaimName must be specified for 'KubernetesPersistentVolumeClaim' mounts",
+                            ERROR_LOCATION);
+      }
+
+      json::Object mountObj;
+      mountObj["claimName"] = claimName;
+
+      pMount->mountSource = MountSource("kubernetesPersistentVolumeClaim", mountObj);
+   }
+   else if (boost::iequals(mountType, "passthrough"))
+   {
+      std::string filePathStr = getField(fields, "FilePath");
+      if (filePathStr.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "FilePath must be specified for 'Passthrough' mounts",
+                            ERROR_LOCATION);
+      }
+
+      FilePath passthroughFile(filePathStr);
+      std::string contents;
+
+      Error error = core::readStringFromFile(passthroughFile, &contents);
+      if (error)
+      {
+         error.addProperty("description", "Could not read passthrough mount file contents");
+         return error;
+      }
+
+      json::Object mountObj;
+      error = mountObj.parse(contents);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Passthrough mount file " + passthroughFile.getAbsolutePath() +
+                              " does not contain a valid JSON object");
+         return error;
+      }
+
+      pMount->mountSource = MountSource(PassthroughMount(mountObj));
    }
    else
    {
-      // nfs mount
-      pMount->mount = NfsMount(host, path);
+      return systemError(boost::system::errc::protocol_error,
+                         "Unsupported mount type '" + mountType + "' specified in " kLauncherMountsFile,
+                         ERROR_LOCATION);
    }
 
    return Success();
 }
 
-Error parseLauncherMountsFile()
+Error parseLauncherMountsFile(const FilePath& mountsFile)
 {
    using namespace rstudio::job_launcher::impls;
 
    std::string contents;
-   FilePath mountsFile(kLauncherMountsFile);
 
    // mounts are not required - if not found just skip
    if (!mountsFile.exists())
       return Success();
 
    Error error = text::parseMultiDcfFile(mountsFile, true,
-    [](const std::map<std::string, std::string>& mountEntry) -> Error
+    [](int lineNumber, const std::map<std::string, std::string>& mountEntry) -> Error
     {
        JobTypeScope jobScope;
        WorkbenchScope workbenchScope;
        std::string cluster;
        Mount mount;
 
-       Error error = parseLauncherMount(mountEntry, &jobScope, &workbenchScope, &cluster, &mount);
+       Error error = parseLauncherMount(lineNumber, mountEntry, &jobScope, &workbenchScope, &cluster, &mount);
        if (error)
           return error;
 
@@ -363,7 +498,7 @@ Error parseLauncherMountsFile()
        return Success();
     });
 
-   return Success();
+   return error;
 }
 
 class MountTransformVisitor : public boost::static_visitor<void>
@@ -379,6 +514,24 @@ public:
    void operator()(rstudio::job_launcher::impls::NfsMount& mount) const
    {
       return transform(mount.path);
+   }
+
+   void operator()(rstudio::job_launcher::impls::CephFsMount& mount) const
+   {
+      return transform(mount.path);
+   }
+
+   void operator()(rstudio::job_launcher::impls::GlusterFsMount& mount) const
+   {
+      return transform(mount.path);
+   }
+
+   void operator()(rstudio::job_launcher::impls::AzureFileMount& mount) const
+   {
+   }
+
+   void operator()(rstudio::job_launcher::impls::PassthroughMount& mount) const
+   {
    }
 
    void transform(std::string& path) const
@@ -417,17 +570,15 @@ Error parseEnvironmentString(const std::string& environmentStr,
    return Success();
 }
 
-Error parseLauncherEnvironmentFile()
+Error parseLauncherEnvironmentFile(const FilePath& envFile)
 {
-   FilePath envFile(kLauncherEnvFile);
-
    // environment variable overrides are not required
    if (!envFile.exists())
       return Success();
 
    // attempt to read extended DCF format first
    Error error = text::parseMultiDcfFile(envFile, true,
-    [](const std::map<std::string, std::string>& fields) -> Error
+    [](int, const std::map<std::string, std::string>& fields) -> Error
     {
        std::string cluster = getField(fields, "Cluster");
 
@@ -511,17 +662,15 @@ Error parsePortsString(const std::string& portsStr,
    return Success();
 }
 
-Error parseLauncherPortsFile()
+Error parseLauncherPortsFile(const FilePath& portsFile)
 {
-   FilePath portsFile(kLauncherPortsFile);
-
    // exposed ports are not required
    if (!portsFile.exists())
       return Success();
 
    // attempt to read extended DCF format first
    Error error = text::parseMultiDcfFile(portsFile, true,
-    [](const std::map<std::string, std::string>& fields) -> Error
+    [](int, const std::map<std::string, std::string>& fields) -> Error
     {
        std::string cluster = getField(fields, "Cluster");
 
@@ -728,8 +877,11 @@ void transformMount(
 {
    boost::replace_all(pMount->mountPath, "{USER}", user);
 
-   MountTransformVisitor visitor(user);
-   boost::apply_visitor(visitor, pMount->mount);
+   if (pMount->mountSource.mount)
+   {
+      MountTransformVisitor visitor(user);
+      boost::apply_visitor(visitor, pMount->mountSource.mount.get());
+   }
 }
 
 void transformEnvVar(
@@ -1087,10 +1239,10 @@ void setProfile(const std::string& sessionUrl,
    // because it is only applicable to the job launcher session and users should always be able
    // to continue to log in to their session
    http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie("user-id", pProfile->context.username,
+         http::secure_cookie::createSecureCookie(kUserIdCookie, pProfile->context.username,
                                                  http::Request(),
                                                   boost::posix_time::time_duration(24 * 365, 0, 0, 0),
-                                                  "/", false);
+                                                  "/", false, false, false);
    pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
 
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
@@ -1149,6 +1301,8 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.args.push_back({"--" kRServerAddress,
                                     options().getOverlayOption(kLauncherSessionsCallbackAddress)});
       pProfile->config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
+      pProfile->config.args.push_back({"--" kRServerVerifySslCerts,
+                                    options().getOverlayOption(kLauncherSessionsCallbackVerifySslCerts)});
    }
 
    // set file locking to distributed mode - this is necessary for the session file locks
@@ -1329,6 +1483,9 @@ void constructJob(const std::string& sessionUrl,
                std::make_pair(kRStudioMinimumUserId,
                               safe_convert::numberToString(options().authMinimumUserId())));
    }
+
+   // forward any XDG environment variables
+   core::system::xdg::forwardXdgEnvVars(&pJob->environment);
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,
@@ -1381,6 +1538,13 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
    LaunchParameters launchParams;
    std::string sessionUrl;
 
+   auto launchParamsMissingError = [&](const ErrorLocation& errorLocation)
+   {
+      Error error(core::json::errc::LaunchParametersMissing, errorLocation);
+      error.addProperty("session", profile.context.scope.id());
+      return error;
+   };
+
    // extract any launch parameters from the request
    json::JsonRpcRequest req;
    Error error = json::parseJsonRpcRequest(request.body(), &req);
@@ -1400,7 +1564,7 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
       {
          // launch params were not specified - return an error as we cannot assume
          // what launch configuration the user intended
-         return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
+         return launchParamsMissingError(ERROR_LOCATION);
       }
 
       // extract session url (needed when creating Jupyter/External Workbench sessions to set base url)
@@ -1415,7 +1579,7 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
    }
    else
    {
-      return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
+      return launchParamsMissingError(ERROR_LOCATION);
    }
 
    return launchSession(profile, args, launchParams, sessionUrl,
@@ -1578,7 +1742,8 @@ createLauncherClient(boost::asio::io_service& ioService)
                ioService,
                getServerStringOption(kLauncherAddress),
                port,
-               getServerBoolOption(kLauncherUseSsl));
+               getServerBoolOption(kLauncherUseSsl),
+               getServerBoolOption(kLauncherVerifySslCerts));
    }
 }
 
@@ -1619,24 +1784,27 @@ Error initialize()
    }
 
    // container configuration files
-   Error error = parseLauncherMountsFile();
+   FilePath mountsFile = core::system::xdg::systemConfigFile(kLauncherMountsFile);
+   Error error = parseLauncherMountsFile(mountsFile);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not parse " kLauncherMountsFile " file");
+      LOG_ERROR_MESSAGE("Could not parse " + mountsFile.getAbsolutePath() + " file");
       return error;
    }
 
-   error = parseLauncherEnvironmentFile();
+   FilePath envFile = core::system::xdg::systemConfigFile(kLauncherEnvFile);
+   error = parseLauncherEnvironmentFile(envFile);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not parse " kLauncherEnvFile " file");
+      LOG_ERROR_MESSAGE("Could not parse " + envFile.getAbsolutePath() + " file");
       return error;
    }
 
-   error = parseLauncherPortsFile();
+   FilePath portsFile = core::system::xdg::systemConfigFile(kLauncherPortsFile);
+   error = parseLauncherPortsFile(portsFile);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not parse " kLauncherPortsFile " file");
+      LOG_ERROR_MESSAGE("Could not parse " + portsFile.getAbsolutePath() + " file");
       return error;
    }
 

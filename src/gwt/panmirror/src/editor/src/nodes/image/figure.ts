@@ -13,15 +13,34 @@
  *
  */
 
-import { Node as ProsemirrorNode, Schema } from 'prosemirror-model';
+import { Node as ProsemirrorNode, Schema, Fragment } from 'prosemirror-model';
 import { Plugin, PluginKey, EditorState, Transaction, NodeSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
+import { Transform } from 'prosemirror-transform';
+
+import { findChildrenByType } from 'prosemirror-utils';
 
 import { Extension } from '../../api/extension';
 import { EditorUI } from '../../api/ui';
 import { BaseKey } from '../../api/basekeys';
 import { exitNode } from '../../api/command';
-import { PandocToken, PandocTokenType, ProsemirrorWriter, PandocExtensions } from '../../api/pandoc';
+import { EditorOptions } from '../../api/options';
+import { EditorEvents } from '../../api/events';
+import { FixupContext } from '../../api/fixup';
+import { isSingleLineHTML } from '../../api/html';
+import { getMarkAttrs } from '../../api/mark';
+import {
+  PandocToken,
+  PandocTokenType,
+  ProsemirrorWriter,
+  PandocExtensions,
+  kRawBlockContent,
+  kRawBlockFormat,
+  imageAttributesAvailable,
+} from '../../api/pandoc';
+import { PandocCapabilities } from '../../api/pandoc_capabilities';
+import { trTransform } from '../../api/transaction';
+import { EditorFormat } from '../../api/format';
 
 import {
   imageAttrsFromDOM,
@@ -29,22 +48,29 @@ import {
   imageDOMOutputSpec,
   imagePandocOutputWriter,
   pandocImageHandler,
+  imageAttrsFromHTML,
 } from './image';
 import { ImageNodeView } from './image-view';
-
-import './figure-styles.css';
+import { inlineHTMLIsImage } from './image-util';
 
 const plugin = new PluginKey('figure');
 
-const extension = (pandocExtensions: PandocExtensions): Extension => {
-  const imageAttr = pandocExtensions.link_attributes;
+const extension = (
+  pandocExtensions: PandocExtensions,
+  _pandocCapabilities: PandocCapabilities,
+  ui: EditorUI,
+  _format: EditorFormat,
+  _options: EditorOptions,
+  events: EditorEvents,
+): Extension | null => {
+  const imageAttr = imageAttributesAvailable(pandocExtensions);
 
   return {
     nodes: [
       {
         name: 'figure',
         spec: {
-          attrs: imageNodeAttrsSpec(imageAttr),
+          attrs: imageNodeAttrsSpec(true, imageAttr),
           content: 'inline*',
           group: 'block',
           draggable: true,
@@ -73,15 +99,29 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
           },
         },
         pandoc: {
-          writer: imagePandocOutputWriter(true, imageAttr),
+          writer: imagePandocOutputWriter(true, ui),
 
-          // intercept paragraphs with a single image and process them as figures
+          // intercept  paragraphs with a single image and process them as figures
           blockReader: (schema: Schema, tok: PandocToken, writer: ProsemirrorWriter) => {
-            // unroll figures from paragraphs
+            // helper to process html image
+            const handleHTMLImage = (html: string) => {
+              const attrs = imageAttrsFromHTML(html);
+              if (attrs) {
+                writer.addNode(schema.nodes.figure, attrs, []);
+                return true;
+              } else {
+                return false;
+              }
+            };
+
+            // unroll figure from paragraph with single image
             if (isParaWrappingFigure(tok)) {
               const handler = pandocImageHandler(true, imageAttr)(schema);
               handler(writer, tok.c[0]);
               return true;
+              // unroll figure from html RawBlock with single <img> tag
+            } else if (isHTMLImageBlock(tok)) {
+              return handleHTMLImage(tok.c[kRawBlockContent]);
             } else {
               return false;
             }
@@ -90,6 +130,28 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
       },
     ],
 
+    fixups: (_schema: Schema) => {
+      return [
+        (tr: Transaction, context: FixupContext) => {
+          if (context === FixupContext.Load) {
+            return convertImagesToFigure(tr);
+          } else {
+            return tr;
+          }
+        },
+      ];
+    },
+
+    appendTransaction: (schema: Schema) => {
+      return [
+        {
+          name: 'figure-convert',
+          nodeFilter: node => node.type === schema.nodes.image,
+          append: convertImagesToFigure,
+        },
+      ];
+    },
+
     baseKeys: (schema: Schema) => {
       return [
         { key: BaseKey.Enter, command: exitNode(schema.nodes.figure, -1, false) },
@@ -97,14 +159,14 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
       ];
     },
 
-    plugins: (_schema: Schema, ui: EditorUI) => {
+    plugins: (_schema: Schema) => {
       return [
         new Plugin({
           key: plugin,
           props: {
             nodeViews: {
               figure(node: ProsemirrorNode, view: EditorView, getPos: boolean | (() => number)) {
-                return new ImageNodeView(node, view, getPos as () => number, ui, imageAttr);
+                return new ImageNodeView(node, view, getPos as () => number, ui, events, pandocExtensions);
               },
             },
           },
@@ -134,13 +196,68 @@ export function deleteCaption() {
   };
 }
 
+function convertImagesToFigure(tr: Transaction) {
+  return trTransform(tr, imagesToFiguresTransform);
+}
+
+function imagesToFiguresTransform(tr: Transform) {
+  const schema = tr.doc.type.schema;
+  const images = findChildrenByType(tr.doc, schema.nodes.image);
+  images.forEach(image => {
+    // position reflecting steps already taken in this handler
+    const mappedPos = tr.mapping.mapResult(image.pos);
+
+    // process image so long as it wasn't deleted by a previous step
+    if (!mappedPos.deleted) {
+      // resolve image pos
+      const imagePos = tr.doc.resolve(mappedPos.pos);
+
+      // if it's an image in a standalone paragraph, convert it to a figure
+      if (imagePos.parent.type === schema.nodes.paragraph && imagePos.parent.childCount === 1) {
+        // figure attributes
+        const attrs = image.node.attrs;
+
+        // extract linkTo from link mark (if any)
+        if (schema.marks.link.isInSet(image.node.marks)) {
+          const linkAttrs = getMarkAttrs(
+            tr.doc,
+            { from: image.pos, to: image.pos + image.node.nodeSize },
+            schema.marks.link,
+          );
+          if (linkAttrs && linkAttrs.href) {
+            attrs.linkTo = linkAttrs.href;
+          }
+        }
+
+        // figure content
+        const content = attrs.alt ? Fragment.from(schema.text(attrs.alt)) : Fragment.empty;
+
+        // replace image with figure
+        const figure = schema.nodes.figure.createAndFill(attrs, content);
+        if (figure) {
+          tr.replaceRangeWith(mappedPos.pos, mappedPos.pos + image.node.nodeSize, figure);
+        }
+      }
+    }
+  });
+}
+
 function isParaWrappingFigure(tok: PandocToken) {
-  return (
-    tok.t === PandocTokenType.Para && // is a paragraph
-    tok.c &&
-    tok.c.length === 1 && // which has 1 child
-    tok.c[0].t === PandocTokenType.Image
-  ); // of type image
+  return isSingleChildParagraph(tok) && tok.c[0].t === PandocTokenType.Image;
+}
+
+function isHTMLImageBlock(tok: PandocToken) {
+  if (tok.t === PandocTokenType.RawBlock) {
+    const format = tok.c[kRawBlockFormat];
+    const text = tok.c[kRawBlockContent] as string;
+    return format === 'html' && isSingleLineHTML(text) && inlineHTMLIsImage(text);
+  } else {
+    return false;
+  }
+}
+
+function isSingleChildParagraph(tok: PandocToken) {
+  return tok.t === PandocTokenType.Para && tok.c && tok.c.length === 1;
 }
 
 export default extension;

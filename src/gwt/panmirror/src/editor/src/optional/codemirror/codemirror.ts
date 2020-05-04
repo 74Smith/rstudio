@@ -124,7 +124,7 @@ class CodeBlockNodeView implements NodeView {
 
     // theming
     this.dom.classList.add('pm-code-editor');
-    this.dom.classList.add('pm-block-border-color');
+    this.dom.classList.add(options.borderColorClass || 'pm-block-border-color');
     if (this.options.classes) {
       this.options.classes.forEach(className => this.dom.classList.add(className));
     }
@@ -177,6 +177,7 @@ class CodeBlockNodeView implements NodeView {
       return false;
     }
     this.node = node;
+    this.updateMode();
     const change = computeChange(this.cm.getValue(), node.textContent);
     if (change) {
       this.updating = true;
@@ -241,7 +242,7 @@ class CodeBlockNodeView implements NodeView {
 
   private updateMode() {
     const lang = this.options.lang(this.node, this.cm.getValue());
-    const mode = lang ? modeForLang(lang) : null;
+    const mode = lang ? modeForLang(lang, this.options) : null;
     if (mode !== this.cm.getOption('mode')) {
       this.cm.setOption('mode', mode);
     }
@@ -276,6 +277,9 @@ class CodeBlockNodeView implements NodeView {
       'Ctrl-Enter': exitBlock,
       'Shift-Enter': exitBlock,
       [`${mod}-Enter`]: exitBlock,
+      F4: () => {
+        return this.options.attrEditFn ? this.options.attrEditFn(view.state, view.dispatch, view) : CodeMirror.Pass;
+      },
     });
   }
 
@@ -374,9 +378,25 @@ const kModeMap: { [key: string]: string } = {
   bash: 'bash',
 };
 
-function modeForLang(lang: string) {
-  if (kModeMap.hasOwnProperty(lang)) {
-    return kModeMap[lang];
+const kBookdownThereomModeMap: { [key: string]: string } = {
+  theorem: 'stex',
+  lemma: 'stex',
+  corollary: 'stex',
+  proposition: 'stex',
+  conjecture: 'stex',
+  definition: 'stex',
+  example: 'stex',
+  exercise: 'stex',
+};
+
+function modeForLang(lang: string, options: CodeViewOptions) {
+  const modeMap = {
+    ...kModeMap,
+    ...(options.bookdownTheorems ? kBookdownThereomModeMap : {}),
+  };
+
+  if (modeMap.hasOwnProperty(lang)) {
+    return modeMap[lang];
   } else {
     return null;
   }

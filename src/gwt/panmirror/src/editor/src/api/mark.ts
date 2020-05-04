@@ -17,7 +17,7 @@ import { Mark, MarkSpec, MarkType, ResolvedPos, Node as ProsemirrorNode } from '
 import { EditorState, Selection } from 'prosemirror-state';
 import { InputRule } from 'prosemirror-inputrules';
 
-import { PandocTokenReader, PandocMarkWriterFn, PandocAstOutputFilter, PandocMarkdownOutputFilter } from './pandoc';
+import { PandocTokenReader, PandocMarkWriterFn, PandocInlineHTMLReaderFn } from './pandoc';
 import { mergedTextNodes } from './text';
 import { findChildrenByMark } from 'prosemirror-utils';
 import { MarkTransaction } from './transaction';
@@ -28,12 +28,11 @@ export interface PandocMark {
   readonly noInputRules?: boolean;
   readonly pandoc: {
     readonly readers: readonly PandocTokenReader[];
+    readonly inlineHTMLReader?: PandocInlineHTMLReaderFn;
     readonly writer: {
       priority: number;
       write: PandocMarkWriterFn;
     };
-    readonly astOutputFilter?: PandocAstOutputFilter;
-    readonly markdownOutputFilter?: PandocMarkdownOutputFilter;
   };
 }
 
@@ -209,9 +208,34 @@ export function removeInvalidatedMarks(
     const markedRange = getMarkRange(tr.doc.resolve(from), markType);
     if (markedRange) {
       const text = tr.doc.textBetween(markedRange.from, markedRange.to);
-      if (!re.test(text)) {
+      if (!text.match(re)) {
         tr.removeMark(markedRange.from, markedRange.to, markType);
         tr.removeStoredMark(markType);
+      }
+    }
+  });
+}
+
+export function splitInvalidatedMarks(
+  tr: MarkTransaction,
+  node: ProsemirrorNode,
+  pos: number,
+  validLength: (text: string) => number,
+  markType: MarkType,
+) {
+  const hasMarkType = (nd: ProsemirrorNode) => markType.isInSet(nd.marks);
+  const markedNodes = findChildrenByMark(node, markType, true);
+  markedNodes.forEach(markedNode => {
+    const mark = hasMarkType(markedNode.node);
+    if (mark) {
+      const from = pos + 1 + markedNode.pos;
+      const markRange = getMarkRange(tr.doc.resolve(from), markType);
+      if (markRange) {
+        const text = tr.doc.textBetween(markRange.from, markRange.to);
+        const length = validLength(text);
+        if (length > -1 && length !== text.length) {
+          tr.removeMark(markRange.from + length, markRange.to, markType);
+        }
       }
     }
   });
@@ -223,8 +247,9 @@ export function detectAndApplyMarks(
   pos: number,
   re: RegExp,
   markType: MarkType,
-  attrs = {},
+  attrs: {} | ((match: RegExpMatchArray) => {}) = {},
 ) {
+  re.lastIndex = 0;
   const textNodes = mergedTextNodes(node, (_node: ProsemirrorNode, parentNode: ProsemirrorNode) =>
     parentNode.type.allowsMarkType(markType),
   );
@@ -234,8 +259,12 @@ export function detectAndApplyMarks(
     while (match !== null) {
       const from = pos + 1 + textNode.pos + match.index;
       const to = from + match[0].length;
-      if (!tr.doc.rangeHasMark(from, to, markType)) {
-        const mark = markType.create(attrs);
+      const range = getMarkRange(tr.doc.resolve(to), markType);
+      if (
+        (!range || range.from !== from || range.to !== to) &&
+        !tr.doc.rangeHasMark(from, to, markType.schema.marks.code)
+      ) {
+        const mark = markType.create(attrs instanceof Function ? attrs(match) : attrs);
         tr.addMark(from, to, mark);
         if (tr.selection.anchor === to) {
           tr.removeStoredMark(mark.type);
@@ -244,4 +273,5 @@ export function detectAndApplyMarks(
       match = re.lastIndex !== 0 ? re.exec(textNode.text) : null;
     }
   });
+  re.lastIndex = 0;
 }

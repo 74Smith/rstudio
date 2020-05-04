@@ -76,8 +76,12 @@ esac
 
 # configure container-specific values
 case "$IMAGE_SHORT" in
-   precise)
-      CONTAINER_OS="precise"
+   xenial)
+      CONTAINER_OS="xenial"
+      CONTAINER_ARCH="x86_64"
+      ;;
+   bionic)
+      CONTAINER_OS="bionic"
       CONTAINER_ARCH="x86_64"
       ;;
    centos6)
@@ -111,7 +115,8 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "Compiles RStudio Monitor inside a Docker container."
     echo -e "Usage: docker-compile-monitor.sh distro-name product-name [version] [variant]\n"
     echo -e "Valid distros (all are x86_64):\n"
-    echo -e "precise"
+    echo -e "bionic"
+    echo -e "xenial"
     echo -e "centos6"
     echo -e "centos8"
     echo -e "opensuse"

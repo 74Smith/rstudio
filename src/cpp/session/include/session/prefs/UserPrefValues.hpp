@@ -76,6 +76,7 @@ namespace prefs {
 #define kPanesQuadrants "quadrants"
 #define kPanesTabSet1 "tabSet1"
 #define kPanesTabSet2 "tabSet2"
+#define kPanesHiddenTabSet "hiddenTabSet"
 #define kPanesConsoleLeftOnTop "console_left_on_top"
 #define kPanesConsoleRightOnTop "console_right_on_top"
 #define kUseSpacesForTab "use_spaces_for_tab"
@@ -135,6 +136,7 @@ namespace prefs {
 #define kReindentOnPaste "reindent_on_paste"
 #define kVerticallyAlignArgumentsIndent "vertically_align_arguments_indent"
 #define kSoftWrapRFiles "soft_wrap_r_files"
+#define kSoftWrapRmdFiles "soft_wrap_rmd_files"
 #define kFocusConsoleAfterExec "focus_console_after_exec"
 #define kFoldStyle "fold_style"
 #define kFoldStyleBeginOnly "begin-only"
@@ -155,6 +157,8 @@ namespace prefs {
 #define kFontSizePoints "font_size_points"
 #define kHelpFontSizePoints "help_font_size_points"
 #define kEditorTheme "editor_theme"
+#define kServerEditorFontEnabled "server_editor_font_enabled"
+#define kServerEditorFont "server_editor_font"
 #define kDefaultEncoding "default_encoding"
 #define kToolbarVisible "toolbar_visible"
 #define kDefaultProjectLocation "default_project_location"
@@ -236,6 +240,7 @@ namespace prefs {
 #define kShowRmdRenderCommand "show_rmd_render_command"
 #define kEnableTextDrag "enable_text_drag"
 #define kShowHiddenFiles "show_hidden_files"
+#define kSortFileNamesNaturally "sort_file_names_naturally"
 #define kJobsTabVisibility "jobs_tab_visibility"
 #define kJobsTabVisibilityClosed "closed"
 #define kJobsTabVisibilityShown "shown"
@@ -288,6 +293,7 @@ namespace prefs {
 #define kViewDirAfterRCmdCheck "view_dir_after_r_cmd_check"
 #define kHideObjectFiles "hide_object_files"
 #define kRestoreLastProject "restore_last_project"
+#define kProjectSafeStartupSeconds "project_safe_startup_seconds"
 #define kUseTinytex "use_tinytex"
 #define kCleanTexi2dviOutput "clean_texi2dvi_output"
 #define kLatexShellEscape "latex_shell_escape"
@@ -318,10 +324,25 @@ namespace prefs {
 #define kEnableVisualMarkdownEditingMode "enable_visual_markdown_editing_mode"
 #define kVisualMarkdownEditingWrapAuto "visual_markdown_editing_wrap_auto"
 #define kVisualMarkdownEditingWrapColumn "visual_markdown_editing_wrap_column"
+#define kVisualMarkdownEditingMaxContentWidth "visual_markdown_editing_max_content_width"
+#define kVisualMarkdownEditingFontSizePoints "visual_markdown_editing_font_size_points"
 #define kDisabledAriaLiveAnnouncements "disabled_aria_live_announcements"
 #define kScreenreaderConsoleAnnounceLimit "screenreader_console_announce_limit"
 #define kFileMonitorIgnoredComponents "file_monitor_ignored_components"
 #define kInstallPkgDepsIndividually "install_pkg_deps_individually"
+#define kGraphicsBackend "graphics_backend"
+#define kGraphicsBackendDefault "default"
+#define kGraphicsBackendCairo "cairo"
+#define kGraphicsBackendCairoPng "cairo-png"
+#define kGraphicsBackendQuartz "quartz"
+#define kGraphicsBackendWindows "windows"
+#define kGraphicsBackendRagg "ragg"
+#define kGraphicsAntialiasing "graphics_antialiasing"
+#define kGraphicsAntialiasingDefault "default"
+#define kGraphicsAntialiasingNone "none"
+#define kGraphicsAntialiasingGray "gray"
+#define kGraphicsAntialiasingSubpixel "subpixel"
+#define kBrowserFixedWidthFonts "browser_fixed_width_fonts"
 
 class UserPrefValues: public Preferences
 {
@@ -706,6 +727,12 @@ public:
    core::Error setSoftWrapRFiles(bool val);
 
    /**
+    * Whether to soft-wrap R Markdown files (and similar types such as R HTML and R Notebooks)
+    */
+   bool softWrapRmdFiles();
+   core::Error setSoftWrapRmdFiles(bool val);
+
+   /**
     * Whether to focus the R console after executing an R command from a script.
     */
    bool focusConsoleAfterExec();
@@ -794,6 +821,18 @@ public:
     */
    std::string editorTheme();
    core::Error setEditorTheme(std::string val);
+
+   /**
+    * Whether to use a custom editor font in RStudio Server.
+    */
+   bool serverEditorFontEnabled();
+   core::Error setServerEditorFontEnabled(bool val);
+
+   /**
+    * The name of the fixed-width editor font to use with RStudio Server.
+    */
+   std::string serverEditorFont();
+   core::Error setServerEditorFont(std::string val);
 
    /**
     * The default character encoding to use when saving files.
@@ -1114,6 +1153,12 @@ public:
    core::Error setShowHiddenFiles(bool val);
 
    /**
+    * Whether to sort file names naturally, so that e.g., file10.R comes after file9.R
+    */
+   bool sortFileNamesNaturally();
+   core::Error setSortFileNamesNaturally(bool val);
+
+   /**
     * The visibility of the Jobs tab.
     */
    std::string jobsTabVisibility();
@@ -1288,6 +1333,12 @@ public:
    core::Error setRestoreLastProject(bool val);
 
    /**
+    * The number of seconds after which a project is deemed to have successfully started.
+    */
+   int projectSafeStartupSeconds();
+   core::Error setProjectSafeStartupSeconds(int val);
+
+   /**
     * Use tinytex to compile .tex files.
     */
    bool useTinytex();
@@ -1414,6 +1465,18 @@ public:
    core::Error setVisualMarkdownEditingWrapColumn(int val);
 
    /**
+    * Maximum content width for visual editing mode, in pixels
+    */
+   int visualMarkdownEditingMaxContentWidth();
+   core::Error setVisualMarkdownEditingMaxContentWidth(int val);
+
+   /**
+    * The default visual editing mode font size, in points
+    */
+   int visualMarkdownEditingFontSizePoints();
+   core::Error setVisualMarkdownEditingFontSizePoints(int val);
+
+   /**
     * List of aria-live announcements to disable.
     */
    core::json::Array disabledAriaLiveAnnouncements();
@@ -1436,6 +1499,24 @@ public:
     */
    bool installPkgDepsIndividually();
    core::Error setInstallPkgDepsIndividually(bool val);
+
+   /**
+    * R graphics backend.
+    */
+   std::string graphicsBackend();
+   core::Error setGraphicsBackend(std::string val);
+
+   /**
+    * Type of anti-aliasing to be used for generated R plots.
+    */
+   std::string graphicsAntialiasing();
+   core::Error setGraphicsAntialiasing(std::string val);
+
+   /**
+    * List of fixed-width fonts to check for browser support.
+    */
+   core::json::Array browserFixedWidthFonts();
+   core::Error setBrowserFixedWidthFonts(core::json::Array val);
 
 };
 

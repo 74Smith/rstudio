@@ -843,6 +843,19 @@ core::Error UserPrefValues::setSoftWrapRFiles(bool val)
 }
 
 /**
+ * Whether to soft-wrap R Markdown files (and similar types such as R HTML and R Notebooks)
+ */
+bool UserPrefValues::softWrapRmdFiles()
+{
+   return readPref<bool>("soft_wrap_rmd_files");
+}
+
+core::Error UserPrefValues::setSoftWrapRmdFiles(bool val)
+{
+   return writePref("soft_wrap_rmd_files", val);
+}
+
+/**
  * Whether to focus the R console after executing an R command from a script.
  */
 bool UserPrefValues::focusConsoleAfterExec()
@@ -1035,6 +1048,32 @@ std::string UserPrefValues::editorTheme()
 core::Error UserPrefValues::setEditorTheme(std::string val)
 {
    return writePref("editor_theme", val);
+}
+
+/**
+ * Whether to use a custom editor font in RStudio Server.
+ */
+bool UserPrefValues::serverEditorFontEnabled()
+{
+   return readPref<bool>("server_editor_font_enabled");
+}
+
+core::Error UserPrefValues::setServerEditorFontEnabled(bool val)
+{
+   return writePref("server_editor_font_enabled", val);
+}
+
+/**
+ * The name of the fixed-width editor font to use with RStudio Server.
+ */
+std::string UserPrefValues::serverEditorFont()
+{
+   return readPref<std::string>("server_editor_font");
+}
+
+core::Error UserPrefValues::setServerEditorFont(std::string val)
+{
+   return writePref("server_editor_font", val);
 }
 
 /**
@@ -1727,6 +1766,19 @@ core::Error UserPrefValues::setShowHiddenFiles(bool val)
 }
 
 /**
+ * Whether to sort file names naturally, so that e.g., file10.R comes after file9.R
+ */
+bool UserPrefValues::sortFileNamesNaturally()
+{
+   return readPref<bool>("sort_file_names_naturally");
+}
+
+core::Error UserPrefValues::setSortFileNamesNaturally(bool val)
+{
+   return writePref("sort_file_names_naturally", val);
+}
+
+/**
  * The visibility of the Jobs tab.
  */
 std::string UserPrefValues::jobsTabVisibility()
@@ -2104,6 +2156,19 @@ core::Error UserPrefValues::setRestoreLastProject(bool val)
 }
 
 /**
+ * The number of seconds after which a project is deemed to have successfully started.
+ */
+int UserPrefValues::projectSafeStartupSeconds()
+{
+   return readPref<int>("project_safe_startup_seconds");
+}
+
+core::Error UserPrefValues::setProjectSafeStartupSeconds(int val)
+{
+   return writePref("project_safe_startup_seconds", val);
+}
+
+/**
  * Use tinytex to compile .tex files.
  */
 bool UserPrefValues::useTinytex()
@@ -2377,6 +2442,32 @@ core::Error UserPrefValues::setVisualMarkdownEditingWrapColumn(int val)
 }
 
 /**
+ * Maximum content width for visual editing mode, in pixels
+ */
+int UserPrefValues::visualMarkdownEditingMaxContentWidth()
+{
+   return readPref<int>("visual_markdown_editing_max_content_width");
+}
+
+core::Error UserPrefValues::setVisualMarkdownEditingMaxContentWidth(int val)
+{
+   return writePref("visual_markdown_editing_max_content_width", val);
+}
+
+/**
+ * The default visual editing mode font size, in points
+ */
+int UserPrefValues::visualMarkdownEditingFontSizePoints()
+{
+   return readPref<int>("visual_markdown_editing_font_size_points");
+}
+
+core::Error UserPrefValues::setVisualMarkdownEditingFontSizePoints(int val)
+{
+   return writePref("visual_markdown_editing_font_size_points", val);
+}
+
+/**
  * List of aria-live announcements to disable.
  */
 core::json::Array UserPrefValues::disabledAriaLiveAnnouncements()
@@ -2426,6 +2517,45 @@ bool UserPrefValues::installPkgDepsIndividually()
 core::Error UserPrefValues::setInstallPkgDepsIndividually(bool val)
 {
    return writePref("install_pkg_deps_individually", val);
+}
+
+/**
+ * R graphics backend.
+ */
+std::string UserPrefValues::graphicsBackend()
+{
+   return readPref<std::string>("graphics_backend");
+}
+
+core::Error UserPrefValues::setGraphicsBackend(std::string val)
+{
+   return writePref("graphics_backend", val);
+}
+
+/**
+ * Type of anti-aliasing to be used for generated R plots.
+ */
+std::string UserPrefValues::graphicsAntialiasing()
+{
+   return readPref<std::string>("graphics_antialiasing");
+}
+
+core::Error UserPrefValues::setGraphicsAntialiasing(std::string val)
+{
+   return writePref("graphics_antialiasing", val);
+}
+
+/**
+ * List of fixed-width fonts to check for browser support.
+ */
+core::json::Array UserPrefValues::browserFixedWidthFonts()
+{
+   return readPref<core::json::Array>("browser_fixed_width_fonts");
+}
+
+core::Error UserPrefValues::setBrowserFixedWidthFonts(core::json::Array val)
+{
+   return writePref("browser_fixed_width_fonts", val);
 }
 
 std::vector<std::string> UserPrefValues::allKeys()
@@ -2494,6 +2624,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kReindentOnPaste,
       kVerticallyAlignArgumentsIndent,
       kSoftWrapRFiles,
+      kSoftWrapRmdFiles,
       kFocusConsoleAfterExec,
       kFoldStyle,
       kSaveBeforeSourcing,
@@ -2509,6 +2640,8 @@ std::vector<std::string> UserPrefValues::allKeys()
       kFontSizePoints,
       kHelpFontSizePoints,
       kEditorTheme,
+      kServerEditorFontEnabled,
+      kServerEditorFont,
       kDefaultEncoding,
       kToolbarVisible,
       kDefaultProjectLocation,
@@ -2562,6 +2695,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kShowRmdRenderCommand,
       kEnableTextDrag,
       kShowHiddenFiles,
+      kSortFileNamesNaturally,
       kJobsTabVisibility,
       kShowLauncherJobsTab,
       kLauncherJobsSort,
@@ -2591,6 +2725,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kViewDirAfterRCmdCheck,
       kHideObjectFiles,
       kRestoreLastProject,
+      kProjectSafeStartupSeconds,
       kUseTinytex,
       kCleanTexi2dviOutput,
       kLatexShellEscape,
@@ -2612,10 +2747,15 @@ std::vector<std::string> UserPrefValues::allKeys()
       kEnableVisualMarkdownEditingMode,
       kVisualMarkdownEditingWrapAuto,
       kVisualMarkdownEditingWrapColumn,
+      kVisualMarkdownEditingMaxContentWidth,
+      kVisualMarkdownEditingFontSizePoints,
       kDisabledAriaLiveAnnouncements,
       kScreenreaderConsoleAnnounceLimit,
       kFileMonitorIgnoredComponents,
       kInstallPkgDepsIndividually,
+      kGraphicsBackend,
+      kGraphicsAntialiasing,
+      kBrowserFixedWidthFonts,
    });
 }
    

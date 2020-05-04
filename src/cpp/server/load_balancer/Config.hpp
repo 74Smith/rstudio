@@ -1,7 +1,7 @@
 /*
  * Config.hpp
  *
- * Copyright (C) 2009-12 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -28,7 +28,7 @@
 
 #include "Node.hpp"
 
-#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+#define kLoadBalancerConfig "load-balancer"
 
 namespace rstudio {
 namespace core {
@@ -85,6 +85,10 @@ public:
 
    Diagnostics diagnostics() const;
 
+   boost::posix_time::time_duration connectionTimeout() const;
+
+   bool verifySslCerts() const;
+
 private:
    mutable boost::mutex mutex_;
    Node localNode_;
@@ -93,6 +97,8 @@ private:
    Balancer balancer_;
    core::FilePath balancerScript_;
    Diagnostics diagnostics_;
+   boost::posix_time::time_duration connectionTimeout_;
+   bool verifySslCerts_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

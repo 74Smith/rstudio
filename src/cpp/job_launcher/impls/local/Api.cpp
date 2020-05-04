@@ -78,23 +78,6 @@ std::string generateId()
    return id;
 }
 
-class MountValidationVisitor : public boost::static_visitor<Error>
-{
-public:
-   Error operator()(const HostMount& mount) const
-   {
-      return Success();
-   }
-
-   Error operator()(const NfsMount& mount) const
-   {
-      Error paramError(core::json::errc::ParamInvalid, ERROR_LOCATION);
-      paramError.addProperty("description",
-                             "NfsMount type not supported");
-      return paramError;
-   }
-};
-
 class MountPathVisitor : public boost::static_visitor<FilePath>
 {
 public:
@@ -106,6 +89,26 @@ public:
    FilePath operator()(const NfsMount& mount) const
    {
       return FilePath(mount.path);
+   }
+
+   FilePath operator()(const CephFsMount& mount) const
+   {
+      return FilePath();
+   }
+
+   FilePath operator()(const GlusterFsMount& mount) const
+   {
+      return FilePath();
+   }
+
+   FilePath operator()(const AzureFileMount& mount) const
+   {
+      return FilePath();
+   }
+
+   FilePath operator()(const PassthroughMount& mount) const
+   {
+      return FilePath();
    }
 };
 
@@ -123,18 +126,22 @@ void convertBindMountPathToRealPath(const JobPtr& pJob,
          // remove any preceding path slashes as FilePath class does not expect it
          boost::trim_left_if(subPathStr, boost::is_any_of("/"));
 
-         MountPathVisitor visitor;
-         FilePath mountSourcePath = boost::apply_visitor(visitor, mount.mount);
+         if (mount.mountSource.mount.has_value())
+         {
+            MountPathVisitor visitor;
+            FilePath mountSourcePath = boost::apply_visitor(visitor, mount.mountSource.mount.get());
 
-         *pPath = mountSourcePath.completeChildPath(subPathStr);
-         return;
+            *pPath = mountSourcePath.completeChildPath(subPathStr);
+            return;
+         }
       }
    }
 }
 
 } // anonymous namespace
 
-Api::Api(const std::string& hostname,
+Api::Api(const std::string& pluginName,
+         const std::string& hostname,
          const FilePath& scratchPath,
          bool saveUnspecifiedOutput,
          const boost::posix_time::time_duration& jobExpirationTime,
@@ -145,7 +152,7 @@ Api::Api(const std::string& hostname,
    ApiBase(comms),
    comms_(comms),
    fileUtils_(hostname, scratchPath, saveUnspecifiedOutput),
-   nodeManager_(new NodeManager(comms->ioService(), fileUtils_, hostname, nodeConnectionTimeout)),
+   nodeManager_(new NodeManager(comms->ioService(), fileUtils_, pluginName, hostname, nodeConnectionTimeout)),
    hostname_(hostname),
    jobExpirationTime_(jobExpirationTime),
    jobPruneCheckTime_(jobPruneCheckTime),
@@ -262,7 +269,7 @@ Error Api::bootstrap()
    return Success();
 }
 
-void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
+void Api::setLastUpdateTime(const boost::unique_lock<boost::mutex> &jobLock, JobPtr pJob)
 {
    // assert that job lock is held - the job lock MUST be acquired before calling this method
    // otherwise, the job could be edited in-memory while attempting to be stored
@@ -393,15 +400,15 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    // validate mounts
    for (const Mount& mount : mounts)
    {
-      Error error = boost::apply_visitor(MountValidationVisitor(), mount.mount);
-      if (error)
+      if (mount.mountSource.type != "host" ||
+          !mount.mountSource.mount.has_value())
       {
          std::string json = mount.toJson().write();
          comms_->sendResponse(ErrorResponse(request->requestId,
                                             nextResponseId(),
                                             ResponseError::InvalidRequest,
                                             "Invalid mount: " + json + " - " +
-                                            error.getProperty("description")));
+                                               "only host mounts are supported"));
          return;
       }
    }

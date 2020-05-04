@@ -14,7 +14,7 @@
  */
 
 import { Node as ProsemirrorNode, NodeSpec, NodeType, ResolvedPos } from 'prosemirror-model';
-import { EditorState, Selection, NodeSelection, Transaction } from 'prosemirror-state';
+import { EditorState, Selection, NodeSelection } from 'prosemirror-state';
 import {
   findParentNode,
   findSelectedNodeOfType,
@@ -26,36 +26,43 @@ import {
   findParentNodeOfTypeClosestToPos,
 } from 'prosemirror-utils';
 
+import { EditorView } from 'prosemirror-view';
+
 import {
   PandocTokenReader,
   PandocNodeWriterFn,
   PandocPreprocessorFn,
   PandocBlockReaderFn,
   PandocCodeBlockFilter,
-  PandocAstOutputFilter,
-  PandocMarkdownOutputFilter,
+  PandocInlineHTMLReaderFn,
 } from './pandoc';
+
+import { AttrEditOptions } from './attr_edit';
+import { CommandFn } from './command';
 
 export interface PandocNode {
   readonly name: string;
   readonly spec: NodeSpec;
   readonly code_view?: CodeViewOptions;
+  readonly attr_edit?: () => AttrEditOptions | null;
   readonly pandoc: {
     readonly readers?: readonly PandocTokenReader[];
     readonly writer?: PandocNodeWriterFn;
     readonly preprocessor?: PandocPreprocessorFn;
     readonly blockReader?: PandocBlockReaderFn;
+    readonly inlineHTMLReader?: PandocInlineHTMLReaderFn;
     readonly codeBlockFilter?: PandocCodeBlockFilter;
-    readonly astOutputFilter?: PandocAstOutputFilter;
-    readonly markdownOutputFilter?: PandocMarkdownOutputFilter;
   };
 }
 
 export interface CodeViewOptions {
   lang: (node: ProsemirrorNode, content: string) => string | null;
+  attrEditFn?: CommandFn;
   classes?: string[];
+  borderColorClass?: string;
   firstLineMeta?: boolean;
   lineNumbers?: boolean;
+  bookdownTheorems?: boolean;
   lineNumberFormatter?: (line: number) => string;
 }
 
@@ -130,23 +137,20 @@ export function canInsertNode(state: EditorState, nodeType: NodeType) {
   return false;
 }
 
-export function insertAndSelectNode(
-  node: ProsemirrorNode,
-  state: EditorState,
-  dispatch: (tr: Transaction<any>) => void,
-) {
+export function insertAndSelectNode(view: EditorView, node: ProsemirrorNode) {
   // create new transaction
-  const tr = state.tr;
+  const tr = view.state.tr;
 
   // insert the node over the existing selection
+  tr.ensureMarks(node.marks);
   tr.replaceSelectionWith(node);
 
   // set selection to inserted node
-  const selectionPos = tr.doc.resolve(tr.mapping.map(state.selection.from, -1));
+  const selectionPos = tr.doc.resolve(tr.mapping.map(view.state.selection.from, -1));
   tr.setSelection(new NodeSelection(selectionPos));
 
   // dispatch transaction
-  dispatch(tr);
+  view.dispatch(tr);
 }
 
 export function editingRootNode(selection: Selection) {
@@ -160,4 +164,14 @@ export function editingRootNodeClosestToPos($pos: ResolvedPos) {
     findParentNodeOfTypeClosestToPos($pos, schema.nodes.body) ||
     findParentNodeOfTypeClosestToPos($pos, schema.nodes.note)
   );
+}
+
+export function editingRootScrollContainerElement(view: EditorView) {
+  const editingNode = editingRootNode(view.state.selection);
+  if (editingNode) {
+    const editingEl = view.domAtPos(editingNode.pos + 1).node;
+    return editingEl.parentElement;
+  } else {
+    return undefined;
+  }
 }

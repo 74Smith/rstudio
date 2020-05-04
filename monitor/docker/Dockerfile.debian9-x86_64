@@ -12,6 +12,7 @@ RUN set -x \
 # install necessary packages
 RUN apt-get update -y && apt-get install -y \
     ant \
+    curl \
     libboost-all-dev \
     bzip2 \
     fakeroot \
@@ -20,6 +21,8 @@ RUN apt-get update -y && apt-get install -y \
     git \
     libpam0g-dev \
     libffi-dev \
+    libpq-dev \
+    libsqlite3-dev \
     uuid-dev \
     make \
     libssl-dev \
@@ -42,6 +45,10 @@ RUN bash /tmp/install-boost || bash /tmp/install-boost
 # install cmake
 COPY package/linux/install-dependencies /tmp/
 RUN bash /tmp/install-dependencies
+
+# install SOCI
+COPY dependencies/common/install-soci /tmp/
+RUN bash /tmp/install-soci
 
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999

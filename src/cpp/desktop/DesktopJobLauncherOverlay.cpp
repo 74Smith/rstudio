@@ -26,6 +26,7 @@
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/URL.hpp>
+#include <core/http/AuthCookies.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/Environment.hpp>
@@ -254,6 +255,7 @@ private:
    }
 
    boost::recursive_mutex mutex_;
+   http::TcpIpAsyncServer rpcRouteServer_;
    boost::shared_ptr<boost::asio::deadline_timer> pAuthRefreshTimer_;
 
    QWebEngineProfile profile_;
@@ -272,14 +274,13 @@ private:
    MainWindow* pMainWindow_;
    bool authenticating_;
    bool localSession_;
-   http::TcpIpAsyncServer rpcRouteServer_;
 };
 
 JobLauncherImpl::JobLauncherImpl(MainWindow* pMainWindow) :
+      rpcRouteServer_("Desktop RPC Router", "rpc_route"),
       pMainWindow_(pMainWindow),
       authenticating_(false),
-      localSession_(false),
-      rpcRouteServer_("Desktop RPC Router", "rpc_route")
+      localSession_(false)
 {
    // listen for changes to the cookie store so we know
    // when the user has signed in to any remote servers
@@ -289,15 +290,11 @@ JobLauncherImpl::JobLauncherImpl(MainWindow* pMainWindow) :
            &JobLauncherImpl::onCookieAdded);
 
    // connect to the main page's cookie store and save those cookies as well
-   // this will allow us to auth with the local session in local desktop mode
-   if (!pMainWindow_->isRemoteDesktop())
-   {
-      QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
-      connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
-              this, &JobLauncherImpl::onLocalCookieAdded);
-
-      localSession_ = true;
-   }
+   // this will ensure we also have access to the main window's cookies
+   QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
+   connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
+           this, &JobLauncherImpl::onLocalCookieAdded);
+   localSession_ = !pMainWindow_->isRemoteDesktop();
 }
 
 JobLauncherImpl::~JobLauncherImpl()
@@ -308,16 +305,22 @@ JobLauncherImpl::~JobLauncherImpl()
          pAuthRefreshTimer_->cancel();
 
       rpcRouteServer_.stop();
+      rpcRouteServer_.waitUntilStopped();
 
+      // we must ensure all client sockets are completely disposed
+      // before destroying the underlying IO service object, or boost
+      // will crash on Windows
       for (const auto& pair : statusStreams_)
       {
          pair.second->close();
       }
+      statusStreams_.clear();
 
       for (const auto& pair : outputStreams_)
       {
          pair.second->close();
       }
+      outputStreams_.clear();
    }
    END_LOCK_MUTEX
 }
@@ -914,10 +917,14 @@ void JobLauncherImpl::onRpcError(const Error& error,
 void JobLauncherImpl::onCookieAdded(const QNetworkCookie& cookie)
 {
    std::string cookieName = cookie.name().toStdString();
-   if (cookieName == "user-id" ||
+   if (cookieName == kUserIdCookie ||
        cookieName == kCSRFTokenCookie ||
-       cookieName == "persist-auth" ||
-       cookieName == "user-list-id")
+       cookieName == kPersistAuthCookie ||
+       cookieName == kUserListCookie ||
+       cookieName == kUserIdCookie kLegacyCookieSuffix ||
+       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
+       cookieName == kUserListCookie kLegacyCookieSuffix ||
+       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
@@ -945,10 +952,14 @@ void JobLauncherImpl::onCookieAdded(const QNetworkCookie& cookie)
 void JobLauncherImpl::onLocalCookieAdded(const QNetworkCookie& cookie)
 {
    std::string cookieName = cookie.name().toStdString();
-   if (cookieName == "user-id" ||
+   if (cookieName == kUserIdCookie ||
        cookieName == kCSRFTokenCookie ||
-       cookieName == "persist-auth" ||
-       cookieName == "user-list-id")
+       cookieName == kPersistAuthCookie ||
+       cookieName == kUserListCookie ||
+       cookieName == kUserIdCookie kLegacyCookieSuffix ||
+       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
+       cookieName == kUserListCookie kLegacyCookieSuffix ||
+       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
@@ -1111,12 +1122,19 @@ void JobLauncherImpl::closeAuthWindow()
 void JobLauncherImpl::deliverEvent(const std::string& eventType,
                                    const std::string& details)
 {
-   pMainWindow_->webView()->page()->runJavaScript(
-         QString::fromUtf8("window.desktopHooks.onLauncherServerEvent('") +
-         QString::fromStdString(string_utils::jsLiteralEscape(eventType)) +
-         QStringLiteral("', '") +
-         QString::fromStdString(string_utils::jsLiteralEscape(details)) +
-         QString::fromUtf8("');"));
+   QString script =
+           QString::fromUtf8("window.desktopHooks.onLauncherServerEvent('") +
+           QString::fromStdString(string_utils::jsLiteralEscape(eventType)) +
+           QStringLiteral("', '") +
+           QString::fromStdString(string_utils::jsLiteralEscape(details)) +
+           QString::fromUtf8("');");
+
+   // NOTE: invokeMethod() is used to ensure the javascript is executed
+   // on the main thread, which is required by QT
+   QMetaObject::invokeMethod(pMainWindow_,
+                             "runJavaScript",
+                             Qt::QueuedConnection,
+                             Q_ARG(QString, script));
 }
 
 void JobLauncherImpl::constructRequest(const std::string& uri,
@@ -1181,12 +1199,9 @@ void JobLauncherImpl::constructRemoteDistributedEventRequest(const std::string& 
    constructRequest(uri, method, pRequest);
 
    pRequest->setHost(url.host());
-   for (const auto& pair : authCookies_)
+   for (const auto& pair : localSessionAuthCookies_)
    {
-      if (boost::starts_with(pair.first, sessionServer_->label() + "."))
-      {
-         addRequestCookie(pair.second, pRequest);
-      }
+      addRequestCookie(pair.second, pRequest);
    }
 }
 
@@ -1281,7 +1296,7 @@ boost::shared_ptr<http::IAsyncClient> JobLauncherImpl::createClient(const http::
       pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(rpcRouteServer_.ioService(),
                                                               hostStr,
                                                               portStr,
-                                                              true);
+                                                              desktop::optionsPro().verifySslCerts());
    }
    else
    {

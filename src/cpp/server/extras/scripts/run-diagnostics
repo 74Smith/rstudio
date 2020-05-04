@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Script should be run as root user
 if [[ $EUID -ne 0 ]]; then
@@ -6,9 +6,9 @@ if [[ $EUID -ne 0 ]]; then
    exit 1
 fi
 
-OUTPUT_FILE=/tmp/rstudio-diagnostics/rsp_diagnostics-report.txt
+DATE="$(date +"%y%m%d%H%M%S")"
+OUTPUT_FILE="/tmp/rstudio-diagnostics/rsp-diagnostics-report-${DATE}.txt"
 mkdir -p /tmp/rstudio-diagnostics
-[ -f $OUTPUT_FILE ] && cp /tmp/rstudio-diagnostics/rsp_diagnostics-report.txt /tmp/rstudio-diagnostics/rsp_diagnostics-report-$(date +"%y%m%d%H%M%S").txt
 
 add_label () {
   echo ""
@@ -16,6 +16,19 @@ add_label () {
   echo "$1"
   echo "-------------------------------"
 
+}
+
+# 'find' instead of 'ls' allows us to filter out directory results.
+# '-maxdepth 1' keeps the scope to the parent directory, in keeping with the functionality delivered by 'ls'.
+# 'while IFS= read -r' allows for handling of whitespace characters in filenames, along with backslash characters.
+# Redirecting stderr to '/dev/null' results in a less noisy diagnostics report.
+cat_config () {
+  find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f
+  do
+    echo "$f:"
+    cat "$f" 2> /dev/null
+    echo ""
+  done
 }
 
 gather_info () {
@@ -36,7 +49,7 @@ gather_info () {
   add_label "R Installation"
   echo "which R: $(which R)"
   echo "which gcc: $(which gcc)"
-  if [[ "$(which R 2> /dev/null)" ]]; then
+  if [[ "$(which R 2> /dev/null)" ]] && [[ "$(R RHOME 2> /dev/null)" ]] ; then
     R_HOME=$(R RHOME)
     echo "R_HOME: $R_HOME"
     R --version
@@ -83,12 +96,7 @@ gather_info () {
 
   add_label "RStudio Server config files"
   RSP_CONFIG_DIR="/etc/rstudio"
-  find "$RSP_CONFIG_DIR/" -maxdepth 1 ! -type d | while IFS= read -r f
-  do
-    echo "$f:"
-    cat "$f" 2> /dev/null
-    echo ""
-  done
+  cat_config "$RSP_CONFIG_DIR"
   
   cat /etc/profile
   cat /etc/environment
@@ -96,12 +104,7 @@ gather_info () {
 
   cat /etc/pam.conf
   PAM_CONFIG_DIR="/etc/pam.d"
-  find "$PAM_CONFIG_DIR/" -maxdepth 1 ! -type d | while IFS= read -r f
-  do
-    echo "$f:"
-    cat "$f" 2> /dev/null
-    echo ""
-  done
+  cat_config "$PAM_CONFIG_DIR"
 
   add_label "License manager status"
   if ping -c 1 www.wyday.com &> /dev/null; then
@@ -134,23 +137,29 @@ gather_info () {
   echo "R_HOME"
   echo $R_HOME
 
+  if [ -f "/var/log/messages" ]; then
+    SYS_LOG_PATH="/var/log/messages"
+  elif [ -f "/var/log/syslog" ]; then
+    SYS_LOG_PATH="/var/log/syslog"
+  fi
+
   add_label "RStudio messages in the system log"
-  case $DISTRO in
-    "RedHat" | "CentOS" | "SUSE")
-      SYS_LOG_PATH="/var/log/messages"
-      ;;
-    "Ubuntu" | "Debian")
-      SYS_LOG_PATH="/var/log/syslog"
-      ;;
-  esac
-  [ -f $SYS_LOG_PATH ] && { cat $SYS_LOG_PATH | grep rstudio-server; cat $SYS_LOG_PATH | grep rstudio-session; }
+  if [ -f "$SYS_LOG_PATH" ]; then
+    cat "$SYS_LOG_PATH" | grep "rstudio-server"
+    cat "$SYS_LOG_PATH" | grep "rstudio-session"
+  fi
 
   add_label "RStudio Server log"
   RSP_LOG_PATH="/var/lib/rstudio-server/monitor/log/rstudio-server.log"
-  [ -f $RSP_LOG_PATH ] && cat $RSP_LOG_PATH
+  if [ -f "$RSP_LOG_PATH" ]; then
+    cat "$RSP_LOG_PATH"
+  fi
 
   add_label "Job Launcher logs in the system log"
-  [ -f $SYS_LOG_PATH ] && { cat $SYS_LOG_PATH | grep rstudio-launcher; cat $SYS_LOG_PATH | grep rstudio-*-launcher; }
+  if [ -f "$SYS_LOG_PATH" ]; then
+    cat "$SYS_LOG_PATH" | grep "rstudio-launcher"
+    cat "$SYS_LOG_PATH" | grep "rstudio-*-launcher"
+  fi
 
   add_label "Job Launcher debug logs"
   LAUNCHER_CONF_FILE="/etc/rstudio/launcher.conf"

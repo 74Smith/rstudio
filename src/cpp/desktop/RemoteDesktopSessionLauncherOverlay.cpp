@@ -22,6 +22,8 @@
 #include <core/http/TcpIpBlockingClient.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/http/URL.hpp>
+#include <core/http/CSRFToken.hpp>
+#include <core/http/AuthCookies.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
@@ -78,31 +80,47 @@ void RemoteDesktopSessionLauncher::onLaunchFirstSession()
    {
       QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
 
-      pProfile->setPersistentCookiesPolicy(QWebEngineProfile::AllowPersistentCookies);
-      pProfile->setHttpCacheType(QWebEngineProfile::NoCache);
-      pProfile->setPersistentStoragePath(QString::fromStdString(desktop::userWebCachePath().getAbsolutePath()));
+      // load auth cookies from settings
+      QList<QNetworkCookie> cookies = optionsPro().useTempCookies() ?
+               options().tempAuthCookies() :
+               options().authCookies();
 
-      connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
-              this, &RemoteDesktopSessionLauncher::onCookieAdded);
-
-      // load cookies from options first, if we have them
-      // these are saved whenever a new launch is requested from an existing remote desktop instance
-      if (!options().cookies().isEmpty())
+      for (const QNetworkCookie& cookie : cookies)
       {
-         for (const QString& cookieStr : options().cookies())
+         LOCK_MUTEX(mutex_)
          {
-            QByteArray cookieArr = QByteArray::fromStdString(cookieStr.toStdString());
-            QList<QNetworkCookie> cookies = QNetworkCookie::parseCookies(cookieArr);
-            for (const QNetworkCookie& cookie : cookies)
+            if (server_.cookieBelongs(cookie))
             {
-               pProfile->cookieStore()->setCookie(cookie);
+               std::string cookieName = cookie.name().toStdString();
+               authCookies_[cookieName] = cookie;
+
+               // set the cookie on the webprofile so the browser has auth cookies
+               // we need to fix up the domain to ensure we don't use a subdomain specifier
+               // (like .colorado.rstudio.com), because if we do, QT will get confused and
+               // send this cookie we are adding in addition to the newly refreshed cookies in
+               // any HTTP responses, which can cause problems where we send stale cookies
+               QNetworkCookie cookieCopy = cookie;
+               QUrl serverUrl = QString::fromStdString(server_.url());
+               cookieCopy.setDomain(QString());
+
+               pProfile->cookieStore()->setCookie(cookieCopy, serverUrl);
             }
          }
+         END_LOCK_MUTEX
       }
 
-      // also load cookies from the persisted cookie store (maintained by Qt)
-      // these should always be newer, as they are saved on exit
-      pProfile->cookieStore()->loadAllCookies();
+      // make sure to delete the temporary auth cookies, if that's what we used
+      // we don't want to keep these around, since they are session cookies,
+      // but when we were invoked we were given these cookies to match the
+      // other desktop process that launched us
+      if (optionsPro().useTempCookies())
+      {
+         options().setTempAuthCookies(QList<QNetworkCookie>{});
+      }
+
+      // connect to the in memory cookie store so we can determine when the user has finished signing in
+      connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
+              this, &RemoteDesktopSessionLauncher::onCookieAdded);
 
       finalPlatformInitialize(pMainWindow_);
       pMainWindow_->show();
@@ -132,33 +150,43 @@ std::map<std::string, QNetworkCookie> RemoteDesktopSessionLauncher::getCookies()
 void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
 {
    std::string cookieName = cookie.name().toStdString();
-   if (cookieName == "user-id" ||
-       cookieName == "csrf-token" ||
-       cookieName == "persist-auth" ||
-       cookieName == "user-list-id")
+   if (cookieName == kUserIdCookie ||
+       cookieName == kCSRFTokenCookie ||
+       cookieName == kPersistAuthCookie ||
+       cookieName == kUserListCookie ||
+       cookieName == kUserIdCookie kLegacyCookieSuffix ||
+       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
+       cookieName == kUserListCookie kLegacyCookieSuffix ||
+       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
    {
+      bool hasAuthCookies = false;
+
       LOCK_MUTEX(mutex_)
       {
          authCookies_[cookieName] = cookie;
+
+         // we do not consider persist-auth as a required cookie as it is optional
+         hasAuthCookies =
+               (authCookies_.count(kUserIdCookie) > 0 || authCookies_.count(kUserIdCookie kLegacyCookieSuffix) > 0) &&
+               (authCookies_.count(kCSRFTokenCookie) > 0 || authCookies_.count(kCSRFTokenCookie kLegacyCookieSuffix) > 0) &&
+               (authCookies_.count(kUserListCookie) > 0 || authCookies_.count(kUserListCookie kLegacyCookieSuffix) > 0);
       }
       END_LOCK_MUTEX
+
+      if (signingIn_ && hasAuthCookies)
+      {
+         // the user was signing in, but now auth cookies are present (meaning they signed in)
+         // attempt to continue loading into the session
+         signingIn_ = false;
+         Error error = loadSession();
+         if (error)
+            handleLaunchError(error);
+      }
    }
-
-   bool hasAuthCookies = false;
-   LOCK_MUTEX(mutex_)
+   else
    {
-      hasAuthCookies = authCookies_.count("user-id") > 0;
-   }
-   END_LOCK_MUTEX
-
-   if (signingIn_ && hasAuthCookies)
-   {
-      signingIn_ = false;
-
-      // finish loading session
-      Error error = loadSession();
-      if (error)
-         handleLaunchError(error);
+      // we do not care about cookies unrelated to sign in
+      return;
    }
 }
 
@@ -186,7 +214,10 @@ Error RemoteDesktopSessionLauncher::loadSession()
       // load the session
       LOG_DEBUG_MESSAGE("Loading session URL " + sessionInfo.url);
       QString qSessionUrl = QString::fromStdString(sessionInfo.url);
-      pMainWindow_->loadUrl(QUrl(qSessionUrl));
+      QUrl url(qSessionUrl);
+      QWebEngineHttpRequest request(url);
+      request.setHeader("RS-WORKSPACES-URL", workspacesUrl_.c_str());
+      pMainWindow_->loadRequest(request);
       options().setLastRemoteSessionUrl(QString::fromStdString(server_.url()), qSessionUrl);
    }
 
@@ -254,7 +285,7 @@ Error RemoteDesktopSessionLauncher::sendRequest(const http::Request& request,
    {
       Error error = http::sendSslRequest(url.hostname(),
                                          url.portStr(),
-                                         true,
+                                         desktop::optionsPro().verifySslCerts(),
                                          desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
                                          request,
                                          pResponse);
@@ -440,13 +471,18 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
          json::Object sessionObj = sessionVal.getObject();
 
          bool running = false;
-         std::string sessionUrl, sessionId;
+         std::string sessionUrl, sessionId, workbench;
          error = json::readObject(sessionObj,
                                   "url", sessionUrl,
                                   "id", sessionId,
-                                  "running", running);
+                                  "running", running,
+                                  "workbench", workbench);
          if (error)
             return error;
+
+         // do not attempt to load into non-RStudio sessions
+         if (workbench != "RStudio")
+            continue;
 
          if ((sessionUrl_.empty() && sessionUrl == lastSessionUrl) ||
               sessionUrl == sessionUrl_)
@@ -526,6 +562,15 @@ void RemoteDesktopSessionLauncher::closeOnSignOut()
       if (url.toString().toStdString().find("auth-sign-out") ||
           url.toString().toStdString().find("auth-sign-in"))
       {
+         // because we have signed out, we need to make sure we clear out our auth cookies
+         // to ensure they are not persisted to disk
+         LOCK_MUTEX(mutex_)
+         {
+            authCookies_.clear();
+         }
+         END_LOCK_MUTEX
+
+         // initiate close - we will be restarted again to load the server anew
          pMainWindow_->close();
       }
    };

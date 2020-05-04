@@ -17,6 +17,7 @@ package org.rstudio.studio.client.panmirror.theme;
 
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.dom.DomUtils;
+import org.rstudio.core.client.theme.ThemeColors;
 import org.rstudio.core.client.theme.ThemeFonts;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.source.DocumentOutlineWidget;
@@ -31,22 +32,28 @@ public class PanmirrorThemeCreator
       // create theme from current app theme
       PanmirrorTheme theme = new PanmirrorTheme(); 
       
+      // set mode info
+      theme.darkMode = aceTheme.isDark();
+      
       theme.cursorColor = DomUtils.extractCssValue("ace_cursor", "color");
       
-      JsArrayString selectionBkgdClasses = JsArrayString.createArray().cast();
-      selectionBkgdClasses.push("ace_marker-layer");
-      selectionBkgdClasses.push("ace_selection");
-      theme.selectionColor = DomUtils.extractCssValue(selectionBkgdClasses, "backgroundColor");
-      
-      // node selection is always the same -- we need something a bit stronger/darker than the
-      // standard text selection color. tried using linkTextColor which is okay for dark themes
-      // but too strong for light themes. currently, the library does in fact use linkTextColor
-      // for dark themes then this hard coded value for all light themes.
-      theme.nodeSelectionColor = "rgb(102,155,243)";
+      // selection color
+      if (aceTheme.isDark())
+      {
+         theme.selectionColor = ThemeColors.darkGreyMenuSelected;
+      }
+      else
+      {
+         JsArrayString selectionBkgdClasses = JsArrayString.createArray().cast();
+         selectionBkgdClasses.push("ace_marker-layer");
+         selectionBkgdClasses.push("ace_selection");
+         theme.selectionColor = DomUtils.extractCssValue(selectionBkgdClasses, "backgroundColor");
+      }
       
       theme.backgroundColor = DomUtils.extractCssValue("ace_editor", "backgroundColor");
       theme.metadataBackgroundColor = theme.backgroundColor;
-      
+      theme.nodeSelectionColor = DomUtils.extractCssValue("ace_node-selector", "backgroundColor");
+
       JsArrayString regionBkgdClasses = JsArrayString.createArray().cast();
       regionBkgdClasses.push("ace_marker-layer");
       regionBkgdClasses.push("ace_foreign_line");
@@ -56,9 +63,15 @@ public class PanmirrorThemeCreator
       theme.divBackgroundColor = regionBkgdColor;
       
       theme.textColor =  DomUtils.extractCssValue("ace_editor", "color");
+      
+      theme.surfaceWidgetTextColor = aceTheme.isDark() ? theme.textColor : "rgba(0,0,0,0.5)";
+      
       theme.lightTextColor = DomUtils.extractCssValue("ace_support ace_function", "color");
       theme.linkTextColor = DomUtils.extractCssValue("ace_keyword", "color");
       theme.markupTextColor = DomUtils.extractCssValue("ace_markup ace_list ace_string", "color");
+      
+      theme.commentColor = DomUtils.extractCssValue("ace_comment-highlight", "color");
+      theme.commentBackgroundColor = DomUtils.extractCssValue("ace_comment-highlight", "backgroundColor");
       
       JsArrayString findTextClasses = JsArrayString.createArray().cast();
       findTextClasses.push("ace_marker-layer");
@@ -82,7 +95,9 @@ public class PanmirrorThemeCreator
       theme.paneBorderColor =  DomUtils.extractCssValue(DocumentOutlineWidget.RES.styles().leftSeparator(), "borderLeftColor");
       
       // calculate standard font size in pts
-      double fontSize = prefs.fontSizePoints().getValue();
+      double fontSize = prefs.visualMarkdownEditingFontSizePoints().getValue();
+      if (fontSize == 0)
+         fontSize = prefs.fontSizePoints().getValue();
       fontSize = fontSize + BrowseCap.getFontSkew();
       theme.fixedWidthFont = ThemeFonts.getFixedWidthFont();
       theme.fixedWidthFontSizePt = fontSize;

@@ -20,6 +20,7 @@
 #include <boost/bind.hpp>
 
 #include <core/http/Cookie.hpp>
+#include <core/http/AuthCookies.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 
@@ -33,6 +34,8 @@
 #include <launcher/LauncherKey.hpp>
 #include <launcher/Util.hpp>
 
+#include "Options.hpp"
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -43,10 +46,12 @@ using namespace core::system;
 
 NodeManager::NodeManager(boost::asio::io_service& ioService,
                          FileUtils& fileUtils,
+                         const std::string& pluginName,
                          const std::string& hostname,
                          const boost::posix_time::time_duration& nodeConnectionTimeout) :
    ioService_(ioService),
    fileUtils_(fileUtils),
+   pluginName_(pluginName),
    hostname_(hostname),
    nodeConnectionTimeout_(nodeConnectionTimeout)
 {
@@ -583,7 +588,7 @@ void NodeManager::onGetJobResponse(const http::Response& response,
       // the interal ID representation
       std::string jobId = pJob->id;
       std::string cluster;
-      if (!util::decodeJobId(jobId, & cluster, &pJob->id))
+      if (!util::decodeJobId(jobId, &cluster, &pJob->id))
       {
          onGetJobError(systemError(boost::system::errc::protocol_error,
                                    "Invalid job objected returned from node " + node +
@@ -592,6 +597,10 @@ void NodeManager::onGetJobResponse(const http::Response& response,
                        node, connectionId, jobId);
          return;
       }
+
+      // ignore the job if it is not from the same cluster as this local cluster
+      if (cluster != pluginName_)
+         continue;
 
       // check to see if we already have an entry for this job
       JobPtr existingJob = jobRepository_->getJobById(pJob->id, "*");
@@ -807,6 +816,10 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
          return false;
       }
 
+      // ignore the job if it is not from the same cluster as this local cluster
+      if (cluster != pluginName_)
+         continue;
+
       // check to see if we already have an entry for this job
       JobPtr existingJob = jobRepository_->getJobById(decodedJobId, "*");
       if (existingJob)
@@ -890,7 +903,7 @@ void NodeManager::connectToNextAddress(const boost::shared_ptr<ConnectionState>&
       pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService_,
                                                               address,
                                                               config().port(),
-                                                              true,
+                                                              options().verifySslCerts(),
                                                               std::string(),
                                                               nodeConnectionTimeout_);
    }
@@ -950,12 +963,12 @@ std::string NodeManager::createLauncherAuthCookie(const std::string& username,
                                                   const http::Request& request)
 {
    http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie("user-id",
+         http::secure_cookie::createSecureCookie(kUserIdCookie,
                                                  username,
                                                  request,
                                                  boost::posix_time::time_duration(0, 5, 0, 0), // 5 minutes
                                                  "/",
-                                                 false);
+                                                 false, false, false);
    return authCookie.cookieHeaderValue();
 }
 

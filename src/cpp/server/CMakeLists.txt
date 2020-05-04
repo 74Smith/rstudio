@@ -27,6 +27,7 @@ set(SERVER_SOURCE_FILES
    ServerErrorCategory.cpp
    ServerEval.cpp
    ServerInitLocalStream.cpp
+   ServerLoginPages.cpp
    ServerMain.cpp
    ServerMainOverlay.cpp
    ServerMeta.cpp
@@ -41,6 +42,7 @@ set(SERVER_SOURCE_FILES
    ServerSessionProxyOverlay.cpp
    ServerSessionManager.cpp
    auth/ServerAuthHandler.cpp
+   auth/ServerAuthCommon.cpp
    auth/ServerSecureUriHandler.cpp
    auth/ServerValidateUser.cpp
    ${CMAKE_CURRENT_BINARY_DIR}/ServerAddins.cpp
@@ -59,8 +61,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerNginx.cpp
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
-   ServerProxyAuth.cpp
-   ServerLoginPages.cpp
+   proxied_auth/ServerProxyAuth.cpp
    ServerLicense.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
@@ -68,6 +69,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerSharedStorage.cpp
    ServerUserProfiles.cpp
    ServerSessionLauncher.cpp
+   ServerXdgVars.cpp
    ServerJobLauncher.cpp
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
@@ -214,6 +216,7 @@ target_link_libraries(rserver
    rstudio-launcher-impls-lib
    rstudio-launcher-client-lib
    ${CRASHPAD_LIBRARIES}
+   ${SOCI_LIBRARIES}
    ${SERVER_SYSTEM_LIBRARIES}
 )
 
@@ -226,6 +229,13 @@ configure_file("${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_THEME_README}"
                "${CMAKE_CURRENT_BINARY_DIR}/extras/${RSERVER_THEME_README}")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/extras/${RSERVER_THEME_README}"
        DESTINATION "extras/themes")
+
+# do the same for fonts
+set (RSERVER_FONT_README "fonts/README.md")
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_FONT_README}"
+               "${CMAKE_CURRENT_BINARY_DIR}/extras/${RSERVER_FONT_README}")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/extras/${RSERVER_FONT_README}"
+       DESTINATION "extras/fonts")
 
 # install db migration scripts
 file(GLOB DB_MIGRATION_FILES_SQL "db/*.sql")

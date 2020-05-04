@@ -1,7 +1,7 @@
 /*
  * DesktopLocalLicensePro.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,8 +16,10 @@
 #include "DesktopLocalLicensePro.hpp"
 
 #include <core/activation/Activation.hpp>
+#include <boost/thread.hpp>
 
 #include "DesktopActivationOverlay.hpp"
+#include "DesktopUtils.hpp"
 #include "pro/DesktopUtilsPro.hpp"
 
 using namespace rstudio::core;
@@ -66,23 +68,49 @@ void LocalLicense::acquireLicense()
 void LocalLicense::onUpdateLicenseState()
 {
    updateLicenseState();
-   if (!activation().allowProductUsage())
+   if (activation().allowProductUsage())
+      return;
+
+   updateLicenseTimer_.stop();
+
+   // Try to silently deal with cases where: (1) computer was suspended in the middle of
+   // previous updateLicenseState(), allowing the license result metadata to expire before
+   // checking it or (2) having several sessions running when system was suspended caused
+   // unexplained licensing errors upon resume that cleared up when retried after a delay.
+   // See https://github.com/rstudio/rstudio-pro/issues/677.
+   for (int retryAttempt = 1; retryAttempt <= 5; retryAttempt++)
    {
-      // Retry once: this deals with case where computer was suspended in the middle of
-      // previous updateLicenseState(), allowing the license result metadata to expire before
-      // checking it. See https://github.com/rstudio/rstudio-pro/issues/677.
       updateLicenseState();
+      if (activation().allowProductUsage())
+      {
+         updateLicenseTimer_.start(localRefreshIntervalMS());
+         return;
+      }
+      boost::this_thread::sleep_for(boost::chrono::milliseconds(retryAttempt * 50));
    }
 
-   if (!activation().allowProductUsage())
+   // Give user an opportunity to try again in case this is an intermittent licensing error
+   // that didn't resolve during the silent retries.
+   while (showYesNoDialog(
+         QMessageBox::Question,
+         activation().getLicenseEngine().getMainWindow(),
+         tr("License Not Found"),
+         tr("Unable to find a valid RStudio license. Try again?"),
+         tr(""),
+         true))
    {
-      updateLicenseTimer_.stop();
-
-      // License was lost while using the product. We give an error message and then the
-      // application is exited. Upon restart, the user will have the option to manage the
-      // license. This should be a rare occurrence.
-      activation().emitLicenseLostSignal();
+      updateLicenseState();
+      if (activation().allowProductUsage())
+      {
+         updateLicenseTimer_.start(localRefreshIntervalMS());
+         return;
+      }
    }
+
+   // License was lost while using the product. We give an error message and then the
+   // application is exited. Upon restart, the user will have the option to manage the
+   // license. This should be a rare occurrence.
+   activation().emitLicenseLostSignal();
 }
 
 bool LocalLicense::updateLicenseState()

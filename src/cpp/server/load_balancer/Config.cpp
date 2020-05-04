@@ -1,7 +1,7 @@
 /*
  * Config.cpp
  *
- * Copyright (C) 2009-12 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/Algorithm.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -45,9 +46,11 @@ namespace {
 
 Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
+   std::string configPath = core::system::xdg::systemConfigFile(kLoadBalancerConfig)
+           .getAbsolutePath();
    return systemError(
       boost::system::errc::protocol_error,
-      "Invalid line in " kLoadBalancerConfig " config file: " +
+      "Invalid line in " + configPath + " config file: " +
       line + "; Lines must either be section headers or a "
       "value within a section.",
       location);
@@ -69,7 +72,7 @@ Error Config::read()
       diagnostics_ = DiagnosticsNone;
 
       // check for load balancer config file
-      FilePath configFile(kLoadBalancerConfig);
+      FilePath configFile = core::system::xdg::systemConfigFile(kLoadBalancerConfig);
       if (configFile.exists())
       {
          // determine the port we are listening on
@@ -86,6 +89,8 @@ Error Config::read()
          std::string section;
          std::string balancer;
          std::string diagnostics;
+         std::string connectionTimeout;
+         std::string verifySslCerts;
          BOOST_FOREACH(const std::string& line, lines)
          {
             // skip comments
@@ -125,6 +130,14 @@ Error Config::read()
                   else if (name == "diagnostics")
                   {
                      diagnostics = matches[2];
+                  }
+                  else if (name == "timeout")
+                  {
+                     connectionTimeout = matches[2];
+                  }
+                  else if (name == "verify-ssl-certs")
+                  {
+                     verifySslCerts = matches[2];
                   }
                   else
                   {
@@ -252,13 +265,27 @@ Error Config::read()
             diagnostics_ = DiagnosticsNone;
          }
 
+         if (!connectionTimeout.empty())
+         {
+            int timeout = safe_convert::stringTo<int>(connectionTimeout, 10);
+            if (timeout > 0)
+               connectionTimeout_ = boost::posix_time::seconds(timeout);
+            else
+               connectionTimeout_ = boost::posix_time::time_duration(boost::posix_time::pos_infin);
+         }
+
+         if (verifySslCerts.empty())
+            verifySslCerts_ = true;
+         else
+            verifySslCerts_ = (verifySslCerts != "0");
+
          // validate that there is a secure-cookie-key and that it
          // has the correct permissions
          // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
          // sudo chmod 0600 /etc/rstudio/secure-cookie-key
          FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
          FilePath cookieKey = cookieKeyOverride.isEmpty() ?
-                                 FilePath("/etc/rstudio/secure-cookie-key") :
+                                 core::system::xdg::systemConfigFile("secure-cookie-key") :
                                  cookieKeyOverride;
          if (cookieKey.exists())
          {
@@ -372,6 +399,32 @@ Diagnostics Config::diagnostics() const
 
    return diagnostics;
 
+}
+
+boost::posix_time::time_duration Config::connectionTimeout() const
+{
+   boost::posix_time::time_duration connectionTimeout;
+
+   LOCK_MUTEX(mutex_)
+   {
+      connectionTimeout = connectionTimeout_;
+   }
+   END_LOCK_MUTEX
+
+   return connectionTimeout;
+}
+
+bool Config::verifySslCerts() const
+{
+   bool verifySslCerts = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      verifySslCerts = verifySslCerts_;
+   }
+   END_LOCK_MUTEX
+
+   return verifySslCerts;
 }
 
 std::vector<Node> Config::nodes(const Node& priorityNode) const

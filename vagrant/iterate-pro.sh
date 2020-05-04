@@ -12,7 +12,8 @@
 set +e
 
 sudo rstudio-server stop 2>/dev/null
-sudo apt-get  remove -y rstudio-server 2>/dev/null
+sudo apt-get remove -y rstudio-server 2>/dev/null
+sudo rm -rf /usr/lib/rstudio-server
 
 if test -z "$CMAKE_BUILD_TYPE"
 then
@@ -24,8 +25,8 @@ else
     OUTPUT_PACKAGE=rstudio-server*-pro-99.9.9-amd64-${LOWER_BUILD_TYPE}.deb
 fi
 
-./make-server-package DEB
+RSTUDIO_DEVELOPMENT_BUILD=1 ./make-server-package DEB
 sudo dpkg -i $BUILD_DIR/$OUTPUT_PACKAGE
 sudo rstudio-server stop
-sudo /usr/lib/rstudio-server/bin/rserver --server-daemonize=0
+sudo /usr/lib/rstudio-server/bin/rserver --server-daemonize=0 "$@"
 

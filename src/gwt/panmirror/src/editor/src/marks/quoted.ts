@@ -14,23 +14,18 @@
  */
 
 import { Schema, Mark, Fragment, Node as ProsemirrorNode } from 'prosemirror-model';
+import { Transaction } from 'prosemirror-state';
+import { findChildren } from 'prosemirror-utils';
 
 import { Extension } from '../api/extension';
 import { PandocOutput, PandocToken, PandocTokenType } from '../api/pandoc';
 import { removeInvalidatedMarks, detectAndApplyMarks } from '../api/mark';
+import { FixupContext } from '../api/fixup';
 import { MarkTransaction } from '../api/transaction';
+import { QuoteType, quotesForType } from '../api/quote';
 
 const QUOTE_TYPE = 0;
 const QUOTED_CHILDREN = 1;
-
-const kDoubleQuoted = /“[^”]*”/;
-const kSingleQuoted = /‘[^’]*’/;
-const kQuoted = /(“[^”]*”|‘[^’]*’)/;
-
-enum QuoteType {
-  SingleQuote = 'SingleQuote',
-  DoubleQuote = 'DoubleQuote',
-}
 
 const extension: Extension = {
   marks: [
@@ -84,7 +79,7 @@ const extension: Extension = {
           },
         ],
         writer: {
-          priority: 3,
+          priority: 17,
           write: (output: PandocOutput, mark: Mark, parent: Fragment) => {
             output.writeToken(PandocTokenType.Quoted, () => {
               output.writeToken(mark.attrs.type);
@@ -99,38 +94,39 @@ const extension: Extension = {
     },
   ],
 
-  appendMarkTransaction: (_schema: Schema) => {
+  fixups: (schema: Schema) => {
     return [
-      {
-        name: 'quoted-marks',
+      (tr: Transaction, context: FixupContext) => {
+        // only apply on save
+        if (context !== FixupContext.Save) {
+          return tr;
+        }
 
-        filter: node => node.isTextblock && node.type.allowsMarkType(node.type.schema.marks.quoted),
+        // create mark transation wrapper
+        const markTr = new MarkTransaction(tr);
 
-        append: (tr: MarkTransaction, node: ProsemirrorNode, pos: number) => {
-          const schema = node.type.schema;
+        const predicate = (node: ProsemirrorNode) => {
+          return node.isTextblock && node.type.allowsMarkType(node.type.schema.marks.quoted);
+        };
+        findChildren(tr.doc, predicate).forEach(nodeWithPos => {
+          const { node, pos } = nodeWithPos;
 
           // find quoted marks where the text is no longer quoted (remove the mark)
-          removeInvalidatedMarks(tr, node, pos, kQuoted, schema.marks.quoted);
+          removeInvalidatedMarks(markTr, node, pos, /(“[^”]*”|‘[^’]*’)/g, schema.marks.quoted);
 
           // find quoted text that doesn't have a quoted mark (add the mark)
-          detectAndApplyMarks(tr, tr.doc.nodeAt(pos)!, pos, kDoubleQuoted, schema.marks.quoted, {
+          detectAndApplyMarks(markTr, tr.doc.nodeAt(pos)!, pos, /“[^”]*”/g, schema.marks.quoted, {
             type: QuoteType.DoubleQuote,
           });
-          detectAndApplyMarks(tr, tr.doc.nodeAt(pos)!, pos, kSingleQuoted, schema.marks.quoted, {
+          detectAndApplyMarks(markTr, tr.doc.nodeAt(pos)!, pos, /‘[^’]*’/g, schema.marks.quoted, {
             type: QuoteType.SingleQuote,
           });
-        },
+        });
+
+        return tr;
       },
     ];
   },
 };
-
-function quotesForType(type: QuoteType) {
-  const dblQuote = type === QuoteType.DoubleQuote;
-  return {
-    begin: dblQuote ? '“' : '‘',
-    end: dblQuote ? '”' : '’',
-  };
-}
 
 export default extension;

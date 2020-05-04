@@ -33,6 +33,7 @@ interface IHomepageProps {
   remote: Model;
   transitioning: string[];
   onTransition: (sessionIds: string[]) => void;
+  resumeSession: string | null;
 }
 
 interface IHomepageState {
@@ -60,6 +61,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   private launchModal: React.RefObject<LaunchModal>;
   private csrf: React.RefObject<HTMLInputElement>;
   private sessionIDs: ISessionMap[];
+  private sessionShown: boolean = false;
 
   constructor(props: IHomepageProps) {
     super(props);
@@ -254,9 +256,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const sessionsTitleButtons = enabled ? (
       <div className="actionBar inline showTitles">
-        <button className="action newSession emphasize" type="button" onClick={launchEmptyLambda}>
-          <span className="actionTitle">New Session</span>
-        </button>
+      {model.remaining_sessions > 0 &&
+          <button className="action newSession emphasize" type="button" onClick={launchEmptyLambda}>
+            <span className="actionTitle">New Session</span>
+          </button>
+      }
       {model.has_sessions &&
         <div style={{display: 'inline-block'}}>
           <button className="action suspend" type="button" onClick={suspendAllLambda}>
@@ -374,6 +378,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       </div>
     );
 
+    // resume session after UI has rendered, if specified
+    if (this.props.resumeSession && !this.sessionShown) {
+       const session = this.props.display.model.sessions.find(s => s.id === this.props.resumeSession);
+       if (typeof session !== 'undefined') {
+         const sessionCapture: ISession = session;
+         setTimeout(() => this.navigateSession(sessionCapture), 500);
+       }
+       this.sessionShown = true;
+    }
+
     return (
       <div id="main">
 
@@ -391,6 +405,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             <div id="sessionsList" className="section extraMarginBottom">
               {sessionsTitle}
               {sessionsElem}
+              {model.remaining_sessions <= 0 &&
+              <span>
+                You have reached the maximum allowed number of sessions.
+              </span>
+              }
             </div>
           </div>
 

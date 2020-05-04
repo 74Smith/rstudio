@@ -146,7 +146,7 @@ public class SlideNavigationToolbarMenu
       @Override
       protected int getMaxHeight()
       {
-         if (BrowseCap.INSTANCE.isInternetExplorer())
+         if (BrowseCap.isInternetExplorer())
          {
             return 300;
          }
@@ -166,5 +166,5 @@ public class SlideNavigationToolbarMenu
    private SlidesPopupMenu slidesMenu_ = new SlidesPopupMenu();
    private Widget menuWidget_;
    private Widget separatorWidget_ = null;
-   private final int heightOffset_ ;
+   private final int heightOffset_;
 }

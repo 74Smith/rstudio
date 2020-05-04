@@ -1,7 +1,7 @@
 /*
  * RemoteServer.java
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -39,6 +39,7 @@ import org.rstudio.core.client.jsonrpc.RpcRequestCallback;
 import org.rstudio.core.client.jsonrpc.RpcResponse;
 import org.rstudio.core.client.jsonrpc.RpcResponseHandler;
 import org.rstudio.studio.client.application.ApplicationTutorialEvent;
+import org.rstudio.studio.client.application.ApplicationUtils;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.*;
 import org.rstudio.studio.client.application.model.*;
@@ -139,7 +140,6 @@ import org.rstudio.studio.client.workbench.codesearch.model.SearchPathFunctionDe
 import org.rstudio.studio.client.workbench.events.SessionInitEvent;
 import org.rstudio.studio.client.workbench.events.SessionInitHandler;
 import org.rstudio.studio.client.workbench.exportplot.model.SavePlotAsImageContext;
-import org.rstudio.studio.client.workbench.model.Agreement;
 import org.rstudio.studio.client.workbench.model.HTMLCapabilities;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
@@ -396,24 +396,13 @@ public class RemoteServer implements Server
    private static final native String getUserHomePath(SessionInfo info) /*-{
       return info.user_home_path;
    }-*/;
-   
-   // accept application agreement
-   public void acceptAgreement(Agreement agreement, 
-                               ServerRequestCallback<Void> requestCallback)
-   {
-      sendRequest(RPC_SCOPE, 
-                  ACCEPT_AGREEMENT, 
-                  agreement.getHash(),
-                  requestCallback);
-   }
-   
-   
+
    public void suspendSession(boolean force,
                               ServerRequestCallback<Void> requestCallback)
    {
       sendRequest(RPC_SCOPE, SUSPEND_SESSION, force, requestCallback);
    }
-   
+
 
    public void handleUnsavedChangesCompleted(
                             boolean handled,
@@ -1150,7 +1139,7 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE,
                   GET_HELP_AT_CURSOR,
                   params,
-                  requestCallback) ;
+                  requestCallback);
    }
    
    public void removeAllObjects(boolean includeHidden,
@@ -1403,17 +1392,17 @@ public class RemoteServer implements Server
    
    public void showHelpTopic(String what, String from, int type)
    {
-      JSONArray params = new JSONArray() ;
-      params.set(0, new JSONString(what)) ;
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(what));
       params.set(1, from != null 
                        ? new JSONString(from)
-                       : JSONNull.getInstance()) ;
+                       : JSONNull.getInstance());
       params.set(2, new JSONNumber(type));
       
       sendRequest(RPC_SCOPE,
                   SHOW_HELP_TOPIC,
                   params,
-                  null) ;
+                  null);
    }
    
    public void showCustomHelpTopic(String helpHandler, 
@@ -1436,7 +1425,7 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE,
                   SEARCH,
                   query,
-                  requestCallback) ;
+                  requestCallback);
    }
    
    @Override
@@ -3357,7 +3346,7 @@ public class RemoteServer implements Server
             // if we have a retry handler then see if we can resolve the
             // error and then retry
             if ( resolveRpcErrorAndRetry(rpcRequest, error, retryHandler) )
-               return ;
+               return;
 
             // first crack goes to globally registered rpc error handlers
             if (!handleRpcErrorInternally(error))
@@ -3389,7 +3378,7 @@ public class RemoteServer implements Server
                // if we have a retry handler then see if we can resolve the
                // error and then retry
                if ( resolveRpcErrorAndRetry(request, error, retryHandler) )
-                  return ;
+                  return;
 
                // give first crack to internal handlers, then forward to caller
                if (!handleRpcErrorInternally(error))
@@ -3452,7 +3441,7 @@ public class RemoteServer implements Server
    {
       String eventsPending = response.getField("ep");
       if (eventsPending == null)
-         return true ; // default to true for json-rpc compactness
+         return true; // default to true for json-rpc compactness
       else
          return Boolean.parseBoolean(eventsPending);
    }
@@ -3500,30 +3489,10 @@ public class RemoteServer implements Server
          // attempting to resolve
          return true;
       }
-      // launch params missing means we are in a launcher session that needs to be implicitly resumed
+      // launch params missing means we are in a launcher session
       else if (error.getCode() == RpcError.LAUNCH_PARAMETERS_MISSING)
       {
-         if (launchParameters_ == null)
-            return false;
-
-         // resend the RPC with the launch params received earlier via client_init
-         JSONObject kwParams = new JSONObject();
-         kwParams.put("launch_parameters", new JSONObject(launchParameters_));
-
-         RpcRequest modifiedRequest = new RpcRequest(request.getUrl(),
-                                                     request.getMethod(),
-                                                     request.getParams(),
-                                                     kwParams,
-                                                     request.getRedactLog(),
-                                                     request.getResultFieldName(),
-                                                     request.getSourceWindow(),
-                                                     request.getClientId(),
-                                                     request.getClientVersion(),
-                                                     request.getRefreshCreds());
-
-         setSessionRelaunchPending();
-
-         retryHandler.onModifiedRetry(modifiedRequest);
+         setSessionRelaunchPending(error.getRedirectUrl());
          return true;
       }
       else
@@ -3532,14 +3501,14 @@ public class RemoteServer implements Server
       }
    }
 
-   private void setSessionRelaunchPending()
+   private void setSessionRelaunchPending(String redirectUrl)
    {
       if (!sessionRelaunchPending_)
       {
          sessionRelaunchPending_ = true;
 
          // fire event to inform UI that we are attempting to relaunch the session
-         eventBus_.dispatchEvent(new SessionRelaunchEvent(SessionRelaunchEvent.Type.RELAUNCH_INITIATED));
+         eventBus_.dispatchEvent(new SessionRelaunchEvent(SessionRelaunchEvent.Type.RELAUNCH_INITIATED, redirectUrl));
       }
    }
 
@@ -6127,6 +6096,12 @@ public class RemoteServer implements Server
    }
    
    @Override
+   public void pandocGetCapabilities(ServerRequestCallback<JavaScriptObject> callback)
+   {
+      sendRequest(RPC_SCOPE, PANDOC_GET_CAPABILITIES, callback);
+   }
+   
+   @Override
    public void pandocMarkdownToAst(String markdown, String format, JsArrayString options,
                                    ServerRequestCallback<JavaScriptObject> callback)
    {
@@ -6154,6 +6129,12 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, PANDOC_LIST_EXTENSIONS, format, callback);
    }
 
+   @Override
+   public void getInstalledFonts(ServerRequestCallback<JsArrayString> callback)
+   {
+      sendRequest(RPC_SCOPE, "get_installed_fonts", callback);
+   }
+
    protected String clientInitId_ = "";
    private String clientId_;
    private String clientVersion_ = "";
@@ -6164,7 +6145,7 @@ public class RemoteServer implements Server
    private boolean sessionRelaunchPending_;
 
    private final RemoteServerAuth serverAuth_;
-   private final RemoteServerEventListener serverEventListener_ ;
+   private final RemoteServerEventListener serverEventListener_;
 
    private final Provider<ConsoleProcessFactory> pConsoleProcessFactory_;
 
@@ -6186,7 +6167,6 @@ public class RemoteServer implements Server
 
    // session methods
    private static final String CLIENT_INIT = "client_init";
-   private static final String ACCEPT_AGREEMENT = "accept_agreement";
    private static final String SUSPEND_SESSION = "suspend_session";
    private static final String HANDLE_UNSAVED_CHANGES_COMPLETED = "handle_unsaved_changes_completed";
    private static final String QUIT_SESSION = "quit_session";
@@ -6270,11 +6250,11 @@ public class RemoteServer implements Server
    private static final String DISCOVER_PACKAGE_DEPENDENCIES = "discover_package_dependencies";
 
    private static final String GET_HELP = "get_help";
-   private static final String SHOW_HELP_TOPIC = "show_help_topic" ;
-   private static final String SEARCH = "search" ;
+   private static final String SHOW_HELP_TOPIC = "show_help_topic";
+   private static final String SEARCH = "search";
    private static final String GET_CUSTOM_HELP = "get_custom_help";
    private static final String GET_CUSTOM_PARAMETER_HELP = "get_custom_parameter_help";
-   private static final String SHOW_CUSTOM_HELP_TOPIC = "show_custom_help_topic" ;
+   private static final String SHOW_CUSTOM_HELP_TOPIC = "show_custom_help_topic";
 
    private static final String STAT = "stat";
    private static final String IS_TEXT_FILE = "is_text_file";
@@ -6640,7 +6620,8 @@ public class RemoteServer implements Server
    private static final String REPLACE_COMMENT_HEADER = "replace_comment_header";
    private static final String SET_USER_CRASH_HANDLER_PROMPTED = "set_user_crash_handler_prompted";
    
+   private static final String PANDOC_GET_CAPABILITIES = "pandoc_get_capabilities";
    private static final String PANDOC_AST_TO_MARKDOWN = "pandoc_ast_to_markdown";
    private static final String PANDOC_MARKDOWN_TO_AST = "pandoc_markdown_to_ast";
-   private static final String PANDOC_LIST_EXTENSIONS = "pandoc_list_extensions";  
+   private static final String PANDOC_LIST_EXTENSIONS = "pandoc_list_extensions";
 }

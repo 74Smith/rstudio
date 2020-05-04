@@ -43,11 +43,6 @@ public class BrowseCap
 
    public static final BrowseCap INSTANCE = GWT.create(BrowseCap.class);
 
-   public boolean suppressBraceHighlighting()
-   {
-      return false;
-   }
-
    public boolean aceVerticalScrollBarIssue()
    {
       return false;
@@ -68,16 +63,11 @@ public class BrowseCap
       return (Desktop.hasDesktopFrame()) || !isSafari();
    }
    
-   public boolean isInternetExplorer()
+   public static boolean isInternetExplorer()
    {
       return isUserAgent("trident");
    }
-    
-   public boolean isInternetExplorer10()
-   {
-      return false;
-   }
-   
+
    public static boolean hasMetaKey()
    {
       return isMacintosh();
@@ -186,7 +176,7 @@ public class BrowseCap
          return "Firefox";
       else if (BrowseCap.isSafari())
          return "Safari";
-      else if (BrowseCap.INSTANCE.isInternetExplorer())
+      else if (BrowseCap.isInternetExplorer())
          return "IE";
       else
          return "Unknown";

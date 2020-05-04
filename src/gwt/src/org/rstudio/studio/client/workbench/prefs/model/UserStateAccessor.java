@@ -23,9 +23,7 @@ import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 
 import com.google.gwt.core.client.JavaScriptObject;
-import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.core.client.JsArray;
-import org.rstudio.core.client.JsArrayUtil;
 
 
 /**
@@ -45,14 +43,6 @@ public class UserStateAccessor extends Prefs
    public PrefValue<String> contextId()
    {
       return string("context_id", "");
-   }
-
-   /**
-    * Hash of the agreement that the user has accepted.
-    */
-   public PrefValue<String> agreementHash()
-   {
-      return string("agreement_hash", "");
    }
 
    /**
@@ -340,8 +330,6 @@ public class UserStateAccessor extends Prefs
    {
       if (source.hasKey("context_id"))
          contextId().setValue(layer, source.getString("context_id"));
-      if (source.hasKey("agreement_hash"))
-         agreementHash().setValue(layer, source.getString("agreement_hash"));
       if (source.hasKey("auto_created_profile"))
          autoCreatedProfile().setValue(layer, source.getBool("auto_created_profile"));
       if (source.hasKey("theme"))

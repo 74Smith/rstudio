@@ -36,11 +36,7 @@ import {
   CheckedListItemToggleCommand,
 } from './list-checked';
 
-import {
-  writePandocBulletList,
-  writePandocOrderedList,
-  readPandocList,
-} from './list-pandoc';
+import { writePandocBulletList, writePandocOrderedList, readPandocList } from './list-pandoc';
 
 import './list-styles.css';
 
@@ -71,7 +67,14 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
   const capabilities: ListCapabilities = {
     tasks: pandocExtensions.task_lists,
     fancy: pandocExtensions.fancy_lists,
-    example: pandocExtensions.fancy_lists && pandocExtensions.example_lists,
+    /*
+     Always disable example lists b/c they don't round trip through the AST:
+      - (@good) referenced elsewhere via (@good) just becomes a generic example (@) with 
+        a literal numeric reference.
+      - The writer doesn't preserve the (@) or the (@good) when writing
+    */
+    // example: pandocExtensions.fancy_lists && pandocExtensions.example_lists,
+    example: false,
     order: pandocExtensions.startnum,
   };
 
@@ -80,7 +83,7 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
       {
         name: 'list_item',
         spec: {
-          content: 'paragraph block*',
+          content: 'block+',
           attrs: {
             checked: { default: null },
           },
@@ -99,7 +102,9 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
             },
           ],
           toDOM(node) {
-            const attrs: any = {};
+            const attrs: any = {
+              class: 'pm-list-item',
+            };
             if (capabilities.tasks && node.attrs.checked !== null) {
               attrs['data-checked'] = node.attrs.checked ? 'true' : 'false';
             }
@@ -131,6 +136,7 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
           ],
           toDOM(node) {
             const attrs: { [key: string]: string } = {};
+            attrs.class = 'pm-list pm-bullet-list';
             if (node.attrs.tight) {
               attrs['data-tight'] = 'true';
             }
@@ -193,6 +199,7 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
           ],
           toDOM(node) {
             const attrs: { [key: string]: string } = {};
+            attrs.class = 'pm-list pm-ordered-list';
             if (node.attrs.tight) {
               attrs['data-tight'] = 'true';
             }
@@ -221,7 +228,7 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
               handler: (schema: Schema) => readPandocList(schema.nodes.ordered_list, capabilities),
             },
           ],
-          writer: writePandocOrderedList(capabilities)
+          writer: writePandocOrderedList(capabilities),
         },
       },
     ],
@@ -245,12 +252,17 @@ const extension = (pandocExtensions: PandocExtensions): Extension => {
       return plugins;
     },
 
-    commands: (schema: Schema, ui: EditorUI) => {
+    commands: (schema: Schema, ui: EditorUI, mac: boolean) => {
       const commands = [
-        new ListCommand(EditorCommandId.BulletList, ['Shift-Ctrl-7'], schema.nodes.bullet_list, schema.nodes.list_item),
+        new ListCommand(
+          EditorCommandId.BulletList,
+          mac ? ['Shift-Mod-7'] : [],
+          schema.nodes.bullet_list,
+          schema.nodes.list_item,
+        ),
         new ListCommand(
           EditorCommandId.OrderedList,
-          ['Shift-Ctrl-8'],
+          mac ? ['Shift-Mod-8'] : [],
           schema.nodes.ordered_list,
           schema.nodes.list_item,
         ),

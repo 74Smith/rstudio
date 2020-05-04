@@ -42,6 +42,7 @@ class NodeManager : public boost::enable_shared_from_this<NodeManager>
 public:
    NodeManager(boost::asio::io_service& ioService,
                FileUtils& fileUtils,
+               const std::string& pluginName,
                const std::string& hostname,
                const boost::posix_time::time_duration& nodeConnectionTimeout);
    virtual ~NodeManager() {}
@@ -79,6 +80,8 @@ private:
    boost::shared_ptr<boost::asio::deadline_timer> fileMonitorCheckTimer_;
    boost::optional<core::system::file_monitor::Handle> addrsHandle_;
    boost::mutex mutex_;
+
+   std::string pluginName_;
 
    // cached network info (so we don't need to look it up every time a new job is submitted
    // or when a network request comes in)

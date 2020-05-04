@@ -93,7 +93,6 @@ set (SESSION_SOURCE_FILES
    http/SessionHttpConnectionUtils.cpp
    modules/RStudioAPI.cpp
    modules/SessionAbout.cpp
-   modules/SessionAgreement.cpp
    modules/SessionApiPrefs.cpp
    modules/SessionAskPass.cpp
    modules/SessionAskSecret.cpp
@@ -115,7 +114,9 @@ set (SESSION_SOURCE_FILES
    modules/SessionFilesListingMonitor.cpp
    modules/SessionFilesQuotas.cpp
    modules/SessionFind.cpp
+   modules/SessionFonts.cpp
    modules/SessionGit.cpp
+   modules/SessionGraphics.cpp
    modules/SessionHelp.cpp
    modules/SessionHelpHome.cpp
    modules/SessionHistory.cpp
@@ -189,7 +190,6 @@ set (SESSION_SOURCE_FILES
    modules/jobs/JobsApi.cpp
    modules/mathjax/SessionMathJax.cpp
    modules/panmirror/SessionPanmirror.cpp
-   modules/overlay/SessionOverlay.cpp
    modules/plumber/SessionPlumber.cpp
    modules/presentation/SessionPresentation.cpp
    modules/presentation/PresentationLog.cpp
@@ -201,6 +201,7 @@ set (SESSION_SOURCE_FILES
    modules/presentation/SlideRenderer.cpp
    modules/presentation/SlideRequestHandler.cpp
    modules/preview/SessionPreview.cpp
+   modules/rmarkdown/SessionBlogdown.cpp
    modules/rmarkdown/SessionRMarkdown.cpp
    modules/rmarkdown/SessionRmdNotebook.cpp
    modules/rmarkdown/SessionExecuteChunkOperation.cpp
@@ -276,7 +277,6 @@ if(RSTUDIO_SERVER)
       modules/overlay/ProjectSharing.cpp
       modules/overlay/TutorialApi.cpp
       modules/overlay/AdminNotification.cpp
-      modules/overlay/SessionOverlay.cpp
       modules/overlay/JobLauncher.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
@@ -522,6 +522,9 @@ if (NOT RSTUDIO_SESSION_WIN32)
    file(GLOB THEME_RESOURCE_FILES "resources/themes/*.rstheme" "resources/themes/*.R")
    install(FILES ${THEME_RESOURCE_FILES}
       DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources/themes)
+   file(GLOB THEME_CSS_FILES "resources/themes/css/*.css")
+   install(FILES ${THEME_CSS_FILES}
+      DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources/themes/css)
 
    # R scripts
    file(GLOB R_MODULE_SRC_FILES "${CMAKE_CURRENT_BINARY_DIR}/modules/R/*.R")
@@ -549,7 +552,7 @@ if (NOT RSTUDIO_SESSION_WIN32)
            DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources)
 
    # install pandoc
-   set(PANDOC_VERSION "2.7.3" CACHE INTERNAL "Pandoc version")
+   set(PANDOC_VERSION "2.9.2.1" CACHE INTERNAL "Pandoc version")
 
    set(PANDOC_BIN "${RSTUDIO_DEPENDENCIES_DIR}/common/pandoc/${PANDOC_VERSION}")
    file(GLOB PANDOC_FILES "${PANDOC_BIN}/pandoc*")

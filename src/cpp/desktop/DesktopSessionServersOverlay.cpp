@@ -1,7 +1,7 @@
 /*
  * DesktopSessionServersOverlay.cpp
  *
- * Copyright (C) 2019 by RStudio, PBC
+ * Copyright (C) 2019-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -28,6 +28,8 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <core/system/Xdg.hpp>
+
 #include "DesktopUtils.hpp"
 
 #include "pro/DesktopOptionsPro.hpp"
@@ -35,6 +37,8 @@
 #include "pro/DesktopSessionServerSettingsDialogPro.hpp"
 
 #include "desktop-config.h"
+
+#define kSessionServersConf "session-servers.conf"
 
 using namespace rstudio::core;
 
@@ -45,18 +49,12 @@ namespace {
 
 FilePath adminConfFile()
 {
-#ifndef _WIN32
-   return FilePath("/etc/rstudio/session-servers.conf");
-#else
-   return core::system::systemSettingsPath("RStudio", false).completePath("session-servers.conf");
-#endif
+   return core::system::xdg::systemConfigDir().completeChildPath(kSessionServersConf);
 }
 
 FilePath userConfFile()
 {
-   return core::system::userSettingsPath(core::system::userHomePath(),
-                                         "R",
-                                         true).completePath("session-servers.conf");
+   return core::system::xdg::userConfigDir().completeChildPath(kSessionServersConf);
 }
 
 SessionLocation sessionLocationFromStr(const std::string& str)
@@ -238,6 +236,29 @@ SessionServer SessionServer::fromJson(const QJsonObject& sessionServerJson)
    return server;
 }
 
+bool SessionServer::cookieBelongs(const QNetworkCookie& cookie) const
+{
+   // the cookie belongs if it comes from the same domain
+   // we do not check for the cookie's path because all RStudio cookies are acceptable
+   // for all paths, i.e. /
+   QString domain = cookie.domain();
+   QUrl serverUrl = QString::fromStdString(url_);
+   QString serverHost = serverUrl.host();
+
+   if (domain == serverHost)
+      return true;
+
+   // note that domains sometimes start with a ".", indicating that all domain names that
+   // end in what comes after the dot should match
+   if (boost::starts_with(domain.toStdString(), "."))
+   {
+      std::string cookieDomain = domain.toStdString().substr(1);
+      return boost::ends_with(serverHost.toStdString(), cookieDomain);
+   }
+
+   return false;
+}
+
 Error SessionServer::test()
 {
    http::URL url(url_);
@@ -276,7 +297,7 @@ Error SessionServer::test()
    {
       error = http::sendSslRequest(url.hostname(),
                                    url.portStr(),
-                                   true,
+                                   desktop::optionsPro().verifySslCerts(),
                                    desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
                                    request,
                                    &response);
@@ -364,8 +385,23 @@ SessionServerSettings::SessionServerSettings() :
    if (!optionsFile_.exists())
    {
       optionsFile_ = userConfFile();
+
       if (!optionsFile_.exists())
+      {
+         // Check for old (pre 1.4) option path
+         FilePath oldOptions = core::system::userSettingsPath(core::system::userHomePath(),
+                 "R", true).completePath(kSessionServersConf);
+         if (oldOptions.exists())
+         {
+            Error migrationError = oldOptions.move(optionsFile_);
+            if (migrationError)
+            {
+                LOG_ERROR(migrationError);
+                return;
+            }
+         }
          return;
+      }
    }
 
    std::string jsonStr;

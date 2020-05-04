@@ -25,6 +25,7 @@
 #include <core/http/Util.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -176,15 +177,18 @@ void Options::addOverlayOptions(
        "write http access log to /var/log/rstudio-server")
       (kServerNginxHttpDirectivesPathOption,
        value<std::string>(&overlayOptions_[kServerNginxHttpDirectivesPathOption])
-                              ->default_value("/etc/rstudio/nginx.http.conf"),
+                              ->default_value(core::system::xdg::systemConfigFile(
+                                                  "nginx.http.conf").getAbsolutePath()),
        "path to custom nginx http directives")
       (kServerNginxServerDirectivesPathOption,
        value<std::string>(&overlayOptions_[kServerNginxServerDirectivesPathOption])
-                              ->default_value("/etc/rstudio/nginx.server.conf"),
+                              ->default_value(core::system::xdg::systemConfigFile(
+                                                  "nginx.server.conf").getAbsolutePath()),
        "path to custom nginx server directives")
       (kServerNginxSiteDirectivesPathOption,
        value<std::string>(&overlayOptions_[kServerNginxSiteDirectivesPathOption])
-                              ->default_value("/etc/rstudio/nginx.site.conf"),
+                              ->default_value(core::system::xdg::systemConfigFile(
+                                                  "nginx.site.conf").getAbsolutePath()),
        "path to custom nginx site directives")
       (kServerUpstreamVersionPathOption,
        value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])
@@ -230,6 +234,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerProjectSharing])
                                                   ->default_value("1"),
        "allow project sharing")
+      (kServerProjectSharingRootDir,
+       value<std::string>(&overlayOptions_[kServerProjectSharingRootDir])
+                                                  ->default_value(""),
+       "root directory for shared projects in addition to users' own home directories")
       (kServerUserHomePage,
        value<std::string>(&overlayOptions_[kServerUserHomePage])
                                                   ->default_value("1"),
@@ -295,6 +303,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kLauncherUseSsl])
                                    ->default_value("0"),
        "use ssl connection to launcher (if not using unix domain socket)")
+      (kLauncherVerifySslCerts,
+       value<std::string>(&overlayOptions_[kLauncherVerifySslCerts])
+                                   ->default_value("1"),
+       "verify certificate when using ssl connection)")
       (kLauncherSessionsEnabled,
        value<std::string>(&overlayOptions_[kLauncherSessionsEnabled])
                                    ->default_value("0"),
@@ -306,11 +318,15 @@ void Options::addOverlayOptions(
       (kLauncherSessionsCallbackAddress,
        value<std::string>(&overlayOptions_[kLauncherSessionsCallbackAddress])
                                    ->default_value(""),
-       "callback address (hostname, IP, or http url) for launcher sessions to communicate with rserver")
+       "callback address (hostname, IP, or http url) for Launcher sessions to communicate with rserver")
+      (kLauncherSessionsCallbackVerifySslCerts,
+       value<std::string>(&overlayOptions_[kLauncherSessionsCallbackVerifySslCerts])
+                                   ->default_value("1"),
+       "enforce ssl certificate verification for the callback address")
       (kLauncherSessionsContainerImage,
        value<std::string>(&overlayOptions_[kLauncherSessionsContainerImage])
                                    ->default_value(""),
-       "container image to use for default-created launcher sessions")
+       "container image to use for default-created Launcher sessions")
       (kLauncherSessionsContainerRunAsRoot,
        value<std::string>(&overlayOptions_[kLauncherSessionsContainerRunAsRoot])
                                    ->default_value("0"),
@@ -318,11 +334,11 @@ void Options::addOverlayOptions(
       (kLauncherSessionsCreateContainerUser,
        value<std::string>(&overlayOptions_[kLauncherSessionsCreateContainerUser])
                                    ->default_value("1"),
-       "whether to create a user for the container's owner when running launcher session containers")
+       "whether to create a user for the container's owner when running Launcher session containers")
       (kLauncherSessionsConnectionTimeoutSeconds,
        value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])
                                    ->default_value("3"),
-       "connection timeout when establishing a connection to a launcher session")
+       "connection timeout when establishing a connection to a Launcher session")
       (kLauncherSessionsClusters,
        value<std::string>(&overlayOptions_[kLauncherSessionsClusters])
                                    ->default_value(""),
@@ -383,21 +399,21 @@ void Options::addOverlayOptions(
        (kAuthGoogleAccounts,
         value<std::string>(&overlayOptions_[kAuthGoogleAccounts])
                              ->default_value("0"),
-        "authenticate users with google accounts")
+        "authenticate users with Google accounts")
         (kAuthGoogleAccountsForceLogin,
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsForceLogin])
                              ->default_value("0"),
-         "force login when authenticating with google accounts")
+         "force login when authenticating with Google accounts")
         (kAuthGoogleAccountsRedirectBaseUri,
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])
                              ->default_value(""),
-         "override redirect uri for google auth (needed if running behind a proxy)")
+         "override the detected redirect URI for Google accounts (needed if running behind a proxy without the X-RSP-Request header)")
         (kAuthSaml,
          value<std::string>(&overlayOptions_[kAuthSaml])
                              ->default_value("0"),
-        "authenticate using SAML SSO")
-        (kAuthSamlPath,
-         value<std::string>(&overlayOptions_[kAuthSamlPath])
+         "authenticate using SAML SSO")
+        (kAuthSamlBinPath,
+         value<std::string>(&overlayOptions_[kAuthSamlBinPath])
                                       ->default_value("bin/rserver-saml"),
         "path to SAML binary")
         (kAuthSamlMetadataPath,
@@ -428,6 +444,10 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthSamlSsoInitiation])
                                       ->default_value(""),
         "indicates if only \"idp\" or \"sp\" can initiate a SAML SSO sequence, if not defined both can initiate")
+        (kAuthSamlSpBaseUri,
+         value<std::string>(&overlayOptions_[kAuthSamlSpBaseUri])
+                                      ->default_value(""),
+        "override the detected base URI for the server (needed if running behind a proxy without the X-RSP-Request header)")
         (kAuthSamlSpEncryptionKeyPath,
          value<std::string>(&overlayOptions_[kAuthSamlSpEncryptionKeyPath])
                                       ->default_value(""),
@@ -674,56 +694,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
                        std::string("/var/lib/rstudio-server/shared-storage"));
    }
 
-   // validate that the conditions for using PAM sessions exist, and if
-   // they don't then disable PAM sessions
-   bool usePamSessions = getServerBoolOption(kAuthPamSessionsEnabled);
-   if (usePamSessions)
-   {
-      // get the pam profile path
-      std::string pamProfile = getServerStringOption(kAuthPamSessionsProfile);
-      FilePath pamProfilePath = FilePath("/etc/pam.d").completeChildPath(pamProfile);
-
-      // ensure that the profile exists
-      if (!pamProfilePath.exists())
-      {
-         osWarnings <<
-           "The " + std::string(kAuthPamSessionsEnabled) + " option"
-           " requires the PAM profile " + pamProfilePath.getAbsolutePath() +
-           " however that profile does not exist. Disabling support for"
-           " PAM sessions." << std::endl;
-         setOverlayOption(kAuthPamSessionsEnabled, false);
-      }
-      else
-      {
-         // if we aren't explicitly using passwords then ensure that we
-         // contains auth sufficient pam_rootok.so
-         if (!getServerBoolOption(kAuthPamSessionsUsePassword))
-         {
-            std::string contents;
-            Error error = core::readStringFromFile(pamProfilePath, &contents);
-            if (!error)
-            {
-               boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
-               if (!boost::regex_search(contents, re))
-               {
-                  osWarnings <<
-                    "The " + std::string(kAuthPamSessionsEnabled) + " option"
-                    " requires that PAM profile " + pamProfilePath.getAbsolutePath() +
-                    " contain an auth directive that allows root to authenticate" +
-                    " users without a password (pam_rootok.so). This directive" +
-                    " was not found so PAM sessions have been disabled."
-                    << std::endl;
-                  setOverlayOption(kAuthPamSessionsEnabled, false);
-               }
-            }
-            else
-            {
-               LOG_ERROR(error);
-            }
-         }
-      }
-   }   
-
    // verify that only one type of custom auth is in effect
    if (getServerBoolOption(kAuthProxy) &&
        getServerBoolOption(kAuthGoogleAccounts))
@@ -789,6 +759,69 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       return false;
    }
 
+   // do not allow password forwarding if we are not using pam authentication
+   // in this case, we have no passwords to forward, which makes this combination meaningless
+   bool pamAuth = !getServerBoolOption(kAuthProxy) &&
+                  !getServerBoolOption(kAuthGoogleAccounts) &&
+                  !getServerBoolOption(kAuthSaml);
+   if (!pamAuth && getServerBoolOption(kAuthPamSessionsUsePassword))
+   {
+      osWarnings <<
+        "The " + std::string(kAuthPamSessionsUsePassword) + " option"
+        " requires the use of PAM authentication. Disabling password forwarding." << std::endl;
+      setOverlayOption(kAuthPamSessionsUsePassword, false);
+   }
+
+   // validate that the conditions for using PAM sessions exist, and if
+   // they don't then disable PAM sessions
+   bool usePamSessions = getServerBoolOption(kAuthPamSessionsEnabled);
+   if (usePamSessions)
+   {
+      // get the pam profile path
+      std::string pamProfile = getServerStringOption(kAuthPamSessionsProfile);
+      FilePath pamProfilePath = FilePath("/etc/pam.d").completeChildPath(pamProfile);
+
+      // ensure that the profile exists
+      if (!pamProfilePath.exists())
+      {
+         osWarnings <<
+           "The " + std::string(kAuthPamSessionsEnabled) + " option"
+           " requires the PAM profile " + pamProfilePath.getAbsolutePath() +
+           " however that profile does not exist. Disabling support for"
+           " PAM sessions." << std::endl;
+         setOverlayOption(kAuthPamSessionsEnabled, false);
+      }
+      else
+      {
+         // if we aren't explicitly using passwords then ensure that we
+         // contains auth sufficient pam_rootok.so
+         if (!getServerBoolOption(kAuthPamSessionsUsePassword))
+         {
+            std::string contents;
+            Error error = core::readStringFromFile(pamProfilePath, &contents);
+            if (!error)
+            {
+               boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
+               if (!boost::regex_search(contents, re))
+               {
+                  osWarnings <<
+                    "The " + std::string(kAuthPamSessionsEnabled) + " option"
+                    " requires that PAM profile " + pamProfilePath.getAbsolutePath() +
+                    " contain an auth directive that allows root to authenticate" +
+                    " users without a password (pam_rootok.so). This directive" +
+                    " was not found so PAM sessions have been disabled."
+                    << std::endl;
+                  setOverlayOption(kAuthPamSessionsEnabled, false);
+               }
+            }
+            else
+            {
+               LOG_ERROR(error);
+            }
+         }
+      }
+   }
+
    // validate that integers were provided for monitor options
    int graphitePort = getServerIntOption(kMonitorGraphitePort,
                                          kMonitorDefaultGraphitePort);
@@ -801,7 +834,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    // see if there is a file with the kAuthProxyUserHeader value in
    // it (this would take precedence over the option)
-   FilePath secureUserHeaderPath("/etc/rstudio/secure-proxy-user-header");
+   FilePath secureUserHeaderPath = core::system::xdg::systemConfigFile("secure-proxy-user-header");
    if (secureUserHeaderPath.exists())
    {
       std::string headerName;
@@ -955,15 +988,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    {
       if (launcherAddress.empty())
       {
-         *pErrMsg = kLauncherAddress " must be specified when using launcher sessions";
+         *pErrMsg = kLauncherAddress " must be specified when using Launcher sessions";
          return false;
       }
 
       // forcefully enable the home page since that is the preferred way
-      // for users to start launcher sessions
+      // for users to start Launcher sessions
       if (!getServerBoolOption(kServerUserHomePage))
       {
-         LOG_WARNING_MESSAGE("Home page support is required for launcher sessions "
+         LOG_WARNING_MESSAGE("Home page support is required for Launcher sessions "
                              "so it has automatically been enabled.");
          overlayOptions_[kServerUserHomePage] = "1";
       }
@@ -971,7 +1004,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       // forcefully enable multiple sessions
       if (!getServerBoolOption(kServerMultiSession))
       {
-         LOG_WARNING_MESSAGE("Multi session support is requred for launcher sessions "
+         LOG_WARNING_MESSAGE("Multi session support is required for Launcher sessions "
                              "so it has automatically been enabled.");
          overlayOptions_[kServerMultiSession] = "1";
       }
@@ -995,30 +1028,31 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             "to run containers as the launching user." << std::endl;
       }
 
-      // disable PAM logins if password forwarding was not specified
-      // this is required since launcher jobs do not run as root, and thus do not have permission
+      // warn about PAM if password forwarding was not specified
+      // this is generally required since launcher jobs do not run as root, and thus do not have permission
       // to use the pam_rootok model to login as other users
       if (getServerBoolOption(kAuthPamSessionsEnabled) &&
           !getServerBoolOption(kAuthPamSessionsUsePassword))
       {
          osWarnings <<
            "The " << std::string(kAuthPamSessionsEnabled) << " option"
-           " cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
-           " option if using Launcher Sessions, as they run as unprivileged (non-root) users"
-           " and can not use pam_rootok. Disabling PAM sessions." << std::endl;
-         setOverlayOption(kAuthPamSessionsEnabled, false);
+           " generally cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
+           " option if using Launcher sessions, as they run as unprivileged (non-root) users"
+           " and can not use pam_rootok. If you are unsure about this, you should likely enable " <<
+           std::string(kAuthPamSessionsUsePassword) << std::endl;
       }
 
-      // disable PAM logins if SSL is not used with the launcher
-      // without SSL it is not safe to forward the password into the launcher session
+      // disable PAM logins if SSL is not used with the launcher while password forwarding is in place
+      // without SSL it is not safe to forward the password into the Launcher session
       // as it could be sniffed over the network
       if (getServerBoolOption(kAuthPamSessionsEnabled) &&
+          getServerBoolOption(kAuthPamSessionsUsePassword) &&
           !getServerBoolOption(kLauncherUseSsl))
       {
          osWarnings <<
            "The " << std::string(kAuthPamSessionsEnabled) << " option"
            " cannot be used without the " << std::string(kLauncherUseSsl) <<
-           " option if using Launcher Sessions to protect user passwords. Disabling PAM sessions." << std::endl;
+           " option in order to protect user passwords when forwarding them while using Launcher sessions. Disabling PAM sessions." << std::endl;
          setOverlayOption(kAuthPamSessionsEnabled, false);
       }
    }
@@ -1039,6 +1073,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          *pErrMsg = "Launcher SSL connections can only be used over TCP/IP";
          return false;
       }
+   }
+
+   // forcefully disable project sharing
+   // launcher validation above may have enabled multi session
+   if (!getServerBoolOption(kServerMultiSession) && getServerBoolOption(kServerProjectSharing))
+   {
+      LOG_WARNING_MESSAGE("Multi session support is required for project sharing "
+                           "so it has automatically been disabled.");
+      overlayOptions_[kServerProjectSharing] = "0";
    }
 
    return true;
@@ -1063,7 +1106,7 @@ void Options::resolveOverlayOptions()
    resolvePath(installPath_,
                &overlayOptions_[kWorkspacesWwwPath]);
    resolvePath(installPath_,
-               &overlayOptions_[kAuthSamlPath]);
+               &overlayOptions_[kAuthSamlBinPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAdminPath]);
    resolvePath(installPath_,
@@ -1107,8 +1150,9 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
         options.wwwFrameOrigin() != "same" &&
         options.wwwFrameOrigin() != "any")
    {
+      // escape frame origin (can contain spaces for multiple origins)
       pArgs->push_back(std::make_pair("--" kTutorialApiClientOrigin,
-                                    options.wwwFrameOrigin()));
+           "'" + string_utils::singleQuotedStrEscape(options.wwwFrameOrigin()) + "'"));
    }
 
    pArgs->push_back(std::make_pair("--" kLauncherAvailable,

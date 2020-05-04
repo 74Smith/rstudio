@@ -23,6 +23,7 @@
 
 #define kSamlSsoInitiationIdp         "idp"
 #define kSamlSsoInitiationSp          "sp"
-#define kSamlSsoInitiationBoth        "both"
+
+#define kSamlNameId                   "NameID"
 
 #endif // SERVER_SAML_CONSTANTS_HPP

@@ -103,6 +103,9 @@ public:
          boost::shared_ptr<AsyncConnectionImpl<SocketType> >,
          http::Request*)> Handler;
 
+    typedef boost::function<void(
+         boost::shared_ptr<AsyncConnectionImpl<SocketType>>)> ClosedHandler;
+
    typedef boost::function<bool(
          boost::shared_ptr<AsyncConnectionImpl<SocketType> >,
          http::Request*)> HeadersParsedHandler;
@@ -112,11 +115,13 @@ public:
                        boost::shared_ptr<boost::asio::ssl::context> sslContext,
                        const HeadersParsedHandler& onHeadersParsed,
                        const Handler& onRequestParsed,
+                       const ClosedHandler& onClosed,
                        const RequestFilter& requestFilter = RequestFilter(),
                        const ResponseFilter& responseFilter = ResponseFilter())
       : ioService_(ioService),
         onHeadersParsed_(onHeadersParsed),
         onRequestParsed_(onRequestParsed),
+        onClosed_(onClosed),
         requestFilter_(requestFilter),
         responseFilter_(responseFilter),
         closed_(false),
@@ -137,6 +142,17 @@ public:
       {
          socket_.reset(new SocketType(ioService));
          socketOperations_.reset(new SocketOperations<SocketType>(socket_));
+      }
+   }
+
+   virtual ~AsyncConnectionImpl()
+   {
+      try
+      {
+         close();
+      }
+      catch(...)
+      {
       }
    }
 
@@ -171,11 +187,6 @@ public:
       return request_;
    }
 
-   virtual const std::string& originalUri() const
-   {
-      return originalUri_;
-   }
-
    virtual http::Response& response()
    {
       return response_;
@@ -192,7 +203,7 @@ public:
 
       // call the response filter if we have one
       if (responseFilter_)
-         responseFilter_(originalUri_, &response_);
+         responseFilter_(absoluteUri_, &response_);
 
       if (response_.isStreamResponse())
       {
@@ -280,6 +291,7 @@ public:
    {
       // ensure the socket is only closed once - boost considers
       // multiple closes an error, and this can lead to a segfault
+      ClosedHandler closeHandler;
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
          if (!closed_)
@@ -295,6 +307,20 @@ public:
          }
       }
       END_LOCK_MUTEX;
+
+      // notify that we have closed the connection
+      // we do this after giving up the mutex to prevent potential deadlock
+      try
+      {
+         if (closeHandler)
+            closeHandler(AsyncConnectionImpl<SocketType>::shared_from_this());
+      }
+      catch (const boost::bad_weak_ptr&)
+      {
+         // our instance is no longer valid
+         // this indicates a benign but potentially concerning error, so log it
+         LOG_WARNING_MESSAGE("Connection called close but no shared_ptr to it was around");
+      }
    }
 
    void setUploadHandler(const AsyncUriUploadHandlerFunction& handler)
@@ -379,7 +405,7 @@ private:
             else if (status == RequestParser::headers_parsed)
             {
                // record the original uri
-               originalUri_ = request_.absoluteUri();
+               absoluteUri_ = request_.absoluteUri();
 
                // call the request filter if we have one
                if (requestFilter_)
@@ -568,12 +594,13 @@ private:
 
    HeadersParsedHandler onHeadersParsed_;
    Handler onRequestParsed_;
+   ClosedHandler onClosed_;
    FormHandler formHandler_;
    RequestFilter requestFilter_;
    ResponseFilter responseFilter_;
    boost::array<char, 8192> buffer_ ;
    RequestParser requestParser_ ;
-   std::string originalUri_;
+   std::string absoluteUri_;
    http::Request request_;
    http::Response response_;
 

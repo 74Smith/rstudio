@@ -1,7 +1,7 @@
 /*
  * SessionOptions.cpp
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,7 @@
 #include <core/system/Crypto.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
@@ -145,13 +146,6 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       value<bool>(&logStderr_)->default_value(false),
       "write log entries to stderr");
 
-   // agreement
-   options_description agreement("agreement");
-   agreement.add_options()
-      ("agreement-file",
-      value<std::string>(&agreementFilePath_)->default_value(""),
-      "agreement file");
-
    // docs url
    options_description docs("docs");
    docs.add_options()
@@ -255,6 +249,12 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       (kUseSecureCookiesSessionOption,
        value<bool>(&useSecureCookies_)->default_value(false),
        "whether to mark cookies as secure")
+      (kIFrameEmbeddingSessionOption,
+       value<bool>(&iFrameEmbedding_)->default_value(false),
+       "whether to mark cookies as samesite=none for iframe embedding")
+      (kLegacyCookiesSessionOption,
+       value<bool>(&legacyCookies_)->default_value(false),
+       "whether to use legacy cookies without a samesite value or to emit a second legacy cookie for backwards compatibility when iframe embedding is in use")
       ("restrict-directory-view",
        value<bool>(&restrictDirectoryView_)->default_value(false),
        "whether to restrict the directories that can be viewed in the IDE")
@@ -339,7 +339,8 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
          value<std::string>(&rCRANUrl_)->default_value(""),
          "Default CRAN repository")
       ("r-cran-repos-file",
-         value<std::string>(&rCRANReposFile_)->default_value("/etc/rstudio/repos.conf"),
+         value<std::string>(&rCRANReposFile_)->default_value(
+           core::system::xdg::systemConfigFile("repos.conf").getAbsolutePath()),
          "Path to configuration file with default CRAN repositories")
       ("r-cran-repos-url",
          value<std::string>(&rCRANReposUrl_)->default_value(""),
@@ -459,9 +460,11 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    addOverlayOptions(&overlay);
 
    // define program options
-   FilePath defaultConfigPath("/etc/rstudio/rsession.conf");
+   FilePath defaultConfigPath = core::system::xdg::systemConfigFile("rsession.conf");
    std::string configFile = defaultConfigPath.exists() ?
                             defaultConfigPath.getAbsolutePath() : "";
+   if (!configFile.empty())
+       LOG_INFO_MESSAGE("Reading session configuration from " + configFile);
    core::program_options::OptionsDescription optionsDesc("rsession",
                                                          configFile);
 
@@ -470,7 +473,6 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.commandLine.add(runScript);
    optionsDesc.commandLine.add(program);
    optionsDesc.commandLine.add(log);
-   optionsDesc.commandLine.add(agreement);
    optionsDesc.commandLine.add(docs);
    optionsDesc.commandLine.add(www);
    optionsDesc.commandLine.add(session);
@@ -485,7 +487,6 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    // define groups included in config-file processing
    optionsDesc.configFile.add(program);
    optionsDesc.configFile.add(log);
-   optionsDesc.configFile.add(agreement);
    optionsDesc.configFile.add(docs);
    optionsDesc.configFile.add(www);
    optionsDesc.configFile.add(session);
@@ -546,15 +547,23 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       }
    }
 
-   // compute user paths
-   r_util::SessionType sessionType =
-      (programMode_ == kSessionProgramModeDesktop) ?
-                                    r_util::SessionTypeDesktop :
-                                    r_util::SessionTypeServer;
+   // resolve home directory from env vars
+   userHomePath_ = core::system::userHomePath("R_USER|HOME").getAbsolutePath();
 
-   r_util::UserDirectories userDirs = r_util::userDirectories(sessionType);
-   userHomePath_ = userDirs.homePath;
-   userScratchPath_ = userDirs.scratchPath;
+   // use XDG data directory (usually ~/.local/share/rstudio, or LOCALAPPDATA
+   // on Windows) as the scratch path
+   userScratchPath_ = core::system::xdg::userDataDir().getAbsolutePath();
+
+   // migrate data from old state directory to new directory
+   error = core::r_util::migrateUserStateIfNecessary(
+               programMode_ == kSessionProgramModeServer ?
+                   core::r_util::SessionTypeServer :
+                   core::r_util::SessionTypeDesktop);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
 
    // set HOME if we are in standalone mode (this enables us to reflect
    // R_USER back into HOME on Linux)
@@ -587,7 +596,6 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    
    // convert relative paths by completing from the app resource path
    resolvePath(resourcePath_, &rResourcesPath_);
-   resolvePath(resourcePath_, &agreementFilePath_);
    resolvePath(resourcePath_, &wwwLocalPath_);
    resolvePath(resourcePath_, &wwwSymbolMapsPath_);
    resolvePath(resourcePath_, &coreRSourcePath_);

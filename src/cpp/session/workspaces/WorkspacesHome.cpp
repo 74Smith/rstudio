@@ -41,7 +41,7 @@
 
 #include "session-config.h"
 
-#define kLoadBalancerConfig          "/etc/rstudio/load-balancer"
+#define kLoadBalancerConfig          "load-balancer"
 
 using namespace rstudio::core ;
 using namespace rstudio::server_core;
@@ -478,6 +478,8 @@ private:
                                                    &vscodeSessions);
             for (const json::Value& val : vscodeSessions)
                result["sessions"].getArray().push_back(val);
+
+            result["remaining_sessions"] = options().sessionLimit() - static_cast<int>(result["sessions"].getArray().getSize());
          }
          else
          {
@@ -555,6 +557,7 @@ private:
       // active sessions
       json::Array sessionsJson = api::getActiveSessions(hostPageUrl);
       modelJson["sessions"] = sessionsJson;
+      modelJson["remaining_sessions"] = options().sessionLimit() - static_cast<int>(sessionsJson.getSize());
 
       // action urls
       modelJson["new_session_url"] = newSessionUrl(hostPageUrl);
@@ -695,7 +698,7 @@ bool shouldSendDistributedEvent()
 {
    // do not send distributed event if we are using launcher sessions
    // since they are not tied directly to the rserver machines
-   return FilePath(kLoadBalancerConfig).exists() &&
+   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists() &&
           !options().launcherSessionsEnabled();
 }
 
@@ -752,6 +755,13 @@ void newSessionRequestHandler(
 {
    // get the host page url
    std::string hostPageUrl = request.headerValue("referer");
+   if (hostPageUrl.empty())
+   {
+      // if the Referer is empty, it's possible this request is coming from RDP->RSP
+      // in that case, QT does not allow setting of the Referer header, so we have to
+      // fall back on a different header value
+      hostPageUrl = request.headerValue("RS-WORKSPACES-URL");
+   }
 
    // allocate the new session
    std::string newSessionURL;
@@ -1111,38 +1121,27 @@ void downloadSessionRequestHandler(const core::http::Request& request,
 {
    using namespace r_util;
 
-   size_t index = request.uri().find_last_of("/");
-   std::string path = request.uri().substr(index);
-   size_t extIndex = path.find(".rdprsp");
-   if (extIndex == std::string::npos)
+   std::string sessionUrlParam = request.queryParamValue("sessionUrl");
+   if (sessionUrlParam.empty())
    {
       pResponse->setError(http::status::BadRequest, "Invalid session file specified");
       return;
    }
 
-   std::string fullSessionId = path.substr(0, extIndex - 1);
-   std::string projectId = fullSessionId.substr(fullSessionId.size() - 16, 8);
-   std::string sessionId = fullSessionId.substr(fullSessionId.size() - 8);
-
-   ProjectId pid(projectId);
-   SessionScope scope = SessionScope::fromProjectId(pid, sessionId);
+   std::string sessionUrl = sessionUrlParam;
 
    json::Object payload;
-
-   std::string referer = request.headerValue("Referer");
-   payload["sessionUrl"] = createSessionUrl(referer, scope);
+   payload["sessionUrl"] = sessionUrl;
 
    std::string serverUrl;
    std::string hostScopePath;
-   parseSessionUrl(referer, nullptr, &hostScopePath, nullptr);
+   parseSessionUrl(sessionUrl, nullptr, &hostScopePath, nullptr);
 
-   // if we got a scope path then take everything before
-   // it and append our target scope path
    if (!hostScopePath.empty())
    {
       // extract the base url
-      size_t pos = referer.find(hostScopePath);
-      serverUrl = referer.substr(0, pos);
+      size_t pos = sessionUrl.find(hostScopePath);
+      serverUrl = sessionUrl.substr(0, pos);
    }
    payload["serverUrl"] = serverUrl;
 

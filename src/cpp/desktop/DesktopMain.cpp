@@ -120,7 +120,7 @@ void initializeSharedSecret()
    core::system::setenv("RS_SHARED_SECRET", value);
 }
 
-void initializeWorkingDirectory(int argc,
+void initializeWorkingDirectory(int /*argc*/,
                                 char* argv[],
                                 const QString& filename)
 {
@@ -253,42 +253,6 @@ bool isNonProjectFilename(const QString &filename)
    return filePath.exists() && filePath.getExtensionLowerCase() != ".rproj";
 }
 
-bool useRemoteDevtoolsDebugging()
-{
-#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
-   // don't need remote debugging for newer Qt
-   return false;
-#else
-   
-   // disable by default due to security concerns
-   // https://bugreports.qt.io/browse/QTBUG-50725
-   bool useDevtools = false;
-
-#ifndef NDEBUG
-   // but enable by default for development builds
-   useDevtools = true;
-#endif
-
-   // enable when environment variable is set
-   if (!core::system::getenv("RSTUDIO_USE_CHROMIUM_DEVTOOLS").empty())
-   {
-      useDevtools = true;
-   }
-
-   return useDevtools;
-   
-#endif
-}
-
-#ifdef Q_OS_MAC
-
-QString inferDefaultRenderingEngine()
-{
-   return QStringLiteral("auto");
-}
-
-#endif
-
 #ifdef Q_OS_WIN
 
 namespace {
@@ -332,7 +296,7 @@ bool isRemoteSession()
 
 } // end anonymous namespace
 
-QString inferDefaultRenderingEngine()
+QString inferDefaultRenderingEngineWindows()
 {
    if (isRemoteSession())
       return QStringLiteral("software");
@@ -370,16 +334,64 @@ QString inferDefaultRenderingEngine()
    return QStringLiteral("auto");
 }
 
-#endif
+#endif /* Q_OS_WIN */
 
-#ifdef Q_OS_LINUX
+#ifdef Q_OS_MAC
 
-QString inferDefaultRenderingEngine()
+QString inferDefaultRenderingEngineMac()
 {
    return QStringLiteral("auto");
 }
 
+#endif /* Q_OS_MAC */
+
+#ifdef Q_OS_LINUX
+
+QString inferDefaultRenderingEngineLinux()
+{
+   // disable opengl when using nouveau drivers, as a large number
+   // of users have reported crashes when attempting to do so.
+   //
+   // NOTE: we'll currently assume this is fixed in the next Qt
+   // update, so guard only for older Qt for now
+   //
+   // https://github.com/rstudio/rstudio/issues/3781
+   // https://bugreports.qt.io/browse/QTBUG-73715
+#if QT_VERSION < QT_VERSION_CHECK(5, 13, 0)
+   core::system::ProcessResult result;
+   Error error = core::system::runCommand(
+            "lspci -mkv | grep -q 'Driver:[[:space:]]*nouveau'",
+            core::system::ProcessOptions(),
+            &result);
+
+   // don't log errors (assume that lspci failed or wasn't available
+   // and just bail on inference attempts)
+   if (error)
+      return QStringLiteral("auto");
+
+   // successful exit here implies that we found the nouveau driver
+   // is in use; in that case, we want to force software rendering
+   if (result.exitStatus == EXIT_SUCCESS)
+      return QStringLiteral("software");
 #endif
+
+   return QStringLiteral("auto");
+}
+
+#endif /* Q_OS_LINUX */
+
+QString inferDefaultRenderingEngine()
+{
+#if defined(Q_OS_WIN)
+   return inferDefaultRenderingEngineWindows();
+#elif defined(Q_OS_MAC)
+   return inferDefaultRenderingEngineMac();
+#elif defined(Q_OS_LINUX)
+   return inferDefaultRenderingEngineLinux();
+#else
+   return QStringLiteral("auto");
+#endif
+}
 
 void initializeRenderingEngine(std::vector<char*>* pArguments)
 {
@@ -510,21 +522,6 @@ int main(int argc, char* argv[])
 
       initializeLang();
       initializeRenderingEngine(&arguments);
-      
-      if (useRemoteDevtoolsDebugging())
-      {
-         // use QTcpSocket to find an open port. this is unfortunately a bit racey
-         // but AFAICS there isn't a better solution for port selection
-         QByteArray port;
-         QTcpSocket* pSocket = new QTcpSocket();
-         if (pSocket->bind())
-         {
-            quint16 port = pSocket->localPort();
-            desktopInfo().setChromiumDevtoolsPort(port);
-            core::system::setenv("QTWEBENGINE_REMOTE_DEBUGGING", safe_convert::numberToString(port));
-            pSocket->close();
-         }
-      }
 
       // initialize log
       core::system::initializeLog("rdesktop",
@@ -561,17 +558,6 @@ int main(int argc, char* argv[])
       // certain touch gestures)
       static char enableViewport[] = "--enable-viewport";
       arguments.push_back(enableViewport);
-      
-#if QT_VERSION < QT_VERSION_CHECK(5, 11, 0)
-      
-#ifndef NDEBUG
-      // disable web security for development builds (so we can
-      // get access to sourcemaps)
-      static char disableWebSecurity[] = "--disable-web-security";
-      arguments.push_back(disableWebSecurity);
-#endif
-      
-#endif
       
       // disable chromium renderer accessibility by default (it can cause
       // slowdown when used in conjunction with some applications; see e.g.
@@ -635,11 +621,7 @@ int main(int argc, char* argv[])
             }
             */
             
-            std::vector<std::string> gpuBlacklist = {
-#if QT_VERSION < QT_VERSION_CHECK(5, 12, 0)
-               "AMD FirePro"
-#endif
-            };
+            std::vector<std::string> gpuBlacklist = {};
             
             for (const std::string& entry : gpuBlacklist)
             {
@@ -658,21 +640,21 @@ int main(int argc, char* argv[])
 
       static char noSandbox[] = "--no-sandbox";
 
-#if (QT_VERSION == QT_VERSION_CHECK(5, 10, 1))
-      // workaround for Qt 5.10.1 bug "Could not find QtWebEngineProcess"
-      // https://bugreports.qt.io/browse/QTBUG-67023
-      // https://bugreports.qt.io/browse/QTBUG-66346
-      arguments.push_back(noSandbox);
-
-#else
-      // is this root? if so, we need --no-sandbox on Linux. 
+      // is this root? if so, we need --no-sandbox on Linux.
       // see https://crbug.com/638180.
       if (core::system::effectiveUserIsRoot())
       {
          arguments.push_back(noSandbox);
       }
+
 #endif
 
+#ifdef Q_OS_WIN32
+# if QT_VERSION > QT_VERSION_CHECK(5, 12, 0)
+      // allow AltGr key to be recognized separately on Windows
+      arguments.push_back("-platform");
+      arguments.push_back("windows:altgr");
+# endif
 #endif
       
       // allow users to supply extra command-line arguments
@@ -885,7 +867,7 @@ int main(int argc, char* argv[])
             showError(nullptr,
                       QString::fromUtf8("Invalid session server"),
                       QString::fromStdString("Session server " + sessionServer + " does not exist"),
-                      QString::null);
+                      QString());
             return EXIT_FAILURE;
          }
       }
@@ -1068,10 +1050,10 @@ int main(int argc, char* argv[])
 }
 
 #ifdef _WIN32
-int WINAPI WinMain(HINSTANCE hInstance,
-                   HINSTANCE hPrevInstance,
-                   LPSTR lpCmdLine,
-                   int nShowCmd)
+int WINAPI WinMain(HINSTANCE /*hInstance*/,
+                   HINSTANCE /*hPrevInstance*/,
+                   LPSTR /*lpCmdLine*/,
+                   int /*nShowCmd*/)
 {
    return main(__argc, __argv);
 }

@@ -33,6 +33,7 @@
 #include <core/system/PosixUser.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/ServerConstants.hpp>
 #include <server/ServerLicense.hpp>
@@ -82,7 +83,7 @@ bool validateRule(const std::string& rule)
 std::vector<std::string> readIpRules()
 {
    std::vector<std::string> noRules;
-   FilePath ipRulesPath("/etc/rstudio/ip-rules");
+   FilePath ipRulesPath = core::system::xdg::systemConfigFile("ip-rules");
    if (ipRulesPath.exists())
    {
       // license check for professional
@@ -439,7 +440,12 @@ Error initialize()
    FilePath nginxConfFile = confPath.completeChildPath(kNginxConf);
    error = nginxConfFile.changeOwnership(serverUser);
    if (error)
-      return error;
+   {
+      error.addProperty("description",
+                        "Could not change owner for path " + nginxConfFile.getAbsolutePath() +
+                           ". Is root squash enabled?");
+      LOG_ERROR(error);
+   }
 
    // run the stop command in case there is an existing instance running
    FilePath nginxPath = getServerPathOption(kServerNginxPathOption);

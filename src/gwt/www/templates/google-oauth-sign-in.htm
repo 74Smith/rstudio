@@ -94,7 +94,7 @@ input[type=text], input[type=password] {
 </div>
 
 
-<form name='login_form' action='auth-google-sign-in'
+<form name='login_form' action='#action#'
       method='POST' enctype='application/x-www-form-urlencoded'
       onsubmit='return verifyMe();'>
 
@@ -108,10 +108,13 @@ input[type=text], input[type=password] {
              value=''
              id='username'
              size='45'/><br/>
-       <input type="checkbox" name="staySignedIn" value="1"/>
-       <label id="staySignedIn" for="staySignedIn">
-            Remember me on this computer
-       </label>
+      <div style="display: #staySignedInDisplay#;">
+         <input type="checkbox" name="staySignedIn" id="staySignedIn" checked="1"/>
+         <label for="staySignedIn">Stay signed in when browser closes</label>
+         <p style="display: #authTimeoutMinutesDisplay#;">
+          <span style="font-size:10px">You will automatically be signed out after #authTimeoutMinutes# minutes of inactivity.</span>
+         </p>
+      </div>
       <input type='hidden' name='appUri' value='#appUri#'/>
       <div id="buttonpanel">
            <button class='zocial google'>Sign in with Google</button>

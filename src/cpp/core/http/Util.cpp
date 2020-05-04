@@ -27,6 +27,7 @@
 #include <boost/regex.hpp>
 #include <boost/date_time/gregorian/gregorian.hpp>
 
+#include <core/http/URL.hpp>
 #include <core/http/Header.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -36,9 +37,7 @@
 #include <core/RegexUtils.hpp>
 #include <core/system/System.hpp>
 
-#ifndef _WIN32
 #include <core/http/BoostAsioSsl.hpp>
-#endif
 
 namespace rstudio {
 namespace core {
@@ -378,7 +377,8 @@ std::string pathAfterPrefix(const Request& request,
                             const std::string& pathPrefix)
 {
    // get the raw uri & strip its location prefix
-   std::string uri = request.uri();
+   std::string uri = URL::cleanupPath(request.uri());
+   
    if (!pathPrefix.empty() && !uri.compare(0, pathPrefix.length(), pathPrefix))
       uri = uri.substr(pathPrefix.length());
 
@@ -549,7 +549,7 @@ bool isSslShutdownError(const boost::system::error_code& ec)
 #else
 bool isSslShutdownError(const boost::system::error_code& ec)
 {
-   return false;
+   return ec == boost::asio::ssl::error::stream_truncated;
 }
 #endif
 

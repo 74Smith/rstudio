@@ -8,17 +8,30 @@
    .editAttr {
       width: 100%;
    }
-
+ 
    </ui:style>
 
    <g:VerticalPanel styleName="{style.editAttr}">
-      <g:Label text="ID"></g:Label>
+      
+      <g:HorizontalPanel>
+         <g:Label text="ID"></g:Label><g:Label text="(e.g. #overview)" styleName="{res.styles.inlineInfoLabel}"></g:Label>
+      </g:HorizontalPanel>
       <g:TextBox styleName="{res.styles.fullWidth} {res.styles.spaced}" ui:field="id_"></g:TextBox>
-    
-      <g:Label text="Classes"></g:Label>
+     
+      <g:HorizontalPanel>
+         <g:Label text="Classes"></g:Label><g:Label text="(e.g. .illustration)" styleName="{res.styles.inlineInfoLabel}"></g:Label>
+      </g:HorizontalPanel>
       <g:TextBox styleName="{res.styles.fullWidth} {res.styles.spaced}" ui:field="classes_"></g:TextBox>
     
-      <g:Label text="Attributes"/>
+      <g:HorizontalPanel>
+         <g:Label text="CSS styles"></g:Label><g:Label text="(e.g. color: gray;)" styleName="{res.styles.inlineInfoLabel}"></g:Label>
+      </g:HorizontalPanel>
+      <g:TextBox styleName="{res.styles.fullWidth} {res.styles.spaced}" ui:field="style_"></g:TextBox>
+    
+      <g:HorizontalPanel>
+         <g:Label text="Other"/><g:Label text="(key=value, one per line)" styleName="{res.styles.inlineInfoLabel}"/>
+      </g:HorizontalPanel>
+      
       <rw:FormTextArea styleName="{res.styles.textArea} {res.styles.spaced}"
                        ui:field="attributes_" visibleLines="3" ariaLabel="Attributes">
       </rw:FormTextArea>

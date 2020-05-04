@@ -17,7 +17,10 @@
 #undef TRUE
 #undef FALSE
 
+#include <Rversion.h>
+
 #define R_INTERNAL_FUNCTIONS
+#include <Rversion.h>
 #include <r/RInternal.hpp>
 
 #define Win32
@@ -136,7 +139,11 @@ void runEmbeddedR(const core::FilePath& rHome,
 
    // more configuration
    pRP->CharacterMode = RGui;
+#if R_VERSION < R_Version(4, 0, 0)
    pRP->R_Slave = FALSE;
+#else
+   pRP->R_NoEcho = FALSE;
+#endif
    pRP->R_Quiet = quiet ? TRUE : FALSE;
    pRP->R_Interactive = TRUE;
    pRP->SaveAction = defaultSaveAction;

@@ -41,7 +41,7 @@ public class PanmirrorToolbarMenu extends ToolbarPopupMenu implements PanmirrorC
    {
       commands_ = commands;
       addStyleName(RES.styles().toolbarPopupMenu());
-      getElement().getStyle().setZIndex(1000);
+      setAutoOpen(true);
    }
    
    @Override
@@ -54,7 +54,12 @@ public class PanmirrorToolbarMenu extends ToolbarPopupMenu implements PanmirrorC
    
    public void addCommand(String id)
    {
-      PanmirrorCommandMenuItem item = new PanmirrorCommandMenuItem(commands_.get(id));
+      addCommand(id, null);
+   }
+   
+   public void addCommand(String id, String menuText)
+   {
+      PanmirrorCommandMenuItem item = new PanmirrorCommandMenuItem(commands_.get(id), menuText);
       addItem(item);
       uiObjects_.add(item); 
    }
@@ -80,7 +85,7 @@ public class PanmirrorToolbarMenu extends ToolbarPopupMenu implements PanmirrorC
    }
    
    private static final PanmirrorToolbarResources RES = PanmirrorToolbarResources.INSTANCE;
-   private final ArrayList<PanmirrorCommandUIObject> uiObjects_ = new ArrayList<PanmirrorCommandUIObject>();
+   private final ArrayList<PanmirrorCommandUIObject> uiObjects_ = new ArrayList<>();
    private PanmirrorToolbarCommands commands_;
    
 }

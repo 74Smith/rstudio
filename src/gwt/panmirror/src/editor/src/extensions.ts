@@ -15,7 +15,7 @@
 
 import { InputRule } from 'prosemirror-inputrules';
 import { Schema } from 'prosemirror-model';
-import { Plugin, Transaction } from 'prosemirror-state';
+import { Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
 import { EditorOptions } from './api/options';
@@ -26,6 +26,7 @@ import { PandocNode, CodeViewOptions } from './api/node';
 import { Extension, ExtensionFn } from './api/extension';
 import { BaseKeyBinding } from './api/basekeys';
 import { AppendTransactionHandler, AppendMarkTransactionHandler } from './api/transaction';
+import { FixupFn } from './api/fixup';
 import {
   PandocTokenReader,
   PandocMarkWriter,
@@ -34,10 +35,13 @@ import {
   PandocPostprocessorFn,
   PandocBlockReaderFn,
   PandocCodeBlockFilter,
-  PandocAstOutputFilter,
-  PandocMarkdownOutputFilter,
   PandocExtensions,
+  PandocInlineHTMLReaderFn,
 } from './api/pandoc';
+import { EditorEvents } from './api/events';
+import { AttrEditOptions } from './api/attr_edit';
+import { PandocCapabilities } from './api/pandoc_capabilities';
+import { EditorFormat } from './api/format';
 
 // required extensions (base non-customiziable pandoc nodes/marks + core behaviors)
 import nodeText from './nodes/text';
@@ -47,6 +51,7 @@ import nodeBlockquote from './nodes/blockquote';
 import nodeCodeBlock from './nodes/code_block';
 import nodeLists from './nodes/list/list';
 import nodeImage from './nodes/image/image';
+import nodeFigure from './nodes/image/figure';
 import nodeHr from './nodes/hr';
 import nodeHardBreak from './nodes/hard_break';
 import nodeNull from './nodes/null';
@@ -58,14 +63,13 @@ import behaviorHistory from './behaviors/history';
 import behaviorSelectAll from './behaviors/select_all';
 import behaviorCursor from './behaviors/cursor';
 import behaviorFind from './behaviors/find';
+import behaviorClearFormatting from './behaviors/clear_formatting';
 
 // behaviors
 import behaviorSmarty from './behaviors/smarty';
-import behaviorAttrEdit from './behaviors/attr_edit';
 import behaviorAttrDuplicateId from './behaviors/attr_duplicate_id';
 import behaviorTrailingP from './behaviors/trailing_p';
 import behaviorOutline from './behaviors/outline';
-import behaviorBraceMatch from './behaviors/bracematch';
 import behaviorTextFocus from './behaviors/text_focus';
 
 // marks
@@ -75,30 +79,41 @@ import markSubscript from './marks/subscript';
 import markSmallcaps from './marks/smallcaps';
 import markQuoted from './marks/quoted';
 import markRawInline from './marks/raw_inline/raw_inline';
+import markRawTex from './marks/raw_inline/raw_tex';
+import markRawHTML from './marks/raw_inline/raw_html';
 import markMath from './marks/math/math';
 import markCite from './marks/cite/cite';
 import markSpan from './marks/span';
+import markXRef from './marks/xref';
+import markFormatComment from './marks/format_comment';
+import markHTMLComment from './marks/raw_inline/raw_html_comment';
+import markShortcode from './marks/shortcode';
 
 // nodes
 import nodeFootnote from './nodes/footnote/footnote';
 import nodeRawBlock from './nodes/raw_block';
 import nodeYamlMetadata from './nodes/yaml_metadata/yaml_metadata';
 import nodeRmdCodeChunk from './nodes/rmd_chunk/rmd_chunk';
-import nodeFigure from './nodes/image/figure';
 import nodeDiv from './nodes/div';
 import nodeLineBlock from './nodes/line_block';
 import nodeTable from './nodes/table/table';
 import nodeDefinitionList from './nodes/definition_list/definition_list';
 
+// extension/plugin factories
 import { codeMirrorPlugins } from './optional/codemirror/codemirror';
+import { attrEditExtension } from './behaviors/attr_edit/attr_edit';
 
 export function initExtensions(
+  format: EditorFormat,
   options: EditorOptions,
+  ui: EditorUI,
+  events: EditorEvents,
   extensions: readonly Extension[] | undefined,
   pandocExtensions: PandocExtensions,
+  pandocCapabilities: PandocCapabilities,
 ): ExtensionManager {
   // create extension manager
-  const manager = new ExtensionManager(options, pandocExtensions);
+  const manager = new ExtensionManager(pandocExtensions, pandocCapabilities, format, options, ui, events);
 
   // required extensions
   manager.register([
@@ -109,6 +124,7 @@ export function initExtensions(
     nodeCodeBlock,
     nodeLists,
     nodeImage,
+    nodeFigure,
     nodeHr,
     nodeHardBreak,
     nodeNull,
@@ -120,17 +136,16 @@ export function initExtensions(
     behaviorSelectAll,
     behaviorCursor,
     behaviorFind,
+    behaviorClearFormatting,
   ]);
 
   // optional extensions
   manager.register([
     // behaviors
     behaviorSmarty,
-    behaviorAttrEdit,
     behaviorAttrDuplicateId,
     behaviorTrailingP,
     behaviorOutline,
-    behaviorBraceMatch,
     behaviorTextFocus,
 
     // marks
@@ -139,52 +154,87 @@ export function initExtensions(
     markSubscript,
     markSmallcaps,
     markQuoted,
+    markRawTex,
+    markRawHTML,
     markRawInline,
     markMath,
     markCite,
     markSpan,
+    markXRef,
+    markFormatComment,
+    markHTMLComment,
+    markShortcode,
 
     // nodes
     nodeDiv,
     nodeFootnote,
-    nodeFigure,
-    nodeRawBlock,
     nodeYamlMetadata,
     nodeRmdCodeChunk,
     nodeTable,
     nodeDefinitionList,
     nodeLineBlock,
+    nodeRawBlock,
   ]);
-
-  // optional codemirror embedded editor
-  if (options.codemirror) {
-    manager.register([{ plugins: () => codeMirrorPlugins(manager.codeViews()) }]);
-  }
 
   // register external extensions
   if (extensions) {
     manager.register(extensions);
   }
 
+  // additional extensions dervied from other extensions
+  // (e.g. extensions that have registered attr editors)
+  manager.register([attrEditExtension(pandocExtensions, manager.attrEditors())]);
+
+  // additional plugins derived from extensions
+  const plugins: Plugin[] = [];
+  if (options.codemirror) {
+    plugins.push(...codeMirrorPlugins(manager.codeViews()));
+  }
+
+  // register plugins
+  manager.registerPlugins(plugins);
+
   // return manager
   return manager;
 }
 
 export class ExtensionManager {
-  private options: EditorOptions;
   private pandocExtensions: PandocExtensions;
+  private pandocCapabilities: PandocCapabilities;
+  private format: EditorFormat;
+  private options: EditorOptions;
+  private ui: EditorUI;
+  private events: EditorEvents;
   private extensions: Extension[];
 
-  public constructor(options: EditorOptions, pandocExtensions: PandocExtensions) {
-    this.options = options;
+  public constructor(
+    pandocExtensions: PandocExtensions,
+    pandocCapabilities: PandocCapabilities,
+    format: EditorFormat,
+    options: EditorOptions,
+    ui: EditorUI,
+    events: EditorEvents,
+  ) {
     this.pandocExtensions = pandocExtensions;
+    this.pandocCapabilities = pandocCapabilities;
+    this.format = format;
+    this.options = options;
+    this.ui = ui;
+    this.events = events;
     this.extensions = [];
   }
 
   public register(extensions: ReadonlyArray<Extension | ExtensionFn>): void {
     extensions.forEach(extension => {
       if (typeof extension === 'function') {
-        const ext = extension(this.pandocExtensions, this.options);
+        const ext = extension(
+          this.pandocExtensions,
+          this.pandocCapabilities,
+          this.ui,
+          this.format,
+          this.options,
+          this.events,
+        );
         if (ext) {
           this.extensions.push(ext);
         }
@@ -192,6 +242,10 @@ export class ExtensionManager {
         this.extensions.push(extension);
       }
     });
+  }
+
+  public registerPlugins(plugins: Plugin[]) {
+    this.register([{ plugins: () => plugins }]);
   }
 
   public pandocMarks(): readonly PandocMark[] {
@@ -204,7 +258,6 @@ export class ExtensionManager {
 
   public pandocPreprocessors(): readonly PandocPreprocessorFn[] {
     const preprocessors: PandocPreprocessorFn[] = [];
-
     this.pandocNodes().forEach((node: PandocNode) => {
       if (node.pandoc.preprocessor) {
         preprocessors.push(node.pandoc.preprocessor);
@@ -237,6 +290,21 @@ export class ExtensionManager {
       }
     });
     return blockReaders;
+  }
+
+  public pandocInlineHTMLReaders(): readonly PandocInlineHTMLReaderFn[] {
+    const htmlReaders: PandocInlineHTMLReaderFn[] = [];
+    this.pandocMarks().forEach((mark: PandocMark) => {
+      if (mark.pandoc.inlineHTMLReader) {
+        htmlReaders.push(mark.pandoc.inlineHTMLReader);
+      }
+    });
+    this.pandocNodes().forEach((node: PandocNode) => {
+      if (node.pandoc.inlineHTMLReader) {
+        htmlReaders.push(node.pandoc.inlineHTMLReader);
+      }
+    });
+    return htmlReaders;
   }
 
   public pandocCodeBlockFilters(): readonly PandocCodeBlockFilter[] {
@@ -284,36 +352,6 @@ export class ExtensionManager {
     return writers;
   }
 
-  public pandocAstOutputFilters(): readonly PandocAstOutputFilter[] {
-    const filters: PandocAstOutputFilter[] = [];
-    this.pandocMarks().forEach((mark: PandocMark) => {
-      if (mark.pandoc.astOutputFilter) {
-        filters.push(mark.pandoc.astOutputFilter);
-      }
-    });
-    this.pandocNodes().forEach((node: PandocNode) => {
-      if (node.pandoc.astOutputFilter) {
-        filters.push(node.pandoc.astOutputFilter);
-      }
-    });
-    return filters;
-  }
-
-  public pandocMarkdownOutputFilters(): readonly PandocMarkdownOutputFilter[] {
-    const filters: PandocMarkdownOutputFilter[] = [];
-    this.pandocMarks().forEach((mark: PandocMark) => {
-      if (mark.pandoc.markdownOutputFilter) {
-        filters.push(mark.pandoc.markdownOutputFilter);
-      }
-    });
-    this.pandocNodes().forEach((node: PandocNode) => {
-      if (node.pandoc.markdownOutputFilter) {
-        filters.push(node.pandoc.markdownOutputFilter);
-      }
-    });
-    return filters;
-  }
-
   public commands(schema: Schema, ui: EditorUI, mac: boolean): readonly ProsemirrorCommand[] {
     return this.collect<ProsemirrorCommand>((extension: Extension) => {
       if (extension.commands) {
@@ -332,6 +370,19 @@ export class ExtensionManager {
       }
     });
     return views;
+  }
+
+  public attrEditors() {
+    const editors: AttrEditOptions[] = [];
+    this.pandocNodes().forEach((node: PandocNode) => {
+      if (node.attr_edit) {
+        const attrEdit = node.attr_edit();
+        if (attrEdit) {
+          editors.push(attrEdit);
+        }
+      }
+    });
+    return editors;
   }
 
   public baseKeys(schema: Schema) {
@@ -374,10 +425,10 @@ export class ExtensionManager {
     });
   }
 
-  public layoutFixups(schema: Schema, view: EditorView) {
-    return this.collect<(tr: Transaction) => Transaction>((extension: Extension) => {
-      if (extension.layoutFixups) {
-        return extension.layoutFixups(schema, view);
+  public fixups(schema: Schema, view: EditorView) {
+    return this.collect<FixupFn>((extension: Extension) => {
+      if (extension.fixups) {
+        return extension.fixups(schema, view);
       } else {
         return undefined;
       }

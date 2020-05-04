@@ -39,6 +39,8 @@ There are several requirements for nodes within RStudio clusters:
    
 6. An explicit server-wide shared storage path also must be defined. See the [Shared Storage] section for additional details. 
 
+7. A PostgreSQL database server must be defined in `/etc/rstudio/database.conf`, and an empty database named `rstudio` must be present for RStudio Server to write important cross-node state. If you have previously run RSP with a SQLite database, it is strongly advised that you port the data over to the PostgreSQL database. For more information, see [Database].
+
 ### Defining Nodes
 
 To define a cluster node, two configuration files need to be provided:
@@ -210,6 +212,34 @@ Reloading the load balancer configuration will also cause the `rserver-http` pro
 
 If users are having difficulty accessing RStudio Server in a load balanced configuration it's likely due to one of the load balancing requirements not being satisfied. This section describes several scenarios where a failure due to unsatisfied requirements might occur.
 
+#### Node network instability
+
+Some scenarios may causes RStudio to wait a long time for a node to respond due to network instability. You can limit how long is this waiting period with the `timeout` option, which is set to 10 seconds by default. This disable this timeout and use the system defaults, set it to zero.
+
+**/etc/rstudio/load-balancer**
+
+```bash
+[config]
+
+balancer = sessions
+timeout = 5
+...
+```
+
+#### SSL
+
+If one of the nodes is temporarily using a self-signed or otherwise functional but invalid certificate the load balancer may fail to use that node. You can skip SSL certificate verification by disabling the option `verify-ssl-certs`, which is only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes.
+
+**/etc/rstudio/load-balancer**
+
+```bash
+[config]
+
+balancer = sessions
+verify-ssl-certs = 0
+...
+```
+
 #### User Accounts Not Synchronized
 
 One of the load balancing requirements is that user accounts must be accessible from each node and usernames and user ids must be identical on all nodes. If a user has the same username but *different* user ids on different nodes then permissions problems will result when the same user attempts to access shared storage using different user-ids.
@@ -365,7 +395,6 @@ This script will be passed two environment variables:
 `RSTUDIO_NODES` --- Comma separated list of the IP address and port of available nodes.
 
 The script should return the node to start the new session on using it's standard output. Note that the format of the returned node should be identical to it's format as passed to the script (i.e. include the IP address and port).
-
 
 
 

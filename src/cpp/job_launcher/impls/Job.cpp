@@ -27,23 +27,52 @@ using namespace core;
 
 namespace {
 
-class MountSerializerVisitor : public boost::static_visitor<>
+class CommonMountSourceVisitor : public boost::static_visitor<>
 {
 public:
-   MountSerializerVisitor(json::Object& obj) : obj_(obj) {}
+   CommonMountSourceVisitor(std::string* pType,
+                            json::Object* pSource) :
+      pType(pType), pSource(pSource) {}
 
    void operator()(const HostMount& mount) const
    {
-      obj_["hostMount"] = mount.toJson();
+      *pType = "host";
+      *pSource = mount.toJson();
    }
 
    void operator()(const NfsMount& mount) const
    {
-      obj_["nfsMount"] = mount.toJson();
+      *pType = "nfs";
+      *pSource = mount.toJson();
+   }
+
+   void operator()(const CephFsMount& mount) const
+   {
+      *pType = "cephFs";
+      *pSource = mount.toJson();
+   }
+
+   void operator()(const GlusterFsMount& mount) const
+   {
+      *pType = "glusterFs";
+      *pSource = mount.toJson();
+   }
+
+   void operator()(const AzureFileMount& mount) const
+   {
+      *pType = "azureFile";
+      *pSource = mount.toJson();
+   }
+
+   void operator()(const PassthroughMount& mount) const
+   {
+      *pType = "passthrough";
+      *pSource = mount.toJson();
    }
 
 private:
-   json::Object& obj_;
+   std::string* pType;
+   json::Object* pSource;
 };
 
 } // anonymous namespace
@@ -96,49 +125,112 @@ json::Object ExposedPort::toJson() const
    return object;
 }
 
-Error Mount::fromJson(const json::Object &json, Mount *pOut)
+MountSource::MountSource() :
+   type("Unknown")
 {
-   Error error = json::readObject(json,
-                                  "mountPath", pOut->mountPath);
+}
 
-   if (error)
-      return error;
+MountSource::MountSource(const std::string& type,
+                         const json::Object& source) :
+   type(type), source(source)
+{
+   Error constructError;
 
-   json::Object hostMountObj;
-   error = json::getOptionalParam(json, "hostMount", json::Object(), &hostMountObj);
-   if (error)
-      return parseError("mount", json, error);
-
-   json::Object nfsMountObj;
-   error = json::getOptionalParam(json, "nfsMount", json::Object(), &nfsMountObj);
-   if (error)
-      return parseError("mount", json, error);
-
-   if (!hostMountObj.isEmpty())
+   // construction via type and object
+   // if this is a known type, attempt to provide the mount object
+   if (type == "host")
    {
       HostMount hostMount;
-      error = HostMount::fromJson(hostMountObj, &hostMount);
-      if (error)
-         return error;
-
-      pOut->mount = hostMount;
+      constructError = HostMount::fromJson(source, &hostMount);
+      if (!constructError)
+         mount = hostMount;
    }
-   else if (!nfsMountObj.isEmpty())
+   else if (type == "nfs")
    {
       NfsMount nfsMount;
-      error = NfsMount::fromJson(nfsMountObj, &nfsMount);
-      if (error)
-         return error;
-
-      pOut->mount = nfsMount;
+      constructError = NfsMount::fromJson(source, &nfsMount);
+      if (!constructError)
+         mount = nfsMount;
    }
-   else
+   else if (type == "cephFs")
    {
-      Error paramError = Error(core::json::errc::ParamMissing, ERROR_LOCATION);
-      paramError.addProperty("description",
-                             "One of hostMount or nfsMount required");
-      return parseError("mount", json, paramError);
+      CephFsMount cephFsMount;
+      constructError = CephFsMount::fromJson(source, &cephFsMount);
+      if (!constructError)
+         mount = cephFsMount;
    }
+   else if (type == "glusterFs")
+   {
+      GlusterFsMount glusterFsMount;
+      constructError = GlusterFsMount::fromJson(source, &glusterFsMount);
+      if (!constructError)
+         mount = glusterFsMount;
+   }
+   else if (type == "azureFile")
+   {
+      AzureFileMount azureFileMount;
+      constructError = AzureFileMount::fromJson(source, &azureFileMount);
+      if (!constructError)
+         mount = azureFileMount;
+   }
+   else if (type == "passthrough")
+   {
+      PassthroughMount passthroughMount(source);
+      mount = passthroughMount;
+   }
+
+   if (constructError)
+      error = constructError;
+}
+
+MountSource::MountSource(const CommonMountSource& mountSource)
+{
+   // construction via one of the common (shared) mount types
+   CommonMountSourceVisitor visitor(&type, &source);
+   boost::apply_visitor(visitor, mountSource);
+   mount = mountSource;
+}
+
+Error MountSource::fromJson(const json::Object& json,
+                            MountSource* pOut)
+{
+   std::string type;
+   json::Object source;
+
+   Error error = json::readObject(json,
+                                  "type", type,
+                                  "source", source);
+   if (error)
+      return parseError("mountSource", json, error);
+
+   *pOut = MountSource(type, source);
+   if (pOut->error)
+      return pOut->error.get();
+
+   return Success();
+}
+
+json::Object MountSource::toJson() const
+{
+   json::Object mountSource;
+   mountSource["type"] = type;
+   mountSource["source"] = source;
+   return mountSource;
+}
+
+Error Mount::fromJson(const json::Object &json, Mount *pOut)
+{
+   json::Object mountSourceObj;
+   Error error = json::readObject(json,
+                                  "mountPath", pOut->mountPath,
+                                  "mountSource", mountSourceObj);
+
+   if (error)
+      return parseError("mount", json, error);
+
+   error = MountSource::fromJson(mountSourceObj, &pOut->mountSource);
+   if (error)
+      return parseError("mount", json, error);
 
    error = json::getOptionalParam(json, "readOnly", false, &pOut->readOnly);
    if (error)
@@ -152,9 +244,7 @@ json::Object Mount::toJson() const
    json::Object object;
    object["mountPath"] = mountPath;
    object["readOnly"] = readOnly;
-
-   boost::apply_visitor(MountSerializerVisitor(object), mount);
-
+   object["mountSource"] = mountSource.toJson();
    return object;
 }
 
@@ -185,6 +275,76 @@ json::Object NfsMount::toJson() const
    json::Object object;
    object["host"] = host;
    object["path"] = path;
+   return object;
+}
+
+Error CephFsMount::fromJson(const json::Object& json, CephFsMount* pOut)
+{
+   Error error = json::readObject(json,
+                                  "monitors", pOut->monitors);
+   if (error)
+      return parseError("cephFsMount", json, error);
+
+   error = json::getOptionalParam(json, "path", std::string(), &pOut->path);
+   if (error)
+      return parseError("cephFsMount", json, error);
+
+   error = json::getOptionalParam(json, "user", std::string(), &pOut->user);
+   if (error)
+      return parseError("cephFsMount", json, error);
+
+   error = json::getOptionalParam(json, "secretFile", std::string(), &pOut->secretFile);
+   if (error)
+      return parseError("cephFsMount", json, error);
+
+   error = json::getOptionalParam(json, "secretRef", std::string(), &pOut->secretRef);
+   return parseError("cephFsMount", json, error);
+}
+
+json::Object CephFsMount::toJson() const
+{
+   json::Object object;
+   object["monitors"] = json::toJsonArray(monitors);
+   if (!path.empty())
+      object["path"] = path;
+   if (!user.empty())
+      object["user"] = user;
+   if (!secretFile.empty())
+      object["secretFile"] = secretFile;
+   if (!secretRef.empty())
+      object["secretRef"] = secretRef;
+   return object;
+}
+
+Error GlusterFsMount::fromJson(const json::Object& json, GlusterFsMount* pOut)
+{
+   Error error = json::readObject(json,
+                                  "endpoints", pOut->endpoints,
+                                  "path", pOut->path);
+   return parseError("glusterFsMount", json, error);
+}
+
+json::Object GlusterFsMount::toJson() const
+{
+   json::Object object;
+   object["endpoints"] = endpoints;
+   object["path"] = path;
+   return object;
+}
+
+Error AzureFileMount::fromJson(const json::Object& json, AzureFileMount* pOut)
+{
+   Error error = json::readObject(json,
+                                  "secretName", pOut->secretName,
+                                  "shareName", pOut->shareName);
+   return parseError("azureFileMount", json, error);
+}
+
+json::Object AzureFileMount::toJson() const
+{
+   json::Object object;
+   object["secretName"] = secretName;
+   object["shareName"] = shareName;
    return object;
 }
 

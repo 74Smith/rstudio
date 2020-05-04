@@ -115,21 +115,9 @@ public class ApplicationWindow extends Composite
       applicationHeader_.focusToolbar();
    }
 
-   @Override
-   public void showApplicationAgreement(String title,
-                                        String contents,
-                                        Operation doNotAcceptOperation,
-                                        Operation acceptOperation)
-   {
-      new ApplicationAgreementDialog(title,
-                                   contents,
-                                   doNotAcceptOperation,
-                                   acceptOperation).showModal();
-   }
-   
    public Widget getWidget()
    {
-      return this ;
+      return this;
    }
    
    @Override
@@ -344,8 +332,8 @@ public class ApplicationWindow extends Composite
    }
    
    // main application UI components
-   private LayoutPanel applicationPanel_ ;
-   private ApplicationHeader applicationHeader_ ;
+   private LayoutPanel applicationPanel_;
+   private ApplicationHeader applicationHeader_;
 
    // active serialization progress message
    private ApplicationSerializationProgress activeSerializationProgress_;
@@ -356,7 +344,9 @@ public class ApplicationWindow extends Composite
    private final AriaLiveStatusWidget ariaLiveStatusWidget_;
    private int workbenchBottom_ = COMPONENT_SPACING;
    private final GlobalDisplay globalDisplay_;
+   @SuppressWarnings("unused")
    private final EventBus events_;
+   @SuppressWarnings("unused")
    private final Provider<UserPrefs> pPrefs_;
    private final AriaLiveService ariaLive_;
    private final Provider<WarningBar> pWarningBar_;

@@ -23,6 +23,7 @@ import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.TimeBufferedCommand;
 import org.rstudio.core.client.VirtualConsole;
+import org.rstudio.core.client.dom.DOMRect;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.jsonrpc.RpcObjectList;
 import org.rstudio.core.client.widget.BottomScrollPanel;
@@ -41,9 +42,10 @@ import org.rstudio.studio.client.workbench.views.console.events.RunCommandWithDe
 import org.rstudio.studio.client.workbench.views.console.shell.editor.InputEditorDisplay;
 import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor.NewLineMode;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Renderer;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.CursorChangedEvent;
-import org.rstudio.studio.client.workbench.views.source.editors.text.events.CursorChangedHandler;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.PasteEvent;
+import org.rstudio.studio.client.workbench.views.source.editors.text.events.RenderFinishedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.themes.AceTheme;
 
 import com.google.gwt.core.client.Scheduler;
@@ -54,6 +56,7 @@ import com.google.gwt.dom.client.SpanElement;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.dom.client.FocusEvent;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.dom.client.KeyDownEvent;
 import com.google.gwt.event.dom.client.KeyDownHandler;
@@ -100,26 +103,54 @@ public class ShellWidget extends Composite implements ShellDisplay,
       prompt_.addStyleName(KEYWORD_CLASS_NAME);
 
       input_ = editor;
+      renderer_ = input_.getWidget().getEditor().getRenderer();
+      
       input_.setShowLineNumbers(false);
       input_.setShowPrintMargin(false);
-      if (!Desktop.isDesktop())
-         input_.setNewLineMode(NewLineMode.Unix);
       input_.setUseWrapMode(true);
       input_.setPadding(0);
       input_.autoHeight();
-      final Widget inputWidget = input_.asWidget();
-      ElementIds.assignElementId(inputWidget.getElement(),
-                                 ElementIds.CONSOLE_INPUT);
+      
+      if (!Desktop.isDesktop())
+         input_.setNewLineMode(NewLineMode.Unix);
+      
       input_.addClickHandler(secondaryInputHandler);
-      inputWidget.addStyleName(styles_.input());
-      input_.addCursorChangedHandler(new CursorChangedHandler()
+      input_.addFocusHandler((FocusEvent event) -> scrollIntoView());
+      
+      // NOTE: we cannot scroll into view immediately after the cursor
+      // has changed, as Ace may not have rendered the updated cursor
+      // position yet. For that reason, we set the pending scroll flag
+      // and allow it to happen at the completion of next Ace render.
+      input_.addCursorChangedHandler((CursorChangedEvent event) ->
+      {
+         scrollIntoViewPending_ = true;
+      });
+      
+      // This one is kind of awkward. If a user pastes multi-line content
+      // into the Ace instance, it might force the scroll panel to render
+      // the associated scrollbar. However, doing so will also force Ace
+      // to re-wrap code, since the editor width has effectively been
+      // decreased in response to the new scroller being rendered. This
+      // unfortunately leads to an awkward case where pasting multi-line
+      // code can actually cause Ace to stop rendering the last few lines
+      // of pasted content.
+      //
+      // The solution here is to force Ace to check whether a resize
+      // is necessary after a render has finished.
+      //
+      // We also check whether any other code has requested a scroll into
+      // view at this point as well, since the rendered cursor implies we
+      // can correctly compute the scroll position.
+      input_.addRenderFinishedHandler(new RenderFinishedEvent.Handler()
       {
          @Override
-         public void onCursorChanged(CursorChangedEvent event)
+         public void onRenderFinished(RenderFinishedEvent event)
          {
-            Scheduler.get().scheduleDeferred(() -> input_.scrollToCursor(scrollPanel_, 8, 60));
+            checkForResize();
+            checkForPendingScroll();
          }
       });
+      
       input_.addCapturingKeyDownHandler(new KeyDownHandler()
       {
          @Override
@@ -176,7 +207,10 @@ public class ShellWidget extends Composite implements ShellDisplay,
             }
          }
       });
-      input_.addFocusHandler(event -> scrollToBottom());
+      
+      final Widget inputWidget = input_.asWidget();
+      ElementIds.assignElementId(inputWidget.getElement(), ElementIds.CONSOLE_INPUT);
+      inputWidget.addStyleName(styles_.input());
 
       inputLine_ = new DockPanel();
       inputLine_.setHorizontalAlignment(DockPanel.ALIGN_LEFT);
@@ -239,10 +273,12 @@ public class ShellWidget extends Composite implements ShellDisplay,
    }
 
    private boolean initialized_ = false;
+   
    @Override
    protected void onLoad()
    {
       super.onLoad();
+      
       if (!initialized_)
       {
          initialized_ = true;
@@ -384,7 +420,6 @@ public class ShellWidget extends Composite implements ShellDisplay,
          prompt = consolify(prompt);
 
       prompt_.getElement().setInnerText(prompt);
-      //input_.clear();
       ensureInputVisible();
 
       // Deal gracefully with multi-line prompts
@@ -400,7 +435,18 @@ public class ShellWidget extends Composite implements ShellDisplay,
    @Override
    public void ensureInputVisible()
    {
-      scrollPanel_.scrollToBottom();
+      // NOTE: we don't scroll immediately as this is normally called
+      // in response to mutations of the console input buffer, and so
+      // we need to wait until Ace has finished rendering in response
+      // to that change.
+      //
+      // In case there wasn't an Ace render in-flight, we also force a check
+      // for pending scroll (which will then force the cursor into view)
+      if (!scrollIntoViewPending_)
+      {
+         scrollIntoViewPending_ = true;
+         Scheduler.get().scheduleDeferred(() -> checkForPendingScroll());
+      }
    }
    
    private String getErrorClass()
@@ -724,6 +770,7 @@ public class ShellWidget extends Composite implements ShellDisplay,
       String promptText = prompt_.getElement().getInnerText();
       String commandText = input_.getCode();
       input_.setText("");
+      
       // Force render to avoid subtle command movement in the console, caused
       // by the prompt disappearing before the input line does
       input_.forceImmediateRender();
@@ -859,12 +906,97 @@ public class ShellWidget extends Composite implements ShellDisplay,
       return ariaLive_ != null && !ariaLive_.isDisabled(announcement);
    }
 
+   private void scrollIntoView()
+   {
+      int padding = 8;
+      
+      // Get the bounding rectangles for the scroll panel + cursor element.
+      // Note that we rely on getBoundingClientRect() here as the Ace cursor
+      // element is rendered using CSS transforms, and those transforms are
+      // not represented in offsetTop.
+      //
+      // Note that we cannot reliably synchronously force Ace (or the browser)
+      // to render the cursor, so we instead check for a "bogus" rectangle and
+      // conclude this implies there is a pending render in-flight that we can
+      // later respond to.
+      renderer_.renderCursor();
+      DOMRect child = DomUtils.getBoundingClientRect(renderer_.getCursorElement());
+      
+      boolean isRendering = child.getWidth() == 0 && child.getHeight() == 0;
+      if (isRendering)
+      {
+         scrollIntoViewPending_ = true;
+         Scheduler.get().scheduleDeferred(() -> checkForPendingScroll());
+         return;
+      }
+      
+      DOMRect parent = DomUtils.getBoundingClientRect(scrollPanel_.getElement());
+      
+      // Scroll the cursor into view as required.
+      int oldScrollPos = scrollPanel_.getVerticalScrollPosition();
+      int newScrollPos = oldScrollPos;
+      
+      if (child.getTop() - padding < parent.getTop())
+      {
+         newScrollPos =
+               scrollPanel_.getVerticalScrollPosition() -
+               parent.getTop() +
+               child.getTop() -
+               padding;
+      }
+      else if (child.getBottom() + padding > parent.getBottom())
+      {
+         newScrollPos =
+               scrollPanel_.getVerticalScrollPosition() -
+               parent.getBottom() +
+               child.getBottom() +
+               padding;
+      }
+      else
+      {
+         // No scroll update required.
+         return;
+      }
+      
+      // Don't scroll if the difference is less than a pixel.
+      // This is necessary for cases where the IDE is zoomed,
+      // as we will end up comparing fractional pixels which
+      // may lead to small but non-zero differences in position.
+      int diff = Math.abs(newScrollPos - oldScrollPos);
+      if (diff < 1)
+         return;
+            
+      scrollPanel_.setVerticalScrollPosition(newScrollPos);
+   }
+   
+   private void checkForResize()
+   {
+      int width = input_.getWidget().getOffsetWidth();
+      if (width == editorWidth_)
+         return;
+      
+      editorWidth_ = width;
+      scrollIntoViewPending_ = true;
+      input_.onResize();
+      input_.forceImmediateRender();
+   }
+   
+   private void checkForPendingScroll()
+   {
+      if (scrollIntoViewPending_)
+      {
+         scrollIntoViewPending_ = false;
+         scrollIntoView();
+      }
+   }
+   
    private boolean cleared_ = false;
    private final ConsoleOutputWriter output_;
    private final PreWidget pendingInput_;
    private final HTML prompt_;
    private AriaLiveShellWidget liveRegion_ = null;
    protected final AceEditor input_;
+   protected final Renderer renderer_;
    private final DockPanel inputLine_;
    protected final ClickableScrollPanel scrollPanel_;
    private final ConsoleResources.ConsoleStyles styles_;
@@ -874,6 +1006,9 @@ public class ShellWidget extends Composite implements ShellDisplay,
    private final UserPrefs prefs_;
    private final AriaLiveService ariaLive_;
    private VerticalPanel verticalPanel_;
+   
+   private int editorWidth_ = -1;
+   private boolean scrollIntoViewPending_ = false;
 
    // A list of errors that have occurred between console prompts. 
    private final Map<String, List<Element>> errorNodes_ = new TreeMap<>();

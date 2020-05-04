@@ -23,7 +23,6 @@ import {
   NodeWithPos,
   findChildren,
 } from 'prosemirror-utils';
-import { InputRule } from 'prosemirror-inputrules';
 
 import { Extension, extensionIfEnabled } from '../../api/extension';
 import { uuidv4 } from '../../api/util';
@@ -118,18 +117,7 @@ const extension: Extension = {
   },
 
   commands: (_schema: Schema) => {
-    return [new ProsemirrorCommand(EditorCommandId.Footnote, ['Mod-^'], footnoteCommandFn())];
-  },
-
-  inputRules: (_schema: Schema) => {
-    return [
-      new InputRule(/\^\[/, (state: EditorState, match: string[], start: number, end: number) => {
-        const tr = state.tr;
-        tr.delete(start, end);
-        insertFootnote(tr);
-        return tr;
-      }),
-    ];
+    return [new ProsemirrorCommand(EditorCommandId.Footnote, ['Shift-Mod-F7'], footnoteCommandFn())];
   },
 };
 
@@ -200,7 +188,7 @@ function insertFootnote(
   if (edit) {
     const noteNode = findNoteNode(tr.doc, ref);
     if (noteNode) {
-      tr.setSelection(TextSelection.near(tr.doc.resolve(noteNode.pos)));
+      tr.setSelection(TextSelection.create(tr.doc, noteNode.pos + 1));
     }
   }
 

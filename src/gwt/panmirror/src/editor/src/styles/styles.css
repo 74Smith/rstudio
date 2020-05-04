@@ -13,8 +13,12 @@
  *
  */
 
+.pm-editing-root-node {
+  padding: 0 10px;
+}
+
 .pm-content {
-  padding: 0 8px;
+  position: relative;
 }
 
 .pm-content p {
@@ -23,21 +27,13 @@
   line-height: 1.5;
 }
 
-.pm-content > p:first-child {
+.pm-content > p:first-child,
+.pm-content > .pm-div:first-child {
   margin-top: 10px;
 }
 
-/* Pseudo-element so that outline navigation leaves some space above headings */
-.pm-content h1::before,
-.pm-content h2::before,
-.pm-content h3::before,
-.pm-content h4::before,
-.pm-content h5::before,
-.pm-content h6::before {
-    content: "";
-    display: block;
-    height: 20px;
-    margin: -20px 0 0;
+h3.pm-heading {
+  font-size: 1.25em;
 }
 
 .pm-link {
@@ -51,9 +47,35 @@
 
 .pm-blockquote {
   padding-left: 0.75em;
-  border-left: 3px solid;
+  border-left: 0.25em solid;
   margin-left: 0; 
   margin-right: 0;
+}
+
+.pm-figure {
+  margin: 0;
+  margin-block-end: 1em;
+}
+
+.pm-img {
+  max-width: 100%;
+}
+
+.pm-image-preview img {
+  max-width: 100%;
+}
+
+.pm-div {
+  padding: 1em;
+  margin-block-end: 1em;
+}
+
+.pm-div *:last-child {
+  margin-bottom: 0;
+}
+
+.pm-div .pm-div {
+  border: 1px solid;
 }
 
 .pm-figcaption {
@@ -61,7 +83,7 @@
 }
 
 .pm-table-container {
-  margin-bottom: 1em;
+  margin-block-end: 1.5em;
 }
 
 .pm-table-container th {
@@ -82,8 +104,12 @@
 
 .pm-code-editor {
   border: 1px solid;
-  margin-block-end: 1em;
+  margin-block-end: 1.5em;
   margin-top: 10px;
+}
+
+.pm-definition-list {
+  margin-block-end: 1.5em;
 }
 
 .pm-definition-term {
@@ -133,8 +159,18 @@
 }
 
 .pm-margin-bordered {
-  border-left: 1px solid;
-  padding-left: 0.7em;
+  border-left: 0.1em solid;
+  padding-left: 0.9em;
+}
+
+.pm-raw-block-border {
+  border-style: dotted;
+}
+
+.pm-image-preview {
+  border: 1px dotted;
+  padding: 15px;
+  margin-block-end: 1em;
 }
 
 .pm-show-text-focus.pm-text-focused {
@@ -147,22 +183,4 @@
   border-width: 1px;
   padding: 10px;
 }
-
-.pm-image-button {
-  width: 22px;
-  height: 20px;
-}
-
-.pm-image-button-edit-properties {
-  background-image: url("./images/edit_properties.png");
-}
-
-.pm-image-button-remove-link {
-  background-image: url("./images/break_link.png");
-}
-
-.pm-image-button-copy-link {
-  background-image: url("./images/copy_link.png");
-}
-
 

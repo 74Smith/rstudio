@@ -129,6 +129,7 @@ const exampleModel: IModel = {
     "recently_published" : [
     ],
     "release_name" : "Martha Washington",
+    "remaining_sessions": 1,
     "sessions" : [
        session1
     ],

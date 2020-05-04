@@ -20,6 +20,7 @@ import jsinterop.annotations.JsType;
 @JsType
 public class PanmirrorTheme
 {
+   public boolean darkMode;
    public String cursorColor;
    public String selectionColor;
    public String nodeSelectionColor;
@@ -28,9 +29,13 @@ public class PanmirrorTheme
    public String chunkBackgroundColor;
    public String spanBackgroundColor;
    public String divBackgroundColor;
+   public String commentColor;
+   public String commentFontStyle;
+   public String commentBackgroundColor;
    public String gutterBackgroundColor;
    public String gutterTextColor;
    public String textColor;
+   public String surfaceWidgetTextColor;
    public String lightTextColor;
    public String linkTextColor;
    public String markupTextColor;
