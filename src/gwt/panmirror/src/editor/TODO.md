@@ -4,23 +4,32 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## Feedback
 
+
+### Gabor
+
+rstudioapi function for saveCannonical
+
+### Hadley
+
+Evaluate markdown for link text
+
+Hard to tell when you've selected a code block (when selecting text)
+
+Ctrl+Enter and Cmd+Shift to execute code
+Ace mode?
+
+Inline spell check (QtWebEngine?)
+Reference linking/lookup
+Named footnotes
+
+
 ## TODO
 
-Extension raw_attribute not supported for gfm -- error
-- May need to manually define gfm and commonmark subsets
 
-When code block is a list item the attr_edit button is too high
+- docs on tables (including update screenshot of menu)
 
-When existing definition_list w/ enter an extra term ends up below
+- Consider showing more classes in attr_edit
 
-Edit props button goes off the right for long link
-
-Task lists getting extra bullet when create using input rule
-
-Table column alignment is applying to cols 2 and 3 even though only col 2 selected
-
-Dragging RStudio logo from https://www.google.com/search?q=rstudio+logo&rlz=1C5CHFA_enUS876US876&tbm=isch&source=iu&ictx=1&fir=8E1_BBssraY4wM%253A%252CXPdzCFYOHCtk2M%252C_&vet=1&usg=AI4_-kRG-CQGiFkAxrnefmboFqB3d_U_Vw&sa=X&ved=2ahUKEwiBm6yR7pDpAhWalnIEHQ55COsQ9QEwAHoECAoQIg#imgrc=ZCE4td9TNKG2ZM
-should strip these: data-noaft="1" jsname="HiaYvf" jsaction="load:XAeZkd;"
 
 Math:
 
@@ -29,12 +38,11 @@ escaping of $ in math as this mode will clearly not be "source mode" style latex
 
 - Possibly have a special editing mode for thereoms?
 
-## Docs
-
-
-
-
 ## Future
+
+@ref hot-linking / dialog / +invalid link detection
+
+Inlne spell checking
 
 Parse plain text for markdown
 

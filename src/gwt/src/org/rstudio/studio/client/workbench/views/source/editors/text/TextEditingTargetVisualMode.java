@@ -40,6 +40,7 @@ import org.rstudio.studio.client.panmirror.PanmirrorContext;
 import org.rstudio.studio.client.panmirror.PanmirrorKeybindings;
 import org.rstudio.studio.client.panmirror.PanmirrorOptions;
 import org.rstudio.studio.client.panmirror.PanmirrorUIContext;
+import org.rstudio.studio.client.panmirror.PanmirrorUIDisplay;
 import org.rstudio.studio.client.panmirror.PanmirrorWidget;
 import org.rstudio.studio.client.panmirror.PanmirrorWidget.FormatSource;
 import org.rstudio.studio.client.panmirror.PanmirrorWriterOptions;
@@ -320,8 +321,8 @@ public class TextEditingTargetVisualMode
                }
                else if (format.warnings.invalidOptions.length > 0)
                {
-                  view_.showWarningBar("Pandoc format " + format.baseName + " does not support options: " + 
-                                          String.join(", ", format.warnings.invalidOptions));
+                  view_.showWarningBar("Unsupported extensions for markdown mode: " + String.join(", ", format.warnings.invalidOptions));
+      ;
                }
             });          
          });
@@ -576,7 +577,7 @@ public class TextEditingTargetVisualMode
       if (panmirror_ == null)
       {
          // create panmirror
-         PanmirrorContext context = new PanmirrorContext(uiContext());
+         PanmirrorContext context = new PanmirrorContext(uiContext(), uiDisplay());
          PanmirrorOptions options = panmirrorOptions();   
          PanmirrorWidget.Options widgetOptions = new PanmirrorWidget.Options();
          PanmirrorWidget.create(context, panmirrorFormat(), options, widgetOptions, (panmirror) -> {
@@ -631,7 +632,7 @@ public class TextEditingTargetVisualMode
                   // update editor dirty state if necessary
                   if (!loadingFromSource_ && !dirtyState_.getValue())
                   {
-                     dirtyState_.markDirty(false);
+                     dirtyState_.markDirty(true);
                      source_.setSourceDocumentDirty(
                            docUpdateSentinel_.getId(), true, 
                            new VoidServerRequestCallback());
@@ -861,12 +862,11 @@ public class TextEditingTargetVisualMode
       {
          for (AppCommand command : commands)
          {
-            if (command.isVisible() && 
-                command.isEnabled() && 
-                !disabledForVisualMode_.contains(command))
+            if (command.isVisible() && command.isEnabled())
             {
                command.setEnabled(false);
-               disabledForVisualMode_.add(command);
+               if (!disabledForVisualMode_.contains(command))
+                  disabledForVisualMode_.add(command);
             }
          }
       }
@@ -894,9 +894,9 @@ public class TextEditingTargetVisualMode
          else
             return context_.getCurrentWorkingDir().getPath();
       };
-      FileSystemItem resourceDir = FileSystemItem.createDir(uiContext.getDefaultResourceDir.get());
       
       uiContext.mapPathToResource = path -> {
+         FileSystemItem resourceDir = FileSystemItem.createDir(uiContext.getDefaultResourceDir.get());
          FileSystemItem file = FileSystemItem.createFile(path);
          String resourcePath = file.getPathRelativeTo(resourceDir);
          if (resourcePath != null)
@@ -916,12 +916,24 @@ public class TextEditingTargetVisualMode
          if (hugoPath != null)
             path = hugoPath;
          
+         FileSystemItem resourceDir = FileSystemItem.createDir(uiContext.getDefaultResourceDir.get());
          return ImagePreviewer.imgSrcPathFromHref(resourceDir.getPath(), path);
       };
       uiContext.translateText = text -> {
          return text;
       };
       return uiContext;
+   }
+   
+   private PanmirrorUIDisplay uiDisplay()
+   {
+      PanmirrorUIDisplay uiDisplay = new PanmirrorUIDisplay();
+      
+      uiDisplay.showContextMenu = (commands, clientX, clientY) -> {
+         panmirror_.showContextMenu(commands, clientX, clientY);
+      };
+      
+      return uiDisplay;
    }
    
    private PanmirrorOptions panmirrorOptions()
