@@ -36,8 +36,9 @@ struct PluginFixture
    boost::shared_ptr<core::system::IAsioAsyncChildProcess>
    childProcFactory(boost::asio::io_service& ioService, const std::string& exePath)
    {
+      // we use our own IO service to make sure we are immune to destruction order issues
       childProc = boost::shared_ptr<core::system::IAsioAsyncChildProcess>(
-               new MemoryAsioChildProcess(ioService, boost::bind(&PluginFixture::onChildInput, this, _1)));
+               new MemoryAsioChildProcess(ioServiceFixture.ioService, boost::bind(&PluginFixture::onChildInput, this, _1)));
 
       // start heartbeating every second to make sure the plugin is happy
       if (heartbeat)
