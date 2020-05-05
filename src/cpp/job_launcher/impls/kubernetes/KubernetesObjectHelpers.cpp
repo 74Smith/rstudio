@@ -29,6 +29,8 @@
 
 #include <launcher/Util.hpp>
 
+#include "UserProfiles.hpp"
+
 #define kMaxJobNameLength 63
 
 namespace rstudio {
@@ -551,6 +553,20 @@ Error jobToKubernetesJobObject(JobPtr pJob,
             if (memoryRequest != 0.0)
                requests["memory"] = safe_convert::numberToString(memoryRequest) + "M";
          }
+      }
+      else if (limit.type == kNvidiaGpuResourceType)
+      {
+         // from the docs, it looks like GPU resources are specified as ints instead
+         // of the typical string representation
+         int val = safe_convert::stringTo<int>(limit.value, 0);
+         if (val != 0)
+            limits["nvidia.com/gpu"] = val;
+      }
+      else if (limit.type == kAmdGpuResourceType)
+      {
+         int val = safe_convert::stringTo<int>(limit.value, 0);
+         if (val != 0)
+            limits["amd.com/gpu"] = val;
       }
    }
    if (!requests.isEmpty())
@@ -1150,6 +1166,24 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
             // memory is always measured in MB
             boost::trim_right_if(memory, boost::is_any_of("M"));
             pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory, memory);
+         }
+
+         std::string nvidiaGpu, amdGpu;
+         error = json::getOptionalParam(limits, "nvidia.com/gpu", std::string(), &nvidiaGpu);
+         if (error)
+            return error;
+         error = json::getOptionalParam(limits, "amd.com/gpu", std::string(), &amdGpu);
+         if (error)
+            return error;
+
+         if (!nvidiaGpu.empty())
+         {
+            pJob->resourceLimits.emplace_back(kNvidiaGpuResourceType, nvidiaGpu);
+         }
+
+         if (!amdGpu.empty())
+         {
+            pJob->resourceLimits.emplace_back(kAmdGpuResourceType, amdGpu);
          }
       }
    }

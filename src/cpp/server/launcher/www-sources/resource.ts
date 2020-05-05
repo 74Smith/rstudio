@@ -55,6 +55,10 @@ class ResourceControl extends LauncherControl {
          case "memorySwap":
             description = "Swap";
             break;
+         default:
+            // unknown type - must be plugin specific
+            description = this.limit.type;
+            break;
       }
       return description;
    }

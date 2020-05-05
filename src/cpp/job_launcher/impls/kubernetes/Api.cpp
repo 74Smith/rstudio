@@ -438,6 +438,28 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
    ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
    resourceLimits.push_back(memoryResourceLimit.toJson());
 
+   // only expose GPUs if some are specified in the profiles
+   // this is an optional beta feature of Kubernetes as of 1.10
+   double nvidiaGpuLimit = userProfiles_->nvidiaGpuLimit(groups, username);
+   if (nvidiaGpuLimit != 0.0)
+   {
+      double defaultNvidiaGpuLimit = userProfiles_->defaultNvidiaGpu(groups, username);
+      std::string gpuLimitStr = safe_convert::numberToString(nvidiaGpuLimit);
+      std::string gpuDefaultStr = safe_convert::numberToString(defaultNvidiaGpuLimit);
+      ResourceLimit gpuResourceLimit(kNvidiaGpuResourceType, gpuLimitStr, gpuDefaultStr);
+      resourceLimits.push_back(gpuResourceLimit.toJson());
+   }
+
+   double amdGpuLimit = userProfiles_->amdGpuLimit(groups, username);
+   if (amdGpuLimit != 0.0)
+   {
+      double defaultAmdGpuLimit = userProfiles_->defaultAmdGpu(groups, username);
+      std::string gpuLimitStr = safe_convert::numberToString(amdGpuLimit);
+      std::string gpuDefaultStr = safe_convert::numberToString(defaultAmdGpuLimit);
+      ResourceLimit gpuResourceLimit(kAmdGpuResourceType, gpuLimitStr, gpuDefaultStr);
+      resourceLimits.push_back(gpuResourceLimit.toJson());
+   }
+
    std::string defaultImage = userProfiles_->defaultContainerImage(groups, username);
    bool allowUnknownImages = userProfiles_->allowUnknownImages(groups, username);
 
@@ -569,11 +591,38 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
 
    bool cpuLimitSpecified = false;
    bool memoryLimitSpecified = false;
+   bool nvidiaGpuLimitSpecified = false;
+   bool amdGpuLimitSpecified = false;
 
    double cpuLimit = userProfiles_->cpuLimit(groups, username);
    double memoryLimit = userProfiles_->memoryLimit(groups, username);
+   int nvidiaGpuLimit = userProfiles_->nvidiaGpuLimit(groups, username);
+   int amdGpuLimit = userProfiles_->amdGpuLimit(groups, username);
 
-   // check to ensure requested cpu and memory limits are within permissable range
+   auto checkGpuLimit = [&](const ResourceLimit& limit, int maxValue)
+   {
+      boost::optional<int> limitVal = safe_convert::stringTo<int>(limit.value);
+      if (!limitVal.has_value())
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Specified " + limit.type + " must be a positive whole number"));
+         return false;
+      }
+      else if (limitVal.get() > maxValue)
+      {
+         comms_->sendResponse(
+                  ErrorResponse(requestId, nextResponseId(),
+                                ResponseError::InvalidRequest,
+                                "Specified " + limit.type + " must be a positive whole number which is less than or equal to " +
+                                   safe_convert::numberToString(maxValue)));
+         return false;
+      }
+
+      return true;
+   };
+
+   // check to ensure requested limits are within permissable range
    for (const ResourceLimit& limit : pJob->resourceLimits)
    {
       if (limit.type == ResourceLimit::Type::CpuCount)
@@ -589,6 +638,20 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
             return;
 
          memoryLimitSpecified = true;
+      }
+      else if (limit.type == kNvidiaGpuResourceType)
+      {
+         if (!checkGpuLimit(limit, nvidiaGpuLimit))
+            return;
+
+         nvidiaGpuLimitSpecified = true;
+      }
+      else if (limit.type == kAmdGpuResourceType)
+      {
+         if (!checkGpuLimit(limit, amdGpuLimit))
+            return;
+
+         amdGpuLimitSpecified = true;
       }
    }
 
@@ -610,6 +673,26 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
       {
          pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory,
                                            safe_convert::numberToString(defaultMemory));
+      }
+   }
+
+   if (!nvidiaGpuLimitSpecified)
+   {
+      int defaultGpu = userProfiles_->defaultNvidiaGpu(groups, username);
+      if (defaultGpu != 0)
+      {
+         pJob->resourceLimits.emplace_back(kNvidiaGpuResourceType,
+                                           safe_convert::numberToString(defaultGpu));
+      }
+   }
+
+   if (!amdGpuLimitSpecified)
+   {
+      int defaultGpu = userProfiles_->defaultAmdGpu(groups, username);
+      if (defaultGpu != 0)
+      {
+         pJob->resourceLimits.emplace_back(kAmdGpuResourceType,
+                                           safe_convert::numberToString(defaultGpu));
       }
    }
 

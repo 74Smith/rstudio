@@ -89,8 +89,28 @@ class LimitInput {
          return false;
       }
 
-      // Zero/negatives don't make any sense for any resource limit
-      if (num <= 0) {
+      // negatives don't make any sense for any resource limit
+      // zero doesn't make sense for most
+      let allowZero = false;
+      switch(this.limit.type) {
+         case "cpuCount":
+         case "cpuTime":
+         case "memory":
+         case "memorySwap":
+            allowZero = false;
+            break;
+         default:
+            // unknown type - must be plugin specific
+            allowZero = true;
+            break;
+      }
+
+      if (num < 0) {
+         this.showError("Enter a positive number.");
+         return false;
+      }
+
+      if (!allowZero && num == 0) {
          this.showError("Enter a number greater than 0.");
          return false;
       }
@@ -99,7 +119,7 @@ class LimitInput {
       if (typeof this.limit.maxValue === "string") {
          let max = parseFloat(this.limit.maxValue);
          if (!isNaN(max) && num > max) {
-            this.showError("Enter a maximum of " + max + " " + this.units);
+            this.showError("Enter a maximum of " + max + " " + this.units + ".");
             return false;
          }
       }

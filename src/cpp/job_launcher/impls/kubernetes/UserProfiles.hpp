@@ -33,6 +33,9 @@ namespace job_launcher {
 namespace impls {
 namespace kubernetes {
 
+#define kNvidiaGpuResourceType        "NVIDIA GPUs"
+#define kAmdGpuResourceType           "AMD GPUs"
+
 class UserProfiles
 {
 public:
@@ -64,6 +67,18 @@ public:
 
    double memoryLimit(const std::vector<core::system::group::Group>& groups,
                       const std::string& userName) const;
+
+   int defaultNvidiaGpu(const std::vector<core::system::group::Group>& groups,
+                        const std::string& userName) const;
+
+   int defaultAmdGpu(const std::vector<core::system::group::Group>& groups,
+                     const std::string& userName) const;
+
+   int nvidiaGpuLimit(const std::vector<core::system::group::Group>& groups,
+                      const std::string& userName) const;
+
+   int amdGpuLimit(const std::vector<core::system::group::Group>& groups,
+                   const std::string& userName) const;
 
    std::vector<std::pair<std::string, core::json::Value>>
    jobJsonOverrides(const std::vector<core::system::group::Group>& groups,
