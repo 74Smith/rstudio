@@ -13,6 +13,7 @@
 #include <core/BoostThread.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Process.hpp>
+#include <core/Algorithm.hpp>
 
 #include <server/ServerOptions.hpp>
 
@@ -211,7 +212,12 @@ void ProcessMonitor::onProcessStdout(Process process,
    else
    {
       std::string processName = process.executablePath().getFilename();
-      LOG_INFO_MESSAGE(processName + ": " + output);
+      for (const std::string& line : algorithm::split(output, "\n"))
+      {
+         if (line.empty())
+            continue;
+         LOG_INFO_MESSAGE(processName + ": " + line);
+      }
    }
 }
 
@@ -228,13 +234,18 @@ void ProcessMonitor::onProcessStderr(Process process,
       std::string processName = process.executablePath().getFilename();
       if (logProcessStderr(processName, output))
       {
-         if (output.find("Warning") == 0)
+         for (const std::string& line : algorithm::split(output, "\n"))
          {
-            LOG_WARNING_MESSAGE(processName + ": " + output);
-         }
-         else
-         {
-            LOG_ERROR_MESSAGE(processName + ": " + output);
+            if (line.empty())
+               continue;
+            if (line.find("Warning") == 0)
+            {
+               LOG_WARNING_MESSAGE(processName + ": " + line);
+            }
+            else
+            {
+               LOG_ERROR_MESSAGE(processName + ": " + line);
+            }
          }
       }
    }

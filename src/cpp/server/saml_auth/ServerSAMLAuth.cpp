@@ -8,6 +8,7 @@
 #include "ServerSAMLAuth.hpp"
 #include "SAMLConstants.hpp"
 
+#include <core/Algorithm.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/AsyncConnection.hpp>
@@ -302,17 +303,27 @@ Error initialize()
 
       if (!result.stdOut.empty())
       {
-         LOG_INFO_MESSAGE(samlPath.getFilename() + " " + result.stdOut);
+         for (const std::string& line : algorithm::split(result.stdOut, "\n"))
+         {
+            if (line.empty())
+               continue;
+            LOG_INFO_MESSAGE(samlPath.getFilename() + " " + line);
+         }
       }
       if (!result.stdErr.empty())
       {
-         if (result.stdErr.find("Warning") == 0)
+         for (const std::string& line : algorithm::split(result.stdErr, "\n"))
          {
-            LOG_WARNING_MESSAGE(samlPath.getFilename() + " " + result.stdErr);
-         }
-         else
-         {
-            LOG_ERROR_MESSAGE(samlPath.getFilename() + " " + result.stdErr);
+            if (line.empty())
+               continue;
+            if (line.find("Warning") == 0)
+            {
+               LOG_WARNING_MESSAGE(samlPath.getFilename() + " " + line);
+            }
+            else
+            {
+               LOG_ERROR_MESSAGE(samlPath.getFilename() + " " + line);
+            }
          }
       }
       if (result.exitStatus != 0)
