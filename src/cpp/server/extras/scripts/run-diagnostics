@@ -55,9 +55,22 @@ gather_info () {
     R --version
 
     add_label "R config files"
-    R_CONFIG_DIR="$(echo $R_HOME | cut -d '"' -f2)/etc"
 
-    cat_config "$R_CONFIG_DIR"
+    # Parse contents of r-versions to detect all R_HOME paths and store in array
+    R_CONFIG_DIR=($(cat /var/lib/rstudio-server/r-versions | grep R_HOME | cut -d '"' -f4))
+
+    # append /etc to each directory in array
+    R_CONFIG_DIR=( "${R_CONFIG_DIR[@]/%//etc}" )
+
+    for m in "${R_CONFIG_DIR[@]}"
+    do
+      find "${m}/" -maxdepth 1 ! -type d | while IFS= read -r f
+      do
+        echo "$f:"
+        cat "$f" 2> /dev/null
+        echo ""
+      done
+    done
   else
     echo "R not found."
   fi
