@@ -479,7 +479,14 @@ private:
             for (const json::Value& val : vscodeSessions)
                result["sessions"].getArray().push_back(val);
 
-            result["remaining_sessions"] = options().sessionLimit() - static_cast<int>(result["sessions"].getArray().getSize());
+            if (options().sessionLimit() > 0)
+            {
+               result["remaining_sessions"] = options().sessionLimit() - static_cast<int>(result["sessions"].getArray().getSize());
+            }
+            else
+            {
+               result["remaining_sessions"] = INT_MAX;
+            }
          }
          else
          {
@@ -557,7 +564,14 @@ private:
       // active sessions
       json::Array sessionsJson = api::getActiveSessions(hostPageUrl);
       modelJson["sessions"] = sessionsJson;
-      modelJson["remaining_sessions"] = options().sessionLimit() - static_cast<int>(sessionsJson.getSize());
+      if (options().sessionLimit() > 0)
+      {
+         modelJson["remaining_sessions"] = options().sessionLimit() - static_cast<int>(sessionsJson.getSize());
+      }
+      else
+      {
+         modelJson["remaining_sessions"] = INT_MAX;
+      }
 
       // action urls
       modelJson["new_session_url"] = newSessionUrl(hostPageUrl);
