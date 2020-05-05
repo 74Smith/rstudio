@@ -104,8 +104,9 @@ class LimitInput {
             allowZero = true;
             break;
       }
+
       if (num < 0) {
-         this.showError("Enter a positive number");
+         this.showError("Enter a positive number.");
          return false;
       }
 
@@ -118,7 +119,7 @@ class LimitInput {
       if (typeof this.limit.maxValue === "string") {
          let max = parseFloat(this.limit.maxValue);
          if (!isNaN(max) && num > max) {
-            this.showError("Enter a maximum of " + max + " " + this.units);
+            this.showError("Enter a maximum of " + max + " " + this.units + ".");
             return false;
          }
       }

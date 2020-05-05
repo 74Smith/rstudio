@@ -36,7 +36,6 @@ class ResourceControl extends LauncherControl {
          case "memorySwap":
             units = "MB";
             break;
-         
       }
       return units;
    }
