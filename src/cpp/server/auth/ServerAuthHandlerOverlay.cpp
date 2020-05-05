@@ -460,25 +460,11 @@ Error initializeNamedUsers()
       writeUserLicenseFile(lock, s_userListSeq, uid, json::Array());
    }
 
-   // ensure only the server user can access it
-   if (core::system::effectiveUserIsRoot())
-   {
-      Error error = file_utils::changeOwnership(usersFile, options().serverUser());
-      if (error)
-      {
-         error.addProperty("description",
-                           "Could not change owner for path " + usersFile.getAbsolutePath() +
-                              ". Is root squash enabled?");
-         LOG_ERROR(error);
-      }
-   }
-
    Error error = core::system::changeFileMode(usersFile, core::system::UserReadWriteMode);
    if (error)
    {
       error.addProperty("description",
-                        "Could not set user license file permissions to 600 on " + usersFile.getAbsolutePath() +
-                           ". Is root squash enabled?");
+                        "Could not set user license file permissions to 600 on " + usersFile.getAbsolutePath());
       LOG_ERROR(error);
    }
 
