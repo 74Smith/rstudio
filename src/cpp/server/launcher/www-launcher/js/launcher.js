@@ -232,7 +232,7 @@ var LimitInput = (function () {
                 break;
         }
         if (num < 0) {
-            this.showError("Enter a positive number");
+            this.showError("Enter a positive number.");
             return false;
         }
         if (!allowZero && num == 0) {
@@ -242,7 +242,7 @@ var LimitInput = (function () {
         if (typeof this.limit.maxValue === "string") {
             var max = parseFloat(this.limit.maxValue);
             if (!isNaN(max) && num > max) {
-                this.showError("Enter a maximum of " + max + " " + this.units);
+                this.showError("Enter a maximum of " + max + " " + this.units + ".");
                 return false;
             }
         }
