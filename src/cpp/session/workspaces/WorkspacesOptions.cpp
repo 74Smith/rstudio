@@ -113,12 +113,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("vscode-enabled",
           value<std::string>(&vscodeEnabled_)->default_value("0"),
           "whether or not vscode sessions are enabled")
-         ("iframe-embedding",
-          value<bool>(&iFrameEmbedding_)->default_value(false),
-          "whether to mark cookies as samesite=none for iframe embedding")
-         ("legacy-cookies",
-          value<bool>(&legacyCookies_)->default_value(false),
-          "whether to use legacy cookies without a samesite value or to emit a second legacy cookie for backwards compatibility when iframe embedding is in use")
+         ("iframe-legacy-cookies",
+          value<bool>(&iFrameLegacyCookies_)->default_value(false),
+          "whether to use a second legacy cookie for backwards compatibility when iframe embedding is in use")
          ("use-secure-cookies",
           value<bool>(&useSecureCookies_)->default_value(false),
           "whether to mark cookies as secure");

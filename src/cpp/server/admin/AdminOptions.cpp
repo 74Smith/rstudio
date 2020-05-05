@@ -65,12 +65,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kAdminWwwFrameOrigin,
        value<std::string>(&wwwFrameOrigin_),
        "allowed origin for hosting frame") 
-      (kAdminWwwIFrameEmbedding,
-       value<bool>(&iFrameEmbedding_)->default_value(false),
-       "whether to mark cookies as samesite=none for iframe embedding")
-      (kAdminLegacyCookies,
-       value<bool>(&legacyCookies_)->default_value(false),
-       "whether to use legacy cookies without a samesite value or to emit a second legacy cookie for backwards compatibility when iframe embedding is in use")
+      (kAdminIFrameLegacyCookies,
+       value<bool>(&iFrameLegacyCookies_)->default_value(false),
+       "whether to use a second legacy cookie for backwards compatibility when iframe embedding is in use")
       (kAdminUpstreamVersion,
        value<std::string>(&upstreamVersion_),
        "upstream version")
