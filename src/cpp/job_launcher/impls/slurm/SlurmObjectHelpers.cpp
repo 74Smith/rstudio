@@ -947,6 +947,7 @@ Error jobToSlurmCommand(
       (pJob->tags.empty() ? "" : kTagsStart + cmdTags + ";");
 
    SlurmCommand runJob = SlurmCommands::Run();
+   runJob.args().push_back(BatchOptions::Exclusive().toString());
 
    if (!pJob->resourceLimits.empty())
    {
