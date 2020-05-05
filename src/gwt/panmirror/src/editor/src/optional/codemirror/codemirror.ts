@@ -22,6 +22,7 @@ import { keymap } from 'prosemirror-keymap';
 import { undoInputRule } from 'prosemirror-inputrules';
 
 import { CodeViewOptions } from '../../api/node';
+import { insertParagraph } from '../../api/paragraph';
 
 import { selectAll } from '../../behaviors/select_all';
 
@@ -261,7 +262,7 @@ class CodeBlockNodeView implements NodeView {
 
     // Note: normalizeKeyMap not declared in CodeMirror types
     // so we cast to any
-    return (CodeMirror as any).normalizeKeyMap({
+    const cmKeymap = (CodeMirror as any).normalizeKeyMap({
       Up: () => this.arrowMaybeEscape('line', -1),
       Left: () => this.arrowMaybeEscape('char', -1),
       Down: () => this.arrowMaybeEscape('line', 1),
@@ -277,10 +278,18 @@ class CodeBlockNodeView implements NodeView {
       'Ctrl-Enter': exitBlock,
       'Shift-Enter': exitBlock,
       [`${mod}-Enter`]: exitBlock,
+      [`${mod}-\\`]: () => insertParagraph(view.state, view.dispatch ),
       F4: () => {
         return this.options.attrEditFn ? this.options.attrEditFn(view.state, view.dispatch, view) : CodeMirror.Pass;
       },
     });
+    if (this.options.executeFn) {
+      cmKeymap[`Shift-${mod}-Enter`] = () => {
+        this.options.executeFn!();
+        return true;
+      };
+    }
+    return cmKeymap;
   }
 
   private backspaceMaybeDeleteNode() {

@@ -39,7 +39,9 @@ import org.rstudio.studio.client.panmirror.PanmirrorCode;
 import org.rstudio.studio.client.panmirror.PanmirrorContext;
 import org.rstudio.studio.client.panmirror.PanmirrorKeybindings;
 import org.rstudio.studio.client.panmirror.PanmirrorOptions;
+import org.rstudio.studio.client.panmirror.PanmirrorRmdChunk;
 import org.rstudio.studio.client.panmirror.PanmirrorUIContext;
+import org.rstudio.studio.client.panmirror.PanmirrorUIDisplay;
 import org.rstudio.studio.client.panmirror.PanmirrorWidget;
 import org.rstudio.studio.client.panmirror.PanmirrorWidget.FormatSource;
 import org.rstudio.studio.client.panmirror.PanmirrorWriterOptions;
@@ -65,6 +67,7 @@ import org.rstudio.studio.client.workbench.model.BlogdownConfig;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
+import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
@@ -135,12 +138,14 @@ public class TextEditingTargetVisualMode
    @Inject
    public void initialize(Commands commands, 
                           UserPrefs prefs, 
+                          EventBus events,
                           SourceServerOperations source, 
                           WorkbenchContext context,
                           Session session)
    {
       commands_ = commands;
       prefs_ = prefs;
+      events_ = events;
       source_ = source;
       context_ = context;
       sessionInfo_ = session.getSessionInfo();
@@ -320,8 +325,8 @@ public class TextEditingTargetVisualMode
                }
                else if (format.warnings.invalidOptions.length > 0)
                {
-                  view_.showWarningBar("Pandoc format " + format.baseName + " does not support options: " + 
-                                          String.join(", ", format.warnings.invalidOptions));
+                  view_.showWarningBar("Unsupported extensions for markdown mode: " + String.join(", ", format.warnings.invalidOptions));
+      ;
                }
             });          
          });
@@ -576,7 +581,7 @@ public class TextEditingTargetVisualMode
       if (panmirror_ == null)
       {
          // create panmirror
-         PanmirrorContext context = new PanmirrorContext(uiContext());
+         PanmirrorContext context = new PanmirrorContext(uiContext(), uiDisplay());
          PanmirrorOptions options = panmirrorOptions();   
          PanmirrorWidget.Options widgetOptions = new PanmirrorWidget.Options();
          PanmirrorWidget.create(context, panmirrorFormat(), options, widgetOptions, (panmirror) -> {
@@ -631,7 +636,7 @@ public class TextEditingTargetVisualMode
                   // update editor dirty state if necessary
                   if (!loadingFromSource_ && !dirtyState_.getValue())
                   {
-                     dirtyState_.markDirty(false);
+                     dirtyState_.markDirty(true);
                      source_.setSourceDocumentDirty(
                            docUpdateSentinel_.getId(), true, 
                            new VoidServerRequestCallback());
@@ -656,7 +661,12 @@ public class TextEditingTargetVisualMode
             panmirror_.addPanmirrorOutlineWidthHandler((event) -> {
                setOutlineWidth(event.getWidth());
             });
-           
+            
+            // execute rmd chunks
+            panmirror_.addPanmirrorExecuteRmdChunkHandler((event) -> {
+               executeRmdChunk(event.getChunk());
+            });
+            
             // good to go!
             ready.execute();
          });
@@ -668,6 +678,7 @@ public class TextEditingTargetVisualMode
       }
    } 
    
+ 
    // bizzarly, removing this method triggers a gwt compiler issue that
    // results in the Panmirror interop breaking! we need to investigate
    // this, but in the meantime the method remains. note that this method
@@ -861,12 +872,11 @@ public class TextEditingTargetVisualMode
       {
          for (AppCommand command : commands)
          {
-            if (command.isVisible() && 
-                command.isEnabled() && 
-                !disabledForVisualMode_.contains(command))
+            if (command.isVisible() && command.isEnabled())
             {
                command.setEnabled(false);
-               disabledForVisualMode_.add(command);
+               if (!disabledForVisualMode_.contains(command))
+                  disabledForVisualMode_.add(command);
             }
          }
       }
@@ -878,6 +888,24 @@ public class TextEditingTargetVisualMode
          command.setEnabled(true);
       });
       disabledForVisualMode_.clear();
+   }
+   
+   private void executeRmdChunk(PanmirrorRmdChunk chunk)
+   { 
+      if (chunk != null)
+      {
+         String chunkLang = null;
+         for (String lang : kRmdChunkExecutionLangs) 
+         {
+            if (chunk.lang.equalsIgnoreCase(lang)) 
+            {
+               chunkLang = lang;
+               break;
+            }
+         }
+         if (chunkLang != null)
+            events_.fireEvent(new SendToConsoleEvent(chunk.code, chunkLang, true));
+      }
    }
    
    private HandlerRegistration onDocPropChanged(String prop, ValueChangeHandler<String> handler)
@@ -894,9 +922,9 @@ public class TextEditingTargetVisualMode
          else
             return context_.getCurrentWorkingDir().getPath();
       };
-      FileSystemItem resourceDir = FileSystemItem.createDir(uiContext.getDefaultResourceDir.get());
       
       uiContext.mapPathToResource = path -> {
+         FileSystemItem resourceDir = FileSystemItem.createDir(uiContext.getDefaultResourceDir.get());
          FileSystemItem file = FileSystemItem.createFile(path);
          String resourcePath = file.getPathRelativeTo(resourceDir);
          if (resourcePath != null)
@@ -916,12 +944,24 @@ public class TextEditingTargetVisualMode
          if (hugoPath != null)
             path = hugoPath;
          
+         FileSystemItem resourceDir = FileSystemItem.createDir(uiContext.getDefaultResourceDir.get());
          return ImagePreviewer.imgSrcPathFromHref(resourceDir.getPath(), path);
       };
       uiContext.translateText = text -> {
          return text;
       };
       return uiContext;
+   }
+   
+   private PanmirrorUIDisplay uiDisplay()
+   {
+      PanmirrorUIDisplay uiDisplay = new PanmirrorUIDisplay();
+      
+      uiDisplay.showContextMenu = (commands, clientX, clientY) -> {
+         panmirror_.showContextMenu(commands, clientX, clientY);
+      };
+      
+      return uiDisplay;
    }
    
    private PanmirrorOptions panmirrorOptions()
@@ -934,6 +974,9 @@ public class TextEditingTargetVisualMode
       
       // enable rmdImagePreview if we are an executable rmd
       options.rmdImagePreview = target_.canExecuteChunks();
+      
+      // enable chunk execution for R and Python
+      options.rmdChunkExecution = kRmdChunkExecutionLangs;
       
       // hide the format comment so that users must go into
       // source mode to change formats
@@ -1272,6 +1315,7 @@ public class TextEditingTargetVisualMode
    }
    
    private Commands commands_;
+   private EventBus events_;
    private UserPrefs prefs_;
    private WorkbenchContext context_;
    private SessionInfo sessionInfo_;
@@ -1300,6 +1344,7 @@ public class TextEditingTargetVisualMode
    private SerializedCommandQueue syncToEditorQueue_ = new SerializedCommandQueue();
    
    private static final String RMD_VISUAL_MODE_LOCATION = "rmdVisualModeLocation";   
+   private final static String[] kRmdChunkExecutionLangs = new String[] { "R", "Python" }; 
 }
 
 

@@ -182,9 +182,7 @@ test_context("ResourceUtilizationTests")
 
          CHECK(physicalMem > 0.0);
          CHECK(virtualMem > 0.0);
-         CHECK(virtualMem >= physicalMem);
 
-         std::cout << virtualMem << " " << physicalMem << std::endl;
          if (++numPasses == 3) break;
          boost::this_thread::sleep(boost::posix_time::seconds(3));
       }

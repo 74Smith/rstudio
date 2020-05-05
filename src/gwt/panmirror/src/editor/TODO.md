@@ -4,37 +4,62 @@ pandoc schema: <https://github.com/jgm/pandoc-types/blob/master/Text/Pandoc/Defi
 
 ## Feedback
 
+
+### Gabor
+
+rstudioapi function for saveCannonical
+
+### Hadley
+
+Evaluate markdown for link text
+
+Ctrl+Enter and Cmd+Shift to execute code
+Ace mode
+
+Chunk execution
+Inline spell check (QtWebEngine?)
+Reference linking/lookup
+Named footnotes
+
+
 ## TODO
 
-Extension raw_attribute not supported for gfm -- error
-- May need to manually define gfm and commonmark subsets
+Add execute arrow button 
+Only add button for known executable types (R, Python, ?)
 
-When code block is a list item the attr_edit button is too high
+Pasting in this document results in an error: https://docs.google.com/document/d/1g_Vh_RAmkC5uocaiJkf8gHq97QjhzsbhnJSHqpOagLw/edit#
 
-When existing definition_list w/ enter an extra term ends up below
+Steal Clear Formatting shortcut back
+Make clear formatting remove stored marks when no selection
 
-Edit props button goes off the right for long link
+minor css issue: inline code in headings is too small, e.g.
 
-Task lists getting extra bullet when create using input rule
+Arrowing through 2 vertically adjacent code blocks (with empty paragraph in between) seems to re-render the bottom code block dom element.
 
-Table column alignment is applying to cols 2 and 3 even though only col 2 selected
+When 2 markdown input rules fire consectively marks are not cleared for subsequent typing.
+The problem is that the delete in the second markInputRule to fire is wiping out the other mark?
 
-Dragging RStudio logo from https://www.google.com/search?q=rstudio+logo&rlz=1C5CHFA_enUS876US876&tbm=isch&source=iu&ictx=1&fir=8E1_BBssraY4wM%253A%252CXPdzCFYOHCtk2M%252C_&vet=1&usg=AI4_-kRG-CQGiFkAxrnefmboFqB3d_U_Vw&sa=X&ved=2ahUKEwiBm6yR7pDpAhWalnIEHQ55COsQ9QEwAHoECAoQIg#imgrc=ZCE4td9TNKG2ZM
-should strip these: data-noaft="1" jsname="HiaYvf" jsaction="load:XAeZkd;"
+There is a scenario where we have pending edits but the dirty state is still false (seems like on 
+full reload of the IDE in a new session?)
+
+Copy/paste of markdown source
 
 Math:
 
 - MathJax preview. When containing the selection, the math will show both the code and the preview. When not containing the selection will show the preview. (so probably require a node view for this). Consider a “done” gesture for display math. May need to bring back
 escaping of $ in math as this mode will clearly not be "source mode" style latex equation editing
 
-- Possibly have a special editing mode for thereoms?
+- Possibly have a special editing mode for thereoms? Or just make sure they work.
 
-## Docs
-
-
-
+- Interactive spell check
 
 ## Future
+
+Handling unrecognized pandoc tokens.
+
+@ref hot-linking / dialog / +invalid link detection
+
+Inlne spell checking
 
 Parse plain text for markdown
 

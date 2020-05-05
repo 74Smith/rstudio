@@ -65,6 +65,12 @@ h3.pm-heading {
   max-width: 100%;
 }
 
+.pm-code {
+  padding: 2px 4px;
+  border: 1px solid;
+  border-radius: 4px;
+}
+
 .pm-div {
   padding: 1em;
   margin-block-end: 1em;
@@ -76,6 +82,10 @@ h3.pm-heading {
 
 .pm-div .pm-div {
   border: 1px solid;
+}
+
+.pm-list {
+  padding-inline-start: 25px;
 }
 
 .pm-figcaption {
@@ -184,3 +194,6 @@ h3.pm-heading {
   padding: 10px;
 }
 
+p.ProseMirror-selectednode {
+  outline: none;
+}
