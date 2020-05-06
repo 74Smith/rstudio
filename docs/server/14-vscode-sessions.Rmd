@@ -25,11 +25,13 @@ mkdir /opt/code-server
 cd /opt/code-server
 
 # download the code server package
-wget https://github.com/cdr/code-server/releases/download/2.1698/code-server2.1698-vsc1.41.1-linux-x86_64.tar.gz
+wget https://github.com/cdr/code-server/releases/download/3.2.0/code-server-3.2.0-linux-x86_64.tar.gz
 
 # extract code-server binary
-tar zxvf code-server2.1698-vsc1.41.1-linux-x86_64.tar.gz
+tar zxvf code-server-3.2.0-linux-x86_64.tar.gz
 ```
+
+Note that at the time of writing, only versions 3.2.0 and 2.x have been confirmed to work with RSP.
 
 ### Installing Language Extensions
 
