@@ -63,9 +63,7 @@ const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 
 const std::string kArgsStart = "args=";
 const std::string kCmdStart = "cmd=";
-const std::string kCpuStart = "cpu=";
 const std::string kExeStart = "exe=";
-const std::string kMemStart = "mem=";
 const std::string kStdInStart = "stdin=";
 const std::string kTagsStart = "tags=";
 
@@ -293,22 +291,8 @@ Error populateJobMetadata(JobDesc* pJob)
          (*pJob)[JobField::Arguments] = fieldValue;
       else if (fieldName == kCmdStart)
          (*pJob)[JobField::Command] = fieldValue;
-      else if (fieldName == kCpuStart)
-      {
-         if ((*pJob)[JobField::Resources].empty())
-            (*pJob)[JobField::Resources] = fieldValue;
-         else
-            (*pJob)[JobField::Resources] += "," + fieldValue;
-      }
       else if (fieldName == kExeStart)
          (*pJob)[JobField::Exe] = fieldValue;
-      else if (fieldName == kMemStart)
-      {
-         if ((*pJob)[JobField::Resources].empty())
-            (*pJob)[JobField::Resources] = fieldValue;
-         else
-            (*pJob)[JobField::Resources] += "," + fieldValue;
-      }
       else if (fieldName == kTagsStart)
          (*pJob)[JobField::Tags] = boost::replace_all_copy(fieldValue, kTagsStart, "");
       else if (fieldName == kStdInStart)
@@ -337,7 +321,7 @@ void doParseControlResponse(const std::string& responseStr, ControlResp* respons
 {
    // The first key is everything from the start of the string to the first "=" and the first value
    // starts immediately after the first "=" (hence the ++).
-   long startPos = responseStr.find("=");
+   long startPos = responseStr.find('=');
    std::string currentKey = responseStr.substr(0, startPos++);
 
    boost::sregex_iterator it(responseStr.begin(), responseStr.end(), boost::regex(" ([A-Z][a-zA-Z:/_]+)="));
@@ -591,7 +575,7 @@ Error parseSlurmNodes(const std::string& nodesStr, NodeList* pNodeList)
    boost::split(lines, nodesStr, boost::is_any_of("\r\n"));
 
    NodeList nodeList;
-   for (std::string line: lines)
+   for (const std::string& line: lines)
    {
       // No room for bad responses here - all should be valid.
       NodeDesc nodeDesc;
@@ -917,7 +901,7 @@ Error jobToSlurmCommand(
    // be able to find a viable compute node.
    SlurmCommand runJobMetadata = SlurmCommands::Run();
    runJobMetadata.args().push_back(BatchOptions::CpuCount().toString("1"));
-   runJobMetadata.args().push_back(BatchOptions::Memory().toString("1"));
+   runJobMetadata.args().push_back(BatchOptions::Memory().toString("1M"));
    runJobMetadata.args().emplace_back("echo");
    runJobMetadata.args().emplace_back("-E");
 
@@ -947,11 +931,10 @@ Error jobToSlurmCommand(
       (pJob->tags.empty() ? "" : kTagsStart + cmdTags + ";");
 
    SlurmCommand runJob = SlurmCommands::Run();
-   runJob.args().push_back(BatchOptions::Exclusive().toString());
 
    if (!pJob->resourceLimits.empty())
    {
-      for (ResourceLimit limit: pJob->resourceLimits)
+      for (const ResourceLimit& limit: pJob->resourceLimits)
       {
          // Slurm does not accept fractional values - floor the value.
          // TODO log warning if 0 != fractional part?
@@ -965,13 +948,15 @@ Error jobToSlurmCommand(
          // used.
          if (limit.type == ResourceLimit::Type::CpuCount)
          {
-            runJob.args().push_back(BatchOptions::CpuCount().toString(value));
-            jobMetadata += kCpuStart + value + ";";
+            std::string cpuCount = BatchOptions::CpuCount().toString(value);
+            pSlurmJob->args().push_back(cpuCount);
+            runJob.args().push_back(cpuCount);
          }
          else if (limit.type == ResourceLimit::Type::Memory)
          {
-            runJob.args().push_back(BatchOptions::Memory().toString(value));
-            jobMetadata += kMemStart + value + ";";
+            std::string memory = BatchOptions::Memory().toString(value).append("M");
+            pSlurmJob->args().push_back(memory);
+            runJob.args().push_back(memory);
          }
       }
    }
@@ -991,7 +976,7 @@ Error jobToSlurmCommand(
    // Set up a job step to echo a stream end notification.
    SlurmCommand runJobEnd = SlurmCommands::Run();
    runJobEnd.args().push_back(BatchOptions::CpuCount().toString("1"));
-   runJobEnd.args().push_back(BatchOptions::Memory().toString("1"));
+   runJobEnd.args().push_back(BatchOptions::Memory().toString("1M"));
    runJobEnd.args().emplace_back("echo");
    runJobEnd.args().emplace_back("-e");
    runJobEnd.args().emplace_back(kStreamEndMagic);
@@ -1031,7 +1016,7 @@ Error jobToSlurmCommand(
    if (!pJob->queues.empty())
    {
       std::string partitionArg;
-      for (std::string queue: pJob->queues)
+      for (const std::string& queue: pJob->queues)
       {
          if (partitionArg.empty())
             partitionArg = queue;

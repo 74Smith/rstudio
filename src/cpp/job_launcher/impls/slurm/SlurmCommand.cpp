@@ -87,12 +87,6 @@ const SlurmOption& BatchOptions::Error()
    return error;
 }
 
-const SlurmOption& BatchOptions::Exclusive()
-{
-   static const SlurmOption exclusive = SlurmOption("--exclusive");
-   return exclusive;
-}
-
 const SlurmOption& BatchOptions::JobName()
 {
    static const SlurmOption jobName = SlurmOption("--job-name");
