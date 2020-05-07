@@ -14,6 +14,25 @@ checkRUnitTestFailure() {
     fi
 }
 
+findLibSegFault()
+{
+   # if the libsegfault location has not explicitly been set
+   # try to find it in common distribution locations
+   if [[ -z "$${EMPTY}{RSESSION_DIAGNOSTICS_LIBSEGFAULT}" ]]; then
+      if [[ -e /lib/x86_64-linux-gnu/libSegFault.so ]]; then
+         RSESSION_DIAGNOSTICS_LIBSEGFAULT=/lib/x86_64-linux-gnu/libSegFault.so
+      elif [[ -e /lib/i386-linux-gnu/libSegFault.so ]]; then
+         RSESSION_DIAGNOSTICS_LIBSEGFAULT=/lib/i386-linux-gnu/libSegFault.so
+      elif [[ -e /lib64/libSegFault.so ]]; then
+         RSESSION_DIAGNOSTICS_LIBSEGFAULT=/lib64/libSegFault.so
+      elif [[ -e /lib/libSegFault.so ]]; then
+         RSESSION_DIAGNOSTICS_LIBSEGFAULT=/lib/libSegFault.so
+      fi
+   fi
+}
+
+findLibSegFault
+
 TEST_SCOPE=
 if [ "$1" == "--scope" ]; then 
    if [ "$#" == 1 ]; then 
@@ -88,6 +107,7 @@ fi
 if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "rsession" ]; then
     echo Running 'rsession' tests...
 
+    LD_PRELOAD=$RSESSION_DIAGNOSTICS_LIBSEGFAULT \
     RS_CRASH_HANDLER_PATH="${CMAKE_CURRENT_BINARY_DIR}/server/crash-handler-proxy/crash-handler-proxy" \
            RS_CRASHPAD_HANDLER_PATH="/opt/rstudio-tools/crashpad/crashpad/out/Default/crashpad_handler" \
     $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/session/$RSTUDIO_SESSION_BIN \
@@ -103,6 +123,7 @@ if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "r" ]; then
         TESTTHAT_FILTER=", filter = '$TEST_FILTER'"
     fi
 
+    LD_PRELOAD=$RSESSION_DIAGNOSTICS_LIBSEGFAULT \
     RS_CRASH_HANDLER_PATH="${CMAKE_CURRENT_BINARY_DIR}/server/crash-handler-proxy/crash-handler-proxy" \
        RS_CRASHPAD_HANDLER_PATH="/opt/rstudio-tools/crashpad/crashpad/out/Default/crashpad_handler" \
     "${CMAKE_CURRENT_BINARY_DIR}/session/$RSTUDIO_SESSION_BIN" \
