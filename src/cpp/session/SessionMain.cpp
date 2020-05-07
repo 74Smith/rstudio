@@ -1685,7 +1685,7 @@ void initMonitorClient()
    }
 
    // start the monitor work thread
-   // we handle monitor http calls in a separate thread to ensure that calls
+   // we handle monitor calls in a separate thread to ensure that calls
    // to the monitor (which are likely across machines and thus very expensive)
    // do not hamper the liveliness of the session as a whole
    core::thread::safeLaunchThread(monitorWorkerThreadFunc);
@@ -2150,6 +2150,5 @@ int main (int argc, char * const argv[])
    // if we got this far we had an unexpected exception
    return EXIT_FAILURE ;
 }
-
 
 
