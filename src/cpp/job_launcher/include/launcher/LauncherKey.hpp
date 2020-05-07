@@ -196,8 +196,20 @@ inline const std::string launcherKey()
       LOG_ERROR(error);
       return "";
    }
-
-   return header + encoded + "\n" + footer;
+   // breaks in 64-char chunks, adds header/footer back
+   const int base64len = 64;
+   std::string result = header;
+   int chunks = (encoded.length() / base64len);
+   for (auto i = 0; i < chunks; i++)
+   {
+      result += encoded.substr(i * base64len, base64len) + "\n";
+   }
+   if (encoded.length() % base64len != 0)
+   {
+      result += encoded.substr(base64len * chunks) + "\n";
+   }
+   result += footer;
+   return result;
 }
 
 } // namespace job_launcher

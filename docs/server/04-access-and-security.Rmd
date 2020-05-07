@@ -94,7 +94,7 @@ www-legacy-cookies=1
 
 ## Additional Security Considerations
 
-To help mitigate against CSRF attacks, RStudio Server can automatically reject any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, `Forwarded: host` or `X-RSP-Request` headers. To enable this check, add the following configuration:
+To help mitigate against CSRF attacks, RStudio Server can automatically reject any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, `Forwarded: host` or `X-RStudio-Request` headers. To enable this check, add the following configuration:
 
 */etc/rstudio/rserver.conf*
 
@@ -316,7 +316,7 @@ http {
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
       # Use preferably
-      proxy_set_header X-RSP-Request $scheme://$host:$server_port$request_uri;
+      proxy_set_header X-RStudio-Request $scheme://$host:$server_port$request_uri;
       # OR existing X-Forwarded headers
       proxy_set_header X-Forwarded-Host $host;
       proxy_set_header X-Forwarded-Proto $scheme;
@@ -349,7 +349,7 @@ http {
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
       # Use preferably
-      proxy_set_header X-RSP-Request $scheme://$host:$server_port$request_uri;
+      proxy_set_header X-RStudio-Request $scheme://$host:$server_port$request_uri;
       # OR existing X-Forwarded headers
       proxy_set_header X-Forwarded-Host $host;
       proxy_set_header X-Forwarded-Proto $scheme;
@@ -364,7 +364,7 @@ After adding these entries you'll then need to restart Nginx so that the proxy s
 sudo /etc/init.d/nginx restart
 ```
 
-Note that RStudio needs the `X-RSP-Request`, `X-Forwarded-[Host|Port|Proto]`, or `Forwarded` headers set for various security reasons, and nginx does not supply this header by default. It must contain the original `Host` value of the request, which is usually set to `$host` in the nginx configuration file.
+Note that RStudio needs the `X-RStudio-Request`, `X-Forwarded-[Host|Port|Proto]`, or `Forwarded` headers set for various security reasons, and nginx does not supply this header by default. It must contain the original `Host` value of the request, which is usually set to `$host` in the nginx configuration file.
 
 In some cases, such as when streaming job statuses from the launcher, the default response buffering in nginx can be too slow for delivering real-time updates, especially when configured to use SSL. If job output streams are not working properly from the home page, we recommend disabling response buffering by adding the following line under the `server` directive:
 
@@ -423,7 +423,7 @@ Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache instal
   ProxyPass / http://localhost:8787/
   ProxyPassReverse / http://localhost:8787/
   # Use preferably
-  RequestHeader set X-RSP-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
+  RequestHeader set X-RStudio-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
   ProxyRequests Off
 
 </VirtualHost>
@@ -440,7 +440,7 @@ RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
 ProxyPass /rstudio/ http://localhost:8787/
 ProxyPassReverse /rstudio/ http://localhost:8787/
 # Use preferably
-RequestHeader set X-RSP-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
+RequestHeader set X-RStudio-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
 ProxyRequests Off
 ```
 
