@@ -277,6 +277,9 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    const http::Request& request = pConn->request();
    http::Response* pResponse = &pConn->response();
 
+   if (!auth::common::validateSignIn(request, pResponse))
+      return;
+
    std::string proxyUsername = getUsernameFromHeader(request);
    if (proxyUsername.empty())
    {
