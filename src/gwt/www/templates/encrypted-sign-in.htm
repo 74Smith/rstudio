@@ -24,6 +24,10 @@
 <script>
 function verifyMe()
 {
+   if (document.getElementById('signinbutton').disabled)
+   {
+      return false;
+   }
    if(document.getElementById('username').value=='')
    {
       document.getElementById('username').focus();
@@ -36,6 +40,11 @@ function verifyMe()
       showError('You must enter a password');
       return false;
    }
+   document.getElementById('username').disabled = true;
+   document.getElementById('password').disabled = true;
+   document.getElementById('staySignedIn').disabled = true;
+   document.getElementById('signinbutton').disabled = true;
+   document.getElementById('signinbutton').classList.add('disabled');
    return true;
 }
 </script>
@@ -91,6 +100,11 @@ button.fancy {
   outline: none;
   border: 0;
   color: white;
+}
+
+button.disabled {
+  background-color: #e0e2e5;
+  color: grey;
 }
 </style>
 
@@ -218,7 +232,7 @@ function submitRealForm() {
       </div>
       <input type="hidden" id="csrf-token" name="csrf-token" value="#csrf_token#" />
       <input type="hidden" name="appUri" value="#appUri#"/>
-      <div id="buttonpanel"><button class="fancy" type="submit">Sign In</button></div>
+      <div id="buttonpanel"><button id="signinbutton" class="fancy" type="submit">Sign In</button></div>
       </div>
     </td>
   </tr>

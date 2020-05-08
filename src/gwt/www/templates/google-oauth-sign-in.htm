@@ -13,16 +13,21 @@
 <script language='javascript'>
 function verifyMe()
 {
+   if (document.getElementById('signinbutton').disabled)
+   {
+      return false;
+   }
    if(document.getElementById('username').value=='')
    {
       alert('You must enter a username');
       document.login_form.username.focus();
       return false;
    }
-   else
-   {
-      return true
-   }
+   document.getElementById('username').disabled = true;
+   document.getElementById('staySignedIn').disabled = true;
+   document.getElementById('signinbutton').disabled = true;
+   document.getElementById('signinbutton').classList.add('disabled');
+   return true;
 }
 </script>
 
@@ -73,6 +78,10 @@ input[type=text], input[type=password] {
   font-weight: bold;
 }
 
+.zocial.google.disabled {
+  background-color: #a0a2a5;
+}
+
 </style>
 
 </head>
@@ -118,7 +127,7 @@ input[type=text], input[type=password] {
       <input type="hidden" id="csrf-token" name="csrf-token" value="#csrf_token#" />
       <input type='hidden' name='appUri' value='#appUri#'/>
       <div id="buttonpanel">
-           <button class='zocial google'>Sign in with Google</button>
+           <button id="signinbutton" class='zocial google'>Sign in with Google</button>
       </div>
     </td>
   </tr>

@@ -9,6 +9,20 @@
 
 <link rel="stylesheet" href="rstudio.css" type="text/css"/>
 
+<script>
+  function disableMe()
+  {
+     if (document.getElementById('signinbutton').disabled)
+     {
+        return false;
+     }
+     document.getElementById('staySignedIn').disabled = true;
+     document.getElementById('signinbutton').disabled = true;
+     document.getElementById('signinbutton').classList.add('disabled');
+     return true;
+  }
+  </script>
+
 <style type="text/css">
 
 body, td {
@@ -56,6 +70,23 @@ input[type=text], input[type=password] {
   font-weight: bold;
 }
 
+button.fancy {
+  background-color: #1e77bc;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 14px;
+  padding: 10px 15px;
+  cursor: pointer;
+  outline: none;
+  border: 0;
+  color: white;
+}
+
+button.disabled {
+  background-color: #e0e2e5;
+  color: grey;
+}
+
 </style>
 
 </head>
@@ -79,7 +110,7 @@ input[type=text], input[type=password] {
 
 <form name='login_form' action='#action#'
       method='POST' enctype='application/x-www-form-urlencoded'
-      onsubmit='return verifyMe();'>
+      onsubmit='return disableMe();'>
 
 <table id="border" align="center" width="100%">
   <tr>
@@ -95,7 +126,7 @@ input[type=text], input[type=password] {
       <input type="hidden" id="csrf-token" name="csrf-token" value="#csrf_token#" />
       <input type='hidden' name='appUri' value='#appUri#'/>
       <div id="buttonpanel">
-           <button id="signinbutton">Sign in with SAML</button>
+           <button id="signinbutton" class="fancy">Sign in with SAML</button>
       </div>
     </td>
   </tr>
