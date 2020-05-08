@@ -18,14 +18,26 @@ it only seems to happen the first time I switch to visual view after opening rst
 
 ok, that was another instance where switching back and forth from the visual editor lost my scroll position. Interestingly however, it preserved the cursor position so just pushing an arrow key scrolled me back to the right place
 
-Extra line (not actually a line) at bottom of codemirror (switching from visual->source->visual resolves it)
-https://github.com/hadley/mastering-shiny/blob/master/action-graphics.Rmd
-
 gocs style delete handling in lists: first delete = continuing paragraph of bullet; second delete = new paragraph; third delete = back into previous bullet (currently our second delete goes back into previous bullet)
 
 ## TODO
 
-End line of indented Rmd chunk is consider part of the chunk when it's not
+Treat YAML as we treat knitr (allow leading whitespace and allow blockquotes)
+Might require some different prefix/suffix handling. Need to try MANUAL.Rmd once we have this working.
+Also need to update the docs if we get it working.
+
+There is a scenario where we have pending edits but the dirty state is still false (seems like on 
+full reload of the IDE in a new session?). Probably still related to editing outside of the IDE (crosstalk)
+Had the repro in foo.Rmd w/ block capsule. The issue was a dirty file (unsaved transform) that didn't 
+show up as dirty on startup.
+Here it is:
+    - Open an Rmd from source that has "cannonical" transformations (note it's marked dirty)
+    - Switch to another tab
+    - Reload the browser (note it's no longer dirty)
+
+[`x_y` `y]  then type _, and it maches the previous _
+
+[`"y] then type "
 
 You can't toggle 2 marks off (subsequent typing clears both). Note that this doesn't occur
 in prosemirror-schema-basic (perhaps a bug that's been fixed?)
@@ -38,34 +50,12 @@ Try pasting from Excel. Try pasting tables from GDocs.
 
 Do we need to fixup non-rectangualar tables before sending to pandoc.
 
-There is a scenario where we have pending edits but the dirty state is still false (seems like on 
-full reload of the IDE in a new session?). Probably still related to editing outside of the IDE (crosstalk)
 
-Yihui verbatim R code chunks:
-https://github.com/yihui/rmarkdown-cookbook/blob/30d92f454bbc8a462c7e086088e8a6d85ea86f25/02-basics.Rmd#L39-L42
-Also, yaml within fenced block will break. May just need to exclude fenced sections and raw blocks entirely during pre-processing
+Demo for Yihui
+https://github.com/jjallaire/rmarkdown-cookbook/compare/master...panmirror-import
+Only surprise to me was that you don't need :::: if you have a distinct set of attributes
+Also, code chunks without attributes are written as indented
 
-  ---
-  magic: uuid
-  contents: base64(original source)
-  ---
-
-  Do this everywhere (textually)
-
-  For legit YAML blocks just implement getText
-  Also crawl the entire pandoc ast via mapTokens and do the same replacement
-
-  For Rmd, do the same dance that we do now, but also do the mapToken thing
-  for the textual replacement
-
-
-  ```
-  magic: uuid
-  contents: base64(original source)
-  ```
-
-
-Copy/paste of markdown source
 
 Math:
 
@@ -76,6 +66,8 @@ escaping of $ in math as this mode will clearly not be "source mode" style latex
 
 ## Future
 
+Customizable footnote location: --reference-location = block|section|document
+
 Interactive spelling
 Inline spelling
 
@@ -84,6 +76,13 @@ Inline spelling
 
 Consider porting https://gitlab.com/mpapp-public/manuscripts-symbol-picker
 
+Citation handling
+
+Copy/paste of markdown source
+
+Slack style handling of marks?
+Reveal codes / typora behavior
+Breadcrump for current nodes / marks
 
 Evaluate markdown for link text
 
@@ -126,9 +125,6 @@ turn could ripple out to some other handler code.
 
 Google Docs style list toggling
 
-Slack style handling of marks?
-
-Reveal codes / typora behavior
 
 Unit testing for core panmirror code
 
@@ -185,6 +181,18 @@ Notes on preformance implications of scanning the entire document + some discuss
 
 - Edit attributes button is incorrectly positioned in note (this is due to the additional dom elements created by the node view)
   Note however that headings and divs seem to be poorly supported in notes anyway.
+
+- One more bit of cleanup. My YAML regex had a prefix match allowing whitespace before the YAML (like knitr) but 
+  a postfix match that required newline immediately followed by --- or .... I could have fixed this by just allowing
+  comparable whitespace before the terminator, however then I'd end up mis-recognizing indented code blocks that consist 
+  only of YAML as YAML (there are many of these in MANUAL.Rmd, which is how I discovered this). The problem doesn't exist
+  for Rmd code chunks b/c you actually can't have an indented code chunk that contains an Rmd chunk (knitr will always 
+  parse it as a real  Rmd chunk). Pandoc is actually able to distinguish between an indented code chunk and a list block
+  b/c it has the parsing context build up. Our global regex however does not. My solution is to just say it's a known
+  limitation that YAML not at the top level of the file will be dropped (and update the regex to not allow whitespace
+  before ---). I think this is limitation unlikely to ever matter b/c people don't put YAML metadata in list items and
+  block quotes (99% of the time they put it at the top, other times they'll include it below as a bibliography,  
+  but I've never seen it within another block type).
 
 ## Project/Build
 

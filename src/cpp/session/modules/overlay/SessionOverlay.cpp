@@ -44,19 +44,6 @@ namespace session {
 namespace modules {
 namespace overlay {
 
-namespace {
-
-// io_service for performing monitor work on the thread
-boost::asio::io_service s_ioService;
-
-void monitorWorkerThreadFunc()
-{
-   boost::asio::io_service::work work(s_ioService);
-   s_ioService.run();
-}
-
-} // anonymous namespace
-
 void deliverDistributedEvent(const DistributedEvent& event)
 {
    module_context::events().onDistributedEvent(event);
@@ -144,7 +131,7 @@ int verifyInstallation()
    return EXIT_SUCCESS;
 }
 
-void initMonitorClient()
+void initMonitorClient(boost::asio::io_service& ioService)
 {
    // construct the HTTP path to rserver
    // we will send all traffic directly to it, which will proxy through to the local
@@ -160,7 +147,7 @@ void initMonitorClient()
       // though the data is not likely to reach its destination
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        core::system::getenv(kRstudioRpcCookieEnvVar),
-                                       s_ioService,
+                                       ioService,
                                        false);
    }
    else
@@ -177,7 +164,7 @@ void initMonitorClient()
                                           false,
                                           "/monitor",
                                           core::system::getenv(kRstudioRpcCookieEnvVar),
-                                          s_ioService);
+                                          ioService);
       }
       else
       {
@@ -188,15 +175,9 @@ void initMonitorClient()
                                           options().getOverlayOption(kRServerVerifySslCerts) == "1",
                                           url.path() + "/monitor",
                                           core::system::getenv(kRstudioRpcCookieEnvVar),
-                                          s_ioService);
+                                          ioService);
       }
    }
-
-   // start the monitor work thread
-   // we handle monitor http calls in a separate thread to ensure that calls
-   // to the monitor (which are likely across machines and thus very expensive)
-   // do not hamper the liveliness of the session as a whole
-   core::thread::safeLaunchThread(monitorWorkerThreadFunc);
 }
 
 // NOTE: When adding new overlay methods for RStudio Server Pro, be sure

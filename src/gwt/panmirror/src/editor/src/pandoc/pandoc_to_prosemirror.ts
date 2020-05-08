@@ -1,5 +1,5 @@
 /*
- * to_prosemirror.ts
+ * pandoc_to_prosemirror.ts
  *
  * Copyright (C) 2019-20 by RStudio, PBC
  *
@@ -21,10 +21,10 @@ import {
   PandocAst,
   ProsemirrorWriter,
   PandocBlockReaderFn,
-  PandocCodeBlockFilter,
   PandocInlineHTMLReaderFn,
 } from '../api/pandoc';
-import { pandocAttrReadAST, PandocAttr } from '../api/pandoc_attr';
+import { pandocAttrReadAST, kCodeBlockAttr, kCodeBlockText } from '../api/pandoc_attr';
+import { PandocBlockCapsuleFilter, parsePandocBlockCapsule, resolvePandocBlockCapsuleText, decodeBlockCapsuleText } from '../api/pandoc_capsule';
 
 export function pandocToProsemirror(
   ast: PandocAst,
@@ -32,18 +32,16 @@ export function pandocToProsemirror(
   readers: readonly PandocTokenReader[],
   blockReaders: readonly PandocBlockReaderFn[],
   inlineHTMLReaders: readonly PandocInlineHTMLReaderFn[],
-  codeBlockFilters: readonly PandocCodeBlockFilter[],
+  blockCapsuleFilters: readonly PandocBlockCapsuleFilter[],
 ) {
-  const parser = new Parser(schema, readers, blockReaders, inlineHTMLReaders, codeBlockFilters);
+  const parser = new Parser(schema, readers, blockReaders, inlineHTMLReaders, blockCapsuleFilters);
   return parser.parse(ast);
 }
-
-const CODE_BLOCK_ATTR = 0;
-const CODE_BLOCK_TEXT = 1;
 
 class Parser {
   private readonly schema: Schema;
   private readonly inlineHTMLReaders: readonly PandocInlineHTMLReaderFn[];
+  private readonly blockCapsuleFilters: readonly PandocBlockCapsuleFilter[];
   private readonly handlers: { [token: string]: ParserTokenHandlerCandidate[] };
 
   constructor(
@@ -51,11 +49,13 @@ class Parser {
     readers: readonly PandocTokenReader[],
     blockReaders: readonly PandocBlockReaderFn[],
     inlineHTMLReaders: readonly PandocInlineHTMLReaderFn[],
-    codeBlockFilters: readonly PandocCodeBlockFilter[],
+    blockCapsuleFilters : readonly PandocBlockCapsuleFilter[]
   ) {
     this.schema = schema;
     this.inlineHTMLReaders = inlineHTMLReaders;
-    this.handlers = this.createHandlers(readers, blockReaders, codeBlockFilters);
+    // apply filters in reverse order
+    this.blockCapsuleFilters = blockCapsuleFilters.slice().reverse();
+    this.handlers = this.createHandlers(readers, blockReaders);
   }
 
   public parse(ast: any): ProsemirrorNode {
@@ -80,8 +80,11 @@ class Parser {
       },
     };
 
+    // process raw text capsules
+    const astBlocks = resolvePandocBlockCapsuleText(ast.blocks, this.blockCapsuleFilters);
+  
     // write all tokens
-    writer.writeTokens(ast.blocks);
+    writer.writeTokens(astBlocks);
 
     // return the doc
     return state.doc();
@@ -92,6 +95,19 @@ class Parser {
   }
 
   private writeToken(writer: ProsemirrorWriter, tok: PandocToken) {
+
+    // process block-level capsules
+    for (const filter of this.blockCapsuleFilters) {
+      const capsuleText = filter.handleToken?.(tok);
+      if (capsuleText) {
+        const blockCapsule = parsePandocBlockCapsule(capsuleText);
+        // run all of the text filters in case there was nesting
+        blockCapsule.source = decodeBlockCapsuleText(blockCapsule.source, this.blockCapsuleFilters);
+        filter.writeNode(this.schema, writer, blockCapsule);
+        return;
+      }
+    }
+
     // look for a handler.match function that wants to handle this token
     const handlers = this.handlers[tok.t] || [];
     for (const handler of handlers) {
@@ -133,8 +149,7 @@ class Parser {
   // create parser token handler functions based on the passed readers
   private createHandlers(
     readers: readonly PandocTokenReader[],
-    blockReaders: readonly PandocBlockReaderFn[],
-    codeBlockFilters: readonly PandocCodeBlockFilter[],
+    blockReaders: readonly PandocBlockReaderFn[]
   ) {
     const handlers: { [token: string]: ParserTokenHandlerCandidate[] } = {};
 
@@ -216,21 +231,10 @@ class Parser {
         // code blocks
       } else if (reader.code_block) {
         handler = (writer: ProsemirrorWriter, tok: PandocToken) => {
-          // default attr and nodeType (before filters)
-          let attr: {} = pandocAttrReadAST(tok, CODE_BLOCK_ATTR);
-          let nodeType = this.schema.nodes.code_block;
-
-          // allow code block filters (e.g. yaml passthrough, rmd chunks) to have a shot
-          for (const filter of codeBlockFilters) {
-            if ((attr as PandocAttr).classes.includes(filter.class)) {
-              attr = filter.getAttrs(tok);
-              nodeType = filter.nodeType(this.schema);
-              break;
-            }
-          }
-
-          // get text
-          const text = tok.c[CODE_BLOCK_TEXT] as string;
+          // type/attr/text
+          const nodeType = this.schema.nodes.code_block;
+          const attr: {} = pandocAttrReadAST(tok, kCodeBlockAttr);
+          const text = tok.c[kCodeBlockText] as string;
           
           // write node
           writer.openNode(nodeType, attr);
@@ -360,3 +364,5 @@ interface ParserTokenHandlerCandidate {
   match?: (tok: PandocToken) => boolean;
   handler: ParserTokenHandler;
 }
+
+
