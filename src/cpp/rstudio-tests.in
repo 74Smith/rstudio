@@ -146,14 +146,18 @@ if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "launcher" ]; then
     then
        echo Running 'launcher' tests...
        sudo timeout --foreground 10m /bin/bash -c "LD_PRELOAD=$RSESSION_DIAGNOSTICS_LIBSEGFAULT $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/job_launcher/launcher-tests -s;exit"
-       if [ $? == 124 ]; then
+       RETCODE=$?
+       if [ $RETCODE == 124 ]; then
           # test is hanging - use gdb to collect a stack trace to find out why
           echo "Launcher test hang detected. Dumping backtrace..."
           sudo gdb -q -batch -ex 'thread apply all backtrace' -p $(pidof launcher-tests)
           sudo kill -9 $(pidof launcher-tests)
           UNIT_TEST_FAILURE=true
+       elif [ $RETCODE != 0 ]; then
+          UNIT_TEST_FAILURE=true
+       else
+          UNIT_TEST_FAILURE=false
        fi
-       checkUnitTestFailure
 
        echo Running 'local launcher' tests
        sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/job_launcher/impls/local/local-launcher-tests -s
