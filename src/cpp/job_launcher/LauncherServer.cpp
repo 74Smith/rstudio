@@ -223,6 +223,10 @@ Error Server::init()
    if (error)
       return error;
 
+   // ensure that the process exits immediately if the server runs out of resources
+   // this way, we do not attempt to keep running and will be restarted upstream (from e.g. systemd)
+   httpServer_->setAbortOnResourceError(true);
+
    // set the default handler to manage our API routing ourselves
    // the API exposed by the server impl is not rich enough to offer
    // versioning and method (verb) overrides
