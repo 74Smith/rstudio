@@ -167,10 +167,10 @@ void handleGoogleUserEmailResponse(
       std::string localUsername = userIdentifierToLocalUsername(email);
 
       auth::common::doSignIn(pConn->request(),
-                           &pConn->response(),
-                           localUsername,
-                           loginState.appUri,
-                           loginState.staySignedIn);
+                             &pConn->response(),
+                             localUsername,
+                             loginState.appUri,
+                             loginState.staySignedIn);
       pConn->writeResponse(&pConn->response());
    }
    else
@@ -280,6 +280,9 @@ void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 {
    const http::Request& request = pConn->request();
    http::Response& response = pConn->response();
+
+   if (!auth::common::validateSignIn(request, &response))
+      return;
 
    // get the state (appUri and remember me)
    LoginState loginState = getLoginState(request, kAuthGoogleSignIn);

@@ -62,6 +62,7 @@ void writeProxyResponse(
                                      config().localNode().toString(),
                                      ptrConnection->request(),
                                      boost::posix_time::hours(24 * 365),
+                                     boost::none,
                                      "/",
                                      &responseWithRoute,
                                      secureCookie,

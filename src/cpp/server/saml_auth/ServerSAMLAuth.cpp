@@ -104,10 +104,10 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
 
    std::string username = attributes[usernameAttribute].getString();
    auth::common::doSignIn(ptrConnection->request(),
-                        &ptrConnection->response(),
-                        username,
-                        state.appUri,
-                        state.staySignedIn);
+                          &ptrConnection->response(),
+                          username,
+                          state.appUri,
+                          state.staySignedIn);
    ptrConnection->writeResponse(&ptrConnection->response());
 }
 
@@ -143,6 +143,9 @@ void samlSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 {
    const http::Request& request = pConn->request();
    http::Response& response = pConn->response();
+
+   if (!auth::common::validateSignIn(request, &response))
+      return;
 
    // get the state (appUri and remember me)
    LoginState loginState = getLoginState(request, kAuthSamlSignIn);
