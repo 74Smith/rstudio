@@ -75,12 +75,9 @@ void refreshCredentialsThenContinue(
    pConnection->writeResponse();
 }
 
-namespace {
-// defined below
-void setCSRFVariable(const core::http::Request& request,
-                     core::http::Response* pResponse,
-                     std::map<std::string,std::string>& variables);
-} // anonymous namespace
+// implemented below
+boost::optional<boost::posix_time::time_duration> getCookieExpiry(bool staySignedIn);
+bool isSecureCookie(const core::http::Request& request);
 
 void signIn(const core::http::Request& request,
             core::http::Response* pResponse,
@@ -90,8 +87,32 @@ void signIn(const core::http::Request& request,
 {
    clearSignInCookies(request, pResponse);
 
-   setCSRFVariable(request, pResponse, variables);
+   // re-use existing cookie refreshing its expiration or set new if not present
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options().wwwIFrameLegacyCookies());
+   csrfToken = core::http::setCSRFTokenCookie(request,
+                                              getCookieExpiry(false),
+                                              csrfToken,
+                                              server::options().wwwUrlPathPrefix(),
+                                              isSecureCookie(request),
+                                              server::options().wwwIFrameEmbedding(),
+                                              server::options().wwwLegacyCookies(),
+                                              server::options().wwwIFrameLegacyCookies(),
+                                              pResponse);
+   // add the token to the sign-in form
+   variables["csrf_token"] = csrfToken;
+
    loadLoginPage(request, pResponse, templatePath, formAction, variables);
+}
+
+bool validateSignIn(const core::http::Request& request,
+                    core::http::Response* pResponse)
+{
+   // a csrf token should always be present on the sign in form
+   if (!core::http::validateCSRFForm(request, pResponse, server::options().wwwIFrameLegacyCookies()))
+   {
+      return false;
+   }
+   return true;
 }
 
 ErrorType checkUser(const std::string& username, bool authenticated)
@@ -241,74 +262,45 @@ bool isSecureCookie(const core::http::Request& request)
 void clearSignInCookies(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
+   bool secureCookie = isSecureCookie(request);
+   std::string path = server::options().wwwUrlPathPrefix();
+   bool iFrameEmbedding = server::options().wwwIFrameEmbedding();
+   bool legacyCookies = server::options().wwwLegacyCookies();
+   bool iFrameLegacyCookies = server::options().wwwIFrameLegacyCookies();
+
    core::http::secure_cookie::remove(request,
                                      kUserIdCookie,
-                                     server::options().wwwUrlPathPrefix(),
+                                     path,
                                      pResponse,
-                                     isSecureCookie(request),
-                                     server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwLegacyCookies(),
-                                     server::options().wwwIFrameLegacyCookies());
+                                     secureCookie,
+                                     iFrameEmbedding,
+                                     legacyCookies,
+                                     iFrameLegacyCookies);
 
    core::http::secure_cookie::remove(request,
                                      kUserListCookie,
-                                     server::options().wwwUrlPathPrefix(),
+                                     path,
                                      pResponse,
-                                     isSecureCookie(request),
-                                     server::options().wwwIFrameEmbedding(),
-                                     server::options().wwwLegacyCookies(),
-                                     server::options().wwwIFrameLegacyCookies());
+                                     secureCookie,
+                                     iFrameEmbedding,
+                                     legacyCookies,
+                                     iFrameLegacyCookies);
 
    if (options().authTimeoutMinutes() > 0)
    {
       // not created with core::http::secure_cookie::set() but works!
       core::http::secure_cookie::remove(request,
                                         kPersistAuthCookie,
-                                        server::options().wwwUrlPathPrefix(),
+                                        path,
                                         pResponse,
-                                        isSecureCookie(request),
-                                        server::options().wwwIFrameEmbedding(),
-                                        server::options().wwwLegacyCookies(),
-                                        server::options().wwwIFrameLegacyCookies());
+                                        secureCookie,
+                                        iFrameEmbedding,
+                                        legacyCookies,
+                                        iFrameLegacyCookies);
    }
 }
 
-namespace {
-// implemented below
-class CSRFVisitor : public boost::static_visitor<>
-{
-public:
-  CSRFVisitor(const core::http::Request& request,
-              core::http::Response* pResponse,
-              std::string& csrfToken);
-
-  void operator()(const boost::optional<boost::gregorian::days>& minutes) const;
-  void operator()(const boost::optional<boost::posix_time::time_duration>& days) const;
-
-protected:
-  const core::http::Request& request_;
-  core::http::Response* pResponse_;
-  std::string& csrfToken_;
-};
-
-// implemented below
-class CookieVisitor : public CSRFVisitor
-{
-public:
-  CookieVisitor(const core::http::Request& request,
-                core::http::Response* pResponse,
-                const std::string& userIdentifier,
-                std::string& csrfToken);
-
-  void operator()(const boost::optional<boost::gregorian::days>& days) const;
-  void operator()(const boost::optional<boost::posix_time::time_duration>& minutes) const;
-
-private:
-  const std::string& userIdentifier_;
-};
-
-boost::variant<boost::optional<boost::posix_time::time_duration>,
-               boost::optional<boost::gregorian::days>> getCookieExpiry(bool staySignedIn)
+boost::optional<boost::posix_time::time_duration> getCookieExpiry(bool staySignedIn)
 {
    int staySignedInDays = server::options().authStaySignedInDays();
    int authTimeoutMinutes = server::options().authTimeoutMinutes();
@@ -318,9 +310,9 @@ boost::variant<boost::optional<boost::posix_time::time_duration>,
       // and stay signed in for multiple days
       // not very secure, but maintained for those users that want this
       // optional persistance beyond the browser session
-      boost::optional<boost::gregorian::days> expiry;
+      boost::optional<boost::posix_time::time_duration> expiry;
       if (staySignedIn)
-         expiry = boost::gregorian::days(staySignedInDays);
+         expiry = boost::posix_time::hours(24 * staySignedInDays);
       else
          expiry = boost::none;
 
@@ -337,183 +329,77 @@ boost::variant<boost::optional<boost::posix_time::time_duration>,
    return expiry;
 }
 
-void CookieVisitor::operator()(const boost::optional<boost::gregorian::days>& expiry) const
-{
-   bool secureCookie = isSecureCookie(request_);
-
-   boost::posix_time::hours validity(server::options().authStaySignedInDays() * 24);
-
-   // set the cookie
-   core::http::secure_cookie::set(kUserIdCookie,
-                                  userIdentifier_,
-                                  request_,
-                                  validity,
-                                  expiry,
-                                  server::options().wwwUrlPathPrefix(),
-                                  pResponse_,
-                                  secureCookie,
-                                  server::options().wwwIFrameEmbedding(),
-                                  server::options().wwwLegacyCookies(),
-                                  server::options().wwwIFrameLegacyCookies());
-
-   // set a cookie that is tied to the specific user list we have written
-   // if the user list ever has conflicting changes (e.g. a user is locked),
-   // the user will be forced to sign back in
-   core::http::secure_cookie::set(kUserListCookie,
-                                  auth::handler::overlay::getUserListCookieValue(),
-                                  request_,
-                                  validity,
-                                  expiry,
-                                  server::options().wwwUrlPathPrefix(),
-                                  pResponse_,
-                                  secureCookie,
-                                  server::options().wwwIFrameEmbedding(),
-                                  server::options().wwwLegacyCookies(),
-                                  server::options().wwwIFrameLegacyCookies());
-
-   // set or refresh the forgery detection cookie
-   // if the csrf token was set on the sign-in page, 
-   // its expiration may be shorter than the rest of
-   // the cookies set here and this make all be the same
-   // in some situations (saml) the csrf token may not 
-   // be present and this will set one
-   CSRFVisitor::operator()(expiry);
-}
-
-void CSRFVisitor::operator()(const boost::optional<boost::gregorian::days>& expiry) const
-{
-   bool secureCookie = isSecureCookie(request_);
-   csrfToken_ = core::http::setCSRFTokenCookie(request_,
-                                               expiry,
-                                               csrfToken_,
-                                               server::options().wwwUrlPathPrefix(),
-                                               secureCookie,
-                                               server::options().wwwIFrameEmbedding(),
-                                               server::options().wwwLegacyCookies(),
-                                               server::options().wwwIFrameLegacyCookies(),
-                                               pResponse_);
-}
-
-void CookieVisitor::operator()(const boost::optional<boost::posix_time::time_duration>& expiry) const
-{
-   bool secureCookie = isSecureCookie(request_);
-
-   boost::posix_time::minutes validy(server::options().authTimeoutMinutes());
-   
-   // set the secure user id cookie
-   core::http::secure_cookie::set(kUserIdCookie,
-                                  userIdentifier_,
-                                  request_,
-                                  validy,
-                                  expiry,
-                                  server::options().wwwUrlPathPrefix(),
-                                  pResponse_,
-                                  secureCookie,
-                                  server::options().wwwIFrameEmbedding(),
-                                  server::options().wwwLegacyCookies(),
-                                  server::options().wwwIFrameLegacyCookies());
-
-   // set a cookie that is tied to the specific user list we have written
-   // if the user list ever has conflicting changes (e.g. a user is locked),
-   // the user will be forced to sign back in
-   core::http::secure_cookie::set(kUserListCookie,
-                                  auth::handler::overlay::getUserListCookieValue(),
-                                  request_,
-                                  validy,
-                                  expiry,
-                                  server::options().wwwUrlPathPrefix(),
-                                  pResponse_,
-                                  secureCookie,
-                                  server::options().wwwIFrameEmbedding(),
-                                  server::options().wwwLegacyCookies(),
-                                  server::options().wwwIFrameLegacyCookies());
-
-   // set a cookie indicating whether or not we should persist the auth cookie
-   // when it is automatically refreshed
-   core::http::Cookie persistCookie(request_,
-                                    kPersistAuthCookie,
-                                    expiry != boost::none ? "1" : "0",
-                                    server::options().wwwUrlPathPrefix(),
-                                    core::http::Cookie::selectSameSite(options().wwwLegacyCookies(),
-                                                                       options().wwwIFrameEmbedding()),
-                                    true,
-                                    secureCookie);
-   persistCookie.setExpires(validy);
-   pResponse_->addCookie(persistCookie, options().wwwIFrameLegacyCookies());
-
-   // set or refresh the forgery detection cookie
-   // if the csrf token was set on the sign-in page, 
-   // its expiration may be shorter than the rest of
-   // the cookies set here and this make all be the same
-   // in some situations (saml) the csrf token may not 
-   // be present and this will set one
-   CSRFVisitor::operator()(expiry);
-}
-
-void CSRFVisitor::operator()(const boost::optional<boost::posix_time::time_duration>& expiry) const
-{
-   bool secureCookie = isSecureCookie(request_);
-   csrfToken_ = core::http::setCSRFTokenCookie(request_,
-                                               expiry,
-                                               csrfToken_,
-                                               server::options().wwwUrlPathPrefix(),
-                                               secureCookie,
-                                               server::options().wwwIFrameEmbedding(),
-                                               server::options().wwwLegacyCookies(),
-                                               server::options().wwwIFrameLegacyCookies(),
-                                               pResponse_);
-}
-
-CSRFVisitor::CSRFVisitor(const core::http::Request& request,
-              core::http::Response* pResponse,
-              std::string& csrfToken) :
-   request_(request),
-   pResponse_(pResponse),
-   csrfToken_(csrfToken)
-{
-}
-
-CookieVisitor::CookieVisitor(const core::http::Request& request,
-               core::http::Response* pResponse,
-               const std::string& userIdentifier,
-               std::string& csrfToken) :
-   CSRFVisitor(request, pResponse, csrfToken),
-   userIdentifier_(userIdentifier)
-{
-}
-
-void setCSRFVariable(const core::http::Request& request,
-                     core::http::Response* pResponse,
-                     std::map<std::string,std::string>& variables)
-{
-   // re-use existing cookie refreshing its expiration or set new if not present
-   std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options().wwwIFrameLegacyCookies());
-   boost::apply_visitor(CSRFVisitor(request, pResponse, csrfToken), getCookieExpiry(false));
-
-   // add the token to the sign-in form
-   variables["csrf_token"] = csrfToken;
-}
-
-} // anonymous namespace
-
-bool validateSignIn(const core::http::Request& request,
-                    core::http::Response* pResponse)
-{
-   // a csrf token should always be present on the sign in form
-   if (!core::http::validateCSRFForm(request, pResponse, server::options().wwwIFrameLegacyCookies()))
-   {
-      return false;
-   }
-   return true;
-}
-
 void setSignInCookies(const core::http::Request& request,
                       const std::string& userIdentifier,
                       bool staySignedIn,
                       core::http::Response* pResponse)
 {
    std::string csrfToken = request.cookieValue(kCSRFTokenCookie, options().wwwIFrameLegacyCookies());
-   boost::apply_visitor(CookieVisitor(request, pResponse, userIdentifier, csrfToken), getCookieExpiry(staySignedIn));
+   bool secureCookie = isSecureCookie(request);
+   boost::posix_time::time_duration validity = getCookieExpiry(true).get();
+   boost::optional<boost::posix_time::time_duration> expiry = getCookieExpiry(staySignedIn);
+   std::string path = server::options().wwwUrlPathPrefix();
+   bool iFrameEmbedding = server::options().wwwIFrameEmbedding();
+   bool legacyCookies = server::options().wwwLegacyCookies();
+   bool iFrameLegacyCookies = server::options().wwwIFrameLegacyCookies();
+
+   // set the secure user id cookie
+   core::http::secure_cookie::set(kUserIdCookie,
+                                  userIdentifier,
+                                  request,
+                                  validity,
+                                  expiry,
+                                  path,
+                                  pResponse,
+                                  secureCookie,
+                                  iFrameEmbedding,
+                                  legacyCookies,
+                                  iFrameLegacyCookies);
+
+   // set a cookie that is tied to the specific user list we have written
+   // if the user list ever has conflicting changes (e.g. a user is locked),
+   // the user will be forced to sign back in
+   core::http::secure_cookie::set(kUserListCookie,
+                                  auth::handler::overlay::getUserListCookieValue(),
+                                  request,
+                                  validity,
+                                  expiry,
+                                  path,
+                                  pResponse,
+                                  secureCookie,
+                                  iFrameEmbedding,
+                                  legacyCookies,
+                                  iFrameLegacyCookies);
+
+   if (options().authTimeoutMinutes() > 0)
+   {
+      // set a cookie indicating whether or not we should persist the auth cookie
+      // when it is automatically refreshed
+      core::http::Cookie persistCookie(request,
+                                       kPersistAuthCookie,
+                                       staySignedIn ? "1" : "0",
+                                       path,
+                                       core::http::Cookie::selectSameSite(legacyCookies, iFrameEmbedding),
+                                       true,
+                                       secureCookie);
+      persistCookie.setExpires(validity);
+      pResponse->addCookie(persistCookie, options().wwwIFrameLegacyCookies());
+   }
+   // set or refresh the forgery detection cookie
+   // if the csrf token was set on the sign-in page, 
+   // its expiration may be shorter than the rest of
+   // the cookies set here and this make all be the same
+   // in some situations (saml) the csrf token may not 
+   // be present and this will set one
+   core::http::setCSRFTokenCookie(request,
+                                  expiry,
+                                  csrfToken,
+                                  path,
+                                  secureCookie,
+                                  iFrameEmbedding,
+                                  legacyCookies,
+                                  iFrameLegacyCookies,
+                                  pResponse);
 }
 
 void prepareHandler(handler::Handler& handler,
