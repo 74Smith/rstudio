@@ -46,6 +46,7 @@ function verifyMe()
    document.getElementById('signinbutton').disabled = true;
    document.getElementById('signinbutton').classList.add('disabled');
    document.getElementById('spinner').classList.remove('signin-hidden');
+   document.getElementById('progress-message').innerText = "Signing in";
    return true;
 }
 </script>
@@ -233,7 +234,7 @@ function submitRealForm() {
                <span style="font-size:10px">You will automatically be signed out after #authTimeoutMinutes# minutes of inactivity.</span>
             </p>
          </div>
-         <input type="hidden" id="csrf-token" name="csrf-token" value="#csrf_token#" />
+         <input type="hidden" name="csrf-token" value="#csrf_token#" />
          <input type="hidden" name="appUri" value="#appUri#"/>
          <div id="buttonpanel">
             <button id="signinbutton" class="fancy" type="submit">Sign In</button>
@@ -244,7 +245,8 @@ function submitRealForm() {
 </table>
 </form>
 <div class="signin-spinner-holder">
-   <div id="spinner" class="signin-hidden signin-spinner">
+   <div aria-live="polite" class="visuallyhidden" id="progress-message"></div>
+   <div role="progressbar" aria-labelledby="progress-message" id="spinner" class="signin-hidden signin-spinner">
       <div></div><div></div><div></div><div></div>
       <div></div><div></div><div></div><div></div>
       <div></div><div></div><div></div><div></div>
@@ -253,7 +255,7 @@ function submitRealForm() {
 
 <form action="#action#" name="realform" method="POST">
    <input type="hidden" name="persist" id="persist" value=""/>
-   <input type="hidden" id="csrf-token" name="csrf-token" value="#csrf_token#" />
+   <input type="hidden" name="csrf-token" value="#csrf_token#" />
    <input type="hidden" name="appUri" value="#appUri#"/>
    <input type="hidden" name="clientPath" id="clientPath" value=""/>
    <input id="package" type="hidden" name="v" value=""/>

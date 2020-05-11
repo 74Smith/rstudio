@@ -69,7 +69,7 @@ body, td {
       <tr>
         <td align="center">
           <span id="countdown" role="timer"></span>
-          <input type="hidden" id="csrf-token" name="csrf-token" value="#csrf_token#" />
+          <input type="hidden" name="csrf-token" value="#csrf_token#" />
           <input type='hidden' name='appUri' value='#appUri#'/>
         </td>
       </tr>
@@ -81,7 +81,8 @@ body, td {
     </table>
   </form>
   <div class="signin-spinner-holder">
-    <div id="spinner" class="signin-hidden signin-spinner">
+    <div aria-live="polite" class="visuallyhidden" id="progress-message"></div>
+    <div role="progressbar" aria-labelledby="progress-message" id="spinner" class="signin-hidden signin-spinner">
        <div></div><div></div><div></div><div></div>
        <div></div><div></div><div></div><div></div>
        <div></div><div></div><div></div><div></div>
@@ -105,6 +106,7 @@ body, td {
       if (--seconds <= 0) {
           countdown.innerHTML = "Redirecting...";
           document.getElementById('spinner').classList.remove('signin-hidden');
+          document.getElementById('progress-message').innerText = "Signing in";
           document.forms["login_form"].submit();
       } else {
           if (delay > 0) {
