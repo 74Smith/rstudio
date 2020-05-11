@@ -44,6 +44,8 @@ import org.rstudio.studio.client.panmirror.PanmirrorWidget;
 import org.rstudio.studio.client.panmirror.PanmirrorWidget.FormatSource;
 import org.rstudio.studio.client.panmirror.PanmirrorWriterOptions;
 import org.rstudio.studio.client.panmirror.command.PanmirrorCommands;
+import org.rstudio.studio.client.panmirror.events.PanmirrorSelectionChangedEvent;
+import org.rstudio.studio.client.panmirror.events.PanmirrorUpdatedEvent;
 import org.rstudio.studio.client.panmirror.format.PanmirrorExtendedDocType;
 import org.rstudio.studio.client.panmirror.format.PanmirrorFormat;
 import org.rstudio.studio.client.panmirror.format.PanmirrorHugoExtensions;
@@ -77,12 +79,9 @@ import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperat
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.core.client.Scheduler.ScheduledCommand;
-import com.google.gwt.event.dom.client.ChangeEvent;
-import com.google.gwt.event.dom.client.ChangeHandler;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.Command;
-import com.google.gwt.view.client.SelectionChangeEvent;
 import com.google.inject.Inject;
 
 
@@ -272,7 +271,7 @@ public class TextEditingTargetVisualMode
    }
 
    
-   private void syncFromEditor(Command ready, boolean focus)
+   private void syncFromEditor(CommandWithArg<Boolean> done, boolean focus)
    {      
       // flag to prevent the document being set to dirty when loading
       // from source mode
@@ -291,15 +290,18 @@ public class TextEditingTargetVisualMode
          
          String editorCode = getEditorCode();
          
-         panmirror_.setMarkdown(editorCode, this.panmirrorWriterOptions(), true, (markdown) -> {  
+         panmirror_.setMarkdown(editorCode, this.panmirrorWriterOptions(), true, (result) -> {  
                
             // bail on error
-            if (markdown == null)
+            if (result == null)
+            {
+               done.execute(false);
                return;
+            }
             
             // activate editor
-            if (ready != null)
-               ready.execute();
+            if (done != null)
+               done.execute(true);
             
             // update flags
             isDirty_ = false;
@@ -308,8 +310,11 @@ public class TextEditingTargetVisualMode
             // if pandoc's view of the document doesn't match the editor's we 
             // need to reset the editor's code (for both dirty state and 
             // so that diffs are efficient)
-            if (markdown != null && markdown != editorCode)
-               getSourceEditor().setCode(markdown);
+            if (result.cannonical != editorCode)
+            {
+               getSourceEditor().setCode(result.cannonical);
+               markDirty();
+            }
             
             Scheduler.get().scheduleDeferred(() -> {
                
@@ -320,16 +325,19 @@ public class TextEditingTargetVisualMode
                if (focus)
                   panmirror_.focus();
                
-               // show any format or extension warnings
+               // show any warnings
                PanmirrorPandocFormat format = panmirror_.getPandocFormat();
-               if (format.warnings.invalidFormat.length() > 0)
+               if (result.unrecognized.length > 0) 
+               {
+                  view_.showWarningBar("Unrecognized Pandoc token(s); " + String.join(", ", result.unrecognized));
+               } 
+               else if (format.warnings.invalidFormat.length() > 0)
                {
                   view_.showWarningBar("Invalid Pandoc format: " + format.warnings.invalidFormat);
                }
                else if (format.warnings.invalidOptions.length > 0)
                {
-                  view_.showWarningBar("Unsupported extensions for markdown mode: " + String.join(", ", format.warnings.invalidOptions));
-      ;
+                  view_.showWarningBar("Unsupported extensions for markdown mode: " + String.join(", ", format.warnings.invalidOptions));;
                }
             });          
          });
@@ -347,7 +355,7 @@ public class TextEditingTargetVisualMode
          progress_.beginProgressOperation(400);
          editorContainer.activateWidget(progress_);
          
-         syncFromEditor(() -> {
+         syncFromEditor((success) -> {
             // clear progress
             progress_.endProgressOperation();
             
@@ -516,26 +524,34 @@ public class TextEditingTargetVisualMode
          progress_.beginProgressOperation(400);
          editorContainer.activateWidget(progress_);
          
-         Command activator = () -> {
+         CommandWithArg<Boolean> done = (success) -> {
             
             // clear progress
             progress_.endProgressOperation();
             
-            // sync to editor outline prefs
-            panmirror_.showOutline(getOutlineVisible(), getOutlineWidth());
-            
-            // activate widget
-            editorContainer.activateWidget(panmirror_, focus);
-            
-            // begin save-on-idle behavior
-            syncOnIdle_.resume();
-            saveLocationOnIdle_.resume();
-            
-            // run activating logic
-            onActivating();
+            if (success)
+            {
+               // sync to editor outline prefs
+               panmirror_.showOutline(getOutlineVisible(), getOutlineWidth());
                
-            // execute completed hook
-            Scheduler.get().scheduleDeferred(completed);    
+               // activate widget
+               editorContainer.activateWidget(panmirror_, focus);
+               
+               // begin save-on-idle behavior
+               syncOnIdle_.resume();
+               saveLocationOnIdle_.resume();
+               
+               // run activating logic
+               onActivating();
+                  
+               // execute completed hook
+               Scheduler.get().scheduleDeferred(completed);  
+            }
+            else
+            {
+               editorContainer.activateEditor(focus);
+               docUpdateSentinel_.setBoolProperty(TextEditingTarget.RMD_VISUAL_MODE, false);
+            }
          };
          
          withPanmirror(() -> {
@@ -543,11 +559,11 @@ public class TextEditingTargetVisualMode
             // on what's currently in the source ditor
             if (!isPanmirrorActive()) 
             {
-               syncFromEditor(activator, focus);
+               syncFromEditor(done, focus);
             }
             else
             {
-               activator.execute();
+               done.execute(true);
             }  
          });
       }
@@ -636,10 +652,10 @@ public class TextEditingTargetVisualMode
             };
             
             // set dirty flag + nudge idle sync on change
-            panmirror_.addChangeHandler(new ChangeHandler() 
+            panmirror_.addPanmirrorUpdatedHandler(new PanmirrorUpdatedEvent.Handler()
             {
                @Override
-               public void onChange(ChangeEvent event)
+               public void onPanmirrorUpdated(PanmirrorUpdatedEvent event)
                {
                   // set flag and nudge sync on idle
                   isDirty_ = true;
@@ -647,20 +663,15 @@ public class TextEditingTargetVisualMode
                   
                   // update editor dirty state if necessary
                   if (!loadingFromSource_ && !dirtyState_.getValue())
-                  {
-                     dirtyState_.markDirty(true);
-                     source_.setSourceDocumentDirty(
-                           docUpdateSentinel_.getId(), true, 
-                           new VoidServerRequestCallback());
-                  }
+                     markDirty();
                }  
             });
             
             // save selection
-            panmirror_.addSelectionChangeHandler(new SelectionChangeEvent.Handler()
+            panmirror_.addPanmirrorSelectionChangedHandler(new PanmirrorSelectionChangedEvent.Handler()
             {
                @Override
-               public void onSelectionChange(SelectionChangeEvent event)
+               public void onPanmirrorSelectionChanged(PanmirrorSelectionChangedEvent event)
                {
                   saveLocationOnIdle_.nudge();
                }
@@ -684,6 +695,14 @@ public class TextEditingTargetVisualMode
          ready.execute();
       }
    } 
+   
+   private void markDirty()
+   {
+      dirtyState_.markDirty(true);
+      source_.setSourceDocumentDirty(
+            docUpdateSentinel_.getId(), true, 
+            new VoidServerRequestCallback());
+   }
    
  
    // bizzarly, removing this method triggers a gwt compiler issue that
@@ -743,7 +762,9 @@ public class TextEditingTargetVisualMode
   
    private boolean getOutlineVisible()
    {
-      return target_.getPreferredOutlineWidgetVisibility();
+      return target_.getPreferredOutlineWidgetVisibility(
+         prefs_.visualMarkdownEditingShowDocOutline().getValue()
+      );
    }
    
    private void setOutlineVisible(boolean visible)
@@ -1015,6 +1036,9 @@ public class TextEditingTargetVisualMode
       
       // enable rmdImagePreview if we are an executable rmd
       options.rmdImagePreview = target_.canExecuteChunks();
+      
+      // highlight rmd example chunks
+      options.rmdExampleHighlight = true;
       
       // enable chunk execution for R and Python
       options.rmdChunkExecution = kRmdChunkExecutionLangs;
