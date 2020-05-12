@@ -281,12 +281,11 @@ try {
 
         // trigger downstream pro artifact builds if we're finished building
         // the pro variants
-        // additionally, run qa-autotest against the version we've just built
+        // additionally, run qa-automation against the version we've just built
         if (env.JOB_NAME == 'IDE/pro-pipeline/master') {
           trigger_external_build('IDE/pro-docs-v1.4')
           trigger_external_build('IDE/launcher-docs-v1.4')
           trigger_external_build('IDE/pro-desktop-docs-v1.4')
-          trigger_external_build('IDE/qa-autotest')
           trigger_external_build('IDE/qa-automation')
           trigger_external_build('IDE/monitor-v1.4')
           trigger_external_build('IDE/macos-v1.4-pro')
