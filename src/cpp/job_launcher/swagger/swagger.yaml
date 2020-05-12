@@ -3,7 +3,7 @@
 swagger: "2.0"
 
 info:
-  version: "0.2"
+  version: "2.0"
   title: Job Launcher
   contact:
     name: Karl Feinauer
@@ -262,7 +262,7 @@ paths:
           type: string
           default: both
           description: |
-            The deesired output type.  It must be one of `stdout`, `stderr`, or `both`.  The
+            The desired output type.  It must be one of `stdout`, `stderr`, or `both`.  The
             type will default to `both` if it is not specified.
 
       responses:
@@ -281,7 +281,7 @@ paths:
       description: |
         This endpoint can be used to stream the resource utilization information about a job.  This
         includes CPU and memory usage information.  When this call is first made, the current
-        resource utilisation is returned.  Then, new utilization information is streamed.  Once the
+        resource utilization is returned.  Then, new utilization information is streamed.  Once the
         job transitions to a terminal status (`Finished`, `Failed` or `Killed`), the launcher will
         inform the client that this request is complete.
 
@@ -389,7 +389,7 @@ definitions:
     properties:
       image:
         type: string
-        description: The Docker container image to use.
+        description: The container image to use.
       runAsUserId:
         type: integer
         format: int32
@@ -753,8 +753,8 @@ definitions:
     required: [ endpoints, path ]
     properties:
       endpints:
-        type: object
-        description: The endpoints object that represents a Gluster cluster configuration.
+        type: string
+        description: The endpoints information that represents a Gluster cluster configuration.
       path:
         type: string
         description: The Glusterfs volume name.
