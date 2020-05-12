@@ -297,7 +297,6 @@ try {
           trigger_external_build('IDE/pro-docs-v1.3')
           trigger_external_build('IDE/launcher-docs-v1.3')
           trigger_external_build('IDE/pro-desktop-docs-v1.3')
-          trigger_external_build('IDE/qa-autotest')
           trigger_external_build('IDE/qa-automation')
           trigger_external_build('IDE/monitor-v1.3')
           trigger_external_build('IDE/macos-v1.3-pro')
