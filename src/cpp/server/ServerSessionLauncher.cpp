@@ -90,7 +90,10 @@ void removePendingLaunch(const std::string& username)
 {
    int maxSessions = core::activation::sessions();
 
-   if (maxSessions > 0)
+   using namespace user_profiles;
+   UserProfile profile = profileForUser(username);
+   int allowedSessions = effectiveSessionLimit(profile, maxSessions);
+   if (allowedSessions > 0)
    {
       LOCK_MUTEX(s_licenseMutex)
       {
