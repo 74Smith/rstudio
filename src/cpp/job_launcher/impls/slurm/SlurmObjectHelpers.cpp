@@ -58,7 +58,7 @@ const std::string kSlurmJobNamePrefix = "[RStudio Launcher] ";
 const std::string kDefaultOutputFilePostfix = "-%j.out";
 const std::string kDefaultErrorFilePostfix = "-%j.err";
 const std::string kStdinEscape = "SrunStdInEscape";
-const std::string kStdinEscapeStart = " <<" + kStdinEscape + "\n";
+const std::string kStdinEscapeStart = " <<\"" + kStdinEscape + "\"\n";
 const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 
 const std::string kArgsStart = "args=";
