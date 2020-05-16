@@ -15,8 +15,6 @@
 
 import { Schema, Node as ProsemirrorNode } from 'prosemirror-model';
 
-import { findChildren } from 'prosemirror-utils';
-
 import {
   PandocEngine,
   PandocTokenReader,
@@ -26,7 +24,10 @@ import {
   PandocBlockReaderFn,
   PandocPostprocessorFn,
   PandocInlineHTMLReaderFn,
+  PandocWriterOptions,
 } from '../api/pandoc';
+
+import { haveTableCellsWithInlineRcode } from '../api/rmd';
 
 import { pandocFormatWith, PandocFormat, kGfmFormat, kCommonmarkFormat } from '../api/pandoc_format';
 import { PandocCapabilities } from '../api/pandoc_capabilities';
@@ -36,13 +37,6 @@ import { ExtensionManager } from '../editor/editor-extensions';
 
 import { pandocToProsemirror } from './pandoc_to_prosemirror';
 import { pandocFromProsemirror } from './pandoc_from_prosemirror';
-
-export interface PandocWriterOptions {
-  atxHeaders?: boolean;
-  referenceLocation?: 'block' | 'section' | 'document';
-  wrapColumn?: boolean | number;
-  dpi?: number;
-}
 
 export interface PandocToProsemirrorResult {
   doc: ProsemirrorNode;
@@ -150,8 +144,14 @@ export class PandocConverter {
     if (options.dpi) {
       pandocOptions.push('--dpi');
     }
-    // default to block level references
-    pandocOptions.push(`--reference-location=${options.referenceLocation || 'block'}`);
+    // default to block level references (validate known types)
+    const references = ['block', 'section', 'document'].includes(options.references || '') 
+      ? options.references 
+      : 'block'
+    ;
+    pandocOptions.push(`--reference-location=${references}`);
+    
+    // provide wrapColumn options
     pandocOptions = pandocOptions.concat(wrapColumnOptions(options));
 
     // render to markdown
@@ -185,11 +185,9 @@ function disabledFormatOptions(format: string, doc: ProsemirrorNode) {
   // support pipe tables so this seems unlikely to ever be required.
   let disabledTableTypes = '-simple_tables-multiline_tables';
 
-  // if there aren't any tables with multiple blocks in a cell then also disable grid
-  // tables. This is because grid tables are more finicky about column alignment, and 
-  // if there is dynamic text in the table (e.g. an inline `r` expression) it will 
-  // actually throw off the table columns and mess up the table
-  if (!haveMultiBlockTableCells(doc)) {
+  // if there are tables with inline R code then disable grid tables (as the inline
+  // R code will mess up the column boundaries)
+  if (haveTableCellsWithInlineRcode(doc)) {
     disabledTableTypes += '-grid_tables';
   }
 
@@ -202,12 +200,6 @@ function disabledFormatOptions(format: string, doc: ProsemirrorNode) {
 
   // return 
   return disabledTableTypes;
-}
-
-function haveMultiBlockTableCells(doc: ProsemirrorNode) {
-  const schema = doc.type.schema;
-  const isTableCell = (node: ProsemirrorNode) => node.type === schema.nodes.table_cell || node.type === schema.nodes.table_header;
-  return findChildren(doc, isTableCell).some(cell => cell.node.childCount > 1);
 }
 
 function wrapColumnOptions(options: PandocWriterOptions) {

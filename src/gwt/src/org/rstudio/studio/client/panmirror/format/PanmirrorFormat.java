@@ -25,7 +25,6 @@ public class PanmirrorFormat
    public String pandocExtensions;
    public PanmirrorRmdExtensions rmdExtensions;
    public PanmirrorHugoExtensions hugoExtensions;
-   public double wrapColumn;
    public String[] docTypes;
 }
 

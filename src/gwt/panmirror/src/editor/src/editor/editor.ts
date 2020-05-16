@@ -28,15 +28,16 @@ import { findTopLevelBodyNodes } from '../api/node';
 import { EditorUI, attrPropsToInput, attrInputToProps, AttrProps, AttrEditInput } from '../api/ui';
 import { Extension } from '../api/extension';
 import { ExtensionManager, initExtensions } from './editor-extensions';
-import { PandocEngine } from '../api/pandoc';
+import { PandocEngine, PandocWriterOptions } from '../api/pandoc';
 import { PandocCapabilities, getPandocCapabilities } from '../api/pandoc_capabilities';
 import { fragmentToHTML } from '../api/html';
 import { EditorEvent } from '../api/events';
 import {
   PandocFormat,
   resolvePandocFormat,
-  PandocFormatComment,
-  pandocFormatCommentFromCode,
+  PandocFormatConfig,
+  pandocFormatConfigFromCode,
+  pandocFormatConfigFromDoc,
 } from '../api/pandoc_format';
 import { baseKeysPlugin } from '../api/basekeys';
 import {
@@ -48,7 +49,7 @@ import {
 } from '../api/transaction';
 import { EditorOutline, outlineNodes } from '../api/outline';
 import { EditingLocation, getEditingLocation, EditingOutlineLocation, setEditingLocation } from '../api/location';
-import { navigateTo, navigateToPosition } from '../api/navigation';
+import { navigateTo } from '../api/navigation';
 import { FixupContext } from '../api/fixup';
 import { unitToPixels, pixelsToUnit, roundUnit, kValidUnits } from '../api/image';
 import { kPercentUnit } from '../api/css';
@@ -72,7 +73,7 @@ import {
   selectCurrent,
 } from '../behaviors/find';
 
-import { PandocConverter, PandocWriterOptions } from '../pandoc/pandoc_converter';
+import { PandocConverter } from '../pandoc/pandoc_converter';
 
 import { defaultTheme, EditorTheme, applyTheme, applyPadding } from './editor-theme';
 import { defaultEditorUIImages } from './editor-images';
@@ -91,7 +92,7 @@ export interface EditorCode {
 export interface EditorSetMarkdownResult {
   
   // editor view of markdown (as it will be persisted)
-  cannonical: string;
+  canonical: string;
 
   // unrecoginized pandoc tokens
   unrecognized: string[];
@@ -147,7 +148,7 @@ export interface UIToolsImage {
 }
 
 export interface UIToolsFormat {
-  parseFormatComment(markdown: string): PandocFormatComment;
+  parseFormatConfig(markdown: string): PandocFormatConfig;
 }
 
 export interface UIToolsSource {
@@ -175,7 +176,7 @@ export class UITools {
     };
 
     this.format = {
-      parseFormatComment: pandocFormatCommentFromCode,
+      parseFormatConfig: pandocFormatConfigFromCode,
     };
 
     this.source = {
@@ -259,7 +260,6 @@ export class Editor {
         shortcodes: false,
         ...format.hugoExtensions,
       },
-      wrapColumn: 0,
       docTypes: [],
       ...format,
     };
@@ -436,12 +436,11 @@ export class Editor {
 
     // return our current markdown representation (so the caller know what our
     // current 'view' of the doc as markdown looks like
-    // return this.pandocConverter.fromProsemirror(this.state.doc)
-    const cannonical = await this.getMarkdownCode(this.state.doc, options);
+    const canonical = await this.getMarkdownCode(this.state.doc, options);
 
     // return 
     return {
-      cannonical, 
+      canonical, 
       unrecognized
     };
   }
@@ -509,6 +508,30 @@ export class Editor {
       clear: () => clear(this.view),
     };
   }
+
+  // get a canonical version of the passed markdown. this method doesn't mutate the
+  // visual editor's state/view (it's provided as a performance optimiation for when
+  // source mode is configured to save a canonical version of markdown)
+  public async getCanonical(markdown: string, options: PandocWriterOptions) : Promise<string> {
+    
+    // convert to prosemirror doc
+    const result = await this.pandocConverter.toProsemirror(markdown, this.pandocFormat.fullName);
+
+    // create a state for this doc
+    const state = EditorState.create({
+      schema: this.schema,
+      doc: result.doc,
+      plugins: this.state.plugins
+    });
+
+    // apply load fixups (eumlating what a full round trip will do)
+    const tr = state.tr;
+    this.extensionFixups(tr, FixupContext.Load);
+  
+    // return markdown (will apply save fixups)
+    return this.getMarkdownCode(tr.doc, options);
+  }
+
 
   public focus() {
     this.view.focus();
@@ -582,6 +605,10 @@ export class Editor {
 
   public getPandocFormat() {
     return this.pandocFormat;
+  }
+
+  public getPandocFormatConfig() : PandocFormatConfig {
+    return pandocFormatConfigFromDoc(this.state.doc);
   }
 
   private dispatchTransaction(tr: Transaction) {
@@ -675,7 +702,7 @@ export class Editor {
 
     // override to disable input rules as requested
     // https://github.com/ProseMirror/prosemirror-inputrules/commit/b4bf67623aa4c4c1e096c20aa649c0e63751f337
-    plugin.props.handleTextInput = (view: EditorView<any>, from: number, to: number, text: string) => {
+    plugin.props.handleTextInput = (view: EditorView, from: number, to: number, text: string) => {
       if (!markFilter(view.state)) {
         return false;
       }
@@ -772,8 +799,6 @@ export class Editor {
   }
 
   private async getMarkdownCode(doc: ProsemirrorNode, options: PandocWriterOptions) {
-    // override wrapColumn option if it was specified
-    options.wrapColumn = this.format.wrapColumn || options.wrapColumn;
 
     // apply layout fixups
     this.applyFixups(FixupContext.Save);

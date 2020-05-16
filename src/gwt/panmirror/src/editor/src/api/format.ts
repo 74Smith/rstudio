@@ -13,12 +13,13 @@
  *
  */
 
+import { PandocWriterOptions } from "./pandoc";
+
 export interface EditorFormat {
   readonly pandocMode: string;
   readonly pandocExtensions: string;
   readonly rmdExtensions: EditorRmdExtensions;
   readonly hugoExtensions: EditorHugoExtensions;
-  readonly wrapColumn: number;
   readonly docTypes: EditorExtendedDocType[];
 }
 

@@ -64,6 +64,7 @@ import org.rstudio.studio.client.application.events.ChangeFontSizeEvent;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.ResetEditorCommandsEvent;
 import org.rstudio.studio.client.application.events.SetEditorCommandBindingsEvent;
+import org.rstudio.studio.client.application.ui.CommandPaletteEntry;
 import org.rstudio.studio.client.common.*;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.console.ProcessExitEvent;
@@ -107,6 +108,7 @@ import org.rstudio.studio.client.rmarkdown.model.RmdOutputFormat;
 import org.rstudio.studio.client.rmarkdown.model.RmdTemplateFormat;
 import org.rstudio.studio.client.rmarkdown.model.RmdYamlData;
 import org.rstudio.studio.client.rmarkdown.model.YamlFrontMatter;
+import org.rstudio.studio.client.rmarkdown.model.YamlTree;
 import org.rstudio.studio.client.rmarkdown.ui.RmdTemplateOptionsDialog;
 import org.rstudio.studio.client.rsconnect.events.RSConnectActionEvent;
 import org.rstudio.studio.client.rsconnect.events.RSConnectDeployInitiatedEvent;
@@ -2250,6 +2252,15 @@ public class TextEditingTarget implements
    }
    
    @Override
+   public List<CommandPaletteEntry> getCommandPaletteEntries()
+   {
+      if (visualMode_.isActivated())
+         return visualMode_.getCommandPaletteEntries();
+      else
+         return null;
+   }
+   
+   @Override
    public boolean canCompilePdf()
    {
       return fileType_.canCompilePDF();
@@ -2787,21 +2798,28 @@ public class TextEditingTarget implements
    
    private void fixupCodeBeforeSaving(Command ready)
    { 
-      // sync edits from visual mode if it's active
-      visualMode_.syncToEditor(false, () -> {
-         
-         int lineCount = docDisplay_.getRowCount();
-         if (lineCount < 1)
-            return;
-         
-         if (docDisplay_.hasActiveCollabSession())
-         {
-            // mutating the code (especially as below where the entire document 
-            // contents are changed) during a save operation inside a collaborative
-            // editing session would require some nuanced orchestration so for now
-            // these preferences don't apply to shared editing sessions
-            return;
-         }
+      int lineCount = docDisplay_.getRowCount();
+      if (lineCount < 1)
+      {
+         ready.execute();
+         return;
+      }
+      
+      if (docDisplay_.hasActiveCollabSession())
+      {
+         // mutating the code (especially as below where the entire document 
+         // contents are changed) during a save operation inside a collaborative
+         // editing session would require some nuanced orchestration so for now
+         // these preferences don't apply to shared editing sessions
+         // note that visual editing is currently disabled for collab sessions
+         // so none of the visual editing code below would apply
+         ready.execute();
+         return;
+      }
+      
+
+      // apply visual mode fixups then continue w/ standard fixups
+      applyVisualModeFixups(() -> { 
          
          boolean stripTrailingWhitespace = (projConfig_ == null)
                ? prefs_.stripTrailingWhitespace().getValue()
@@ -2850,10 +2868,46 @@ public class TextEditingTarget implements
             if (lastLine.length() != 0)
                docDisplay_.insertCode(docDisplay_.getEnd().getEnd(), "\n");
          }
-         
+      
+         // callback
          ready.execute();
       });
    }
+   
+   private void applyVisualModeFixups(Command onComplete)
+   {
+      // are we writing cannonical?
+      String yaml = YamlFrontMatter.getFrontMatter(docDisplay_);
+      boolean canonical = YamlTree.isTrue(RmdEditorOptions.getMarkdownOption(yaml,  "canonical"));
+    
+      // if visual mode is active then we need to grab it's edits before proceeding
+      if (visualMode_.isActivated()) 
+      {
+         visualMode_.syncToEditor(false, onComplete);
+      }
+      
+      // if visual mode is not active and we are doing canonical saves
+      // then we need to apply any changes implied by canonical transformation
+      // of our source
+      else if (canonical) 
+      {
+         String code = docDisplay_.getCode();
+         visualMode_.getCanonicalChanges(code, (changes) -> {
+            if (changes.changes != null) 
+               docDisplay_.applyChanges(changes.changes, true);
+            else if (changes.code != null)
+               docDisplay_.setCode(changes.code, true);
+            onComplete.execute();
+         });
+      }
+      
+      // otherwise nothing to do
+      else 
+      {
+         onComplete.execute();
+      }
+   }
+   
    
    private FileSystemItem getSaveFileDefaultDir()
    {

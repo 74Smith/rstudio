@@ -35,6 +35,9 @@ import org.rstudio.core.client.widget.ProgressPanel;
 import org.rstudio.core.client.widget.images.ProgressImages;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.ui.CommandPaletteEntry;
+import org.rstudio.studio.client.application.ui.CommandPaletteEntrySource;
+import org.rstudio.studio.client.panmirror.PanmirrorChanges;
 import org.rstudio.studio.client.panmirror.PanmirrorCode;
 import org.rstudio.studio.client.panmirror.PanmirrorContext;
 import org.rstudio.studio.client.panmirror.PanmirrorKeybindings;
@@ -58,7 +61,7 @@ import org.rstudio.studio.client.panmirror.pandoc.PanmirrorPandocFormat;
 import org.rstudio.studio.client.panmirror.ui.PanmirrorUIContext;
 import org.rstudio.studio.client.panmirror.ui.PanmirrorUIDisplay;
 import org.rstudio.studio.client.panmirror.ui.PanmirrorUIExecute;
-import org.rstudio.studio.client.panmirror.uitools.PanmirrorFormatComment;
+import org.rstudio.studio.client.panmirror.uitools.PanmirrorPandocFormatConfig;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorUITools;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorUIToolsFormat;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorUIToolsSource;
@@ -85,7 +88,7 @@ import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
 
 
-public class TextEditingTargetVisualMode
+public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
 {
    public TextEditingTargetVisualMode(TextEditingTarget target,
                                       TextEditingTarget.Display view,
@@ -109,7 +112,12 @@ public class TextEditingTargetVisualMode
       // if visual mode isn't enabled then reflect that (if it is enabled we'll
       // defer initialization work until after the tab is actually activated)
       if (!isActivated())
+      {
          manageUI(false, false);
+         
+         // any subsequent activation is a switch from source
+         switchedFromSource_ = true;
+      }
       
       // track changes over time
       releaseOnDismiss.add(onDocPropChanged(TextEditingTarget.RMD_VISUAL_MODE, (value) -> {
@@ -239,18 +247,37 @@ public class TextEditingTargetVisualMode
          isDirty_ = false;
          
          withPanmirror(() -> {
-            getMarkdown(markdown -> {
+            
+            WriterOptionsContext writerOptions = writerOptionsFromVisual();
+            
+            panmirror_.getMarkdown(writerOptions.options, (markdown) -> {
                rv.arrive(() -> {
                   if (markdown == null) {
                      // note that ready.execute() is never called in the error case
                      return;
                   }
-              
-                  // determine changes
-                  TextEditorContainer.Changes changes = toEditorChanges(markdown);
                   
-                  // apply them 
-                  getSourceEditor().applyChanges(changes, activatingEditor); 
+                  // apply diffs unless the wrap column changed (too expensive)
+                  if (!writerOptions.wrapColumnChanged) 
+                  {
+                     TextEditorContainer.Changes changes = toEditorChanges(markdown);
+                     getSourceEditor().applyChanges(changes, activatingEditor); 
+                  }
+                  else
+                  {
+                     getSourceEditor().setCode(markdown.code);
+                  }
+                 
+                  // if the format comment has changed then show the reload prompt
+                  if (panmirrorFormatConfig_.requiresReload()) {
+                     view_.showPanmirrorFormatChanged(() -> {
+                        // dismiss the warning bar
+                        view_.hideWarningBar();
+                        // this will trigger the refresh b/c the format changed
+                        syncFromEditorIfActivated();
+                       
+                     });
+                  }
                   
                   // callback
                   if (ready != null) {
@@ -270,6 +297,33 @@ public class TextEditingTargetVisualMode
       }
    }
 
+
+   public void syncFromEditorIfActivated()
+   {
+      if (isActivated()) 
+      {
+         // set flag indicating we aren't activating from source (will get reset
+         // during the activation)
+         switchedFromSource_ = false;
+      
+         // get reference to the editing container 
+         TextEditorContainer editorContainer = view_.editorContainer();
+         
+         // show progress
+         progress_.beginProgressOperation(400);
+         editorContainer.activateWidget(progress_);
+         
+         syncFromEditor((success) -> {
+            // clear progress
+            progress_.endProgressOperation();
+            
+            // re-activate panmirror widget
+            editorContainer.activateWidget(panmirror_, false);
+            
+         }, false);
+      }
+   }
+   
    
    private void syncFromEditor(CommandWithArg<Boolean> done, boolean focus)
    {      
@@ -279,9 +333,9 @@ public class TextEditingTargetVisualMode
       
       // if there is a previous format comment and it's changed then
       // we need to tear down the editor instance and create a new one
-      if (panmirrorFormatComment_ != null && panmirrorFormatComment_.hasChanged()) 
+      if (panmirrorFormatConfig_ != null && panmirrorFormatConfig_.requiresReload()) 
       {
-         panmirrorFormatComment_ = null;
+         panmirrorFormatConfig_ = null;
          view_.editorContainer().removeWidget(panmirror_);
          panmirror_ = null;
       }
@@ -290,18 +344,17 @@ public class TextEditingTargetVisualMode
          
          String editorCode = getEditorCode();
          
-         panmirror_.setMarkdown(editorCode, this.panmirrorWriterOptions(), true, (result) -> {  
+         WriterOptionsContext writerOptions = writerOptionsFromCode(editorCode);
+         
+         panmirror_.setMarkdown(editorCode, writerOptions.options, true, (result) -> {  
                
             // bail on error
             if (result == null)
             {
-               done.execute(false);
+               if (done != null)
+                  done.execute(false);
                return;
             }
-            
-            // activate editor
-            if (done != null)
-               done.execute(true);
             
             // update flags
             isDirty_ = false;
@@ -310,16 +363,28 @@ public class TextEditingTargetVisualMode
             // if pandoc's view of the document doesn't match the editor's we 
             // need to reset the editor's code (for both dirty state and 
             // so that diffs are efficient)
-            if (result.cannonical != editorCode)
+            if (result.canonical != editorCode)
             {
-               getSourceEditor().setCode(result.cannonical);
+               getSourceEditor().setCode(result.canonical);
                markDirty();
             }
             
+            // completed
+            if (done != null)
+               done.execute(true);
+            
             Scheduler.get().scheduleDeferred(() -> {
                
+               // if we switched from source, then get the current source outline location. otherwise,
+               // set the flag indicating that future activations must be from source. we do this so
+               // that our previous doc position / scroll location override whatever is in source
+               // mode if the last time we edited was visual not source.
+               PanmirrorEditingOutlineLocation outlineLocation = switchedFromSource_ 
+                     ? getSourceOutlneLocation() : null;
+               switchedFromSource_ = true;
+               
                // set editing location
-               panmirror_.setEditingLocation(getOutlineLocation(), savedEditingLocation()); 
+               panmirror_.setEditingLocation(outlineLocation, savedEditingLocation()); 
                
                // set focus
                if (focus)
@@ -342,28 +407,6 @@ public class TextEditingTargetVisualMode
             });          
          });
       });
-   }
-   
-   public void syncFromEditorIfActivated()
-   {
-      if (isActivated()) 
-      {
-         // get reference to the editing container 
-         TextEditorContainer editorContainer = view_.editorContainer();
-         
-         // show progress
-         progress_.beginProgressOperation(400);
-         editorContainer.activateWidget(progress_);
-         
-         syncFromEditor((success) -> {
-            // clear progress
-            progress_.endProgressOperation();
-            
-            // re-activate panmirror widget
-            editorContainer.activateWidget(panmirror_, false);
-            
-         }, false);
-      }
    }
  
    public void manageCommands()
@@ -444,6 +487,12 @@ public class TextEditingTargetVisualMode
       restoreDisabledForVisualMode();
    }
    
+   @Override
+   public List<CommandPaletteEntry> getCommandPaletteEntries()
+   {
+      return panmirror_.getCommandPaletteEntries();
+   }
+   
    public void executeChunk()
    {
       panmirror_.execCommand(PanmirrorCommands.ExecuteCurrentRmdChunk);
@@ -469,6 +518,32 @@ public class TextEditingTargetVisualMode
             
          };
       }  
+   }
+   
+   public void getCanonicalChanges(String code, CommandWithArg<PanmirrorChanges> completed)
+   {   
+      withPanmirror(() -> {
+         WriterOptionsContext writerOptions = writerOptionsFromCode(code);
+         panmirror_.getCanonical(code, writerOptions.options, (markdown) -> {
+            if  (markdown != null) 
+            {
+               if (!writerOptions.wrapColumnChanged)
+               {
+                  PanmirrorUIToolsSource sourceTools = new PanmirrorUITools().source;
+                  TextChange[] changes = sourceTools.diffChars(code, markdown, 1);
+                  completed.execute(new PanmirrorChanges(null, changes));
+               }
+               else
+               {
+                  completed.execute(new PanmirrorChanges(markdown, null));
+               }
+            }
+            else
+            {
+               completed.execute(null);
+            }
+         });
+      });
    }
    
    public void activateDevTools()
@@ -618,7 +693,7 @@ public class TextEditingTargetVisualMode
             panmirror_ = panmirror;
             
             // track format comment (used to detect when we need to reload for a new format)
-            panmirrorFormatComment_ = new FormatComment(new PanmirrorUITools().format);
+            panmirrorFormatConfig_ = new FormatConfig(new PanmirrorUITools().format);
             
             // remove some keybindings that conflict with the ide
             disableKeys(
@@ -727,18 +802,65 @@ public class TextEditingTargetVisualMode
       */
    }
    
-   private void getMarkdown(CommandWithArg<PanmirrorCode> completed)
+   
+   private class WriterOptionsContext
    {
-      panmirror_.getMarkdown(panmirrorWriterOptions(), completed);
+      public WriterOptionsContext(PanmirrorWriterOptions options, boolean wrapColumnChanged)
+      {
+         this.options = options;
+         this.wrapColumnChanged = wrapColumnChanged;
+      }
+      
+      public final PanmirrorWriterOptions options;
+      public final boolean wrapColumnChanged;
+   }
+   private PanmirrorWriterOptions lastUsedWriterOptions_ = null;
+   
+   private WriterOptionsContext writerOptionsFromCode(String code)
+   {
+      PanmirrorUIToolsFormat format = new PanmirrorUITools().format;
+      PanmirrorPandocFormatConfig formatConfig = format.parseFormatConfig(code);
+      return writerOptions(formatConfig); 
    }
    
-   private PanmirrorWriterOptions panmirrorWriterOptions()
+   private WriterOptionsContext writerOptionsFromVisual()
    {
+      PanmirrorPandocFormatConfig formatConfig = panmirror_.getPandocFormatConfig();
+      return writerOptions(formatConfig);
+   }
+   
+   private WriterOptionsContext writerOptions(PanmirrorPandocFormatConfig formatConfig)
+   {
+      // options defaults from preferences
       PanmirrorWriterOptions options = new PanmirrorWriterOptions();
+      
+      // always write atx headers (e.g. ##)
       options.atxHeaders = true;
+      
+      // use user pref for wrapColumn
       if (prefs_.visualMarkdownEditingWrapAuto().getValue())
          options.wrapColumn = prefs_.visualMarkdownEditingWrapColumn().getValue();
-      return options;
+      else
+         options.wrapColumn = 0;
+      
+      // use user pref for references location
+      options.references = prefs_.visualMarkdownEditingReferencesLocation().getValue();
+      
+      // layer in format config
+      if (formatConfig.wrapColumn > 0)
+         options.wrapColumn = formatConfig.wrapColumn;
+      if (formatConfig.references != null)
+         options.references = formatConfig.references;
+      
+      // check if this represents a line wrapping change
+      boolean wrapColumnChanged = lastUsedWriterOptions_ != null &&
+                                  lastUsedWriterOptions_.wrapColumn != options.wrapColumn;
+      
+      // set last used
+      lastUsedWriterOptions_ = options;
+      
+      // return context
+      return new WriterOptionsContext(options, wrapColumnChanged);
    }
    
    
@@ -808,7 +930,7 @@ public class TextEditingTargetVisualMode
       
    }
    
-   private PanmirrorEditingOutlineLocation getOutlineLocation()
+   private PanmirrorEditingOutlineLocation getSourceOutlneLocation()
    {
       // if we are at the very top of the file then this is a not a good 'hint'
       // for where to navigate to, in that case return null
@@ -1043,10 +1165,6 @@ public class TextEditingTargetVisualMode
       // enable chunk execution for R and Python
       options.rmdChunkExecution = kRmdChunkExecutionLangs;
       
-      // hide the format comment so that users must go into
-      // source mode to change formats
-      options.hideFormatComment = true;
-      
       // add focus-visible class to prevent interaction with focus-visible.js
       // (it ends up attempting to apply the "focus-visible" class b/c ProseMirror
       // is contentEditable, and that triggers a dom mutation event for ProseMirror,
@@ -1067,7 +1185,7 @@ public class TextEditingTargetVisualMode
             PanmirrorFormat format = new PanmirrorFormat();
             
             // see if we have a format comment
-            PanmirrorFormatComment formatComment = formatTools.parseFormatComment(getEditorCode());
+            PanmirrorPandocFormatConfig formatComment = formatTools.parseFormatConfig(getEditorCode());
             
             // doctypes
             List<String> docTypes = new ArrayList<String>();
@@ -1140,10 +1258,7 @@ public class TextEditingTargetVisualMode
             // blogdown files be opened within projects). this idiom is obscure 
             // enough that it's vanishingly unlikely to affect non-blogdown docs
             format.hugoExtensions.shortcodes = true;
-            
-            // fillColumn
-            format.wrapColumn = formatComment.fillColumn;
-            
+                 
             // return format
             return format;
          }
@@ -1334,22 +1449,30 @@ public class TextEditingTargetVisualMode
       }
    }
    
-   private class FormatComment
+   private class FormatConfig
    {
-      public FormatComment(PanmirrorUIToolsFormat formatTools)
+      public FormatConfig(PanmirrorUIToolsFormat formatTools)
       {
          formatTools_ = formatTools;
-         comment_ = formatTools_.parseFormatComment(getEditorCode());
+         config_ = formatTools_.parseFormatConfig(getEditorCode());
       }
       
+      @SuppressWarnings("unused")
       public boolean hasChanged()
       {
-         PanmirrorFormatComment comment = formatTools_.parseFormatComment(getEditorCode());
-         return !PanmirrorFormatComment.areEqual(comment,  comment_);   
+         PanmirrorPandocFormatConfig config = formatTools_.parseFormatConfig(getEditorCode());
+         return !PanmirrorPandocFormatConfig.areEqual(config,  config_);   
       }
       
+      public boolean requiresReload()
+      {
+         PanmirrorPandocFormatConfig config = formatTools_.parseFormatConfig(getEditorCode());
+         return !PanmirrorPandocFormatConfig.editorBehaviorConfigEqual(config,  config_);  
+      }
+      
+      
       private final PanmirrorUIToolsFormat formatTools_;
-      private final PanmirrorFormatComment comment_;
+      private final PanmirrorPandocFormatConfig config_;
    }
    
    
@@ -1399,9 +1522,10 @@ public class TextEditingTargetVisualMode
    private boolean isDirty_ = false;
    private boolean loadingFromSource_ = false;
    private boolean haveEditedInVisualMode_ = false; 
+   private boolean switchedFromSource_ = false;
    
    private PanmirrorWidget panmirror_;
-   private FormatComment panmirrorFormatComment_;
+   private FormatConfig panmirrorFormatConfig_;
    
    private ArrayList<AppCommand> disabledForVisualMode_ = new ArrayList<AppCommand>();
    

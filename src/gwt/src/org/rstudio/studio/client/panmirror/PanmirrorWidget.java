@@ -17,6 +17,7 @@ package org.rstudio.studio.client.panmirror;
 
 
 import java.util.ArrayList;
+import java.util.List;
 
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.DebouncedCommand;
@@ -32,6 +33,8 @@ import org.rstudio.core.client.widget.IsHideableWidget;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.ChangeFontSizeEvent;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.ui.CommandPaletteEntry;
+import org.rstudio.studio.client.application.ui.CommandPaletteEntrySource;
 import org.rstudio.studio.client.panmirror.command.PanmirrorMenuItem;
 import org.rstudio.studio.client.panmirror.command.PanmirrorToolbar;
 import org.rstudio.studio.client.panmirror.command.PanmirrorToolbarCommands;
@@ -51,6 +54,7 @@ import org.rstudio.studio.client.panmirror.outline.PanmirrorOutlineWidget;
 import org.rstudio.studio.client.panmirror.pandoc.PanmirrorPandocFormat;
 import org.rstudio.studio.client.panmirror.theme.PanmirrorTheme;
 import org.rstudio.studio.client.panmirror.theme.PanmirrorThemeCreator;
+import org.rstudio.studio.client.panmirror.uitools.PanmirrorPandocFormatConfig;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorUITools;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorUIToolsFormat;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
@@ -80,6 +84,7 @@ import jsinterop.annotations.JsType;
 public class PanmirrorWidget extends DockLayoutPanel implements 
    IsHideableWidget,
    RequiresResize, 
+   CommandPaletteEntrySource,
    PanmirrorUpdatedEvent.HasPanmirrorUpdatedHandlers,
    PanmirrorSelectionChangedEvent.HasPanmirrorSelectionChangedHandlers,
    PanmirrorOutlineVisibleEvent.HasPanmirrorOutlineVisibleHandlers,
@@ -361,6 +366,16 @@ public class PanmirrorWidget extends DockLayoutPanel implements
       );
    }
    
+   public void getCanonical(String code, PanmirrorWriterOptions options, CommandWithArg<String> completed)
+   {
+      new PromiseWithProgress<String>(
+         editor_.getCanonical(code, options),
+         null,
+         kCreationProgressDelayMs,
+         completed   
+      );
+   }
+   
    public boolean isInitialDoc()
    {
       return editor_.isInitialDoc();
@@ -421,6 +436,12 @@ public class PanmirrorWidget extends DockLayoutPanel implements
       return commands_.exec(id);
    }
    
+   @Override
+   public List<CommandPaletteEntry> getCommandPaletteEntries()
+   {
+      return commands_.getCommandPaletteEntries();
+   }
+   
    
    public void navigate(String id)
    {
@@ -442,6 +463,11 @@ public class PanmirrorWidget extends DockLayoutPanel implements
    public PanmirrorPandocFormat getPandocFormat()
    {
       return editor_.getPandocFormat();
+   }
+   
+   public PanmirrorPandocFormatConfig getPandocFormatConfig()
+   {
+      return editor_.getPandocFormatConfig();
    }
    
    public PanmirrorSelection getSelection()
