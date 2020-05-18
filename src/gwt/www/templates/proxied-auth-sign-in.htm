@@ -95,27 +95,42 @@ body, td {
 </main>
 
 <script>
-  var delay = #redirectDelay#;
-  var seconds = delay + 1;
-  var error = "#errorMessage#";
-  function countdown() {
+   var delay = #redirectDelay#;
+   var seconds = delay + 1;
+   var error = "#errorMessage#";
+   
+   function countdown() {
       if (error !== '') {
-        return;
+         return;
       }
       var countdown = document.getElementById("countdown");
       if (--seconds <= 0) {
-          countdown.innerHTML = "Redirecting...";
-          document.getElementById('spinner').classList.remove('signin-hidden');
-          document.getElementById('progress-message').innerText = "Signing in";
-          document.forms["login_form"].submit();
+         countdown.innerHTML = "Redirecting...";
+         document.getElementById('spinner').classList.remove('signin-hidden');
+         document.getElementById('progress-message').innerText = "Signing in";
+         document.forms["login_form"].submit();
       } else {
-          if (delay > 0) {
+         if (delay > 0) {
             countdown.innerHTML = "Redirecting in " + seconds + " seconds...";
-          }
-          window.setTimeout("countdown()", 1000);
+         }
+         window.setTimeout("countdown()", 1000);
       }
-  }
-  countdown();
+   }
+
+   function onWindowLoaded() {
+      if (#!isRdp#)
+         applyDesktopStyling();
+   }
+
+   function applyDesktopStyling() {
+      // disable the ability to navigate to external links in desktop mode
+      // this is done by removing the outer <a> surrounding the RStudio <img>
+      var logo = document.getElementById('logo');
+      logo.replaceChild(logo.children[0].children[0], logo.children[0]);
+   }
+
+   countdown();
+   window.onLoad = onWindowLoaded;
 </script>
 </body>
 

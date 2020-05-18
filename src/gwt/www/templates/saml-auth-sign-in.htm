@@ -10,20 +10,33 @@
 <link rel="stylesheet" href="rstudio.css" type="text/css"/>
 
 <script>
-  function disableMe()
-  {
-     if (document.getElementById('signinbutton').disabled)
-     {
-        return false;
-     }
-     document.getElementById('staySignedIn').disabled = true;
-     document.getElementById('signinbutton').disabled = true;
-     document.getElementById('signinbutton').classList.add('disabled');
-     document.getElementById('spinner').classList.remove('signin-hidden');
-     document.getElementById('progress-message').innerText = "Signing in";
-     return true;
-  }
-  </script>
+   function onWindowLoaded() {
+      if (#!isRdp#)
+         applyDesktopStyling();
+   }
+
+   function applyDesktopStyling() {
+      // disable the ability to navigate to external links in desktop mode
+      // this is done by removing the outer <a> surrounding the RStudio <img>
+      var logo = document.getElementById('logo');
+      logo.replaceChild(logo.children[0].children[0], logo.children[0]);
+   }
+
+   function disableMe()
+   {
+      if (document.getElementById('signinbutton').disabled)
+      {
+         return false;
+      }
+      document.getElementById('staySignedIn').disabled = true;
+      document.getElementById('signinbutton').disabled = true;
+      document.getElementById('signinbutton').classList.add('disabled');
+      document.getElementById('spinner').classList.remove('signin-hidden');
+      document.getElementById('progress-message').innerText = "Signing in";
+      return true;
+   }
+
+</script>
 
 <style type="text/css">
 
@@ -93,7 +106,7 @@ button.disabled {
 
 </head>
 
-<body onLoad="document.login_form.signinbutton.focus()">
+<body onLoad="document.login_form.signinbutton.focus(); onWindowLoaded();">
 
 <h3 id="banner">
   <div id="logo">

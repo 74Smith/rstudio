@@ -37,6 +37,7 @@ const char * const kLicensedTo = "Licensed To";
 const char * const kStaySignedInDisplay = "staySignedInDisplay";
 const char * const kAuthTimeoutMinutes = "authTimeoutMinutes";
 const char * const kAuthTimeoutMinutesDisplay = "authTimeoutMinutesDisplay";
+const char * const kIsRStudioProDesktop = "isRdp";
 
 namespace rstudio {
 namespace server {
@@ -113,7 +114,12 @@ void fillLoginFields(const core::http::Request& request,
    variables[kAppUri] = request.queryParamValue(kAppUri);
 
    // include custom login page html
-   variables[kLoginPageHtml] = server::options().authLoginPageHtml();
+   bool isRdp = request.queryParamValue(kIsRStudioProDesktop) == "1";
+   variables[kIsRStudioProDesktop] = isRdp ? "true" : "false";
+   if (!isRdp)
+      variables[kLoginPageHtml] = server::options().authLoginPageHtml();
+   else
+      variables[kLoginPageHtml] = server::options().authRdpLoginPageHtml();
 }
 
 void loadLoginPage(const core::http::Request& request,

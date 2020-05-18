@@ -115,6 +115,18 @@ button.disabled {
 <script type="text/javascript" src="js/encrypt.min.js"></script>
 <script type="text/javascript">
 
+function onWindowLoaded() {
+   if (#!isRdp#)
+      applyDesktopStyling();
+}
+
+function applyDesktopStyling() {
+   // disable the ability to navigate to external links in desktop mode
+   // this is done by removing the outer <a> surrounding the RStudio <img>
+   var logo = document.getElementById('logo');
+   logo.replaceChild(logo.children[0].children[0], logo.children[0]);
+}
+
 function speakError() {
    document.getElementById("live-error").innerText = document.getElementById("errortext").innerText;
 }
@@ -173,6 +185,7 @@ function prepare() {
       showError("Error: " + exception);
    }
 }
+
 function submitRealForm() {
    if (prepare())
       document.realform.submit();
@@ -275,6 +288,8 @@ if (displayProp !== "none")
       speakError();
    }, 2000);
 }
+
+window.onload = onWindowLoaded;
 </script>
 </main>
 <script type="text/javascript" src="js/focus-visible.min.js"></script>

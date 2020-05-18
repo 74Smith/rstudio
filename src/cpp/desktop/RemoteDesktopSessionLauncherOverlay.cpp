@@ -331,6 +331,7 @@ void RemoteDesktopSessionLauncher::showUserSignInPage(const http::Response& resp
    signingIn_ = true;
 
    std::string signInUrl = response.headerValue("Location");
+   signInUrl = http::util::addQueryParam(signInUrl, "isRdp=1");
    pMainWindow_->loadUrl(QUrl(QString::fromStdString(signInUrl)));
 }
 

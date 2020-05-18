@@ -623,7 +623,7 @@ void JobLauncherImpl::signIn()
       std::string authUrl = sessionServer_->url();
       if (!boost::ends_with(authUrl, "/"))
          authUrl += "/";
-      authUrl += "auth-sign-in";
+      authUrl += "auth-sign-in?isRdp=1";
 
       // open a browser window and navigate to the sign in url so that
       // future requests to the server are properly authenticated
