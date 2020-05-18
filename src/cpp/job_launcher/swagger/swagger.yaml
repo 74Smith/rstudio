@@ -327,7 +327,7 @@ paths:
 
   /clusters:
     get:
-      tags: [jobs]
+      tags: [clusters]
       summary: Get Cluster Information
       operationId: getClusters
       description: |
@@ -343,7 +343,7 @@ paths:
 
   /info:
     get:
-      tags: [jobs]
+      tags: [info]
       summary: Get Launcher Information
       operationId: getInfo
       description: This endpoint returns basic information about the launcher service.
@@ -357,7 +357,7 @@ paths:
 
   /status:
     get:
-      tags: [jobs]
+      tags: [status]
       summary: Get Launcher Runtime Information
       operationId: "getStatus"
       description: |
