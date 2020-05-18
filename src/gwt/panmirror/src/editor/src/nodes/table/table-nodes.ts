@@ -27,8 +27,9 @@ import {
   writePandocTableHeaderNodes,
 } from './table-pandoc';
 import { tableColumnWidths } from './table-columns';
+import { tableBlockCapsuleFilter } from './table-capsule';
 
-const kDefaultCellClasses = 'pm-table-cell pm-block-border-color';
+export const kDefaultCellClasses = 'pm-table-cell pm-block-border-color';
 
 const nodes = tableNodes({
   tableGroup: 'block',
@@ -50,7 +51,7 @@ const nodes = tableNodes({
       getFromDOM(dom: Element) {
         return (dom as HTMLElement).className;
       },
-      setDOMAttr(_value, attrs) {
+      setDOMAttr(value, attrs) {
         attrs.class = kDefaultCellClasses;
       },
     },
@@ -75,6 +76,7 @@ export const tableContainerNode = {
       },
     ],
     writer: writePandocTableContainer,
+    blockCapsuleFilter: tableBlockCapsuleFilter()
   },
 };
 
@@ -93,9 +95,30 @@ export const tableNode = {
         getAttrs: (dom: Node | string) => {
           const el = dom as HTMLElement;
 
-          let width: number | null = null;
+          // shared colpercents
           let colpercents: number[] | null = null;
 
+          // if we have a colgroup w/ widths then read percents from there
+          // <colgroup><col style="width: 44%" /><col style="width: 11%" /></colgroup>
+          const colgroup  = el.getElementsByTagName('colgroup');
+          if (colgroup.length) {
+            const cols = colgroup[0].childElementCount;
+            colpercents = new Array<number>(cols).fill(0);
+            for (let i = 0; i<cols; i++) {
+              const col = colgroup[0].children.item(i) as HTMLElement;
+              if (col.style.width) {
+                colpercents[i] = (parseInt(col.style.width, 10) || 0) / 100;
+              }
+            }
+            if (colpercents.every(value => !!value)) {
+              return {
+                colpercents
+              };
+            }
+          }
+        
+          // otherwise read from data-colwidth
+          let width: number | null = null;
           const rows = el.getElementsByTagName('tr');
           if (rows.length) {
             const firstRow = rows.item(0)!;

@@ -47,7 +47,7 @@ const extension: Extension = {
         writer: {
           priority: 5,
           write: (output: PandocOutput, _mark: Mark, parent: Fragment) => {
-            output.writeMark(PandocTokenType.Strikeout, parent, true);
+            output.writeMark(PandocTokenType.Strikeout, parent);
           },
         },
       },
@@ -59,7 +59,7 @@ const extension: Extension = {
   },
 
   inputRules: (schema: Schema, filter: MarkInputRuleFilter) => {
-    return [delimiterMarkInputRule('~~', schema.marks.strikeout, filter)];
+    return [delimiterMarkInputRule('~~', schema.marks.strikeout, filter, undefined, true)];
   },
 };
 

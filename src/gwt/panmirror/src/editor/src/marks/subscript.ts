@@ -40,7 +40,7 @@ const extension: Extension = {
         writer: {
           priority: 9,
           write: (output: PandocOutput, _mark: Mark, parent: Fragment) => {
-            output.writeMark(PandocTokenType.Subscript, parent, true);
+            output.writeMark(PandocTokenType.Subscript, parent);
           },
         },
       },
@@ -52,7 +52,7 @@ const extension: Extension = {
   },
 
   inputRules: (schema: Schema, filter: MarkInputRuleFilter) => {
-    return [delimiterMarkInputRule('\\~', schema.marks.subscript, filter, '\\~')];
+    return [delimiterMarkInputRule('\\~', schema.marks.subscript, filter, '\\~-', true)];
   },
 };
 
