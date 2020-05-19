@@ -15,6 +15,7 @@
 
 package org.rstudio.studio.client.application.ui.impl;
 
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.widget.Operation;
@@ -28,6 +29,7 @@ import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.ApplicationVisibilityChangedEvent;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
+import org.rstudio.studio.client.application.events.SessionLabelChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.application.ui.ConnectionStatusPopupMenu;
@@ -144,12 +146,22 @@ public class WebApplicationHeaderOverlay
          context.addCommand(sessionsButton_);
 
          setSessionCount(sessionInfo.getActiveSessionCount());
+         setSessionLabel(sessionInfo.getSessionLabel());
          eventBus_.addHandler(SessionCountChangedEvent.TYPE, new SessionCountChangedEvent.Handler()
          {
             @Override
             public void onSessionCountChanged(SessionCountChangedEvent event)
             {
                setSessionCount(event.getCount());
+            }
+         });
+
+         eventBus_.addHandler(SessionLabelChangedEvent.TYPE, new SessionLabelChangedEvent.Handler()
+         {
+            @Override
+            public void onSessionLabelChanged(SessionLabelChangedEvent event)
+            {
+               setSessionLabel(event.getLabel());
             }
          });
 
@@ -246,13 +258,27 @@ public class WebApplicationHeaderOverlay
    {
       return pSession_.get().getSessionInfo().getMultiSession();
    }
-   
+
+   private void setSessionsButton()
+   {
+      String text = "";
+      if (count_ > 1)
+         text += "(" + count_ + ")";
+      if (!StringUtil.isNullOrEmpty(label_))
+         text += " \u00b7 " + StringUtil.truncate(label_, 20, "...");
+      sessionsButton_.setInfoText(text);
+   }
+
+   private void setSessionLabel(String label)
+   {
+      label_ = label;
+      setSessionsButton();
+   }
+
    private void setSessionCount(int count)
    {
-      if (count > 1)
-         sessionsButton_.setInfoText("(" + count + ")");
-      else
-         sessionsButton_.setInfoText(null);
+      count_ = count;
+      setSessionsButton();
    }
 
    private void changeSessionServer(SessionServer server)
@@ -289,5 +315,7 @@ public class WebApplicationHeaderOverlay
    
    private ToolbarMenuButton sessionsButton_;
    private SessionsPopupMenu sessionsMenu_;
-   
+
+   private String label_;
+   private int count_;
 }

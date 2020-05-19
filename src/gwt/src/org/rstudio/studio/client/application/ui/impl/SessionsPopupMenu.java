@@ -30,6 +30,7 @@ import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
+import org.rstudio.studio.client.application.events.SessionLabelChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -371,10 +372,18 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       // info sub-builder
       SafeHtmlBuilder sib = new SafeHtmlBuilder();
       
-      if (launchSpec != null && !StringUtil.isNullOrEmpty(launchSpec.name))
+      boolean launchName = launchSpec != null && !StringUtil.isNullOrEmpty(launchSpec.name);
+      if (launchName)
       {
          sib.appendHtmlConstant("<div class=\"" + RES.styles().jobName() + "\">");
          sib.appendEscaped(launchSpec.name);
+         if (!StringUtil.isNullOrEmpty(label))
+         {
+            sib.appendHtmlConstant(
+                  "<span class=\"" + RES.styles().label()  + ")\"> (");
+            sib.appendEscaped(label);
+            sib.appendHtmlConstant(")</span>");
+         }
          sib.appendHtmlConstant(
                "<span class=\"" + RES.styles().clusterName()  + ")\"> &ndash; ");
          sib.appendEscaped(launchSpec.cluster);
@@ -384,12 +393,12 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       
       sib.appendHtmlConstant("<div class=\"" + RES.styles().name() + "\">");
       sib.appendEscaped(name);
-      if (!StringUtil.isNullOrEmpty(label))
+      if (!launchName && !StringUtil.isNullOrEmpty(label))
       {
          sib.appendHtmlConstant(
-               "<span class=\"" + RES.styles().label()  + ")\"> &ndash; ");
+               "<span class=\"" + RES.styles().label()  + ")\"> (");
          sib.appendEscaped(label);
-         sib.appendHtmlConstant("</span>");
+         sib.appendHtmlConstant(")</span>");
       }
       sib.appendHtmlConstant("</div>");
       if (infoHtml != null)
@@ -494,12 +503,18 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    private void labelActiveSession(String existingLabel)
    {
       globalDisplay_.promptForText("Set Session Label", 
-            "New Session Label", existingLabel, new OperationWithInput<String>()
+            "New Session Label", existingLabel, 
+            true, // optional - may be blank
+            new OperationWithInput<String>()
             {
                @Override
                public void execute(String label)
                {
                   applySessionLabel(label);
+
+                  // fire the session label changed event
+                  eventBus_.fireEvent(
+                        new SessionLabelChangedEvent(label));                  
                }
             });
    }
