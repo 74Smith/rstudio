@@ -366,6 +366,7 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
    json::Array configParams;
    configParams.push_back(JobConfig("pamProfile", "string").toJson());
    configParams.push_back(JobConfig("encryptedPassword", "string").toJson());
+   configParams.push_back(JobConfig("initializationVector", "string").toJson());
 
    ClusterInfoResponse response(request->requestId,
                                 nextResponseId(),
