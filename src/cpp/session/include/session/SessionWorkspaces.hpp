@@ -49,6 +49,7 @@
 #define kWorkspacesHomeNewSession           kWorkspacesPath "/new_session"
 #define kWorkspacesHomeNewSessionUrl        kWorkspacesPath "/new_session_url"
 #define kWorkspacesHomeDeleteSessionDir     kWorkspacesPath "/delete_session_dir"
+#define kWorkspacesHomeSetSessionLabel      kWorkspacesPath "/set_session_label"
 #define kWorkspacesHomeWriteNotebookPath    kWorkspacesPath "/write_notebook_path"
 #define kWorkspacesHomeShutdownSessions     kWorkspacesPath "/shutdown_sessions"
 #define kWorkspacesHomeKillSessions         kWorkspacesPath "/kill_sessions"

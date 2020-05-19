@@ -146,6 +146,31 @@ export default class Model {
    }
 
    /**
+    * Alter a session (rename, etc.).
+    */
+   public relabelSession(session: string, data: string,
+                         onSuccess: () => void, 
+                         onError: (error: string) => void) {
+      const that = this;
+      const xhr = new XMLHttpRequest();
+      xhr.open('post', "set_session_label?sessionId=" + session);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onload = evt => {
+         onSuccess();
+         that.reloadModelNow();
+      }
+      xhr.onerror = evt => {
+         if (xhr.statusText !== "abort") {
+            let err = "Error setting session label.";
+            err += "\n" + xhr.responseText;
+
+            onError(err);
+         }
+      }
+      this.postXHR(xhr, data);
+   }
+
+   /**
     * Performs an operation (suspend, kill, etc.) on a group of sessions.
     */
    public performSessionOp(op: string, sessions: string[], 

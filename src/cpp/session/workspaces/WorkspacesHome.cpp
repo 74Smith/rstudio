@@ -902,6 +902,38 @@ void newSessionUrlRequestHandler(
    pResponse->setBody(str);
 }
 
+void setSessionLabelRequestHandler(const core::http::Request& request, core::http::Response* pResponse)
+{
+   if (request.queryParams().size() <= 0)
+   {
+      // if there are no sessions to be shutdown, return an error
+      pResponse->setError(http::status::BadRequest, "No sessions specified");
+      return;
+   }
+
+   // get the sessions to shutdown
+   std::string sessionId = request.queryParamValue("sessionId");
+
+   // read params
+   std::string label;
+   json::Value params;
+   if (!params.parse(request.body()) && params.isObject())
+   {
+      Error error = json::readObject(params.getObject(), "label", label);
+      if (error)
+      {
+         LOG_ERROR(error);
+         pResponse->setError(error);
+         return;
+      }
+   }
+
+   r_util::ActiveSessions sessions(options().userScratchPath());
+   boost::shared_ptr<r_util::ActiveSession> pSession = sessions.get(sessionId);
+   pSession->setLabel(label);
+   pResponse->setStatusCode(http::status::Ok);
+}
+
 void deleteSessionDirRequestHandler(
          const http::Request& request, core::http::Response* pResponse)
 {

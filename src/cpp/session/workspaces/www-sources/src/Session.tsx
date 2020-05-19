@@ -24,6 +24,7 @@ interface ISessionProps {
   onQuit: () => void;
   onNavigate: () => void;
   onSuspend: () => void;
+  onRelabel: () => void;
   remote: Model;
   session: ISessionFormatted;
   suspending: boolean;
@@ -84,6 +85,7 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
     this.navigate     = this.navigate.bind(this);
     this.quit         = this.quit.bind(this);
     this.suspend      = this.suspend.bind(this);
+    this.relabel       = this.relabel.bind(this);
 
     this.info = React.createRef<SessionInfo>();
   }
@@ -151,7 +153,11 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
     const newOutline = isNewSession ? "newListItem" : "";
 
     const transitionClass = !!this.props.transitioning || status === "suspending" ? "transitioning" : "";
-    const nameFormatted = session.display_name_formatted;
+    let nameFormatted = session.display_name_formatted;
+    if (!!session.label) {
+      nameFormatted += " (" + session.label + ")";
+    }
+
     const truncName = getTruncatedString(nameFormatted);
 
     const lastUsedBlock = !!session.r_version && iconType !== "jupyterNotebook" && iconType !== "vsCode" &&
@@ -181,6 +187,10 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                   <span className="infoIcon glyphicon glyphicon-info-sign"/>
                   <span className="actionTitle"> Info</span>
                 </button>
+                <button className="action" onClick={this.relabel} style={{padding: '0px'}}>
+                  <span className="infoIcon glyphicon glyphicon-pencil"/>
+                  <span className="actionTitle"> Set Label</span>
+                </button>
                 {suspendResumeButton}
                 <button className="action quit" onClick={this.quit}>
                   <span className="actionTitle">Quit</span>
@@ -197,11 +207,6 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                   }
                   { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
                 </span>
-                {!!session.label &&
-                  <span className="chunk">
-                    {session.label}
-                  </span>
-                }
               </div>
               <div className="itemInfo">
                 <span className="chunk">{getTruncatedString(session.working_dir_formatted)}</span>
@@ -218,6 +223,14 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
         <SessionInfo session={session} remote={this.props.remote} ref={this.info} />
       </div>
     );
+  }
+
+  public relabel(e:any) {
+    e.cancelBubble = true;
+    this.props.onRelabel();
+    if (e.stopPropagation()) {
+      e.stopPropagation();
+    }
   }
 
   public showInfo(e:any) {
