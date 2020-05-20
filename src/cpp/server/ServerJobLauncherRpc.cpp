@@ -119,6 +119,34 @@ bool validateLauncherRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pCon
    return true;
 }
 
+bool handleLicenseError(
+      boost::shared_ptr<http::AsyncConnection> ptrConnection,
+      const Error& error)
+{
+   if (error.getCode() == boost::system::errc::operation_not_permitted)
+   {
+      std::string licenseError = error.getProperty("licenseError");
+      if (!licenseError.empty())
+      {
+         json::setJsonRpcError(licenseError == "users" ?
+                                 Error(json::errc::MaxUsersReached, ERROR_LOCATION) :
+                                 Error(json::errc::MaxSessionsReached, ERROR_LOCATION),
+                              &(ptrConnection->response()));
+         return true;
+      }
+
+      std::string profileError = error.getProperty("profileError");
+      if (profileError == "sessions")
+      {
+         json::setJsonRpcError(Error(json::errc::LimitSessionsReached, ERROR_LOCATION),
+                               &(ptrConnection->response()));
+         return true;
+      }
+   }
+
+   return false;
+}
+
 void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const Error& error)
 {
@@ -139,7 +167,7 @@ void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnecti
       // not found error (maps to 404)
       pConnection->response().setStatusCode(http::status::NotFound);
    }
-   else
+   else if (!handleLicenseError(pConnection, error))
    {
       // generic error indicating that the job launcher is not properly accessible
       // (parse errors / communication errors)
@@ -255,7 +283,9 @@ void launchSession(const std::string& username,
          Error error = systemError(boost::system::errc::protocol_error,
                                    "Invalid launcher response: " + response.body(),
                                    ERROR_LOCATION);
-         json::setJsonRpcError(error, &pConnection->response(), true);
+         if (!handleLicenseError(pConnection, error)) {
+            json::setJsonRpcError(error, &pConnection->response(), true);
+         }
          pConnection->writeResponse();
       }
    };
@@ -263,7 +293,9 @@ void launchSession(const std::string& username,
    auto onError = [=](const Error& error)
    {
       // propagate error to client
-      json::setJsonRpcError(error, &pConnection->response(), true);
+      if (!handleLicenseError(pConnection, error)) {
+         json::setJsonRpcError(error, &pConnection->response(), true);
+      }
       pConnection->writeResponse();
    };
 
