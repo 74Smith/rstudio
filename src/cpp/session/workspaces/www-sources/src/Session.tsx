@@ -153,12 +153,12 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
     const newOutline = isNewSession ? "newListItem" : "";
 
     const transitionClass = !!this.props.transitioning || status === "suspending" ? "transitioning" : "";
-    let nameFormatted = session.display_name_formatted;
-    if (!!session.label) {
-      nameFormatted += " (" + session.label + ")";
-    }
+    const nameFormatted = session.display_name_formatted;
 
-    const truncName = getTruncatedString(nameFormatted);
+    let truncName = getTruncatedString(nameFormatted);
+    if (!!session.label) {
+      truncName += " (" + getTruncatedString(session.label) + ")";
+    }
 
     const lastUsedBlock = !!session.r_version && iconType !== "jupyterNotebook" && iconType !== "vsCode" &&
                           !!session.last_used_formatted && session.last_used_formatted.length > 0 ?

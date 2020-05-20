@@ -64,7 +64,7 @@ export default class Modal extends React.Component <IModalProps, IModalState> {
                  {!!this.props.prompt && this.props.prompt.length > 0 &&
                     <label style={{margin: '10px 0px 10px'}} >
                       { this.props.prompt }
-                      <input type="text" name="prompt" style={{margin: '0px 10px'}} value={this.state.input} onChange={this.updatePrompt} />
+                      <input type="text" name="prompt" style={{margin: '0px 10px'}} size={48} value={this.state.input} onChange={this.updatePrompt} />
                     </label>
                  }
                  {!!this.props.checkbox && this.props.checkbox.length > 0 &&
