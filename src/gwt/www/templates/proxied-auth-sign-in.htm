@@ -44,7 +44,7 @@ body, td {
 <body>
 <header role="banner" id="banner">
   <div id="logo">
-    <a href="https://www.rstudio.com/"><img src="images/rstudio.png" width="78" height="27" alt="RStudio Logo (goes to external site)"/></a>
+    #!logoHtml#
   </div>
   <div id="licensed-to">
     <span id="license-prefix">#licensePrefix#</span>
@@ -117,20 +117,7 @@ body, td {
       }
    }
 
-   function onWindowLoaded() {
-      if (#!isRdp#)
-         applyDesktopStyling();
-   }
-
-   function applyDesktopStyling() {
-      // disable the ability to navigate to external links in desktop mode
-      // this is done by removing the outer <a> surrounding the RStudio <img>
-      var logo = document.getElementById('logo');
-      logo.replaceChild(logo.children[0].children[0], logo.children[0]);
-   }
-
    countdown();
-   window.onLoad = onWindowLoaded;
 </script>
 </body>
 

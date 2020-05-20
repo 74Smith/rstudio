@@ -12,18 +12,6 @@
 
 <script language='javascript'>
 
-function onWindowLoaded() {
-   if (#!isRdp#)
-      applyDesktopStyling();
-}
-
-function applyDesktopStyling() {
-   // disable the ability to navigate to external links in desktop mode
-   // this is done by removing the outer <a> surrounding the RStudio <img>
-   var logo = document.getElementById('logo');
-   logo.replaceChild(logo.children[0].children[0], logo.children[0]);
-}
-
 function verifyMe()
 {
    if (document.getElementById('signinbutton').disabled)
@@ -100,11 +88,11 @@ input[type=text], input[type=password] {
 
 </head>
 
-<body onLoad="document.login_form.username.focus(); onWindowLoaded();">
+<body onLoad="document.login_form.username.focus()">
 
 <h3 id="banner">
   <div id="logo">
-    <a href="https://www.rstudio.com/"><img src="images/rstudio.png" width="78" height="27" title="RStudio"/></a>
+    #!logoHtml#
   </div>
   <div id="licensed-to">
     <span id="license-prefix">#licensePrefix#</span>
