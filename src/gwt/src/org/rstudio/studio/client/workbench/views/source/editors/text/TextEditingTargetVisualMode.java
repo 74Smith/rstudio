@@ -49,6 +49,7 @@ import org.rstudio.studio.client.panmirror.PanmirrorWidget;
 import org.rstudio.studio.client.panmirror.PanmirrorWidget.FormatSource;
 import org.rstudio.studio.client.panmirror.PanmirrorWriterOptions;
 import org.rstudio.studio.client.panmirror.command.PanmirrorCommands;
+import org.rstudio.studio.client.panmirror.events.PanmirrorFocusEvent;
 import org.rstudio.studio.client.panmirror.events.PanmirrorSelectionChangedEvent;
 import org.rstudio.studio.client.panmirror.events.PanmirrorUpdatedEvent;
 import org.rstudio.studio.client.panmirror.format.PanmirrorExtendedDocType;
@@ -117,18 +118,9 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
       
       // create widgets that the rest of startup (e.g. manageUI) may rely on
       initWidgets();
-      
-      // if visual mode isn't enabled then reflect that (if it is enabled we'll
-      // defer initialization work until after the tab is actually activated)
-      if (!isActivated())
-      {
-         manageUI(false, false);
-         
-         // any subsequent activation is a switch from source
-         switchedFromSource_ = true;
-      }
-      
-      // track changes over time
+             
+      // manage UI (then track changes over time)
+      manageUI(isActivated(), false);
       releaseOnDismiss.add(onDocPropChanged(TextEditingTarget.RMD_VISUAL_MODE, (value) -> {
          manageUI(isActivated(), true);
       }));
@@ -329,10 +321,6 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
    {
       if (isActivated()) 
       {
-         // set flag indicating we aren't activating from source (will get reset
-         // during the activation)
-         switchedFromSource_ = false;
-      
          // get reference to the editing container 
          TextEditorContainer editorContainer = view_.editorContainer();
          
@@ -406,21 +394,14 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
                   done.execute(true);
                
                Scheduler.get().scheduleDeferred(() -> {
-                  
-                  // if we switched from source, then get the current source outline location. otherwise,
-                  // set the flag indicating that future activations must be from source. we do this so
-                  // that our previous doc position / scroll location override whatever is in source
-                  // mode if the last time we edited was visual not source.
-                  PanmirrorEditingOutlineLocation outlineLocation = switchedFromSource_ 
-                        ? getSourceOutlneLocation() : null;
-                  switchedFromSource_ = true;
-                  
-                  // set editing location
-                  panmirror_.setEditingLocation(outlineLocation, savedEditingLocation()); 
-                  
-                  // set focus
+                      
+                  // if we are being focused it means we are switching from source mode, in that
+                  // case sync our editing location to what it is in source 
                   if (focus)
+                  { 
                      panmirror_.focus();
+                     panmirror_.setEditingLocation(getSourceOutlneLocation(), savedEditingLocation()); 
+                  }
                   
                   // show any warnings
                   PanmirrorPandocFormat format = panmirror_.getPandocFormat();
@@ -442,24 +423,13 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
          });
       });
    }
- 
+
    public void manageCommands()
    {
-      if (isActivated())
-      {
-         // if this is the first time we've switched to the doc
-         // while in visual mode then complete initialization
-         if (!haveEditedInVisualMode_)
-         {
-            haveEditedInVisualMode_ = true;
-            manageUI(true, true);
-         }
-         else
-         {
-            onActivating();
-         }
-      }
+      // hookup devtools
+      syncDevTools();
       
+      // disable commands
       disableForVisualMode(
         commands_.insertChunk(),
         commands_.jumpTo(),
@@ -658,9 +628,6 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
                syncOnIdle_.resume();
                saveLocationOnIdle_.resume();
                
-               // run activating logic
-               onActivating();
-                  
                // execute completed hook
                Scheduler.get().scheduleDeferred(completed);  
             }
@@ -709,13 +676,7 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
          });  
       }
    }
-   
-   private void onActivating()
-   {
-      syncDevTools();
-      target_.checkForExternalEdit(500);
-   }
-  
+
    
    private void syncDevTools()
    {
@@ -742,9 +703,6 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             
             // remove some keybindings that conflict with the ide
             disableKeys(
-               PanmirrorCommands.Paragraph, 
-               PanmirrorCommands.Heading1, PanmirrorCommands.Heading2, PanmirrorCommands.Heading3,
-               PanmirrorCommands.Heading4, PanmirrorCommands.Heading5, PanmirrorCommands.Heading6,
                PanmirrorCommands.TightList
             );
            
@@ -794,6 +752,16 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
                public void onPanmirrorSelectionChanged(PanmirrorSelectionChangedEvent event)
                {
                   saveLocationOnIdle_.nudge();
+               }
+            });
+            
+            // check for external edit on focus
+            panmirror_.addPanmirrorFocusHandler(new PanmirrorFocusEvent.Handler()
+            {  
+               @Override
+               public void onPanmirrorFocus(PanmirrorFocusEvent event)
+               {
+                  target_.checkForExternalEdit(100);
                }
             });
              
@@ -1242,19 +1210,19 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             
             // see if we have a format comment
             PanmirrorPandocFormatConfig formatComment = formatTools.parseFormatConfig(getEditorCode());
-            
+              
             // doctypes
             if (formatComment.doctypes == null || formatComment.doctypes.length == 0)
             {
                List<String> configDocTypes = new ArrayList<String>();
-               if (isXRefDocument())
-                  configDocTypes.add(PanmirrorExtendedDocType.xref);
                if (isBookdownDocument())
                   configDocTypes.add(PanmirrorExtendedDocType.bookdown);
                if (isBlogdownDocument()) 
                   configDocTypes.add(PanmirrorExtendedDocType.blogdown);
                if (isHugoDocument())
                   configDocTypes.add(PanmirrorExtendedDocType.hugo);
+               if (isHugodownDocument())
+                  configDocTypes.add(PanmirrorExtendedDocType.hugodown);
                format.docTypes = configDocTypes.toArray(new String[] {});
             }
             else if (formatComment.doctypes != null)
@@ -1265,10 +1233,7 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             {
                format.docTypes = new String[] {};
             }
-            
-            // version of docTypes we can inspect below 
-            List<String> docTypes = Arrays.asList(format.docTypes);
-           
+               
             // mode and extensions         
             // non-standard mode and extension either come from a format comment,
             // a detection of an alternate engine (likely due to blogdown/hugo)
@@ -1295,7 +1260,14 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             }
               
             // rmdExtensions
+            
+            // get any rmd extensions declared by the user in the format comment
+            PanmirrorRmdExtensions rmdExtensions = rmdExtensionsFromFormatConfig(formatComment);
+          
+            // create extensions
             format.rmdExtensions = new PanmirrorRmdExtensions();
+            
+            // chunk execution enabled if the target can execute
             format.rmdExtensions.codeChunks = target_.canExecuteChunks();
             
             // support for bookdown cross-references is always enabled b/c they would not 
@@ -1303,6 +1275,7 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             // and the odds that someone wants to literally write @ref(foo) w/o the leading
             // \ are vanishingly small)
             format.rmdExtensions.bookdownXRef = true;
+            format.rmdExtensions.bookdownXRefUI = isXRefDocument() || rmdExtensions.bookdownXRefUI;
             
             // support for bookdown part headers is always enabled b/c typing 
             // (PART\*) in the visual editor would result in an escaped \, which
@@ -1310,11 +1283,9 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             // in an H1 are also vanishingly small
             format.rmdExtensions.bookdownPart = true;
             
-            // enable blogdown math in code (e.g. `$math$`) if we have a blogdown
-            // doctype along with a custom markdown engine
-            format.rmdExtensions.blogdownMathInCode = 
-               docTypes.contains(PanmirrorExtendedDocType.blogdown) && 
-               (getBlogdownConfig().markdown_engine != null);
+            // enable blogdown math in code (e.g. `$math$`) if requested explicitly by the user
+            // (this requires manual configuration in hugo in any case)
+            format.rmdExtensions.blogdownMathInCode = rmdExtensions.blogdownMathInCode;
             
             // hugoExtensions
             format.hugoExtensions = new PanmirrorHugoExtensions();
@@ -1359,13 +1330,19 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
    
    private boolean isBlogdownDocument() 
    {
-      return getBlogdownConfig().is_blogdown_project && isDocInProject();
+      return getBlogdownConfig().is_blogdown_project && isDocInProject() && !isHugodownDocument();
    }
    
    private boolean isHugoDocument()
    {
       return getBlogdownConfig().is_hugo_project && isDocInProject();
    }
+   
+   private boolean isHugodownDocument()
+   {
+      return isHugoDocument() && getOutputFormats().contains("hugodown::hugo_document");
+   }
+   
    
    private String pathToHugoAsset(String path)
    {
@@ -1415,6 +1392,17 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
    private BlogdownConfig getBlogdownConfig()
    {
       return sessionInfo_.getBlogdownConfig();
+   }
+   
+   private PanmirrorRmdExtensions rmdExtensionsFromFormatConfig(PanmirrorPandocFormatConfig config)
+   {
+      PanmirrorRmdExtensions rmdExtensions = new PanmirrorRmdExtensions();
+      if (config.rmdExtensions != null)
+      {
+         rmdExtensions.bookdownXRefUI = config.rmdExtensions.contains("+bookdown_cross_references");
+         rmdExtensions.blogdownMathInCode = config.rmdExtensions.contains("+tex_math_dollars_in_code");
+      }
+      return rmdExtensions;
    }
    
    private boolean isDistillDocument()
@@ -1587,8 +1575,6 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
    
    private boolean isDirty_ = false;
    private boolean loadingFromSource_ = false;
-   private boolean haveEditedInVisualMode_ = false; 
-   private boolean switchedFromSource_ = false;
    
    private PanmirrorWidget panmirror_;
    private FormatConfig panmirrorFormatConfig_;
