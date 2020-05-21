@@ -391,16 +391,17 @@ bool handleLicenseError(
          json::setJsonRpcError(licenseError == "users" ?
                                  Error(json::errc::MaxUsersReached, ERROR_LOCATION) :
                                  Error(json::errc::MaxSessionsReached, ERROR_LOCATION),
-                              &(ptrConnection->response())) ;
+                              &(ptrConnection->response()));
+         return true;
       }
 
       std::string profileError = error.getProperty("profileError");
       if (profileError == "sessions")
       {
          json::setJsonRpcError(Error(json::errc::LimitSessionsReached, ERROR_LOCATION),
-                               &(ptrConnection->response())) ;
+                               &(ptrConnection->response()));
+         return true;
       }
-      return false;
    }
 
    return false;
