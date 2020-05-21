@@ -460,14 +460,14 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     // create and show confirmation dialog
     const modalProps:IModalProps = {
-      "acceptText": "Set New Label",
+      "acceptText": "Set New Name",
       "cancellable": true,
       "checkbox": "",
       "contents": "",
       "input": session.label,
       "onDismiss": dismiss,
-      "prompt": "New Session Label",
-      "title": "Set Session Label"
+      "prompt": "New Session Name",
+      "title": "Rename Session"
     };
     this.relabelDialog(modalProps);
     return;

@@ -20,6 +20,7 @@ interface ISession {
    display_name: string;
    id: string;
    url: string;
+   job_name: string;
    label: string;
    running: boolean;
    executing: boolean;

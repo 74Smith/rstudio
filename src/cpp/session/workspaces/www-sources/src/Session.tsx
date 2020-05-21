@@ -155,10 +155,7 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
     const transitionClass = !!this.props.transitioning || status === "suspending" ? "transitioning" : "";
     const nameFormatted = session.display_name_formatted;
 
-    let truncName = getTruncatedString(nameFormatted);
-    if (!!session.label) {
-      truncName += " (" + getTruncatedString(session.label) + ")";
-    }
+    const truncName = getTruncatedString(nameFormatted);
 
     const lastUsedBlock = !!session.r_version && iconType !== "jupyterNotebook" && iconType !== "vsCode" &&
                           !!session.last_used_formatted && session.last_used_formatted.length > 0 ?
@@ -183,13 +180,15 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
             <div className="itemHeader">
               {sessionLink}
               <div className="actionBar inline showTitles smallBar">
+                {session.workbench === 'RStudio' &&
+                <button className="action" onClick={this.relabel} style={{padding: '0px'}}>
+                  <span className="infoIcon glyphicon glyphicon-pencil"/>
+                  <span className="actionTitle"> Rename</span>
+                </button>
+                }
                 <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
                   <span className="infoIcon glyphicon glyphicon-info-sign"/>
                   <span className="actionTitle"> Info</span>
-                </button>
-                <button className="action" onClick={this.relabel} style={{padding: '0px'}}>
-                  <span className="infoIcon glyphicon glyphicon-pencil"/>
-                  <span className="actionTitle"> Set Label</span>
                 </button>
                 {suspendResumeButton}
                 <button className="action quit" onClick={this.quit}>

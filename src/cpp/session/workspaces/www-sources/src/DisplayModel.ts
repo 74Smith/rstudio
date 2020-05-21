@@ -246,7 +246,7 @@ export default class DisplayModel {
       // look at each session to find a compatible one
       for (const session of model.sessions) {
          let isSession = false;
-         let name = "";
+         let jobName = "";
          for (const tag of job.tags) {
             if (tag === session.id) {
                // this job is a session!
@@ -260,7 +260,7 @@ export default class DisplayModel {
             } else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
                DisplayModel.SessionNameTag) {
                // record the name of the job
-               name = tag.substr(DisplayModel.SessionNameTag.length + 1);
+               jobName = tag.substr(DisplayModel.SessionNameTag.length + 1);
             }
          }
          if (isSession) {
@@ -281,12 +281,7 @@ export default class DisplayModel {
             session.job_status = job.status;
             session.job_id = job.id;
             session.job_start_time = job.submissionTime;
-
-            // copy job name if we found one
-            if (name.length > 0) {
-               session.display_name = name;
-               session.display_name_formatted = name;
-            }
+            session.job_name = jobName;
 
             return true;
          }

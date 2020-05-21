@@ -237,13 +237,29 @@ inline core::json::Array getActiveSessions(
       {
          sessionJson["project"] = core::json::Value();
          sessionJson["project_id"] = kProjectNone;
-         sessionJson["display_name"] = pSession->workingDir();
+         if (pSession->label().empty())
+         {
+            // pre-1.4 behavior: follow working dir if no label
+            sessionJson["display_name"] = pSession->workingDir();
+         }
+         else
+         {
+            sessionJson["display_name"] = pSession->label();
+         }
       }
       else
       {
          sessionJson["project"] = scope.project();
          sessionJson["project_id"] = projectId.id();
-         sessionJson["display_name"] = pSession->project();
+         if (pSession->label().empty())
+         {
+            // pre-1.4 behavior: follow project if no label
+            sessionJson["display_name"] = pSession->project();
+         }
+         else
+         {
+            sessionJson["display_name"] = pSession->label();
+         }
       }
 
       sessionJson["id"] = pSession->id();

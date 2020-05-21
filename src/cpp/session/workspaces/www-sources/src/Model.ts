@@ -161,7 +161,7 @@ export default class Model {
       }
       xhr.onerror = evt => {
          if (xhr.statusText !== "abort") {
-            let err = "Error setting session label.";
+            let err = "Error setting session name.";
             err += "\n" + xhr.responseText;
 
             onError(err);
@@ -608,7 +608,8 @@ export default class Model {
     */
    private getErrorMessage(error: ILaunchError): string {
       // tslint:disable:no-string-literal
-      const description = error.properties["description"]; 
+      const properties = error.properties;
+      const description = properties["description"]; 
       const message = error.error.message || error.message || ""; 
 
       if (typeof description === "undefined") {

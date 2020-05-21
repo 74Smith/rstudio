@@ -120,6 +120,8 @@ Error ActiveSessions::create(const std::string& project,
    if (launchParams.isObject())
    {
       activeSession.setLaunchParameters(launchParams);
+      std::string name = launchParams.getObject()["name"].getString();
+      activeSession.setLabel(name);
    }
 
    // return the id if requested
