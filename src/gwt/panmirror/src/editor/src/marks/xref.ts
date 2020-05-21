@@ -33,7 +33,6 @@ import { canInsertNode } from '../api/node';
 import { fragmentText } from '../api/fragment';
 import { EditorFormat, kXRefDocType } from '../api/format';
 
-const kRefRegEx = /\\?@ref\([A-Za-z0-9:-]*\)/;
 const kRefRegExDetectAndApply = /(?:^|[^`])(\\?@ref\([A-Za-z0-9:-]*\))/;
 
 const extension = (
@@ -106,13 +105,13 @@ const extension = (
             findChildren(tr.doc, predicate).forEach(nodeWithPos => {
               const { pos } = nodeWithPos;
               detectAndApplyMarks(
-                markTr, 
-                tr.doc.nodeAt(pos)!, 
-                pos, 
-                kRefRegExDetectAndApply, 
+                markTr,
+                tr.doc.nodeAt(pos)!,
+                pos,
+                kRefRegExDetectAndApply,
                 markType,
                 () => ({}),
-                match => match[1]
+                match => match[1],
               );
             });
 
@@ -133,13 +132,14 @@ const extension = (
           append: (tr: MarkTransaction, node: ProsemirrorNode, pos: number) => {
             removeInvalidatedMarks(tr, node, pos, kRefRegExDetectAndApply, node.type.schema.marks.xref);
             detectAndApplyMarks(
-              tr, 
-              tr.doc.nodeAt(pos)!, 
-              pos, 
-              kRefRegExDetectAndApply, 
+              tr,
+              tr.doc.nodeAt(pos)!,
+              pos,
+              kRefRegExDetectAndApply,
               node.type.schema.marks.xref,
               () => ({}),
-              match => match[1]);
+              match => match[1],
+            );
           },
         },
       ];
@@ -188,7 +188,7 @@ function insertRef(tr: Transaction) {
   const schema = tr.doc.type.schema;
   const selection = tr.selection;
   const refText = '@ref()';
-  tr.replaceSelectionWith(schema.text(refText));
+  tr.replaceSelectionWith(schema.text(refText), false);
   setTextSelection(tr.mapping.map(selection.head) - 1)(tr);
 }
 
