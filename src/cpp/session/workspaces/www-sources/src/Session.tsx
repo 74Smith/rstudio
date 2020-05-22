@@ -180,16 +180,16 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
             <div className="itemHeader">
               {sessionLink}
               <div className="actionBar inline showTitles smallBar">
+                <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
+                  <span className="infoIcon glyphicon glyphicon-info-sign"/>
+                  <span className="actionTitle"> Info</span>
+                </button>
                 {session.workbench === 'RStudio' &&
                 <button className="action" onClick={this.relabel} style={{padding: '0px'}}>
                   <span className="infoIcon glyphicon glyphicon-pencil"/>
                   <span className="actionTitle"> Rename</span>
                 </button>
                 }
-                <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
-                  <span className="infoIcon glyphicon glyphicon-info-sign"/>
-                  <span className="actionTitle"> Info</span>
-                </button>
                 {suspendResumeButton}
                 <button className="action quit" onClick={this.quit}>
                   <span className="actionTitle">Quit</span>
