@@ -290,7 +290,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
          int numSessions = activeSessions.size();
 
          // running sessions + other launching sessions + this attempt
-         if (numSessions + s_pendingLaunchCount + 1 > allowedSessions)
+         if (numSessions + s_pendingLaunchCount + 1 > maxSessions)
          {
             // maximum amount of sessions has been hit
             Error error = systemError(boost::system::errc::operation_not_permitted,
