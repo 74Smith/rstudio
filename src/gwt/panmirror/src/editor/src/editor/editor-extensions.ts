@@ -72,6 +72,7 @@ import behaviorTrailingP from '../behaviors/trailing_p';
 import behaviorEmptyMark from '../behaviors/empty_mark';
 import behaviorOutline from '../behaviors/outline';
 import beahviorCodeBlockInput from '../behaviors/code_block_input';
+import behaviorPasteText from '../behaviors/paste_text';
 
 // marks
 import markStrikeout from '../marks/strikeout';
@@ -88,6 +89,7 @@ import markSpan from '../marks/span';
 import markXRef from '../marks/xref';
 import markHTMLComment from '../marks/raw_inline/raw_html_comment';
 import markShortcode from '../marks/shortcode';
+import markEmoji from '../marks/emoji';
 
 // nodes
 import nodeFootnote from '../nodes/footnote/footnote';
@@ -149,6 +151,7 @@ export function initExtensions(
     behaviorEmptyMark,
     behaviorOutline,
     beahviorCodeBlockInput,
+    behaviorPasteText,
 
     // nodes
     nodeDiv,
@@ -176,6 +179,7 @@ export function initExtensions(
     markXRef,
     markHTMLComment,
     markShortcode,
+    markEmoji
   ]);
 
   // register external extensions

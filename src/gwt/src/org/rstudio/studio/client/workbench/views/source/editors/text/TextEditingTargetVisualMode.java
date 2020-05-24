@@ -16,7 +16,6 @@
 package org.rstudio.studio.client.workbench.views.source.editors.text;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.rstudio.core.client.CommandWithArg;
@@ -1215,14 +1214,10 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             if (formatComment.doctypes == null || formatComment.doctypes.length == 0)
             {
                List<String> configDocTypes = new ArrayList<String>();
-               if (isBookdownDocument())
+               if (isBookdownProjectDocument())
                   configDocTypes.add(PanmirrorExtendedDocType.bookdown);
-               if (isBlogdownDocument()) 
-                  configDocTypes.add(PanmirrorExtendedDocType.blogdown);
-               if (isHugoDocument())
+               if (isHugoProjectDocument() || isHugodownDocument())
                   configDocTypes.add(PanmirrorExtendedDocType.hugo);
-               if (isHugodownDocument())
-                  configDocTypes.add(PanmirrorExtendedDocType.hugodown);
                format.docTypes = configDocTypes.toArray(new String[] {});
             }
             else if (formatComment.doctypes != null)
@@ -1233,7 +1228,7 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             {
                format.docTypes = new String[] {};
             }
-               
+                  
             // mode and extensions         
             // non-standard mode and extension either come from a format comment,
             // a detection of an alternate engine (likely due to blogdown/hugo)
@@ -1270,22 +1265,30 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             // chunk execution enabled if the target can execute
             format.rmdExtensions.codeChunks = target_.canExecuteChunks();
             
-            // support for bookdown cross-references is always enabled b/c they would not 
-            // serialize correctly in markdown modes that don't escape @ if not enabled,
-            // and the odds that someone wants to literally write @ref(foo) w/o the leading
-            // \ are vanishingly small)
-            format.rmdExtensions.bookdownXRef = true;
-            format.rmdExtensions.bookdownXRefUI = isXRefDocument() || rmdExtensions.bookdownXRefUI;
-            
             // support for bookdown part headers is always enabled b/c typing 
             // (PART\*) in the visual editor would result in an escaped \, which
             // wouldn't parse as a port. the odds of (PART\*) occurring naturally
             // in an H1 are also vanishingly small
             format.rmdExtensions.bookdownPart = true;
             
-            // enable blogdown math in code (e.g. `$math$`) if requested explicitly by the user
-            // (this requires manual configuration in hugo in any case)
-            format.rmdExtensions.blogdownMathInCode = rmdExtensions.blogdownMathInCode;
+            // support for bookdown cross-references is always enabled b/c they would not 
+            // serialize correctly in markdown modes that don't escape @ if not enabled,
+            // and the odds that someone wants to literally write @ref(foo) w/o the leading
+            // \ are vanishingly small)
+            format.rmdExtensions.bookdownXRef = true;
+            format.rmdExtensions.bookdownXRefUI = 
+               hasBookdownCrossReferences() || rmdExtensions.bookdownXRefUI;
+            
+            // enable blogdown math in code (e.g. `$math$`) however don't enable
+            // it if the user has expressely added +tex_math_dollars to the format (as this
+            // means that they've arranged for an alternate means of rendering math e.g. a 
+            // goldmark extension)
+            boolean texMathDollarsEnabled = format.pandocExtensions.contains("+tex_math_dollars");
+            if (!texMathDollarsEnabled)
+            {
+               format.rmdExtensions.blogdownMathInCode = 
+                  hasBlogdownMathInCode() || rmdExtensions.blogdownMathInCode;
+            }
             
             // hugoExtensions
             format.hugoExtensions = new PanmirrorHugoExtensions();
@@ -1317,36 +1320,60 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
          return null;
       }
    }
+
    
-   private boolean isXRefDocument()
-   {
-      return isBookdownDocument() || isBlogdownDocument() || isDistillDocument();
-   }
-   
-   private boolean isBookdownDocument() 
+   private boolean isBookdownProjectDocument() 
    {
       return sessionInfo_.getBuildToolsBookdownWebsite() && isDocInProject();
    }
    
-   private boolean isBlogdownDocument() 
+   private boolean isBlogdownProjectDocument() 
    {
       return getBlogdownConfig().is_blogdown_project && isDocInProject() && !isHugodownDocument();
    }
    
-   private boolean isHugoDocument()
+   private boolean isHugoProjectDocument()
    {
-      return getBlogdownConfig().is_hugo_project && isDocInProject();
+      return (getBlogdownConfig().is_hugo_project && isDocInProject());
    }
    
    private boolean isHugodownDocument()
    {
-      return isHugoDocument() && getOutputFormats().contains("hugodown::hugo_document");
+      return getOutputFormats().contains("hugodown::hugo_document");
+   }
+   
+   private boolean isDistillDocument()
+   {
+      return (sessionInfo_.getIsDistillProject() && isDocInProject()) ||
+             getOutputFormats().contains("distill::distill_article");
+   }
+   
+   private boolean isXaringanDocument()
+   {
+      List<String> formats = getOutputFormats();
+      for (String format : formats)
+      {
+         if (format.startsWith("xaringan"))
+            return true;
+      }
+      return false;
+   }
+   
+   private boolean hasBookdownCrossReferences()
+   {
+      return isBookdownProjectDocument() || isBlogdownProjectDocument() || isDistillDocument();
+   }
+   
+   private boolean hasBlogdownMathInCode()
+   {
+      boolean blogdownWithNonPandocMarkdown = isBlogdownProjectDocument() && (alternateMarkdownEngine() != null);
+      return blogdownWithNonPandocMarkdown || isHugodownDocument();
    }
    
    
    private String pathToHugoAsset(String path)
    {
-      if (isHugoDocument())
+      if (isHugoProjectDocument())
       {
          FileSystemItem file = FileSystemItem.createFile(path);
          for (FileSystemItem dir : hugoStaticDirs())
@@ -1369,7 +1396,7 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
    // a union view of the various static dirs, much as hugo does internally)
    private String hugoAssetPath(String asset)
    {
-      if (isHugoDocument() && asset.startsWith("/"))
+      if (isHugoProjectDocument() && asset.startsWith("/"))
       {
          return hugoStaticDirs().get(0).completePath(asset.substring(1));
       }
@@ -1405,23 +1432,6 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
       return rmdExtensions;
    }
    
-   private boolean isDistillDocument()
-   {
-      return (sessionInfo_.getIsDistillProject() && isDocInProject()) ||
-             getOutputFormats().contains("distill::distill_article");
-   }
-   
-   private boolean isXaringanDocument()
-   {
-      List<String> formats = getOutputFormats();
-      for (String format : formats)
-      {
-         if (format.startsWith("xaringan"))
-            return true;
-      }
-      return false;
-   }
-   
    // see if there's an alternate markdown engine in play
    private Pair<String,String> alternateMarkdownEngine()
    {
@@ -1437,7 +1447,7 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
          );
          
          // if it's a blogdown document
-         if (isBlogdownDocument())
+         if (isBlogdownProjectDocument())
          {
             // if it has an extension indicating hugo will render markdown
             String extension = FileSystemItem.getExtensionFromPath(docPath);
@@ -1448,9 +1458,14 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             }
          }
          // if it's a hugo document (that is not a blogdown document)
-         else if (isHugoDocument())
+         else if (isHugoProjectDocument())
          {
             return alternateMode;
+         }
+         // hugodown document that lives outside of a project
+         else if (isHugodownDocument())
+         {
+            return new Pair<String,String>("goldmark", "");
          }
          
       }
