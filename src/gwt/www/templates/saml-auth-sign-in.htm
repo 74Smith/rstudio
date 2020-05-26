@@ -10,20 +10,21 @@
 <link rel="stylesheet" href="rstudio.css" type="text/css"/>
 
 <script>
-  function disableMe()
-  {
-     if (document.getElementById('signinbutton').disabled)
-     {
-        return false;
-     }
-     document.getElementById('staySignedIn').disabled = true;
-     document.getElementById('signinbutton').disabled = true;
-     document.getElementById('signinbutton').classList.add('disabled');
-     document.getElementById('spinner').classList.remove('signin-hidden');
-     document.getElementById('progress-message').innerText = "Signing in";
-     return true;
-  }
-  </script>
+   function disableMe()
+   {
+      if (document.getElementById('signinbutton').disabled)
+      {
+         return false;
+      }
+      document.getElementById('staySignedIn').disabled = true;
+      document.getElementById('signinbutton').disabled = true;
+      document.getElementById('signinbutton').classList.add('disabled');
+      document.getElementById('spinner').classList.remove('signin-hidden');
+      document.getElementById('progress-message').innerText = "Signing in";
+      return true;
+   }
+
+</script>
 
 <style type="text/css">
 
@@ -97,7 +98,7 @@ button.disabled {
 
 <h3 id="banner">
   <div id="logo">
-    <a href="https://www.rstudio.com/"><img src="images/rstudio.png" width="78" height="27" title="RStudio"/></a>
+    #!logoHtml#
   </div>
   <div id="licensed-to">
     <span id="license-prefix">#licensePrefix#</span>

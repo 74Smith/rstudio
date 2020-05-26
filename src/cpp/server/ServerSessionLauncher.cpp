@@ -1,7 +1,7 @@
 /*
  * ServerSessionLauncher.cpp
  *
- * Copyright (C) 2009-20 by RStudio, PBC
+ * Copyright (C) 2020 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -298,7 +298,8 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
       {
          int numSessions = activeSessions.size();
 
-         if (numSessions > allowedSessions - (s_pendingLaunchCount - 1))
+         // running sessions + other launching sessions + this attempt
+         if (numSessions + s_pendingLaunchCount + 1 > allowedSessions)
          {
             if (profile.sessionLimit != boost::none && 
                 (maxSessions <= 0 || profile.sessionLimit.get() < maxSessions))

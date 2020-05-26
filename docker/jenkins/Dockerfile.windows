@@ -3,6 +3,8 @@
 # LTSC (Long Term Service Channel) release of Server Core 2019
 FROM mcr.microsoft.com/windows/servercore:ltsc2019
 
+ENV OPERATING_SYSTEM=windows_10
+
 # set RUN commands to use powershell
 SHELL ["powershell"]
 
@@ -15,7 +17,7 @@ RUN $env:chocolateyUseWindowsCompression = 'true'; `
     iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))
 
 # install some deps via chocolatey
-RUN choco install -y cmake --installargs 'ADD_CMAKE_TO_PATH=""System""' --fail-on-error-output; ` 
+RUN choco install -y cmake --installargs 'ADD_CMAKE_TO_PATH=""System""' --fail-on-error-output; `
   choco install -y jdk8; `
   choco install -y -i ant; `
   choco install -y windows-sdk-10.1 --version 10.1.17134.12; `
