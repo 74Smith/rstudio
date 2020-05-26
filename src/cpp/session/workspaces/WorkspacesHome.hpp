@@ -46,6 +46,9 @@ void newSessionRequestHandler(
 void newSessionUrlRequestHandler(
          const core::http::Request& request, core::http::Response* pResponse);
 
+void setSessionLabelRequestHandler(
+         const core::http::Request& request, core::http::Response* pResponse);
+
 void deleteSessionDirRequestHandler(
          const core::http::Request& request, core::http::Response* pResponse);
 

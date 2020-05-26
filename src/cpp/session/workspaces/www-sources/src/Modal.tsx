@@ -19,13 +19,16 @@ export interface IModalProps {
   title: string;
   checkbox: string;
   contents: string;
+  prompt: string;
+  input: string;
   cancellable: boolean;
   acceptText: string;
-  onDismiss: (accepted: boolean, checked: boolean) => void;
+  onDismiss: (accepted: boolean, checked: boolean, input:string) => void;
 }
 
 interface IModalState {
   checked: boolean;
+  input: string;
 }
 
 export default class Modal extends React.Component <IModalProps, IModalState> {
@@ -33,12 +36,18 @@ export default class Modal extends React.Component <IModalProps, IModalState> {
 
   constructor(props: any) {
     super(props);
-    this.state = {checked: false};
+    this.state = {checked: false, input: props.input};
   }
 
   public toggleCheckbox = () => {
     this.setState(
       {checked: !this.state.checked}
+    );
+  }
+
+  public updatePrompt = (e: React.ChangeEvent<HTMLInputElement>) => {
+    this.setState(
+      {input: e.target.value}
     );
   }
 
@@ -52,6 +61,12 @@ export default class Modal extends React.Component <IModalProps, IModalState> {
                </div>
                <div className="modal-body">
                  <p>{ this.props.contents }</p>
+                 {!!this.props.prompt && this.props.prompt.length > 0 &&
+                    <label style={{margin: '10px 0px 10px'}} >
+                      { this.props.prompt }
+                      <input type="text" name="prompt" style={{margin: '0px 10px'}} size={48} value={this.state.input} onChange={this.updatePrompt} />
+                    </label>
+                 }
                  {!!this.props.checkbox && this.props.checkbox.length > 0 &&
                    <label style={{margin: '10px 0 10px'}} >
                      <input type="checkbox" value={this.props.checkbox} checked={this.state.checked} onChange={this.toggleCheckbox} />
@@ -74,19 +89,36 @@ export default class Modal extends React.Component <IModalProps, IModalState> {
    }
 
    public cancel = () => {
-      this.props.onDismiss(false, false);
+      this.props.onDismiss(false, false, '');
    }
 
    public accept = () => {
       $(this.ele).modal("hide");
-      this.props.onDismiss(true, this.state.checked);
+      this.props.onDismiss(true, this.state.checked, this.state.input);
       return;
    }
 
    public show = (e: HTMLDivElement) => {
       if (e !== null) {
          this.ele = e;
+         const that = this;
+         // dismiss properly on esc
+         $(e).on('hide.bs.modal', () => {
+            that.cancel();
+         }); 
          $(e).modal("show");
+         // focus on text input if present and accept on enter
+         $(e).on('shown.bs.modal', () => {
+            const input = $("[name='prompt']")[0];
+            if (!!input) {
+               $(input).on('keyup', (evt) => {
+                  if (evt.keyCode === 13) {
+                     that.accept();
+                  }
+               });
+               input.focus();
+            }
+         });
       }
    }
 }

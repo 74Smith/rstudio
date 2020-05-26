@@ -256,7 +256,7 @@ void externalWorkbenchSessionsFromJobs(const json::Array& jobs,
       }
 
       std::string nameTag = *iter;
-      std::string sessionName = nameTag.substr(nameTag.find(":") + 1);
+      std::string jobName = nameTag.substr(nameTag.find(":") + 1);
       std::string url = createSessionUrl(hostPageUrl, scope);
 
       // create session json
@@ -267,7 +267,7 @@ void externalWorkbenchSessionsFromJobs(const json::Array& jobs,
       sessionJson["working_dir"] = workingDir;
       sessionJson["created"] = submissionTime;
       sessionJson["workbench"] = scope.workbench();
-      sessionJson["display_name"] = sessionName;
+      sessionJson["display_name"] = jobName;
 
       if (modifySession)
          modifySession(tags, scope, sessionJson);

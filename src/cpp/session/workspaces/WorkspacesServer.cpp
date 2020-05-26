@@ -683,6 +683,9 @@ Error Server::init()
       httpServer_.addBlockingHandler(kWorkspacesHomeNewSession,
                                      home::newSessionRequestHandler);
 
+      httpServer_.addBlockingHandler(kWorkspacesHomeSetSessionLabel,
+                                     home::setSessionLabelRequestHandler);
+
       httpServer_.addBlockingHandler(kWorkspacesHomeDeleteSessionDir,
                                      home::deleteSessionDirRequestHandler);
 

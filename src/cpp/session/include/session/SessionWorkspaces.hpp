@@ -49,6 +49,7 @@
 #define kWorkspacesHomeNewSession           kWorkspacesPath "/new_session"
 #define kWorkspacesHomeNewSessionUrl        kWorkspacesPath "/new_session_url"
 #define kWorkspacesHomeDeleteSessionDir     kWorkspacesPath "/delete_session_dir"
+#define kWorkspacesHomeSetSessionLabel      kWorkspacesPath "/set_session_label"
 #define kWorkspacesHomeWriteNotebookPath    kWorkspacesPath "/write_notebook_path"
 #define kWorkspacesHomeShutdownSessions     kWorkspacesPath "/shutdown_sessions"
 #define kWorkspacesHomeKillSessions         kWorkspacesPath "/kill_sessions"
@@ -236,13 +237,29 @@ inline core::json::Array getActiveSessions(
       {
          sessionJson["project"] = core::json::Value();
          sessionJson["project_id"] = kProjectNone;
-         sessionJson["display_name"] = pSession->workingDir();
+         if (pSession->label().empty())
+         {
+            // pre-1.4 behavior: follow working dir if no label
+            sessionJson["display_name"] = pSession->workingDir();
+         }
+         else
+         {
+            sessionJson["display_name"] = pSession->label();
+         }
       }
       else
       {
          sessionJson["project"] = scope.project();
          sessionJson["project_id"] = projectId.id();
-         sessionJson["display_name"] = pSession->project();
+         if (pSession->label().empty())
+         {
+            // pre-1.4 behavior: follow project if no label
+            sessionJson["display_name"] = pSession->project();
+         }
+         else
+         {
+            sessionJson["display_name"] = pSession->label();
+         }
       }
 
       sessionJson["id"] = pSession->id();

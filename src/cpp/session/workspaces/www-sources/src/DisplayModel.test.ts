@@ -88,6 +88,7 @@ const session1: ISession = {
    "display_name" : "~",
    "executing" : false,
    "id" : "7e3556d7",
+   "job_name": "",
    "label" : "",
    "last_used" : 1544221519852.000,
    "launch_parameters" : {

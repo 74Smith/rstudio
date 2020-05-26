@@ -45,6 +45,7 @@ interface ISessionMap {
   id: string;
   isR: boolean;
   status: string;
+  label: string;
 }
 
 const OpenFilesWarning = 
@@ -93,10 +94,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       const sessionID = {
         "id": s.id, 
         "isR": this.getIsRSession(s), 
-        "status": Session.sessionStatus(model.launcher_sessions, s, suspending)
+        "label": s.label,
+        "status": Session.sessionStatus(model.launcher_sessions, s, suspending),
       };
       this.sessionIDs.push(sessionID);
       const transitioning = that.props.transitioning.findIndex((c) => c === s.id) >= 0;
+      const onRelabel = () => that.relabelSession(sessionID);
       const onSuspend = () => that.suspendSessions([sessionID]);
       const quit = () => that.shutdownSessions([sessionID]);
       const nav = () => that.navigateSession(s);
@@ -106,7 +109,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           remote={this.props.remote}
           launcher={model.launcher_sessions}
           onQuit={quit} onNavigate={nav}
-          onSuspend={onSuspend}
+          onSuspend={onSuspend} onRelabel={onRelabel}
         />
       )
     });
@@ -445,6 +448,31 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     this.launchProjectSession(null);
   }
 
+  public relabelSession(session: ISessionMap) {
+    const dismiss = (accepted: boolean, checked: boolean, prompt:string) => {
+      // ignore if canceled
+      if (!accepted) {
+        return;
+      }
+
+      this.execRemoteRelabelSession(session.id, JSON.stringify({ label: prompt }));
+    };
+
+    // create and show confirmation dialog
+    const modalProps:IModalProps = {
+      "acceptText": "Set New Name",
+      "cancellable": true,
+      "checkbox": "",
+      "contents": "",
+      "input": session.label,
+      "onDismiss": dismiss,
+      "prompt": "New Session Name",
+      "title": "Rename Session"
+    };
+    this.relabelDialog(modalProps);
+    return;
+  }
+
   public suspendSessions(sessions: ISessionMap[]) {
     const action = "Suspend Session" + (sessions.length > 1 ? "s" : "");
     this.performSessionOperation("suspend", "suspend", action, "", sessions);
@@ -465,7 +493,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     }
 
     // callback when dialog is dismissed
-    const dismiss = (accepted: boolean, checked: boolean) => {
+    const dismiss = (accepted: boolean, checked: boolean, input:string) => {
       // ignore if canceled
       if (!accepted) {
         return;
@@ -507,8 +535,10 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       "cancellable": true,
       "checkbox": "",
       "contents": "Are you sure you want to " + verb + " the session(s)? " + confirmation,
-      "onDismiss":   dismiss,
-      "title":       title
+      "input": "",
+      "onDismiss": dismiss,
+      "prompt": "",
+      "title": title
     };
     if (operation === "shutdown") {
       modalProps.checkbox = "Force Quit (kills all child processes)";
@@ -516,6 +546,15 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     this.confirmDialog(modalProps);
     return;
+  }
+
+  public execRemoteRelabelSession(id:string, data:string) {
+    this.props.remote.relabelSession(id, data,
+      () => {
+        this.props.onTransition([id]);
+      }, (error: string) => {
+        alert("Could not label the session. \n" + error);
+      });
   }
 
   public execRemoteSessionOp(operation:string, verb:string, ids: string[]) {
@@ -550,13 +589,26 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     );
   }
 
-  public confirmDialog(props: IModalProps) {
-    const dismiss = (accepted: boolean, checked: boolean) => {
+  public relabelDialog(props: IModalProps) {
+    const dismiss = (accepted: boolean, checked: boolean, prompt:string) => {
       const ele = document.getElementById("dialogHost");
       if (ele !== null) {
         ReactDOM.unmountComponentAtNode(ele);
       }
-      props.onDismiss(accepted, checked);
+      props.onDismiss(accepted, checked, prompt);
+    };
+    ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
+      document.getElementById("dialogHost"));
+    return;
+  }
+
+  public confirmDialog(props: IModalProps) {
+    const dismiss = (accepted: boolean, checked: boolean, input:string) => {
+      const ele = document.getElementById("dialogHost");
+      if (ele !== null) {
+        ReactDOM.unmountComponentAtNode(ele);
+      }
+      props.onDismiss(accepted, checked, input);
     };
     ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
       document.getElementById("dialogHost"));
