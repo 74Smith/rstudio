@@ -239,6 +239,7 @@ public:
       }
    }
 
+   // historical note: this will be displayed as the session name
    std::string label()
    {
       if (!empty())
@@ -247,6 +248,7 @@ public:
          return std::string();
    }
 
+   // historical note: this will be displayed as the session name
    void setLabel(const std::string& label)
    {
       if (!empty())
