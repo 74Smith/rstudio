@@ -44,7 +44,7 @@ body, td {
 <body>
 <header role="banner" id="banner">
   <div id="logo">
-    <a href="https://www.rstudio.com/"><img src="images/rstudio.png" width="78" height="27" alt="RStudio Logo (goes to external site)"/></a>
+    #!logoHtml#
   </div>
   <div id="licensed-to">
     <span id="license-prefix">#licensePrefix#</span>
@@ -95,27 +95,29 @@ body, td {
 </main>
 
 <script>
-  var delay = #redirectDelay#;
-  var seconds = delay + 1;
-  var error = "#errorMessage#";
-  function countdown() {
+   var delay = #redirectDelay#;
+   var seconds = delay + 1;
+   var error = "#errorMessage#";
+   
+   function countdown() {
       if (error !== '') {
-        return;
+         return;
       }
       var countdown = document.getElementById("countdown");
       if (--seconds <= 0) {
-          countdown.innerHTML = "Redirecting...";
-          document.getElementById('spinner').classList.remove('signin-hidden');
-          document.getElementById('progress-message').innerText = "Signing in";
-          document.forms["login_form"].submit();
+         countdown.innerHTML = "Redirecting...";
+         document.getElementById('spinner').classList.remove('signin-hidden');
+         document.getElementById('progress-message').innerText = "Signing in";
+         document.forms["login_form"].submit();
       } else {
-          if (delay > 0) {
+         if (delay > 0) {
             countdown.innerHTML = "Redirecting in " + seconds + " seconds...";
-          }
-          window.setTimeout("countdown()", 1000);
+         }
+         window.setTimeout("countdown()", 1000);
       }
-  }
-  countdown();
+   }
+
+   countdown();
 </script>
 </body>
 
