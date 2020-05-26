@@ -547,11 +547,13 @@ input[type="checkbox"].task-checkbox
 }
 
 .job-output .job-output-stdout,
-.job-output .job-output-stderr {
+.job-output .job-output-stderr
+.job-output .job-output-mixed {
     white-space: pre-wrap;
 }
 
-.job-output .job-output-stdout {
+.job-output .job-output-stdout,
+.job-output .job-output-mixed {
     color: #f0f0f0;
 }
 
