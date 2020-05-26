@@ -1,7 +1,7 @@
 /*
  * DefaultGlobalDisplay.java
  *
- * Copyright (C) 2009-20 by RStudio, PBC
+ * Copyright (C) 2020 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -23,8 +23,6 @@ import com.google.inject.Provider;
 
 import org.rstudio.core.client.MessageDisplay;
 import org.rstudio.core.client.StringUtil;
-import org.rstudio.core.client.command.AppCommand;
-import org.rstudio.core.client.command.CommandHandler;
 import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.*;
@@ -362,37 +360,7 @@ public class DefaultGlobalDisplay extends GlobalDisplay
    {
       windowOpener_.openSatelliteWindow(this, name, width, height, options);
    }
-   
 
-   @Override
-   public void openEmailComposeWindow(String to, String subject)
-   {
-      // determine gmail url
-      String gmailURL = "https://mail.google.com/";
-      String user = session_.getSessionInfo().getUserIdentity();  
-      if (user == null) // for desktop mode
-         user = "foo@gmail.com"; 
-      String[] userComponents = user.split("@");
-      if ( (userComponents.length == 2) &&
-           ("gmail.com").equalsIgnoreCase(userComponents[1]))
-      {
-         gmailURL += "mail/";
-      }
-      else
-      {
-         gmailURL += "a/" + userComponents[1] + "/";
-      }
-      
-      // calculate URL
-      String url = gmailURL + "?fs=1&view=cm";
-      url += "&to=" + URL.encodeQueryString(to);
-      if (subject != null)
-         url += "&subject=" + URL.encodeQueryString(subject);
-      
-      // open window
-      openWindow(url);
-   }
-   
    @Override
    public void bringWindowToFront(String name)
    {

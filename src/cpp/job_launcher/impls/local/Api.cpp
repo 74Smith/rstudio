@@ -1,7 +1,7 @@
 /*
  * Api.cpp
  *
- * Copyright (C) 2017-18 by RStudio, PBC
+ * Copyright (C) 2020 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -366,6 +366,7 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
    json::Array configParams;
    configParams.push_back(JobConfig("pamProfile", "string").toJson());
    configParams.push_back(JobConfig("encryptedPassword", "string").toJson());
+   configParams.push_back(JobConfig("initializationVector", "string").toJson());
 
    ClusterInfoResponse response(request->requestId,
                                 nextResponseId(),

@@ -1,7 +1,7 @@
 /*
  * ActiveSessions.cpp
  *
- * Copyright (C) 2018 by RStudio, PBC
+ * Copyright (C) 2020 by RStudio, PBC
  *
  */
 

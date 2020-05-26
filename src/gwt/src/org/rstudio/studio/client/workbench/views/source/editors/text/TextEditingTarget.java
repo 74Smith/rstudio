@@ -1,7 +1,7 @@
 /*
  * TextEditingTarget.java
  *
- * Copyright (C) 2009-20 by RStudio, PBC
+ * Copyright (C) 2020 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -267,6 +267,8 @@ public class TextEditingTarget implements
       TextEditorContainer editorContainer();
  
       void manageCommandUI();
+      
+      void addVisualModeFindReplaceButton(ToolbarButton findReplaceButton);
    }
 
    private class SaveProgressIndicator implements ProgressIndicator
@@ -1442,17 +1444,14 @@ public class TextEditingTarget implements
       name_.setValue(getNameFromDocument(document, defaultNameProvider), true);
       String contents = document.getContents();
       
-      // Set document contents, but disable autosave during this
-      // interval (avoid spurious saves immediately after opening a document)
-      try
+      // disable change detection when setting code (since we're just doing
+      // this to ensure the document's state reflects the server state and so
+      // these aren't changes that diverge the document's client state from
+      // the server state)
+      docUpdateSentinel_.withChangeDetectionSuspended(() ->
       {
-         docUpdateSentinel_.suspendAutosave(true);
          docDisplay_.setCode(contents, false);
-      }
-      finally
-      {
-         docUpdateSentinel_.suspendAutosave(false);
-      }
+      });
       
       // Discover dependencies on file first open.
       packageDependencyHelper_.discoverPackageDependencies();
@@ -1464,8 +1463,15 @@ public class TextEditingTarget implements
          @Override
          public void execute()
          {
-            for (Fold fold : folds)
-               docDisplay_.addFold(fold.getRange());
+            // disable change detection when adding folds (since we're just doing
+            // this to ensure the document's state reflects the server state and so
+            // these aren't changes that diverge the document's client state from
+            // the server state)
+            docUpdateSentinel_.withChangeDetectionSuspended(() ->
+            {
+               for (Fold fold : folds)
+                  docDisplay_.addFold(fold.getRange());
+            });
          }
       });
       
@@ -1766,6 +1772,9 @@ public class TextEditingTarget implements
          events_,
          releaseOnDismiss_
       );
+      
+      // provide find replace button to view
+      view_.addVisualModeFindReplaceButton(visualMode_.getFindReplaceButton());
       
       // update status bar when visual mode status changes
       releaseOnDismiss_.add(
