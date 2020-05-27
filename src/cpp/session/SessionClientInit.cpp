@@ -95,7 +95,7 @@ std::string userIdentityDisplay(const http::Request& request)
    if (!userIdentity.empty())
       return userIdentity;
    else
-      return rstudio::session::options().userIdentity();
+      return session::options().userIdentity();
 }
 
 #ifdef RSTUDIO_SERVER
@@ -187,7 +187,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
       core::system::setenv("RSTUDIO_HTTP_REFERER", referer);
 
       // set RSTUDIO_USER_IDENTITY_DISPLAY environment variable based on
-      // header value (complements open source RSTUDIO_USER_IDENTITY)
+      // header value (complements RSTUDIO_USER_IDENTITY)
       core::system::setenv("RSTUDIO_USER_IDENTITY_DISPLAY", 
             userIdentityDisplay(ptrConnection->request()));
    }

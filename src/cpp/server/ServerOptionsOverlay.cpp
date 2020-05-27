@@ -1159,5 +1159,10 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
          launcherJobsEnabled(JobsEnabledCheck::CHECK_LICENSE) ? "1" : "0"));
 }
 
+std::string Options::rsessionExecutable() const
+{
+   return "rsession-run";
+}
+
 } // namespace server
 } // namespace rstudio
