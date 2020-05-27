@@ -38,6 +38,10 @@ export enum BaseKey {
   Delete = 'Delete|Mod-Delete', // Use pipes to register multiple commands
   Tab = 'Tab',
   ShiftTab = 'Shift-Tab',
+  ArrowUp = 'Up|ArrowUp',
+  ArrowDown = 'Down|ArrowDown',
+  ArrowLeft = 'Left|ArrowLeft',
+  ArrowRight = 'Right|ArrowRight',
 }
 
 export interface BaseKeyBinding {
@@ -45,7 +49,7 @@ export interface BaseKeyBinding {
   command: CommandFn;
 }
 
-export function baseKeysPlugin(keys: readonly BaseKeyBinding[]) : Plugin {
+export function baseKeysPlugin(keys: readonly BaseKeyBinding[]): Plugin {
   // collect all keys
   const pluginKeys = [
     // base enter key behaviors

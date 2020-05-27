@@ -46,7 +46,8 @@ import { EditorEvents } from '../../api/events';
 import { EditorFormat } from '../../api/format';
 
 import { imageDialog } from './image-dialog';
-import { imageDimensionsFromImg, imageContainerWidth, inlineHTMLIsImage } from './image-util';import { imageTextSelectionPlugin } from './image-textsel';
+import { imageDimensionsFromImg, imageContainerWidth, inlineHTMLIsImage } from './image-util';
+import { imageTextSelectionPlugin } from './image-textsel';
 import { posHasProhibitedFigureParent } from './figure';
 import { imageEventsPlugin } from './image-events';
 import { imageNodeViewPlugins } from './image-view';
@@ -99,6 +100,11 @@ const extension = (
           inlineHTMLReader: pandocExtensions.raw_html ? imageInlineHTMLReader : undefined,
           writer: imagePandocOutputWriter(false, ui),
         },
+
+        attr_edit: () => ({
+          type: (schema: Schema) => schema.nodes.image,
+          editFn: () => imageCommand(ui, imageAttr),
+        }),
       },
     ],
 
@@ -110,7 +116,7 @@ const extension = (
       return [
         imageTextSelectionPlugin(),
         imageEventsPlugin(),
-        ...imageNodeViewPlugins('image', false, ui, events, pandocExtensions)
+        ...imageNodeViewPlugins('image', ui, events, pandocExtensions),
       ];
     },
   };
@@ -266,7 +272,7 @@ export function imageAttrsFromHTML(html: string) {
   }
 }
 
-function imageCommand(editorUI: EditorUI, imageAttributes: boolean) {
+export function imageCommand(editorUI: EditorUI, imageAttributes: boolean) {
   return (state: EditorState, dispatch?: (tr: Transaction<any>) => void, view?: EditorView) => {
     const schema = state.schema;
 
