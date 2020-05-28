@@ -98,7 +98,7 @@ void removePendingLaunch(const std::string& username)
       {
          // delete one entry for the user
          std::multiset<std::string>::iterator it = s_pendingLaunchCount.lower_bound(username);
-         if (it != s_pendingLaunchCount.end())
+         if (it != s_pendingLaunchCount.end() && *it == username)
             s_pendingLaunchCount.erase(it);
       }
       END_LOCK_MUTEX
