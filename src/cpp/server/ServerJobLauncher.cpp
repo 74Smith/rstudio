@@ -504,26 +504,31 @@ Error parseLauncherMountsFile(const FilePath& mountsFile)
 class MountTransformVisitor : public boost::static_visitor<void>
 {
 public:
-   MountTransformVisitor(const std::string& user) : user_(user) {}
+   MountTransformVisitor(const std::string& user,
+                         rstudio::job_launcher::impls::MountSource& mountSource) :
+      user_(user),
+      mountSource_(mountSource)
+   {
+   }
 
    void operator()(rstudio::job_launcher::impls::HostMount& mount) const
    {
-      return transform(mount.path);
+      return transform(mountSource_.source["path"]);
    }
 
    void operator()(rstudio::job_launcher::impls::NfsMount& mount) const
    {
-      return transform(mount.path);
+      return transform(mountSource_.source["path"]);
    }
 
    void operator()(rstudio::job_launcher::impls::CephFsMount& mount) const
    {
-      return transform(mount.path);
+      return transform(mountSource_.source["path"]);
    }
 
    void operator()(rstudio::job_launcher::impls::GlusterFsMount& mount) const
    {
-      return transform(mount.path);
+      return transform(mountSource_.source["path"]);
    }
 
    void operator()(rstudio::job_launcher::impls::AzureFileMount& mount) const
@@ -534,14 +539,20 @@ public:
    {
    }
 
-   void transform(std::string& path) const
+   void transform(json::Value path) const
    {
+      std::string pathStr = path.getString();
+
       // replace all special variables with the correct value
-      boost::replace_all(path, "{USER}", user_);
+      boost::replace_all(pathStr, "{USER}", user_);
+
+      path = pathStr;
    }
 
 private:
    std::string user_;
+   rstudio::job_launcher::impls::MountSource& mountSource_;
+
 };
 
 Error parseEnvironmentString(const std::string& environmentStr,
@@ -879,7 +890,7 @@ void transformMount(
 
    if (pMount->mountSource.mount)
    {
-      MountTransformVisitor visitor(user);
+      MountTransformVisitor visitor(user, pMount->mountSource);
       boost::apply_visitor(visitor, pMount->mountSource.mount.get());
    }
 }
