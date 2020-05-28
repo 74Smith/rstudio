@@ -19,7 +19,7 @@ export default class Session extends React.Component {
    public render() {
      return (
        <div className="listItem small navigable">
-         <div id="projectIcon" className={`itemImage projectIcon miniIcon`} />
+         <div className={"projectListItem " + `itemImage projectIcon miniIcon`} />
 
          <div className="itemDetails">
            <div className="itemHeader">

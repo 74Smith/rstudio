@@ -1506,7 +1506,7 @@ table.contentListing {
   background-repeat: no-repeat;
   background-size: 28px 28px;
   background-position: 1px 1px; }
-  #projectIcon {
+  .listItem .projectListIcon.itemImage {
     width: 24px;
     height: 24px;
     background-size: 22px 22px;
@@ -1883,7 +1883,7 @@ table.contentListing {
   text-transform: uppercase;
 }
 
-#rstudio-modal {
+.rstudio-modal {
   border: 1px solid rgba(0,0,0,0.1);
   background-color: white;
 }
