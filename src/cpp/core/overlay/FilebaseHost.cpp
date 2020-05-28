@@ -13,22 +13,22 @@
  *
  */
 
+#include <boost/regex.hpp>
+#include <boost/bind.hpp>
+
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
 
-#include <session/SessionModuleContext.hpp>
-#include <session/SessionOptionsOverlay.hpp>
-
-#include "FilebaseHost.hpp"
+#include <core/overlay/FilebaseHost.hpp>
 
 using namespace rstudio::core;
 
 namespace rstudio {
-namespace session {  
-namespace modules {
-namespace collab {
+namespace core {
+namespace overlay {
 
 FilebaseHost::FilebaseHost() :
    initialized_(false)
@@ -36,14 +36,15 @@ FilebaseHost::FilebaseHost() :
 }
 
 core::Error FilebaseHost::start(
+                          const std::string& basePath,
                           const std::string& initialDataPath,
-                          core::system::ProcessSupervisor& supervisor,
+                          SupervisedRunner& supervisedRunner,
                           boost::function<void(int)> onStarted,
                           boost::function<void(core::Error)> onError,
                           boost::function<void()> onCompleted)
 {
    // ensure the executable exists
-   FilePath filebasePath(session::options().getOverlayOption(kFilebasePath));
+   FilePath filebasePath(basePath);
    if (!filebasePath.exists())
    {
       return pathNotFoundError(filebasePath.getAbsolutePath(),
@@ -83,7 +84,7 @@ core::Error FilebaseHost::start(
    }
 
    // run the filebase
-   return supervisor.runProgram("filebase", params, options, cb);
+   return supervisedRunner("filebase", params, options, cb);
 }
 
 bool FilebaseHost::onContinue()
@@ -149,7 +150,6 @@ void FilebaseHost::onCompleted(int exitStatus)
    }
 }
 
-} // namespace collab
-} // namespace modules
-} // namespace session
+} // namespace overlay
+} // namespace core
 } // namespace rstudio

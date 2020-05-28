@@ -39,6 +39,7 @@
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
 #include "ServerDistributedEvents.hpp"
+#include "ServerSessionCollabEdit.hpp"
 #include "ServerNginx.hpp"
 #include "ServerSessionLauncher.hpp"
 #include "ServerMonitor.hpp"
@@ -222,6 +223,7 @@ Error initialize()
       (server::r_versions::initialize)
       (server::acls::initialize)
       (server::distributed_events::initialize)
+      (server::collab::initialize)
       (server::job_launcher::initialize)
       (server::jupyter::initialize)
       (server::vscode::initialize);

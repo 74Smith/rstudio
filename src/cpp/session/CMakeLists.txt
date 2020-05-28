@@ -268,7 +268,6 @@ if(RSTUDIO_SERVER)
       modules/overlay/SessionCollabEdit.cpp
       modules/overlay/SessionCollabNotebook.cpp
       modules/overlay/SessionOverlay.cpp
-      modules/overlay/FilebaseHost.cpp
       modules/overlay/MultiSession.cpp
       modules/overlay/MultiVersion.cpp
       modules/overlay/ProjectUsers.cpp

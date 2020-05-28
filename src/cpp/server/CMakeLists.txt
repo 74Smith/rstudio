@@ -40,6 +40,7 @@ set(SERVER_SOURCE_FILES
    ServerREnvironment.cpp
    ServerSessionProxy.cpp
    ServerSessionProxyOverlay.cpp
+   ServerSessionCollabEdit.cpp
    ServerSessionManager.cpp
    auth/ServerAuthHandler.cpp
    auth/ServerAuthCommon.cpp

@@ -70,7 +70,12 @@ enum DistEvtType
    DistEvtLauncherJobOutput,
    DistEvtLauncherJobResourceUtilization,
    DistEvtRevokedCookie,
-   DistEvtSyncNamedUsers
+   DistEvtSyncNamedUsers,
+   DistEvtServerCollabStartRequested,
+   DistEvtServerCollabStarted,
+   DistEvtServerCollabFailed,
+   DistEvtServerCollabEndRequested,
+   DistEvtServerCollabEnded
 };
 
 class DistributedEvent

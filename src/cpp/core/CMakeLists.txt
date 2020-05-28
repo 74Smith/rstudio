@@ -255,6 +255,7 @@ if (UNIX)
        activation/ActivationLocal.cpp
        activation/ActivationRemote.cpp
        DistributedEvents.cpp
+       overlay/FilebaseHost.cpp
        SocketRpc.cpp
    )
 

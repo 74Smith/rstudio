@@ -366,6 +366,10 @@ void Options::addOverlayOptions(
 
 
    pRSession->add_options()
+       (kFilebasePath,
+        value<std::string>(&overlayOptions_[kFilebasePath])
+                                         ->default_value("bin/filebase"),
+       "path to filebase (collaborative server) binary")
        (kRSessionExecCommand,
         value<std::string>(&overlayOptions_[kRSessionExecCommand])
                                          ->default_value(""),
