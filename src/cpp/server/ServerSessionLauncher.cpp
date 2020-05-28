@@ -66,7 +66,7 @@ namespace session_launcher {
 namespace {
 
 boost::mutex s_licenseMutex;
-int32_t s_pendingLaunchCount = 0;
+std::multiset<std::string> s_pendingLaunchCount;
 
 bool usePamSessions()
 {
@@ -92,15 +92,14 @@ void removePendingLaunch(const std::string& username)
 
    using namespace user_profiles;
    UserProfile profile = profileForUser(username);
-   int allowedSessions = effectiveSessionLimit(profile, maxSessions);
-   if (allowedSessions > 0)
+   if (maxSessions > 0 || (profile.sessionLimit != boost::none && profile.sessionLimit > 0))
    {
       LOCK_MUTEX(s_licenseMutex)
       {
-         // ensure that pending launch count cannot go below 0
-         // this should not be possible but we guard here for extra precaution
-         if (s_pendingLaunchCount > 0)
-            --s_pendingLaunchCount;
+         // delete one entry for the user
+         std::multiset<std::string>::iterator it = s_pendingLaunchCount.lower_bound(username);
+         if (it != s_pendingLaunchCount.end() && *it == username)
+            s_pendingLaunchCount.erase(it);
       }
       END_LOCK_MUTEX
    }
@@ -288,49 +287,56 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
 
    using namespace user_profiles;
    UserProfile profile = profileForUser(username);
-   int allowedSessions = effectiveSessionLimit(profile, maxSessions);
 
    LOCK_MUTEX(s_licenseMutex)
    {
-      bool addPendingLaunch = false;
-
-      if (allowedSessions > 0)
+      if (maxSessions > 0)
       {
          int numSessions = activeSessions.size();
+         int pendingSessions = static_cast<int>(s_pendingLaunchCount.size());
 
-         // running sessions + other launching sessions + this attempt
-         if (numSessions + s_pendingLaunchCount + 1 > allowedSessions)
+         // total running sessions + other launching sessions + this attempt
+         if (numSessions + pendingSessions + 1 > maxSessions)
          {
-            if (profile.sessionLimit != boost::none && 
-                (maxSessions <= 0 || profile.sessionLimit.get() < maxSessions))
-            {
-               // maximum amount of sessions has been hit
-               Error error = systemError(boost::system::errc::operation_not_permitted,
-                                       "The maximum amount of concurrent sessions (" +
-                                          safe_convert::numberToString(allowedSessions) + ") "
-                                          "for this user profile has been reached",
-                                       ERROR_LOCATION);
-               error.addProperty("profileError", "sessions");
-               return error;
-            }
             // maximum amount of sessions has been hit
             Error error = systemError(boost::system::errc::operation_not_permitted,
-                                      "The maximum amount of concurrent sessions (" +
-                                         safe_convert::numberToString(allowedSessions) + ") "
-                                         "for this license has been reached",
-                                      ERROR_LOCATION);
+                                       "The maximum amount of concurrent sessions (" +
+                                          safe_convert::numberToString(maxSessions) + ") "
+                                          "for this license has been reached",
+                                       ERROR_LOCATION);
             error.addProperty("licenseError", "sessions");
             return error;
          }
+      }
 
-         addPendingLaunch = true;
+      if (profile.sessionLimit != boost::none && profile.sessionLimit.get() > 0)
+      {
+         int userSessions = 0;
+         for (const server_core::sessions::SessionInfo& info : activeSessions)
+         {
+            if (info.username == username)
+               userSessions++;
+         }
+         int pendingSessions = static_cast<int>(s_pendingLaunchCount.count(username));
+
+         // user's running sessions + other launching sessions + this attempt
+         if (userSessions + pendingSessions + 1 > profile.sessionLimit.get())
+         {
+            // sessions limit has been hit
+            Error error = systemError(boost::system::errc::operation_not_permitted,
+                                    "The maximum amount of concurrent sessions (" +
+                                       safe_convert::numberToString(profile.sessionLimit.get()) + ") "
+                                       "for this user profile has been reached",
+                                    ERROR_LOCATION);
+            error.addProperty("profileError", "sessions");
+            return error;
+         }
       }
 
       if (maxUsers > 0)
          *pSoftUserLimitReached = auth::handler::overlay::shouldShowUserLicenseWarning();
 
-      if (addPendingLaunch)
-         ++s_pendingLaunchCount;
+      s_pendingLaunchCount.insert(username);
    }
    END_LOCK_MUTEX
 

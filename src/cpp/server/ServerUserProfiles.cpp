@@ -588,20 +588,6 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 
 } // anonymous namespace
 
-int effectiveSessionLimit(const UserProfile& userProfile, int activationSessions)
-{
-   // we get the smaller number of sessions between profile and license
-   if (userProfile.sessionLimit != boost::none)
-   {
-      int sessionLimit = userProfile.sessionLimit.get();
-      if (activationSessions > 0)
-         return std::min(activationSessions, sessionLimit);
-
-      return sessionLimit;
-   }
-   return activationSessions;
-}
-
 std::vector<FilePath> rHomeDirs()
 {
    return userProfiles().rHomeDirs();

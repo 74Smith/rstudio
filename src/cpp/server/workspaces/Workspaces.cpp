@@ -105,7 +105,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       // determine the limit of sessions
       using namespace user_profiles;
       UserProfile profile = profileForUser(pProfile->context.username);
-      int sessionLimit = effectiveSessionLimit(profile, core::activation::sessions());
+      int sessionLimit = profile.sessionLimit != boost::none ? profile.sessionLimit.get() : 0;
       pProfile->config.args.push_back(
          std::make_pair("--session-limit", boost::lexical_cast<std::string>(sessionLimit))
       );
