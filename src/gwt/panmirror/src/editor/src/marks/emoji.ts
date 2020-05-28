@@ -18,7 +18,7 @@ import { InputRule } from 'prosemirror-inputrules';
 import { EditorState, Transaction } from 'prosemirror-state';
 
 import { Extension } from '../api/extension';
-import { PandocOutput, PandocToken, PandocTokenType, ProsemirrorWriter, PandocExtensions } from '../api/pandoc';
+import { PandocOutput, PandocToken, PandocTokenType, ProsemirrorWriter } from '../api/pandoc';
 import { pandocAttrReadAST } from '../api/pandoc_attr';
 import { fragmentText } from '../api/fragment';
 
@@ -30,11 +30,7 @@ import { emojis, emojiFromAlias, emojiFromChar } from '../api/emoji';
 const kEmojiAttr = 0;
 const kEmojiContent = 1;
 
-const extension = (pandocExtensions: PandocExtensions): Extension | null => {
-  if (!pandocExtensions.emoji) {
-    return null;
-  }
-
+const extension = (): Extension | null => {
   return {
     marks: [
       {
@@ -117,13 +113,14 @@ const extension = (pandocExtensions: PandocExtensions): Extension | null => {
 
     inputRules: () => {
       return [
-        new InputRule(/:(\w+):$/, (state: EditorState, match: string[], start: number, end: number) => {
-          const emoji = emojiFromAlias(match[1]);
+        new InputRule(/(^|[^`]):(\w+):$/, (state: EditorState, match: string[], start: number, end: number) => {
+          const emjoiName = match[2];
+          const emoji = emojiFromAlias(emjoiName);
           if (emoji) {
             const schema = state.schema;
             const tr = state.tr;
-            tr.delete(start, end);
-            const mark = schema.marks.emoji.create({ emojihint: match[1] });
+            tr.delete(start + match[1].length, end);
+            const mark = schema.marks.emoji.create({ emojihint: emjoiName });
             const text = schema.text(emoji.emoji, mark);
             tr.replaceSelectionWith(text);
             return tr;
