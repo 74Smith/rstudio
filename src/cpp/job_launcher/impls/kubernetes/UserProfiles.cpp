@@ -245,6 +245,7 @@ UserProfiles::UserProfiles()
       if (!val.has_value())
       {
          *pErrorStr = "GPU values may only be whole/integer numbers";
+         return false;
       }
 
       return true;
