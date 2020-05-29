@@ -300,6 +300,7 @@ void onCollabServerStartFailed(const std::string& id,
 {
    // clean up the initial data file if the server fails to start
    initialData.remove();
+
    LOG_ERROR(error);
    removeStartedServer(id);
 }
@@ -444,9 +445,9 @@ void startCollabServer()
    if (!session::options().getBoolOverlayOption(kSessionCollabServer))
    {
       overlay::SupervisedRunner runner = [](const std::string& executable,
-                                       const std::vector<std::string>& args,
-                                       const core::system::ProcessOptions& options,
-                                       const core::system::ProcessCallbacks& cb)
+                                            const std::vector<std::string>& args,
+                                            const core::system::ProcessOptions& options,
+                                            const core::system::ProcessCallbacks& cb)
       {
          return s_serverSupervisor.runProgram(executable, args, options, cb);
       };
@@ -469,12 +470,15 @@ void startCollabServer()
    }
    else
    {
+      // give the server user access to the file
+      initialDataPath.changeFileMode(FileMode::ALL_READ_WRITE);
+
       json::Object evt;
       evt[kSourceFile] = sourceFilePath.getAbsolutePath();
       evt[kInitialData] = initialDataPath.getAbsolutePath();
       evt[kActiveFileId] = id;
       DistributedEvent distEvt(DistEvtServerCollabStartRequested, evt, module_context::activeSession().id());
-      emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetServer, distEvt);
+      emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, distEvt);
    }
 }
 
@@ -571,16 +575,15 @@ void onDistributedEvent(const DistributedEvent& event)
          event.type() == DistEvtCollabEnded ||
          event.type() == DistEvtFileSaved))
    {
-      if (serverCollab)
+      if (!serverCollab)
+         return;
+
+      if (!(event.type() == DistEvtServerCollabStarted ||
+            event.type() == DistEvtServerCollabFailed ||
+            event.type() == DistEvtServerCollabEnded))
       {
-         if (!(event.type() == DistEvtServerCollabStarted ||
-               event.type() == DistEvtServerCollabFailed ||
-               event.type() == DistEvtServerCollabEnded))
-         {
-            return;
-         }
+         return;
       }
-      return;
    }
 
    if (serverCollab)
@@ -594,7 +597,7 @@ void onDistributedEvent(const DistributedEvent& event)
           event.type() == DistEvtServerCollabEnded)
       {
          Error error = json::readObject(event.data(),
-                                       kActiveFileId, activeFileId);
+                                        kActiveFileId, activeFileId);
          if (error)
          {
             LOG_ERROR(error);
@@ -606,18 +609,46 @@ void onDistributedEvent(const DistributedEvent& event)
       {
          handled = true;
 
-         CollabServer server;
-         Error error = CollabServer::fromJson(event.data(), &server);
+         std::string initialDataPath;
+         Error error = json::readObject(event.data(),
+                                        kInitialData, initialDataPath);
          if (error)
          {
             LOG_ERROR(error);
             return;
          }
-         addStartedServer(activeFileId);
+         // clean up the initial data file when the server starts
+         FilePath initialData(initialDataPath);
+         error = initialData.remove();
+         if (error)
+            LOG_ERROR(error);
+
+         CollabServer server;
+         error = CollabServer::fromJson(event.data(), &server);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
          onCollabServer(server);
+         addStartedServer(activeFileId);
       }
       else if (event.type() == DistEvtServerCollabFailed)
       {
+         std::string initialDataPath;
+         Error error = json::readObject(event.data(),
+                                        kInitialData, initialDataPath);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+         // clean up the initial data file if the server fails to start
+         FilePath initialData(initialDataPath);
+         error = initialData.remove();
+         if (error)
+            LOG_ERROR(error);
+
          removeStartedServer(activeFileId);
 
          handled = true;
@@ -821,7 +852,7 @@ void removeSourceDoc(const std::string& id)
       json::Object evt;
       evt[kActiveFileId] = id;
       DistributedEvent distEvt(DistEvtServerCollabEndRequested, evt, module_context::activeSession().id());
-      emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetServer, distEvt);
+      emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, distEvt);
       return;
    }
    // when a document is removed from the source database, remove anything we

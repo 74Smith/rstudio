@@ -108,11 +108,6 @@ void onCollabServerStarted(const std::string& activeFileId,
                            const FilePath& sourceFile,
                            int port)
 {
-   // clean up the initial data file when the server starts
-   Error error = initialData.remove();
-   if (error)
-      LOG_ERROR(error);
-
    std::string hostPort = safe_convert::numberToString(port);
    std::string hostNode;
 
@@ -125,6 +120,7 @@ void onCollabServerStarted(const std::string& activeFileId,
    CollabServer server(hostPort, hostNode, sourceFile.getAbsolutePath());
    json::Object obj = server.toJson();
    obj[kActiveFileId] = activeFileId;
+   obj[kInitialData] = initialData.getAbsolutePath();
    core::distributed_events::emitDistributedEvent(kDistEvtTargetSession, sessionId, 
                                             DistributedEvent(DistEvtServerCollabStarted, obj));
 }
@@ -136,13 +132,9 @@ void onCollabServerStartFailed(const std::string& activeFileId,
 {
    LOG_ERROR(error);
 
-   // clean up the initial data file when the server fails
-   error = initialData.remove();
-   if (error)
-      LOG_ERROR(error);
-
    json::Object obj;
    obj[kActiveFileId] = activeFileId;
+   obj[kInitialData] = initialData.getAbsolutePath();
    core::distributed_events::emitDistributedEvent(kDistEvtTargetSession, sessionId, 
                                             DistributedEvent(DistEvtServerCollabFailed, obj));
 
