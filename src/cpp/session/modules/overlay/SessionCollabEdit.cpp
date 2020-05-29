@@ -588,8 +588,6 @@ void onDistributedEvent(const DistributedEvent& event)
 
    if (serverCollab)
    {
-      bool handled = false;
-
       // extract the file id with which the event is associated
       std::string activeFileId;
       if (event.type() == DistEvtServerCollabStarted ||
@@ -607,8 +605,6 @@ void onDistributedEvent(const DistributedEvent& event)
 
       if (event.type() == DistEvtServerCollabStarted)
       {
-         handled = true;
-
          std::string initialDataPath;
          Error error = json::readObject(event.data(),
                                         kInitialData, initialDataPath);
@@ -650,18 +646,19 @@ void onDistributedEvent(const DistributedEvent& event)
             LOG_ERROR(error);
 
          removeStartedServer(activeFileId);
-
-         handled = true;
       }
       else if (event.type() == DistEvtServerCollabEnded)
       {
          removeServerForDoc(activeFileId);
          onCollabServerCompleted(activeFileId);
-
-         handled = true;
+      }
+      else
+      {
+         // flag not handled
+         activeFileId.clear();
       }
 
-      if (handled)
+      if (!activeFileId.empty())
          return;
    }
 
