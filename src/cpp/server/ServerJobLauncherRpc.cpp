@@ -133,14 +133,6 @@ bool handleLicenseError(
                               &(ptrConnection->response()));
          return true;
       }
-
-      std::string profileError = error.getProperty("profileError");
-      if (profileError == "sessions")
-      {
-         json::setJsonRpcError(Error(json::errc::LimitSessionsReached, ERROR_LOCATION),
-                               &(ptrConnection->response()));
-         return true;
-      }
    }
 
    return false;
