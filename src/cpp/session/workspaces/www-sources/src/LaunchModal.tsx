@@ -70,7 +70,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       return (
          <div className="modal fade" ref={this.modal} tabIndex={ -1 } role="dialog" aria-labelledby="launcher-modal" data-backdrop="false">
            <div className="modal-dialog" role="document">
-             <div id="rstudio-modal" className="modal-content">
+             <div className="rstudio-modal modal-content">
                <div className="modal-header">
                  <h4 className="modal-title">{this.state.title}</h4>
                </div>

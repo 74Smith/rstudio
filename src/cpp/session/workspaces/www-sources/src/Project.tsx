@@ -34,7 +34,7 @@ export default class Session extends React.Component <IProjectProps, {}> {
 
      return (
        <div className="listItem small navigable" onClick={this.navigate}>
-         <div id="projectIcon" className={`itemImage ${projectIcon} miniIcon`} />
+         <div className={"projectListIcon " + `itemImage ${projectIcon} miniIcon`} />
 
          <div className="itemDetails">
            <div className="itemHeader">

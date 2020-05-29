@@ -56,7 +56,7 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, ISe
       return(
        <div className="modal fade" ref={this.modal} tabIndex={ -1 } role="dialog">
          <div className="modal-dialog" role="document">
-           <div id="rstudio-modal" className="modal-content">
+           <div className="rstudio-modal modal-content">
              <div className="modal-header">
                <button type="button" className="close" data-dismiss="modal" aria-label="Cancel"><span aria-hidden="true">&times;</span></button>
                <h4 className="modal-title">Session Info: {session.display_name}</h4>
