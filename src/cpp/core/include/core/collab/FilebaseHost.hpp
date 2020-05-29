@@ -32,7 +32,7 @@ namespace core {
  
 namespace rstudio {
 namespace core {
-namespace overlay { 
+namespace collab { 
 
 typedef boost::function<core::Error (
   const std::string& executable,
@@ -64,7 +64,7 @@ private:
    boost::function<void()> onCompleted_;
 };
 
-} // namespace overlay
+} // namespace collab
 } // namespace core
 } // namespace rstudio
 

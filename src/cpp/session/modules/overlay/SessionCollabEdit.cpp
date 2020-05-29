@@ -33,7 +33,7 @@
 #include <session/SessionPersistentState.hpp>
 #include <session/SessionOptionsOverlay.hpp>
 
-#include <core/overlay/FilebaseHost.hpp>
+#include <core/collab/FilebaseHost.hpp>
 #include <core/DistributedEvents.hpp>
 #include <server_core/UrlPorts.hpp>
 #include <core/FileSerializer.hpp>
@@ -152,7 +152,7 @@ public:
 };
 
 // a map of source database IDs to servers we've started
-std::map<std::string, boost::shared_ptr<overlay::FilebaseHost> > s_startedServers;
+std::map<std::string, boost::shared_ptr<core::collab::FilebaseHost> > s_startedServers;
 
 // the process supervisor for all started server processes--we use our own
 // rather than the shared supervisor in module_context because the shared
@@ -235,7 +235,7 @@ void connectCollabServer(CollabServer server)
    // the master session is special in that it is the one that initializes the
    // content, so it gets to keep uncommitted changes instead of being asked
    // to discard them in order to join the session.
-   std::map<std::string, boost::shared_ptr<overlay::FilebaseHost> >::iterator it =
+   std::map<std::string, boost::shared_ptr<core::collab::FilebaseHost> >::iterator it =
          s_startedServers.find(id);
 
    // rememeber this server
@@ -403,7 +403,7 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
 }
 
 void addStartedServer(const std::string& activeFileId,
-                      boost::shared_ptr<overlay::FilebaseHost> host = boost::make_shared<overlay::FilebaseHost>());
+                      boost::shared_ptr<core::collab::FilebaseHost> host = boost::make_shared<core::collab::FilebaseHost>());
 void startCollabServer()
 {
    const std::string& id = s_activeFileId;
@@ -418,7 +418,7 @@ void startCollabServer()
 
    // ensure we're not trying to start a server for the same document twice
    // (during server startup, the server is in "started" but not yet "active")
-   std::map<std::string, boost::shared_ptr<overlay::FilebaseHost> >::iterator it =
+   std::map<std::string, boost::shared_ptr<core::collab::FilebaseHost> >::iterator it =
          s_startedServers.find(s_activeFileId);
    if (it != s_startedServers.end())
    {
@@ -444,15 +444,15 @@ void startCollabServer()
 
    if (!session::options().getBoolOverlayOption(kSessionCollabServer))
    {
-      overlay::SupervisedRunner runner = [](const std::string& executable,
-                                            const std::vector<std::string>& args,
-                                            const core::system::ProcessOptions& options,
-                                            const core::system::ProcessCallbacks& cb)
+      core::collab::SupervisedRunner runner = [](const std::string& executable,
+                                                 const std::vector<std::string>& args,
+                                                 const core::system::ProcessOptions& options,
+                                                 const core::system::ProcessCallbacks& cb)
       {
          return s_serverSupervisor.runProgram(executable, args, options, cb);
       };
       // start a new server
-      boost::shared_ptr<overlay::FilebaseHost> host = boost::make_shared<overlay::FilebaseHost>();
+      boost::shared_ptr<core::collab::FilebaseHost> host = boost::make_shared<core::collab::FilebaseHost>();
       error = host->start(
                session::options().getOverlayOption(kFilebasePath),
                initialDataPath.getAbsolutePath(),
@@ -483,7 +483,7 @@ void startCollabServer()
 }
 
 void addStartedServer(const std::string& activeFileId,
-                      boost::shared_ptr<overlay::FilebaseHost> host)
+                      boost::shared_ptr<core::collab::FilebaseHost> host)
 {
    s_startedServers[activeFileId] = host;
 }

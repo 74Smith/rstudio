@@ -24,7 +24,7 @@
 #include <limits.h>
 #include <fstream>
 
-#include <core/overlay/FilebaseHost.hpp>
+#include <core/collab/FilebaseHost.hpp>
 #include <core/DistributedEvents.hpp>
 #include <server_core/UrlPorts.hpp>
 #include <core/FileSerializer.hpp>
@@ -100,7 +100,7 @@ public:
 };
 
 // a map of source database IDs to servers we've started
-std::map<std::string, boost::shared_ptr<overlay::FilebaseHost> > s_startedServers;
+std::map<std::string, boost::shared_ptr<core::collab::FilebaseHost> > s_startedServers;
 
 void onCollabServerStarted(const std::string& activeFileId,
                            const std::string& sessionId,
@@ -156,16 +156,16 @@ void startCollabServer(const std::string& activeFileId,
                        const std::string& sessionId,
                        FilePath sourceFilePath, FilePath initialDataPath)
 {
-   overlay::SupervisedRunner runner = [](const std::string& executable,
-                                         const std::vector<std::string>& args,
-                                         const core::system::ProcessOptions& options,
-                                         const core::system::ProcessCallbacks& cb)
+   core::collab::SupervisedRunner runner = [](const std::string& executable,
+                                              const std::vector<std::string>& args,
+                                              const core::system::ProcessOptions& options,
+                                              const core::system::ProcessCallbacks& cb)
    {
       return server::process_supervisor::runProgram(executable, args, options, cb);
    };
 
    // start a new server
-   boost::shared_ptr<overlay::FilebaseHost> host = boost::make_shared<overlay::FilebaseHost>();
+   boost::shared_ptr<core::collab::FilebaseHost> host = boost::make_shared<core::collab::FilebaseHost>();
    Error error = host->start(
             server::options().getOverlayOption(kFilebasePath),
             initialDataPath.getAbsolutePath(),
