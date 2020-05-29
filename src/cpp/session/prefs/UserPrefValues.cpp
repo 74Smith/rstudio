@@ -2104,6 +2104,19 @@ core::Error UserPrefValues::setRestoreLastProject(bool val)
 }
 
 /**
+ * The number of seconds after which a project is deemed to have successfully started.
+ */
+int UserPrefValues::projectSafeStartupSeconds()
+{
+   return readPref<int>("project_safe_startup_seconds");
+}
+
+core::Error UserPrefValues::setProjectSafeStartupSeconds(int val)
+{
+   return writePref("project_safe_startup_seconds", val);
+}
+
+/**
  * Use tinytex to compile .tex files.
  */
 bool UserPrefValues::useTinytex()
@@ -2231,19 +2244,6 @@ int UserPrefValues::typingStatusDelayMs()
 core::Error UserPrefValues::setTypingStatusDelayMs(int val)
 {
    return writePref("typing_status_delay_ms", val);
-}
-
-/**
- * Whether to tell screen readers that the entire page is an application.
- */
-bool UserPrefValues::ariaApplicationRole()
-{
-   return readPref<bool>("aria_application_role");
-}
-
-core::Error UserPrefValues::setAriaApplicationRole(bool val)
-{
-   return writePref("aria_application_role", val);
 }
 
 /**
@@ -2552,6 +2552,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kViewDirAfterRCmdCheck,
       kHideObjectFiles,
       kRestoreLastProject,
+      kProjectSafeStartupSeconds,
       kUseTinytex,
       kCleanTexi2dviOutput,
       kLatexShellEscape,
@@ -2562,7 +2563,6 @@ std::vector<std::string> UserPrefValues::allKeys()
       kDataViewerMaxColumns,
       kEnableScreenReader,
       kTypingStatusDelayMs,
-      kAriaApplicationRole,
       kReducedMotion,
       kTabKeyMoveFocus,
       kAutoSaveOnIdle,

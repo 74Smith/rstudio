@@ -230,6 +230,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerProjectSharing])
                                                   ->default_value("1"),
        "allow project sharing")
+      (kServerProjectSharingRootDir,
+       value<std::string>(&overlayOptions_[kServerProjectSharingRootDir])
+                                                  ->default_value(""),
+       "root directory for shared projects in addition to users' own home directories")
       (kServerUserHomePage,
        value<std::string>(&overlayOptions_[kServerUserHomePage])
                                                   ->default_value("1"),
@@ -306,11 +310,11 @@ void Options::addOverlayOptions(
       (kLauncherSessionsCallbackAddress,
        value<std::string>(&overlayOptions_[kLauncherSessionsCallbackAddress])
                                    ->default_value(""),
-       "callback address (hostname, IP, or http url) for launcher sessions to communicate with rserver")
+       "callback address (hostname, IP, or http url) for Launcher sessions to communicate with rserver")
       (kLauncherSessionsContainerImage,
        value<std::string>(&overlayOptions_[kLauncherSessionsContainerImage])
                                    ->default_value(""),
-       "container image to use for default-created launcher sessions")
+       "container image to use for default-created Launcher sessions")
       (kLauncherSessionsContainerRunAsRoot,
        value<std::string>(&overlayOptions_[kLauncherSessionsContainerRunAsRoot])
                                    ->default_value("0"),
@@ -318,11 +322,11 @@ void Options::addOverlayOptions(
       (kLauncherSessionsCreateContainerUser,
        value<std::string>(&overlayOptions_[kLauncherSessionsCreateContainerUser])
                                    ->default_value("1"),
-       "whether to create a user for the container's owner when running launcher session containers")
+       "whether to create a user for the container's owner when running Launcher session containers")
       (kLauncherSessionsConnectionTimeoutSeconds,
        value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])
                                    ->default_value("3"),
-       "connection timeout when establishing a connection to a launcher session")
+       "connection timeout when establishing a connection to a Launcher session")
       (kLauncherSessionsClusters,
        value<std::string>(&overlayOptions_[kLauncherSessionsClusters])
                                    ->default_value(""),
@@ -622,6 +626,18 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
                        std::string("/var/lib/rstudio-server/shared-storage"));
    }
 
+   // do not allow password forwarding if we are not using pam authentication
+   // in this case, we have no passwords to forward, which makes this combination meaningless
+   bool pamAuth = !getServerBoolOption(kAuthProxy) &&
+                  !getServerBoolOption(kAuthGoogleAccounts);
+   if (!pamAuth && getServerBoolOption(kAuthPamSessionsUsePassword))
+   {
+      osWarnings <<
+        "The " + std::string(kAuthPamSessionsUsePassword) + " option"
+        " requires the use of PAM authentication. Disabling password forwarding." << std::endl;
+      setOverlayOption(kAuthPamSessionsUsePassword, false);
+   }
+
    // validate that the conditions for using PAM sessions exist, and if
    // they don't then disable PAM sessions
    bool usePamSessions = getServerBoolOption(kAuthPamSessionsEnabled);
@@ -863,15 +879,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    {
       if (launcherAddress.empty())
       {
-         *pErrMsg = kLauncherAddress " must be specified when using launcher sessions";
+         *pErrMsg = kLauncherAddress " must be specified when using Launcher sessions";
          return false;
       }
 
       // forcefully enable the home page since that is the preferred way
-      // for users to start launcher sessions
+      // for users to start Launcher sessions
       if (!getServerBoolOption(kServerUserHomePage))
       {
-         LOG_WARNING_MESSAGE("Home page support is required for launcher sessions "
+         LOG_WARNING_MESSAGE("Home page support is required for Launcher sessions "
                              "so it has automatically been enabled.");
          overlayOptions_[kServerUserHomePage] = "1";
       }
@@ -879,7 +895,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       // forcefully enable multiple sessions
       if (!getServerBoolOption(kServerMultiSession))
       {
-         LOG_WARNING_MESSAGE("Multi session support is requred for launcher sessions "
+         LOG_WARNING_MESSAGE("Multi session support is required for Launcher sessions "
                              "so it has automatically been enabled.");
          overlayOptions_[kServerMultiSession] = "1";
       }
@@ -903,30 +919,31 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             "to run containers as the launching user." << std::endl;
       }
 
-      // disable PAM logins if password forwarding was not specified
-      // this is required since launcher jobs do not run as root, and thus do not have permission
+      // warn about PAM if password forwarding was not specified
+      // this is generally required since launcher jobs do not run as root, and thus do not have permission
       // to use the pam_rootok model to login as other users
       if (getServerBoolOption(kAuthPamSessionsEnabled) &&
           !getServerBoolOption(kAuthPamSessionsUsePassword))
       {
          osWarnings <<
            "The " << std::string(kAuthPamSessionsEnabled) << " option"
-           " cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
-           " option if using Launcher Sessions, as they run as unprivileged (non-root) users"
-           " and can not use pam_rootok. Disabling PAM sessions." << std::endl;
-         setOverlayOption(kAuthPamSessionsEnabled, false);
+           " generally cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
+           " option if using Launcher sessions, as they run as unprivileged (non-root) users"
+           " and can not use pam_rootok. If you are unsure about this, you should likely enable " <<
+           std::string(kAuthPamSessionsUsePassword) << std::endl;
       }
 
-      // disable PAM logins if SSL is not used with the launcher
-      // without SSL it is not safe to forward the password into the launcher session
+      // disable PAM logins if SSL is not used with the launcher while password forwarding is in place
+      // without SSL it is not safe to forward the password into the Launcher session
       // as it could be sniffed over the network
       if (getServerBoolOption(kAuthPamSessionsEnabled) &&
+          getServerBoolOption(kAuthPamSessionsUsePassword) &&
           !getServerBoolOption(kLauncherUseSsl))
       {
          osWarnings <<
            "The " << std::string(kAuthPamSessionsEnabled) << " option"
            " cannot be used without the " << std::string(kLauncherUseSsl) <<
-           " option if using Launcher Sessions to protect user passwords. Disabling PAM sessions." << std::endl;
+           " option in order to protect user passwords when forwarding them while using Launcher sessions. Disabling PAM sessions." << std::endl;
          setOverlayOption(kAuthPamSessionsEnabled, false);
       }
    }

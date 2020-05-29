@@ -29,6 +29,7 @@
 #include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
+#include <core/system/System.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -161,7 +162,7 @@ Error createAcl(const std::vector<AclPermission>& userPerm,
 // --x rights on ~bob and ~bob/finance; if bob unshares "current" with eve,
 // eve's --x rights must be removed on those same two folders. 
 
-Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
+Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, const FilePath& sharingRootDir)
 {
    // get the project owner 
    struct stat st;
@@ -178,12 +179,27 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
    if (error)
       return error;
 
-   // if no home directory, or the project path isn't inside the home
-   // directory, we have no reference point for fixing ACLs, so do no work 
+   // if no home directory, or the project path isn't inside home or sharing root
+   // directories, we have no reference point for fixing ACLs, so do no work 
    FilePath homeDir(owner.getHomePath());
-   if (homeDir.isEmpty() || !homeDir.exists() ||
-       !projectPath.isWithin(homeDir))
+   bool projectInHomeDir = !homeDir.isEmpty() && homeDir.exists() && projectPath.isWithin(homeDir);
+   bool projectInRootDir = !sharingRootDir.isEmpty() && sharingRootDir.exists() && projectPath.isWithin(sharingRootDir);
+   if (!projectInHomeDir && !projectInRootDir)
    {
+      LOG_WARNING_MESSAGE("The project directory " +
+                          projectPath.getAbsolutePath() + 
+                          " is not inside of the owner's home directory at " +
+                          homeDir.getAbsolutePath());
+
+      // if the sharing root dir exists log that project is not part of it
+      // if the sharing root dir does not exist we caught that on startup
+      if (sharingRootDir.exists())
+      {
+         LOG_WARNING_MESSAGE("The project directory " +
+                             projectPath.getAbsolutePath() + 
+                             " is not inside of the shared project root at " + 
+                             sharingRootDir.getAbsolutePath());
+      }
       return Success();
    }
 
@@ -512,7 +528,8 @@ Error extractSpecObjects(const json::Object& spec,
 }
 
 
-Error executeApplyJob(const AclProvider& provider, uid_t requestUid, 
+Error executeApplyJob(const AclProvider& provider, 
+      uid_t requestUid, const FilePath& sharingRootDir,
       const json::Object& spec, std::vector<std::string> *pFailedPaths)
 {
    Error error, failedPathError;
@@ -544,7 +561,7 @@ Error executeApplyJob(const AclProvider& provider, uid_t requestUid,
          return error;
 
       // apply to parent directories as necessary
-      error = fixParentAcls(provider, projPath);
+      error = fixParentAcls(provider, projPath, sharingRootDir);
       if (error)
          return error;
    }
@@ -599,7 +616,9 @@ Error executeResetJob(const AclProvider& provider, const json::Object& spec,
 }
 
 Error executeAclJob(uid_t requestUid, 
-      const std::string& specIn, std::vector<std::string> *pFailedPaths)
+      const FilePath& sharingRootDir,
+      const std::string& specIn, 
+      std::vector<std::string> *pFailedPaths)
 {
    Error error;
 
@@ -635,7 +654,7 @@ Error executeAclJob(uid_t requestUid,
 
    if (operation == kAclOpApplyAcl) 
    {
-      return executeApplyJob(*pProvider, requestUid, spec, pFailedPaths);
+      return executeApplyJob(*pProvider, requestUid, sharingRootDir, spec, pFailedPaths);
    }
    else if (operation == kAclOpResetMask)
    {
@@ -667,12 +686,22 @@ Error executeJob(int argc, char* const argv[],
    if (argc < 2) 
       return Error(json::errc::ParamMissing, ERROR_LOCATION);
    uid_t requestUid = safe_convert::stringTo(argv[1], 0);
+   FilePath sharingRootDir;
+   if (argc > 2)
+   {
+      sharingRootDir = FilePath(argv[2]);
+      if (!sharingRootDir.isEmpty() && !sharingRootDir.exists())
+      {
+            LOG_WARNING_MESSAGE("The shared project root directory does not exist at " +
+                                sharingRootDir.getAbsolutePath() + ", ignored");
+      }
+   }
 
    // read job spec from standard input (supplied by rserver)
    std::string json;
    std::getline(std::cin, json);
 
-   return executeAclJob(requestUid, json, pFailedPaths);
+   return executeAclJob(requestUid, sharingRootDir, json, pFailedPaths);
 }
 
 } // namespace acls
@@ -684,7 +713,11 @@ int main(int argc, char* const argv[])
    using namespace rstudio::server;
    using namespace rstudio::server::acls;
    try
-   { 
+   {
+      // initialize log
+      core::log::setProgramId("rserver-acls");
+      core::system::initializeSystemLog("rserver-acls", core::log::LogLevel::WARN);
+
       // catch unhandled exceptions
       Error error = core::crash_handler::initialize();
       if (error)

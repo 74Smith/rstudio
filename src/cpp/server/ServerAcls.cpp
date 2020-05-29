@@ -128,6 +128,12 @@ void aclRequestHandler(
    std::vector<std::string> args;
    args.push_back(boost::lexical_cast<std::string>(uid));
 
+   std::string sharingRootDir = getServerStringOption(kServerProjectSharingRootDir);
+   if (!sharingRootDir.empty())
+   {
+      args.push_back(sharingRootDir);
+   }
+
    // assume root privilege after the fork (we'll drop capabilities in the
    // child process)
    core::system::ProcessOptions options;
