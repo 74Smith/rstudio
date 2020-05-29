@@ -859,12 +859,8 @@ void removeSourceDoc(const std::string& id)
 
 void onSourceDocRemoveAll()
 {
-   if (session::options().getBoolOverlayOption(kSessionCollabServer))
-   {
-      for (ActiveServers::value_type it : s_activeServers)
-         removeSourceDoc(it.first);
-      return;
-   }
+   for (ActiveServers::value_type it : s_activeServers)
+      removeSourceDoc(it.first);
 }
 
 void onSourceEditorFileSaved(FilePath path)
