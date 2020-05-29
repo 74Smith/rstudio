@@ -790,6 +790,9 @@ The `DefaultOpenDocs` parameters specifies a list of files to automatically be o
 
 Project Sharing is a feature of RStudio Server Pro that enables users to work together on RStudio projects. When enabled, a project owner may select any number of other RStudio Server users as project collaborators. RStudio Server manages the permissions of files in the project to ensure that all collaborators can access them, enables multiple collaborators to edit a file simultaneously, and lets collaborators see who else is working inside a project with them.
 
+> When Launcher sessions are enabled, Project Sharing is disabled due to an incompatibility. This will cause Project Sharing to be unavaila
+ble until Launcher sessions are disabled. Project Sharing will be enabled with Lancher sessions in a future release.
+
 ### Prerequisites
 
 #### Access Control Lists
