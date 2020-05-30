@@ -3,6 +3,7 @@
 
 ### Misc
 
+- R 4.0.0's raw string literals are now handled properly by the diagnostics engine. (#6788)
 - Allow projects to reopen after a crash (#3220)
 - Added spellcheck blacklist item for preview Latvian dictionary (#6594)
 - Allow multiple space-separated domains in `www-frame-origin` for Tutorial API (Pro)
@@ -21,6 +22,7 @@
 - Fix failure to use the first project template and default open files (#6865)
 - Fix keybinding failure when global keybindings exists but user keybindings don't (#6870)
 - Fix failure to open source files when debugging some functions in R 4.0.0 (work around R bug in `deparse()`) (#6854)
+- Fix Compare Results and other incompatibility with newer versions of the `shinytest` package (#6960)
 
 ### RStudio Server Pro
 
