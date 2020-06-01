@@ -208,14 +208,21 @@ void logProcessSpawn(const std::vector<std::string>& sandboxArgs,
 
 } // anonymous namespace
 
-Error runCommand(const std::string& command, const std::vector<std::string>& args,
-                 const std::string& username, ProcessResult* pResult)
+Error runCommand(const std::string& command,
+                 const std::vector<std::string>& args, const std::string& stdin,
+                 const std::vector<std::pair<std::string, std::string> >& environment,
+                 const std::string& username, const std::string& stdoutFile,
+                 const std::string& stderrFile, const std::string& workingDirectory,
+                 const std::string& pamProfile, const std::string& password,
+                 const std::vector<Mount>& mounts, ProcessResult* pResult)
 {
    // format the command and arguments how rsandbox expects them
-   std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username);
+   std::vector<std::string> sandboxArgs = buildSandboxArgs(true, command, args,
+                                                           username, stdoutFile, stderrFile,
+                                                           workingDirectory, pamProfile, mounts);
 
    // create a launch profile, which is required by rsandbox to supply various options
-   std::string launchProfile = createSandboxLaunchProfile(username);
+   std::string launchProfile = createSandboxLaunchProfile(username, password, stdin);
 
    // spawn a synchronous rsandbox child process
    ProcessOptions options;
@@ -230,6 +237,14 @@ Error runCommand(const std::string& command, const std::vector<std::string>& arg
       return error;
 
    return Success();
+}
+
+Error runCommand(const std::string& command, const std::vector<std::string>& args,
+                 const std::string& username, ProcessResult* pResult)
+{
+   return runCommand(command, args, std::string(), std::vector<std::pair<std::string, std::string>>(),
+                     username, std::string(), std::string(), std::string(), std::string(), std::string(),
+                     std::vector<Mount>(), pResult);
 }
 
 Error runCommand(const std::string& command, const std::string& username,
