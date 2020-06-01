@@ -279,7 +279,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const sessionsTitle = (
       <div className="sectionTitle flex">
-        <div role="heading" aria-level={2}>Sessions</div>
+        <div id="sessionsListTitle" role="heading" aria-level={2}>Sessions</div>
         {sessionsTitleButtons}
       </div>
     );
@@ -311,11 +311,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     );
 
     const jobsElem = this.state.jobShow === "current" ? (
-      <div>
+      <div role="list" aria-labelledby="jobsRadioGroupLabel">
         {activeJobs}
       </div>
     ) : (
-      <div>
+      <div role="list" aria-labelledby="jobsRadioGroupLabel">
         {completedJobs}
       </div>
     );
@@ -330,10 +330,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     const publishedBlock = model.has_published || model.has_reports ? (
       <div id="publishedList" className="section extraMarginBottom">
         <div className="sectionTitle small flex">
-          <div>Recently Published</div>
+          <div id="publishedListTitle" role="heading" aria-level={2}>Recently Published</div>
         </div>
-        {publishedApps}
-        {publishedReports}
+        <div role="list" aria-labelledby="publishedListTitle">
+          {publishedApps}
+          {publishedReports}
+        </div>
       </div>
     ) : null;
 
@@ -350,7 +352,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const projectsTitle = (
       <div className="sectionTitle small flex">
-        <div role="heading" aria-level={2}>Projects</div>
+        <div id="projectsListTitle" role="heading" aria-level={2}>Projects</div>
         {projectsTitleButtons}
       </div>
     );
@@ -407,7 +409,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             {/* Sessions  */}
             <div id="sessionsList" className="section extraMarginBottom">
               {sessionsTitle}
-              {sessionsElem}
+              <div role="list" aria-labelledby="sessionsListTitle" >
+                {sessionsElem}
+              </div>
               {model.remaining_sessions <= 0 &&
               <span>
                 You have reached the maximum allowed number of sessions.
@@ -425,7 +429,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             {/* Projects  */}
             <div id="projectsList" className="section extraMarginBottom ">
               {projectsTitle}
-              {projects}
+               <div role="list" aria-labelledby="projectsListTitle" >
+                {projects}
+               </div>
             </div>
 
             {/* Recently published  */}

@@ -48,7 +48,7 @@ export default class Published extends React.Component <IPublishedProps, {}> {
     const navClass = this.props.enable ? "navigable" : null;
 
     return (
-      <div className={`listItem ${navClass}`} onClick={navigate}>
+      <div role="listitem" aria-label={record.name} className={`listItem ${navClass}`} onClick={navigate}>
         <div className="itemDetails">
           <div className="itemHeader">
             {recordTitle}      

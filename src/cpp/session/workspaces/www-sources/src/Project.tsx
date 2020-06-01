@@ -33,7 +33,7 @@ export default class Session extends React.Component <IProjectProps, {}> {
      const projectIcon = project.is_shared ? "projectSharedIcon" : "projectIcon";
 
      return (
-       <div className="listItem small navigable" onClick={this.navigate}>
+       <div role="listitem" aria-label={project.name} className="listItem small navigable" onClick={this.navigate}>
          <div className={"projectListIcon " + `itemImage ${projectIcon} miniIcon`} />
 
          <div className="itemDetails">

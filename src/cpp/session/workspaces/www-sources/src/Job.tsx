@@ -32,7 +32,7 @@ export default class Job extends React.Component <IJobProps, {}> {
     const truncName = getTruncatedString(job.name);
 
     return (
-      <div className="listItem navigable" onClick={this.navigate}>
+      <div role="listitem" aria-label={job.name} className="listItem navigable" onClick={this.navigate}>
         <div className="itemImage jobR" />
         <div className="itemDetails">
 

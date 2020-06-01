@@ -125,8 +125,10 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
       this.suspend(e);
     };
 
+    const nameFormatted = session.display_name_formatted;
+
     const suspendResumeButton = !!session.workbench && session.running && status !== "killed" && session.workbench === "RStudio" ?
-    (<button className="action suspend" onClick={suspendClick}>
+    (<button aria-label={"Suspend " + nameFormatted} className="action suspend" onClick={suspendClick}>
         <span className="actionTitle">Suspend</span>
       </button>) : null;
 
@@ -153,7 +155,6 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
     const newOutline = isNewSession ? "newListItem" : "";
 
     const transitionClass = !!this.props.transitioning || status === "suspending" ? "transitioning" : "";
-    const nameFormatted = session.display_name_formatted;
 
     const truncName = getTruncatedString(nameFormatted);
 
@@ -172,7 +173,7 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
     );
 
     return (
-      <div className={transitionClass}>
+      <div role="listitem" aria-label={nameFormatted} className={transitionClass}>
         <div className={`listItem navigable ${newOutline}`} onClick={this.navigate}>
           <div className={iconClass} />
           <div className="itemDetails">
@@ -180,18 +181,18 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
             <div className="itemHeader">
               {sessionLink}
               <div className="actionBar inline showTitles smallBar">
-                <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
+                <button aria-label={"Info on " + nameFormatted} className="action" onClick={this.showInfo} style={{padding: '0px'}}>
                   <span className="infoIcon glyphicon glyphicon-info-sign"/>
                   <span className="actionTitle"> Info</span>
                 </button>
                 {session.workbench === 'RStudio' &&
-                <button className="action" onClick={this.relabel} style={{padding: '0px'}}>
+                <button aria-label={"Rename " + nameFormatted} className="action" onClick={this.relabel} style={{padding: '0px'}}>
                   <span className="infoIcon glyphicon glyphicon-pencil"/>
                   <span className="actionTitle"> Rename</span>
                 </button>
                 }
                 {suspendResumeButton}
-                <button className="action quit" onClick={this.quit}>
+                <button aria-label={"Quit " + nameFormatted} className="action quit" onClick={this.quit}>
                   <span className="actionTitle">Quit</span>
                 </button>
               </div>
