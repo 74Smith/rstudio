@@ -652,10 +652,12 @@ void Options::addOverlayOptions(
 bool Options::validateOverlayOptions(std::string* pErrMsg,
                                      std::ostream& osWarnings)
 {
+   // make sure we use rsession-run instead of rsession for Pro
+   rsessionPath_ = "rsession-run";
+
    resolveOptionsDefaults(overlayOptions_);
 
    bool sslEnabled = getServerBoolOption(kSslEnabled);
-
    if (sslEnabled)
    {
       if (!validateSslPathOption(kSslCertificate, pErrMsg))
@@ -1157,11 +1159,6 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
 
    pArgs->push_back(std::make_pair("--" kLauncherAvailable,
          launcherJobsEnabled(JobsEnabledCheck::CHECK_LICENSE) ? "1" : "0"));
-}
-
-std::string Options::rsessionExecutable() const
-{
-   return "rsession-run";
 }
 
 } // namespace server
