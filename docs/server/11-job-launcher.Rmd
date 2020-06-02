@@ -9,6 +9,8 @@ The RStudio Job Launcher provides the ability for various RStudio applications, 
 
 > Integration with the Job Launcher is not enabled in all editions of RStudio Server Pro. You can run `rstudio-server license-manager status` to see if the Launcher is enabled. If it isn't, contact <sales@rstudio.com> to purchase a license with the Job Launcher enabled.
 
+> When Launcher sessions are enabled, Project Sharing is disabled due to an incompatibility. This will cause Project Sharing to be unavailable until Launcher sessions are disabled. Project Sharing will be enabled with Lancher sessions in a future release.
+
 ## Configuration
 
 ### Job Launcher Configuration
