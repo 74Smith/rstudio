@@ -43,7 +43,7 @@ inline core::Error sig(const std::string& m, std::string* pSig)
 
    return core::system::crypto::base64Encode(&s[0],
                                              gsl::narrow_cast<int>(s.size()),
-                                             pSig);
+                                             *pSig);
 }
 
 } // namespace activation

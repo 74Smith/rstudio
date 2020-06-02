@@ -209,7 +209,7 @@ bool isMessageSigned(const http::Request& request)
 
    // base 64 encode it
    std::string signature;
-   error = core::system::crypto::base64Encode(hmac, &signature);
+   error = core::system::crypto::base64Encode(hmac, signature);
    if (error)
    {
       LOG_ERROR(error);

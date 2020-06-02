@@ -165,7 +165,7 @@ Error parseJobName(const std::string& jobName, JobDesc* pJob)
 
    // base64 decode and then decompress it.
    std::vector<unsigned char> decodedName;
-   Error error = system::crypto::base64Decode(jobName, &decodedName);
+   Error error = system::crypto::base64Decode(jobName, decodedName);
    if (error)
    {
       // This is less serious, because the job name may not come from the launcher originally.
@@ -271,7 +271,7 @@ Error populateJobMetadata(JobDesc* pJob)
          ERROR_LOCATION);
 
    std::vector<unsigned char> decodedMetadata;
-   error = system::crypto::base64Decode(encodedJobMetadata, &decodedMetadata);
+   error = system::crypto::base64Decode(encodedJobMetadata, decodedMetadata);
    if (error)
       return Error(
          errc::ParseError,
@@ -965,7 +965,7 @@ Error jobToSlurmCommand(
    std::string encodedMetadata;
    std::vector<unsigned char> data;
    std::copy(jobMetadata.begin(), jobMetadata.end(), std::back_inserter(data));
-   system::crypto::base64Encode(data, &encodedMetadata);
+   system::crypto::base64Encode(data, encodedMetadata);
 
    runJobMetadata.args().push_back(encodedMetadata);
 
