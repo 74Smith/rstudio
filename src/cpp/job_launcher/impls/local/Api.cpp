@@ -65,11 +65,11 @@ std::string generateId()
 {
    // generate random bytes
    std::vector<unsigned char> random;
-   core::system::crypto::random(16, &random);
+   core::system::crypto::random(16, random);
 
    // turn them into a base-64 encoded string
    std::string id;
-   core::system::crypto::base64Encode(random, &id);
+   core::system::crypto::base64Encode(random, id);
 
    // since job ids make up part of job filenames, change the base-64 '/' character
    // to something that is more filesystem friendly

@@ -192,8 +192,7 @@ void VerifyConfig::setTrialExpiryDate(time_t expires)
    std::copy(iv.begin(), iv.end(), std::back_inserter(value));
    std::copy(encrypted.begin(), encrypted.end(), std::back_inserter(value));
 
-   core::system::crypto::base64Encode(&value[0], gsl::narrow_cast<int>(value.size()),
-         &encoded);
+   core::system::crypto::base64Encode(&value[0], gsl::narrow_cast<int>(value.size()), encoded);
 
    // save it to the settings file as the trial token
    settings_.beginUpdate();
@@ -215,7 +214,7 @@ int VerifyConfig::trialDaysRemaining() const
 
    // extract the raw encrypted data
    std::vector<unsigned char> encrypted;
-   Error error = core::system::crypto::base64Decode(token, &encrypted);
+   Error error = core::system::crypto::base64Decode(token, encrypted);
    if (error)
    {
       // could not decode 

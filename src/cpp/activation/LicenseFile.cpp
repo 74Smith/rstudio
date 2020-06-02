@@ -71,7 +71,7 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file,
 
    // decrypt base64 
    std::vector<unsigned char> decoded;
-   error = core::system::crypto::base64Decode(fileContents, &decoded);
+   error = core::system::crypto::base64Decode(fileContents, decoded);
    if (error)
    {
       return LF_E_DECODE;
@@ -205,7 +205,7 @@ HRESULT LicenseFile::isGenuine()
       return LF_E_HMAC;
    }
    std::string signature;
-   core::system::crypto::base64Encode(&s[0], gsl::narrow_cast<int>(s.size()), &signature);
+   core::system::crypto::base64Encode(&s[0], gsl::narrow_cast<int>(s.size()), signature);
    if (signature != signature_)
    {
       return LF_E_SIGNATURE;

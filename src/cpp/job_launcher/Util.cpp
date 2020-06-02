@@ -59,7 +59,7 @@ bool encodeJobId(const std::string& cluster, const std::string& jobId, std::stri
    std::vector<unsigned char> data;
    std::copy(id.begin(), id.end(), std::back_inserter(data));
 
-   core::Error error = core::system::crypto::base64Encode(data, pEncoded);
+   core::Error error = core::system::crypto::base64Encode(data, *pEncoded);
    if (error)
    {
       LOG_ERROR(error);
@@ -82,7 +82,7 @@ bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* p
 
    // base-64 decode the job ID
    std::vector<unsigned char> decoded;
-   core::Error error = core::system::crypto::base64Decode(jobIdCopy, &decoded);
+   core::Error error = core::system::crypto::base64Decode(jobIdCopy, decoded);
    if (error)
    {
       LOG_ERROR(error);
