@@ -218,7 +218,62 @@ generateProgramOptions <- function (optionsJson) {
       buildOptions <- paste0(buildOptions, sprintf("   %s->add_options()", categoryVars[[category]]))
       
       for (option in options[[category]]) {
+         optionName <- option$name
+         if (is.null(optionName)) {
+            # no member name means this is likely just an accessor option and should not be a true option
+            # simply continue to the next
+            next
+         }
          
+         storageType <- option$tempType
+         if (is.null(storageType)) {
+            storageType <- option$type
+            if (is.null(storageType)) {
+               stop(sprintf("No variable type defined for option %s", optionName))
+            }
+         }
+         
+         storageMember <- option$tempName
+         if (is.null(storageMember)) {
+            # if no temp variable was defined, then use the member variable
+            storageMember <- paste0("&", option$memberName)
+            if (is.null(storageMember)) {
+               stop(sprintf("No memberName or tempName defined for option %s", optionName))
+            }
+         }
+         
+         defaultValue <- option$defaultValue
+         if (is.null(defaultValue)) {
+            # resolve the default value based on the variable type
+            if (storageType == "string") {
+               defaultValue <- "std::string()"
+            } else if (storageType == "bool") {
+               defaultValue <- "true"
+            } else if (storageType == "stringVector") {
+               defaultValue <- "std::vector<std::string>()"
+            } else {
+               stop(sprintf("No defaultValue specified for option %s, and could not be inferred", optionName))
+            }
+         }
+         
+         isMultitoken <- option$isMultitoken
+         if (is.null(isMultitoken)) {
+            isMultitoken <- FALSE
+         }
+         multitoken <- ""
+         if (isMultitoken) {
+            multitoken <- "->multitoken()"
+         }
+         
+         description <- option$description
+         if (is.null(description)) {
+            stop(sprintf("No description specified for option %s", optionName))
+         }
+         
+         buildOptions <- paste0(buildOptions, 
+                                sprintf("      %s,\n", optionName),
+                                sprintf("      value<%s>(%s)->default_value(%s)%s,\n", storageType, storageMember, defaultValue, multitoken),
+                                sprintf("      %s)\n", description))
       }
    }
    
