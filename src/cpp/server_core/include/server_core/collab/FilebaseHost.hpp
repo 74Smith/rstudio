@@ -31,7 +31,7 @@ namespace core {
 }
  
 namespace rstudio {
-namespace core {
+namespace server_core {
 namespace collab { 
 
 typedef boost::function<core::Error (
@@ -65,7 +65,7 @@ private:
 };
 
 } // namespace collab
-} // namespace core
+} // namespace server_core
 } // namespace rstudio
 
 #endif

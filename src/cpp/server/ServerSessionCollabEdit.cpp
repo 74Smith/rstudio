@@ -24,9 +24,9 @@
 #include <limits.h>
 #include <fstream>
 
-#include <core/collab/FilebaseHost.hpp>
 #include <core/DistributedEvents.hpp>
 #include <server_core/UrlPorts.hpp>
+#include <server_core/collab/FilebaseHost.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/Process.hpp>
@@ -41,6 +41,7 @@
 #include "../ServerDistributedEvents.hpp"
 
 #include "load_balancer/LoadBalancer.hpp"
+#include "load_balancer/Config.hpp"
 
 #define kActiveFileId  "active_file_id"
 #define kInitialData   "initial_data"
@@ -49,6 +50,7 @@
 #define kHostPort      "host_port"
 
 using namespace rstudio::core;
+using namespace rstudio::server_core;
 
 namespace rstudio {
 namespace server {
@@ -100,7 +102,7 @@ public:
 };
 
 // a map of source database IDs to servers we've started
-std::map<std::string, boost::shared_ptr<core::collab::FilebaseHost> > s_startedServers;
+std::map<std::string, boost::shared_ptr<::collab::FilebaseHost> > s_startedServers;
 
 void onCollabServerStarted(const std::string& activeFileId,
                            const std::string& sessionId,
@@ -110,10 +112,9 @@ void onCollabServerStarted(const std::string& activeFileId,
 {
    std::string hostPort = safe_convert::numberToString(port);
    std::string hostNode;
-
    if (load_balancer::isLoadBalanced())
    {
-      hostNode = ""; // TODO
+      hostNode = load_balancer::config().localNode().toString();
    }
 
    // connect to the server ourselves
@@ -156,16 +157,16 @@ void startCollabServer(const std::string& activeFileId,
                        const std::string& sessionId,
                        FilePath sourceFilePath, FilePath initialDataPath)
 {
-   core::collab::SupervisedRunner runner = [](const std::string& executable,
-                                              const std::vector<std::string>& args,
-                                              const core::system::ProcessOptions& options,
-                                              const core::system::ProcessCallbacks& cb)
+   ::collab::SupervisedRunner runner = [](const std::string& executable,
+                                          const std::vector<std::string>& args,
+                                          const core::system::ProcessOptions& options,
+                                          const core::system::ProcessCallbacks& cb)
    {
       return server::process_supervisor::runProgram(executable, args, options, cb);
    };
 
    // start a new server
-   boost::shared_ptr<core::collab::FilebaseHost> host = boost::make_shared<core::collab::FilebaseHost>();
+   boost::shared_ptr<::collab::FilebaseHost> host = boost::make_shared<::collab::FilebaseHost>();
    Error error = host->start(
             server::options().getOverlayOption(kFilebasePath),
             initialDataPath.getAbsolutePath(),
@@ -194,6 +195,21 @@ void handleDistributedEvent(const DistributedEvent& event)
          event.type() == DistEvtServerCollabEndRequested))
    {
       return;
+   }
+
+   if (load_balancer::isLoadBalanced())
+   {
+      // extract the node to see if this is addressed to this node
+      std::string node;
+      Error error = json::readObject(event.data(),
+                                     kHostNode, node);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+      if (node != load_balancer::config().localNode().toString())
+         return;
    }
 
    // extract the file id with which the event is associated

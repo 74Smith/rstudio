@@ -33,9 +33,9 @@
 #include <session/SessionPersistentState.hpp>
 #include <session/SessionOptionsOverlay.hpp>
 
-#include <core/collab/FilebaseHost.hpp>
 #include <core/DistributedEvents.hpp>
 #include <server_core/UrlPorts.hpp>
+#include <server_core/collab/FilebaseHost.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/Process.hpp>
@@ -57,6 +57,7 @@
 #define kHostPort      "host_port"
 
 using namespace rstudio::core;
+using namespace rstudio::server_core;
 
 // Collaborative editing handshake overview
 // ----------------------------------------
@@ -152,7 +153,7 @@ public:
 };
 
 // a map of source database IDs to servers we've started
-std::map<std::string, boost::shared_ptr<core::collab::FilebaseHost> > s_startedServers;
+std::map<std::string, boost::shared_ptr<::collab::FilebaseHost> > s_startedServers;
 
 // the process supervisor for all started server processes--we use our own
 // rather than the shared supervisor in module_context because the shared
@@ -235,7 +236,7 @@ void connectCollabServer(CollabServer server)
    // the master session is special in that it is the one that initializes the
    // content, so it gets to keep uncommitted changes instead of being asked
    // to discard them in order to join the session.
-   std::map<std::string, boost::shared_ptr<core::collab::FilebaseHost> >::iterator it =
+   std::map<std::string, boost::shared_ptr<::collab::FilebaseHost> >::iterator it =
          s_startedServers.find(id);
 
    // rememeber this server
@@ -403,7 +404,7 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
 }
 
 void addStartedServer(const std::string& activeFileId,
-                      boost::shared_ptr<core::collab::FilebaseHost> host = boost::make_shared<core::collab::FilebaseHost>());
+                      boost::shared_ptr<::collab::FilebaseHost> host = boost::make_shared<::collab::FilebaseHost>());
 void startCollabServer()
 {
    const std::string& id = s_activeFileId;
@@ -418,7 +419,7 @@ void startCollabServer()
 
    // ensure we're not trying to start a server for the same document twice
    // (during server startup, the server is in "started" but not yet "active")
-   std::map<std::string, boost::shared_ptr<core::collab::FilebaseHost> >::iterator it =
+   std::map<std::string, boost::shared_ptr<::collab::FilebaseHost> >::iterator it =
          s_startedServers.find(s_activeFileId);
    if (it != s_startedServers.end())
    {
@@ -444,15 +445,15 @@ void startCollabServer()
 
    if (!session::options().getBoolOverlayOption(kSessionCollabServer))
    {
-      core::collab::SupervisedRunner runner = [](const std::string& executable,
-                                                 const std::vector<std::string>& args,
-                                                 const core::system::ProcessOptions& options,
-                                                 const core::system::ProcessCallbacks& cb)
+      ::collab::SupervisedRunner runner = [](const std::string& executable,
+                                             const std::vector<std::string>& args,
+                                             const core::system::ProcessOptions& options,
+                                             const core::system::ProcessCallbacks& cb)
       {
          return s_serverSupervisor.runProgram(executable, args, options, cb);
       };
       // start a new server
-      boost::shared_ptr<core::collab::FilebaseHost> host = boost::make_shared<core::collab::FilebaseHost>();
+      boost::shared_ptr<::collab::FilebaseHost> host = boost::make_shared<::collab::FilebaseHost>();
       error = host->start(
                session::options().getOverlayOption(kFilebasePath),
                initialDataPath.getAbsolutePath(),
@@ -477,13 +478,18 @@ void startCollabServer()
       evt[kSourceFile] = sourceFilePath.getAbsolutePath();
       evt[kInitialData] = initialDataPath.getAbsolutePath();
       evt[kActiveFileId] = id;
+      if (module_context::isLoadBalanced())
+      {
+         SessionRoute route = session::routeFromString(core::system::getenv(kRStudioSessionRoute));
+         evt[kHostNode] = route.node;
+      }
       DistributedEvent distEvt(DistEvtServerCollabStartRequested, evt, module_context::activeSession().id());
       emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, distEvt);
    }
 }
 
 void addStartedServer(const std::string& activeFileId,
-                      boost::shared_ptr<core::collab::FilebaseHost> host)
+                      boost::shared_ptr<::collab::FilebaseHost> host)
 {
    s_startedServers[activeFileId] = host;
 }
@@ -848,6 +854,11 @@ void removeSourceDoc(const std::string& id)
    {
       json::Object evt;
       evt[kActiveFileId] = id;
+      if (module_context::isLoadBalanced())
+      {
+         SessionRoute route = session::routeFromString(core::system::getenv(kRStudioSessionRoute));
+         evt[kHostNode] = route.node;
+      }
       DistributedEvent distEvt(DistEvtServerCollabEndRequested, evt, module_context::activeSession().id());
       emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, distEvt);
       return;

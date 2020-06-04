@@ -1248,16 +1248,9 @@ void setProfile(const std::string& sessionUrl,
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
 
 
-   // disable project sharing (if enabled)
-   // project sharing not yet supported for launcher sessions
    if (getServerBoolOption(kServerProjectSharing))
    {
       pProfile->config.args.push_back({"--" kSessionCollabServer, "1"});
-      //pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
-
-      //LOG_WARNING_MESSAGE("Project sharing is currently not supported when running launcher "
-                          //"sessions. It has automatically been disabled for session " +
-                          //sessionIdentifier);
    }
 
    if (isContainerSession)
@@ -1282,12 +1275,6 @@ void setProfile(const std::string& sessionUrl,
       if (callbackAddressDisabled && getServerBoolOption(kServerProjectSharing))
       {
          pProfile->config.args.push_back({"--" kSessionCollabServer, "1"});
-         //pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
-
-         //LOG_WARNING_MESSAGE(std::string(kLauncherSessionsCallbackAddress) +
-                             //" must be set when using launcher sessions with project sharing. This should be set "
-                             //" to a reachable address that rserver is running on from any launcher session node. "
-                             //" Disabling project sharing for session " + sessionIdentifier);
       }
 
       // tell rsession to bind on a random port

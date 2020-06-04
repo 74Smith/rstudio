@@ -22,12 +22,12 @@
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
 
-#include <core/collab/FilebaseHost.hpp>
+#include <server_core/collab/FilebaseHost.hpp>
 
 using namespace rstudio::core;
 
 namespace rstudio {
-namespace core {
+namespace server_core {
 namespace collab {
 
 FilebaseHost::FilebaseHost() :
@@ -151,5 +151,5 @@ void FilebaseHost::onCompleted(int exitStatus)
 }
 
 } // namespace collab
-} // namespace core
+} // namespace server_core
 } // namespace rstudio

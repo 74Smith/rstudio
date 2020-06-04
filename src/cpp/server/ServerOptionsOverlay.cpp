@@ -370,6 +370,10 @@ void Options::addOverlayOptions(
         value<std::string>(&overlayOptions_[kFilebasePath])
                                          ->default_value("bin/filebase"),
        "path to filebase (collaborative server) binary")
+       (kRSessionCollabServer,
+        value<std::string>(&overlayOptions_[kRSessionCollabServer])
+                                         ->default_value("0"),
+       "whether the collaboration server should be owned by a session or by the server itself")
        (kRSessionExecCommand,
         value<std::string>(&overlayOptions_[kRSessionExecCommand])
                                          ->default_value(""),
@@ -1161,6 +1165,12 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
 
    pArgs->push_back(std::make_pair("--" kLauncherAvailable,
          launcherJobsEnabled(JobsEnabledCheck::CHECK_LICENSE) ? "1" : "0"));
+
+   // Unless enabled, the collab process runs on the server as opposed to a session even for non-launcher
+   if (!getServerBoolOption(kLauncherSessionsEnabled) && !getServerBoolOption(kRSessionCollabServer))
+   {
+      pArgs->push_back(std::make_pair("--" kSessionCollabServer, "1"));
+   }
 }
 
 std::string Options::rsessionExecutable() const
