@@ -237,7 +237,6 @@ public:
    std::string serverUser() const { return serverUser_; }
    bool serverDaemonize() const { return serverDaemonize_; }
    std::string serverPidFile() const { return serverPidFile_; }
-   bool deprecatedServerAppArmorEnabled() const { return deprecatedServerAppArmorEnabled_; }
    bool serverSetUmask() const { return serverSetUmask_; }
    core::FilePath secureCookieKeyFile() const { return core::FilePath(secureCookieKeyFile_); }
    core::FilePath serverDataDir() const { return core::FilePath(serverDataDir_); }
@@ -262,9 +261,6 @@ public:
    std::string rsessionLdLibraryPath() const { return rsessionLdLibraryPath_; }
    std::string rsessionConfigFile() const { return rsessionConfigFile_; }
    int rsessionProxyMaxWaitSeconds() const { return rsessionProxyMaxWaitSeconds_; }
-   int deprecatedMemoryLimitMb() const { return deprecatedMemoryLimitMb_; }
-   int deprecatedStackLimitMb() const { return deprecatedStackLimitMb_; }
-   int deprecatedUserProcessLimit() const { return deprecatedUserProcessLimit_; }
    std::string databaseConfigFile() const { return databaseConfigFile_; }
    bool authNone() const { return authNone_; }
    bool authValidateUsers() const { return authValidateUsers_; }
@@ -277,7 +273,6 @@ public:
    unsigned int authMinimumUserId() const { return authMinimumUserId_; }
    std::string authPamHelperPath() const { return authPamHelperPath_; }
    bool authPamRequirePasswordPrompt() const { return authPamRequirePasswordPrompt_; }
-   bool deprecatedAuthPamRequiresPriv() const { return deprecatedAuthPamRequiresPriv_; }
    int authSignInThrottleSeconds() const { return authSignInThrottleSeconds_; }
    core::FilePath authRevocationListDir() const { return core::FilePath(authRevocationListDir_); }
    bool authCookiesForceSecure() const { return authCookiesForceSecure_; }

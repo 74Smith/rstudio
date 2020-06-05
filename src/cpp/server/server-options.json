@@ -60,6 +60,7 @@
             "isDeprecated": true,
             "type": "bool",
             "defaultValue": false,
+            "skipAccessorGeneration": true,
             "description": "Indicates whether or not to enable AppArmor profiles for the rserver process."
          },
          {
@@ -250,6 +251,7 @@
             "isDeprecated": true,
             "type": "int",
             "defaultValue": 0,
+            "skipAccessorGeneration": true,
             "description": "The limit in MB that an rsession process may consume."
          },
          {
@@ -258,6 +260,7 @@
             "isDeprecated": true,
             "type": "int",
             "defaultValue": 0,
+            "skipAccessorGeneration": true,
             "description": "The limit in MB that an rsession process may consume for its stack."
          },
          {
@@ -266,6 +269,7 @@
             "isDeprecated": true,
             "type": "int",
             "defaultValue": 0,
+            "skipAccessorGeneration": true,
             "description": "The maximum number of allowable rsession processes."
          }
       ],
@@ -368,6 +372,7 @@
             "isDeprecated": true,
             "type": "bool",
             "defaultValue": true,
+            "skipAccessorGeneration": true,
             "description": "Deprecated - will always be true."
          },
          {
