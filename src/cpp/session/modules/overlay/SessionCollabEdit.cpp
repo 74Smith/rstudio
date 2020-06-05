@@ -393,7 +393,14 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
          LOG_ERROR(error);
    }
 
-   error = FilePath::tempFilePath(*pOutput);
+   if (!session::options().getBoolOverlayOption(kSessionCollabServer))
+   {
+      error = FilePath::tempFilePath(*pOutput);
+   }
+   else
+   {
+      error = FilePath::uniqueFilePath(options().getOverlayOption(kSessionSharedStoragePath), *pOutput);
+   }
    if (error)
       return error;
 

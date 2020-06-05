@@ -166,9 +166,10 @@ void startCollabServer(const std::string& activeFileId,
    };
 
    // start a new server
+   FilePath filebasePath = getServerPathOption(kFilebasePath);
    boost::shared_ptr<::collab::FilebaseHost> host = boost::make_shared<::collab::FilebaseHost>();
    Error error = host->start(
-            server::options().getOverlayOption(kFilebasePath),
+            filebasePath.getAbsolutePath(),
             initialDataPath.getAbsolutePath(),
             runner,
             boost::bind(onCollabServerStarted, activeFileId, sessionId, initialDataPath, sourceFilePath, _1),
