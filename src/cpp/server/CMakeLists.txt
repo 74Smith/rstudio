@@ -40,7 +40,6 @@ set(SERVER_SOURCE_FILES
    ServerREnvironment.cpp
    ServerSessionProxy.cpp
    ServerSessionProxyOverlay.cpp
-   ServerSessionCollabEdit.cpp
    ServerSessionManager.cpp
    auth/ServerAuthHandler.cpp
    auth/ServerAuthCommon.cpp
@@ -69,6 +68,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerSessionRpc.cpp
    ServerSharedStorage.cpp
    ServerUserProfiles.cpp
+   ServerSessionCollabEdit.cpp
    ServerSessionLauncher.cpp
    ServerXdgVars.cpp
    ServerJobLauncher.cpp
