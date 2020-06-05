@@ -104,6 +104,50 @@ cppTypeFromJsonType <- function (type) {
    type
 }
 
+# generates Rmd documentation for the given options
+generateRmd <- function (optionsJson) {
+   metadata <- optionsJson$metadata
+   
+   configFile <- metadata$configFile
+   rmd <- sprintf("## %s\n", configFile)
+   
+   docDescription <- metadata$docDescription
+   if (is.null(docDescription)) {
+      docDescription <- 
+         sprintf("The following is a list of available options that can be specified in the `%s` configuration file",
+                 configFile)
+   }
+   rmd <- paste0(rmd, "\n", docDescription, "\n\n")
+   
+   options <- optionsJson$options
+   for (category in names(options)) {
+      rmd <- paste0(rmd, sprintf("### *%s* Settings", category), "\n")
+      
+      for (option in options[[category]]) {
+         optionName <- option$name
+         if (is.null(optionName)) {
+            # no name means this is a hidden option that should not be documented
+            next
+         }
+         
+         description <- option$description
+         type <- option$tempType
+         if (is.null(type)) {
+            type <- option$type
+         }
+         default <- option$defaultValue
+         
+         rmd <- paste0(rmd, "\n", 
+                       sprintf("**%s**", optionName), "\n",
+                       description, "\n\n",
+                       sprintf("Type: %s", type), "\n",
+                       sprintf("Default: `%s`", default, "\n\n"))
+      }
+   }
+   
+   cat(paste0(rmd, "\n"))
+}
+
 # generates options CPP code in boost::program_options format
 generateProgramOptions <- function (optionsJson) {
    metadata = optionsJson$metadata
@@ -391,6 +435,7 @@ generate <- function (optionsFile) {
    if (generatorType == "ProgramOptions") {
       cat(sprintf("Generating program options from %s\n", optionsFile))
       generateProgramOptions(optionsJson)
+      generateRmd(optionsJson)
    } else {
       stop(sprintf("Requested generator type %s is not supported", generatorType))
    }
