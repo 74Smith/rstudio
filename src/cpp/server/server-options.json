@@ -4,7 +4,8 @@
       "generatorType": "ProgramOptions",
       "namespace": "rstudio::server",
       "includeGuard": "SERVER_SERVER_OPTIONS_GEN_HPP",
-      "outputSourceFile": "server/ServerOptions.gen.hpp",
+      "configFile": "rserver.conf",
+      "outputSourceFile": "server/include/server/ServerOptions.gen.hpp",
       "additionalIncludes": [
          "<boost/regex.hpp>", 
          "<boost/utility.hpp>",
@@ -104,8 +105,7 @@
             "memberName": "wwwPort_",
             "type": "string",
             "defaultValue": "",
-            "tempName": "pWwwPort",
-            "tempType": "string",
+            "skipAccessorGeneration": true,
             "description": "The port that RStudio Server will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL)."
          },
          {

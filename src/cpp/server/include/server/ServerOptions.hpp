@@ -56,7 +56,42 @@ public:
 
    std::string gwtPrefix() const;
 
+   std::string wwwPort(bool secure = false) const
+   {
+      if (!wwwPort_.empty())
+      {
+         return wwwPort_;
+      }
+      else
+      {
+         if (secure)
+            return std::string("443");
+         else
+            return std::string("8787");
+      }
+   }
+
+   std::string monitorSharedSecret() const
+   {
+      return monitorSharedSecret_;
+   }
+
+   bool serverOffline() const
+   {
+      return serverOffline_;
+   }
+
+   std::string getOverlayOption(const std::string& name)
+   {
+      return overlayOptions_[name];
+   }
+
 private:
+   std::string monitorSharedSecret_;
+   bool serverOffline_;
+   core::FilePath installPath_;
+
+   std::map<std::string,std::string> overlayOptions_;
 
    void resolvePath(const core::FilePath& basePath,
                     std::string* pPath) const;
