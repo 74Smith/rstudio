@@ -277,7 +277,7 @@ void handleLoginAsUser(const std::string& username,
    {
       // build the path based on the session
       std::string sessionId = request.queryParamValue("sessionId");
-      if (!sessionId.empty())
+      if (!sessionId.empty() && sessionId != "null")
       {
          path = "/s/" + sessionId + "/";
       }
