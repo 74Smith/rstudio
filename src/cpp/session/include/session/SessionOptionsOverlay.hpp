@@ -34,5 +34,6 @@
 #define kSessionProxyEnabled                 "session-proxy-enabled"
 #define kSessionProxyPort                    "session-proxy-port"
 #define kLauncherAvailable                   "launcher-available"
+#define kSessionCollabServer                 "session-collab-server"
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 

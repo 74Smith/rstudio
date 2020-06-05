@@ -91,7 +91,11 @@ void Options::addOverlayOptions(
       (kLauncherAvailable,
        value<std::string>(&overlayOptions_[kLauncherAvailable])
                           ->default_value("0"),
-       "launcher available");
+       "launcher available")
+      (kSessionCollabServer,
+       value<std::string>(&overlayOptions_[kSessionCollabServer])
+                          ->default_value("0"),
+       "collaboration happens over the server");
 
    // get R versions json (override of R versions file for containers)
    std::string versionsJson = core::system::getenv(kRStudioRVersionsJson);

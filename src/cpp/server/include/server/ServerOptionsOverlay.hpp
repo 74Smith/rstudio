@@ -45,6 +45,8 @@
 #define kServerProjectSharingRootDir               "server-project-sharing-root-dir"
 #define kServerUserHomePage                        "server-user-home-page"
 
+#define kFilebasePath                              "filebase-path"
+#define kRSessionCollabServer                      "rsession-collab-server"
 #define kRSessionExecCommand                       "rsession-exec-command"
 #define kRSessionNoProfile                         "rsession-no-profile"
 #define kRSessionDiagnosticsEnabled                "rsession-diagnostics-enabled"

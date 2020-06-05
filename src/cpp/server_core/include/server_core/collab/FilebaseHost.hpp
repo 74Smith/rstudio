@@ -24,23 +24,30 @@ namespace rstudio {
 namespace core {
    class Error;
    namespace system {
-      class ProcessSupervisor;
+      class ProcessOptions;
+      class ProcessCallbacks;
    }
 }
 }
  
 namespace rstudio {
-namespace session {
-namespace modules { 
-namespace collab {
+namespace server_core {
+namespace collab { 
+
+typedef boost::function<core::Error (
+  const std::string& executable,
+  const std::vector<std::string>& args,
+  const core::system::ProcessOptions& options,
+  const core::system::ProcessCallbacks& cb)> SupervisedRunner;
 
 class FilebaseHost : boost::noncopyable,
                      public boost::enable_shared_from_this<FilebaseHost>
 {
 public:
    FilebaseHost();
-   core::Error start(const std::string& initialDataPath,
-                     core::system::ProcessSupervisor& supervisor,
+   core::Error start(const std::string& basePath,
+                     const std::string& initialDataPath,
+                     SupervisedRunner& supervisor,
                      boost::function<void(int)> onStarted,
                      boost::function<void(core::Error)> onError,
                      boost::function<void()> onCompleted);
@@ -58,8 +65,7 @@ private:
 };
 
 } // namespace collab
-} // namespace modules
-} // namespace session
+} // namespace server_core
 } // namespace rstudio
 
 #endif
