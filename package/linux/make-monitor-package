@@ -29,20 +29,7 @@ fi
 # perform the compilation
 make
 
-# determine platform
-if [ "$DISTRO" == "precise" ]; then
-  PLATFORM=debian
-elif [ "$DISTRO" == "centos6" ]; then
-  PLATFORM=redhat
-elif [ "$DISTRO" == "opensuse" ]; then
-  PLATFORM=suse
-elif [ "$DISTRO" == "opensuse15" ]; then
-  PLATFORM=suse15
-elif [ "$DISTRO" == "centos8" ]; then
-  PLATFORM=centos8
-fi
-
-OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${PLATFORM}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
+OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
   OUTPUT_FOLDER="$OUTPUT_FOLDER-$RSTUDIO_VERSION_SUFFIX"
 fi
