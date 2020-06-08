@@ -136,6 +136,14 @@ generateRmd <- function (optionsJson) {
             next
          }
          
+         if (typeof(optionName) == "list") {
+            optionConstant <- optionName[["constant"]]
+            optionName <- optionName[["value"]]
+            if (is.null(optionName)) {
+               stop(sprintf("No user constant value specified for %s - required for documentation", optionConstant))
+            }
+         }
+         
          description <- option$description
          type <- option$tempType
          if (is.null(type)) {

@@ -313,7 +313,7 @@ Default: `FALSE  `
 
 ### *monitor* Settings
 
-**kMonitorIntervalSeconds**  
+**monitor-interval-seconds**  
 The interval in seconds at which the monitor is probed for new data.  
   
 Type: int  

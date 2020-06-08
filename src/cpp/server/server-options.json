@@ -402,7 +402,7 @@
       ],
       "monitor": [
          {
-            "name": {"constant": "kMonitorIntervalSeconds"},
+            "name": {"constant": "kMonitorIntervalSeconds", "value": "monitor-interval-seconds"},
             "memberName": "monitorIntervalSeconds_",
             "type": "int",
             "defaultValue": 60,
