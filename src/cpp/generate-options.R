@@ -136,6 +136,11 @@ generateRmd <- function (optionsJson) {
             next
          }
          
+         isHidden <- option$isHidden
+         if (isHidden) {
+            # if marked hidden, do not document this option
+         }
+         
          if (typeof(optionName) == "list") {
             optionConstant <- optionName[["constant"]]
             optionName <- optionName[["value"]]
@@ -376,6 +381,28 @@ generateProgramOptions <- function (optionsJson) {
             }
          }
          
+         implicitValueStr <- ""
+         implicitValue <- option$implicitValue
+         if (is.null(implicitValue)) {
+            implicitValueStr <- ""
+         } else {
+            implicitValueCode <- if (typeof(implicitValue) == "list") implicitValue[["code"]] else NULL
+            if (is.null(implicitValueCode)) {
+               if (storageType == "std::string") {
+                  if (implicitValue != "std::string()") {
+                     # strings need to be quoted
+                     implicitValue <- sprintf("\"%s\"", implicitValue)
+                  }
+               } else if (storageType == "bool") {
+                  implicitValue <- if (implicitValue) "true" else "false"   
+               }
+            } else {
+               implicitValue <- defaultValueCode
+            }
+            
+            implcitValueStr <- sprintf("->implicit_value(%s)", implicitValue)
+         }
+         
          isMultitoken <- option$isMultitoken
          if (is.null(isMultitoken)) {
             isMultitoken <- FALSE
@@ -394,7 +421,7 @@ generateProgramOptions <- function (optionsJson) {
          
          optionName <- if (isOptionNameConstant) optionName else sprintf("\"%s\"", optionName)
          optionSet <- paste0(sprintf("      (%s,\n", optionName),
-                             sprintf("      value<%s>(%s)->default_value(%s)%s,\n", storageType, storageMember, defaultValue, multitoken),
+                             sprintf("      value<%s>(%s)->default_value(%s)%s%s,\n", storageType, storageMember, defaultValue, implicitValueStr, multitoken),
                              sprintf("      %s)", description))
          boostOptions <- paste(boostOptions, optionSet, sep="\n")                               
       }

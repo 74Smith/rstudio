@@ -1,0 +1,511 @@
+{
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "metadata": {
+      "generatorType": "ProgramOptions",
+      "namespace": "rstudio::session",
+      "includeGuard": "SESSION_SESSION_OPTIONS_GEN_HPP",
+      "configFile": "rsession.conf",
+      "docDescription": "The following is a list of available options that can be specified in the `rsession.conf` configuration file, which controls behavior of the `rsession` process, allowing you to tune various R session parameters.",
+      "outputSourceFile": "session/include/session/SessionOptions.gen.hpp",
+      "outputDocFile": "../../docs/server/rsession-config.Rmd.in",
+      "additionalIncludes": [
+         "<session/SessionConstants.hpp>"
+      ]
+   },
+   "options": {
+      "tests": [
+         {
+            "name": {"constant": "kRunTestsSessionOption", "value": "run-tests"},
+            "isHidden": true,
+            "memberName": "runTests_",
+            "type": "bool",
+            "defaultValue": false,
+            "implicitValue": true,
+            "description": "Runs unit tests and exits."
+         }
+      ],
+      "script": [
+         {
+            "name": {"constant": "kRunScriptSessionOption", "value": "run-script"},
+            "isHidden": true,
+            "memberName": "runScript_",
+            "type": "string",
+            "description": "Runs an R script and exits."
+         }
+      ],
+      "verify": [
+         {
+            "name": {"constant": "kVerifyInstallationSessionOption", "value": "verify-installation"},
+            "memberName": "verifyInstallation_",
+            "defaultValue": false,
+            "description": "Verifies that the session installation is working correctly and exits."
+         }
+      ],
+      "program": [
+         {
+            "name": {"constant": "kProgramModeSessionOption", "value": "program-mode"},
+            "isHidden": true,
+            "type": "string",
+            "memberName": "programMode_",
+            "defaultValue": "server",
+            "description": "The program mode the session is running in (desktop or server)."
+         }
+      ],
+      "log": [
+         {
+            "name": "log-stderr",
+            "isHidden": true,
+            "type": "bool",
+            "memberName": "logStderr_",
+            "defaultValue": false,
+            "description": "Writes log entries to stderr in addition to any other configured log destinations."
+         }
+      ]
+      "docs": [
+         {
+            "name": "docs-url",
+            "type": "string",
+            "memberName": "docsURL_",
+            "description": "If specified, overrides the URL to navigate to when a user clicks on the RStudio help link."
+         }
+      ],
+      "www": [
+         {
+            "name": "www-local-path",
+            "type": "core::FilePath",
+            "defautValue": "www",
+            "memberName": "wwwLocalPath_",
+            "description": "The relative path from the RStudio installation directory, or absolute path where web assets are stored."
+         },
+         {
+            "name": "www-symbol-maps-path",
+            "memberName": "wwwSymbolMapsPath_",
+            "type": "core::FilePath",
+            "defaultValue": "www-symbolmaps",
+            "description": "The relative path from the RStudio installation directory, or absolute path, where symbol maps are stored."
+         },
+         {
+            "name": {"constant": "kWwwPortSessionOption", "value": "www-port"},
+            "isHidden": true,
+            "type": "string",
+            "defaultValue": "8787",
+            "memberName": "wwwPort_",
+            "description": "The HTTP port to listen on for incoming connections. This is generally only used with Launcher sessions."
+         },
+         {
+            "name": {"constant": "kWwwAddressSessionOption", "value": "www-address"},
+            "isHidden": true,
+            "type": "string",
+            "defaultValue": "127.0.0.1",
+            "memberName": "wwwAddress_",
+            "description": "The address to listen on for incoming connections. This is generally only used with Launcher sessions."
+         },
+         {
+            "name": {"constant": "kStandaloneSessionOption", "value": "standalone"},
+            "isHidden": true,
+            "type": "bool",
+            "defaultValue": false,
+            "memberName": "standalone_",
+            "description": "Runs the session in standalone mode, indicating we should use HTTP communication. This is generally only used with Launcher sessions."
+         },
+         {
+            "name": {"constant": "kVerifySignaturesSessionOption", "value": "verify-signatures"},
+            "isHidden": true,
+            "type": "bool",
+            "defaultValue": false,
+            "memberName": "verifySignatures_",
+            "description": "Indicates whether or not to verify signatures on incoming requests. This is generally only used with Launcher sessions."
+         }
+      ]
+      "session": [
+         {
+            "name": {"constant": "kTimeoutSessionOption", "value": "session-timeout-minutes"},
+            "type": "int",
+            "memberName": "timeoutMinutes_",
+            "defaultValue": 120,
+            "description": "The amount of minutes before a session times out, at which point the session will either suspend or exit."
+         },
+         {
+            "name": {"constant": "kTimeoutSuspendSessionOption", "value": "session-timeout-suspend"},
+            "type": "bool",
+            "memberName": "timeoutSuspend_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to suspend the session after the timeout has elapsed. Setting this to `false` will cause the session to quit instead of suspending to disk when the session times out."
+         },
+         {
+            "name": {"constant", "kDisconnectedTimeoutSessionOption", "value": "session-disconnected-timeout-minutes"},
+            "type": "int",
+            "memberName": "disconnectedTimeoutMinutes_",
+            "defaultValue": 0,
+            "description": "If set, causes the session to time out after not receiving any new connections within the specified minutes. This behavior is generally not needed, and you should instead use session-timeout-minutes".
+         },
+         {
+            "name": "session-preflight-script",
+            "type": "string",
+            "memberName": "preflightScript_",
+            "description": "Sets a script to be run on startup before any R initialization has occurred."
+         },
+         {
+            "name": "session-create-public-folder",
+            "type": "bool",
+            "memberName": "createPublicFolder_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to create a `Public` folder for the user whenever the session starts. This folder will have global read permissions, and can be used as a simple means for users to share files. It is recommended you do not use this feature, and instead use the more advanced Project Sharing features."
+         },
+         {
+            "name": "session-create-profile",
+            "type": "bool",
+            "memberName": "createProfile_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to create a default empty .Rprofile script within the user's home directory, which can be altered to perform any desired common startup tasks."
+         },
+         {
+            "name": "session-rprofile-on-resume-default",
+            "type": "bool",
+            "memberName": "rProfileOnResumeDefault_",
+            "defaultValue": false,
+            "description": "Specifies the default user setting for running the Rprofile when sessions are resumed."
+         },
+         {
+            "name": "session-save-action-default",
+            "type": "string",
+            "memberName": "saveActionDefault_",
+            "description": "Specifies the default save action (yes, no, or ask)."
+         },
+         {
+            "name": "session-default-working-dir",
+            "type": "string",
+            "memberName": "defaultWorkingDir_",
+            "description": "Specifies the default working directory to use for new sessions."
+         },
+         {
+            "name": "session-default-new-project-dir",
+            "type": "string",
+            "isDeprecated": true,
+            "memberName": "deprecatedDefaultProjectDir_",
+            "defaultValue": "~"
+            "description": "Specifies the default directory to use for new projects."
+         },
+         {
+            "name": "show-help-home",
+            "type": "bool",
+            "memberName": "showHelpHome_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to show the help home page on startup."
+         },
+         {
+            "name": "session-default-console-term",
+            "type": "string",
+            "memberName": "defaultConsoleTerm_",
+            "defaultValue": "xterm-256color",
+            "description": "Specifies the default TERM setting for the R console."
+         },
+         {
+            "name": "session-default-clicolor-force",
+            "type": "bool",
+            "memberName": "defaultCliColorForce_",
+            "defaultValue": true,
+            "description": "Specifies the default CLICOLOR_FORCE setting for the R console."
+         },
+         {
+            "name": "session-quit-child-processes-on-exit",
+            "type": "bool",
+            "memberName": "quitChildProcessesOnExit_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to quit child processes of the session on exit. If unset, child processes created by forking or parallel processing may continue to run in the background after the session is terminated."
+         },
+         {
+            "name": "session-first-project-template-path",
+            "type": "string",
+            "memberName": "firstProjectTemplatePath_",
+            "description": "Specifies the path to a first project template which will be copied into new users' home directories and opened the first time they run a session. The template can optionally be configured with `DefaultOpenDocs` to cause documents to automatically be opened for the first project."
+         },
+         {
+            "name": "default-rsconnect-server",
+            "type": "string",
+            "memberName": "defaultRSConnectServer_",
+            "description": "Specifies the default RStudio Connect server URL."
+         },
+         {
+            "name": {"constant": "kTerminalPortOption", "value": "terminal-port"},
+            "isHidden": true,
+            "type": "string",
+            "memberName": "terminalPort_",
+            "description": "If specified, sets the port to bind the terminal server to. This should generally only be set for containerized Launcher sessions, where the port must be known."
+         },
+         {
+            "name": {"constant": "kWebSocketPingInterval", "value": "websocket-ping-seconds"}
+            "type": "int",
+            "memberName": "webSocketPingSeconds_",
+            "defaultValue": 10,
+            "description": "Specifies the WebSocket keep-alive ping interval for session terminals."
+         },
+         {
+            "name": {"constant": "kWebSocketConnectTimeout", "value": "websocket-connect-timeout"},
+            "type": "int",
+            "memberName": "webSocketConnectTimeout_",
+            "defaultValue": 3,
+            "description": "Specifies the WebSocket initial connection timeout in seconds for session terminals."
+         },
+         {
+            "name": {"constant": "kWebSocketLogLevel", "value": "websocket-log-level"},
+            "type": "int",
+            "memberName": "webSocketLogLevel_",
+            "defaultValue": 0,
+            "description": "Specifies the WebSocket log level for session terminals ((0=none, 1=errors, 2=activity, 3=all)."
+         },
+         {
+            "name": {"constant": "kWebSocketHandshakeTimeout", "value": "websocket-handshake-timeout"},
+            "type": "int",
+            "memberName": "webSocketHandshakeTimeoutMs_",
+            "defaultValue": 5000,
+            "description": "Specifies the WebSocket protocol handshake timeout for session terminals in milliseconds."
+         },
+         {
+            "name": {"constant": "kPackageOutputInPackageFolder", "value": "package-output-to-package-folder"},
+            "type": "bool",
+            "memberName": "packageOutputToPackageFolder_",
+            "defaultValue": false,
+            "description": "Specifies whether or not package builds output to the package project folder."
+         },
+         {
+            "name": {"constant": "kUseSecureCookiesSessionOption", "value": "session-use-secure-cookies"},
+            "type": "bool",
+            "isHidden": true,
+            "memberName": "useSecureCookies_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to mark cookies as secure."
+         },
+         {
+            "name": {"constant": "kIFrameEmbeddingSessionOption", "value": "session-iframe-embedding"},
+            "isHidden": true,
+            "type": "bool",
+            "memberName": "iFrameEmbedding_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to mark cookies as samesite=none for iFrame embedding."
+         },
+         {
+            "name": {"constant": "kLegacyCookiesSessionOption", "value": "session-legacy-cookies"},
+            "isHidden": true,
+            "type": "bool",
+            "memberName": "legacyCookies_",
+            "defaultValue": false,
+            "description": "Indicates whether or not RStudio should revert to legacy behavior by not setting the SameSite cookie attribute and to emit a second legacy cookie when iFrame embedding is in use."
+         },
+         {
+            "name": "restrict-directory-view",
+            "type": "bool",
+            "memberName": "restrictDirectoryView_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to restrict the directories that can be viewed within the IDE."
+         },
+         {
+            "name": "directory-view-whitelist",
+            "type": "string",
+            "memberName": "directoryViewWhitelist_",
+            "description": "Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:)."
+         },
+         {
+            "name": {"constant": "kSessionEnvVarSaveBlacklistst", "value": "session-env-var-save-blacklist"},
+            "type": "string",
+            "memberName": "envVarSaveBlacklist_",
+            "description": "Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:)."
+         }
+      ],
+      "allow": [
+         
+      ]
+
+   // allow options
+   options_description allow("allow");
+   allow.add_options()
+      ("allow-vcs-executable-edit",
+         value<bool>(&allowVcsExecutableEdit_)->default_value(true),
+         "allow editing of vcs executables")
+      ("allow-r-cran-repos-edit",
+         value<bool>(&allowCRANReposEdit_)->default_value(true),
+         "Allow editing of CRAN repository")
+      ("allow-vcs",
+         value<bool>(&allowVcs_)->default_value(true),
+         "allow use of version control features")
+      ("allow-package-installation",
+         value<bool>(&allowPackageInstallation_)->default_value(true),
+         "allow installation of packages from the packages pane")
+      ("allow-shell",
+         value<bool>(&allowShell_)->default_value(true),
+         "allow access to shell dialog")
+      ("allow-terminal-websockets",
+         value<bool>(&allowTerminalWebsockets_)->default_value(true),
+         "allow connection to terminal sessions with websockets")
+      ("allow-file-downloads",
+         value<bool>(&allowFileDownloads_)->default_value(true),
+         "allow file downloads from the files pane")
+      ("allow-file-uploads",
+         value<bool>(&allowFileUploads_)->default_value(true),
+         "allow file uploads from the files pane")
+      ("allow-remove-public-folder",
+         value<bool>(&allowRemovePublicFolder_)->default_value(true),
+         "allow removal of the user public folder")
+      ("allow-rpubs-publish",
+         value<bool>(&allowRpubsPublish_)->default_value(true),
+        "allow publishing content to external services")
+      ("allow-external-publish",
+         value<bool>(&allowExternalPublish_)->default_value(true),
+        "allow publishing content to external services")
+      ("allow-publish",
+         value<bool>(&allowPublish_)->default_value(true),
+        "allow publishing content")
+      ("allow-presentation-commands",
+         value<bool>(&allowPresentationCommands_)->default_value(false),
+       "allow presentation commands")
+      ("allow-full-ui",
+         value<bool>(&allowFullUI_)->default_value(true),
+       "allow full standalone ui mode")
+      ("allow-launcher-jobs",
+         value<bool>(&allowLauncherJobs_)->default_value(true),
+         "allow running jobs via launcher");
+
+   // r options
+   bool rShellEscape; // no longer works but don't want to break any
+                      // config files which formerly used it
+                      // TODO: eliminate this option entirely
+   options_description r("r") ;
+   r.add_options()
+      ("r-core-source",
+         value<std::string>(&coreRSourcePath_)->default_value("R"),
+         "Core R source path")
+      ("r-modules-source", 
+         value<std::string>(&modulesRSourcePath_)->default_value("R/modules"),
+         "Modules R source path")
+      ("r-session-library",
+         value<std::string>(&sessionLibraryPath_)->default_value("R/library"),
+         "R library path")
+      ("r-session-package-archives",
+          value<std::string>(&sessionPackageArchivesPath_)->default_value("R/packages"),
+         "R package archives path")
+      ("r-libs-user",
+         value<std::string>(&rLibsUser_)->default_value(""),
+         "R user library path")
+      ("r-cran-repos",
+         value<std::string>(&rCRANUrl_)->default_value(""),
+         "Default CRAN repository")
+      ("r-cran-repos-file",
+         value<std::string>(&rCRANReposFile_)->default_value(
+           core::system::xdg::systemConfigFile("repos.conf").getAbsolutePath()),
+         "Path to configuration file with default CRAN repositories")
+      ("r-cran-repos-url",
+         value<std::string>(&rCRANReposUrl_)->default_value(""),
+         "URL to configuration file with optional CRAN repositories")
+      ("r-auto-reload-source",
+         value<bool>(&autoReloadSource_)->default_value(false),
+         "Reload R source if it changes during the session")
+      ("r-compatible-graphics-engine-version",
+         value<int>(&rCompatibleGraphicsEngineVersion_)->default_value(12),
+         "Maximum graphics engine version we are compatible with")
+      ("r-resources-path",
+         value<std::string>(&rResourcesPath_)->default_value("resources"),
+         "Directory containing external resources")
+      ("r-shell-escape",
+         value<bool>(&rShellEscape)->default_value(false),
+         "Support shell escape (deprecated, no longer works)")
+      ("r-home-dir-override",
+         value<std::string>(&rHomeDirOverride_)->default_value(""),
+         "Override for R_HOME (used for debug configurations)")
+      ("r-doc-dir-override",
+         value<std::string>(&rDocDirOverride_)->default_value(""),
+         "Override for R_DOC_DIR (used for debug configurations)")
+      ("r-restore-workspace",
+         value<int>(&rRestoreWorkspace_)->default_value(kRestoreWorkspaceDefault),
+         "Override user/project restore workspace setting")
+      ("r-run-rprofile",
+         value<int>(&rRunRprofile_)->default_value(kRunRprofileDefault),
+         "Override user/project .Rprofile run setting");
+
+   // limits options
+   options_description limits("limits");
+   limits.add_options()
+      ("limit-file-upload-size-mb",
+       value<int>(&limitFileUploadSizeMb_)->default_value(0),
+       "limit of file upload size")
+      ("limit-cpu-time-minutes",
+       value<int>(&limitCpuTimeMinutes_)->default_value(0),
+       "limit on time of top level computations")
+      ("limit-xfs-disk-quota",
+       value<bool>(&limitXfsDiskQuota_)->default_value(false),
+       "limit xfs disk quota");
+   
+   // external options
+   options_description external("external");
+   external.add_options()
+      ("external-rpostback-path", 
+       value<std::string>(&rpostbackPath_)->default_value(kDefaultPostbackPath),
+       "Path to rpostback executable")
+      ("external-consoleio-path",
+       value<std::string>(&consoleIoPath_)->default_value("bin/consoleio.exe"),
+       "Path to consoleio executable")
+      ("external-gnudiff-path",
+       value<std::string>(&gnudiffPath_)->default_value("bin/gnudiff"),
+       "Path to gnudiff utilities (windows-only)")
+      ("external-gnugrep-path",
+       value<std::string>(&gnugrepPath_)->default_value("bin/gnugrep"),
+       "Path to gnugrep utilities (windows-only)")
+      ("external-msysssh-path",
+       value<std::string>(&msysSshPath_)->default_value("bin/msys-ssh-1000-18"),
+       "Path to msys_ssh utilities (windows-only)")
+      ("external-sumatra-path",
+       value<std::string>(&sumatraPath_)->default_value("bin/sumatra"),
+       "Path to SumatraPDF (windows-only)")
+      ("external-winutils-path",
+       value<std::string>(&winutilsPath_)->default_value("bin/winutils"),
+       "Path to Hadoop Winutils (windows-only)")
+      ("external-hunspell-dictionaries-path",
+       value<std::string>(&hunspellDictionariesPath_)->default_value("resources/dictionaries"),
+       "Path to hunspell dictionaries")
+      ("external-mathjax-path",
+        value<std::string>(&mathjaxPath_)->default_value("resources/mathjax-27"),
+        "Path to mathjax library")
+      ("external-pandoc-path",
+        value<std::string>(&pandocPath_)->default_value(kDefaultPandocPath),
+        "Path to pandoc binaries")
+      ("external-libclang-path",
+        value<std::string>(&libclangPath_)->default_value(kDefaultRsclangPath),
+        "Path to libclang shared library")
+      ("external-libclang-headers-path",
+        value<std::string>(&libclangHeadersPath_)->default_value(
+                                       "resources/libclang/builtin-headers"),
+        "Path to libclang builtin headers")
+      ("external-winpty-path",
+        value<std::string>(&winptyPath_)->default_value("bin"),
+         "Path to winpty binaries");
+   
+   // git options
+   options_description git("git");
+   git.add_options()
+         ("git-commit-large-file-size",
+          value<int>(&gitCommitLargeFileSize_)->default_value(5 * 1024 * 1024),
+          "warn when attempting to commit files larger than this size (in bytes; set 0 to disable)");
+
+   // user options (default user identity to current username)
+   std::string currentUsername = core::system::username();
+   std::string project, scopeId;
+   options_description user("user") ;
+   user.add_options()
+      (kUserIdentitySessionOption "," kUserIdentitySessionOptionShort,
+       value<std::string>(&userIdentity_)->default_value(currentUsername),
+       "user identity" )
+      (kShowUserIdentitySessionOption,
+       value<bool>(&showUserIdentity_)->default_value(true),
+       "show the user identity")
+      (kProjectSessionOption "," kProjectSessionOptionShort,
+       value<std::string>(&project)->default_value(""),
+       "active project" )
+      (kScopeSessionOption "," kScopeSessionOptionShort,
+        value<std::string>(&scopeId)->default_value(""),
+       "session scope id")
+      ("launcher-token",
+       value<std::string>(&launcherToken_)->default_value(""),
+       "token identifying session launcher");
+      
+   }
+}
+
