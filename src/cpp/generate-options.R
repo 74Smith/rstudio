@@ -109,6 +109,11 @@ generateRmd <- function (optionsJson) {
    metadata <- optionsJson$metadata
    
    configFile <- metadata$configFile
+   outputDocFile <- metadata$outputDocFile
+   if (is.null(outputDocFile)) {
+      stop(sprintf("No outputDocFile specified for %s config", configFile))
+   }
+   
    rmd <- sprintf("## %s\n", configFile)
    
    docDescription <- metadata$docDescription
@@ -121,8 +126,9 @@ generateRmd <- function (optionsJson) {
    
    options <- optionsJson$options
    for (category in names(options)) {
-      rmd <- paste0(rmd, sprintf("### *%s* Settings", category), "\n")
+      rmd <- paste(rmd, sprintf("### *%s* Settings", category), sep="\n")
       
+      categoryOptions <- ""
       for (option in options[[category]]) {
          optionName <- option$name
          if (is.null(optionName)) {
@@ -137,15 +143,16 @@ generateRmd <- function (optionsJson) {
          }
          default <- option$defaultValue
          
-         rmd <- paste0(rmd, "\n", 
-                       sprintf("**%s**", optionName), "\n",
-                       description, "\n\n",
-                       sprintf("Type: %s", type), "\n",
-                       sprintf("Default: `%s`", default, "\n\n"))
+         categoryOptions <- paste0(categoryOptions,
+                                   sprintf("**%s**  \n", optionName),
+                                   description, "  \n  \n",
+                                   sprintf("Type: %s  \n", type),
+                                   sprintf("Default: `%s  `\n  \n", default))
       }
+      rmd <- paste(rmd, categoryOptions, sep="\n\n")
    }
    
-   cat(paste0(rmd, "\n"))
+   writeLines(rmd, con = outputDocFile)
 }
 
 # generates options CPP code in boost::program_options format
@@ -435,6 +442,7 @@ generate <- function (optionsFile) {
    if (generatorType == "ProgramOptions") {
       cat(sprintf("Generating program options from %s\n", optionsFile))
       generateProgramOptions(optionsJson)
+      cat("Generating documentation\n")
       generateRmd(optionsJson)
    } else {
       stop(sprintf("Requested generator type %s is not supported", generatorType))

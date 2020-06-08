@@ -1,0 +1,322 @@
+## rserver.conf
+
+The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of the `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect RStudio Server.
+
+
+### *verify* Settings
+
+**verify-installation**  
+Runs verification mode to verify the current installation.  
+  
+Type: bool  
+Default: `FALSE  `
+  
+
+### *server* Settings
+
+**server-working-dir**  
+The default working directory of the rserver process.  
+  
+Type: string  
+Default: `/  `
+  
+**server-user**  
+The user account of the rserver process.  
+  
+Type: string  
+Default: `rstudio-server  `
+  
+**server-daemonize**  
+Indicates whether or not the rserver process should run as a daemon.  
+  
+Type: bool  
+Default: `core::system::effectiveUserIsRoot()  `
+  
+**server-pid-file**  
+The path to a file where the rserver daemon's pid is written.  
+  
+Type: string  
+Default: `/var/run/rstudio-server.pid  `
+  
+**server-app-armor-enabled**  
+Indicates whether or not to enable AppArmor profiles for the rserver process.  
+  
+Type: bool  
+Default: `FALSE  `
+  
+**server-set-umask**  
+If enabled, sets the rserver process umask to 022 on startup, which causes new files to have rw-r-r permissions.  
+  
+Type: bool  
+Default: `TRUE  `
+  
+**secure-cookie-key-file**  
+If set, overrides the default path of the secure-cookie-key file used for encrypting cookies.  
+  
+Type: core::FilePath  
+Default: `  `
+  
+**server-data-dir**  
+Path to the data directory where RStudio Server will write run-time state.  
+  
+Type: core::FilePath  
+Default: `/var/run/rstudio-server  `
+  
+**server-add-header**  
+Adds a header to all responses from RStudio Server. This option can be specified multiple times to add multiple headers.  
+  
+Type: stringVector  
+
+### *www* Settings
+
+**www-address**  
+The network address that RStudio Server will listen on for incoming connections.  
+  
+Type: string  
+Default: `0.0.0.0  `
+  
+**www-port**  
+The port that RStudio Server will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).  
+  
+Type: string  
+Default: `  `
+  
+**www-url-path-prefix**  
+The path prefix added by a proxy to the incoming RStudio URL. This setting is used so RStudio Server knows what path it is being served from. If running RStudio Server behind a path-modifying proxy, this should be changed to match the base RStudio Server URL.  
+  
+Type: string  
+Default: `/  `
+  
+**www-local-path**  
+The relative path from the RStudio installation directory, or absolute path where web assets are stored.  
+  
+Type: string  
+Default: `www  `
+  
+**www-symbol-maps-path**  
+The relative path from the RStudio installation directory, or absolute path, where symbol maps are stored.  
+  
+Type: core::FilePath  
+Default: `www-symbolmaps  `
+  
+**www-use-emulated-stack**  
+Indicates whether or not to use GWT's emulated stack.  
+  
+Type: bool  
+Default: `FALSE  `
+  
+**www-thread-pool-size**  
+The size of the threadpool from which requests will be serviced. This may be increased to enable more concurrency, but should only be done if the underlying hardware has more than 2 cores. It is recommended to use a value that is <= to the number of hardware cores, or <= to two times the number of hardware cores if the hardware utilizes hyperthreading.  
+  
+Type: int  
+Default: `2  `
+  
+**www-proxy-localhost**  
+Indicates whether or not to proxy requests to localhost ports over the main server port. This should generally be enabled, and is used to proxy HTTP traffic within a session that belongs to code running within the session (e.g. Shiny or Plumber APIs)  
+  
+Type: bool  
+Default: `TRUE  `
+  
+**www-verify-user-agent**  
+Indicates whether or not to verify connecting browser user agents to ensure they are compatible with RStudio Server.  
+  
+Type: bool  
+Default: `TRUE  `
+  
+**www-iframe-embedding**  
+Indicates whether or not RStudio is embedded into an iFrame so cookies' SameSite behavior can be adjusted.  
+  
+Type: bool  
+Default: `FALSE  `
+  
+**www-legacy-cookies**  
+Indicates whether or not RStudio should revert to legacy behavior by not setting the SameSite cookie attribute and to emit a second legacy cookie when iFrame embedding is in use.  
+  
+Type: bool  
+Default: `FALSE  `
+  
+**www-frame-origin**  
+Specifies the allowed origin for the iFrame hosting RStudio if iFrame embedding is enabled.  
+  
+Type: string  
+Default: `none  `
+  
+**www-enable-origin-check**  
+If enabled, cause RStudio to enforce that incoming request origins are from the host domain. This can be added for additional security. See https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#verifying-origin-with-standard-headers  
+  
+Type: bool  
+Default: `FALSE  `
+  
+**www-allow-origin**  
+Specifies an additional origin that requests are allowed from, even if it does not match the host domain. Used if origin checking is enabled.  
+  
+Type: stringVector  
+
+### *rsession* Settings
+
+**rsession-which-r**  
+The path to the main R program (e.g. /usr/bin/R). This should be set if no versions are specified in /etc/rstudio/r-versions and the default R installation is not available on the system path.  
+  
+Type: string  
+Default: `  `
+  
+**rsession-path**  
+The relative path from the RStudio installation directory, or absolute path to the rsession executable.  
+  
+Type: string  
+Default: `rsession  `
+  
+**rldpath-path**  
+The path to the r-ldpath script which specifies extra library paths for R versions.  
+  
+Type: string  
+Default: `r-ldpath  `
+  
+**rsession-ld-library-path**  
+Specifies additional LD_LIBRARY_PATHs to use for R sessions.  
+  
+Type: string  
+Default: `  `
+  
+**rsession-config-file**  
+If set, overrides the path to the /etc/rstudio/rsession.conf configuration file. The specified path may be a relative path from the RStudio installation directory, or an absolute path.  
+  
+Type: string  
+Default: `  `
+  
+**rsession-proxy-max-wait-secs**  
+The maximum time to wait in seconds for a successful response when proxying requests to rsession.  
+  
+Type: int  
+Default: `10  `
+  
+**rsession-memory-limit-mb**  
+The limit in MB that an rsession process may consume.  
+  
+Type: int  
+Default: `0  `
+  
+**rsession-stack-limit-mb**  
+The limit in MB that an rsession process may consume for its stack.  
+  
+Type: int  
+Default: `0  `
+  
+**rsession-process-limit**  
+The maximum number of allowable rsession processes.  
+  
+Type: int  
+Default: `0  `
+  
+
+### *database* Settings
+
+**database-config-file**  
+If set, overrides the path to the /etc/rstudio/database.conf configuration file.  
+  
+Type: string  
+Default: `  `
+  
+
+### *auth* Settings
+
+**auth-none**  
+If set, disables multi-user authentication.  
+  
+Type: bool  
+Default: `!core::system::effectiveUserIsRoot()  `
+  
+**auth-validate-users**  
+Indicates whether or not to validate that authenticated users exist on the target system.  
+  
+Type: bool  
+Default: `core::system::effectiveUserIsRoot()  `
+  
+**auth-stay-signed-in-days**  
+The number of days to keep a user signed in when using the "Stay Signed In" option. Will only take affect when auth-timeout-minutes is 0 (disabled).  
+  
+Type: int  
+Default: `30  `
+  
+**auth-timeout-minutes**  
+The number of minutes a user will stay logged in while idle before required to sign in again. Set this to 0 (disabled) to enable legacy timeout auth-stay-signed-in-days.  
+  
+Type: int  
+Default: `60  `
+  
+**auth-encrypt-password**  
+Indicates whether or not to encrypt the password sent from the login form. For security purposes, we strongly recommend you leave this enabled.  
+  
+Type: bool  
+Default: `TRUE  `
+  
+**auth-login-page-html**  
+The path to a file containing additional HTML customization for the login page.  
+  
+Type: string  
+Default: `  `
+  
+**auth-rdp-login-page-html**  
+The path to a file containing additional HTML customization for the login page, as seen by RDP users.  
+  
+Type: string  
+Default: `  `
+  
+**auth-required-user-group**  
+Specifies a group that users must be in to be able to use RStudio.  
+  
+Type: string  
+Default: `  `
+  
+**auth-minimum-user-id**  
+Specifies a minimum user id value. Users with a uid lower than this value may not use RStudio.  
+  
+Type: string  
+Default: `auto  `
+  
+**auth-pam-helper-path**  
+The relative path from the RStudio installation directory, or absolute path where the PAM helper binary resides.  
+  
+Type: string  
+Default: `rserver-pam  `
+  
+**auth-pam-require-password-prompt**  
+Indicates whether or not to require the "Password: " prompt before sending the password via PAM. In most cases, this should be enabled. If using a custom PAM password prompt, you may need to disable this setting if PAM logins do not work correctly.  
+  
+Type: bool  
+Default: `TRUE  `
+  
+**auth-pam-requires-priv**  
+Deprecated - will always be true.  
+  
+Type: bool  
+Default: `TRUE  `
+  
+**auth-sign-in-throttle-seconds**  
+The minimum amount of time a user must wait before attempting to sign in again after signing out.  
+  
+Type: int  
+Default: `5  `
+  
+**auth-revocation-list-dir**  
+If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of RStudio Server 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.  
+  
+Type: core::FilePath  
+Default: `  `
+  
+**auth-cookies-force-secure**  
+Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator infront of RStudio Server. Otherwise, cookies will be marked secure if SSL is configured.  
+  
+Type: bool  
+Default: `FALSE  `
+  
+
+### *monitor* Settings
+
+**kMonitorIntervalSeconds**  
+The interval in seconds at which the monitor is probed for new data.  
+  
+Type: int  
+Default: `60  `
+  
+
