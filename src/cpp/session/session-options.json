@@ -313,113 +313,229 @@
          }
       ],
       "allow": [
-         
+         {
+            "name": "allow-vcs-executable-edit",
+            "type": "bool",
+            "memberName": "allowVcsExecutableEdit_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow editing of VCS (Version Control Systems) executables."
+         },
+         {
+            "name": "allow-r-cran-repos-edit",
+            "type": "bool",
+            "memberName": "allowCRANReposEdit_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow editing of CRAN repositories."
+         },
+         {
+            "name": "allow-vcs",
+            "type": "bool",
+            "memberName": "allowVcs_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow the use of version control features."
+         },
+         {
+            "name": "allow-package-installation",
+            "type": "bool",
+            "memberName": "allowPackageInstallation_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow installation of packages from the packages pane."
+         },
+         {
+            "name": "allow-shell",
+            "type": "bool",
+            "memberName": "allowShell_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow access to the shell dialog."
+         },
+         {
+            "name": "allow-terminal-websockets",
+            "type": "bool",
+            "memberName": "allowTerminalWebsockets_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow connections to terminal sessions with websockets."
+         },
+         {
+            "name": "allow-file-downloads",
+            "type": "bool",
+            "memberName": "allowFileDownloads_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow file downloads from the files pane."
+         },
+         {
+            "name": "allow-file-uploads",
+            "type": "bool",
+            "memberName": "allowFileUploads_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow file uploads from the files pane."
+         },
+         {
+            "name": "allow-remove-public-folder",
+            "type": "bool",
+            "memberName": "allowRemovePublicFolder_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow removal of the user public folder."
+         },
+         {
+            "name": "allow-rpubs-publish",
+            "type": "bool",
+            "memberName": "allowRpubsPublish_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow publishing of content to external services."
+         },
+         {
+            "name": "allow-external-publish",
+            "type": "bool",
+            "memberName": "allowExternalPublish_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow publishing of content to external services."
+         },
+         {
+            "name": "allow-publish",
+            "type": "bool",
+            "memberName": "allowPublish_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow publishing of content."
+         },
+         {
+            "name": "allow-presentation-commands",
+            "type": "bool",
+            "memberName": "allowPresentationCommands_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to allow presentation commands."
+         },
+         {
+            "name": "allow-full-ui",
+            "type": "bool",
+            "memberName": "allowFullUI_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow full standalone UI mode."
+         },
+         {
+            "name": "allow-launcher-jobs",
+            "type": "bool",
+            "memberName": "allowLauncherJobs_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow running jobs via the Launcher."
+         }
       ]
-
-   // allow options
-   options_description allow("allow");
-   allow.add_options()
-      ("allow-vcs-executable-edit",
-         value<bool>(&allowVcsExecutableEdit_)->default_value(true),
-         "allow editing of vcs executables")
-      ("allow-r-cran-repos-edit",
-         value<bool>(&allowCRANReposEdit_)->default_value(true),
-         "Allow editing of CRAN repository")
-      ("allow-vcs",
-         value<bool>(&allowVcs_)->default_value(true),
-         "allow use of version control features")
-      ("allow-package-installation",
-         value<bool>(&allowPackageInstallation_)->default_value(true),
-         "allow installation of packages from the packages pane")
-      ("allow-shell",
-         value<bool>(&allowShell_)->default_value(true),
-         "allow access to shell dialog")
-      ("allow-terminal-websockets",
-         value<bool>(&allowTerminalWebsockets_)->default_value(true),
-         "allow connection to terminal sessions with websockets")
-      ("allow-file-downloads",
-         value<bool>(&allowFileDownloads_)->default_value(true),
-         "allow file downloads from the files pane")
-      ("allow-file-uploads",
-         value<bool>(&allowFileUploads_)->default_value(true),
-         "allow file uploads from the files pane")
-      ("allow-remove-public-folder",
-         value<bool>(&allowRemovePublicFolder_)->default_value(true),
-         "allow removal of the user public folder")
-      ("allow-rpubs-publish",
-         value<bool>(&allowRpubsPublish_)->default_value(true),
-        "allow publishing content to external services")
-      ("allow-external-publish",
-         value<bool>(&allowExternalPublish_)->default_value(true),
-        "allow publishing content to external services")
-      ("allow-publish",
-         value<bool>(&allowPublish_)->default_value(true),
-        "allow publishing content")
-      ("allow-presentation-commands",
-         value<bool>(&allowPresentationCommands_)->default_value(false),
-       "allow presentation commands")
-      ("allow-full-ui",
-         value<bool>(&allowFullUI_)->default_value(true),
-       "allow full standalone ui mode")
-      ("allow-launcher-jobs",
-         value<bool>(&allowLauncherJobs_)->default_value(true),
-         "allow running jobs via launcher");
-
-   // r options
-   bool rShellEscape; // no longer works but don't want to break any
-                      // config files which formerly used it
-                      // TODO: eliminate this option entirely
-   options_description r("r") ;
-   r.add_options()
-      ("r-core-source",
-         value<std::string>(&coreRSourcePath_)->default_value("R"),
-         "Core R source path")
-      ("r-modules-source", 
-         value<std::string>(&modulesRSourcePath_)->default_value("R/modules"),
-         "Modules R source path")
-      ("r-session-library",
-         value<std::string>(&sessionLibraryPath_)->default_value("R/library"),
-         "R library path")
-      ("r-session-package-archives",
-          value<std::string>(&sessionPackageArchivesPath_)->default_value("R/packages"),
-         "R package archives path")
-      ("r-libs-user",
-         value<std::string>(&rLibsUser_)->default_value(""),
-         "R user library path")
-      ("r-cran-repos",
-         value<std::string>(&rCRANUrl_)->default_value(""),
-         "Default CRAN repository")
-      ("r-cran-repos-file",
-         value<std::string>(&rCRANReposFile_)->default_value(
-           core::system::xdg::systemConfigFile("repos.conf").getAbsolutePath()),
-         "Path to configuration file with default CRAN repositories")
-      ("r-cran-repos-url",
-         value<std::string>(&rCRANReposUrl_)->default_value(""),
-         "URL to configuration file with optional CRAN repositories")
-      ("r-auto-reload-source",
-         value<bool>(&autoReloadSource_)->default_value(false),
-         "Reload R source if it changes during the session")
-      ("r-compatible-graphics-engine-version",
-         value<int>(&rCompatibleGraphicsEngineVersion_)->default_value(12),
-         "Maximum graphics engine version we are compatible with")
-      ("r-resources-path",
-         value<std::string>(&rResourcesPath_)->default_value("resources"),
-         "Directory containing external resources")
-      ("r-shell-escape",
-         value<bool>(&rShellEscape)->default_value(false),
-         "Support shell escape (deprecated, no longer works)")
-      ("r-home-dir-override",
-         value<std::string>(&rHomeDirOverride_)->default_value(""),
-         "Override for R_HOME (used for debug configurations)")
-      ("r-doc-dir-override",
-         value<std::string>(&rDocDirOverride_)->default_value(""),
-         "Override for R_DOC_DIR (used for debug configurations)")
-      ("r-restore-workspace",
-         value<int>(&rRestoreWorkspace_)->default_value(kRestoreWorkspaceDefault),
-         "Override user/project restore workspace setting")
-      ("r-run-rprofile",
-         value<int>(&rRunRprofile_)->default_value(kRunRprofileDefault),
-         "Override user/project .Rprofile run setting");
+      "r": [
+         {
+            "name": "r-core-source",
+            "type": "core::FilePath",
+            "memberName": "coreRSourcePath_",
+            "defaultValue": "R",
+            "description": "Specifies the Core R source path."
+         },
+         {
+            "name": "r-modules-source",
+            "type": "core::FilePath",
+            "memberName": "modulesRSourcePath_",
+            "defaultValue": "R/modules",
+            "description": "Specifies the Modules R source path."
+         },
+         {
+            "name": "r-session-library",
+            "type": "core::FilePath",
+            "memberName": "sessionLibraryPath_",
+            "defaultValue": "R/library",
+            "description": "Specifies the R library path.",
+            "isDeprecated": true
+         },
+         {
+            "name": "r-session-package-archives",
+            "type": "core::FilePath",
+            "memberName": "sessionPackageArchivesPath_",
+            "defaultValue": "R/packages",
+            "description": "Specifies the R package archives path."
+         },
+         {
+            "name": "r-libs-user",
+            "type": "string",
+            "memberName": "rLibsUser_",
+            "defaultValue": "",
+            "description": "Specifies the R user library path."
+         },
+         {
+            "name": "r-cran-repos",
+            "type": "string",
+            "memberName": "rCRANUrl_",
+            "defaultValue": "",
+            "description": "Specifies the default CRAN repository."
+         },
+         {
+            "name": "r-cran-repos-file",
+            "type": "string",
+            "memberName": "rCRANReposFile_",
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"repos.conf\").getAbsolutePath()"},
+            "description": "Specifies the path to a configuration file which contains default CRAN repositories."
+         },
+         {
+            "name": "r-cran-repos-url",
+            "type": "string",
+            "memberName": "rCRANReposUrl_",
+            "defaultValue": "",
+            "description": "Specifies the URL to a configuration file which contains optional CRAN repositories."
+         },
+         {
+            "name": "r-auto-reload-source",
+            "type": "bool",
+            "memberName": "autoReloadSource_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to automatically reload R source if it changes during the session."
+         },
+         {
+            "name": "r-compatible-graphics-engine-version",
+            "type": "int",
+            "memberName": "rCompatibleGraphicsEngineVersion_",
+            "defaultValue": 12,
+            "description": "Specifies the maximum graphics engine version that this version of RStudio is compatible with."
+         },
+         {
+            "name": "r-resources-path",
+            "type": "core::FilePath",
+            "memberName": "rResourcesPath_",
+            "defaultValue": "resources",
+            "description": "Specifies the directory containing external resources."
+         },
+         {
+            "name": "r-shell-escape",
+            "type": "bool",
+            "memberName": "deprecatedRShellEscape_",
+            "isDeprecated": true,
+            "defaultValue": false,
+            "description": "Indicates whether or not to support shell escape."
+         },
+         {
+            "name": "r-home-dir-override",
+            "type": "string",
+            "memberName": "rHomeDirOverride_",
+            "defaultValue": "",
+            "isHidden": true,
+            "description": "Specifies the override for R_HOME (used for debug configurations)."
+         },
+         {
+            "name": "r-doc-dir-override",
+            "type": "string",
+            "memberName": "rDocDirOverride_",
+            "defaultValue": "",
+            "description": "Specifies the override for R_DOC_DIR (used for debug configurations)."
+         },
+         {
+            "name": "r-restore-workspace",
+            "type": "int",
+            "memberName": "rRestoreWorkspace_",
+            "defaultValue": {"code": "kRestoreWorkspaceDefault"},
+            "description": "If set, overrides the user/project restore workspace setting. Can be 0 (No), 1 (Yes), or 2 (Default)."
+         },
+         {
+            "name": "r-run-rprofile",
+            "type": "int",
+            "memberName": "rRunRprofile_",
+            "defaultValue": {"code": "kRunRprofileDefault"},
+            "description": "If set, overrides the user/project .Rprofile run setting. Can be 0 (No), 1 (Yes), or 2 (Default)."
+         }
+      ]
 
    // limits options
    options_description limits("limits");
