@@ -3,12 +3,6 @@
 The following is a list of available options that can be specified in the `rsession.conf` configuration file, which controls behavior of the `rsession` process, allowing you to tune various R session parameters.
 
 
-### *tests* Settings
-
-
-### *script* Settings
-
-
 ### *verify* Settings
 
 **verify-installation**  
@@ -17,12 +11,6 @@ Verifies that the session installation is working correctly and exits.
 Type: bool  
 Default: `FALSE  `
   
-
-### *program* Settings
-
-
-### *log* Settings
-
 
 ### *docs* Settings
 
@@ -36,11 +24,11 @@ Type: string
 **www-local-path**  
 The relative path from the RStudio installation directory, or absolute path where web assets are stored.  
   
-Type: core::FilePath  
+Type: string  
 **www-symbol-maps-path**  
 The relative path from the RStudio installation directory, or absolute path, where symbol maps are stored.  
   
-Type: core::FilePath  
+Type: string  
 Default: `www-symbolmaps  `
   
 
@@ -275,25 +263,25 @@ Default: `TRUE  `
 **r-core-source**  
 Specifies the Core R source path.  
   
-Type: core::FilePath  
+Type: string  
 Default: `R  `
   
 **r-modules-source**  
 Specifies the Modules R source path.  
   
-Type: core::FilePath  
+Type: string  
 Default: `R/modules  `
   
 **r-session-library**  
 Specifies the R library path.  
   
-Type: core::FilePath  
+Type: string  
 Default: `R/library  `
   
 **r-session-package-archives**  
 Specifies the R package archives path.  
   
-Type: core::FilePath  
+Type: string  
 Default: `R/packages  `
   
 **r-libs-user**  
@@ -335,7 +323,7 @@ Default: `12  `
 **r-resources-path**  
 Specifies the directory containing external resources.  
   
-Type: core::FilePath  
+Type: string  
 Default: `resources  `
   
 **r-shell-escape**  
@@ -389,79 +377,79 @@ Default: `FALSE  `
 **external-rpostback-path**  
 Specifies the path to the rpostback executable.  
   
-Type: core::FilePath  
+Type: string  
 Default: `kDefaultPostbackPath  `
   
 **external-consoleio-path**  
 Specifies the path to the consoleio executable.  
   
-Type: core::FilePath  
+Type: string  
 Default: `bin/consoleio.exe  `
   
 **external-gnudiff-path**  
 Specifies the path to gnudiff utilities (Windows-only).  
   
-Type: core::FilePath  
+Type: string  
 Default: `bin/gnudiff  `
   
 **external-gnugrep-path**  
 Specifies the path to gnugrep utilities (Windows-only).  
   
-Type: core::FilePath  
+Type: string  
 Default: `bin/gnugrep  `
   
 **external-msysssh-path**  
 Specifies the path to msys_ssh utilities (Windows-only).  
   
-Type: core::FilePath  
+Type: string  
 Default: `bin/msys-ssh-1000-18  `
   
 **external-sumatra-path**  
 Specifies the path to SumatraPDF (Windows-only).  
   
-Type: core::FilePath  
+Type: string  
 Default: `bin/sumatra  `
   
 **external-winutils-path**  
 Specifies the path to Hadoop Winutils (Windows-only).  
   
-Type: core::FilePath  
+Type: string  
 Default: `bin/winutils  `
   
 **external-hunspell-dictionaries-path**  
 Specifies the path to hunspell dictionaries.  
   
-Type: core::FilePath  
+Type: string  
 Default: `resources/dictionaries  `
   
 **external-mathjax-path**  
 Specifies the path to the mathjax library.  
   
-Type: core::FilePath  
+Type: string  
 Default: `resources/mathjax-27  `
   
 **external-pandoc-path**  
 Specifies the path to pandoc binaries.  
   
-Type: core::FilePath  
+Type: string  
 Default: `kDefaultPandocPath  `
   
 **external-libclang-path**  
 Specifies the path to the libclang shared library  
   
-Type: core::FilePath  
+Type: string  
 Default: `kDefaultRsclangPath  `
   
 **external-libclang-headers-path**  
 Specifies the path to the libclang builtin headers.  
   
-Type: core::FilePath  
+Type: string  
 Default: `resources/libclang/builtin-headers  `
   
 **external-winpty-path**  
 Specifies the path to winpty binaries.  
   
-Type: core::FilePath  
+Type: string  
 Default: `bin  `
   
 

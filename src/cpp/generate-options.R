@@ -127,8 +127,6 @@ generateRmd <- function (optionsJson) {
    
    options <- optionsJson$options
    for (category in names(options)) {
-      rmd <- paste(rmd, sprintf("### *%s* Settings", category), sep="\n")
-      
       categoryOptions <- ""
       for (option in options[[category]]) {
          optionName <- option$name
@@ -155,6 +153,13 @@ generateRmd <- function (optionsJson) {
          type <- option$tempType
          if (is.null(type)) {
             type <- option$type
+            
+            # fix up type for commonly used non-boost types
+            if (type == "core::FilePath") {
+               type <- "string"
+            } else if (type == "stringVector") {
+               type <- "string"
+            }
          }
          default <- option$defaultValue
          
@@ -164,7 +169,11 @@ generateRmd <- function (optionsJson) {
                                    sprintf("Type: %s  \n", type),
                                    sprintf("Default: `%s  `\n  \n", default))
       }
-      rmd <- paste(rmd, categoryOptions, sep="\n\n")
+      
+      if (str_length(categoryOptions) > 0) {
+         rmd <- paste(rmd, sprintf("### *%s* Settings", category), sep="\n")
+         rmd <- paste(rmd, categoryOptions, sep="\n\n")
+      }
    }
    
    writeLines(rmd, con = outputDocFile)

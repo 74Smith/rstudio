@@ -53,19 +53,19 @@ Default: `TRUE  `
 **secure-cookie-key-file**  
 If set, overrides the default path of the secure-cookie-key file used for encrypting cookies.  
   
-Type: core::FilePath  
+Type: string  
 Default: `  `
   
 **server-data-dir**  
 Path to the data directory where RStudio Server will write run-time state.  
   
-Type: core::FilePath  
+Type: string  
 Default: `/var/run/rstudio-server  `
   
 **server-add-header**  
 Adds a header to all responses from RStudio Server. This option can be specified multiple times to add multiple headers.  
   
-Type: stringVector  
+Type: string  
 
 ### *www* Settings
 
@@ -96,7 +96,7 @@ Default: `www  `
 **www-symbol-maps-path**  
 The relative path from the RStudio installation directory, or absolute path, where symbol maps are stored.  
   
-Type: core::FilePath  
+Type: string  
 Default: `www-symbolmaps  `
   
 **www-use-emulated-stack**  
@@ -301,7 +301,7 @@ Default: `5  `
 **auth-revocation-list-dir**  
 If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of RStudio Server 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.  
   
-Type: core::FilePath  
+Type: string  
 Default: `  `
   
 **auth-cookies-force-secure**  
