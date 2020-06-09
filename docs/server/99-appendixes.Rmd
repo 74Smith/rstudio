@@ -133,3 +133,6 @@ The following sections detail user-configurable options for RStudio Server.
 
 ```{r child='rserver-config.Rmd.in'}
 ```
+
+```{r child='rsession-config.Rmd.in'}
+```

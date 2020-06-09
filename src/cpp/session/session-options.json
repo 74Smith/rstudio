@@ -36,6 +36,7 @@
       "verify": [
          {
             "name": {"constant": "kVerifyInstallationSessionOption", "value": "verify-installation"},
+            "type": "bool",
             "memberName": "verifyInstallation_",
             "defaultValue": false,
             "description": "Verifies that the session installation is working correctly and exits."
@@ -60,7 +61,7 @@
             "defaultValue": false,
             "description": "Writes log entries to stderr in addition to any other configured log destinations."
          }
-      ]
+      ],
       "docs": [
          {
             "name": "docs-url",
@@ -116,7 +117,7 @@
             "memberName": "verifySignatures_",
             "description": "Indicates whether or not to verify signatures on incoming requests. This is generally only used with Launcher sessions."
          }
-      ]
+      ],
       "session": [
          {
             "name": {"constant": "kTimeoutSessionOption", "value": "session-timeout-minutes"},
@@ -133,11 +134,11 @@
             "description": "Indicates whether or not to suspend the session after the timeout has elapsed. Setting this to `false` will cause the session to quit instead of suspending to disk when the session times out."
          },
          {
-            "name": {"constant", "kDisconnectedTimeoutSessionOption", "value": "session-disconnected-timeout-minutes"},
+            "name": {"constant": "kDisconnectedTimeoutSessionOption", "value": "session-disconnected-timeout-minutes"},
             "type": "int",
             "memberName": "disconnectedTimeoutMinutes_",
             "defaultValue": 0,
-            "description": "If set, causes the session to time out after not receiving any new connections within the specified minutes. This behavior is generally not needed, and you should instead use session-timeout-minutes".
+            "description": "If set, causes the session to time out after not receiving any new connections within the specified minutes. This behavior is generally not needed, and you should instead use session-timeout-minutes"
          },
          {
             "name": "session-preflight-script",
@@ -183,7 +184,7 @@
             "type": "string",
             "isDeprecated": true,
             "memberName": "deprecatedDefaultProjectDir_",
-            "defaultValue": "~"
+            "defaultValue": "~",
             "description": "Specifies the default directory to use for new projects."
          },
          {
@@ -234,7 +235,7 @@
             "description": "If specified, sets the port to bind the terminal server to. This should generally only be set for containerized Launcher sessions, where the port must be known."
          },
          {
-            "name": {"constant": "kWebSocketPingInterval", "value": "websocket-ping-seconds"}
+            "name": {"constant": "kWebSocketPingInterval", "value": "websocket-ping-seconds"},
             "type": "int",
             "memberName": "webSocketPingSeconds_",
             "defaultValue": 10,
@@ -418,7 +419,7 @@
             "defaultValue": true,
             "description": "Indicates whether or not to allow running jobs via the Launcher."
          }
-      ]
+      ],
       "r": [
          {
             "name": "r-core-source",
@@ -535,93 +536,178 @@
             "defaultValue": {"code": "kRunRprofileDefault"},
             "description": "If set, overrides the user/project .Rprofile run setting. Can be 0 (No), 1 (Yes), or 2 (Default)."
          }
+      ],
+      "limits": [
+         {
+            "name": "limit-file-upload-size-mb",
+            "type": "int",
+            "memberName": "limitFileUploadSizeMb_",
+            "defaultValue": 0,
+            "description": "Sets a size limit in megabytes on files that are uploaded via the files pane."
+         },
+         {
+            "name": "limit-cpu-time-minutes",
+            "type": "int",
+            "memberName": "limitCpuTimeMinutes_",
+            "defaultValue": 0,
+            "description": "Sets a limit in minutes for the amount of time top level R computations may run before being interrupted."
+         },
+         {
+            "name": "limit-xfs-disk-quota",
+            "type": "bool",
+            "memberName": "limitXfsDiskQuota_",
+            "defaultValue": false,
+            "description": "Indicates whether or not XFS quotas should be enforced when performing file operations via the files pane."
+         }
+      ],
+      "external": [
+         {
+            "name": "external-rpostback-path",
+            "type": "core::FilePath",
+            "memberName": "rpostbackPath_",
+            "defaultValue": {"code": "kDefaultPostbackPath"},
+            "description": "Specifies the path to the rpostback executable."
+         },
+         {
+            "name": "external-consoleio-path",
+            "type": "core::FilePath",
+            "memberName": "consoleIoPath_",
+            "defaultValue": "bin/consoleio.exe",
+            "description": "Specifies the path to the consoleio executable."
+         },
+         {
+            "name": "external-gnudiff-path",
+            "type": "core::FilePath",
+            "memberName": "gnudiffPath_",
+            "defaultValue": "bin/gnudiff",
+            "description": "Specifies the path to gnudiff utilities (Windows-only)."
+         },
+         {
+            "name": "external-gnugrep-path",
+            "type": "core::FilePath",
+            "memberName": "gnugrepPath_",
+            "defaultValue": "bin/gnugrep",
+            "description": "Specifies the path to gnugrep utilities (Windows-only)."
+         },
+         {
+            "name": "external-msysssh-path",
+            "type": "core::FilePath",
+            "memberName": "msysSshPath_",
+            "defaultValue": "bin/msys-ssh-1000-18",
+            "description": "Specifies the path to msys_ssh utilities (Windows-only)."
+         },
+         {
+            "name": "external-sumatra-path",
+            "type": "core::FilePath",
+            "memberName": "sumatraPath_",
+            "defaultValue": "bin/sumatra",
+            "description": "Specifies the path to SumatraPDF (Windows-only)."
+         },
+         {
+            "name": "external-winutils-path",
+            "type": "core::FilePath",
+            "memberName": "winutilsPath_",
+            "defaultValue": "bin/winutils",
+            "description": "Specifies the path to Hadoop Winutils (Windows-only)."
+         },
+         {
+            "name": "external-hunspell-dictionaries-path",
+            "type": "core::FilePath",
+            "memberName": "hunspellDictionariesPath_",
+            "defaultValue": "resources/dictionaries",
+            "description": "Specifies the path to hunspell dictionaries."
+         },
+         {
+            "name": "external-mathjax-path",
+            "type": "core::FilePath",
+            "memberName": "mathjaxPath_",
+            "defaultValue": "resources/mathjax-27",
+            "description": "Specifies the path to the mathjax library."
+         },
+         {
+            "name": "external-pandoc-path",
+            "type": "core::FilePath",
+            "memberName": "pandocPath_",
+            "defaultValue": {"code": "kDefaultPandocPath"},
+            "description": "Specifies the path to pandoc binaries."
+         },
+         {
+            "name": "external-libclang-path",
+            "type": "core::FilePath",
+            "memberName": "libclangPath_",
+            "defaultValue": {"code": "kDefaultRsclangPath"},
+            "description": "Specifies the path to the libclang shared library"
+         },
+         {
+            "name": "external-libclang-headers-path",
+            "type": "core::FilePath",
+            "memberName": "libclangHeadersPath_",
+            "defaultValue": "resources/libclang/builtin-headers",
+            "description": "Specifies the path to the libclang builtin headers."
+         },
+         {
+            "name": "external-winpty-path",
+            "type": "core::FilePath",
+            "memberName": "winptyPath_",
+            "defaultValue": "bin",
+            "description": "Specifies the path to winpty binaries."
+         }
+      ],
+      "git": [
+         {
+            "name": "git-commit-large-file-size",
+            "type": "int",
+            "memberName": "gitCommitLargeFileSize_",
+            "defaultValue": 5242880,
+            "description": "Warns when attempting to commit files larger than this size (in bytes; set 0 to disable)."
+         }
+      ],
+      "user": [
+         {
+            "name": {"constant": "kUserIdentitySessionOption", "value": "user-identity"},
+            "shortName": {"constant": "kUserIdentitySessionOptionShort", "value": "u"},
+            "memberName": "userIdentity_",
+            "type": "string",
+            "defaultValue": {"code": "core::system::username()"},
+            "isHidden": true,
+            "description": "The user identity for the session."
+         },
+         {
+            "name": {"constant": "kShowUserIdentitySessionOption", "value": "show-user-identity"},
+            "type": "bool",
+            "memberName": "showUserIdentity_",
+            "defaultValue": true,
+            "description": "Indicates whether or not to show the user identity in the session UI."
+         },
+         {
+            "name": {"constant": "kProjectSessionOption", "value": "project"},
+            "shortName": {"constant": "kProjectSessionOptionShort", "value": "p"},
+            "memberName": "projectId_",
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the active project.",
+            "isHidden": true,
+            "skipAccessorGeneration": true
+         },
+         {
+            "name": {"constant": "kScopeSessionOption", "value": "scope"},
+            "shortName": {"constant": "kScopeSessionOptionShort", "value": "s"},
+            "type": "string",
+            "memberName": "scopeId_",
+            "defaultValue": "",
+            "description": "Specifies the session identifier.",
+            "isHidden": true,
+            "skipAccessorGeneration": true
+         },
+         {
+            "name": "launcher-token",
+            "type": "string",
+            "memberName": "launcherToken_",
+            "defaultValue": "",
+            "description": "Specifies the token identifying the session launcher.",
+            "isHidden": true
+         }
       ]
-
-   // limits options
-   options_description limits("limits");
-   limits.add_options()
-      ("limit-file-upload-size-mb",
-       value<int>(&limitFileUploadSizeMb_)->default_value(0),
-       "limit of file upload size")
-      ("limit-cpu-time-minutes",
-       value<int>(&limitCpuTimeMinutes_)->default_value(0),
-       "limit on time of top level computations")
-      ("limit-xfs-disk-quota",
-       value<bool>(&limitXfsDiskQuota_)->default_value(false),
-       "limit xfs disk quota");
-   
-   // external options
-   options_description external("external");
-   external.add_options()
-      ("external-rpostback-path", 
-       value<std::string>(&rpostbackPath_)->default_value(kDefaultPostbackPath),
-       "Path to rpostback executable")
-      ("external-consoleio-path",
-       value<std::string>(&consoleIoPath_)->default_value("bin/consoleio.exe"),
-       "Path to consoleio executable")
-      ("external-gnudiff-path",
-       value<std::string>(&gnudiffPath_)->default_value("bin/gnudiff"),
-       "Path to gnudiff utilities (windows-only)")
-      ("external-gnugrep-path",
-       value<std::string>(&gnugrepPath_)->default_value("bin/gnugrep"),
-       "Path to gnugrep utilities (windows-only)")
-      ("external-msysssh-path",
-       value<std::string>(&msysSshPath_)->default_value("bin/msys-ssh-1000-18"),
-       "Path to msys_ssh utilities (windows-only)")
-      ("external-sumatra-path",
-       value<std::string>(&sumatraPath_)->default_value("bin/sumatra"),
-       "Path to SumatraPDF (windows-only)")
-      ("external-winutils-path",
-       value<std::string>(&winutilsPath_)->default_value("bin/winutils"),
-       "Path to Hadoop Winutils (windows-only)")
-      ("external-hunspell-dictionaries-path",
-       value<std::string>(&hunspellDictionariesPath_)->default_value("resources/dictionaries"),
-       "Path to hunspell dictionaries")
-      ("external-mathjax-path",
-        value<std::string>(&mathjaxPath_)->default_value("resources/mathjax-27"),
-        "Path to mathjax library")
-      ("external-pandoc-path",
-        value<std::string>(&pandocPath_)->default_value(kDefaultPandocPath),
-        "Path to pandoc binaries")
-      ("external-libclang-path",
-        value<std::string>(&libclangPath_)->default_value(kDefaultRsclangPath),
-        "Path to libclang shared library")
-      ("external-libclang-headers-path",
-        value<std::string>(&libclangHeadersPath_)->default_value(
-                                       "resources/libclang/builtin-headers"),
-        "Path to libclang builtin headers")
-      ("external-winpty-path",
-        value<std::string>(&winptyPath_)->default_value("bin"),
-         "Path to winpty binaries");
-   
-   // git options
-   options_description git("git");
-   git.add_options()
-         ("git-commit-large-file-size",
-          value<int>(&gitCommitLargeFileSize_)->default_value(5 * 1024 * 1024),
-          "warn when attempting to commit files larger than this size (in bytes; set 0 to disable)");
-
-   // user options (default user identity to current username)
-   std::string currentUsername = core::system::username();
-   std::string project, scopeId;
-   options_description user("user") ;
-   user.add_options()
-      (kUserIdentitySessionOption "," kUserIdentitySessionOptionShort,
-       value<std::string>(&userIdentity_)->default_value(currentUsername),
-       "user identity" )
-      (kShowUserIdentitySessionOption,
-       value<bool>(&showUserIdentity_)->default_value(true),
-       "show the user identity")
-      (kProjectSessionOption "," kProjectSessionOptionShort,
-       value<std::string>(&project)->default_value(""),
-       "active project" )
-      (kScopeSessionOption "," kScopeSessionOptionShort,
-        value<std::string>(&scopeId)->default_value(""),
-       "session scope id")
-      ("launcher-token",
-       value<std::string>(&launcherToken_)->default_value(""),
-       "token identifying session launcher");
-      
    }
 }
 

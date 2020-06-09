@@ -30,7 +30,8 @@ require(jsonlite)
 require(stringi)
 require(stringr)
 
-defaultOptionsFiles <- c("server/server-options.json")
+defaultOptionsFiles <- c("server/server-options.json",
+                         "session/session-options.json")
 
 generateCopyright <- function (filename) {
    copyright <- sprintf("/*
@@ -137,8 +138,9 @@ generateRmd <- function (optionsJson) {
          }
          
          isHidden <- option$isHidden
-         if (isHidden) {
+         if (!is.null(isHidden) && isHidden) {
             # if marked hidden, do not document this option
+            next
          }
          
          if (typeof(optionName) == "list") {
