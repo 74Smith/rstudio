@@ -341,6 +341,13 @@ generateProgramOptions <- function (optionsJson) {
             isOptionNameConstant = TRUE
          }
          
+         isShortNameConstant = FALSE
+         shortName <- option$shortName
+         if (typeof(shortName) == "list") {
+            shortName <- shortName[["constant"]]
+            isShortNameConstant = TRUE
+         }
+         
          storageType <- cppTypeFromJsonType(option$tempType)
          if (is.null(storageType)) {
             storageType <- cppTypeFromJsonType(option$type)
@@ -431,6 +438,13 @@ generateProgramOptions <- function (optionsJson) {
          description <- sprintf("\"%s\"", description)
          
          optionName <- if (isOptionNameConstant) optionName else sprintf("\"%s\"", optionName)
+         if (!is.null(shortName)) {
+            shortName <- if (isShortNameConstant) shortName else sprintf("\"%s\"", shortName)
+            shortName <- sprintf("%s", shortName)
+            
+            optionName <- sprintf("%s \",\" %s", optionName, shortName)
+         }
+         
          optionSet <- paste0(sprintf("      (%s,\n", optionName),
                              sprintf("      value<%s>(%s)->default_value(%s)%s%s,\n", storageType, storageMember, defaultValue, implicitValueStr, multitoken),
                              sprintf("      %s)", description))

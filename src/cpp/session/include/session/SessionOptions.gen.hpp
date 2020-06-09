@@ -347,16 +347,16 @@ pTests->add_options()
       "Warns when attempting to commit files larger than this size (in bytes; set 0 to disable).");
 
    pUser->add_options()
-      (kUserIdentitySessionOption,
+      (kUserIdentitySessionOption "," kUserIdentitySessionOptionShort,
       value<std::string>(&userIdentity_)->default_value(core::system::username()),
       "The user identity for the session.")
       (kShowUserIdentitySessionOption,
       value<bool>(&showUserIdentity_)->default_value(true),
       "Indicates whether or not to show the user identity in the session UI.")
-      (kProjectSessionOption,
+      (kProjectSessionOption "," kProjectSessionOptionShort,
       value<std::string>(&projectId_)->default_value(""),
       "Specifies the active project.")
-      (kScopeSessionOption,
+      (kScopeSessionOption "," kScopeSessionOptionShort,
       value<std::string>(&scopeId_)->default_value(""),
       "Specifies the session identifier.")
       ("launcher-token",
