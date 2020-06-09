@@ -54,7 +54,7 @@ Default: `TRUE  `
 If set, overrides the default path of the secure-cookie-key file used for encrypting cookies.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **server-data-dir**  
 Path to the data directory where RStudio Server will write run-time state.  
@@ -66,6 +66,8 @@ Default: `/var/run/rstudio-server  `
 Adds a header to all responses from RStudio Server. This option can be specified multiple times to add multiple headers.  
   
 Type: string  
+Default: `<empty string>  `
+  
 
 ### *www* Settings
 
@@ -79,7 +81,7 @@ Default: `0.0.0.0  `
 The port that RStudio Server will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **www-url-path-prefix**  
 The path prefix added by a proxy to the incoming RStudio URL. This setting is used so RStudio Server knows what path it is being served from. If running RStudio Server behind a path-modifying proxy, this should be changed to match the base RStudio Server URL.  
@@ -158,7 +160,7 @@ Type: stringVector
 The path to the main R program (e.g. /usr/bin/R). This should be set if no versions are specified in /etc/rstudio/r-versions and the default R installation is not available on the system path.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **rsession-path**  
 The relative path from the RStudio installation directory, or absolute path to the rsession executable.  
@@ -176,13 +178,13 @@ Default: `r-ldpath  `
 Specifies additional LD_LIBRARY_PATHs to use for R sessions.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **rsession-config-file**  
 If set, overrides the path to the /etc/rstudio/rsession.conf configuration file. The specified path may be a relative path from the RStudio installation directory, or an absolute path.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **rsession-proxy-max-wait-secs**  
 The maximum time to wait in seconds for a successful response when proxying requests to rsession.  
@@ -215,7 +217,7 @@ Default: `0  `
 If set, overrides the path to the /etc/rstudio/database.conf configuration file.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 
 ### *auth* Settings
@@ -254,19 +256,19 @@ Default: `TRUE  `
 The path to a file containing additional HTML customization for the login page.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **auth-rdp-login-page-html**  
 The path to a file containing additional HTML customization for the login page, as seen by RDP users.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **auth-required-user-group**  
 Specifies a group that users must be in to be able to use RStudio.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **auth-minimum-user-id**  
 Specifies a minimum user id value. Users with a uid lower than this value may not use RStudio.  
@@ -302,7 +304,7 @@ Default: `5  `
 If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of RStudio Server 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **auth-cookies-force-secure**  
 Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator infront of RStudio Server. Otherwise, cookies will be marked secure if SSL is configured.  

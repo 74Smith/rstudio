@@ -161,7 +161,11 @@ generateRmd <- function (optionsJson) {
                type <- "string"
             }
          }
+         
          default <- option$defaultValue
+         if (type == "string" && (is.null(default) || default == "" || default == "std::string()")) {
+            default <- "<empty string>"
+         }
          
          categoryOptions <- paste0(categoryOptions,
                                    sprintf("**%s**  \n", optionName),

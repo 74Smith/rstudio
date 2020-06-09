@@ -18,6 +18,8 @@ Default: `FALSE  `
 If specified, overrides the URL to navigate to when a user clicks on the RStudio help link.  
   
 Type: string  
+Default: `<empty string>  `
+  
 
 ### *www* Settings
 
@@ -25,6 +27,8 @@ Type: string
 The relative path from the RStudio installation directory, or absolute path where web assets are stored.  
   
 Type: string  
+Default: `<empty string>  `
+  
 **www-symbol-maps-path**  
 The relative path from the RStudio installation directory, or absolute path, where symbol maps are stored.  
   
@@ -56,6 +60,8 @@ Default: `0  `
 Sets a script to be run on startup before any R initialization has occurred.  
   
 Type: string  
+Default: `<empty string>  `
+  
 **session-create-public-folder**  
 Indicates whether or not to create a `Public` folder for the user whenever the session starts. This folder will have global read permissions, and can be used as a simple means for users to share files. It is recommended you do not use this feature, and instead use the more advanced Project Sharing features.  
   
@@ -78,10 +84,14 @@ Default: `FALSE  `
 Specifies the default save action (yes, no, or ask).  
   
 Type: string  
+Default: `<empty string>  `
+  
 **session-default-working-dir**  
 Specifies the default working directory to use for new sessions.  
   
 Type: string  
+Default: `<empty string>  `
+  
 **session-default-new-project-dir**  
 Specifies the default directory to use for new projects.  
   
@@ -116,10 +126,14 @@ Default: `FALSE  `
 Specifies the path to a first project template which will be copied into new users' home directories and opened the first time they run a session. The template can optionally be configured with `DefaultOpenDocs` to cause documents to automatically be opened for the first project.  
   
 Type: string  
+Default: `<empty string>  `
+  
 **default-rsconnect-server**  
 Specifies the default RStudio Connect server URL.  
   
 Type: string  
+Default: `<empty string>  `
+  
 **websocket-ping-seconds**  
 Specifies the WebSocket keep-alive ping interval for session terminals.  
   
@@ -160,10 +174,14 @@ Default: `FALSE  `
 Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:).  
   
 Type: string  
+Default: `<empty string>  `
+  
 **session-env-var-save-blacklist**  
 Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:).  
   
 Type: string  
+Default: `<empty string>  `
+  
 
 ### *allow* Settings
 
@@ -288,13 +306,13 @@ Default: `R/packages  `
 Specifies the R user library path.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **r-cran-repos**  
 Specifies the default CRAN repository.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **r-cran-repos-file**  
 Specifies the path to a configuration file which contains default CRAN repositories.  
@@ -306,7 +324,7 @@ Default: `core::system::xdg::systemConfigFile("repos.conf").getAbsolutePath()  `
 Specifies the URL to a configuration file which contains optional CRAN repositories.  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **r-auto-reload-source**  
 Indicates whether or not to automatically reload R source if it changes during the session.  
@@ -336,7 +354,7 @@ Default: `FALSE  `
 Specifies the override for R_DOC_DIR (used for debug configurations).  
   
 Type: string  
-Default: `  `
+Default: `<empty string>  `
   
 **r-restore-workspace**  
 If set, overrides the user/project restore workspace setting. Can be 0 (No), 1 (Yes), or 2 (Default).  
