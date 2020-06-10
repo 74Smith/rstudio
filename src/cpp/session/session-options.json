@@ -468,7 +468,7 @@
             "name": "r-cran-repos-file",
             "type": "string",
             "memberName": "rCRANReposFile_",
-            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"repos.conf\").getAbsolutePath()"},
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"repos.conf\").getAbsolutePath()", "description": "The first repos.conf file that is found within the XDG_CONFIG_DIRS environment."},
             "description": "Specifies the path to a configuration file which contains default CRAN repositories."
          },
          {
@@ -526,14 +526,14 @@
             "name": "r-restore-workspace",
             "type": "int",
             "memberName": "rRestoreWorkspace_",
-            "defaultValue": {"code": "kRestoreWorkspaceDefault"},
+            "defaultValue": {"code": "kRestoreWorkspaceDefault", "description": "2 (Default)."},
             "description": "If set, overrides the user/project restore workspace setting. Can be 0 (No), 1 (Yes), or 2 (Default)."
          },
          {
             "name": "r-run-rprofile",
             "type": "int",
             "memberName": "rRunRprofile_",
-            "defaultValue": {"code": "kRunRprofileDefault"},
+            "defaultValue": {"code": "kRunRprofileDefault", "description": "2 (Default)."},
             "description": "If set, overrides the user/project .Rprofile run setting. Can be 0 (No), 1 (Yes), or 2 (Default)."
          }
       ],
@@ -565,7 +565,7 @@
             "name": "external-rpostback-path",
             "type": "core::FilePath",
             "memberName": "rpostbackPath_",
-            "defaultValue": {"code": "kDefaultPostbackPath"},
+            "defaultValue": {"code": "kDefaultPostbackPath", "description": "bin/postback/rpostback"},
             "description": "Specifies the path to the rpostback executable."
          },
          {
@@ -628,14 +628,14 @@
             "name": "external-pandoc-path",
             "type": "core::FilePath",
             "memberName": "pandocPath_",
-            "defaultValue": {"code": "kDefaultPandocPath"},
+            "defaultValue": {"code": "kDefaultPandocPath", "description": "bin/pandoc"},
             "description": "Specifies the path to pandoc binaries."
          },
          {
             "name": "external-libclang-path",
             "type": "core::FilePath",
             "memberName": "libclangPath_",
-            "defaultValue": {"code": "kDefaultRsclangPath"},
+            "defaultValue": {"code": "kDefaultRsclangPath", "description": "bin/rsclang"},
             "description": "Specifies the path to the libclang shared library"
          },
          {
@@ -668,7 +668,7 @@
             "shortName": {"constant": "kUserIdentitySessionOptionShort", "value": "u"},
             "memberName": "userIdentity_",
             "type": "string",
-            "defaultValue": {"code": "core::system::username()"},
+            "defaultValue": {"code": "core::system::username()", "description": "The username of the session process."},
             "isHidden": true,
             "description": "The user identity for the session."
          },

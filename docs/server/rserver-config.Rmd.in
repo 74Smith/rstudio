@@ -30,7 +30,7 @@ Default: `rstudio-server  `
 Indicates whether or not the rserver process should run as a daemon.  
   
 Type: bool  
-Default: `core::system::effectiveUserIsRoot()  `
+Default: `TRUE if rserver was run with root privilege, otherwise FALSE.  `
   
 **server-pid-file**  
 The path to a file where the rserver daemon's pid is written.  
@@ -226,13 +226,13 @@ Default: `<empty string>  `
 If set, disables multi-user authentication.  
   
 Type: bool  
-Default: `!core::system::effectiveUserIsRoot()  `
+Default: `TRUE if rserver was run without root privilege, otherwise FALSE.  `
   
 **auth-validate-users**  
 Indicates whether or not to validate that authenticated users exist on the target system.  
   
 Type: bool  
-Default: `core::system::effectiveUserIsRoot()  `
+Default: `TRUE if rserver was run with root privilege, otherwise FALSE.  `
   
 **auth-stay-signed-in-days**  
 The number of days to keep a user signed in when using the "Stay Signed In" option. Will only take affect when auth-timeout-minutes is 0 (disabled).  

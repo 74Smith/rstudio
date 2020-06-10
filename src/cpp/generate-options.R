@@ -165,6 +165,11 @@ generateRmd <- function (optionsJson) {
          default <- option$defaultValue
          if (type == "string" && (is.null(default) || default == "" || default == "std::string()")) {
             default <- "<empty string>"
+         } else if (typeof(default) == "list") {
+            default <- default[["description"]]
+            if (is.null(default)) {
+               stop(sprintf("No code description given for default value for %s - required for documentation", optionName))
+            }
          }
          
          categoryOptions <- paste0(categoryOptions,

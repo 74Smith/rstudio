@@ -318,7 +318,7 @@ Default: `<empty string>  `
 Specifies the path to a configuration file which contains default CRAN repositories.  
   
 Type: string  
-Default: `core::system::xdg::systemConfigFile("repos.conf").getAbsolutePath()  `
+Default: `The first repos.conf file that is found within the XDG_CONFIG_DIRS environment.  `
   
 **r-cran-repos-url**  
 Specifies the URL to a configuration file which contains optional CRAN repositories.  
@@ -360,13 +360,13 @@ Default: `<empty string>  `
 If set, overrides the user/project restore workspace setting. Can be 0 (No), 1 (Yes), or 2 (Default).  
   
 Type: int  
-Default: `kRestoreWorkspaceDefault  `
+Default: `2 (Default).  `
   
 **r-run-rprofile**  
 If set, overrides the user/project .Rprofile run setting. Can be 0 (No), 1 (Yes), or 2 (Default).  
   
 Type: int  
-Default: `kRunRprofileDefault  `
+Default: `2 (Default).  `
   
 
 ### *limits* Settings
@@ -396,7 +396,7 @@ Default: `FALSE  `
 Specifies the path to the rpostback executable.  
   
 Type: string  
-Default: `kDefaultPostbackPath  `
+Default: `bin/postback/rpostback  `
   
 **external-consoleio-path**  
 Specifies the path to the consoleio executable.  
@@ -450,13 +450,13 @@ Default: `resources/mathjax-27  `
 Specifies the path to pandoc binaries.  
   
 Type: string  
-Default: `kDefaultPandocPath  `
+Default: `bin/pandoc  `
   
 **external-libclang-path**  
 Specifies the path to the libclang shared library  
   
 Type: string  
-Default: `kDefaultRsclangPath  `
+Default: `bin/rsclang  `
   
 **external-libclang-headers-path**  
 Specifies the path to the libclang builtin headers.  
