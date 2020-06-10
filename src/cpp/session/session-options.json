@@ -478,7 +478,7 @@
             "name": "r-cran-repos-file",
             "type": "string",
             "memberName": "rCRANReposFile_",
-            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"repos.conf\").getAbsolutePath()", "description": "The first repos.conf file that is found within the XDG_CONFIG_DIRS environment."},
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"repos.conf\").getAbsolutePath()", "description": "The first repos.conf file that is found within the XDG_CONFIG_DIRS environment, or /etc/rstudio/repos.conf if not XDG_CONFIG_DIRS are specified."},
             "description": "Specifies the path to a configuration file which contains default CRAN repositories."
          },
          {
