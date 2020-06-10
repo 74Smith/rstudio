@@ -22,6 +22,7 @@
 #include <map>
 #include <shared_core/FilePath.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/system/Xdg.hpp>
 #include <session/SessionConstants.hpp>
 
 
@@ -51,7 +52,8 @@ protected:
                 boost::program_options::options_description* pLimits,
                 boost::program_options::options_description* pExternal,
                 boost::program_options::options_description* pGit,
-                boost::program_options::options_description* pUser)
+                boost::program_options::options_description* pUser,
+                std::string* pSaveActionDefault)
 {
    using namespace rstudio::core;
    using namespace boost::program_options;
@@ -117,7 +119,7 @@ pTests->add_options()
       value<int>(&disconnectedTimeoutMinutes_)->default_value(0),
       "If set, causes the session to time out after not receiving any new connections within the specified minutes. This behavior is generally not needed, and you should instead use session-timeout-minutes")
       ("session-preflight-script",
-      value<std::string>(&preflightScript_)->default_value(std::string()),
+      value<std::string>(&preflightScriptPath_)->default_value(std::string()),
       "Sets a script to be run on startup before any R initialization has occurred.")
       ("session-create-public-folder",
       value<bool>(&createPublicFolder_)->default_value(false),
@@ -129,7 +131,7 @@ pTests->add_options()
       value<bool>(&rProfileOnResumeDefault_)->default_value(false),
       "Specifies the default user setting for running the Rprofile when sessions are resumed.")
       ("session-save-action-default",
-      value<std::string>(&saveActionDefault_)->default_value(std::string()),
+      value<std::string>(pSaveActionDefault)->default_value(std::string()),
       "Specifies the default save action (yes, no, or ask).")
       ("session-default-working-dir",
       value<std::string>(&defaultWorkingDir_)->default_value(std::string()),
@@ -188,7 +190,7 @@ pTests->add_options()
       ("directory-view-whitelist",
       value<std::string>(&directoryViewWhitelist_)->default_value(std::string()),
       "Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:).")
-      (kSessionEnvVarSaveBlacklistst,
+      (kSessionEnvVarSaveBlacklist,
       value<std::string>(&envVarSaveBlacklist_)->default_value(std::string()),
       "Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:).");
 
@@ -379,7 +381,7 @@ public:
    std::string programMode() const { return programMode_; }
    bool logStderr() const { return logStderr_; }
    std::string docsURL() const { return docsURL_; }
-   core::FilePath wwwLocalPath() const { return core::FilePath(wwwLocalPath_); }
+   std::string wwwLocalPath() const { return wwwLocalPath_; }
    core::FilePath wwwSymbolMapsPath() const { return core::FilePath(wwwSymbolMapsPath_); }
    std::string wwwPort() const { return wwwPort_; }
    std::string wwwAddress() const { return wwwAddress_; }
@@ -388,11 +390,11 @@ public:
    int timeoutMinutes() const { return timeoutMinutes_; }
    bool timeoutSuspend() const { return timeoutSuspend_; }
    int disconnectedTimeoutMinutes() const { return disconnectedTimeoutMinutes_; }
-   std::string preflightScript() const { return preflightScript_; }
+   core::FilePath preflightScriptPath() const { return core::FilePath(preflightScriptPath_); }
    bool createPublicFolder() const { return createPublicFolder_; }
    bool createProfile() const { return createProfile_; }
    bool rProfileOnResumeDefault() const { return rProfileOnResumeDefault_; }
-   std::string saveActionDefault() const { return saveActionDefault_; }
+   int saveActionDefault() const { return saveActionDefault_; }
    std::string defaultWorkingDir() const { return defaultWorkingDir_; }
    std::string deprecatedDefaultProjectDir() const { return deprecatedDefaultProjectDir_; }
    bool showHelpHome() const { return showHelpHome_; }
@@ -402,14 +404,15 @@ public:
    std::string firstProjectTemplatePath() const { return firstProjectTemplatePath_; }
    std::string defaultRSConnectServer() const { return defaultRSConnectServer_; }
    std::string terminalPort() const { return terminalPort_; }
-   int webSocketPingSeconds() const { return webSocketPingSeconds_; }
+   int webSocketPingInterval() const { return webSocketPingSeconds_; }
    int webSocketConnectTimeout() const { return webSocketConnectTimeout_; }
    int webSocketLogLevel() const { return webSocketLogLevel_; }
    int webSocketHandshakeTimeoutMs() const { return webSocketHandshakeTimeoutMs_; }
-   bool packageOutputToPackageFolder() const { return packageOutputToPackageFolder_; }
+   bool packageOutputInPackageFolder() const { return packageOutputToPackageFolder_; }
    bool useSecureCookies() const { return useSecureCookies_; }
    bool iFrameEmbedding() const { return iFrameEmbedding_; }
    bool legacyCookies() const { return legacyCookies_; }
+   bool iFrameLegacyCookies() const { return iFrameEmbedding_ && legacyCookies_; }
    bool restrictDirectoryView() const { return restrictDirectoryView_; }
    std::string directoryViewWhitelist() const { return directoryViewWhitelist_; }
    std::string envVarSaveBlacklist() const { return envVarSaveBlacklist_; }
@@ -482,11 +485,11 @@ protected:
    int timeoutMinutes_;
    bool timeoutSuspend_;
    int disconnectedTimeoutMinutes_;
-   std::string preflightScript_;
+   std::string preflightScriptPath_;
    bool createPublicFolder_;
    bool createProfile_;
    bool rProfileOnResumeDefault_;
-   std::string saveActionDefault_;
+   int saveActionDefault_;
    std::string defaultWorkingDir_;
    std::string deprecatedDefaultProjectDir_;
    bool showHelpHome_;

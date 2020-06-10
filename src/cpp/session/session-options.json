@@ -9,6 +9,7 @@
       "outputSourceFile": "session/include/session/SessionOptions.gen.hpp",
       "outputDocFile": "../../docs/server/rsession-config.Rmd.in",
       "additionalIncludes": [
+         "<core/system/Xdg.hpp>",
          "<session/SessionConstants.hpp>"
       ]
    },
@@ -73,7 +74,7 @@
       "www": [
          {
             "name": "www-local-path",
-            "type": "core::FilePath",
+            "type": "string",
             "defautValue": "www",
             "memberName": "wwwLocalPath_",
             "description": "The relative path from the RStudio installation directory, or absolute path where web assets are stored."
@@ -142,8 +143,8 @@
          },
          {
             "name": "session-preflight-script",
-            "type": "string",
-            "memberName": "preflightScript_",
+            "type": "core::FilePath",
+            "memberName": "preflightScriptPath_",
             "description": "Sets a script to be run on startup before any R initialization has occurred."
          },
          {
@@ -169,7 +170,9 @@
          },
          {
             "name": "session-save-action-default",
-            "type": "string",
+            "tempType": "string",
+            "tempName": "pSaveActionDefault",
+            "type": "int",
             "memberName": "saveActionDefault_",
             "description": "Specifies the default save action (yes, no, or ask)."
          },
@@ -238,6 +241,7 @@
             "name": {"constant": "kWebSocketPingInterval", "value": "websocket-ping-seconds"},
             "type": "int",
             "memberName": "webSocketPingSeconds_",
+            "accessorName": "webSocketPingInterval",
             "defaultValue": 10,
             "description": "Specifies the WebSocket keep-alive ping interval for session terminals."
          },
@@ -266,6 +270,7 @@
             "name": {"constant": "kPackageOutputInPackageFolder", "value": "package-output-to-package-folder"},
             "type": "bool",
             "memberName": "packageOutputToPackageFolder_",
+            "accessorName": "packageOutputInPackageFolder",
             "defaultValue": false,
             "description": "Specifies whether or not package builds output to the package project folder."
          },
@@ -294,6 +299,11 @@
             "description": "Indicates whether or not RStudio should revert to legacy behavior by not setting the SameSite cookie attribute and to emit a second legacy cookie when iFrame embedding is in use."
          },
          {
+            "type": "bool",
+            "accessorName": "iFrameLegacyCookies",
+            "accessorValue": {"code": "return iFrameEmbedding_ && legacyCookies_;"}
+         },
+         {
             "name": "restrict-directory-view",
             "type": "bool",
             "memberName": "restrictDirectoryView_",
@@ -307,7 +317,7 @@
             "description": "Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:)."
          },
          {
-            "name": {"constant": "kSessionEnvVarSaveBlacklistst", "value": "session-env-var-save-blacklist"},
+            "name": {"constant": "kSessionEnvVarSaveBlacklist", "value": "session-env-var-save-blacklist"},
             "type": "string",
             "memberName": "envVarSaveBlacklist_",
             "description": "Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:)."
