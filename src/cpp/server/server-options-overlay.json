@@ -389,7 +389,124 @@
       ],
       "auth": [
          {
-            
+            "name": {"constant": "kAuthStaySignedIn", "value": "auth-stay-signed-in"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow users to stay signed in across browser sessions."
+         },
+         {
+            "name": {"constant": "kAuthGoogleAccounts", "value": "auth-google-accounts"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables/disables authentication via Google accounts."
+         },
+         {
+            "name": {"constant": "kAuthGoogleAccountsForceLogin", "value": "auth-google-accounts-force-login"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to force login when authenticating with Google accounts."
+         },
+         {
+            "name": {"constant": "kAuthGoogleAccountsRedirectBaseUri", "value": "auth-google-accounts-redirect-base-uri"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies an override URI to use instead of the redirect URI detected for Google accounts. This is needed if running behind a proxy without the X-RStudio-Request header."
+         },
+         {
+            "name": {"constant": "kAuthSaml", "value": "auth-saml"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables/disables authentication via SAML SSO."
+         },
+         {
+            "name": {"constant": "kAuthSamlBinPath", "value": "auth-saml-bin-path"},
+            "type": "string",
+            "defaultValue": "bin/rserver-saml",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the SAML binary is located."
+         },
+         {
+            "name": {"constant": "kAuthSamlMetadataPath", "value": "auth-saml-metadata-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the path to the XML SAML metadata file. Overrides the metadata URL option if present."
+         },
+         {
+            "name": {"constant": "kAuthSamlMetadataUrl", "value": "auth-saml-metadata-url"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the location of the XML SAML metadata on the Identity Provider. Requires backend connectivity."
+         },
+         {
+            "name": {"constant": "kAuthSamlIdpEntityId", "value": "auth-saml-idp-entity-id"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the entity identifier (name or URI) of the Identity Provider. Only used if no metadata is defined."
+         },
+         {
+            "name": {"constant": "kAuthSamlIdpSsoUrl", "value": "auth-saml-idp-sso-url"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the endpoint that will receive SSO requests on the Identity Provider. Only used if no metadata is defined."
+         },
+         {
+            "name": {"constant": "kAuthSamlIdpSignCertPath", "value": "auth-saml-idp-sign-cert-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the path to the PEM certificate file for verifying SAML signatures. Only used if no metadata is defined."
+         },
+         {
+            "name": {"constant": "kAuthSamlIdpPostBinding", "value": "auth-saml-idp-post-binding"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "When enabled, uses HTTP POST for SSO. Otherwise, uses an HTTP redirect. This must match the metadata specification if metadata is defined."
+         },
+         {
+            "name": {"constant": "kAuthSamlSsoInitiation", "value": "auth-saml-sso-initiation"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Indicates if only \"idp\" or \"sp\" can initiate a SAML SSO sequence. If not defined, both can initiate."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpBaseUri", "value": "auth-saml-sp-base-uri"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Overrides the detected base URI for the server. This is needed if running behind a proxy without the X-RStudio-Request header."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpEncryptionKeyPath", "value": "auth-saml-sp-encryption-key-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the path to the PEM file containing the private key for decrypting SAML messages."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpEncryptionCertPath", "value": "auth-saml-sp-encryption-cert-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the path to the PEM certificate file for encrypted SAML messages."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpNameIdFormat", "value": "auth-saml-sp-name-id-format"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpAttributeUsername", "value": "auth-saml-sp-attribute-username"},
+            "type": "string",
+            "defaultValue": "Username",
+            "description": "Specifies the name of the attribute in the SAML assertion used to define the username."
+         },
+         {
+            "name": {"constant": "kAuthProxy", "value": "auth-proxy"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables/disables authentication via proxy by using a special header field."
+         },
+         {
+            "name": {"constant": "kAuthProxySignInUrl", "value": "auth-proxy-sign-in-url"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the URL of the sign in page for proxied authentication."
          }
       ],
       "monitor": [
