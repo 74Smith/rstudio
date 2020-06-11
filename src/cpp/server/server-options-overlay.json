@@ -1,0 +1,399 @@
+{
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "metadata": {
+      "generatorType": "ProgramOptionsOverlay",
+      "namespace": "rstudio::server",
+      "configFile": "rserver.conf",
+      "outputSourceFile": "server/include/server/ServerOptionsOverlay.gen.cpp",
+      "additionalIncludes": [
+      ]
+   },
+   "options": {
+      "verify": [
+         {
+            "name": {"constant": "kVerifyInstallationUserOption", "value": "verify-user"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the run-as user for additional Job Launcher verification."
+         },
+         {
+            "name": {"constant": "kVerifyInstallationTestOption", "value": "verify-test"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the verify-installation test to run. Leave empty to run all tests."
+         }
+      ],
+      "server": [
+         {
+            "name": {"constant": "kServerNginxPathOption", "value": "server-nginx-path"},
+            "type": "string",
+            "defaultValue": "bin/rserver-http",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the nginx binary is located."
+         },
+         {
+            "name": {"constant": "kServerNginxConfTemplatePathOption", "value": "server-nginx-conf-template-path"},
+            "type": "string",
+            "defaultValue": "conf",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the nginx config file templates are located."
+         },
+         {
+            "name": {"constant": "kServerNginxConfPathOption", "value": "server-nginx-conf-path"},
+            "type": "string",
+            "defaultValue": "/var/lib/rstudio-server/conf",
+            "description": "Specifies the path to the nginx config files."
+         },
+         {
+            "name": {"constant": "kServerNginxLdLibraryPathOption", "value": "server-nginx-ld-library-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the LD_LIBRARY_PATH for the nginx executable."
+         },
+         {
+            "name": {"constant": "kServerNginxAccessLog", "value": "server-access-log"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to write HTTP access logs to /var/log/rstudio-server."
+         },
+         {
+            "name": {"constant": "kServerNginxHttpDirectivesPathOption", "value": "server-nginx-http-directives-path"},
+            "type": "string",
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.http.conf\").getAbsolutePath()", "description": "The first nginx.http.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.http.conf if no XDG_CONFIG_DIRS are specified."},
+            "description": "Specifies the path to custom nginx http directives."
+         },
+         {
+            "name": {"constant": "kServerNginxServerDirectivesPathOption", "value": "server-nginx-server-directives-path"},
+            "type": "string",
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.server.conf\").getAbsolutePath()", "description": "The first nginx.server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.server.conf if no XDG_CONFIG_DIRS are specified."},
+            "description": "Specifies the path to custom nginx server directives."
+         },
+         {
+            "name": {"constant": "kServerNginxSiteDirectivesPathOption", "value": "server-nginx-site-directives-path"},
+            "type": "string",
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.site.conf\").getAbsolutePath()", "description": "The first nginx.site.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.site.conf if no XDG_CONFIG_DIRS are specified."},
+            "description": "Specifies the path to custom nginx site directives."
+         },
+         {
+            "name": {"constant": "kServerUpstreamVersionPathOption", "value": "server-upstream-version-path"},
+            "type": "string",
+            "defaultValue": "UPSTREAM_VERSION",
+            "description": "Specifies the path to the upstream version file.",
+            "isHidden": true
+         },
+         {
+            "name": {"constant": "kServerHealthCheckEnabled", "value": "server-health-check-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to allow access to the server health check URL."
+         },
+         {
+            "name": {"constant": "kServerLicenseManagerPath", "value": "server-license-manager-path"},
+            "type": "string",
+            "defaultValue": "bin/license-manager",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the license manager binary is located."
+         },
+         {
+            "name": {"constant": "kServerLicenseType", "value": "server-license-type"},
+            "type": "string",
+            "defaultValue": {"code": "kLicenseTypeLocal", "value": "local"},
+            "description": "Specifies whether to use remote (floating) or local (activation) licensing."
+         },
+         {
+            "name": {"constant": "kServerLicenseRetrySeconds", "value": "license-retry-seconds"},
+            "type": "int",
+            "defaultValue": "",
+            "description": "Specifies the number of seconds to wait between floating license retries."
+         },
+         {
+            "name": {"constant": "kServerBalancerPath", "value": "server-balancer-path"},
+            "type": "string",
+            "defaultValue": "bin/rserver-balancer",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the custom load balancing script is located."
+         },
+         {
+            "name": {"constant": "kServerWorkspacesPath", "value": "server-workspaces-path"},
+            "type": "string",
+            "defaultValue": "bin/rworkspaces",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the rworkspaces binary is located."
+         },
+         {
+            "name": {"constant": "kWorkspacesWwwPath", "value": "workspaces-www-path"},
+            "type": "string",
+            "defaultValue": "www-workspaces",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the rworkspaces WWW files are located."
+         },
+         {
+            "name": {"constant": "kServerMultiSession", "value": "server-multiple-sessions"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow multiple sessions per user."
+         },
+         {
+            "name": {"constant": "kServerRVersionsMultiple", "value": "r-versions-multiple"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow the use of multiple R versions."
+         },
+         {
+            "name": {"constant": "kServerProjectSharing", "value": "server-project-sharing"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to allow project sharing."
+         },
+         {
+            "name": {"constant": "kServerProjectSharingRootDir", "value": "server-project-sharing-root-dir"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the root directory for shared projects in addition to users' own home directories."
+         },
+         {
+            "name": {"constant": "kServerUserHomePage", "value": "server-user-home-page"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to show the user home page upon login."
+         },
+         {
+            "name": {"constant": "kServerRVersionsScan", "value": "r-versions-scan"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to scan for available R versions on the system."
+         },
+         {
+            "name": {"constant": "kServerModulesBinPath", "value": "modules-bin-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the path to modules sh init binary. This is necessary if you intend to load R versions via modules."
+         },
+         {
+            "name": {"constant": "kAdminEnabled", "value": "admin-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to allow access to the administration dashboard."
+         },
+         {
+            "name": {"constant": "kAdminPath", "value": "admin-path"},
+            "type": "string",
+            "defaultValue": "bin/rserver-admin",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the rserver-admin binary is located."
+         },
+         {
+            "name": {"constant": "kAdminGroup", "value": "admin-group"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Limits admin dashboard access to users belonging to the specified group."
+         },
+         {
+            "name": {"constant": "kAdminSuperuserGroup", "value": "admin-superuser-group"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Limits admin superusers to those belonging to the specified group."
+         },
+         {
+            "name": {"constant": "kAdminWwwPath", "value": "admin-www-path"},
+            "type": "string",
+            "defaultValue": "www-admin",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the WWW files for the admin binary reside."
+         },
+         {
+            "name": {"constant": "kAdminMonitorLogUseServerTimeZone", "value": "admin-monitor-log-use-server-time-zone"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to use the server time zone when displaying the monitor log. If disabled, uses UTC."
+         },
+         {
+            "name": {"constant": "kRVersionsPath", "value": "r-versions-path"},
+            "type": "string",
+            "defaultValue": "/var/lib/rstudio-server/r-versions",
+            "description": "Specifies the path to the file containing the list of available R Versions in JSON format. This file will be automatically generated by the rserver process after discovering the R versions available on the system. It is strongly recommended not to modify this setting in most cases."
+         },
+         {
+            "name": {"constant": "kServerAclsHelperPath", "value": "server-acls-helper-path"},
+            "type": "string",
+            "defaultValue": "bin/rserver-acls",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the rserver-acls helper binary resides."
+         },
+         {
+            "name": {"constant": "kServerSessionReaperPath", "value": "rserver-session-reaper"},
+            "type": "string",
+            "defaultValue": "bin/rserver-session-reaper",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the rserver-session-reaper binary resides."
+         },
+         {
+            "name": {"constant": "kLauncherWwwPath", "value": "launcher-www-path"},
+            "type": "string",
+            "defaultValue": "www-launcher",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the launcher WWW files reside."
+         },
+         {
+            "name": {"constant": "kLauncherAddress", "value": "launcher-address"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the address of the Launcher service (local unix domain socket file or IP address)."
+         },
+         {
+            "name": {"constant": "kLauncherPort", "value": "launcher-port"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the port of the Launcher to connect to (if not using a unix domain socket)."
+         },
+         {
+            "name": {"constant": "kLauncherUseSsl", "value": "launcher-use-ssl"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to use SSL connections when connecting to the Launcher (if not using a unix domain socket)."
+         },
+         {
+            "name": {"constant": "kLauncherVerifySslCerts", "value": "launcher-verify-ssl-certs"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to verify the Launcher certificate(s) when using an SSL connection."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsEnabled", "value": "launcher-sessions-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to use the Launcher for creating sessions."
+         },
+         {
+            "name": {"constant": "kLauncherDefaultCluster", "value": "launcher-default-cluster"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the default cluster to launch jobs on when using the Launcher."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsCallbackAddress", "value": "launcher-sessions-callback-address"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "The callback address (hostname, IP address, or HTTP URL) of rserver for Launcher sessions to communicate back."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsCallbackVerifySslCerts", "value": "launcher-verify-ssl-certs"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to enforce SSL certificate verification of the server when Launcher sessions communicate back via the callback address."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsContainerImage", "value": "launcher-sessions-container-image"},
+            "type": "strng",
+            "defaultValue": "",
+            "description": "Specifies the default container image to use for Launcher sessions. Only applicable for container-based job systems (e.g. Kubernetes)."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsContainerRunAsRoot", "value": "launcher-sessions-container-run-as-root"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to run the Launcher session containers as root. If not, uses the requesting user's UID. Only applicable for container-based job systems."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsCreateContainerUser", "value": "launcher-sessions-create-container-user"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to create a user for the container's owner when running Launcher session containers. Only applicable for container-based job systems."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsConnectionTimeoutSeconds", "value": "launcher-sessions-connection-timeout-seconds"},
+            "type": "int",
+            "defaultValue": 3,
+            "description": "Specifies the connection timeout in seconds to use when establishing a connection to a Launcher session."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsClusters", "value": "launcher-sessions-clusters"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies a comma-separated list of available clusters for launching interactive sessions (or all Launcher clusters if empty)."
+         },
+         {
+            "name": {"constant": "kLauncherAdhocJobsClusters", "value": "launcher-adhoc-clusters"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies a comma-separated list of available clusters for launching adhoc jobs (or all Launcher clusters if empty)."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsContainerImages", "value": "launcher-sessions-container-images"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies a comma-separated list of available container images for launching interactive sessions (or all cluster images if empty). Only applicable for container-based job systems."
+         },
+         {
+            "name": {"constant": "kLauncherAdhocJobsContainerImages", "value": "launcher-adhoc-container-images"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies a comma-separated list of available container images for launching ad-hoc jobs (or all cluster images if empty). Only applicable for container-based job systems."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsForwardContainerEnvironment", "value": "launcher-sessions-forward-container-environment"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to forward the existing container environment variables to the session. Only applicable for container-based job systems."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsContainerForwardGroups", "value": "launcher-sessions-container-forward-groups"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems."
+         }
+      ],
+      "www": [
+      ],
+      "rsession": [
+         {
+            "name": {"constant": "kFilebasePath", "value": "filebase-path"},
+            "type": "string",
+            "defaultValue": "bin/filebase",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the filebase (collaborative server) binary resides."
+         },
+         {
+            "name": {"constant": "kRSessionCollabServer", "value": "rsession-collab-server"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Indicates whether or not the collaboration server should be owned by sessions or not. If not, it will be owned by rserver itself. Generally only modified for Launcher sessions."
+         },
+         {
+            "name": {"constant": "kRSessionExecCommand", "value": "rsession-exec-command"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the wrapper command used when executing the rsession binary."
+         },
+         {
+            "name": {"constant": "kRSessionNoProfile", "value": "session-no-profile"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to disable user profiles from executing on session start."
+         },
+         {
+            "name": {"constant": "kRSessionDiagnosticsEnabed", "value": "rsession-diagnostics-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not session diagnostic data should be collected. This can be used for troubleshooting issues with session starts."
+         },
+         {
+            "name": {"constant": "kRSessionDiagnosticsDir", "value": "rsession-diagnostics-dir"},
+            "type": "string",
+            "defaultValue": "/tmp",
+            "description": "Specifies the directory where session diagnostic data should be written."
+         },
+         {
+            "name": {"constant": "kRSessionDiagnosticsStraceEnabled", "value": "rsession-diagnostics-strace-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not strace data should be included when collecting session diagnostic data."
+         },
+         {
+            "name": {"constant": "kRSessionDiagnosticsLibSegFault", "value": "rsession-diagnostics-libsegfault"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the path to libSegFault.so library which is used for dumping stack trace information when session diagnostics are collected."
+         }
+      ],
+      "database": [
+      ],
+      "auth": [
+         {
+            
+         }
+      ],
+      "monitor": [
+      ]
+   }
+}
+
