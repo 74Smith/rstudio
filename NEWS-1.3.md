@@ -38,6 +38,8 @@
 - Fix issue where toolbar buttons were missing on initialization (#7076)
 - Fix error in Viewer pane when previewing Distill blogs (#6945)
 - Fix misalignment of some number cells in the data viewer (#6975)
+- Fix C++ autocompletion results missing on macOS in some contexts (#7097)
+- Fix misleading errors report for `verify-installation` without Launcher (Pro #1718)
 
 ### RStudio Server Pro
 
