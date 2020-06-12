@@ -4,7 +4,7 @@
       "generatorType": "ProgramOptionsOverlay",
       "namespace": "rstudio::server", 
       "configFile": "rserver.conf",
-      "outputSourceFile": "server/include/server/ServerOptionsOverlay.gen.cpp",
+      "outputSourceFile": "server/include/server/ServerOptionsOverlay.gen.hpp",
       "additionalIncludes": [
       ]
    },

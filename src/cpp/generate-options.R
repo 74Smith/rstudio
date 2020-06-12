@@ -106,7 +106,7 @@ cppTypeFromJsonType <- function (type) {
 }
 
 # generates Rmd documentation for the given options
-generateRmd <- function (optionsJson) {
+generateRmd <- function (optionsJson, overlayOptionsJson) {
    metadata <- optionsJson$metadata
    
    configFile <- metadata$configFile
@@ -188,8 +188,19 @@ generateRmd <- function (optionsJson) {
    writeLines(rmd, con = outputDocFile)
 }
 
+# generates the include guard name
+getIncludeGuard <- function (metadata) {
+   # generate include guard
+   includeGuard <- metadata$includeGuard
+   if (is.null(includeGuard)) {
+      # generate include guard from output file name when not specified
+      includeGuard <- str_replace(toupper(basename(metadata$outputSourceFile)), fixed("."), "_")
+   }
+   includeGuard
+}
+
 # generates options CPP code in boost::program_options format
-generateProgramOptions <- function (optionsJson) {
+generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
    metadata = optionsJson$metadata
    
    outputSourceFile = metadata$outputSourceFile
@@ -205,11 +216,7 @@ generateProgramOptions <- function (optionsJson) {
    generatedContents <- paste(generatedContents, generateHandEditWarning(), sep="\n\n")
    
    # generate include guard
-   includeGuard <- metadata$includeGuard
-   if (is.null(includeGuard)) {
-      # generate include guard from output file name when not specified
-      includeGuard <- str_replace(toUpper(sourceFilename), fixed("."), "_")
-   }
+   includeGuard <- getIncludeGuard(metadata)
    generatedContents <- paste(generatedContents, generateIncludeGuard(includeGuard), sep="\n\n")
    
    # generate include directives
@@ -491,10 +498,166 @@ generateProgramOptions <- function (optionsJson) {
    
    generatedContents <- paste(generatedContents, classContents, sep="\n")
    writeLines(generatedContents, con = outputSourceFile)
+   
+   # generate overlay options if applicable
+   if (!is.null(overlayOptionsJson)) {
+      generateOverlayOptions(overlayOptionsJson)
+   }
 }
 
-# generates options CPP code and admin guide documentation for the given
-# options JSON file
+generateOverlayOptions <- function (overlayOptionsJson) {
+   metadata <- overlayOptionsJson$metadata
+   if (is.null(metadata)) {
+      stop("Overlay options missing required metadata parameter")
+   }
+   
+   outputSourceFile <- metadata$outputSourceFile
+   if (is.null(outputSourceFile)) {
+      stop("Overlay options missing required metadata paremeter outputSourceFile")
+   }
+   
+   # generate copyright notice
+   sourceFilename <- basename(outputSourceFile)
+   generatedContents <- generateCopyright(sourceFilename)
+   
+   # generate hand edit warning
+   generatedContents <- paste(generatedContents, generateHandEditWarning(), sep="\n\n")
+   
+   # generate include guard
+   includeGuard <- getIncludeGuard(metadata)
+   generatedContents <- paste(generatedContents, generateIncludeGuard(includeGuard), sep="\n\n")
+   
+   # generate include directives
+   includes <- c("<string>", "<map>", "<shared_core/FilePath.hpp>")
+   additionalIncludes <- metadata$additionalIncludes
+   if (!is.null(additionalIncludes)) {
+      includes <- c(includes, additionalIncludes)
+   }
+   generatedContents <- paste(generatedContents, generateIncludes(includes), sep="\n\n")
+   
+   # generate #define directives for all of the specified overlay options constants
+   options <- overlayOptionsJson$options
+   defines <- ""
+   nameLengths <- c()
+   iter <- 1
+   for (category in names(options)) {
+      for (option in options[[category]]) {
+         optionName <- option$name
+         if (is.null(optionName)) {
+            stop("Option with no name specified in overlay options. All overlay options must specify a name.")
+         }
+         
+         optionConstant <- optionName[["constant"]]
+         if (is.null(optionConstant)) {
+            stop(sprintf("Overlay option %s specified without a constant. All overlay option names must be constants."))
+         }
+         
+         optionConstantValue <- optionName[["value"]]
+         if (is.null(optionConstantValue)) {
+            stop(sprintf("Overlay option %s constant specified without a value. All constants must have values for documentation."))
+         }
+         
+         skipDefine <- optionName[["skipDefine"]]
+         if (!is.null(skipDefine) && skipDefine) {
+            # this definition should be skipped - it is most likely an external definition
+            next
+         }
+      
+         # ensure the constant values line up properly by tracking how many spaces they should have after the constant
+         constantLength <- str_length(optionConstant)
+         nameLengths <- append(nameLengths, constantLength)
+         
+         defines <- paste0(defines, "#define ", optionConstant, sprintf("<SPACER%s>", iter), sprintf("\"%s\"", optionConstantValue), "\n")
+         iter <- iter+1
+      }
+   }
+   
+   # fill in spacers to line up the constants to make them more readable
+   iter <- 1
+   maxNameLengths <- max(unlist(nameLengths))
+   for (i in nameLengths) {
+      spaces <- strrep(" ", maxNameLengths - i + 1)
+      defines <- str_replace_all(defines, fixed(sprintf("<SPACER%s>", iter)), spaces)
+      iter <- iter+1
+   }
+   
+   generatedContents <- paste(generatedContents, defines, sep="\n\n")
+   
+   # generate namespace
+   namespace <- metadata$namespace
+   generatedContents <- paste(generatedContents, generateNamespace(namespace), sep="\n\n")
+   
+   # generate addOverlayOptions function
+   addOverlayOptionsFunc <- paste0("void Options::addOverlayOptions(\n      ")
+   
+   categoryVars <- c()
+   overlayOptionsArgs <- c()
+   for (category in names(options)) {
+      # transform category names into output parameters
+      categoryParam <- category
+      substr(categoryParam, 1, 1) <- toupper(substr(categoryParam, 1, 1))
+      categoryParam <- paste0("p", categoryParam)
+      categoryVars[category] <- categoryParam
+      overlayOptionsArgs <- append(overlayOptionsArgs, sprintf("boost::program_options::options_description* %s", categoryParam))
+   }
+   overlayOptionsArgsStr <- paste(overlayOptionsArgs, collapse = ",\n      ")
+   addOverlayOptionsFunc <- paste0(addOverlayOptionsFunc, overlayOptionsArgsStr, ")\n{\n",
+                                   "   using namespace boost::program_options;\n   ")
+   
+   # now generate the meat of the function, the boost program options integration
+   boostOptions <- c()
+   for (category in names(options)) {
+      if (length(boostOptions) > 0) {
+         # stamp the ending semicolon for the last option in the previous category
+         boostOptions <- paste0(boostOptions, ";")
+      }
+      boostOptions <- paste(boostOptions, sprintf("%s->add_options()", categoryVars[[category]]), sep="\n\n   ")
+      
+      for (option in options[[category]]) {
+         optionName <- option$name
+         optionName <- optionName[["constant"]]
+                             
+         type <- option$type
+         
+         defaultValue <- option$defaultValue
+         if (is.null(defaultValue)) {
+            defaultValue <- "std::string()"
+         } else {
+            defaultValueCode <- if (typeof(defaultValue) == "list") defaultValue[["code"]] else NULL
+            if (is.null(defaultValueCode)) {
+               if (defaultValue != "std::string()") {
+                  # strings need to be quoted
+                  defaultValue <- sprintf("\"%s\"", defaultValue)
+               }
+            } else {
+               defaultValue <- defaultValueCode
+            }
+         }
+         
+         description <- option$description
+         if (is.null(description)) {
+            stop(sprintf("No description specified for option %s", optionName))
+         }
+         
+         description <- str_replace_all(description, fixed("\""), "\\\"")
+         description <- sprintf("\"%s\"", description)
+         
+         optionSet <- paste0(sprintf("      (%s,\n", optionName),
+                             sprintf("      value<std::string>(&overlayOptions_[%s])->default_value(%s),\n", optionName, defaultValue),
+                             sprintf("      %s)", description))
+         boostOptions <- paste(boostOptions, optionSet, sep="\n")      
+      }
+   }
+   
+   boostOptions <- trimws(boostOptions, "left")
+   boostOptions <- paste0(boostOptions, ";")
+   addOverlayOptionsFunc <- paste(addOverlayOptionsFunc, boostOptions, sep="\n")
+   
+   generatedContents <- paste(generatedContents, addOverlayOptionsFunc, sep="\n")
+   cat(paste(generatedContents, "\n"))
+}
+
+# generates options CPP code and admin guide documentation for the given options JSON file
 generate <- function (optionsFile) {
    optionsJson <- jsonlite::read_json(optionsFile)
 
@@ -509,10 +672,24 @@ generate <- function (optionsFile) {
    }
    
    if (generatorType == "ProgramOptions") {
+      directory <- dirname(optionsFile)
+      filename <- tools::file_path_sans_ext(basename(optionsFile))
+      ext <- tools::file_ext(optionsFile)
+      overlayFile = file.path(directory, sprintf("%s-overlay.%s", filename, ext))
+      
+      overlayOptionsJson <- NULL
+      if (file.exists(overlayFile)) {
+         overlayOptionsJson <- jsonlite::read_json(overlayFile)
+      }
+      
       cat(sprintf("Generating program options from %s\n", optionsFile))
-      generateProgramOptions(optionsJson)
+      if (!is.null(overlayOptionsJson)) {
+         cat(sprintf("Using overlay options file %s\n", overlayFile))
+      }
+      generateProgramOptions(optionsJson, overlayOptionsJson)
+      
       cat("Generating documentation\n")
-      generateRmd(optionsJson)
+      generateRmd(optionsJson, overlayOptionsJson)
    } else {
       stop(sprintf("Requested generator type %s is not supported", generatorType))
    }
