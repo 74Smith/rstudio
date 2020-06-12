@@ -8,11 +8,9 @@
 #include "ServerSessionExec.hpp"
 
 #include <core/system/FileMode.hpp>
-#include <core/SocketRpc.hpp>
 
 #include <server/jupyter/JupyterOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerPaths.hpp>
 #include <server/ServerSessionManager.hpp>
 
 using namespace rstudio::core;
@@ -119,19 +117,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
             std::make_pair("RSESSION_DIAGNOSTICS_STRACE_ENABLED", "1"));
       }
    }
-
-   // export important path variables
-   pProfile->config.environment.push_back(
-            std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().getAbsolutePath()));
-   pProfile->config.environment.push_back(
-            std::make_pair(kServerTmpDirEnvVar, serverTmpDir().getAbsolutePath()));
-   pProfile->config.environment.push_back(
-            std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
-   pProfile->config.environment.push_back(
-            std::make_pair(kMonitorSocketPathEnvVar, monitorSocketPath().getAbsolutePath()));
-   pProfile->config.environment.push_back(
-            std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath()));
-
 }
 
 } // anonymous namespace
