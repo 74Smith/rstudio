@@ -37,7 +37,6 @@ import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.palette.model.CommandPaletteEntrySource;
 import org.rstudio.studio.client.palette.model.CommandPaletteItem;
-import org.rstudio.studio.client.palette.ui.CommandPaletteEntry;
 import org.rstudio.studio.client.panmirror.PanmirrorChanges;
 import org.rstudio.studio.client.panmirror.PanmirrorCode;
 import org.rstudio.studio.client.panmirror.PanmirrorContext;
@@ -48,7 +47,6 @@ import org.rstudio.studio.client.panmirror.PanmirrorSetMarkdownResult;
 import org.rstudio.studio.client.panmirror.PanmirrorWidget;
 import org.rstudio.studio.client.panmirror.PanmirrorWidget.FormatSource;
 import org.rstudio.studio.client.panmirror.PanmirrorWriterOptions;
-import org.rstudio.studio.client.panmirror.command.PanmirrorCommandUI;
 import org.rstudio.studio.client.panmirror.command.PanmirrorCommands;
 import org.rstudio.studio.client.panmirror.events.PanmirrorFocusEvent;
 import org.rstudio.studio.client.panmirror.events.PanmirrorStateChangeEvent;
@@ -426,7 +424,6 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
       
       // disable commands
       disableForVisualMode(
-        commands_.insertChunk(),
         commands_.jumpTo(),
         commands_.jumpToMatching(),
         commands_.showDiagnosticsActiveDocument(),
@@ -484,6 +481,11 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
    public void unmanageCommands()
    {
       restoreDisabledForVisualMode();
+   }
+   
+   public void insertChunk(String chunkPlaceholder, int rowOffset, int colOffset)
+   {
+      panmirror_.insertChunk(chunkPlaceholder, rowOffset, colOffset);
    }
    
    public void executeChunk()
@@ -1284,16 +1286,9 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
             format.rmdExtensions.bookdownXRefUI = 
                hasBookdownCrossReferences() || rmdExtensions.bookdownXRefUI;
             
-            // enable blogdown math in code (e.g. `$math$`) however don't enable
-            // it if the user has expressely added +tex_math_dollars to the format (as this
-            // means that they've arranged for an alternate means of rendering math e.g. a 
-            // goldmark extension)
-            boolean texMathDollarsEnabled = format.pandocExtensions.contains("+tex_math_dollars");
-            if (!texMathDollarsEnabled)
-            {
-               format.rmdExtensions.blogdownMathInCode = 
-                  hasBlogdownMathInCode() || rmdExtensions.blogdownMathInCode;
-            }
+            // check for blogdown math in code (e.g. `$math$`)
+            format.rmdExtensions.blogdownMathInCode = 
+              hasBlogdownMathInCode(formatComment) || rmdExtensions.blogdownMathInCode;
             
             // hugoExtensions
             format.hugoExtensions = new PanmirrorHugoExtensions();
@@ -1344,7 +1339,7 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
    
    private boolean isHugodownDocument()
    {
-      return getOutputFormats().contains("hugodown::hugo_document");
+      return getOutputFormats().contains("hugodown::md_document");
    }
    
    private boolean isDistillDocument()
@@ -1369,10 +1364,13 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
       return isBookdownProjectDocument() || isBlogdownProjectDocument() || isDistillDocument();
    }
    
-   private boolean hasBlogdownMathInCode()
+   private boolean hasBlogdownMathInCode(PanmirrorPandocFormatConfig config)
    {
-      boolean blogdownWithNonPandocMarkdown = isBlogdownProjectDocument() && (alternateMarkdownEngine() != null);
-      return blogdownWithNonPandocMarkdown || isHugodownDocument();
+      if (alternateMarkdownEngine() != null && getBlogdownConfig().rmd_extensions != null)
+         return getBlogdownConfig().rmd_extensions.contains("+tex_math_dollars_in_code") &&
+                !this.disableBlogdownMathInCode(config);
+      else
+         return false;
    }
    
    
@@ -1435,6 +1433,12 @@ public class TextEditingTargetVisualMode implements CommandPaletteEntrySource
          rmdExtensions.blogdownMathInCode = config.rmdExtensions.contains("+tex_math_dollars_in_code");
       }
       return rmdExtensions;
+   }
+   
+   private boolean disableBlogdownMathInCode(PanmirrorPandocFormatConfig config)
+   {
+      return config.rmdExtensions != null && 
+             config.rmdExtensions.contains("-tex_math_dollars_in_code");
    }
    
    // see if there's an alternate markdown engine in play
