@@ -193,7 +193,6 @@ set (SESSION_SOURCE_FILES
    modules/panmirror/SessionPanmirror.cpp
    modules/panmirror/SessionPanmirrorCrossref.cpp
    modules/panmirror/SessionPanmirrorPandoc.cpp
-   modules/overlay/SessionOverlay.cpp
    modules/plumber/SessionPlumber.cpp
    modules/presentation/SessionPresentation.cpp
    modules/presentation/PresentationLog.cpp
