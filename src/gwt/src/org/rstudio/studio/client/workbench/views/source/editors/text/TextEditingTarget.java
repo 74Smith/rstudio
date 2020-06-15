@@ -165,6 +165,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.status.Stat
 import org.rstudio.studio.client.workbench.views.source.editors.text.status.StatusBarPopupRequest;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ui.ChooseEncodingDialog;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ui.RMarkdownNoParamsDialog;
+import org.rstudio.studio.client.workbench.views.source.editors.text.visualmode.VisualMode;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
 import org.rstudio.studio.client.workbench.views.source.events.CollabExternalEditEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocFocusedEvent;
@@ -492,6 +493,7 @@ public class TextEditingTarget implements
                                          events_, 
                                          this);
 
+      EditingTarget target = this;
       docDisplay_.addKeyDownHandler(new KeyDownHandler()
       {
          public void onKeyDown(KeyDownEvent event)
@@ -594,10 +596,19 @@ public class TextEditingTarget implements
                String indent = docDisplay_.getNextLineIndent();
                docDisplay_.insertCode("\n" + indent);
             }
+            events_.fireEvent(new EditingTargetSelectedEvent(target));
          }
-
       });
-      
+
+      docDisplay_.addClickHandler(new ClickHandler()
+      {
+         @Override
+         public void onClick(ClickEvent event)
+         {
+            events_.fireEvent(new EditingTargetSelectedEvent(target));
+         }
+      });
+
       docDisplay_.addCommandClickHandler(new CommandClickEvent.Handler()
       {
          @Override
@@ -1754,7 +1765,7 @@ public class TextEditingTarget implements
       
       
       // initialize visual mode
-      visualMode_ = new TextEditingTargetVisualMode(
+      visualMode_ = new VisualMode(
          TextEditingTarget.this,
          view_,
          rmarkdownHelper_,
@@ -2513,7 +2524,7 @@ public class TextEditingTarget implements
 
       return false;
    }
-   
+
    public void save()
    {
       save(new Command() {
@@ -3663,7 +3674,7 @@ public class TextEditingTarget implements
                // fire popout event (this triggers a close in the current window
                // and the creation of a new window with the doc)
                events_.fireEvent(new PopoutDocEvent(getId(), 
-                     currentPosition()));
+                     currentPosition(), null));
             }
          });
       }
@@ -3683,9 +3694,9 @@ public class TextEditingTarget implements
             public void execute()
             {
                events_.fireEventToMainWindow(new DocWindowChangedEvent(
-                     getId(), SourceWindowManager.getSourceWindowId(), "",
-                     DocTabDragParams.create(getId(), currentPosition()),
-                     docUpdateSentinel_.getDoc().getCollabParams(), 0));
+                  getId(), SourceWindowManager.getSourceWindowId(), "",
+                  DocTabDragParams.create(getId(), currentPosition()),
+                  docUpdateSentinel_.getDoc().getCollabParams(), 0, -1));
             }
          });
       }
@@ -7757,7 +7768,7 @@ public class TextEditingTarget implements
    private final TextEditingTargetPresentationHelper presentationHelper_;
    private final TextEditingTargetReformatHelper reformatHelper_;
    private final TextEditingTargetRHelper rHelper_;
-   private TextEditingTargetVisualMode visualMode_;
+   private VisualMode visualMode_;
    private TextEditingTargetIdleMonitor bgIdleMonitor_;
    private TextEditingTargetThemeHelper themeHelper_;
    private RoxygenHelper roxygenHelper_;
