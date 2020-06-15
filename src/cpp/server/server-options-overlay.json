@@ -4,7 +4,9 @@
       "generatorType": "ProgramOptionsOverlay",
       "namespace": "rstudio::server", 
       "configFile": "rserver.conf",
-      "outputSourceFile": "server/include/server/ServerOptionsOverlay.gen.hpp",
+      "outputSourceFile": "server/ServerOptionsOverlay.gen.cpp",
+      "outputHeaderFile": "server/include/server/ServerOptionsOverlay.gen.hpp",
+      "includeGuard": "SERVER_SERVER_OPTIONS_OVERLAY_GEN_HPP",
       "additionalIncludes": [
          "<server/ServerOptions.hpp>",
          "<server/ServerOptionsOverlay.hpp>",
@@ -679,7 +681,7 @@
          {
             "name": {"constant": "kMonitorRrdRrdtoolBinary", "value": "monitor-rrd-rrdtool-binary", "skipDefine": true},
             "type": "string",
-            "defaultValue": {"code": "kMonitorRrdRrdtoolBinary", "description": "/usr/bin/rrdtool"},
+            "defaultValue": {"code": "kMonitorDefaultRrdBinaryPath", "description": "/usr/bin/rrdtool"},
             "description": "Specifies the path to the rrdtool binary."
          },
          {

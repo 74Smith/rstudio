@@ -29,7 +29,7 @@
 require(jsonlite)
 require(stringi)
 require(stringr)
-require(tidyr)
+require(tibble)
 
 defaultOptionsFiles <- c("server/server-options.json",
                          "session/session-options.json")
@@ -517,19 +517,35 @@ generateOverlayOptions <- function (overlayOptionsJson) {
    
    outputSourceFile <- metadata$outputSourceFile
    if (is.null(outputSourceFile)) {
-      stop("Overlay options missing required metadata paremeter outputSourceFile")
+      stop("Overlay options missing required metadata parameter outputSourceFile")
+   }
+   
+   outputHeaderFile <- metadata$outputHeaderFile
+   if (is.null(outputHeaderFile)) {
+      stop("Overlay options missing required metadata parameter outputHeaderFile")
    }
    
    # generate copyright notice
    sourceFilename <- basename(outputSourceFile)
-   generatedContents <- generateCopyright(sourceFilename)
+   headerFilename <- basename(outputHeaderFile)
+   generatedHeaderContents <- generateCopyright(headerFilename)
+   generatedSourceContents <- generateCopyright(sourceFilename)
    
    # generate hand edit warning
-   generatedContents <- paste(generatedContents, generateHandEditWarning(), sep="\n\n")
+   warning <- generateHandEditWarning()
+   generatedSourceContents <- paste(generatedSourceContents, warning, sep="\n\n")
+   generatedHeaderContents <- paste(generatedHeaderContents, warning, sep="\n\n")
+   
+   # generate include of header file in cpp file
+   pos <- str_locate(outputHeaderFile, "include/")[2]
+   if (!is.na(pos)) {
+      includeDirective <- sprintf("#include <%s>", substr(outputHeaderFile, pos + 1, str_length(outputHeaderFile)))
+   }
+   generatedSourceContents <- paste(generatedSourceContents, includeDirective, sep="\n\n")
    
    # generate include guard
    includeGuard <- getIncludeGuard(metadata)
-   generatedContents <- paste(generatedContents, generateIncludeGuard(includeGuard), sep="\n\n")
+   generatedHeaderContents <- paste(generatedHeaderContents, generateIncludeGuard(includeGuard), sep="\n\n")
    
    # generate include directives
    includes <- c("<string>", "<map>", "<shared_core/FilePath.hpp>", "<core/ProgramOptions.hpp>")
@@ -537,7 +553,7 @@ generateOverlayOptions <- function (overlayOptionsJson) {
    if (!is.null(additionalIncludes)) {
       includes <- c(includes, additionalIncludes)
    }
-   generatedContents <- paste(generatedContents, generateIncludes(includes), sep="\n\n")
+   generatedHeaderContents <- paste(generatedHeaderContents, generateIncludes(includes), sep="\n\n")
    
    # generate #define directives for all of the specified overlay options constants
    options <- overlayOptionsJson$options
@@ -603,11 +619,11 @@ generateOverlayOptions <- function (overlayOptionsJson) {
       iter <- iter+1
    }
    
-   generatedContents <- paste(generatedContents, defines, sep="\n\n")
+   generatedHeaderContents <- paste(generatedHeaderContents, defines, sep="\n\n")
    
    # generate namespace
    namespace <- metadata$namespace
-   generatedContents <- paste(generatedContents, generateNamespace(namespace), sep="\n\n")
+   generatedSourceContents <- paste(generatedSourceContents, generateNamespace(namespace), sep="\n\n")
    
    # generate addOverlayOptions function
    addOverlayOptionsFunc <- paste0("void Options::addOverlayOptions(\n      ")
@@ -682,14 +698,16 @@ generateOverlayOptions <- function (overlayOptionsJson) {
    boostOptions <- paste0(boostOptions, ";")
    addOverlayOptionsFunc <- paste(addOverlayOptionsFunc, boostOptions, sep="\n   ")
    
-   generatedContents <- paste(generatedContents, addOverlayOptionsFunc, sep="\n")
+   generatedSourceContents <- paste(generatedSourceContents, addOverlayOptionsFunc, sep="\n")
    
    # close out the function
-   generatedContents <- paste(generatedContents, "}", sep="\n")
-   generatedContents <- paste(generatedContents, generateEndNamespace(namespace), sep="\n\n")
-   generatedContents <- paste(generatedContents, generateEndIncludeGuard(includeGuard), sep="\n\n")
+   generatedSourceContents <- paste(generatedSourceContents, "}", sep="\n")
+   generatedSourceContents <- paste(generatedSourceContents, generateEndNamespace(namespace), sep="\n\n")
    
-   writeLines(generatedContents, con = outputSourceFile)
+   generatedHeaderContents <- paste(generatedHeaderContents, generateEndIncludeGuard(includeGuard), sep="\n\n")
+   
+   writeLines(generatedSourceContents, con = outputSourceFile)
+   writeLines(generatedHeaderContents, con = outputHeaderFile)
 }
 
 # generates options CPP code and admin guide documentation for the given options JSON file
