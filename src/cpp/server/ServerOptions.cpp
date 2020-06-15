@@ -186,7 +186,7 @@ ProgramStatus Options::read(int argc,
                       &authMinimumUserId);
 
    // overlay hook
-   addOverlayOptions(&verify, &server, &www, &rsession, &auth, &monitor);
+   addOverlayOptions(&verify, &server, &www, &rsession, &database, &auth, &monitor);
 
    optionsDesc.commandLine.add(verify).add(server).add(www).add(rsession).add(database).add(auth).add(monitor);
    optionsDesc.configFile.add(server).add(www).add(rsession).add(database).add(auth).add(monitor);

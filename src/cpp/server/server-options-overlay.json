@@ -6,6 +6,22 @@
       "configFile": "rserver.conf",
       "outputSourceFile": "server/include/server/ServerOptionsOverlay.gen.hpp",
       "additionalIncludes": [
+         "<server/ServerOptions.hpp>",
+         "<server/ServerOptionsOverlay.hpp>",
+         "<monitor/audit/AuditConstants.hpp>",
+         "../../admin/include/admin/AdminConstants.hpp",
+         "../../saml_auth/SAMLConstants.hpp",
+         "<monitor/MonitorConstants.hpp>",
+         "../../monitor/MonitorConstants.hpp",
+         "<shared_core/SafeConvert.hpp>"
+      ],
+      "additionalConstants": [
+         {"constant": "kServerLicenseType", "value": "server-license-type"},
+         {"constant": "kServerLicenseRetrySeconds", "value": "license-retry-seconds"},
+         {"constant": "kLicenseTypeLocal", "value": "local"},
+         {"constant": "kLicenseTypeRemote", "value": "remote"},
+         {"constant": "kDefaultOptionValue", "value": "DEFAULT"},
+         {"constant": "kWwwFrameOrigin", "value": "www-frame-origin"}
       ]
    },
    "options": {
@@ -427,7 +443,7 @@
             "description": "Indicates whether or not to disable user profiles from executing on session start."
          },
          {
-            "name": {"constant": "kRSessionDiagnosticsEnabed", "value": "rsession-diagnostics-enabled"},
+            "name": {"constant": "kRSessionDiagnosticsEnabled", "value": "rsession-diagnostics-enabled"},
             "type": "bool",
             "defaultValue": false,
             "description": "Indicates whether or not session diagnostic data should be collected. This can be used for troubleshooting issues with session starts."
@@ -681,7 +697,7 @@
          {
             "name": {"constant": "kMonitorGraphitePort", "value": "monitor-graphite-port", "skipDefine": true},
             "type": "int",
-            "defaultValue": {"code": "safe_convert::numberToString(kMonitorDefaultGraphitePort)", "value": "2003"},
+            "defaultValue": {"code": "core::safe_convert::numberToString(kMonitorDefaultGraphitePort)", "value": "2003"},
             "description": "Specifies the port to send graphite metrics to."
          },
          {
@@ -705,13 +721,13 @@
          {
             "name": {"constant": "kAuditRConsoleUserLimitMonths", "value": "audit-r-console-user-limit-months", "skipDefine": true},
             "type": "int",
-            "defaultValue": {"code": "safe_convert::numberToString(kAuditRConsoleUserLimitMonthsDefault)", "description": "0"},
+            "defaultValue": {"code": "core::safe_convert::numberToString(kAuditRConsoleUserLimitMonthsDefault)", "description": "0"},
             "description": "Specifies the number of months of user console data to retain within the audit directory."
          },
          {
             "name": {"constant": "kAuditRConsoleUserLimitMb", "value": "audit-r-console-user-limit-mb", "skipDefine": true},
             "type": "int",
-            "defaultValue": {"code": "safe_convert::numberToString(kAuditRConsoleUserLimitMbDefault)", "description": "50"},
+            "defaultValue": {"code": "core::safe_convert::numberToString(kAuditRConsoleUserLimitMbDefault)", "description": "50"},
             "description": "Specifies the limit in megabytes on user console actions to retain in the audit log."
          },
          {
@@ -735,13 +751,13 @@
          {
             "name": {"constant": "kAuditRSessionsLimitMonths", "value": "audit-r-sessions-limit-months", "skipDefine": true},
             "type": "int",
-            "defaultValue": {"code": "safe_convert::numberToString(kAuditRSessionsLimitMonthsDefault)", "description": "13"},
+            "defaultValue": {"code": "core::safe_convert::numberToString(kAuditRSessionsLimitMonthsDefault)", "description": "13"},
             "description": "Specifies the number of months of session action data to retain within the audit directory."
          },
          {
             "name": {"constant": "kAuditRSessionsLimitMb", "value": "audit-r-sessions-limit-mb", "skipDefine": true},
             "type": "int",
-            "defaultValue": {"code": "safe_convert::numberToString(kAuditRSessionsLimitMbDefault)", "description": "1024"},
+            "defaultValue": {"code": "core::safe_convert::numberToString(kAuditRSessionsLimitMbDefault)", "description": "1024"},
             "description": "Specifies the limit in megabytes on session actions to retain in the audit log."
          },
          {
@@ -753,7 +769,7 @@
          {
             "name": {"constant": "kSharedStoragePath", "value": "server-shared-storage-path"},
             "type": "string",
-            "defaultValue": "/var/lib/rstudio-server/shared-storage in environments not using RStudio load balancing. Otherwise, empty and must be specified.",
+            "defaultValue": "/var/lib/rstudio-server/shared-storage",
             "description": "Specifies the path to the shared storage directory."
          }
       ]

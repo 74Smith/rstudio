@@ -29,6 +29,7 @@
 require(jsonlite)
 require(stringi)
 require(stringr)
+require(tidyr)
 
 defaultOptionsFiles <- c("server/server-options.json",
                          "session/session-options.json")
@@ -70,6 +71,9 @@ generateEndIncludeGuard <- function (includeGuardName) {
 generateIncludes <- function (includes) {
    includeStr <- ""
    for (include in includes) {
+      if (!startsWith(include, "<")) {
+         include <- sprintf("\"%s\"", include)
+      }
       includeStr <- paste0(includeStr, sprintf("#include %s\n", include))
    }
    includeStr
@@ -194,7 +198,7 @@ getIncludeGuard <- function (metadata) {
    includeGuard <- metadata$includeGuard
    if (is.null(includeGuard)) {
       # generate include guard from output file name when not specified
-      includeGuard <- str_replace(toupper(basename(metadata$outputSourceFile)), fixed("."), "_")
+      includeGuard <- str_replace_all(toupper(basename(metadata$outputSourceFile)), fixed("."), "_")
    }
    includeGuard
 }
@@ -528,7 +532,7 @@ generateOverlayOptions <- function (overlayOptionsJson) {
    generatedContents <- paste(generatedContents, generateIncludeGuard(includeGuard), sep="\n\n")
    
    # generate include directives
-   includes <- c("<string>", "<map>", "<shared_core/FilePath.hpp>")
+   includes <- c("<string>", "<map>", "<shared_core/FilePath.hpp>", "<core/ProgramOptions.hpp>")
    additionalIncludes <- metadata$additionalIncludes
    if (!is.null(additionalIncludes)) {
       includes <- c(includes, additionalIncludes)
@@ -537,9 +541,7 @@ generateOverlayOptions <- function (overlayOptionsJson) {
    
    # generate #define directives for all of the specified overlay options constants
    options <- overlayOptionsJson$options
-   defines <- ""
-   nameLengths <- c()
-   iter <- 1
+   constants <- data.frame(Constant=character(), Value=character())
    for (category in names(options)) {
       for (option in options[[category]]) {
          optionName <- option$name
@@ -562,16 +564,36 @@ generateOverlayOptions <- function (overlayOptionsJson) {
             # this definition should be skipped - it is most likely an external definition
             next
          }
-      
-         # ensure the constant values line up properly by tracking how many spaces they should have after the constant
-         constantLength <- str_length(optionConstant)
-         nameLengths <- append(nameLengths, constantLength)
          
-         defines <- paste0(defines, "#define ", optionConstant, sprintf("<SPACER%s>", iter), sprintf("\"%s\"", optionConstantValue), "\n")
-         iter <- iter+1
+         constants <- constants %>% add_row(Constant = optionConstant, Value = optionConstantValue)
       }
    }
    
+   # add additional constants
+   additionalConstants <- metadata$additionalConstants
+   if (!is.null(additionalConstants)) {
+      for (constant in additionalConstants) {
+         constants <- constants %>% add_row(Constant = constant[["constant"]], Value = constant[["value"]])
+      }
+   }
+   
+   defines <- ""
+   nameLengths <- c()
+   iter <- 1
+   for (i in 1:nrow(constants)) {
+      constant <- constants[i,]
+      
+      # ensure the constant values line up properly by tracking how many spaces they should have after the constant
+      optionConstant <- constant[["Constant"]]
+      optionConstantValue <- constant[["Value"]]
+      
+      constantLength <- str_length(optionConstant)
+      nameLengths <- append(nameLengths, constantLength)
+      
+      defines <- paste0(defines, "#define ", optionConstant, sprintf("<SPACER%s>", iter), sprintf("\"%s\"", optionConstantValue), "\n")
+      iter <- iter+1
+   }
+  
    # fill in spacers to line up the constants to make them more readable
    iter <- 1
    maxNameLengths <- max(unlist(nameLengths))
@@ -602,7 +624,7 @@ generateOverlayOptions <- function (overlayOptionsJson) {
    }
    overlayOptionsArgsStr <- paste(overlayOptionsArgs, collapse = ",\n      ")
    addOverlayOptionsFunc <- paste0(addOverlayOptionsFunc, overlayOptionsArgsStr, ")\n{\n",
-                                   "   using namespace boost::program_options;\n   ")
+                                   "   using namespace boost::program_options;\n")
    
    # now generate the meat of the function, the boost program options integration
    boostOptions <- c()
@@ -618,14 +640,21 @@ generateOverlayOptions <- function (overlayOptionsJson) {
          optionName <- optionName[["constant"]]
                              
          type <- option$type
-         
          defaultValue <- option$defaultValue
+         
          if (is.null(defaultValue)) {
             defaultValue <- "std::string()"
          } else {
             defaultValueCode <- if (typeof(defaultValue) == "list") defaultValue[["code"]] else NULL
             if (is.null(defaultValueCode)) {
                if (defaultValue != "std::string()") {
+                  if (type == "bool") {
+                     # convert TRUE and FALSE to "1" and "0"
+                     if (typeof(defaultValue) == "logical") {
+                        defaultValue <- if (defaultValue) "1" else "0"
+                     }
+                  }
+                  
                   # strings need to be quoted
                   defaultValue <- sprintf("\"%s\"", defaultValue)
                }
@@ -651,10 +680,16 @@ generateOverlayOptions <- function (overlayOptionsJson) {
    
    boostOptions <- trimws(boostOptions, "left")
    boostOptions <- paste0(boostOptions, ";")
-   addOverlayOptionsFunc <- paste(addOverlayOptionsFunc, boostOptions, sep="\n")
+   addOverlayOptionsFunc <- paste(addOverlayOptionsFunc, boostOptions, sep="\n   ")
    
    generatedContents <- paste(generatedContents, addOverlayOptionsFunc, sep="\n")
-   cat(paste(generatedContents, "\n"))
+   
+   # close out the function
+   generatedContents <- paste(generatedContents, "}", sep="\n")
+   generatedContents <- paste(generatedContents, generateEndNamespace(namespace), sep="\n\n")
+   generatedContents <- paste(generatedContents, generateEndIncludeGuard(includeGuard), sep="\n\n")
+   
+   writeLines(generatedContents, con = outputSourceFile)
 }
 
 # generates options CPP code and admin guide documentation for the given options JSON file
