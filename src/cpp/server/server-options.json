@@ -46,7 +46,7 @@
             "name": "server-daemonize",
             "memberName": "serverDaemonize_",
             "type": "bool",
-            "defaultValue": {"code": "core::system::effectiveUserIsRoot()", "description": "TRUE if rserver was run with root privilege, otherwise FALSE."},
+            "defaultValue": {"code": "core::system::effectiveUserIsRoot()", "description": "1 (true) if rserver was run with root privilege, otherwise 0 (false)."},
             "description": "Indicates whether or not the rserver process should run as a daemon."
          },
          {
@@ -289,14 +289,14 @@
             "name": "auth-none",
             "memberName": "authNone_",
             "type": "bool",
-            "defaultValue": {"code": "!core::system::effectiveUserIsRoot()", "description": "TRUE if rserver was run without root privilege, otherwise FALSE."},
+            "defaultValue": {"code": "!core::system::effectiveUserIsRoot()", "description": "1 (true) if rserver was run without root privilege, otherwise 0 (false)."},
             "description": "If set, disables multi-user authentication."
          },
          {
             "name": "auth-validate-users",
             "memberName": "authValidateUsers_",
             "type": "bool",
-            "defaultValue": {"code": "core::system::effectiveUserIsRoot()", "description": "TRUE if rserver was run with root privilege, otherwise FALSE."},
+            "defaultValue": {"code": "core::system::effectiveUserIsRoot()", "description": "1 (true) if rserver was run with root privilege, otherwise 0 (false)."},
             "description": "Indicates whether or not to validate that authenticated users exist on the target system."
          },
          {

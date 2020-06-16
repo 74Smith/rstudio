@@ -9,7 +9,7 @@ The following is a list of available options that can be specified in the `rsess
 Verifies that the session installation is working correctly and exits.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 
 ### *docs* Settings
@@ -48,7 +48,7 @@ Default: `120  `
 Indicates whether or not to suspend the session after the timeout has elapsed. Setting this to `false` will cause the session to quit instead of suspending to disk when the session times out.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **session-disconnected-timeout-minutes**   
 If set, causes the session to time out after not receiving any new connections within the specified minutes. This behavior is generally not needed, and you should instead use session-timeout-minutes  
@@ -66,19 +66,19 @@ Default: `<empty string>  `
 Indicates whether or not to create a `Public` folder for the user whenever the session starts. This folder will have global read permissions, and can be used as a simple means for users to share files. It is recommended you do not use this feature, and instead use the more advanced Project Sharing features.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **session-create-profile**   
 Indicates whether or not to create a default empty .Rprofile script within the user's home directory, which can be altered to perform any desired common startup tasks.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **session-rprofile-on-resume-default**   
 Specifies the default user setting for running the Rprofile when sessions are resumed.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **session-save-action-default**   
 Specifies the default save action (yes, no, or ask).  
@@ -102,7 +102,7 @@ Default: `~  `
 Indicates whether or not to show the help home page on startup.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **session-default-console-term**   
 Specifies the default TERM setting for the R console.  
@@ -114,13 +114,13 @@ Default: `xterm-256color  `
 Specifies the default CLICOLOR_FORCE setting for the R console.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **session-quit-child-processes-on-exit**   
 Indicates whether or not to quit child processes of the session on exit. If unset, child processes created by forking or parallel processing may continue to run in the background after the session is terminated.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **session-first-project-template-path**   
 Specifies the path to a first project template which will be copied into new users' home directories and opened the first time they run a session. The template can optionally be configured with `DefaultOpenDocs` to cause documents to automatically be opened for the first project.  
@@ -162,13 +162,13 @@ Default: `5000  `
 Specifies whether or not package builds output to the package project folder.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **restrict-directory-view**   
 Indicates whether or not to restrict the directories that can be viewed within the IDE.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **directory-view-whitelist**   
 Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:).  
@@ -189,91 +189,91 @@ Default: `<empty string>  `
 Indicates whether or not to allow editing of VCS (Version Control Systems) executables.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-r-cran-repos-edit**   
 Indicates whether or not to allow editing of CRAN repositories.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-vcs**   
 Indicates whether or not to allow the use of version control features.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-package-installation**   
 Indicates whether or not to allow installation of packages from the packages pane.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-shell**   
 Indicates whether or not to allow access to the shell dialog.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-terminal-websockets**   
 Indicates whether or not to allow connections to terminal sessions with websockets.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-file-downloads**   
 Indicates whether or not to allow file downloads from the files pane.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-file-uploads**   
 Indicates whether or not to allow file uploads from the files pane.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-remove-public-folder**   
 Indicates whether or not to allow removal of the user public folder.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-rpubs-publish**   
 Indicates whether or not to allow publishing of content to external services.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-external-publish**   
 Indicates whether or not to allow publishing of content to external services.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-publish**   
 Indicates whether or not to allow publishing of content.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-presentation-commands**   
 Indicates whether or not to allow presentation commands.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **allow-full-ui**   
 Indicates whether or not to allow full standalone UI mode.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 #### **allow-launcher-jobs**   
 Indicates whether or not to allow running jobs via the Launcher.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 
 ### *r* Settings
@@ -330,7 +330,7 @@ Default: `<empty string>  `
 Indicates whether or not to automatically reload R source if it changes during the session.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **r-compatible-graphics-engine-version**   
 Specifies the maximum graphics engine version that this version of RStudio is compatible with.  
@@ -348,7 +348,7 @@ Default: `resources  `
 Indicates whether or not to support shell escape.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 #### **r-doc-dir-override**   
 Specifies the override for R_DOC_DIR (used for debug configurations).  
@@ -387,7 +387,7 @@ Default: `0  `
 Indicates whether or not XFS quotas should be enforced when performing file operations via the files pane.  
   
 Type: bool  
-Default: `FALSE  `
+Default: `0  `
   
 
 ### *external* Settings
@@ -486,6 +486,6 @@ Default: `5242880  `
 Indicates whether or not to show the user identity in the session UI.  
   
 Type: bool  
-Default: `TRUE  `
+Default: `1  `
   
 

@@ -178,6 +178,8 @@ generateRmd <- function (optionsJson, overlayOptionsJson) {
          default <- option$defaultValue
          if (type == "string" && (is.null(default) || default == "" || default == "std::string()")) {
             default <- "<empty string>"
+         } else if (type == "bool" && typeof(default) == "logical") {
+            default <- if (default) "1" else "0"
          } else if (typeof(default) == "list") {
             default <- default[["description"]]
             if (is.null(default)) {
