@@ -154,7 +154,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          {
             workingDir = transformPath(workingDir, sessionServer_.getPathMappings());
          }
-         rCommand = "cd " + workingDir + " && ";
+         rCommand = "cd " + StringUtil.escapeBashPath(workingDir, false /*encodeLeadingTilde*/) + " && ";
       }
 
       rCommand += "R --slave --no-save --no-restore";
