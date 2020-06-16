@@ -112,7 +112,7 @@
          {
             "name": {"constant": "kServerLicenseType", "value": "server-license-type"},
             "type": "string",
-            "defaultValue": {"code": "kLicenseTypeLocal", "value": "local"},
+            "defaultValue": {"code": "kLicenseTypeLocal", "description": "local"},
             "description": "Specifies whether to use remote (floating) or local (activation) licensing."
          },
          {
@@ -699,7 +699,7 @@
          {
             "name": {"constant": "kMonitorGraphitePort", "value": "monitor-graphite-port", "skipDefine": true},
             "type": "int",
-            "defaultValue": {"code": "core::safe_convert::numberToString(kMonitorDefaultGraphitePort)", "value": "2003"},
+            "defaultValue": {"code": "core::safe_convert::numberToString(kMonitorDefaultGraphitePort)", "description": "2003"},
             "description": "Specifies the port to send graphite metrics to."
          },
          {
@@ -741,13 +741,13 @@
          {
             "name": {"constant": "kAuditRConsoleFormat", "value": "audit-r-console-format", "skipDefine": true},
             "type": "string",
-            "defaultValue": {"code": "kAuditFormatCsv", "value": "csv"},
+            "defaultValue": {"code": "kAuditFormatCsv", "description": "csv"},
             "description": "Specifies the format to use for the console audit log (csv or json)."
          },
          {
             "name": {"constant": "kAuditRSessions", "value": "audit-r-sessions", "skipDefine": true},
             "type": "bool",
-            "defaultValue": {"code": "kDefaultOptionValue", "value": "Enabled if using named user licensing. Disabled otherwise."},
+            "defaultValue": {"code": "kDefaultOptionValue", "description": "Enabled if using named user licensing. Disabled otherwise."},
             "description": "Indicates whether or not to audit R session activity."
          },
          {

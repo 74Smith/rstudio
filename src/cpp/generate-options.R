@@ -129,7 +129,16 @@ generateRmd <- function (optionsJson, overlayOptionsJson) {
    }
    rmd <- paste0(rmd, "\n", docDescription, "\n\n")
    
+   # combine options and overlay options
    options <- optionsJson$options
+   overlayOptions <- overlayOptionsJson$options
+   for (category in names(overlayOptions)) {
+      for (option in overlayOptions[[category]]) {
+         option[["isOverlay"]] <- TRUE
+         options[[category]][[length(options[[category]]) + 1]] <- option
+      }
+   }
+   
    for (category in names(options)) {
       categoryOptions <- ""
       for (option in options[[category]]) {
@@ -176,8 +185,14 @@ generateRmd <- function (optionsJson, overlayOptionsJson) {
             }
          }
          
+         proHeader <- ""
+         isOverlay <- option$isOverlay
+         if (!is.null(isOverlay) && isOverlay) {
+            proHeader <- "{.pro-header}"
+         }
+         
          categoryOptions <- paste0(categoryOptions,
-                                   sprintf("**%s**  \n", optionName),
+                                   sprintf("#### **%s** %s  \n", optionName, proHeader),
                                    description, "  \n  \n",
                                    sprintf("Type: %s  \n", type),
                                    sprintf("Default: `%s  `\n  \n", default))
