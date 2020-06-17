@@ -612,8 +612,7 @@ generateOverlayOptions <- function (overlayOptionsJson) {
    
    defines <- ""
    nameLengths <- c()
-   iter <- 1
-   for (i in 1:nrow(constants)) {
+   for (i in seq_len(nrow(constants))) {
       constant <- constants[i,]
       
       # ensure the constant values line up properly by tracking how many spaces they should have after the constant
@@ -623,8 +622,7 @@ generateOverlayOptions <- function (overlayOptionsJson) {
       constantLength <- str_length(optionConstant)
       nameLengths <- append(nameLengths, constantLength)
       
-      defines <- paste0(defines, "#define ", optionConstant, sprintf("<SPACER%s>", iter), sprintf("\"%s\"", optionConstantValue), "\n")
-      iter <- iter+1
+      defines <- paste0(defines, "#define ", optionConstant, sprintf("<SPACER%s>", i), sprintf("\"%s\"", optionConstantValue), "\n")
    }
   
    # fill in spacers to line up the constants to make them more readable
