@@ -114,6 +114,13 @@
             "defaultValue": false,
             "isHidden": true,
             "description": "Indicates whether or not the Launcher is available to the session."
+         },
+         {
+            "name": {"constant": "kSessionCollabServer", "value": "session-collab-server"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Indicates whether or not collaboration happens over the server."
          }
       ]
    }

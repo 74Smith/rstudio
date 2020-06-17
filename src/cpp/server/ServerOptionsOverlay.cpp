@@ -591,6 +591,8 @@ void Options::resolveOverlayOptions()
    resolvePath(installPath_,
                &overlayOptions_[kWorkspacesWwwPath]);
    resolvePath(installPath_,
+               &overlayOptions_[kFilebasePath]);
+   resolvePath(installPath_,
                &overlayOptions_[kAuthSamlBinPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAdminPath]);
@@ -642,6 +644,12 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
 
    pArgs->push_back(std::make_pair("--" kLauncherAvailable,
          launcherJobsEnabled(JobsEnabledCheck::CHECK_LICENSE) ? "1" : "0"));
+
+   // Unless enabled, the collab process runs on the server as opposed to a session even for non-launcher
+   if (!getServerBoolOption(kLauncherSessionsEnabled) && !getServerBoolOption(kRSessionCollabServer))
+   {
+      pArgs->push_back(std::make_pair("--" kSessionCollabServer, "1"));
+   }
 }
 
 } // namespace server

@@ -7,6 +7,11 @@
 	"settings": {
     "editor.tabSize": 2,
     "editor.insertSpaces": true,
-		"editor.detectIndentation": false
+    "editor.detectIndentation": false,
+    "typescript.tsserver.log": "terse",
+    "editor.formatOnSave": true,
+    "prettier.configPath": ".prettierrc",
+    "prettier.packageManager": "yarn",
+    "prettier.singleQuote": true
 	}
 }

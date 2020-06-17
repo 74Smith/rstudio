@@ -108,7 +108,7 @@ public class SharedProjectPro extends SharedProject
    @Handler
    public void onShareProject()
    {
-      pProjects_.get().showProjectOptions(ProjectPreferencesDialog.SHARING);
+      pProjects_.get().showProjectOptions(ProjectPreferencesDialog.SHARING, true);
    }
    
    @Override

@@ -70,7 +70,10 @@ void Options::addOverlayOptions(
       "Specifies the port that the session proxy should listen on. Used for Launcher sessions.")
       (kLauncherAvailable,
       value<std::string>(&overlayOptions_[kLauncherAvailable])->default_value("0"),
-      "Indicates whether or not the Launcher is available to the session.");
+      "Indicates whether or not the Launcher is available to the session.")
+      (kSessionCollabServer,
+      value<std::string>(&overlayOptions_[kSessionCollabServer])->default_value("0"),
+      "Indicates whether or not collaboration happens over the server.");
 }
 
 } // namespace session

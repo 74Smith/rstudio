@@ -944,7 +944,7 @@ Error verifyVSCodeSession(const std::string& cluster,
    }
 
    std::string errMsg;
-   error = hasJobOutput(pJob, "Server listening", &errMsg);
+   error = hasJobOutput(pJob, "listening", &errMsg);
    if (error)
    {
       std::cout << "VS Code session failed to run. Job output: " << std::endl <<

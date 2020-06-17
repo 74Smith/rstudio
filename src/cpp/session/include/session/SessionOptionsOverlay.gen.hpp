@@ -40,6 +40,7 @@
 #define kSessionProxyEnabled            "session-proxy-enabled"
 #define kSessionProxyPort               "session-proxy-port"
 #define kLauncherAvailable              "launcher-available"
+#define kSessionCollabServer            "session-collab-server"
 #define kRStudioRVersionsJson           "RS_R_VERSIONS_JSON"
 #define kRVersionsJson                  "r-versions-json"
 
