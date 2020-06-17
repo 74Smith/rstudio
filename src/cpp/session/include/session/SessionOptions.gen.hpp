@@ -59,7 +59,7 @@ protected:
    using namespace rstudio::core;
    using namespace boost::program_options;
 
-pTests->add_options()
+   pTests->add_options()
       (kRunTestsSessionOption,
       value<bool>(&runTests_)->default_value(false),
       "Runs unit tests and exits.");

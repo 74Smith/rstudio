@@ -35,7 +35,7 @@ defaultOptionsFiles <- c("server/server-options.json",
                          "session/session-options.json")
 
 generateCopyright <- function (filename) {
-   copyright <- sprintf("/*
+   sprintf("/*
  * %s
  *
  * Copyright (C) 2020 by RStudio, PBC
@@ -49,8 +49,6 @@ generateCopyright <- function (filename) {
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */", filename)
-   
-   copyright 
 }
 
 generateHandEditWarning <- function () {
@@ -58,10 +56,8 @@ generateHandEditWarning <- function () {
 }
 
 generateIncludeGuard <- function (includeGuardName) {
-   includeGuard <- sprintf("#ifndef %s
+   sprintf("#ifndef %s
 #define %s", includeGuardName, includeGuardName)
-   
-   includeGuard
 }
 
 generateEndIncludeGuard <- function (includeGuardName) {
@@ -102,7 +98,7 @@ cppTypeFromJsonType <- function (type) {
    if (!is.null(type)) {
       if (type == "string") {
          type <- "std::string"
-      } else if (type == "stringVector") {
+      } else if (type == "stringList") {
          type <- "std::vector<std::string>"
       }
    }
@@ -166,13 +162,13 @@ generateRmd <- function (optionsJson, overlayOptionsJson) {
          type <- option$tempType
          if (is.null(type)) {
             type <- option$type
-            
-            # fix up type for commonly used non-boost types
-            if (type == "core::FilePath") {
-               type <- "string"
-            } else if (type == "stringVector") {
-               type <- "string"
-            }
+         }
+         
+         # fix up type for commonly used non-boost types
+         if (type == "core::FilePath") {
+            type <- "string"
+         } else if (type == "stringList") {
+            type <- "string"
          }
          
          default <- option$defaultValue
@@ -222,9 +218,9 @@ getIncludeGuard <- function (metadata) {
 
 # generates options CPP code in boost::program_options format
 generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
-   metadata = optionsJson$metadata
+   metadata <- optionsJson$metadata
    
-   outputSourceFile = metadata$outputSourceFile
+   outputSourceFile <- metadata$outputSourceFile
    if (is.null(outputSourceFile)) {
       stop("Required metadata parameter outputSourceFile not specified")
    }
@@ -288,7 +284,7 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
          # build accessor for this option
          skipAccessor <- option$skipAccessorGeneration
          if (is.null(skipAccessor)) {
-            skipAccessor = FALSE
+            skipAccessor <- FALSE
          }
          if (skipAccessor) {
             next
@@ -372,17 +368,17 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
          }
          
          # fixup constants for names
-         isOptionNameConstant = FALSE
+         isOptionNameConstant <- FALSE
          if (typeof(optionName) == "list") {
             optionName <- optionName[["constant"]]
-            isOptionNameConstant = TRUE
+            isOptionNameConstant <- TRUE
          }
          
-         isShortNameConstant = FALSE
+         isShortNameConstant <- FALSE
          shortName <- option$shortName
          if (typeof(shortName) == "list") {
             shortName <- shortName[["constant"]]
-            isShortNameConstant = TRUE
+            isShortNameConstant <- TRUE
          }
          
          storageType <- cppTypeFromJsonType(option$tempType)
@@ -491,7 +487,7 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
    
    boostOptions <- trimws(boostOptions, "left")
    boostOptions <- paste0(boostOptions, ";")
-   buildOptions <- paste(buildOptions, boostOptions, sep="\n")
+   buildOptions <- paste(buildOptions, boostOptions, sep="\n   ")
    
    # generate config file information
    configFile <- metadata$configFile

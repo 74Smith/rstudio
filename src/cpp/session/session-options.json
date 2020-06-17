@@ -1,5 +1,4 @@
 {
-   "$schema": "http://json-schema.org/draft-07/schema#",
    "metadata": {
       "generatorType": "ProgramOptions",
       "namespace": "rstudio::session",

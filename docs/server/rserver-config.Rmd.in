@@ -462,9 +462,11 @@ Type: bool
 Default: `0  `
   
 #### **www-allow-origin**   
-Specifies an additional origin that requests are allowed from, even if it does not match the host domain. Used if origin checking is enabled.  
+Specifies an additional origin that requests are allowed from, even if it does not match the host domain. Used if origin checking is enabled. May be specified multiple times for multiple origins.  
   
-Type: stringVector  
+Type: string  
+Default: `<empty string>  `
+  
 #### **ssl-enabled** {.pro-header}  
 Enables or disables SSL.  
   

@@ -1,5 +1,4 @@
 {
-   "$schema": "http://json-schema.org/draft-07/schema#",
    "metadata": {
       "generatorType": "ProgramOptions",
       "namespace": "rstudio::server",
@@ -89,7 +88,7 @@
          {
             "name": "server-add-header",
             "memberName": "serverAddHeaders_",
-            "type": "stringVector",
+            "type": "stringList",
             "isMultitoken": true,
             "defaultValue": null,
             "description": "Adds a header to all responses from RStudio Server. This option can be specified multiple times to add multiple headers."
@@ -198,10 +197,10 @@
             "memberName": "wwwAllowedOrigins_",
             "type": "std::vector<boost::regex>",
             "tempName": "pWwwAllowedOrigins",
-            "tempType": "stringVector",
+            "tempType": "stringList",
             "defaultValue": null,
             "isMultitoken": true,
-            "description": "Specifies an additional origin that requests are allowed from, even if it does not match the host domain. Used if origin checking is enabled."
+            "description": "Specifies an additional origin that requests are allowed from, even if it does not match the host domain. Used if origin checking is enabled. May be specified multiple times for multiple origins."
          }
       ],
       "rsession": [

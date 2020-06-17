@@ -58,7 +58,7 @@ protected:
    using namespace rstudio::core;
    using namespace boost::program_options;
 
-pVerify->add_options()
+   pVerify->add_options()
       ("verify-installation",
       value<bool>(&verifyInstallation_)->default_value(false),
       "Runs verification mode to verify the current installation.");
@@ -134,7 +134,7 @@ pVerify->add_options()
       "If enabled, cause RStudio to enforce that incoming request origins are from the host domain. This can be added for additional security. See https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#verifying-origin-with-standard-headers")
       ("www-allow-origin",
       value<std::vector<std::string>>(pWwwAllowedOrigins)->default_value(std::vector<std::string>())->multitoken(),
-      "Specifies an additional origin that requests are allowed from, even if it does not match the host domain. Used if origin checking is enabled.");
+      "Specifies an additional origin that requests are allowed from, even if it does not match the host domain. Used if origin checking is enabled. May be specified multiple times for multiple origins.");
 
    pRsession->add_options()
       ("rsession-which-r",
