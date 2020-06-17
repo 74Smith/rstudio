@@ -17,22 +17,8 @@
 #define SESSION_OPTIONS_OVERLAY_HPP
 
 #include <session/SessionOptions.hpp>
+#include <session/SessionOptionsOverlay.gen.hpp>
 
-#define kFilebasePath                        "filebase-path"
-#define kSharedStoragePath                   "server-shared-storage-path"
-#define kTutorialApiEnabled                  "tutorial-api-enabled"
-#define kTutorialApiParentNotifyEnabled      "tutorial-api-parent-notify-enabled"
-#define kTutorialApiClientOrigin             "tutorial-api-client-origin"
-#define kNfs4Domain                          "nfs4-domain"
-#define kTimeoutSessionKillOption            "session-timeout-kill-hours"
-#define kRServerAddress                      "rserver-address"
-#define kRServerTcpPort                      "rserver-tcp-port"
-#define kRServerVerifySslCerts               "rserver-verify-ssl-certs"
-#define kCloudFolderEnabled                  "cloud-folder-enabled"
-#define kRStudioRVersionsJson                "RS_R_VERSIONS_JSON"
-#define kRVersionsJson                       "r-versions-json"
-#define kSessionProxyEnabled                 "session-proxy-enabled"
-#define kSessionProxyPort                    "session-proxy-port"
-#define kLauncherAvailable                   "launcher-available"
+
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 

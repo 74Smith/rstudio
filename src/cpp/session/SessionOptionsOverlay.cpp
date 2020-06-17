@@ -26,84 +26,6 @@ using namespace rstudio::core ;
 namespace rstudio {
 namespace session {
 
-void Options::addOverlayOptions(
-                           boost::program_options::options_description* pOpt)
-{
-   using namespace boost::program_options;
-
-   pOpt->add_options()
-      (kFilebasePath,
-       value<std::string>(&overlayOptions_[kFilebasePath])
-                          ->default_value("bin/filebase"),
-       "path to filebase (collaborative server) binary")
-      (kSharedStoragePath,
-       value<std::string>(&overlayOptions_[kSharedStoragePath])
-                          ->default_value(""),
-       "path to shared storage directory")
-      (kTutorialApiEnabled,
-       value<std::string>(&overlayOptions_[kTutorialApiEnabled])
-                          ->default_value("0"),
-       "tutorial api enabled")
-      (kTutorialApiParentNotifyEnabled,
-       value<std::string>(&overlayOptions_[kTutorialApiParentNotifyEnabled])
-                          ->default_value("0"),
-       "tutorial api parent notification enabled")
-      (kTutorialApiClientOrigin,
-       value<std::string>(&overlayOptions_[kTutorialApiClientOrigin])
-                          ->default_value(""),
-       "tutorial api client origin")
-      (kNfs4Domain,
-       value<std::string>(&overlayOptions_[kNfs4Domain])
-                          ->default_value(""),
-       "domain for NFSv4 access control lists")
-      (kTimeoutSessionKillOption,
-       value<std::string>(&overlayOptions_[kTimeoutSessionKillOption])
-                          ->default_value("0"),
-       "session timeout kill (hours)")
-      (kLauncherSessionOption,
-       value<std::string>(&overlayOptions_[kLauncherSessionOption])
-                          ->default_value("0"),
-         "launcher session mode")
-      (kRServerAddress,
-       value<std::string>(&overlayOptions_[kRServerAddress])
-                          ->default_value(""),
-       "rserver address to connect to for RPCs (used in launcher mode)")
-      (kRServerTcpPort,
-       value<std::string>(&overlayOptions_[kRServerTcpPort])
-                          ->default_value(""),
-       "rserver port to connect to for RPCs (used in launcher mode)")
-      (kRServerVerifySslCerts,
-       value<std::string>(&overlayOptions_[kRServerVerifySslCerts])
-                          ->default_value("1"),
-       "enforce ssl certificate verification for the rserver address")
-      (kCloudFolderEnabled,
-       value<std::string>(&overlayOptions_[kCloudFolderEnabled])
-                          ->default_value("0"),
-       "/cloud folder icon enabled")
-      (kSessionProxyEnabled,
-       value<std::string>(&overlayOptions_[kSessionProxyEnabled])
-                          ->default_value("0"),
-       "enables/disables session proxy")
-      (kSessionProxyPort,
-       value<std::string>(&overlayOptions_[kSessionProxyPort])
-                         ->default_value("0"),
-       "port for session proxy")
-      (kLauncherAvailable,
-       value<std::string>(&overlayOptions_[kLauncherAvailable])
-                          ->default_value("0"),
-       "launcher available");
-
-   // get R versions json (override of R versions file for containers)
-   std::string versionsJson = core::system::getenv(kRStudioRVersionsJson);
-   core::system::unsetenv(kRStudioRVersionsJson);
-   overlayOptions_[kRVersionsJson] = versionsJson;
-
-   // check to see if soft user license limit was reached
-   std::string userLicenseSoftLimitReached = core::system::getenv(kRStudioSessionUserLicenseSoftLimitReached);
-   core::system::unsetenv(kRStudioSessionUserLicenseSoftLimitReached);
-   overlayOptions_[kSessionUserLicenseSoftLimitReached] = userLicenseSoftLimitReached;
-}
-
 bool isLoadBalanced()
 {
    return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
@@ -135,6 +57,18 @@ bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarni
 void Options::resolveOverlayOptions()
 {
    resolvePath(resourcePath_, &overlayOptions_[kFilebasePath]);
+
+   // additional environment variables that cannot be auto-generated
+
+   // get R versions json (override of R versions file for containers)
+   std::string versionsJson = core::system::getenv(kRStudioRVersionsJson);
+   core::system::unsetenv(kRStudioRVersionsJson);
+   overlayOptions_[kRVersionsJson] = versionsJson;
+
+   // check to see if soft user license limit was reached
+   std::string userLicenseSoftLimitReached = core::system::getenv(kRStudioSessionUserLicenseSoftLimitReached);
+   core::system::unsetenv(kRStudioSessionUserLicenseSoftLimitReached);
+   overlayOptions_[kSessionUserLicenseSoftLimitReached] = userLicenseSoftLimitReached;
 }
 
 bool Options::allowOverlay() const

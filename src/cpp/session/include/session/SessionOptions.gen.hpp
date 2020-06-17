@@ -53,6 +53,7 @@ protected:
                 boost::program_options::options_description* pExternal,
                 boost::program_options::options_description* pGit,
                 boost::program_options::options_description* pUser,
+                boost::program_options::options_description* pMisc,
                 std::string* pSaveActionDefault)
 {
    using namespace rstudio::core;
@@ -364,6 +365,8 @@ pTests->add_options()
       ("launcher-token",
       value<std::string>(&launcherToken_)->default_value(""),
       "Specifies the token identifying the session launcher.");
+
+   pMisc->add_options();
 
    FilePath defaultConfigPath = core::system::xdg::systemConfigFile("rsession.conf");
    std::string configFile = defaultConfigPath.exists() ?

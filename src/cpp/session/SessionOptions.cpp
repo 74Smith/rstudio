@@ -123,15 +123,15 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    options_description external("external");
    options_description git("git");
    options_description user("user") ;
-   options_description overlay("overlay");
+   options_description misc("misc");
    std::string saveActionDefault;
 
    program_options::OptionsDescription optionsDesc =
          buildOptions(&runTests, &runScript, &verify, &program, &log, &docs, &www,
-                      &session, &allow, &r, &limits, &external, &git, &user,
+                      &session, &allow, &r, &limits, &external, &git, &user, &misc,
                       &saveActionDefault);
 
-   addOverlayOptions(&overlay);
+   addOverlayOptions(&misc);
 
    optionsDesc.commandLine.add(verify);
    optionsDesc.commandLine.add(runTests);
@@ -147,7 +147,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.commandLine.add(external);
    optionsDesc.commandLine.add(git);
    optionsDesc.commandLine.add(user);
-   optionsDesc.commandLine.add(overlay);
+   optionsDesc.commandLine.add(misc);
 
    // define groups included in config-file processing
    optionsDesc.configFile.add(program);
@@ -160,7 +160,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.configFile.add(limits);
    optionsDesc.configFile.add(external);
    optionsDesc.configFile.add(user);
-   optionsDesc.configFile.add(overlay);
+   optionsDesc.configFile.add(misc);
 
    // read configuration
    ProgramStatus status = core::program_options::read(optionsDesc, argc,argv);

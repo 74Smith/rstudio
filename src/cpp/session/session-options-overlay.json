@@ -1,0 +1,121 @@
+{
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "metadata": {
+      "generatorType": "ProgramOptionsOverlay",
+      "namespace": "rstudio::session", 
+      "configFile": "rsession.conf",
+      "outputSourceFile": "session/SessionOptionsOverlay.gen.cpp",
+      "outputHeaderFile": "session/include/session/SessionOptionsOverlay.gen.hpp",
+      "includeGuard": "SESSION_SESSION_OPTIONS_OVERLAY_GEN_HPP",
+      "additionalIncludes": [
+         "<session/SessionOptions.hpp>",
+         "<session/SessionOptionsOverlay.hpp>"
+      ],
+      "additionalConstants": [
+         {"constant": "kRStudioRVersionsJson", "value": "RS_R_VERSIONS_JSON"},
+         {"constant": "kRVersionsJson", "value": "r-versions-json"}
+      ]
+   },
+   "options": {
+      "misc": [
+         {
+            "name": {"constant": "kFilebasePath", "value": "filebase-path"},
+            "type": "string",
+            "defaultValue": "bin/filebase",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the filebase (collaborative server) binary resides."
+         },
+         {
+            "name": {"constant": "kSharedStoragePath", "value": "server-shared-storage-path"},
+            "isHidden": true,
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the path to the shared storage directory."
+         },
+         {
+            "name": {"constant": "kTutorialApiEnabled", "value": "tutorial-api-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables/disables the tutorial API."
+         },
+         {
+            "name": {"constant": "kTutorialApiParentNotifyEnabled", "value": "tutorial-api-parent-notify-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables/disables tutorial API parent notification."
+         },
+         {
+            "name": {"constant": "kTutorialApiClientOrigin", "value": "tutorial-api-client-origin"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the tutorial API client origin."
+         },
+         {
+            "name": {"constant": "kNfs4Domain", "value": "nfs4-domain"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the domain for NFSv4 Access Control Lists. Needed when using Project Sharing on an NFSv4 share."
+         },
+         {
+            "name": {"constant": "kTimeoutSessionKillOption", "value": "session-timeout-kill-hours"},
+            "type": "int",
+            "defaultValue": "0",
+            "description": "Specifies the amount of hours to wait before forcefully killing a running session after it has been idle."
+         },
+         {
+            "name": {"constant": "kLauncherSessionOption", "value": "launcher-session", "skipDefine": true},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Indicates whether or not this session is a Launcher session."
+         },
+         {
+            "name": {"constant": "kRServerAddress", "value": "rserver-address"},
+            "type": "string",
+            "defaultValue": "",
+            "isHidden": true,
+            "description": "Specifies the rserver address to connect to for RPCs (used in Launcher mode)."
+         },
+         {
+            "name": {"constant": "kRServerTcpPort", "value": "rserver-tcp-port"},
+            "type": "string",
+            "defaultValue": "",
+            "isHidden": true,
+            "description": "Specifies the rserver port to connect to for RPCs (used in Launcher mode)."
+         },
+         {
+            "name": {"constant": "kRServerVerifySslCerts", "value": "rserver-verify-ssl-certs"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not to enforce SSL certificate verification for connections to rserver."
+         },
+         {
+            "name": {"constant": "kCloudFolderEnabled", "value": "cloud-folder-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables/disables the /cloud folder icon. This should only be used by RStudio Cloud."
+         },
+         {
+            "name": {"constant": "kSessionProxyEnabled", "value": "session-proxy-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Enables/disables the session proxy. Used for Launcher sessions to properly proxy traffic to the session."
+         },
+         {
+            "name": {"constant": "kSessionProxyPort", "value": "session-proxy-port"},
+            "type": "string",
+            "defaultValue": "0",
+            "isHidden": true,
+            "description": "Specifies the port that the session proxy should listen on. Used for Launcher sessions."
+         },
+         {
+            "name": {"constant": "kLauncherAvailable", "value": "launcher-available"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Indicates whether or not the Launcher is available to the session."
+         }
+      ]
+   }
+}
+
