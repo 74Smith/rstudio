@@ -1362,10 +1362,12 @@ void JobLauncherImpl::onRpcConnection(boost::shared_ptr<http::AsyncConnection> p
       // options request indicates that the browser is doing CORS checking
       // so instead of forwarding this upstream, just respond with CORS headers
       std::string origin = pConnection->request().headerValue("Origin");
-      origin = !origin.empty() ? origin : "*";
+      if (origin.empty())
+         origin = "*";
 
       std::string requestHeaders = pConnection->request().headerValue("Access-Control-Request-Headers");
-      requestHeaders = !requestHeaders.empty() ? requestHeaders : "*";
+      if (requestHeaders.empty())
+         requestHeaders = "*";
 
       pConnection->response().setHeader("Access-Control-Allow-Origin", origin);
       pConnection->response().setHeader("Access-Control-Allow-Headers", requestHeaders);
