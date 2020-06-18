@@ -80,7 +80,14 @@ class LauncherUI {
       const xhr = new XMLHttpRequest();
       xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
       xhr.setRequestHeader('Content-Type', 'application/json');
-      xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+      
+      // only set CSRF token header if we successfully read a token
+      // if this page was requested cross-origin (e.g. Desktop Pro),
+      // it is possible that no CSRF token is available
+      if (csrfToken !== "") {
+         xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+      }
+
       xhr.onload = evt => {
          let result: Object = null;
 
