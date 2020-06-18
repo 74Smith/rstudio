@@ -1,0 +1,311 @@
+/*
+ * ServerOpenIDAuth.cpp
+ *
+ * Copyright (C) 2020 by RStudio, PBC
+ *
+ */
+
+#include "ServerOpenIDAuth.hpp"
+
+#include <core/Algorithm.hpp>
+#include <core/http/URL.hpp>
+#include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/AsyncConnection.hpp>
+
+#include <shared_core/Error.hpp>
+
+#include <server/ServerProcessMonitor.hpp>
+#include <server/ServerLicense.hpp>
+#include <server/ServerPaths.hpp>
+#include <server/ServerSessionManager.hpp>
+#include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerUriHandlers.hpp>
+
+#include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthCommon.hpp>
+
+#include "../ServerLoginPages.hpp"
+
+#define kServerOpenIdSecretEnvVar     "RS_SERVER_OPENID_SECRET"
+#define kServerOpenIdSocketPathEnvVar "RS_SERVER_OPENID_SOCKET_PATH"
+#define kServerOpenIdSocket           "rserver-openid.socket"
+#define kAuthOpenIdSignIn             "auth-openid-sign-in"
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace openid_auth {
+
+namespace {
+
+void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
+                const LoginState& loginState,
+                ErrorType error)
+{
+   http::Response response;
+   redirectToLoginPage(pConn->request(), &response, loginState.appUri, error);
+   pConn->writeResponse(response);
+}
+
+std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
+{
+   return userIdentifier;
+}
+
+void signIn(const core::http::Request& request,
+            core::http::Response* pResponse)
+{
+   const std::string& templatePath = "templates/openid-auth-sign-in.htm";
+   auth::common::signIn(request, pResponse, templatePath, kAuthOpenIdSignIn);
+}
+
+void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
+                   const http::Response& response)
+{
+   if (response.contentType() != "application/json")
+   {
+      ptrConnection->writeResponse(response);
+      return;
+   }
+   
+   json::Value openIdResponse;
+   if (openIdResponse.parse(response.body()) ||
+      !json::isType<json::Object>(openIdResponse) ||
+      !openIdResponse.getObject().hasMember("attributes") ||
+      !openIdResponse.getObject().hasMember("state") ||
+      !openIdResponse.getObject().hasMember("error"))
+   {
+      LOG_ERROR_MESSAGE("Invalid JSON response for OpenID: " + response.body());
+      writeError(ptrConnection, LoginState{}, kErrorOpenIdInvalid);
+      return;
+   }
+   
+   json::Object openId = openIdResponse.getObject();
+   std::string openIdError = openId["error"].getString();
+   if (!openIdError.empty())
+   {
+      LOG_ERROR_MESSAGE("OpenID failed with error: " + openIdError);
+      writeError(ptrConnection, LoginState{}, kErrorOpenIdBadStatus);
+      return;
+   }
+
+   std::string openIdState = openId["state"].getString();
+   LoginState state = parseLoginState(openIdState);
+   json::Object claims = openId["claims"].getObject();
+   std::string usernameClaim = getServerStringOption(kAuthOpenIdUsernameClaim);
+   if (!claims.hasMember(usernameClaim))
+   {
+      LOG_ERROR_MESSAGE("Configured username claim is not present in the OpenID response: " + usernameClaim);
+      writeError(ptrConnection, state, kErrorOpenIdNoUser);
+      return;
+   }
+
+   std::string username = claims[usernameClaim].getString();
+   auth::common::doSignIn(ptrConnection->request(),
+                          &ptrConnection->response(),
+                          username,
+                          state.appUri,
+                          state.staySignedIn);
+   ptrConnection->writeResponse(&ptrConnection->response());
+}
+
+void handleOpenIdError(boost::shared_ptr<core::http::AsyncConnection> pConn,
+                       const LoginState& loginState,
+                       Error error)
+{
+   LOG_ERROR(error);
+   writeError(pConn, loginState, kErrorOpenIdInvalid);
+}
+
+void proxyOpenIdRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, const std::string& openIdSecret)
+{
+   // create async client
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+    new http::LocalStreamAsyncClient(ptrConnection->ioService(),
+       serverTmpDir().completeChildPath(kServerOpenIdSocket)));
+
+   pClient->request().assign(ptrConnection->request());
+   pClient->request().addHeader("X-Openid-Secret", openIdSecret);
+   pClient->request().addHeader("X-Openid-Base-Uri", generateCallbackUrl(
+                                                         ptrConnection->request(),
+                                                         kAuthOpenIdBaseUri,
+                                                         "/"));
+
+   // execute
+   pClient->execute(
+        boost::bind(writeResponse, ptrConnection, _1),
+        boost::bind(handleOpenIdError, ptrConnection, LoginState{}, _1));
+}
+
+void openIdSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
+{
+   const http::Request& request = pConn->request();
+   http::Response& response = pConn->response();
+
+   if (!auth::common::validateSignIn(request, &response))
+      return;
+
+   // get the state (appUri and remember me)
+   LoginState loginState = getLoginState(request, kAuthOpenIdSignIn);
+   std::string state = loginStateToString(loginState);
+
+   // build query string
+   core::http::Fields queryParams;
+   queryParams.push_back(std::make_pair("state", state));
+   std::string queryString;
+   core::http::util::buildQueryString(queryParams, &queryString);
+
+   // build url
+   std::string url = "/openid?" + queryString;
+
+   // redirect
+   response.setMovedTemporarily(request, url);
+   pConn->writeResponse();
+}
+
+} // anonymous namespace
+
+Error initialize()
+{
+   // register ourselves as the auth handler if requested
+   if (server::getServerBoolOption(kAuthOpenId))
+   {
+      // license check
+      if (!server::license::isProfessionalEdition())
+      {
+         LOG_WARNING_MESSAGE(
+           "SSO authentication using the " + std::string(kAuthOpenId) +
+           " option has been specified however this version of RStudio"
+           " server does not support SSO authentication. Falling back to"
+           " standard authentication.");
+         return Success();
+      }
+
+      // register auth handlers
+      server::auth::handler::Handler handler;
+      auth::common::prepareHandler(handler,
+                                   signIn,
+                                   auth::handler::kSignIn,
+                                   userIdentifierToLocalUsername);
+      auth::handler::registerHandler(handler);
+
+      std::string openIdSecret = core::system::generateUuid();
+
+      // add uri handlers
+      uri_handlers::add("/" kAuthOpenIdSignIn, openIdSignIn);
+      uri_handlers::add("/openid", boost::bind(proxyOpenIdRequest, _1, openIdSecret));
+
+      // args
+      std::vector<std::string> args;
+      // Always enable OpenID debug logs.
+      // They will be written to stdout
+      // and captured as INFO log entries.
+      args.push_back("--debug");
+
+      std::string issuer = getServerStringOption(kAuthOpenIdIssuer);
+      if (!issuer.empty())
+      {
+         args.push_back("--issuer");
+         args.push_back(issuer);
+      }
+      std::string clientId = getServerStringOption(kAuthOpenIdClientId);
+      if (!clientId.empty())
+      {
+         args.push_back("--client-id");
+         args.push_back(clientId);
+      }
+      std::string clientSecret = getServerStringOption(kAuthOpenIdClientSecret);
+      if (!clientSecret.empty())
+      {
+         args.push_back("--client-secret");
+         args.push_back("-"); // via stdin
+      }
+      std::string scopes = getServerStringOption(kAuthOpenIdScopes);
+      if (!scopes.empty())
+      {
+         for (std::string scope : core::algorithm::split(scopes, " "))
+         {
+            args.push_back("--scope");
+            args.push_back(scope);
+         }
+      }
+
+      // environment
+      core::system::Options environment;
+      environment.push_back(std::make_pair(
+                                 kServerOpenIdSocketPathEnvVar,
+                                 serverTmpDir().completeChildPath(kServerOpenIdSocket).getAbsolutePath()));
+      environment.push_back(std::make_pair(
+                                 kServerOpenIdSecretEnvVar,
+                                 openIdSecret));                                 
+
+      // register
+      FilePath openIdPath = getServerPathOption(kAuthOpenIdBinPath);
+      if (!openIdPath.exists())
+      {
+         LOG_ERROR_MESSAGE("OpenID binary does not exist at " +
+                              openIdPath.getAbsolutePath());
+         return Success();
+      }
+
+      // Execute OpenID dry-run to validate the passed settings
+      core::system::ProcessOptions options;
+      options.environment = environment;
+      core::system::ProcessResult result;
+      args.push_back("--dry-run");
+      Error error = core::system::runProgram(
+              openIdPath.getAbsolutePath(),
+              args,
+              clientSecret,
+              options,
+              &result);
+      if (error)
+      {
+          LOG_ERROR(error);
+          return Success();
+      }
+
+      if (!result.stdOut.empty())
+      {
+         for (const std::string& line : algorithm::split(result.stdOut, "\n"))
+         {
+            if (line.empty())
+               continue;
+            LOG_INFO_MESSAGE(openIdPath.getFilename() + " " + line);
+         }
+      }
+      if (!result.stdErr.empty())
+      {
+         for (const std::string& line : algorithm::split(result.stdErr, "\n"))
+         {
+            if (line.empty())
+               continue;
+            if (line.find("Warning") == 0)
+            {
+               LOG_WARNING_MESSAGE(openIdPath.getFilename() + " " + line);
+            }
+            else
+            {
+               LOG_ERROR_MESSAGE(openIdPath.getFilename() + " " + line);
+            }
+         }
+      }
+      if (result.exitStatus != 0)
+      {
+         return Success();
+      }
+      args[args.size() - 1] = "--skip-checks"; // don't repeat dry-run checks
+
+      processMonitor().registerProcess(openIdPath,
+                                       args,
+                                       environment,
+                                       false);
+   }
+
+   return Success();
+}
+
+} // namespace openid_auth
+} // namespace server
+} // namespace rstudio

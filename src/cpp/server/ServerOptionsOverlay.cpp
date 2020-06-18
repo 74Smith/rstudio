@@ -418,6 +418,38 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])
                              ->default_value(""),
          "override the detected redirect URI for Google accounts (needed if running behind a proxy without the X-RStudio-Request header)")
+        (kAuthOpenId,
+         value<std::string>(&overlayOptions_[kAuthOpenId])
+                             ->default_value("0"),
+         "authenticate using SAML SSO")
+        (kAuthOpenIdBinPath,
+         value<std::string>(&overlayOptions_[kAuthOpenIdBinPath])
+                                      ->default_value("bin/rserver-openid"),
+        "path to OpenID binary")
+        (kAuthOpenIdIssuer,
+         value<std::string>(&overlayOptions_[kAuthOpenIdIssuer])
+                                      ->default_value(""),
+        "HTTPS URL of the OpenID issuer and the location of '/.well-known/open-configuration'")
+        (kAuthOpenIdBaseUri,
+         value<std::string>(&overlayOptions_[kAuthOpenIdBaseUri])
+                                      ->default_value(""),
+        "override the detected base URI for the server (needed if running behind a proxy without the X-RStudio-Request header)")
+        (kAuthOpenIdClientId,
+         value<std::string>(&overlayOptions_[kAuthOpenIdClientId])
+                                      ->default_value(""),
+        "the client id credentials for OpenID")
+        (kAuthOpenIdClientSecret,
+         value<std::string>(&overlayOptions_[kAuthOpenIdClientSecret])
+                                      ->default_value(""),
+        "the client secret credentials for OpenID")
+        (kAuthOpenIdScopes,
+         value<std::string>(&overlayOptions_[kAuthOpenIdScopes])
+                                      ->default_value(""),
+        "any additional space-separated scopes required by the OpenID OP to return a username claim")
+        (kAuthOpenIdUsernameClaim,
+         value<std::string>(&overlayOptions_[kAuthOpenIdUsernameClaim])
+                                      ->default_value("preferred_username"),
+        "the name of the OpenID claim used to define the username")
         (kAuthSaml,
          value<std::string>(&overlayOptions_[kAuthSaml])
                              ->default_value("0"),
@@ -1117,6 +1149,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kWorkspacesWwwPath]);
    resolvePath(installPath_,
                &overlayOptions_[kFilebasePath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kAuthOpenIdBinPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAuthSamlBinPath]);
    resolvePath(installPath_,

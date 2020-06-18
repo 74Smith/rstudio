@@ -61,6 +61,15 @@
 
 #define kAuthStaySignedIn                          "auth-stay-signed-in"
 
+#define kAuthOpenId                                "auth-openid"
+#define kAuthOpenIdBinPath                         "auth-openid-bin-path"
+#define kAuthOpenIdBaseUri                         "auth-openid-base-uri"
+#define kAuthOpenIdIssuer                          "auth-openid-issuer"
+#define kAuthOpenIdClientId                        "auth-openid-client-id"
+#define kAuthOpenIdClientSecret                    "auth-openid-client-secret"
+#define kAuthOpenIdScopes                          "auth-openid-scopes"
+#define kAuthOpenIdUsernameClaim                   "auth-openid-username-claim"
+
 #define kAuthSaml                                  "auth-saml"
 #define kAuthSamlBinPath                           "auth-saml-bin-path"
 #define kAuthSamlMetadataPath                      "auth-saml-metadata-path"
