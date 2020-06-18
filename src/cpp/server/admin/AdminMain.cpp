@@ -149,7 +149,6 @@ void defaultRequestHandler(const http::Request& request,
       }
       else
       {
-         pResponse->setCacheWithRevalidationHeaders();
          pResponse->setCacheableFile(filePath, request);
       }
    }
