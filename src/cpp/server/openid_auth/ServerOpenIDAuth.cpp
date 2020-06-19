@@ -72,7 +72,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    json::Value openIdResponse;
    if (openIdResponse.parse(response.body()) ||
       !json::isType<json::Object>(openIdResponse) ||
-      !openIdResponse.getObject().hasMember("attributes") ||
+      !openIdResponse.getObject().hasMember("claims") ||
       !openIdResponse.getObject().hasMember("state") ||
       !openIdResponse.getObject().hasMember("error"))
    {
@@ -238,7 +238,7 @@ Error initialize()
                                  serverTmpDir().completeChildPath(kServerOpenIdSocket).getAbsolutePath()));
       environment.push_back(std::make_pair(
                                  kServerOpenIdSecretEnvVar,
-                                 openIdSecret));                                 
+                                 openIdSecret));
 
       // register
       FilePath openIdPath = getServerPathOption(kAuthOpenIdBinPath);
@@ -297,10 +297,26 @@ Error initialize()
       }
       args[args.size() - 1] = "--skip-checks"; // don't repeat dry-run checks
 
+      PidType lastPid;
       processMonitor().registerProcess(openIdPath,
                                        args,
                                        environment,
-                                       false);
+                                       false,
+                                       [&lastPid, clientSecret](core::system::ProcessOperations& process) -> bool
+                                       {
+                                          // only one write per pid
+                                          if (lastPid == process.getPid())
+                                             return true;
+
+                                          Error error = process.writeToStdin(clientSecret, true);
+                                          if (error)
+                                          {
+                                             LOG_ERROR(error);
+                                             return false;
+                                          }
+                                          lastPid = process.getPid();
+                                          return true;
+                                       });
    }
 
    return Success();
