@@ -275,7 +275,7 @@ void timestampsFromFile(const FilePath& logFilePath,
 
       *pBeginTime = firstRecordTime;
       *pEndTime = firstRecordTime;
-      return ;
+      return;
    }
 
    // get the final record time by checking the file modified timestamp

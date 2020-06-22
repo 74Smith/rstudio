@@ -16,7 +16,6 @@
 #include "ServerSessionExec.hpp"
 
 #include <core/SocketRpc.hpp>
-#include <core/system/FileMode.hpp>
 
 #include <server/jupyter/JupyterOptions.hpp>
 #include <server/vscode/VSCodeOptions.hpp>

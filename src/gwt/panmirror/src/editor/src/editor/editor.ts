@@ -67,6 +67,8 @@ import { diffChars, EditorChange } from '../api/change';
 import { markInputRuleFilter } from '../api/input_rule';
 import { EditorEvents } from '../api/events';
 import { insertRmdChunk } from '../api/rmd';
+import { CrossrefServer } from '../api/crossref';
+import { XRefServer } from '../api/xref';
 
 import { getTitle, setTitle } from '../nodes/yaml_metadata/yaml_metadata-title';
 
@@ -98,8 +100,6 @@ import { editorSchema } from './editor-schema';
 // import styles before extensions so they can be overriden by extensions
 import './styles/frame.css';
 import './styles/styles.css';
-import { CrossrefServer } from '../api/crossref';
-
 
 export interface EditorCode {
   code: string;
@@ -124,6 +124,7 @@ export interface EditorContext {
 export interface EditorServer {
   readonly pandoc: PandocServer;
   readonly crossref: CrossrefServer;
+  readonly xref: XRefServer;
 }
 
 export interface EditorHooks {
@@ -296,6 +297,10 @@ export class Editor {
             ...defaultImages.omni_insert,
             ...context.ui.images,
           },
+          citations: {
+            ...defaultImages.citations,
+            ...context.ui.images,
+          },
         },
       },
     };
@@ -380,7 +385,12 @@ export class Editor {
     this.applyTheme(defaultTheme());
 
     // create pandoc translator
-    this.pandocConverter = new PandocConverter(this.schema, this.extensions, context.server.pandoc, this.pandocCapabilities);
+    this.pandocConverter = new PandocConverter(
+      this.schema,
+      this.extensions,
+      context.server.pandoc,
+      this.pandocCapabilities,
+    );
 
     // focus editor immediately if requested
     if (this.options.autoFocus) {
@@ -697,15 +707,18 @@ export class Editor {
   }
 
   private initExtensions() {
-    return initExtensions({
-      format: this.format,
-      options: this.options,
-      ui: this.context.ui,
-      events: { subscribe: this.subscribe.bind(this), emit: this.emitEvent.bind(this) },
-      pandocExtensions: this.pandocFormat.extensions,
-      pandocCapabilities: this.pandocCapabilities,
-      pandocServer: this.context.server.pandoc
-    }, this.context.extensions);
+    return initExtensions(
+      {
+        format: this.format,
+        options: this.options,
+        ui: this.context.ui,
+        events: { subscribe: this.subscribe.bind(this), emit: this.emitEvent.bind(this) },
+        pandocExtensions: this.pandocFormat.extensions,
+        pandocCapabilities: this.pandocCapabilities,
+        server: this.context.server,
+      },
+      this.context.extensions,
+    );
   }
 
   private registerCompletionExtension() {
@@ -718,7 +731,9 @@ export class Editor {
     ]);
 
     // register completion extension
-    this.extensions.register([completionExtension(this.extensions.completionHandlers(), markFilter, this.context.ui, this.events)]);
+    this.extensions.register([
+      completionExtension(this.extensions.completionHandlers(), markFilter, this.context.ui, this.events),
+    ]);
   }
 
   private createPlugins(): Plugin[] {
@@ -779,7 +794,7 @@ export class Editor {
             } else {
               return false;
             }
-          }
+          },
         },
       },
     });

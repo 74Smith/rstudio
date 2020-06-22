@@ -29,8 +29,8 @@ namespace job_launcher {
 namespace utils {
 
 // singleton
-class Options ;
-Options& options();   
+class Options;
+Options& options();
    
 class Options : boost::noncopyable
 {

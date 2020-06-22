@@ -164,7 +164,7 @@ void SessionProxy::tryNextNode()
    }
    catch(const std::exception& e)
    {
-      LOG_ERROR_MESSAGE(std::string("Unexpected exception: ") + e.what()) ;
+      LOG_ERROR_MESSAGE(std::string("Unexpected exception: ") + e.what());
       onFailed_();
    }
    catch(...)

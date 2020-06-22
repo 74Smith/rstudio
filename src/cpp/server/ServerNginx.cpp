@@ -296,7 +296,7 @@ Error writeNginxConfigFile()
    else
    {
 #ifdef RSTUDIO_DEVELOPMENT
-      std::string path = "/tmp/rserver-http-access.log" ;
+      std::string path = "/tmp/rserver-http-access.log";
 #else
       std::string path = "/var/log/rstudio-server/rserver-http-access.log";
 #endif

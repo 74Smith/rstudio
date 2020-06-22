@@ -52,7 +52,7 @@ void writeJsonResponse(const json::Value& json,
 
    response.setNoCacheHeaders();
    if (response.contentType().empty())
-       response.setContentType("application/json") ;
+       response.setContentType("application/json");
 
    // set body
    std::stringstream responseStream;

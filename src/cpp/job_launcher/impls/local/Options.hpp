@@ -26,8 +26,8 @@ namespace impls {
 namespace local {
 
 // singleton
-class Options ;
-Options& options();   
+class Options;
+Options& options();
    
 class Options : public OptionsBase
 {

@@ -90,7 +90,7 @@ ProgramStatus initialize(
    log::addLogDestination(stderrLogDest);
 
    std::ostringstream osWarnings;
-   ProgramStatus status = options->read(argc, argv, osWarnings) ;
+   ProgramStatus status = options->read(argc, argv, osWarnings);
    std::string optionsWarnings = osWarnings.str();
 
    if (!optionsWarnings.empty())

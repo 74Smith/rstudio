@@ -119,7 +119,7 @@ int main(int argc, char * const argv[])
       Options& options = rstudio::pam_session::options();
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
-         return status.exitCode() ;
+         return status.exitCode();
 
       // drop priv
       error = rstudio::core::system::temporarilyDropPriv(options.serverUser());
@@ -223,6 +223,6 @@ int main(int argc, char * const argv[])
    CATCH_UNEXPECTED_EXCEPTION
    
    // if we got this far we had an unexpected exception
-   return EXIT_FAILURE ;
+   return EXIT_FAILURE;
 }
 

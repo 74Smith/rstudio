@@ -179,7 +179,7 @@ void KubernetesResourceUtilizationStream::emitResourceUtilization(const std::str
 
    // convert the memory to megabytes
    boost::regex re("([\\d]+)([EPGTMK])?([i])?$");
-   boost::smatch matches ;
+   boost::smatch matches;
    if (boost::regex_match(memory, matches, re))
    {
       std::string number = matches[1];
