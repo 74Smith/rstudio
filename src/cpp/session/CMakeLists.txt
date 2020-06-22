@@ -80,7 +80,6 @@ set (SESSION_SOURCE_FILES
    SessionMainProcess.cpp
    SessionModuleContext.cpp
    SessionOptions.cpp
-   SessionOptionsOverlay.cpp
    SessionPandoc.cpp
    SessionPasswordManager.cpp
    SessionPersistentState.cpp
