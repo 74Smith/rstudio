@@ -182,6 +182,11 @@ generateRmd <- function (optionsJson, overlayOptionsJson) {
                stop(sprintf("No code description given for default value for %s - required for documentation", optionName))
             }
          }
+
+         isDeprecated <- option$isDeprecated
+         if (!is.null(isDeprecated) && isDeprecated) {
+            description <- sprintf("%s  \n**This option is deprecated and should not be used.**", description)
+         }
          
          proHeader <- ""
          isOverlay <- option$isOverlay

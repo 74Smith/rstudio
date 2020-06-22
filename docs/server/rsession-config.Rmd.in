@@ -94,6 +94,7 @@ Default: `<empty string>  `
   
 #### **session-default-new-project-dir**   
 Specifies the default directory to use for new projects.  
+**This option is deprecated and should not be used.**  
   
 Type: string  
 Default: `~  `
@@ -292,6 +293,7 @@ Default: `R/modules  `
   
 #### **r-session-library**   
 Specifies the R library path.  
+**This option is deprecated and should not be used.**  
   
 Type: string  
 Default: `R/library  `
@@ -346,6 +348,7 @@ Default: `resources  `
   
 #### **r-shell-escape**   
 Indicates whether or not to support shell escape.  
+**This option is deprecated and should not be used.**  
   
 Type: bool  
 Default: `0  `
