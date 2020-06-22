@@ -1,5 +1,5 @@
 # Generating options
-The `generat-options.R` script within this directory can be used to automatically generated C++ options code and corresponding Rmd documentation for any option `json` files specified on the command line. By default, the following json files are loaded, generating code and documentation for each:
+The `generate-options.R` script within this directory can be used to automatically generated C++ options code and corresponding Rmd documentation for any option `json` files specified on the command line. By default, the following json files are loaded, generating code and documentation for each:
 
 * server/server-options.json
 * server/server-options-overlay.json
