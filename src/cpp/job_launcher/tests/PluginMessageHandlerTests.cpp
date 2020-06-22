@@ -118,7 +118,7 @@ test_context("PluginMessageHandlerTests")
       std::string message1Part1 = "Hello, world! ";
       std::string message1Part2 = "This is a little paragraph. ";
       std::string message2Part1 = "I hope you like it. ";
-      std::string message2Part2 = "Also some unicode: ταБЬℓσ" ;
+      std::string message2Part2 = "Also some unicode: ταБЬℓσ";
       std::string message3Part1 = "This is the last and final message. ";
       std::string message3Part2 = "Isn't it great?";
       std::string compoundMessage1 = message1Part1 + message1Part2;

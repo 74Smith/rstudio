@@ -43,7 +43,7 @@
 
 #define kLoadBalancerConfig          "load-balancer"
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 using namespace rstudio::server_core;
 
 namespace rstudio {

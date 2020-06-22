@@ -59,7 +59,7 @@
 #define kAdminUri       kAdmin "/"
 
 using namespace rstudio::admin;
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 
 namespace {
@@ -248,7 +248,7 @@ int main(int argc, char * const argv[])
       rstudio::admin::Options& options = rstudio::admin::options();
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
-         return status.exitCode() ;
+         return status.exitCode();
 
 
       // create local stream async server
@@ -318,6 +318,6 @@ int main(int argc, char * const argv[])
    CATCH_UNEXPECTED_EXCEPTION
    
    // if we got this far we had an unexpected exception
-   return EXIT_FAILURE ;
+   return EXIT_FAILURE;
 }
 

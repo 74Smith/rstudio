@@ -732,7 +732,7 @@ Error parseLauncherPortsFile(const FilePath& portsFile)
           return ReadCollectionIgnoreLine;
 
        pPort->targetPort = portNumber;
-       return ReadCollectionAddLine ;
+       return ReadCollectionAddLine;
    });
 
    s_ports.push_back({JobTypeScope::ANY, WorkbenchScope::ANY, std::string(), ports});

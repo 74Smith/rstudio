@@ -22,8 +22,8 @@ namespace rstudio {
 namespace pam_session {
 
 // singleton
-class Options ;
-Options& options();   
+class Options;
+Options& options();
    
 class Options : boost::noncopyable
 {

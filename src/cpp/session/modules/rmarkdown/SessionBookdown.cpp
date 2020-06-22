@@ -73,7 +73,7 @@ bool hasRenumberFootnotes()
 
 Error initialize()
 {
-   ExecBlock initBlock ;
+   ExecBlock initBlock;
    initBlock.addFunctions()
       (bookdown::xrefs::initialize)
    ;

@@ -108,7 +108,7 @@ void JobPruner::onSingleJobPruneTimer(const JobPtr& pJob)
 void JobPruner::pruneExpiredJobs()
 {
    std::vector<JobPtr> jobs = jobRepository_->jobs("*");
-   std::vector<JobPtr> pruneJobs ;
+   std::vector<JobPtr> pruneJobs;
 
    // determine which jobs to prune
    for (const JobPtr& pJob : jobs)

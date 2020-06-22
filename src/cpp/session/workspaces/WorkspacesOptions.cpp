@@ -32,7 +32,7 @@
 
 #include "workspaces-config.h"
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace session {
@@ -40,13 +40,13 @@ namespace workspaces {
 
 Options& options()
 {
-   static Options instance ;
-   return instance ;
+   static Options instance;
+   return instance;
 }
    
 ProgramStatus Options::read(int argc, char * const argv[])
 {
-   using namespace boost::program_options ;
+   using namespace boost::program_options;
    
    // establish program identity
    programIdentity_ = "rworkspaces-" + core::system::username();
@@ -121,7 +121,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "whether to mark cookies as secure");
 
    // read any session options that need to be available in workspaces
-   options_description session("session") ;
+   options_description session("session");
    session.add_options()
       ("session-first-project-template-path",
        value<std::string>(&firstProjectTemplatePath_)->default_value(""),

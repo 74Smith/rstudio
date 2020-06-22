@@ -40,7 +40,7 @@ Node resolveNode(const std::string& nodeText,
    boost::regex reIP("(\\d+\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?");
 
    // look for ip first
-   boost::smatch matches ;
+   boost::smatch matches;
    if (boost::regex_match(nodeText, matches, reIP))
    {
       node.address = matches[1];
