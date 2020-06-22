@@ -25,8 +25,8 @@ namespace rstudio {
 namespace sandbox {
 
 // singleton
-class Options ;
-Options& options();   
+class Options;
+Options& options();
 
 struct Mount
 {

@@ -22,6 +22,7 @@ import com.google.gwt.event.dom.client.FocusEvent;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.logical.shared.HasBeforeSelectionHandlers;
 import com.google.gwt.event.logical.shared.HasSelectionHandlers;
+import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.Event.NativePreviewEvent;
@@ -51,8 +52,11 @@ import org.rstudio.core.client.command.KeySequence;
 import org.rstudio.core.client.command.KeyboardShortcut;
 import org.rstudio.core.client.command.ShortcutManager;
 import org.rstudio.core.client.dom.WindowEx;
+import org.rstudio.core.client.events.BeforeShowEvent;
 import org.rstudio.core.client.events.EnsureHeightEvent;
 import org.rstudio.core.client.events.EnsureVisibleEvent;
+import org.rstudio.core.client.events.HasEnsureHeightHandlers;
+import org.rstudio.core.client.events.HasEnsureVisibleHandlers;
 import org.rstudio.core.client.events.HasTabCloseHandlers;
 import org.rstudio.core.client.events.HasTabClosedHandlers;
 import org.rstudio.core.client.events.HasTabClosingHandlers;
@@ -146,7 +150,6 @@ import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartPa
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragInitiatedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragStartedEvent;
-import org.rstudio.studio.client.workbench.views.source.events.DocTabsChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocWindowChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.EditPresentationSourceEvent;
 import org.rstudio.studio.client.workbench.views.source.events.EnsureVisibleSourceWindowEvent;
@@ -221,7 +224,9 @@ public class Source implements InsertSourceHandler,
                                     HasTabClosedHandlers,
                                     HasTabReorderHandlers,
                                     HasBeforeSelectionHandlers<Integer>,
-                                    HasSelectionHandlers<Integer>
+                                    HasSelectionHandlers<Integer>,
+                                    HasEnsureVisibleHandlers,
+                                    HasEnsureHeightHandlers
    {
       void addTab(Widget widget,
                   FileIcon icon,
@@ -260,6 +265,8 @@ public class Source implements InsertSourceHandler,
       void cancelTabDrag();
 
       void ensureVisible();
+      HandlerRegistration addBeforeShowHandler(BeforeShowEvent.Handler handler);
+      HandlerRegistration addEnsureVisibleHandler(EnsureVisibleEvent.Handler handler);
    }
 
    @Inject
@@ -463,7 +470,6 @@ public class Source implements InsertSourceHandler,
    public void loadDisplay()
    {
       restoreDocuments(session_);
-      columnManager_.beforeShow();
 
       // As tabs were added before, manageCommands() was suppressed due to
       // initialized_ being false, so we need to run it explicitly
@@ -703,6 +709,7 @@ public class Source implements InsertSourceHandler,
                continue;
          }
       }
+      columnManager_.setDocsRestored();
    }
    
    private void openEditPublishedDocs()
@@ -2630,7 +2637,7 @@ public class Source implements InsertSourceHandler,
          InputEditorDisplay editor = consoleEditorProvider_.getConsoleEditor();
          if (editor != null && editor instanceof DocDisplay)
          {
-            columnManager_.getEditorContext("#console", "", (DocDisplay) editor, server_);
+            SourceColumnManager.getEditorContext("#console", "", (DocDisplay) editor, server_);
             return;
          }
       }

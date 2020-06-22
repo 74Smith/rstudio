@@ -1,5 +1,5 @@
 /*
- * PanmirrorInsertCitationResult.java
+ * xref.ts
  *
  * Copyright (C) 2020 by RStudio, PBC
  *
@@ -13,17 +13,20 @@
  *
  */
 
+import { xrefCompletionHandler } from "../marks/xref/xref-completion";
 
-package org.rstudio.studio.client.panmirror.dialogs.model;
 
-import jsinterop.annotations.JsType;
-
-@JsType
-public class PanmirrorInsertCitationResult
-{
-   public String id;
-   public String locator;
+export interface XRefServer {
+  indexForFile: (file: string) => Promise<XRef[]>;
 }
 
+export interface XRef {
+  file: string;
+  type: string;
+  id: string;
+  title: string;
+}
 
-
+export function xrefKey(xref: XRef) {
+  return xref.type.length > 0 ? `${xref.type}:${xref.id}` : xref.id;
+}

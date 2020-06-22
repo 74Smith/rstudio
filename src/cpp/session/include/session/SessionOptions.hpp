@@ -53,7 +53,7 @@ private:
    Options()
    {
    }
-   friend Options& options() ;
+   friend Options& options();
    
    // COPYING: boost::noncopyable
 

@@ -43,7 +43,7 @@
 #define kAuthGoogleSignIn "auth-google-sign-in"
 #define kAuthGoogleCallback "auth-google-callback"
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {

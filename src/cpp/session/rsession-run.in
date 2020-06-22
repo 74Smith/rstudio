@@ -98,6 +98,7 @@ emitDiagnostic "$(printenv)"
 
 # load rsession-profile script
 configDirs="$XDG_CONFIG_DIRS:/etc"
+origIFS=$${EMPTY}IFS
 IFS=':'; read -ra configDirList <<< "$configDirs"
 for configDir in "$${EMPTY}{configDirList[@]}"
 do
@@ -108,6 +109,7 @@ do
       break
    fi
 done
+IFS=$${EMPTY}origIFS
 
 # load module if specified
 if [[ -n "$${EMPTY}{RSTUDIO_R_MODULE}" ]]; then

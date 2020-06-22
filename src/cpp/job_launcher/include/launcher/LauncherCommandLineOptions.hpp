@@ -37,7 +37,7 @@ namespace rstudio {
 namespace job_launcher {
 
 // singleton
-class CommandLineOptions ;
+class CommandLineOptions;
 CommandLineOptions& options();
 
 class CommandLineOptions : boost::noncopyable

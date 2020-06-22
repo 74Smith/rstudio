@@ -28,7 +28,9 @@
 
 #include <core/system/System.hpp>
 #include <core/system/Xdg.hpp>
+#include <core/SocketRpc.hpp>
 
+#include <server/ServerPaths.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -650,6 +652,16 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
    {
       pArgs->push_back(std::make_pair("--" kSessionCollabServer, "1"));
    }
+
+   // export important path variables
+   pEnvironment->push_back(
+            std::make_pair(kServerTmpDirEnvVar, serverTmpDir().getAbsolutePath()));
+   pEnvironment->push_back(
+            std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
+   pEnvironment->push_back(
+            std::make_pair(kMonitorSocketPathEnvVar, monitorSocketPath().getAbsolutePath()));
+   pEnvironment->push_back(
+            std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath()));
 }
 
 } // namespace server

@@ -63,7 +63,7 @@
 #include "google_auth/ServerGoogleOAuth.hpp"
 #include "saml_auth/ServerSAMLAuth.hpp"
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {

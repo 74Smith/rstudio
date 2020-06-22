@@ -47,7 +47,7 @@
 
 #include "session-config.h"
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace session {  
@@ -74,13 +74,13 @@ void ensureDefaultDirectory(std::string* pDirectory,
 
 Options& options()
 {
-   static Options instance ;
-   return instance ;
+   static Options instance;
+   return instance;
 }
 
 core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& osWarnings)
 {
-   using namespace boost::program_options ;
+   using namespace boost::program_options;
    
    // get the shared secret
    monitorSharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
@@ -115,14 +115,14 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    options_description program("program");
    options_description log("log");
    options_description docs("docs");
-   options_description www("www") ;
-   options_description session("session") ;
+   options_description www("www");
+   options_description session("session");
    options_description allow("allow");
-   options_description r("r") ;
+   options_description r("r");
    options_description limits("limits");
    options_description external("external");
    options_description git("git");
-   options_description user("user") ;
+   options_description user("user");
    options_description misc("misc");
    std::string saveActionDefault;
 

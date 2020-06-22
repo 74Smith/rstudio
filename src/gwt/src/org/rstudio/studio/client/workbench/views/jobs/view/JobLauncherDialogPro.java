@@ -154,15 +154,14 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          {
             workingDir = transformPath(workingDir, sessionServer_.getPathMappings());
          }
-         rCommand = "cd " + workingDir + " && ";
+         rCommand = "cd " + StringUtil.escapeBashPath(workingDir, false /*encodeLeadingTilde*/) + " && ";
       }
 
       rCommand += "R --slave --no-save --no-restore";
 
       if (code_ == null)
       {
-         String scriptPath = StringUtil.escapeBashPath(envControls_.scriptPath(),
-                                                       false /*encodeLeadingTilde*/);
+         String scriptPath = envControls_.scriptPath(); 
          if (!scriptPath.isEmpty())
          {
             if (transformPaths)
@@ -170,6 +169,8 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                scriptPath = transformPath(scriptPath, sessionServer_.getPathMappings());
             }
 
+            scriptPath = StringUtil.escapeBashPath(scriptPath,
+                                                   false /*encodeLeadingTilde*/);
             jobSpec.tags = new String[] {"rstudio-r-script-job:" + scriptPath};
             rCommand += " -f " + scriptPath;
          }

@@ -111,7 +111,7 @@ core::system::CpuAffinity parseCpuAffinity(const std::string& affinityStr)
    core::system::CpuAffinity cpuAffinity = core::system::emptyCpuAffinity();
 
    // comma separated list of affinities
-   using namespace boost ;
+   using namespace boost;
    using namespace boost::algorithm;
    char_separator<char> comma(",");
    tokenizer<char_separator<char> > tokens(affinityStr, comma);

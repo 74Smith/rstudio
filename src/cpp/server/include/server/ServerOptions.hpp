@@ -34,7 +34,7 @@ namespace rstudio {
 namespace server {
 
 // singleton
-class Options ;
+class Options;
 Options& options();
 
 // add overlay-specific args and/or environment variables

@@ -23,7 +23,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
@@ -128,8 +128,8 @@ unsigned int resolveMinimumUserId(std::string minimumUserId,
 
 Options& options()
 {
-   static Options instance ;
-   return instance ;
+   static Options instance;
+   return instance;
 }
 
 
@@ -137,7 +137,7 @@ ProgramStatus Options::read(int argc,
                             char * const argv[],
                             std::ostream& osWarnings)
 {
-   using namespace boost::program_options ;
+   using namespace boost::program_options;
 
    // compute install path
    Error error = core::system::installPath("..", argv[0], &installPath_);
@@ -170,7 +170,7 @@ ProgramStatus Options::read(int argc,
    // build options
    options_description verify("verify");
    options_description server("server");
-   options_description www("www") ;
+   options_description www("www");
    options_description rsession("rsession");
    options_description database("database");
    options_description auth("auth");

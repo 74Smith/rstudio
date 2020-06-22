@@ -111,7 +111,7 @@ void ConnectionContext::writeStreamResponseImpl(const std::string& rawData,
       Response& response = connection_->response();
       response.setNoCacheHeaders();
       if (response.contentType().empty())
-          response.setContentType(contentType) ;
+          response.setContentType(contentType);
 
       // set chunked encoding
       response.setHeader(kTransferEncoding, kChunkedTransferEncoding);

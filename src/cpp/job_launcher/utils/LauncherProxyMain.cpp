@@ -272,14 +272,14 @@ int main(int argc, char** argv)
 
    // read program options
    std::ostringstream osWarnings;
-   ProgramStatus status = job_launcher::utils::options().read(argc, argv, osWarnings) ;
+   ProgramStatus status = job_launcher::utils::options().read(argc, argv, osWarnings);
    std::string optionsWarnings = osWarnings.str();
 
    if (!optionsWarnings.empty())
       program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
 
    if (status.exit())
-      return status.exitCode() ;
+      return status.exitCode();
 
    if (argc > 1)
       s_proxyPort = argv[1];
