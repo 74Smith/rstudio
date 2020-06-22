@@ -254,7 +254,7 @@ int main(int argc, char * const argv[])
       Options& options = session_reaper::options();
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
-         return status.exitCode() ;
+         return status.exitCode();
 
       FileLock::initialize();
 
@@ -389,6 +389,6 @@ int main(int argc, char * const argv[])
 
    // if we got this far we had an unexpected exception
    FileLock::cleanUp();
-   return EXIT_FAILURE ;
+   return EXIT_FAILURE;
 }
 

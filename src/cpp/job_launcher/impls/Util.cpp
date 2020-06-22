@@ -44,7 +44,7 @@ std::string getConfigFileOption(int argc, char * const argv[])
    parser.options(configFileDesc);
    parser.allow_unregistered();
 
-   variables_map vm ;
+   variables_map vm;
    parsed_options parsed = parser.run();
    store(parsed, vm);
    notify(vm);
