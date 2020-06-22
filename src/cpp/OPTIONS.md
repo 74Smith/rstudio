@@ -8,6 +8,8 @@ The `generate-options.R` script within this directory can be used to automatical
 
 The overlay options are only picked up if they exist, which they will not in the open source repo.
 
+To generate for all options file, simply invoke the script `./generate-options.R` from within the `src/cpp` directory. If you only want to generate specific options files, you can specify each one on the command line. Note that you should only specify the non-overlay file - the overlay files are **always** pulled in if they exist.
+
 ## Options JSON documentation
 The following sections list all of the properties that can be specified within an options json file.
 
@@ -45,8 +47,8 @@ The options property is a string dictionary, where each entry is a category of o
 | description | The description of the option. This is the text, verbatim, that will be documented in the Rmd documentation. |
 | isDeprecated | A boolean indicating whether or not the option is deprecated and should no longer be used. |
 | isMultitoken | A boolean indicating whether or not the option is multitoken, meaning it can be specified multiple times with multiple values to be built as part of a list. |
-| skipAccessorGeneration | A boolean indicating if the C++ accessor should not be generated. |
-| tempName | The name of the temp variable that the option will be read into. Only necessary if you are reading the option into a temporary variable, transforming the variable into another type, then surfacing that final transform to callers within the C++ code. |
+| skipAccessorGeneration | A boolean indicating if the C++ accessor should not be generated. Use this for times when you need to specify your own complicated accessor, or simply do not need an accessor to be available (such as with deprecated options). |
+| tempName | The name of the temp variable that the option will be read into. Only necessary if you are reading the option into a temporary variable, transforming the variable into another type, then surfacing that final transform to callers within the C++ code. Use this if you need to do some preprocessing on the option before it is made available by the accessor. |
 | tempType| The type of the temporary variable which the option will be read into. |
 | isHidden | A boolean indicating whether or not the option should be documented. This should only be used for options that are passed through the system that need to be hidden from the user, such as derivative options. |
 | shortName | Specifies the short option name to use, as an alternative to the full name. Generally used for command line switches. |
