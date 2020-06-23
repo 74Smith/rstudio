@@ -192,6 +192,7 @@ set (SESSION_SOURCE_FILES
    modules/jobs/JobsApi.cpp
    modules/mathjax/SessionMathJax.cpp
    modules/panmirror/SessionPanmirror.cpp
+   modules/panmirror/SessionPanmirrorBibliography.cpp
    modules/panmirror/SessionPanmirrorCrossref.cpp
    modules/panmirror/SessionPanmirrorPandoc.cpp
    modules/plumber/SessionPlumber.cpp
