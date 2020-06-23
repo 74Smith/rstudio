@@ -249,6 +249,31 @@ if (displayProp !== "none")
       speakError();
    }, 2000);
 }
+
+// polling itself to see if the sign in page is still needed
+// we may got here because our cookies expired and there might
+// be multiple tabs in the same situation. If one of those tabs
+// sign in back, a new cookie will be sent here returning a diffent
+// location.
+setInterval(function() {
+   var xhr = new XMLHttpRequest();
+      xhr.open("GET", "./", true);
+      xhr.onreadystatechange = function() {
+         try {
+            if (xhr.readyState == 4) {
+               if (xhr.status == 200) {
+                  var url = xhr.responseURL.split('?')[0];
+                  var href = location.href.split('?')[0];
+                  if (url !== href)
+                     window.location = xhr.responseURL;
+               }
+            }
+         } catch (exception) {
+            showError("Error: " + exception);
+         }
+      };
+      xhr.send(null);
+}, 1000);
 </script>
 </main>
 <script type="text/javascript" src="js/focus-visible.min.js"></script>

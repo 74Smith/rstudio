@@ -53,6 +53,7 @@ namespace {
 const char * kRedirectDelay = "redirectDelay";
 const char * kSignInUrl = "signInUrl";
 const char * kUsername = "username";
+const char * kProxiedSignIn = "/auth-proxied-sign-in";
 
 void removeAuthCookie(const http::Request& request,
                       http::Response* pResponse)
@@ -79,9 +80,6 @@ void redirectToProxy(const http::Request& request,
    // proceed if this is not already a redirect
    if (pResponse->headerValue("Location").empty())
    {
-      // clear cookies
-      removeAuthCookie(request, pResponse);
-
       pResponse->setMovedTemporarily(
                         request,
                         server::getServerStringOption(kAuthProxySignInUrl));
@@ -92,9 +90,6 @@ void redirectToSignIn(const http::Request& request,
                       http::Response* pResponse,
                       ErrorType error = kErrorNone)
 {
-   // clear cookies
-   removeAuthCookie(request, pResponse);
-
    // build query string
    core::http::Fields queryParams;
    queryParams.push_back(std::make_pair("appUri", request.uri()));
@@ -397,13 +392,16 @@ bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
+   // clear cookies - they are invalid if we got here
+   removeAuthCookie(request, pResponse);
+
    redirectToSignIn(request, pResponse);
 }
 
 void refreshCredentialsThenContinue(
             boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   redirectToSignIn(pConnection->request(), &pConnection->response());
+   signInThenContinue(pConnection->request(), &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -453,17 +451,11 @@ void loadSignInPage(const http::Request& request,
 
 void signIn(const http::Request& request, http::Response* pResponse)
 {
-   // this redirect via POST ensures the resulting Location URL
-   // will contain any prefixes that exist for /auth-sign-in
-   // otherwise, the URL could be missing the /s/<sessionid> path
-   if (boost::iequals(request.method(), "POST"))
+   // any attempt to load the sign in page with a valid cookie is sent back
+   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+   if (!cookieUsername.empty())
    {
-      std::string appUri = request.formFieldValue("appUri");
-      if (appUri.empty() || appUri[0] != '/')
-         appUri = "/" + appUri;
-
-      pResponse->setMovedTemporarily(request, appUri);
-      return;
+      pResponse->setMovedTemporarily(request, "./");
    }
 
    std::string proxyUsername = getUserIdentifier(request);
@@ -473,9 +465,22 @@ void signIn(const http::Request& request, http::Response* pResponse)
       return;
    }
 
-   // redirect to self with an error, display the error
-   if (!request.queryParamValue(kErrorParam).empty()) {
-      loadSignInPage(request, pResponse, proxyUsername);
+   loadSignInPage(request, pResponse, proxyUsername);
+}
+
+void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
+{
+   const http::Request& request = pConn->request();
+   http::Response* pResponse = &pConn->response();
+
+   std::string appUri = request.formFieldValue("appUri");
+   if (appUri.empty() || appUri[0] != '/')
+      appUri = "/" + appUri;
+
+   std::string proxyUsername = getUserIdentifier(request);
+   if (proxyUsername.empty())
+   {
+      redirectToProxy(request, pResponse);
       return;
    }
 
@@ -533,7 +538,8 @@ void signIn(const http::Request& request, http::Response* pResponse)
                            "",
                            proxyUsername));
 
-   loadSignInPage(request, pResponse, proxyUsername);
+   pResponse->setMovedTemporarily(request, appUri);
+   pConn->writeResponse(pResponse);
 }
 
 void signOut(const http::Request& request, http::Response* pResponse)
@@ -639,6 +645,8 @@ Error initialize()
       handler.signOut = signOut;
       handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
+
+      uri_handlers::add(kProxiedSignIn, doSignIn);
    }
 
    return Success();

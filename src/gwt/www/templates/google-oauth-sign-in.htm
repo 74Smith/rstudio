@@ -125,7 +125,43 @@ input[type=text], input[type=password] {
 #!loginPageHtml#
 </div>
 
-
+<script type="text/javascript">
+  function speakError() {
+    document.getElementById("live-error").innerText = document.getElementById("errortext").innerText;
+  }
+  function showError(errorMessage) {
+    var errorDiv = document.getElementById('errorpanel');
+    errorDiv.innerHTML = '';
+    var errorp = document.createElement('p');
+    errorp.id = "errortext";
+    errorDiv.appendChild(errorp);
+    if (typeof(errorp.innerText) == 'undefined')
+        errorp.textContent = errorMessage;
+    else
+        errorp.innerText = errorMessage;
+    errorDiv.style.display = 'block';
+    speakError();
+  }
+  setInterval(function() {
+     var xhr = new XMLHttpRequest();
+        xhr.open("GET", "./", true);
+        xhr.onreadystatechange = function() {
+           try {
+              if (xhr.readyState == 4) {
+                 if (xhr.status == 200) {
+                    var url = xhr.responseURL.split('?')[0];
+                    var href = location.href.split('?')[0];
+                    if (url !== href)
+                       window.location = xhr.responseURL;
+                 }
+              }
+           } catch (exception) {
+              showError("Error: " + exception);
+           }
+        };
+        xhr.send(null);
+  }, 1000);
+  </script>
 </body>
 
 </html>
