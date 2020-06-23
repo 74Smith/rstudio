@@ -96,9 +96,9 @@ generateEndNamespace <- function (namespaceName) {
 # converts a type specified within an options json file to the corresponding cpp type
 cppTypeFromJsonType <- function (type) {
    if (!is.null(type)) {
-      if (type == "string") {
+      if (identical(type, "string")) {
          type <- "std::string"
-      } else if (type == "stringList") {
+      } else if (identical(type, "stringList")) {
          type <- "std::vector<std::string>"
       }
    }
@@ -145,12 +145,12 @@ generateRmd <- function (optionsJson, overlayOptionsJson) {
          }
          
          isHidden <- option$isHidden
-         if (!is.null(isHidden) && isHidden) {
+         if (isTRUE(isHidden)) {
             # if marked hidden, do not document this option
             next
          }
          
-         if (typeof(optionName) == "list") {
+         if (identical(typeof(optionName), "list")) {
             optionConstant <- optionName[["constant"]]
             optionName <- optionName[["value"]]
             if (is.null(optionName)) {
@@ -165,18 +165,18 @@ generateRmd <- function (optionsJson, overlayOptionsJson) {
          }
          
          # fix up type for commonly used non-boost types
-         if (type == "core::FilePath") {
+         if (identical(type, "core::FilePath")) {
             type <- "string"
-         } else if (type == "stringList") {
+         } else if (identical(type, "stringList")) {
             type <- "string"
          }
          
          default <- option$defaultValue
-         if (type == "string" && (is.null(default) || default == "" || default == "std::string()")) {
+         if (identical(type, "string") && (is.null(default) || identical(default, "") || identical(default, "std::string()"))) {
             default <- "<empty string>"
-         } else if (type == "bool" && typeof(default) == "logical") {
+         } else if (identical(type, "bool") && identical(typeof(default), "logical")) {
             default <- if (default) "1" else "0"
-         } else if (typeof(default) == "list") {
+         } else if (identical(typeof(default), "list")) {
             default <- default[["description"]]
             if (is.null(default)) {
                stop(sprintf("No code description given for default value for %s - required for documentation", optionName))
@@ -184,13 +184,13 @@ generateRmd <- function (optionsJson, overlayOptionsJson) {
          }
 
          isDeprecated <- option$isDeprecated
-         if (!is.null(isDeprecated) && isDeprecated) {
+         if (isTRUE(isDeprecated)) {
             description <- sprintf("%s  \n**This option is deprecated and should not be used.**", description)
          }
          
          proHeader <- ""
          isOverlay <- option$isOverlay
-         if (!is.null(isOverlay) && isOverlay) {
+         if (isTRUE(isOverlay)) {
             proHeader <- "{.pro-header}"
          }
          
@@ -244,9 +244,8 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
    # generate include directives
    includes <- c("<string>", "<map>", "<shared_core/FilePath.hpp>", "<core/ProgramOptions.hpp>")
    additionalIncludes <- metadata$additionalIncludes
-   if (!is.null(additionalIncludes)) {
-      includes <- c(includes, additionalIncludes)
-   }
+   includes <- c(includes, additionalIncludes)
+   
    generatedContents <- paste(generatedContents, generateIncludes(includes), sep="\n\n")
    
    # generate namespace
@@ -277,7 +276,7 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
          
          # fix up member type for commonly used non-boost types
          memberType <- type
-         if (memberType == "core::FilePath") {
+         if (identical(memberType, "core::FilePath")) {
             memberType <- "std::string"
          }
          
@@ -309,7 +308,7 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
          accessorValue <- option$accessorValue
          if (is.null(accessorValue)) {
             # handle any implicit conversions that we should support
-            if (type == "core::FilePath") {
+            if (identical(type, "core::FilePath")) {
                accessorCode <- sprintf("return core::FilePath(%s);", memberName)
             } else {
                accessorCode <- sprintf("return %s;", memberName)
@@ -374,14 +373,14 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
          
          # fixup constants for names
          isOptionNameConstant <- FALSE
-         if (typeof(optionName) == "list") {
+         if (identical(typeof(optionName), "list")) {
             optionName <- optionName[["constant"]]
             isOptionNameConstant <- TRUE
          }
          
          isShortNameConstant <- FALSE
          shortName <- option$shortName
-         if (typeof(shortName) == "list") {
+         if (identical(typeof(shortName), "list")) {
             shortName <- shortName[["constant"]]
             isShortNameConstant <- TRUE
          }
@@ -395,7 +394,7 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
          }
          
          # last minute type fixes for commonly used non-boost types
-         if (storageType == "core::FilePath") {
+         if (identical(storageType, "core::FilePath")) {
             storageType <- "std::string"
          }
          
@@ -412,24 +411,24 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
          defaultValue <- option$defaultValue
          if (is.null(defaultValue)) {
             # resolve the default value based on the variable type
-            if (storageType == "std::string") {
+            if (identical(storageType, "std::string")) {
                defaultValue <- "std::string()"
-            } else if (storageType == "bool") {
+            } else if (identical(storageType, "bool")) {
                defaultValue <- "true"
-            } else if (storageType == "std::vector<std::string>") {
+            } else if (identical(storageType, "std::vector<std::string>")) {
                defaultValue <- "std::vector<std::string>()"
             } else {
                stop(sprintf("No defaultValue specified for option %s, and could not be inferred", optionName))
             }
          } else {
-            defaultValueCode <- if (typeof(defaultValue) == "list") defaultValue[["code"]] else NULL
+            defaultValueCode <- if (identical(typeof(defaultValue), "list")) defaultValue[["code"]] else NULL
             if (is.null(defaultValueCode)) {
-               if (storageType == "std::string") {
+               if (identical(storageType, "std::string")) {
                   if (defaultValue != "std::string()") {
                      # strings need to be quoted
                      defaultValue <- sprintf("\"%s\"", defaultValue)
                   }
-               } else if (storageType == "bool") {
+               } else if (identical(storageType, "bool")) {
                   defaultValue <- if (defaultValue) "true" else "false"   
                }
             } else {
@@ -442,14 +441,14 @@ generateProgramOptions <- function (optionsJson, overlayOptionsJson) {
          if (is.null(implicitValue)) {
             implicitValueStr <- ""
          } else {
-            implicitValueCode <- if (typeof(implicitValue) == "list") implicitValue[["code"]] else NULL
+            implicitValueCode <- if (identical(typeof(implicitValue), "list")) implicitValue[["code"]] else NULL
             if (is.null(implicitValueCode)) {
-               if (storageType == "std::string") {
+               if (identical(storageType, "std::string")) {
                   if (implicitValue != "std::string()") {
                      # strings need to be quoted
                      implicitValue <- sprintf("\"%s\"", implicitValue)
                   }
-               } else if (storageType == "bool") {
+               } else if (identical(storageType, "bool")) {
                   implicitValue <- if (implicitValue) "true" else "false"   
                }
             } else {
@@ -677,12 +676,12 @@ generateOverlayOptions <- function (overlayOptionsJson) {
          if (is.null(defaultValue)) {
             defaultValue <- "std::string()"
          } else {
-            defaultValueCode <- if (typeof(defaultValue) == "list") defaultValue[["code"]] else NULL
+            defaultValueCode <- if (identical(typeof(defaultValue), "list")) defaultValue[["code"]] else NULL
             if (is.null(defaultValueCode)) {
                if (defaultValue != "std::string()") {
-                  if (type == "bool") {
+                  if (identical(type, "bool")) {
                      # convert TRUE and FALSE to "1" and "0"
-                     if (typeof(defaultValue) == "logical") {
+                     if (identical(typeof(defaultValue), "logical")) {
                         defaultValue <- if (defaultValue) "1" else "0"
                      }
                   }
@@ -740,7 +739,7 @@ generate <- function (optionsFile) {
       generatorType <- "ProgramOptions"
    }
    
-   if (generatorType == "ProgramOptions") {
+   if (identical(generatorType, "ProgramOptions")) {
       directory <- dirname(optionsFile)
       filename <- tools::file_path_sans_ext(basename(optionsFile))
       ext <- tools::file_ext(optionsFile)
