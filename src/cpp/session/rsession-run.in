@@ -105,11 +105,27 @@ fi
 
 # load module if specified
 if [[ -n "$${EMPTY}{RSTUDIO_R_MODULE}" ]]; then
-   if test -e ~/.bashrc
+   # on some systems, /etc/profile contains important path munging utilities
+   # that are required for modules to work, so they need to be imported
+   if test -e /etc/profile
    then
-      source ~/.bashrc
-      emitDiagnostic "---- sourced ~/.bashrc ----"
+      source /etc/profile
+      emitDiagnostic "---- sourced /etc/profile ----"
    fi
+
+   # load the modules init script - this defaults to ~/.bashrc if no modules-bin-path
+   # was specified in rserver.conf - it is assumed that modules are loaded into the shell
+   # via ~/.bashrc in most cases - note that on some systems (like Ubuntu), bashrc is a
+   # no-op if run non-interactively, which this script is
+   #
+   # expand the module script path as it can contain ~ paths
+   RSTUDIO_R_MODULE_SCRIPT="$${EMPTY}{RSTUDIO_R_MODULE_SCRIPT/#\~/$HOME}"
+   if test -e "$${EMPTY}{RSTUDIO_R_MODULE_SCRIPT}"
+   then
+      source "$${EMPTY}{RSTUDIO_R_MODULE_SCRIPT}"
+      emitDiagnostic "---- sourced $${EMPTY}{RSTUDIO_R_MODULE_SCRIPT} ----"
+   fi
+
    module load "$${EMPTY}{RSTUDIO_R_MODULE}"
    emitDiagnostic "---- loaded module $RSTUDIO_R_MODULE ----"
 fi
