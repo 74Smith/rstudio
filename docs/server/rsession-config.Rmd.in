@@ -27,7 +27,7 @@ Default: `<empty string>  `
 The relative path from the RStudio installation directory, or absolute path where web assets are stored.  
   
 Type: string  
-Default: `<empty string>  `
+Default: `www  `
   
 #### **www-symbol-maps-path**   
 The relative path from the RStudio installation directory, or absolute path, where symbol maps are stored.  
