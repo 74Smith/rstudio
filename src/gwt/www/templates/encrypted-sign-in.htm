@@ -250,11 +250,12 @@ if (displayProp !== "none")
    }, 2000);
 }
 
-// polling itself to see if the sign in page is still needed
-// we may got here because our cookies expired and there might
-// be multiple tabs in the same situation. If one of those tabs
-// sign in back, a new cookie will be sent here returning a diffent
-// location.
+// polling itself to see if the sign in page is still needed.
+// we may be here because our cookies expired and there might
+// be multiple tabs in the same situation. if one of those tabs
+// sign in back, a new cookie will be sent in this probing what
+// will cause a different url we should visit to be returned
+// skipping the need of a manual sign in attempt in other tabs.
 setInterval(function() {
    var xhr = new XMLHttpRequest();
       xhr.open("GET", "./", true);
