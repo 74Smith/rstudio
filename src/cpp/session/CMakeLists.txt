@@ -286,6 +286,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/JobLauncher.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
+      SessionOptionsOverlay.gen.cpp
       SessionServerRpc.cpp
       http/SessionProxy.cpp
    )

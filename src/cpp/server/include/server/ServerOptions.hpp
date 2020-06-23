@@ -86,8 +86,6 @@ public:
       return overlayOptions_[name];
    }
 
-   std::string rsessionExecutable() const;
-
 private:
    std::string monitorSharedSecret_;
    bool serverOffline_;
