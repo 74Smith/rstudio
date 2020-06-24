@@ -187,9 +187,9 @@ function submitRealForm() {
 <table role="presentation" id="border">
   <tr>
     <td>
-      <h1 id="caption">Sign in to RStudio</h1>
       <div role="group" aria-labelledby="caption">
          <div id="controls">
+            <h1 id="caption">Sign in to RStudio</h1>
             <p>
                <label for="username">Username:</label><br />
                <input type='text' 
@@ -225,7 +225,8 @@ function submitRealForm() {
             <div id="buttonpanel"><button class="fancy" type="submit">Sign In</button></div>
          </div>
          <div id="goback" class="signinhidden">
-            <p role="alert" aria-atomic="true">Your previous session has expired. You may now return to a newly started session.</p>
+            <h1 id="caption">Signed Out</h1>
+            <p role="alert" aria-atomic="true">This browser was signed out from RStudio due to inactivity or from a manual sign out initiated on another tab. A new sign in was detected and you may now return to RStudio using the button below.</p>
             <div id="buttonpanel"><button class="fancy" type="button" onclick="window.location = responseURL;">Return to RStudio</button></div>
          </div>
       </div>
