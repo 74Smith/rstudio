@@ -223,6 +223,9 @@ bool mainPageFilter(const http::Request& request,
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
+   // clear cookies - they are invalid if we got here
+   removeUserIdentifier(request, pResponse);
+
    pResponse->setMovedTemporarily(request,
                                   applicationSignInPath(request.uri()));
 }
@@ -496,7 +499,8 @@ void handleGoogleUserEmailResponse(
          setUserIdentifier(pConn->request(),
                            email,
                            authState.staySignedIn,
-                           &response);
+                           &response,
+                           true);
 
          // redirect
          response.setMovedTemporarily(pConn->request(), authState.appUri);
@@ -672,8 +676,13 @@ void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 void signIn(const core::http::Request& request,
             core::http::Response* pResponse)
 {
-   // clear cookies
-   removeUserIdentifier(request, pResponse);
+   // any attempt to load the sign in page with a valid cookie is sent back
+   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+   if (!cookieUsername.empty())
+   {
+      pResponse->setMovedTemporarily(request, "./");
+      return;
+   }
 
    // get the path to the login file
    Options& options = server::options();
