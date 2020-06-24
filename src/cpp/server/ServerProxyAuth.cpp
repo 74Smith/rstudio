@@ -456,6 +456,7 @@ void signIn(const http::Request& request, http::Response* pResponse)
    if (!cookieUsername.empty())
    {
       pResponse->setMovedTemporarily(request, "./");
+      return;
    }
 
    std::string proxyUsername = getUserIdentifier(request);

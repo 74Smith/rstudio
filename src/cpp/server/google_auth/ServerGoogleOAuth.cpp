@@ -681,6 +681,7 @@ void signIn(const core::http::Request& request,
    if (!cookieUsername.empty())
    {
       pResponse->setMovedTemporarily(request, "./");
+      return;
    }
 
    // get the path to the login file

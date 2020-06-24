@@ -231,6 +231,7 @@ void signIn(const http::Request& request,
    if (!cookieUsername.empty())
    {
       pResponse->setMovedTemporarily(request, "./");
+      return;
    }
 
    std::map<std::string,std::string> variables;
