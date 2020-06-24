@@ -106,7 +106,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 
       if (code != null)
          envControls_.hideScript();
-      
+
       code_ = code;
       user_ = userName;
 
@@ -140,7 +140,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       jobSpec.resourceLimits = launcherSpec.resource_limits;
       jobSpec.user = user_;
       jobSpec.exe = "/bin/bash";
-      
+
       String rCommand;
       String workingDir = envControls_.workingDir();
 
@@ -189,16 +189,16 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          jobSpec.args = new String[] {"-c", rCommand};
       else
          jobSpec.args = new String[]{};
-      
+
       return jobSpec;
    }
-   
+
    @Override
    protected boolean validate(LauncherJob launcherJobSpec)
    {
       if (launcherJobSpec == null)
          return false;
-      
+
       if (StringUtil.isNullOrEmpty(launcherJobSpec.name))
          launcherJobSpec.name = "Unnamed Launcher Job";
 
@@ -215,7 +215,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       tabPanel.add(envControls_, "Environment");
       tabPanel.setWidth("485px");
       tabPanel.setHeight("500px");
-      
+
       // If no script selected and source code not supplied, select the
       // Environment tab so user can select a script, otherwise show the
       // launcher settings tab.
@@ -265,10 +265,10 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 
       return path;
    }
-   
+
    private final String code_;
    private final String user_;
-   private SessionServer sessionServer_;
-   private JobLauncherEnvironmentControls envControls_;
-   private JobLauncherClusterControls clusterControls_;
+   private final SessionServer sessionServer_;
+   private final JobLauncherEnvironmentControls envControls_;
+   private final JobLauncherClusterControls clusterControls_;
 }
