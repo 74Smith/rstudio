@@ -147,6 +147,8 @@ To enable authentication with SAML you add the `auth-saml` option to the RStudio
 auth-saml=1
 ```
 
+**Once you enable authentication with SAML that becomes the exclusive means of authentication (you can't concurrently use both PAM and SAML authentication).**
+
 ### Configuring your Identity Provider
 
 In order to use SAML with RStudio Server you need to register your server on your IdP first.
@@ -318,6 +320,8 @@ To enable authentication with OpenID you add the `auth-openid` option to the RSt
 auth-openid=1
 ```
 
+**Once you enable authentication with OpenID that becomes the exclusive means of authentication (you can't concurrently use both PAM and OpenID authentication).**
+
 ### Configuring your OpenID Provider
 
 In order to use OpenID with RStudio Server you need to register your server on your OP first.
@@ -329,14 +333,24 @@ RStudio Server expects an OAuth2 callback in order to complete the OpenID authen
 
 #### Client Credentials
 
-As part of the RStudio Server registration on your OP, a "client ID" and a "client secret" may be presented to you. You should configure these credentials in RStudio using the options `auth-openid-client-id` and `auth-openid-client-secret`.
+As part of the RStudio Server registration on your OP, a "client ID" and a "client secret" may be presented to you. You need to add a configuration file (`/etc/rstudio/openid-client-secret`) containing the `client-id` and `client-secret`. For example, the configuration file might look like this:
 
-*/etc/rstudio/rserver.conf*
+*/etc/rstudio/openid-client-secret*
 
 ```ini
-auth-openid-client-id=my_id_12345
-auth-openid-client-secret=secret
+client-id=lllllllllllll-xxxxxxxxxxxxxxxxxxxxxx
+client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
 ```
+
+The `/etc/rstudio/openid-client-secret` file should have user read/write file permissions (i.e. 0600) to protect it's contents from other users. You can ensure this as follows:
+
+```bash
+$ sudo chmod 0600 /etc/rstudio/openid-client-secret
+```
+
+Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth authentication.
+
+#### OpenID Issuer and Well-Known configuration
 
 RStudio Server also needs to be configured to able to authenticate the authorization codes returned by the OP. In order to do that, RStudio needs to know the location of the OP with its "issuer" URL. This can be done by adding the option `auth-openid-issuer`. This must be a HTTPS URL and the location of the `/.well-known/openid-configuration` metadata discovery. For example, if your OpenID issuer is `https://op.example.com/` the discovery endpoint should be `https://op.example.com/.well-known/openid-configuration`.
 
@@ -424,6 +438,8 @@ To enable authentication with Google Accounts you add the `auth-google-accounts`
 auth-google-accounts=1
 ```
 
+**Once you enable authentication with Google Accounts that becomes the exclusive means of authentication (you can't concurrently use both PAM and Google Account authentication).**
+
 In addition, you need to add a configuration file (`/etc/rstudio/google-client-secret`) containing the `client-id` and `client-secret` that you received when registering your site with Google. For example, the configuration file might look like this:
 
 */etc/rstudio/google-client-secret*
@@ -440,8 +456,6 @@ $ sudo chmod 0600 /etc/rstudio/google-client-secret
 ```
 
 Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
-
-Once you enable authentication with Google Accounts that becomes the exclusive means of authentication (you can't concurrently use both PAM and Google Account authentication).
 
 ### Translating to Local Accounts
 
@@ -536,6 +550,8 @@ To enable proxied authentication you need to specify both the `auth-proxy` and `
 auth-proxy=1
 auth-proxy-sign-in-url=http://example.com/sign-in
 ```
+
+**Once you enable authentication with a proxy that becomes the exclusive means of authentication (you can't concurrently use both PAM and proxied authentication).**
 
 Note that changes to the configuration will not take effect until the server is restarted.
 

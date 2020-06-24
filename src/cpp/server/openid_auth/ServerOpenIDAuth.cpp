@@ -7,10 +7,13 @@
 
 #include "ServerOpenIDAuth.hpp"
 
+#include <core/Settings.hpp>
 #include <core/Algorithm.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/AsyncConnection.hpp>
+
+#include <core/system/Xdg.hpp>
 
 #include <shared_core/Error.hpp>
 
@@ -38,6 +41,50 @@ namespace server {
 namespace openid_auth {
 
 namespace {
+
+FilePath clientSecretPath()
+{
+   return core::system::xdg::systemConfigFile("openid-client-secret");
+}
+
+struct ClientSecret
+{
+   std::string id;
+   std::string secret;
+
+   bool empty() const { return id.empty() || secret.empty(); }
+};
+
+ClientSecret& clientSecret()
+{
+   static ClientSecret instance;
+
+   if (instance.empty())
+   {
+      FilePath secretFilePath = clientSecretPath();
+      core::Settings settings;
+      Error error = settings.initialize(secretFilePath);
+      if (error)
+         LOG_ERROR(error);
+
+      instance.id = settings.get("client-id");
+      instance.secret = settings.get("client-secret");
+
+      if (instance.id.empty())
+      {
+         LOG_ERROR_MESSAGE("Required field 'client-id' not found in " +
+                           secretFilePath.getAbsolutePath());
+      }
+
+      if (instance.secret.empty())
+      {
+         LOG_ERROR_MESSAGE("Required field 'client-secret' not found in " +
+                           secretFilePath.getAbsolutePath());
+      }
+   }
+
+   return instance;
+}
 
 void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
                 const LoginState& loginState,
@@ -209,14 +256,13 @@ Error initialize()
          args.push_back("--issuer");
          args.push_back(issuer);
       }
-      std::string clientId = getServerStringOption(kAuthOpenIdClientId);
-      if (!clientId.empty())
+      ClientSecret client = clientSecret();
+      if (!client.id.empty())
       {
          args.push_back("--client-id");
-         args.push_back(clientId);
+         args.push_back(client.id);
       }
-      std::string clientSecret = getServerStringOption(kAuthOpenIdClientSecret);
-      if (!clientSecret.empty())
+      if (!client.secret.empty())
       {
          args.push_back("--client-secret");
          args.push_back("-"); // via stdin
@@ -257,7 +303,7 @@ Error initialize()
       Error error = core::system::runProgram(
               openIdPath.getAbsolutePath(),
               args,
-              clientSecret,
+              client.secret,
               options,
               &result);
       if (error)
@@ -302,13 +348,13 @@ Error initialize()
                                        args,
                                        environment,
                                        false,
-                                       [&lastPid, clientSecret](core::system::ProcessOperations& process) -> bool
+                                       [&lastPid, client](core::system::ProcessOperations& process) -> bool
                                        {
                                           // only one write per pid
                                           if (lastPid == process.getPid())
                                              return true;
 
-                                          Error error = process.writeToStdin(clientSecret, true);
+                                          Error error = process.writeToStdin(client.secret, true);
                                           if (error)
                                           {
                                              LOG_ERROR(error);
