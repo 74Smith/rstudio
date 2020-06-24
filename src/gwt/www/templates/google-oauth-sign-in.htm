@@ -105,8 +105,9 @@ div.signinhidden {
 </h3>
 
 <div id="errorpanel">
-<p>Error: #errorMessage#</p>
+  <p id="errortext">Error: #errorMessage#</p>
 </div>
+<div role="alert" aria-atomic="true" class="visuallyhidden" id="live-error"></div>
 
 
 <form name='login_form' action='auth-google-sign-in'
