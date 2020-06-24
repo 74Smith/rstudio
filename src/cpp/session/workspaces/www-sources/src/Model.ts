@@ -501,7 +501,7 @@ export default class Model {
            if (window.confirm("Error communicating with server. Error code: " + xhr.status + ". Reload page?")) {
              window.location.reload();
            } else {
-             window.location.href = "../../../auth-sign-in.htm";
+             window.location.href = "../../../auth-sign-in";
            }
            return;
          }
@@ -512,7 +512,7 @@ export default class Model {
            // This endpoint should return JSON. If it returns a long HTML page, the user is likely
            // signed out; redirect them to the sign-in page. 
            alert("You must sign in to view this page.");
-           window.location.href = "../../../auth-sign-in.htm";
+           window.location.href = "../../../auth-sign-in";
            return;
          }
 
