@@ -282,15 +282,6 @@ void Options::addOverlayOptions(
       (kAuthOpenIdIssuer,
       value<std::string>(&overlayOptions_[kAuthOpenIdIssuer])->default_value(""),
       "Specifies the HTTPS URL of the OpenID issuer and the location of '/.well-known/open-configuration'")
-      (kAuthOpenIdClientId,
-      value<std::string>(&overlayOptions_[kAuthOpenIdClientId])->default_value(""),
-      "Specifies the client id credentials for OpenID.")
-      (kAuthOpenIdClientSecret,
-      value<std::string>(&overlayOptions_[kAuthOpenIdClientSecret])->default_value(""),
-      "Specifies the client secret credentials for OpenID.")
-      (kAuthOpenIdClientSecret,
-      value<std::string>(&overlayOptions_[kAuthOpenIdClientSecret])->default_value(""),
-      "Specifies the client secret credentials for OpenID.")
       (kAuthOpenIdScopes,
       value<std::string>(&overlayOptions_[kAuthOpenIdScopes])->default_value(""),
       "Specifies any additional space-separated scopes required by the OpenID OP to return a username claim.")

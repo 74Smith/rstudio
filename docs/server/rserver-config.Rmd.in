@@ -788,24 +788,6 @@ Specifies the HTTPS URL of the OpenID issuer and the location of '/.well-known/o
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-openid-client-id** {.pro-header}  
-Specifies the client id credentials for OpenID.  
-  
-Type: string  
-Default: `<empty string>  `
-  
-#### **auth-openid-client-secret** {.pro-header}  
-Specifies the client secret credentials for OpenID.  
-  
-Type: string  
-Default: `<empty string>  `
-  
-#### **auth-openid-client-secret** {.pro-header}  
-Specifies the client secret credentials for OpenID.  
-  
-Type: string  
-Default: `<empty string>  `
-  
 #### **auth-openid-scopes** {.pro-header}  
 Specifies any additional space-separated scopes required by the OpenID OP to return a username claim.  
   

@@ -520,24 +520,6 @@
             "description": "Specifies the HTTPS URL of the OpenID issuer and the location of '/.well-known/open-configuration'"
          },
          {
-            "name": {"constant": "kAuthOpenIdClientId", "value": "auth-openid-client-id"},
-            "type": "string",
-            "defaultValue": "",
-            "description": "Specifies the client id credentials for OpenID."
-         },
-         {
-            "name": {"constant": "kAuthOpenIdClientSecret", "value": "auth-openid-client-secret"},
-            "type": "string",
-            "defaultValue": "",
-            "description": "Specifies the client secret credentials for OpenID."
-         },
-         {
-            "name": {"constant": "kAuthOpenIdClientSecret", "value": "auth-openid-client-secret"},
-            "type": "string",
-            "defaultValue": "",
-            "description": "Specifies the client secret credentials for OpenID."
-         },
-         {
             "name": {"constant": "kAuthOpenIdScopes", "value": "auth-openid-scopes"},
             "type": "string",
             "defaultValue": "",
