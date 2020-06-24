@@ -147,6 +147,8 @@ To enable authentication with SAML you add the `auth-saml` option to the RStudio
 auth-saml=1
 ```
 
+**Once you enable authentication with SAML that becomes the exclusive means of authentication (you can't concurrently use both PAM and SAML authentication).**
+
 ### Configuring your Identity Provider
 
 In order to use SAML with RStudio Server you need to register your server on your IdP first.
@@ -233,12 +235,12 @@ If your proxy does not add path prefixes, RStudio is also compatible with two op
 
 If none of the headers above are set by the proxy, RStudio will attempt to redirect back to the address present in the `Host` header and it will determine the protocol (`http` or `https`) based on its current configuration.
 
-If you are running behind a proxy but cannot set headers for whatever reason, you can use the `auth-saml-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
+If you are running behind a proxy but cannot set headers for whatever reason, you can use the `auth-sp-saml-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
 
 */etc/rstudio/rserver.conf*
 
 ```ini
-auth-saml-base-uri=http://testdomain.com/rstudio/
+auth-saml-sp-base-uri=http://testdomain.com/rstudio/
 ```
 
 ### Advanced Options
@@ -304,6 +306,105 @@ Notably, certain functionalities are currently absent:
 Additional information about the SAML flow and the received assertion may be written to the logs.
 Be sure to configure `rserver` logs to output `info` level messages in `/etc/rstudio/logging.conf` to see these entries.
 
+## OpenID Connect Sign-On (SSO) Authentication {.pro-header}
+
+RStudio Server can be configured to authenticate users via OpenID Connect. This enables users to login with their existing Single Sign-On credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their OpenID Provider (OP) account.
+
+### Enabling OpenID Connect
+
+To enable authentication with OpenID you add the `auth-openid` option to the RStudio Server configuration file:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-openid=1
+```
+
+**Once you enable authentication with OpenID that becomes the exclusive means of authentication (you can't concurrently use both PAM and OpenID authentication).**
+
+### Configuring your OpenID Provider
+
+In order to use OpenID with RStudio Server you need to register your server on your OP first.
+> Note: RStudio Server supports the OAuth2 "Authorization Code" flow with OpenID.
+
+#### OpenID URLs
+
+RStudio Server expects an OAuth2 callback in order to complete the OpenID authentication. The endpoint responsible for handling this callback from the OP is localted at `/openid/callback`. For example, if your RStudio Server is hosted at `https://rstudio.example.com/` the callback URL will be `https://rstudio.example.com/openid/callback`. While registering RStudio Server on your OpenID Provider, this URL will be requested. Your server URL may also be requested as part of that setup.
+
+#### Client Credentials
+
+As part of the RStudio Server registration on your OP, a "client ID" and a "client secret" may be presented to you. You need to add a configuration file (`/etc/rstudio/openid-client-secret`) containing the `client-id` and `client-secret`. For example, the configuration file might look like this:
+
+*/etc/rstudio/openid-client-secret*
+
+```ini
+client-id=lllllllllllll-xxxxxxxxxxxxxxxxxxxxxx
+client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
+```
+
+The `/etc/rstudio/openid-client-secret` file should have user read/write file permissions (i.e. 0600) to protect its contents from other users. You can ensure this as follows:
+
+```bash
+$ sudo chmod 0600 /etc/rstudio/openid-client-secret
+```
+
+Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth authentication.
+
+#### OpenID Issuer and Well-Known configuration
+
+RStudio Server also needs to be configured to be able to authenticate the authorization codes returned by the OP. In order to do that, RStudio needs to know the location of the OP with its "issuer" URL. This can be done by adding the option `auth-openid-issuer`. This must be an HTTPS URL and the location of the `/.well-known/openid-configuration` metadata discovery. For example, if your OpenID issuer is `https://op.example.com/` the discovery endpoint should be `https://op.example.com/.well-known/openid-configuration`.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-openid-issuer=https://op.example.com
+```
+
+#### OpenID Claims
+
+Your OP must return at least one claim matching the user's Linux account username (lowercase). By default, RStudio Server will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-openid-username-claim=other
+```
+
+### Proxy Considerations ###
+
+If you are running RStudio behind a proxy, you will need to configure your proxy in way that RStudio can tell the OP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
+
+The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
+
+If your proxy does not add path prefixes, RStudio is also compatible with two options using commonly available HTTP proxy headers:
+- The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
+- Or the header `Forwarded` with `host` and `proto` values.
+
+If none of the headers above are set by the proxy, RStudio will attempt to redirect back to the address present in the `Host` header and it will determine the protocol (`http` or `https`) based on its current configuration.
+
+If you are running behind a proxy but cannot set headers for whatever reason, you can use the `auth-openid-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-openid-base-uri=http://testdomain.com/rstudio/
+```
+
+### Advanced Options
+
+Depending on your choice for the username claim your OpenID Provider may require the initial request to contain a certain "scope". RStudio Server automatically includes the scopes `openid`, `email` and `profiles` as part of the authentication. If you wish to include additional scopes, use the option `auth-openid-scopes` with a space-separated list of values.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-openid-scopes="scope1 scope2"
+```
+
+#### Troubleshooting
+
+Additional information about the OpenID flow and the received claims may be written to the logs.
+Be sure to configure `rserver` logs to output `info` level messages in `/etc/rstudio/logging.conf` to see these entries.
+
 ## Google Accounts {.pro-header}
 
 RStudio Server can be configured to authenticate users via Google Accounts. This enables users to login with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Google account.
@@ -337,6 +438,8 @@ To enable authentication with Google Accounts you add the `auth-google-accounts`
 auth-google-accounts=1
 ```
 
+**Once you enable authentication with Google Accounts that becomes the exclusive means of authentication (you can't concurrently use both PAM and Google Account authentication).**
+
 In addition, you need to add a configuration file (`/etc/rstudio/google-client-secret`) containing the `client-id` and `client-secret` that you received when registering your site with Google. For example, the configuration file might look like this:
 
 */etc/rstudio/google-client-secret*
@@ -353,8 +456,6 @@ $ sudo chmod 0600 /etc/rstudio/google-client-secret
 ```
 
 Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
-
-Once you enable authentication with Google Accounts that becomes the exclusive means of authentication (you can't concurrently use both PAM and Google Account authentication).
 
 ### Translating to Local Accounts
 
@@ -449,6 +550,8 @@ To enable proxied authentication you need to specify both the `auth-proxy` and `
 auth-proxy=1
 auth-proxy-sign-in-url=http://example.com/sign-in
 ```
+
+**Once you enable authentication with a proxy that becomes the exclusive means of authentication (you can't concurrently use both PAM and proxied authentication).**
 
 Note that changes to the configuration will not take effect until the server is restarted.
 

@@ -270,6 +270,24 @@ void Options::addOverlayOptions(
       (kAuthGoogleAccountsRedirectBaseUri,
       value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])->default_value(""),
       "Specifies an override URI to use instead of the redirect URI detected for Google accounts. This is needed if running behind a proxy without the X-RStudio-Request header.")
+      (kAuthOpenId,
+      value<std::string>(&overlayOptions_[kAuthOpenId])->default_value("0"),
+      "Enables/disables authentication via OpenID SSO.")
+      (kAuthOpenIdBinPath,
+      value<std::string>(&overlayOptions_[kAuthOpenIdBinPath])->default_value("bin/rserver-openid"),
+      "The relative path from the RStudio installation directory, or absolute path where the OpenID binary is located.")
+      (kAuthOpenIdBaseUri,
+      value<std::string>(&overlayOptions_[kAuthOpenIdBaseUri])->default_value(""),
+      "Overrides the detected base URI for the server. This is needed if running behind a proxy without the X-RStudio-Request header.")
+      (kAuthOpenIdIssuer,
+      value<std::string>(&overlayOptions_[kAuthOpenIdIssuer])->default_value(""),
+      "Specifies the HTTPS URL of the OpenID issuer and the location of '/.well-known/open-configuration'")
+      (kAuthOpenIdScopes,
+      value<std::string>(&overlayOptions_[kAuthOpenIdScopes])->default_value(""),
+      "Specifies any additional space-separated scopes required by the OpenID OP to return a username claim.")
+      (kAuthOpenIdUsernameClaim,
+      value<std::string>(&overlayOptions_[kAuthOpenIdUsernameClaim])->default_value("preferred_username"),
+      "Specifies the name of the OpenID claim used to define the username.")
       (kAuthSaml,
       value<std::string>(&overlayOptions_[kAuthSaml])->default_value("0"),
       "Enables/disables authentication via SAML SSO.")

@@ -75,6 +75,12 @@ std::string loginErrorMessage(ErrorType error)
          return "SAML authenticaton failed. Please contact an administrator.";
       case kErrorSamlNoUser:
          return "SAML returned no user identification. Please contact an administrator.";
+      case kErrorOpenIdInvalid:
+         return "Internal OpenID error. Please contact RStudio support.";
+      case kErrorOpenIdBadStatus:
+         return "OpenID authenticaton failed. Please contact an administrator.";
+      case kErrorOpenIdNoUser:
+         return "OpenID returned no user identification. Please contact an administrator.";
       case kErrorProxiedBadSignature:
          return "Invalid proxy request";
    }

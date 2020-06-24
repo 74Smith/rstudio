@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+<meta charset="UTF-8" />
+<title>RStudio SSO Sign In</title>
+<link rel="shortcut icon" href="images/favicon.ico" />
+
+<link rel="stylesheet" href="rstudio.css" type="text/css"/>
+
+<script>
+   function disableMe()
+   {
+      if (document.getElementById('signinbutton').disabled)
+      {
+         return false;
+      }
+      document.getElementById('staySignedIn').disabled = true;
+      document.getElementById('signinbutton').disabled = true;
+      document.getElementById('signinbutton').classList.add('disabled');
+      document.getElementById('spinner').classList.remove('signin-hidden');
+      document.getElementById('progress-message').innerText = "Signing in";
+      return true;
+   }
+
+</script>
+
+<style type="text/css">
+
+body, td {
+   font-size: 12px;
+}
+
+#caption {
+  text-align: center;
+  font-size: 14px;
+  margin-right: 0;
+  width: 100%;
+}
+
+input[type=text], input[type=password] {
+  width: 262px;
+  border: 1px solid #aaa;
+  font-size: 14px;
+  padding: 3px;
+  -moz-border-radius: 4px;
+  -webkit-border-radius: 4px;
+  outline: none;
+}
+
+#buttonpanel {
+  text-align: center;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  font-size: 16px;
+}
+
+#detail {
+  text-align: center;
+}
+
+#staySignedIn {
+  text-align: center;
+  font-size: 12px;
+}
+
+#errorpanel {
+  text-align: center;
+  padding: 0 25% 0 25%;
+  color: red;
+  display: #errorDisplay#;
+  font-weight: bold;
+}
+
+button.fancy {
+  background-color: #1e77bc;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 14px;
+  padding: 10px 15px;
+  cursor: pointer;
+  outline: none;
+  border: 0;
+  color: white;
+}
+
+button.disabled {
+  background-color: #e0e2e5;
+  color: grey;
+}
+
+div.signinhidden {
+   display: none;
+}
+</style>
+
+</head>
+
+<body onLoad="document.login_form.signinbutton.focus()">
+
+<h3 id="banner">
+  <div id="logo">
+    #!logoHtml#
+  </div>
+  <div id="licensed-to">
+    <span id="license-prefix">#licensePrefix#</span>
+    <span id="licensee">#licensee#</span>
+  </div>
+</h3>
+
+<div id="errorpanel">
+<p id="errortext">Error: #errorMessage#</p>
+</div>
+<div role="alert" aria-atomic="true" class="visuallyhidden" id="live-error"></div>
+
+<form name='login_form' action='#action#'
+      method='POST' enctype='application/x-www-form-urlencoded'
+      onsubmit='return disableMe();'>
+
+<table id="border" align="center" width="100%">
+  <tr>
+    <td>
+      <div id="controls"></div>
+        <h2 id="caption">Sign into RStudio with OpenID Connect</h2>
+        <div style="display: #staySignedInDisplay#;">
+          <input type="checkbox" name="staySignedIn" id="staySignedIn" value="1"/>
+          <label for="staySignedIn">Stay signed in when browser closes</label>
+          <p style="display: #authTimeoutMinutesDisplay#;">
+            <span style="font-size:10px">You will automatically be signed out after #authTimeoutMinutes# minutes of inactivity.</span>
+        </p>
+        </div>
+        <input type="hidden" name="csrf-token" value="#csrf_token#" />
+        <input type='hidden' name='appUri' value='#appUri#'/>
+        <div id="buttonpanel">
+          <button id="signinbutton" class="fancy">Sign in with OpenID</button>
+        </div>
+      </div>
+      <div id="goback" class="signinhidden">
+        <h1 id="caption">Signed Out</h1>
+        <p role="alert" aria-atomic="true">This browser was signed out from RStudio due to inactivity or by a manual sign out initiated from another tab. A new sign in was detected and you may now return to RStudio using the button below.</p>
+        <div id="buttonpanel"><button class="fancy" type="button" onclick="window.location = responseURL;">Return to RStudio</button></div>
+     </div>
+    </td>
+  </tr>
+</table>
+<div class="signin-spinner-holder">
+  <div aria-live="polite" class="visuallyhidden" id="progress-message"></div>
+  <div role="progressbar" aria-labelledby="progress-message" id="spinner" class="signin-hidden signin-spinner">
+     <div></div><div></div><div></div><div></div>
+     <div></div><div></div><div></div><div></div>
+     <div></div><div></div><div></div><div></div>
+  </div>
+</div>
+
+<div id="login-html">
+#!loginPageHtml#
+</div>
+
+<script type="text/javascript">
+  function speakError() {
+    document.getElementById("live-error").innerText = document.getElementById("errortext").innerText;
+  }
+  function showError(errorMessage) {
+    var errorDiv = document.getElementById('errorpanel');
+    errorDiv.innerHTML = '';
+    var errorp = document.createElement('p');
+    errorp.id = "errortext";
+    errorDiv.appendChild(errorp);
+    if (typeof(errorp.innerText) == 'undefined')
+        errorp.textContent = errorMessage;
+    else
+        errorp.innerText = errorMessage;
+    errorDiv.style.display = 'block';
+    speakError();
+  }
+  
+  // polling itself to see if the sign in page is still needed.
+  // we may be here because our cookies expired and there might
+  // be multiple tabs in the same situation. if one of those tabs
+  // sign in back, a new cookie will be sent in this probing what
+  // will cause a different url we should visit to be returned
+  // skipping the need of a sign in attempt in all other tabs.
+  setInterval(function() {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "./", true);
+    xhr.onreadystatechange = function() {
+      try {
+        if (xhr.readyState == 4) {
+          if (xhr.status == 200) {
+            var url = xhr.responseURL.split('?')[0];
+            var href = location.href.split('?')[0];
+  
+            var controls = document.getElementById("controls");
+            var goback = document.getElementById("goback");
+            if (url !== href) {
+              responseURL = url;
+              controls.classList.add('signinhidden');
+              goback.classList.remove('signinhidden');
+            } else {
+              controls.classList.remove('signinhidden');
+              goback.classList.add('signinhidden');
+            }
+          }
+        }
+      } catch (exception) {
+        showError("Error: " + exception);
+      }
+    };
+    xhr.send(null);
+  }, 1000);
+</script>
+</body>
+
+</html>

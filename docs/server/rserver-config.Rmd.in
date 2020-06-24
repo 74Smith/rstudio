@@ -764,6 +764,42 @@ Specifies an override URI to use instead of the redirect URI detected for Google
 Type: string  
 Default: `<empty string>  `
   
+#### **auth-openid** {.pro-header}  
+Enables/disables authentication via OpenID SSO.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **auth-openid-bin-path** {.pro-header}  
+The relative path from the RStudio installation directory, or absolute path where the OpenID binary is located.  
+  
+Type: string  
+Default: `bin/rserver-openid  `
+  
+#### **auth-openid-base-uri** {.pro-header}  
+Overrides the detected base URI for the server. This is needed if running behind a proxy without the X-RStudio-Request header.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **auth-openid-issuer** {.pro-header}  
+Specifies the HTTPS URL of the OpenID issuer and the location of '/.well-known/open-configuration'  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **auth-openid-scopes** {.pro-header}  
+Specifies any additional space-separated scopes required by the OpenID OP to return a username claim.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **auth-openid-username-claim** {.pro-header}  
+Specifies the name of the OpenID claim used to define the username.  
+  
+Type: string  
+Default: `preferred_username  `
+  
 #### **auth-saml** {.pro-header}  
 Enables/disables authentication via SAML SSO.  
   

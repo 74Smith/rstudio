@@ -496,6 +496,42 @@
             "description": "Specifies an override URI to use instead of the redirect URI detected for Google accounts. This is needed if running behind a proxy without the X-RStudio-Request header."
          },
          {
+            "name": {"constant": "kAuthOpenId", "value": "auth-openid"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables/disables authentication via OpenID SSO."
+         },
+         {
+            "name": {"constant": "kAuthOpenIdBinPath", "value": "auth-openid-bin-path"},
+            "type": "string",
+            "defaultValue": "bin/rserver-openid",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the OpenID binary is located."
+         },
+         {
+            "name": {"constant": "kAuthOpenIdBaseUri", "value": "auth-openid-base-uri"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Overrides the detected base URI for the server. This is needed if running behind a proxy without the X-RStudio-Request header."
+         },
+         {
+            "name": {"constant": "kAuthOpenIdIssuer", "value": "auth-openid-issuer"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the HTTPS URL of the OpenID issuer and the location of '/.well-known/open-configuration'"
+         },
+         {
+            "name": {"constant": "kAuthOpenIdScopes", "value": "auth-openid-scopes"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies any additional space-separated scopes required by the OpenID OP to return a username claim."
+         },
+         {
+            "name": {"constant": "kAuthOpenIdUsernameClaim", "value": "auth-openid-username-claim"},
+            "type": "string",
+            "defaultValue": "preferred_username",
+            "description": "Specifies the name of the OpenID claim used to define the username."
+         },
+         {
             "name": {"constant": "kAuthSaml", "value": "auth-saml"},
             "type": "bool",
             "defaultValue": false,

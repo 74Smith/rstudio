@@ -209,6 +209,33 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          "). Only one custom authentication scheme can be enabled.";
       return false;
    }
+   if (getServerBoolOption(kAuthProxy) &&
+       getServerBoolOption(kAuthOpenId))
+   {
+      *pErrMsg =
+         "You have specified two types of custom authentication scheme (" +
+         std::string(kAuthProxy) + " and " + std::string(kAuthOpenId) +
+         "). Only one custom authentication scheme can be enabled.";
+      return false;
+   }
+   if (getServerBoolOption(kAuthOpenId) &&
+       getServerBoolOption(kAuthGoogleAccounts))
+   {
+      *pErrMsg =
+         "You have specified two types of custom authentication scheme (" +
+         std::string(kAuthOpenId) + " and " + std::string(kAuthGoogleAccounts) +
+         "). Only one custom authentication scheme can be enabled.";
+      return false;
+   }
+   if (getServerBoolOption(kAuthOpenId) &&
+       getServerBoolOption(kAuthSaml))
+   {
+      *pErrMsg =
+         "You have specified two types of custom authentication scheme (" +
+         std::string(kAuthOpenId) + " and " + std::string(kAuthSaml) +
+         "). Only one custom authentication scheme can be enabled.";
+      return false;
+   }
 
    // if proxy auth is enabled then verify it has all required settings
    if (getServerBoolOption(kAuthProxy))
@@ -249,6 +276,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    // do not allow password forwarding if we are not using pam authentication
    // in this case, we have no passwords to forward, which makes this combination meaningless
    bool pamAuth = !getServerBoolOption(kAuthProxy) &&
+                  !getServerBoolOption(kAuthOpenId) &&
                   !getServerBoolOption(kAuthGoogleAccounts) &&
                   !getServerBoolOption(kAuthSaml);
    if (!pamAuth && getServerBoolOption(kAuthPamSessionsUsePassword))
@@ -594,6 +622,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kWorkspacesWwwPath]);
    resolvePath(installPath_,
                &overlayOptions_[kFilebasePath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kAuthOpenIdBinPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAuthSamlBinPath]);
    resolvePath(installPath_,
