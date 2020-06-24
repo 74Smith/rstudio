@@ -104,7 +104,7 @@ int main(int argc, char * const argv[])
       activation::Options& options = activation::options();
       core::ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
-         return status.exitCode() ;
+         return status.exitCode();
 
       // "get-verify" is an informational command to obtain location of verify-config file,
       // if any, and whether it is userspace location or machine location.
@@ -287,7 +287,7 @@ int main(int argc, char * const argv[])
    CATCH_UNEXPECTED_EXCEPTION
 
    // if we got this far we had an unexpected exception
-   return EXIT_FAILURE ;
+   return EXIT_FAILURE;
 }
 
 #ifdef _WIN32

@@ -34,8 +34,8 @@ namespace session {
 namespace workspaces {
 
 // singleton
-class Options ;
-Options& options();   
+class Options;
+Options& options();
    
 class Options : boost::noncopyable
 {

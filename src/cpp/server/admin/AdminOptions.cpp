@@ -24,20 +24,20 @@
 
 #include <admin/AdminConstants.hpp>
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace admin {
 
 Options& options()
 {
-   static Options instance ;
-   return instance ;
+   static Options instance;
+   return instance;
 }
    
 ProgramStatus Options::read(int argc, char * const argv[])
 {
-   using namespace boost::program_options ;
+   using namespace boost::program_options;
    
    // get the shared secret
    monitorSharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);

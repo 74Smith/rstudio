@@ -1329,7 +1329,7 @@ int getKubernetesWindow(const std::string& windowStr)
 
    // valid window ex: 10m30s
    boost::regex re("^(?:([\\d]+)[m])?(?:([\\d]+)[s]){1}$");
-   boost::smatch matches ;
+   boost::smatch matches;
    if (boost::regex_match(windowStr, matches, re))
    {
       int minutes = safe_convert::stringTo(matches[1], 0);

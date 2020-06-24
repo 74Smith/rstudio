@@ -75,7 +75,7 @@ int main(int argc, char * const argv[])
       monitor::Options& options = monitor::options();
       core::ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
-         return status.exitCode() ;
+         return status.exitCode();
 
       // create data dirs if requested
       if (options.createDataDirs())
@@ -172,6 +172,6 @@ int main(int argc, char * const argv[])
    CATCH_UNEXPECTED_EXCEPTION
    
    // if we got this far we had an unexpected exception
-   return EXIT_FAILURE ;
+   return EXIT_FAILURE;
 }
 

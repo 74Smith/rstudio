@@ -45,7 +45,7 @@ std::istream& operator>>(std::istream& in, OutputFormat& format)
 
 ProgramStatus Options::read(int argc, char * const argv[])
 {
-   using namespace boost::program_options ;
+   using namespace boost::program_options;
 
    // define options
    program_options::OptionsDescription optionsDesc("rserver-activation");

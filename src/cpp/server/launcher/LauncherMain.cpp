@@ -445,7 +445,7 @@ int main(int argc, char * const argv[])
       Options& options = launcher::options();
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
-         return status.exitCode() ;
+         return status.exitCode();
 
       // enable stderr logging if requested
       if(options.logStderr())
@@ -538,6 +538,6 @@ int main(int argc, char * const argv[])
    CATCH_UNEXPECTED_EXCEPTION
    
    // if we got this far we had an unexpected exception
-   return EXIT_FAILURE ;
+   return EXIT_FAILURE;
 }
 

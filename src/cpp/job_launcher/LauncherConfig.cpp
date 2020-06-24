@@ -397,7 +397,7 @@ public:
 
          // check for a section
          boost::regex re("\\[\\s*([\\d\\w\\-]+)\\s*\\]");
-         boost::smatch matches ;
+         boost::smatch matches;
          if (boost::regex_match(line, matches, re))
          {
             std::string name = string_utils::toLower(matches[1]);

@@ -35,8 +35,8 @@ using namespace rstudio::core;
 
 Options& options()
 {
-   static Options instance ;
-   return instance ;
+   static Options instance;
+   return instance;
 }
 
 Options::Options():

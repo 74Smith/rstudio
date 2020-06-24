@@ -16,7 +16,6 @@
 #include "ServerSessionExec.hpp"
 
 #include <core/SocketRpc.hpp>
-#include <core/system/FileMode.hpp>
 
 #include <server/jupyter/JupyterOptions.hpp>
 #include <server/vscode/VSCodeOptions.hpp>
@@ -145,6 +144,21 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          pProfile->config.environment.push_back(
             std::make_pair("RSESSION_DIAGNOSTICS_STRACE_ENABLED", "1"));
       }
+   }
+
+   // set path to modules init script, if available
+   FilePath shInitScript = getServerPathOption(kServerModulesBinPath);
+   FilePath bashInitScript = shInitScript.getParent().completeChildPath("bash");
+   if (bashInitScript.exists())
+   {
+      pProfile->config.environment.push_back(
+         std::make_pair("RSTUDIO_R_MODULE_SCRIPT", bashInitScript.getAbsolutePath()));
+   }
+   else
+   {
+      // fallback to ~/.bashrc - on many systems, modules are loaded there
+      pProfile->config.environment.push_back(
+         std::make_pair("RSTUDIO_R_MODULE_SCRIPT", "~/.bashrc"));
    }
 }
 

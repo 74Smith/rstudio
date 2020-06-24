@@ -41,7 +41,7 @@ bool loadServerOptions(char * const argv[])
 
    // we need to parse the server options to find out where the local server socket is located
    std::string dataDir;
-   options_description server("server") ;
+   options_description server("server");
    server.add_options()
       ("server-data-dir",
        value<std::string>(&dataDir)->default_value("/var/run/rstudio-server"),

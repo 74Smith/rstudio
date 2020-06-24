@@ -25,7 +25,7 @@ namespace rstudio {
 namespace activation {
 
 // singleton
-class VerifyConfig ;
+class VerifyConfig;
 VerifyConfig& verifyConfig();
 
 // constants

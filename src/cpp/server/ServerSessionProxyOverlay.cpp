@@ -403,7 +403,7 @@ bool handleInvalidSessionExit(const boost::shared_ptr<AsyncConnectionContext>& p
                      exitCode - SESSION_EXIT_CODE_OFFSET);
             clJson["project"] = pContext->context().scope.project();
             clJson["id"] = pContext->context().scope.id();
-            json::JsonRpcResponse jsonRpcResponse ;
+            json::JsonRpcResponse jsonRpcResponse;
             jsonRpcResponse.setError(core::json::errc::InvalidSession, clJson);
             json::setJsonRpcResponse(jsonRpcResponse, &(pContext->connection()->response()));
             break;
@@ -598,7 +598,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
 
                 (*pOutput) += output;
 
-                boost::smatch matches ;
+                boost::smatch matches;
                 if (boost::regex_search(*pOutput, matches, regex))
                 {
                    proxySession(matches[1]);
@@ -950,7 +950,7 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
                                   const std::string& username)
 {
    json::JsonRpcRequest jsonRpcRequest;
-   Error error = json::parseJsonRpcRequest(pRequest->body(), &jsonRpcRequest) ;
+   Error error = json::parseJsonRpcRequest(pRequest->body(), &jsonRpcRequest);
    if (error)
    {
       LOG_ERROR(error);
@@ -1102,7 +1102,7 @@ Error getSessionProxyPort(
 
              (*pOutput) += output;
 
-             boost::smatch matches ;
+             boost::smatch matches;
              if (boost::regex_search(*pOutput, matches, s_proxyPortRegex))
              {
                 std::string port = matches[1];

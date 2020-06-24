@@ -732,7 +732,7 @@ Error parseLauncherPortsFile(const FilePath& portsFile)
           return ReadCollectionIgnoreLine;
 
        pPort->targetPort = portNumber;
-       return ReadCollectionAddLine ;
+       return ReadCollectionAddLine;
    });
 
    s_ports.push_back({JobTypeScope::ANY, WorkbenchScope::ANY, std::string(), ports});
@@ -742,9 +742,6 @@ Error parseLauncherPortsFile(const FilePath& portsFile)
 void launcherHandler(const http::Request& request, http::Response* pResponse)
 {
    FilePath wwwPath(options().getOverlayOption(kLauncherWwwPath));
-
-   // force revalidation on shipped files (so new copies are served after upgrade)
-   pResponse->setCacheWithRevalidationHeaders();
 
    pResponse->setCacheableFile(
          wwwPath.completePath(http::util::pathAfterPrefix(request, "/launcher/")),

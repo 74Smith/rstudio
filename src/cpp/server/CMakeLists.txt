@@ -59,6 +59,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerMonitor.cpp
    ServerMultiSession.cpp
    ServerNginx.cpp
+   ServerOptionsOverlay.gen.cpp
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
    proxied_auth/ServerProxyAuth.cpp

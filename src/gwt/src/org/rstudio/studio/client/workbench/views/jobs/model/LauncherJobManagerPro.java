@@ -84,7 +84,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       session_ = session;
       commands_ = commands;
       pJobManager_ = pJobManager;
-      
+
       binder.bind(commands, this);
       events.addHandler(LauncherJobRunScriptEvent.TYPE, this);
       events.addHandler(LauncherJobRunSelectionEvent.TYPE, this);
@@ -92,7 +92,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       events.addHandler(LauncherServerEvent.TYPE, this);
 
       pingTimer_ = new Timer() {
-   
+
          @Override
          public void run()
          {
@@ -138,7 +138,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          });
       }
    }
-   
+
    @Override
    public void stopTrackingAllJobStatuses()
    {
@@ -164,13 +164,13 @@ public class LauncherJobManagerPro extends LauncherJobManager
          });
       }
    }
-   
+
    @Override
    public void onLauncherJobRunScript(LauncherJobRunScriptEvent event)
    {
       showJobLauncherDialogPro(FileSystemItem.createFile(event.path()));
    }
-   
+
    @Override
    public void onLauncherJobRunSelection(LauncherJobRunSelectionEvent event)
    {
@@ -196,7 +196,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          serverPro_.controlLauncherJob(jobId, operation, callback);
       }
    }
-   
+
    @Override
    public void onLauncherJobStop(LauncherJobStopEvent event)
    {
@@ -248,9 +248,9 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       return sessionServer_;
    }
- 
+
    // Command handlers -------------------------------------------------------
-   
+
    @Handler
    public void onStartLauncherJob()
    {
@@ -414,7 +414,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          });
       }
    }
-  
+
    private void submitJob(LauncherJob launcherJob)
    {
       if (launcherJob.container == null || StringUtil.isNullOrEmpty(launcherJob.container.image))
@@ -422,7 +422,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          submitLauncherJob(launcherJob);
          return;
       }
-      
+
       // populate container owner details
       if (Desktop.hasDesktopFrame() && sessionServer_ != null)
       {
@@ -463,7 +463,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       launcherJob.setEnvironmentValue(home);
       submitLauncherJob(launcherJob);
    }
-   
+
    private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
    {
       validateJobsConfig(() -> {
@@ -484,7 +484,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          }
       });
    }
-   
+
    private void showJobLauncherDialogPro(FileSystemItem path)
    {
       validateJobsConfig(() -> {
@@ -527,8 +527,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
       private final FileSystemItem path_;
       private final FileSystemItem workingDir_;
       private final String code_;
-   };
-   
+   }
+
    /**
     * Attempt to cancel a job that hasn't started yet.
     * @param jobId
@@ -541,7 +541,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          public void onResponseReceived(Boolean result)
          {
          }
-         
+
          @Override
          public void onError(ServerError error)
          {
@@ -554,7 +554,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          }
       });
    }
-   
+
    /**
     * Prompt to Stop or Kill a running job.
     */
@@ -624,7 +624,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          // we don't consider this a failure, so don't need to show message
          return;
       }
-      
+
       if (ableToInvokeLauncher_.isPresent())
       {
          if (ableToInvokeLauncher_.get())
@@ -633,7 +633,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
             onLauncherConfigError();
          return;
       }
-      
+
       if (checkingFeatureConfig_)
       {
          // Avoid overlapping checks; this will discard the command that requested this
@@ -673,7 +673,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
       checkingFeatureConfig_ = true;
       serverPro_.validateJobsConfig(rpcRequestCallback);
-      
+
       callTimeout_ = new Timer()
       {
          @Override
@@ -681,7 +681,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          {
             // cancel our request
             rpcRequestCallback.cancel();
-            
+
             checkingFeatureConfig_ = false;
             ableToInvokeLauncher_ = Optional.of(false);
             onLauncherConfigError();
@@ -689,7 +689,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       };
       callTimeout_.schedule(3500); // 3.5 second timeout
    }
-   
+
    private void onLauncherConfigError()
    {
       if (launcherConfigErrorShown_) // only show the first time
@@ -703,7 +703,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
             "Have your administrator validate the launcher-sessions-callback-address "  +
             "value in /etc/rstudio/rserver.conf.");
    }
-   
+
    private void cancelTimeoutTimer()
    {
       if (callTimeout_ != null)
@@ -712,30 +712,30 @@ public class LauncherJobManagerPro extends LauncherJobManager
          callTimeout_ = null;
       }
    }
-   
+
    public long activeLauncherJobs()
    {
       List<Job> jobs = pJobManager_.get().getJobs();
-      
+
       // count of running or idle launcher jobs
       return jobs.stream()
             .filter(t -> t.type == JobConstants.JOB_TYPE_LAUNCHER &&
                   (t.state == JobConstants.STATE_RUNNING ||
                         t.state == JobConstants.STATE_IDLE)).count();
    }
-   
+
    private Optional<Boolean> ableToInvokeLauncher_ = Optional.empty();
    private boolean checkingFeatureConfig_ = false;
    private boolean launcherConfigErrorShown_ = false;
    private Timer callTimeout_;
-   
-   private Timer pingTimer_;
+
+   private final Timer pingTimer_;
 
    private SessionServer sessionServer_;
    private LauncherJob launcherJob_;
    private Runnable jobOperation_;
    private PendingJobLauncherDialogInfo pendingJobLauncherDialogInfo_;
-   
+
    // injected
    private final EventBus events_;
    private final RemoteServerPro serverPro_;
@@ -743,6 +743,6 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private final Provider<SourceWindowManager> pSourceManager_;
    private final Provider<WorkbenchContext> pWorkbench_;
    private final Session session_;
-   private Commands commands_;
+   private final Commands commands_;
    private final Provider<JobManager> pJobManager_;
 }
