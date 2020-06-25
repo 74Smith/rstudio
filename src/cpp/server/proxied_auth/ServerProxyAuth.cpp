@@ -51,9 +51,6 @@ void redirectToProxy(const http::Request& request,
    // proceed if this is not already a redirect
    if (pResponse->headerValue("Location").empty())
    {
-      // clear cookies
-      auth::common::clearSignInCookies(request, pResponse);
-
       pResponse->setMovedTemporarily(
                         request,
                         server::getServerStringOption(kAuthProxySignInUrl));
