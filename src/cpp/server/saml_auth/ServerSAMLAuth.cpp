@@ -144,12 +144,14 @@ void samlSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    const http::Request& request = pConn->request();
    http::Response& response = pConn->response();
 
-   if (!auth::common::validateSignIn(request, &response))
-      return;
-
    // get the state (appUri and remember me)
    LoginState loginState = getLoginState(request, kAuthSamlSignIn);
    std::string state = loginStateToString(loginState);
+   if (!auth::common::validateSignIn(request, &response))
+   {
+      redirectToLoginPage(pConn->request(), &response, loginState.appUri, kErrorServer);
+      return;
+   }
 
    // build query string
    core::http::Fields queryParams;
