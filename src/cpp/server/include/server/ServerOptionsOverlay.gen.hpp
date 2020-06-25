@@ -130,6 +130,7 @@
 #define kAuthSamlSpAttributeUsername                 "auth-saml-sp-attribute-username"
 #define kAuthProxy                                   "auth-proxy"
 #define kAuthProxySignInUrl                          "auth-proxy-sign-in-url"
+#define kAuthProxySignOutUrl                         "auth-proxy-sign-out-url"
 #define kAuthProxySignInDelay                        "auth-proxy-sign-in-delay"
 #define kAuthProxyUserHeader                         "auth-proxy-user-header"
 #define kAuthProxyUserHeaderRewrite                  "auth-proxy-user-header-rewrite"

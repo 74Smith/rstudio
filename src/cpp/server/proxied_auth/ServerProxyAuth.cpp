@@ -372,10 +372,14 @@ Error initialize()
       server::session_proxy::setProxyRequestFilter(sessionProxyRequestFilter);
 
       // register auth handlers
+      std::string signOutUrl = server::getServerStringOption(kAuthProxySignOutUrl);
+      if (signOutUrl.empty())
+         signOutUrl = server::getServerStringOption(kAuthProxySignInUrl);
+
       server::auth::handler::Handler handler;
       auth::common::prepareHandler(handler,
                                    signIn,
-                                   server::getServerStringOption(kAuthProxySignInUrl),
+                                   signOutUrl,
                                    userIdentifierToLocalUsername,
                                    getUserIdentifier);
       auth::handler::registerHandler(handler);
