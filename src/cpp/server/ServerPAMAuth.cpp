@@ -145,10 +145,12 @@ void publicKey(const http::Request&,
 void doSignIn(const http::Request& request,
               http::Response* pResponse)
 {
-   if (!auth::common::validateSignIn(request, pResponse))
-      return;
-
    std::string appUri = request.formFieldValue(kAppUri);
+   if (!auth::common::validateSignIn(request, pResponse))
+   {
+      redirectToLoginPage(request, pResponse, kAppUri, kErrorServer);
+      return;
+   }
 
    bool persist = false;
    std::string username, password;
