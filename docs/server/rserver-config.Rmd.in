@@ -896,6 +896,12 @@ Specifies the URL of the sign in page for proxied authentication.
 Type: string  
 Default: `<empty string>  `
   
+#### **auth-proxy-sign-out-url** {.pro-header}  
+Specifies the optional URL of the sign out page for proxied authentication.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **auth-proxy-sign-in-delay** {.pro-header}  
 Specifies the delay in seconds to show user sign in info when redirecting from the proxy sign in page.  
   

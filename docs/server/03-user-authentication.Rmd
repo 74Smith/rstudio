@@ -542,7 +542,7 @@ The specified user must have a local system account on the server. You should se
 
 ### Enabling Proxied Authentication
 
-To enable proxied authentication you need to specify both the `auth-proxy` and `auth-proxy-sign-in-url` settings (the sign-in URL is the  absolute URL to the page that users should be redirected to for sign-in). For example:
+To enable proxied authentication you need to specify both the `auth-proxy` and `auth-proxy-sign-in-url` settings (the sign-in URL is the absolute URL to the page that users should be redirected to for sign-in). For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -557,7 +557,15 @@ Note that changes to the configuration will not take effect until the server is 
 
 ### Implementing the Proxy
 
-#### Sign In URL
+#### Sign In and Sign Out URLs
+
+The sign out URL should host a page responsible for finishing the user session in the authentication proxy. If such URL available in your proxy, the absolute URL should be configured in RStudio using the setting `auth-proxy-sign-out-url`. When the user clicks the "Sign out" button in the RStudio IDE user interface the browser will be taken to the configured sign out URL.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-proxy-sign-out-url=http://example.com/sign-out
+```
 
 The sign in URL should host a page where the user specifies their credentials (this might be for example the main page for an existing web-based authentication system). After collecting and authorizing the credentials the sign in URL should then redirect back to the URL hosting the RStudio Server.
 
@@ -565,9 +573,9 @@ RStudio will redirect to the sign in URL under the following conditions:
 
 1. Whenever an HTTP request that lacks the username header is received by the server; and
 
-2. When the user clicks the "Sign out" button in the RStudio IDE user interface.
+2. When the user clicks the "Sign out" button in the RStudio IDE user interface and there is no Sign Out URL available.
 
-You should be sure in setting up the proxy server that traffic bound for the sign-in URL is excluded from forwarding to RStudio Server (otherwise it will end up in an infinite redirect loop).
+You should be sure in setting up the proxy server that traffic bound for the sign-in and sign-out URLs is excluded from forwarding to RStudio Server (otherwise it will end up in an infinite redirect loop).
 
 #### Forwarding the Username
 

@@ -336,6 +336,9 @@ void Options::addOverlayOptions(
       (kAuthProxySignInUrl,
       value<std::string>(&overlayOptions_[kAuthProxySignInUrl])->default_value(""),
       "Specifies the URL of the sign in page for proxied authentication.")
+      (kAuthProxySignOutUrl,
+      value<std::string>(&overlayOptions_[kAuthProxySignOutUrl])->default_value(""),
+      "Specifies the optional URL of the sign out page for proxied authentication.")
       (kAuthProxySignInDelay,
       value<std::string>(&overlayOptions_[kAuthProxySignInDelay])->default_value("0"),
       "Specifies the delay in seconds to show user sign in info when redirecting from the proxy sign in page.")

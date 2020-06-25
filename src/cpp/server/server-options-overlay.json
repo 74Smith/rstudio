@@ -628,6 +628,12 @@
             "description": "Specifies the URL of the sign in page for proxied authentication."
          },
          {
+            "name": {"constant": "kAuthProxySignOutUrl", "value": "auth-proxy-sign-out-url"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the optional URL of the sign out page for proxied authentication."
+         },
+         {
             "name": {"constant": "kAuthProxySignInDelay", "value": "auth-proxy-sign-in-delay"},
             "type": "int",
             "defaultValue": 0,
