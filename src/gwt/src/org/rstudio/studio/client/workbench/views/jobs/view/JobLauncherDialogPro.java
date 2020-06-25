@@ -16,6 +16,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.JsArray;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.SessionServerPathMapping;
 import org.rstudio.core.client.StringUtil;
@@ -211,8 +212,8 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    protected Widget createMainWidget()
    {
       DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel("Job Launcher");
-      tabPanel.add(clusterControls_, "Launcher Options");
-      tabPanel.add(envControls_, "Environment");
+      tabPanel.addWidgetPanel(clusterControls_, "Launcher Options", ElementIds.JOB_LAUNCHER_PRO_OPTIONS);
+      tabPanel.addWidgetPanel(envControls_, "Environment", ElementIds.JOB_LAUNCHER_PRO_ENVIRONMENT);
       tabPanel.setWidth("485px");
       tabPanel.setHeight("500px");
 

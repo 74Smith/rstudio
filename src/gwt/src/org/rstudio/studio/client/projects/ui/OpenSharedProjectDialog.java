@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.projects.ui;
 
 import com.google.gwt.aria.client.Roles;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialogBase;
 import org.rstudio.core.client.widget.ProgressIndicator;
@@ -85,11 +86,11 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    {
       tabPanel_ = new DialogTabLayoutPanel("Project Type");
       browser_ = new FileBrowserWidget(context_, this);
-      tabPanel_.add(browser_, "My Projects");
+      tabPanel_.addWidgetPanel(browser_, "My Projects", ElementIds.SHARED_PROJ_MINE);
 
       sharedProjects_ = new SharedProjectList(server_, indicator_);
       sharedProjects_.addSelectionCommitHandler(this);
-      tabPanel_.add(sharedProjects_, "Shared with Me");
+      tabPanel_.addWidgetPanel(sharedProjects_, "Shared with Me", ElementIds.SHARED_PROJ_SHARED);
 
       tabPanel_.setWidth("525px");
       tabPanel_.setHeight("400px");
