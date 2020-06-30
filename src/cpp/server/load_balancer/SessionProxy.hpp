@@ -31,6 +31,7 @@
 #include <server_core/http/ConnectionContext.hpp>
 
 #include <server/ServerConstants.hpp>
+#include <server/ServerSessionProxy.hpp>
 
 #include "Node.hpp"
 #include "Config.hpp"
@@ -50,7 +51,8 @@ public:
          const std::vector<Node>& nodes,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
          const core::http::Headers& extraHeaders,
-         ProxyFailedHandler onFailed);
+         ProxyFailedHandler onFailed,
+         const session_proxy::ClientHandler& clientHandler = session_proxy::ClientHandler());
 
 public:
     virtual ~SessionProxy() {}
@@ -60,11 +62,13 @@ private:
          const std::vector<Node>& nodes,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
          const core::http::Headers& extraHeaders,
-         ProxyFailedHandler onFailed)
+         ProxyFailedHandler onFailed,
+         const session_proxy::ClientHandler& clientHandler)
       : nodes_(nodes),
         ptrConnection_(ptrConnection),
         extraHeaders_(extraHeaders),
-        onFailed_(onFailed)
+        onFailed_(onFailed),
+        clientHandler_(clientHandler)
    {
    }
 
@@ -84,6 +88,7 @@ private:
    core::http::Headers extraHeaders_;
    bool tryNextOn503_;
    ProxyFailedHandler onFailed_;
+   session_proxy::ClientHandler clientHandler_;
 };
 
 

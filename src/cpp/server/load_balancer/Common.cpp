@@ -99,7 +99,8 @@ void sendRequest(ClientType pClient,
                  const core::http::Headers & extraHeaders,
                  const NodeResponseHandler& responseHandler,
                  const core::http::ErrorHandler& errorHandler,
-                 const boost::shared_ptr<http::AsyncConnection>& pClientConnection)
+                 const boost::shared_ptr<http::AsyncConnection>& pClientConnection,
+                 const session_proxy::ClientHandler& clientHandler)
 {
    pClient->request().assign(request, extraHeaders);
 
@@ -118,6 +119,15 @@ void sendRequest(ClientType pClient,
       chunkProxy->proxy(pClient);
    }
 
+   auto onConnect = [=]()
+   {
+      if (clientHandler)
+      {
+         clientHandler(pClient);
+      }
+   };
+
+   pClient->setConnectHandler(onConnect);
    pClient->execute(boost::bind(responseHandler, _1, pDownstreamSocket),
                     errorHandler);
 }
@@ -164,19 +174,20 @@ void sendRequest(boost::asio::io_service& ioService,
                  const core::http::Headers & extraHeaders,
                  const NodeResponseHandler& responseHandler,
                  const core::http::ErrorHandler& errorHandler,
-                 const boost::shared_ptr<core::http::AsyncConnection>& pClientConnection)
+                 const boost::shared_ptr<core::http::AsyncConnection>& pClientConnection,
+                 const session_proxy::ClientHandler& clientHandler)
 {
    if (getServerBoolOption(kSslEnabled))
    {
       boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
          new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port));
-      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection);
+      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection, clientHandler);
    }
    else
    {
       boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
          new TcpIpProxyAsyncClient(ioService, node.address, node.port));
-      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection);
+      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection, clientHandler);
    }
 }
 
