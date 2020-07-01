@@ -281,9 +281,7 @@ int main(int argc, char** argv)
    if (status.exit())
       return status.exitCode();
 
-   if (argc > 1)
-      s_proxyPort = argv[1];
-
+   s_proxyPort = job_launcher::utils::options().port();
    // read program options
    job_launcher::Config& config = job_launcher::config();
    Error error = config.read();

@@ -37,7 +37,10 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    program.add_options()
       ("verify-ssl-certs",
           value<bool>(&verifySslCerts_)->default_value(true),
-          "whether or not to enforce validation of ssl certificates when connecting to the api-url");
+          "whether or not to enforce validation of ssl certificates when connecting to the api-url")
+      ("port",
+          value<std::string>(&port_)->default_value(""),
+          "the listening port for the proxy");
 
    program_options::OptionsDescription description("rstudio-load-test");
    description.commandLine.add(program);
