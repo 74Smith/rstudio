@@ -315,7 +315,7 @@ The callback address (hostname, IP address, or HTTP URL) of rserver for Launcher
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-verify-ssl-certs** {.pro-header}  
+#### **launcher-sessions-callback-verify-ssl-certs** {.pro-header}  
 Indicates whether or not to enforce SSL certificate verification of the server when Launcher sessions communicate back via the callback address.  
   
 Type: bool  
