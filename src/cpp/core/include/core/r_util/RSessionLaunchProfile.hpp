@@ -32,14 +32,17 @@ struct SessionLaunchProfile
 {
    SessionContext context;
    std::string password;
+   std::string encryptedPassword;
    std::string executablePath;
    core::system::ProcessConfig config;
 };
 
 json::Object sessionLaunchProfileToJson(const SessionLaunchProfile& profile);
 
-SessionLaunchProfile sessionLaunchProfileFromJson(
-                                           const json::Object& jsonProfile);
+SessionLaunchProfile sessionLaunchProfileFromJson(const json::Object& jsonProfile);
+
+Error encryptProfilePassword(SessionLaunchProfile& profile, std::string* encryptionKey);
+Error decryptProfilePassword(SessionLaunchProfile& profile, const std::string& encryptionKey);
 
 } // namespace r_util
 } // namespace core 
