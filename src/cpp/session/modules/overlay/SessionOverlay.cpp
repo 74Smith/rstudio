@@ -197,6 +197,11 @@ void initMonitorClient()
    core::thread::safeLaunchThread(monitorWorkerThreadFunc);
 }
 
+std::string sessionNode()
+{
+   return std::string();
+}
+
 // NOTE: When adding new overlay methods for RStudio Server Pro, be sure
 // to also provide appropriate implementations in SessionDesktopOverlay.cpp
 // or Desktop Pro won't link.
