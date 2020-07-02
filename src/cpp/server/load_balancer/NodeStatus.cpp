@@ -91,6 +91,7 @@ private:
                                  NodeStatusCollector::shared_from_this(),
                                  node, _1),
                      boost::shared_ptr<core::http::AsyncConnection>(),
+                     session_proxy::ClientHandler(),
                      config().connectionTimeout());
       }
       else
