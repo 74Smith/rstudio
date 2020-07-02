@@ -520,6 +520,57 @@ int main(int argc, char * const argv[])
          const json::Object& inputJson = inputJsonValue.getObject();
          r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(inputJson);
 
+         if (!profile.encryptedPassword.empty())
+         {
+            FilePath sharedStoragePath(options.sharedStoragePath());
+            FilePath keyFile = sharedStoragePath
+               .completeChildPath("sessions")
+               .completeChildPath(profile.context.username + "." + profile.context.scope.id() + ".key");
+
+            [&profile, keyFile]() mutable
+            {
+               LOG_DEBUG_MESSAGE("Attempting to decrypt password");
+
+               Error error;
+               if (!keyFile.exists())
+               {
+                  LOG_ERROR_MESSAGE("Session with an encrypted password but a decryption key was not found for user " + profile.context.username + " session " + profile.context.scope.id());
+                  return;
+               }
+
+               std::shared_ptr<std::istream> stream;
+               error = keyFile.openForRead(stream);
+               if (error)
+               {
+                  LOG_ERROR_MESSAGE("Could not open the password encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+                  keyFile.remove();
+                  return;
+               }
+
+               std::string key;
+               std::getline(*stream, key);
+               error = keyFile.remove();
+               if (error)
+               {
+                  LOG_ERROR_MESSAGE("Could not remove the password encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+                  return;
+               }
+
+               if (key.empty())
+               {
+                  LOG_ERROR_MESSAGE("Session with an encrypted password but a decryption key was empty for user " + profile.context.username + " session " + profile.context.scope.id());
+                  return;
+               }
+
+               error = r_util::decryptProfilePassword(profile, key);
+               if (error)
+               {
+                  LOG_ERROR_MESSAGE("Session with an encrypted password but failed to decrypt for user " + profile.context.username + " session " + profile.context.scope.id());
+                  return;
+               }
+            } ();
+         }
+
          // read R versions only if we are launching an R session
          std::vector<r_util::RVersion> rVersions;
          if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())

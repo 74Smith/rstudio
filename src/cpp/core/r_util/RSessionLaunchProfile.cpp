@@ -18,6 +18,9 @@
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSched.hpp>
+#include <core/system/Crypto.hpp>
+
+#include <core/Algorithm.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
@@ -88,6 +91,7 @@ json::Object sessionLaunchProfileToJson(const SessionLaunchProfile& profile)
    json::Object profileJson;
    profileJson["context"] = contextAsJson(profile.context);
    profileJson["password"] = profile.password;
+   profileJson["encryptedPassword"] = profile.encryptedPassword;
    profileJson["executablePath"] = profile.executablePath;
    json::Object configJson;
    configJson["args"] = json::Array(profile.config.args);
@@ -106,8 +110,7 @@ json::Object sessionLaunchProfileToJson(const SessionLaunchProfile& profile)
    return profileJson;
 }
 
-SessionLaunchProfile sessionLaunchProfileFromJson(
-                                           const json::Object& jsonProfile)
+SessionLaunchProfile sessionLaunchProfileFromJson(const json::Object& jsonProfile)
 {
    SessionLaunchProfile profile;
 
@@ -116,11 +119,11 @@ SessionLaunchProfile sessionLaunchProfileFromJson(
    Error error = json::readObject(jsonProfile,
                                   "context", contextJson,
                                   "password", profile.password,
+                                  "encryptedPassword", profile.encryptedPassword,
                                   "executablePath", profile.executablePath,
                                   "config", configJson);
    if (error)
       LOG_ERROR(error);
-
 
    // read context object
    error = contextFromJson(contextJson, &(profile.context));
@@ -183,7 +186,146 @@ SessionLaunchProfile sessionLaunchProfileFromJson(
    return profile;
 }
 
+// This function will encrypt the user's password placing it in the profile's encrypted 
+// password field returning an encryption key or an error. The encryption key must be passed
+// to the launching session via any out-of-band means. It will not be part of the profile.
+// It cannot be: part of the enviroment, command arguments, or input for the launching session.
+// Other means like file system, network, IPC or RPC need to be used instead to send the key to
+// the session. The key itself is encrypted with another key which is part of the profile, which
+// replaces the user's password until decryption is completed.
+Error encryptProfilePassword(SessionLaunchProfile& profile, std::string* encryptionKey)
+{
+   Error error;
 
+   // generate a 256-bit key to encrypt the user's password, convert it to a string
+   std::vector<unsigned char> passwordKey;
+   error = core::system::crypto::random(32, &passwordKey);
+   if (error)
+   {
+      return error;
+   }
+   std::string passwordKeyStr;
+   std::copy(passwordKey.begin(), passwordKey.end(), std::back_inserter(passwordKeyStr));
+
+   // encrypt the user's password, keep the encrypted one, drop the unencrypted
+   std::string ivPasswordKey;
+   error = core::system::crypto::encryptDataAsBase64EncodedString(
+                                       profile.password,
+                                       passwordKeyStr,
+                                       &ivPasswordKey,
+                                       &profile.encryptedPassword);
+   if (error)
+   {
+      return error;
+   }
+   profile.password = "";
+
+   // generate a 256-bit key to encrypt the password's encryption key+iv, convert it to a string
+   std::vector<unsigned char> keyEncryptionKey;
+   error = core::system::crypto::random(32, &keyEncryptionKey);
+   if (error)
+   {
+      return error;
+   }
+   std::string keyEncryptionKeyStr;
+   std::copy(keyEncryptionKey.begin(), keyEncryptionKey.end(), std::back_inserter(keyEncryptionKeyStr));
+
+   std::string base64PasswordKey;
+   error = core::system::crypto::base64Encode(passwordKey.data(), passwordKey.size(), &base64PasswordKey);
+   if (error)
+   {
+      return error;
+   }
+
+   // encrypt the password's encryption key+iv, 
+   std::string ivKeyEncryptionKey;
+   error = core::system::crypto::encryptDataAsBase64EncodedString(
+                                       core::algorithm::join({ base64PasswordKey, ivPasswordKey }, "|"),
+                                       keyEncryptionKeyStr,
+                                       &ivKeyEncryptionKey,
+                                       encryptionKey);
+   if (error)
+   {
+      return error;
+   }
+
+   // replace the user's password with the key+iv that encrypted password's encryption key
+   std::string password;
+   error = core::system::crypto::base64Encode(keyEncryptionKey.data(), keyEncryptionKey.size(), &password);
+   if (error)
+   {
+      return error;
+   }
+   profile.password = core::algorithm::join({ password, ivKeyEncryptionKey }, "|");
+   return Success();
+}
+
+Error decryptProfilePassword(SessionLaunchProfile& profile, const std::string& encryptionKey)
+{
+   Error error;
+
+   std::string keyEncryptionKey;
+   std::string ivKeyEncryptionKey;
+   std::vector<std::string> keyEncryptionKeyParts = core::algorithm::split(profile.password, "|");
+   if (keyEncryptionKeyParts.size() != 2)
+   {
+      return unknownError("Profile password key encryption key invalid format", Success(), ERROR_LOCATION);
+   }
+   keyEncryptionKey = keyEncryptionKeyParts[0];
+   ivKeyEncryptionKey = keyEncryptionKeyParts[1];
+
+   std::vector<unsigned char> keyEncryptionKeyBin;
+   error = core::system::crypto::base64Decode(keyEncryptionKey, &keyEncryptionKeyBin);
+   if (error)
+   {
+      return error;
+   }
+   std::string keyEncryptionKeyStr;
+   std::copy(keyEncryptionKeyBin.begin(), keyEncryptionKeyBin.end(), std::back_inserter(keyEncryptionKeyStr));
+
+   std::string passwordKeyStr;
+   error = core::system::crypto::decryptBase64EncodedString(
+                                             encryptionKey,
+                                             keyEncryptionKeyStr,
+                                             ivKeyEncryptionKey,
+                                             &passwordKeyStr);
+   if (error)
+   {
+      return error;
+   }
+   std::string passwordKey;
+   std::string ivPasswordKey;
+   std::vector<std::string> passwordKeyParts = core::algorithm::split(passwordKeyStr, "|");
+   if (passwordKeyParts.size() != 2)
+   {
+      return unknownError("Profile password encryption key invalid format", Success(), ERROR_LOCATION);
+   }
+   passwordKey = passwordKeyParts[0];
+   ivPasswordKey = passwordKeyParts[1];
+
+   std::vector<unsigned char> passwordKeyBin;
+   error = core::system::crypto::base64Decode(passwordKey, &passwordKeyBin);
+   if (error)
+   {
+      return error;
+   }
+   std::string passwordKeyBinStr;
+   std::copy(passwordKeyBin.begin(), passwordKeyBin.end(), std::back_inserter(passwordKeyBinStr));
+
+   std::string password;
+   error = core::system::crypto::decryptBase64EncodedString(
+                                             profile.encryptedPassword,
+                                             passwordKeyBinStr,
+                                             ivPasswordKey,
+                                             &password);
+   if (error)
+   {
+      return error;
+   }
+   profile.password = password;
+   profile.encryptedPassword = "";
+   return Success();
+}
 
 } // namespace r_util
 } // namespace core 

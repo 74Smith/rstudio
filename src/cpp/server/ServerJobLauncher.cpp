@@ -1501,29 +1501,67 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
    // determine if this session is containerized
    return getIsContainerSession(launcherClient, launchParams, profile.context.username,
-    [=](bool isContainerSession) mutable
-    {
-       std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
-       std::string shortSessionId = profile.context.scope.id();
-       std::string sessionIdentifier = project + profile.context.scope.id();
+   [=](bool isContainerSession) mutable
+   {
+      std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
+      std::string shortSessionId = profile.context.scope.id();
+      std::string sessionIdentifier = project + profile.context.scope.id();
 
-       setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession, &profile);
+      setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession, &profile);
 
-       rstudio::job_launcher::impls::Job job;
-       constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
-                    profile, args, launchParams, isContainerSession,
-                    user, &job);
+      rstudio::job_launcher::impls::Job job;
+      constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
+                  profile, args, launchParams, isContainerSession,
+                  user, &job);
 
-       WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
-       applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
-       applyConfiguredEnvironment(JobTypeScope::SESSION, workbenchScope, &job, &profile.config.environment);
+      WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
+      applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
+      applyConfiguredEnvironment(JobTypeScope::SESSION, workbenchScope, &job, &profile.config.environment);
 
-       // write the profile to a string, which will be written to the launcher process via stdin
-       std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
-       job.stdin = profileStr;
+      if (!profile.password.empty())
+      {
+         FilePath sharedStoragePath(options().getOverlayOption(kSharedStoragePath));
+         FilePath keyFile = sharedStoragePath
+            .completeChildPath("sessions")
+            .completeChildPath(profile.context.username + "." + profile.context.scope.id() + ".key");
 
-       error = launcherClient->submitJob(profile.context.username, job, responseHandler, errorHandler);
-    }, errorHandler);
+         error = [&profile, keyFile]() mutable -> Error
+         {
+            std::string encryptionKey;
+            Error error = r_util::encryptProfilePassword(profile, &encryptionKey);
+            if (error)
+               return error;
+
+            std::shared_ptr<std::ostream> stream;
+            error = keyFile.openForWrite(stream, true);
+            if (error)
+               return error;
+
+            *stream << encryptionKey;
+            stream->flush();
+            if (stream->fail())
+               return systemError(boost::system::errc::io_error, ERROR_LOCATION);
+
+            stream.reset();
+            return Success();
+         } ();
+
+         if (error)
+         {
+            // could not encrypt, clear the password on error to not send the plain text
+            profile.password = "";
+            profile.encryptedPassword = "";
+            LOG_ERROR(error);
+            keyFile.remove();
+         }
+      }
+
+      // write the profile to a string, which will be written to the launcher process via stdin
+      std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
+      job.stdin = profileStr;
+
+      error = launcherClient->submitJob(profile.context.username, job, responseHandler, errorHandler);
+   }, errorHandler);
 }
 
 Error launchSession(const r_util::SessionLaunchProfile& profile,
