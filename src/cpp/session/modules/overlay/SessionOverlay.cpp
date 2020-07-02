@@ -36,6 +36,7 @@
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionServerRpc.hpp>
+#include <session/SessionRouteLock.hpp>
 
 using namespace rstudio::core ;
 
@@ -199,7 +200,10 @@ void initMonitorClient()
 
 std::string sessionNode()
 {
-   return std::string();
+   if (sessionRoute().empty())
+      return std::string();
+
+   return sessionRoute().node;
 }
 
 // NOTE: When adding new overlay methods for RStudio Server Pro, be sure
