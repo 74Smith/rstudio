@@ -43,6 +43,7 @@ import org.rstudio.studio.client.panmirror.PanmirrorSetMarkdownResult;
 import org.rstudio.studio.client.panmirror.PanmirrorWidget;
 import org.rstudio.studio.client.panmirror.command.PanmirrorCommands;
 import org.rstudio.studio.client.panmirror.events.PanmirrorFocusEvent;
+import org.rstudio.studio.client.panmirror.events.PanmirrorNavigationEvent;
 import org.rstudio.studio.client.panmirror.events.PanmirrorStateChangeEvent;
 import org.rstudio.studio.client.panmirror.events.PanmirrorUpdatedEvent;
 import org.rstudio.studio.client.panmirror.pandoc.PanmirrorPandocFormat;
@@ -61,6 +62,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditorC
 import org.rstudio.studio.client.workbench.views.source.editors.text.findreplace.FindReplaceBar;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
+import org.rstudio.studio.client.workbench.views.source.model.SourcePosition;
 import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperations;
 
 import com.google.gwt.core.client.Scheduler;
@@ -101,6 +103,7 @@ public class VisualMode implements VisualModeEditorSync,
       visualModeContext_ = new VisualModePanmirrorContext(docUpdateSentinel_, target_, visualModeExec_, visualModeFormat_);
       visualModeLocation_ = new VisualModeEditingLocation(docUpdateSentinel_, docDisplay_);
       visualModeWriterOptions_ = new VisualModeMarkdownWriter();
+      visualModeNavigation_ = new VisualModeNavigation(navigationContext_);
       
       // create widgets that the rest of startup (e.g. manageUI) may rely on
       initWidgets();
@@ -157,6 +160,22 @@ public class VisualMode implements VisualModeEditorSync,
       return docUpdateSentinel_.getBoolProperty(TextEditingTarget.RMD_VISUAL_MODE, false);
    }
    
+   public void activate(ScheduledCommand completed)
+   {
+      if (!isActivated())
+      {
+         docUpdateSentinel_.setBoolProperty(TextEditingTarget.RMD_VISUAL_MODE, true);
+         manageUI(true, true, completed);
+      }
+      else if (isLoading_)
+      {
+         onReadyHandlers_.add(completed);
+      }
+      else
+      {
+         completed.execute();
+      }
+   }
   
    public void deactivate(ScheduledCommand completed)
    {
@@ -552,6 +571,43 @@ public class VisualMode implements VisualModeEditorSync,
       return findReplaceButton_;
    }
 
+   public boolean isVisualModePosition(SourcePosition position)
+   {
+      return visualModeNavigation_.isVisualModePosition(position);
+   }
+   
+   public void navigate(SourcePosition position, boolean recordCurrentPosition)
+   {
+      visualModeNavigation_.navigate(position, recordCurrentPosition);
+   }
+   
+   public void navigateToXRef(String xref, boolean recordCurrentPosition)
+   {
+      visualModeNavigation_.navigateToXRef(xref, recordCurrentPosition);
+   }
+   
+   public void recordCurrentNavigationPosition()
+   {
+      visualModeNavigation_.recordCurrentNavigationPosition();
+   }
+   
+   public SourcePosition getSourcePosition()
+   {
+      return visualModeNavigation_.getSourcePosition();
+   }
+   
+   public boolean isAtRow(SourcePosition position)
+   {
+      if (visualModeNavigation_.isVisualModePosition(position))
+      {
+         return position.getRow() == getSourcePosition().getRow();
+      }
+      else
+      {
+         return false;
+      }
+            
+   }
    
    public void activateDevTools()
    {
@@ -607,6 +663,9 @@ public class VisualMode implements VisualModeEditorSync,
       // visual mode enabled (panmirror editor)
       if (activate)
       {
+         // set flag indicating that we are loading
+         isLoading_ = true;
+         
          // show progress (as this may well require either loading the 
          // panmirror library for the first time or a reload of visual mode,
          // which is normally instant but for very, very large documents
@@ -636,6 +695,11 @@ public class VisualMode implements VisualModeEditorSync,
                
                // execute completed hook
                Scheduler.get().scheduleDeferred(completed);  
+               
+               // clear loading flag and execute any onReady handlers
+               isLoading_ = false;
+               onReadyHandlers_.forEach(handler -> { Scheduler.get().scheduleDeferred(handler); });
+               onReadyHandlers_.clear();
             }
             else
             {
@@ -793,6 +857,16 @@ public class VisualMode implements VisualModeEditorSync,
                }
             });
             
+            // forward navigation event
+            panmirror_.addPanmirrorNavigationHandler(new PanmirrorNavigationEvent.Handler()
+            {
+               @Override
+               public void onPanmirrorNavigation(PanmirrorNavigationEvent event)
+               {
+                  visualModeNavigation_.onNavigated(event.getNavigation());
+               }
+            });
+            
             // check for external edit on focus
             panmirror_.addPanmirrorFocusHandler(new PanmirrorFocusEvent.Handler()
             {  
@@ -929,6 +1003,28 @@ public class VisualMode implements VisualModeEditorSync,
       return docUpdateSentinel_.addPropertyValueChangeHandler(prop, handler);
    }
    
+   private VisualModeNavigation.Context navigationContext_ = new  VisualModeNavigation.Context() {
+
+      @Override
+      public String getId()
+      {
+         return docUpdateSentinel_.getId();
+      }
+
+      @Override
+      public String getPath()
+      {
+         return docUpdateSentinel_.getPath();
+      }
+
+      @Override
+      public PanmirrorWidget panmirror()
+      {
+         return panmirror_;
+      }
+      
+   };
+   
    
    private PanmirrorOptions panmirrorOptions()
    {
@@ -990,6 +1086,7 @@ public class VisualMode implements VisualModeEditorSync,
    private final VisualModePanmirrorContext visualModeContext_;
    private final VisualModeEditingLocation visualModeLocation_;
    private final VisualModeMarkdownWriter visualModeWriterOptions_;
+   private final VisualModeNavigation visualModeNavigation_;
    
    private VisualModeReloadChecker panmirrorFormatConfig_;
    
@@ -1008,6 +1105,10 @@ public class VisualMode implements VisualModeEditorSync,
    private final ProgressPanel progress_;
    
    private SerializedCommandQueue syncToEditorQueue_ = new SerializedCommandQueue();
+   
+   private boolean isLoading_ = false;
+   private List<ScheduledCommand> onReadyHandlers_ = new ArrayList<ScheduledCommand>(); 
+   
    
    private static final int kCreationProgressDelayMs = 0;
    private static final int kSerializationProgressDelayMs = 5000;
