@@ -273,6 +273,10 @@ Error Config::read()
             else
                connectionTimeout_ = boost::posix_time::time_duration(boost::posix_time::pos_infin);
          }
+         else
+         {
+            connectionTimeout_ = boost::posix_time::seconds(10);
+         }
 
          if (verifySslCerts.empty())
             verifySslCerts_ = true;
