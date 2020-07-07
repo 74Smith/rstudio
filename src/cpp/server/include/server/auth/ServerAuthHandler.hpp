@@ -139,8 +139,11 @@ bool shouldShowUserLicenseWarning();
 std::string getUserListCookieValue();
 unsigned int getActiveUserCount();
 core::json::Array getLicensedUsers();
+core::json::Array getAllUsers();
 core::Error lockUser(boost::asio::io_service& ioService, const std::string& username);
 core::Error unlockUser(boost::asio::io_service& ioService, const std::string& username);
+core::Error setAdmin(boost::asio::io_service& ioService, const std::string& username, bool isAdmin);
+core::Error addUser(boost::asio::io_service& ioService, const std::string& username, bool isAdmin);
 
 } // namespace overlay
 

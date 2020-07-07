@@ -459,6 +459,11 @@ json::Array getLicensedUsers()
    if (activation::users() == 0)
       return json::Array();
 
+   return getAllUsers();
+}
+
+json::Array getAllUsers()
+{
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
@@ -484,6 +489,7 @@ json::Array getLicensedUsers()
       std::string username = row.get<std::string>(0);
       bool locked = static_cast<bool>(row.get<int>(1));
       std::string lastSignin = row.get<std::string>(2);
+      bool isAdmin = static_cast<bool>(row.get<int>(3));
 
       std::string status;
       if (locked)
@@ -494,6 +500,7 @@ json::Array getLicensedUsers()
       json::Object user;
       user["username"] = username;
       user["status"] = status;
+      user["isAdmin"] = isAdmin;
 
       licensedUsers.push_back(user);
    }
@@ -605,6 +612,61 @@ Error unlockUser(boost::asio::io_service& ioService,
    return Success();
 }
 
+Error userExists(const boost::shared_ptr<IConnection>& connection,
+                 const std::string& username,
+                 bool* pExists)
+{
+   int userCount = 0;
+   Query userQuery = connection->query("SELECT count(*) FROM licensed_users WHERE user_name = :user")
+         .withInput(username)
+         .withOutput(userCount);
+
+   Error error = connection->execute(userQuery);
+   if (error)
+      return error;
+
+   *pExists = userCount != 0;
+   return Success();
+}
+
+Error setAdmin(rstudio_boost::asio::io_service &ioService,
+               const std::string& username,
+               bool isAdmin)
+{
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
+   {
+      return systemError(boost::system::errc::resource_unavailable_try_again,
+                         "Named user licensing system temporarily unavailable",
+                         ERROR_LOCATION);
+   }
+
+   bool exists = false;
+   Error error = userExists(connection, username, &exists);
+   if (error)
+      return error;
+
+   if (!exists)
+   {
+      return systemError(boost::system::errc::operation_canceled,
+                         "Could not update admin property - user does not exist",
+                         ERROR_LOCATION);
+   }
+
+   std::string isAdminStr;
+   if (isAdmin)
+      isAdminStr = connection->driver() == Driver::Sqlite ? "1" : "true";
+   else
+      isAdminStr = connection->driver() == Driver::Sqlite ? "0" : "false";
+
+   std::string queryStr = "UPDATE licensed_users SET is_admin = " + isAdminStr + " WHERE user_name = :user";
+
+   Query query = connection->query(queryStr)
+         .withInput(username);
+
+   return connection->execute(query);
+}
+
 Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
                        const std::string& username)
 {
@@ -624,14 +686,12 @@ bool canStaySignedIn()
 }
 
 Error isUserLicensed(const std::string& username,
+                     bool isAdmin,
                      bool* pLicensed)
 {
-   // if named user licensing is not enabled, consider them to be licensed
-   if (activation::users() == 0)
-   {
-      *pLicensed = true;
-      return Success();
-   }
+   // if named user licensing is not enabled, forcibly store the user in the database
+   // this is done for administrative purposes (we still want to be able to see which users are using the product)
+   bool forceStoreUser = activation::users() == 0;
 
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
@@ -707,7 +767,7 @@ Error isUserLicensed(const std::string& username,
          if (error)
             return error;
 
-         if (numActiveUsers > activation::users() * 2)
+         if (!forceStoreUser && (numActiveUsers > activation::users() * 2))
          {
             // no more room for this user to be reactivated
             *pLicensed = false;
@@ -732,10 +792,11 @@ Error isUserLicensed(const std::string& username,
       std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                   date_time::kIso8601Format);
       int locked = 0;
-      Query insertQuery = connection->query("INSERT INTO licensed_users VALUES (:un, :lk, :ls)")
+      Query insertQuery = connection->query("INSERT INTO licensed_users VALUES (:un, :lk, :ls, :ia)")
             .withInput(username)
             .withInput(locked)
-            .withInput(currentTime);
+            .withInput(currentTime)
+            .withInput(static_cast<int>(isAdmin));
 
       error = connection->execute(insertQuery);
       if (error)
@@ -751,7 +812,7 @@ Error isUserLicensed(const std::string& username,
       if (error)
          return error;
 
-      if (numActiveUsers > activation::users() * 2)
+      if (!forceStoreUser && (numActiveUsers > activation::users() * 2))
       {
          // no more space for this user, so don't let them sign in
          *pLicensed = false;
@@ -762,6 +823,76 @@ Error isUserLicensed(const std::string& username,
       transaction.commit();
       *pLicensed = true;
       return Success();
+   }
+}
+
+Error addUser(rstudio_boost::asio::io_service& ioService,
+              const std::string& username,
+              bool isAdmin)
+{
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
+   {
+      return systemError(boost::system::errc::resource_unavailable_try_again,
+                         "Named user licensing system temporarily unavailable",
+                          ERROR_LOCATION);
+   }
+
+   // check if user already exists - if they do, there's nothing for us to do
+   bool exists = false;
+   Error error = userExists(connection, username, &exists);
+   if (error)
+      return error;
+
+   if (!exists)
+   {
+      // user doesn't exist - check to see if we can add them
+      bool isLicensed;
+      Error error = isUserLicensed(username, isAdmin, &isLicensed);
+      if (error)
+      {
+         return error;
+      }
+
+      if (!isLicensed)
+      {
+         return systemError(boost::system::errc::operation_canceled,
+                            "Could not add user - there are not enough free slots for this license",
+                            ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+   else
+   {
+      return systemError(boost::system::errc::operation_canceled,
+                         "Could not add user - user already exists",
+                         ERROR_LOCATION);
+   }
+}
+
+Error isUserLicensed(const std::string& username,
+                     bool* pLicensed)
+{
+   Error error = isUserLicensed(username, false, pLicensed);
+   if (activation::users() == 0)
+   {
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+
+      // when named user licensing is disabled, all users can sign in
+      // there is no limit on active users, so swallow the result of
+      // the licensing check
+      *pLicensed = true;
+      return Success();
+   }
+   else
+   {
+      // named user licensing is in place, so forward the result
+      // of the licensing check
+      return error;
    }
 }
 
