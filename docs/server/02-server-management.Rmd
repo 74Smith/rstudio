@@ -173,6 +173,33 @@ $ sudo rstudio-server kill-all
 
 Note that these commands should be exclusively reserved for situations where suspending doesn't work as force killing a session can cause user data loss (e.g. unsaved source files or R workspace content). 
 
+### Adding users to the user database
+
+Normally, when users sign in to RStudio for the first time, they are automatically added to the RStudio user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
+
+```bash
+$ sudo rstudio-server add-user <username> --is-admin 1
+```
+
+You can also add users without making them administrators by setting `--is-admin` to `0`.
+
+### Changing the admin status of a user
+
+You can also change the admin status of a particular existing user:
+
+```bash
+$ sudo rstudio-server set-admin <username> --is-admin <0 or 1>
+```
+
+### Locking and unlocking users
+
+If you are using named user licensing, you can lock and unlock specific users to disallow or reallow access to the server. This is useful if someone has signed in to RStudio Server, but they are taking up a license slot for a more important user.
+
+```bash
+$ sudo rstudio-server lock-user <username>
+$ sudo rstudio-server unlock-user <username>
+```
+
 ### Taking the Server Offline
 
 If you need to perform system maintenance and want users to receive a friendly message indicating the server is offline you can issue the following command:
