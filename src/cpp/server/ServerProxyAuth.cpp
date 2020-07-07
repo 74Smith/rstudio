@@ -239,8 +239,7 @@ void setAuthCookie(const core::http::Request& request,
    }
 }
 
-std::string getUserIdentifier(const core::http::Request& request,
-                              http::Response* pResponse = nullptr)
+std::string getUsernameFromHeader(const core::http::Request& request)
 {
    // get the header
    std::string header = server::options().getOverlayOption(kAuthProxyUserHeader);
@@ -260,7 +259,13 @@ std::string getUserIdentifier(const core::http::Request& request,
    // take content prior to any slash
    std::size_t pos = usernameHeader.find_first_of('/');
    std::string proxyUsername = usernameHeader.substr(0, pos);
+   return proxyUsername;
+}
 
+std::string getUserIdentifier(const core::http::Request& request,
+                              http::Response* pResponse = nullptr)
+{
+   std::string proxyUsername = getUsernameFromHeader(request);
    if (!pResponse)
    {
       // if we got here, this is a result of the session proxy filter
@@ -273,20 +278,15 @@ std::string getUserIdentifier(const core::http::Request& request,
    if (proxyUsername.empty())
       return std::string();
 
-   if (request.cookieValue(kUserIdCookie).empty())
+   // this request was presented with a previously generated auth cookie
+   // ensure that the proxy username matches the supplied auth cookie
+   // if not, we need to force the user to log back in, because the cookie
+   // has expired due to timeout
+   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+   if (cookieUsername != proxyUsername)
    {
-      redirectToSignIn(request, pResponse);
+      removeAuthCookie(request, pResponse);
       return std::string();
-   }
-   else
-   {
-      // this request was presented with a previously generated auth cookie
-      // ensure that the proxy username matches the supplied auth cookie
-      // if not, we need to force the user to log back in, because the cookie
-      // has expired due to timeout
-      std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
-      if (cookieUsername != proxyUsername)
-         return std::string();
    }
 
    // usernames match - auth granted
@@ -383,7 +383,7 @@ bool mainPageFilter(const http::Request& request, http::Response* pResponse)
    std::string userIdentifier = getUserIdentifier(request, pResponse);
    if (userIdentifier.empty())
    {
-      redirectToProxy(request, pResponse);
+      redirectToSignIn(request, pResponse);
       return false;
    }
    return true;
@@ -459,7 +459,7 @@ void signIn(const http::Request& request, http::Response* pResponse)
       return;
    }
 
-   std::string proxyUsername = getUserIdentifier(request);
+   std::string proxyUsername = getUsernameFromHeader(request);
    if (proxyUsername.empty())
    {
       redirectToProxy(request, pResponse);
@@ -478,7 +478,7 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    if (appUri.empty() || appUri[0] != '/')
       appUri = "/" + appUri;
 
-   std::string proxyUsername = getUserIdentifier(request);
+   std::string proxyUsername = getUsernameFromHeader(request);
    if (proxyUsername.empty())
    {
       redirectToProxy(request, pResponse);

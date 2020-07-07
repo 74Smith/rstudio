@@ -210,6 +210,7 @@ bool mainPageFilter(const http::Request& request,
    if (userIdentifier.empty())
    {
       // otherwise redirect to sign-in
+      removeUserIdentifier(request, pResponse);
       pResponse->setMovedTemporarily(request,
                                      applicationSignInPath(request.uri()));
       return false;
