@@ -258,6 +258,13 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      if (!core::system::realUserIsRoot())
+      {
+         // we require root privilege to ensure database users are not modified by someone
+         // that has insufficient privilege
+         return core::system::exitFailure("Command must be run as root", ERROR_LOCATION);
+      }
+
       // read options
       db::Options& options = db::options();
       ProgramStatus status = options.read(argc, argv);
