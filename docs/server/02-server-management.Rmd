@@ -173,6 +173,14 @@ $ sudo rstudio-server kill-all
 
 Note that these commands should be exclusively reserved for situations where suspending doesn't work as force killing a session can cause user data loss (e.g. unsaved source files or R workspace content). 
 
+### Listing users {.pro-header}
+
+You can list all of the users that have signed in to RStudio by running the following command:
+
+```bash
+sudo rstudio-server list-users
+```
+
 ### Adding users to the user database {.pro-header}
 
 Normally, when users sign in to RStudio for the first time, they are automatically added to the RStudio user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
