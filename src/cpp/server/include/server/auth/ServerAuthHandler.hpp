@@ -136,6 +136,7 @@ core::Error isUserLicensed(const std::string& username,
                            bool* pLicensed);
 bool isUserListCookieValid(const std::string& cookieValue);
 bool shouldShowUserLicenseWarning();
+bool isUserAdmin(const std::string& username);
 std::string getUserListCookieValue();
 unsigned int getActiveUserCount();
 core::json::Array getLicensedUsers();

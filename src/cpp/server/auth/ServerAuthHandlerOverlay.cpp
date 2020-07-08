@@ -629,6 +629,32 @@ Error userExists(const boost::shared_ptr<IConnection>& connection,
    return Success();
 }
 
+bool isUserAdmin(const std::string& username)
+{
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
+   {
+      LOG_ERROR(systemError(boost::system::errc::resource_unavailable_try_again,
+                            "Named user licensing system temporarily unavailable",
+                            ERROR_LOCATION));
+      return false;
+   }
+
+   int isAdmin = 0;
+   Query userQuery = connection->query("SELECT is_admin FROM licensed_users WHERE user_name = :user")
+         .withInput(username)
+         .withOutput(isAdmin);
+
+   Error error = connection->execute(userQuery);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   return static_cast<bool>(isAdmin);
+}
+
 Error setAdmin(rstudio_boost::asio::io_service &ioService,
                const std::string& username,
                bool isAdmin)
