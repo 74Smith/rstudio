@@ -21,6 +21,7 @@
 
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <shared_core/system/User.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
@@ -78,6 +79,18 @@ Error runRpcSend(const std::string& rpcEndpoint,
    return Success();
 }
 
+Error userExists(const std::string& username)
+{
+   core::system::User user;
+   Error error = core::system::User::getUserFromIdentifier(username, user);
+   if (error)
+   {
+      error.addOrUpdateProperty("description", "User account does not exist");
+   }
+
+   return error;
+}
+
 Error listUsers()
 {
    json::JsonRpcResponse response;
@@ -109,12 +122,16 @@ Error listUsers()
 
 Error addUser(const std::string& user, bool isAdmin)
 {
+   Error error = userExists(user);
+   if (error)
+      return error;
+
    json::Array params;
    params.push_back(user);
    params.push_back(isAdmin);
 
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/add-user", params, &response);
+   error = runRpcSend("/add-user", params, &response);
    if (error)
       return error;
 
@@ -137,6 +154,9 @@ Error addUser(const std::string& user, bool isAdmin)
 
 Error lockUser(const std::string& user)
 {
+   // note - we do not check for existence of user here
+   // this allows admins to lock users that no longer exist
+
    json::Array params;
    params.push_back(user);
 
@@ -164,11 +184,15 @@ Error lockUser(const std::string& user)
 
 Error unlockUser(const std::string& user)
 {
+   Error error = userExists(user);
+   if (error)
+      return error;
+
    json::Array params;
    params.push_back(user);
 
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/unlock-user", params, &response);
+   error = runRpcSend("/unlock-user", params, &response);
    if (error)
       return error;
 
@@ -191,12 +215,16 @@ Error unlockUser(const std::string& user)
 
 Error setAdmin(const std::string& user, bool isAdmin)
 {
+   Error error = userExists(user);
+   if (error)
+      return error;
+
    json::Array params;
    params.push_back(user);
    params.push_back(isAdmin);
 
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/set-admin", params, &response);
+   error = runRpcSend("/set-admin", params, &response);
    if (error)
       return error;
 
