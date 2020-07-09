@@ -57,6 +57,17 @@ struct User
    boost::posix_time::ptime lastSignin;
 };
 
+Error dbUnavailableError(const std::string& msg,
+                         const std::string& username)
+{
+   Error error = systemError(
+            boost::system::errc::resource_unavailable_try_again,
+            msg + " - named user licensing system temporarily unavailable",
+            ERROR_LOCATION);
+   error.addProperty("user", username);
+   return error;
+}
+
 void onCookieRevoked(const std::string& cookie)
 {
    // encrypt cookie using secure cookie key
@@ -517,9 +528,7 @@ Error lockUser(boost::asio::io_service& ioService,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      return systemError(boost::system::errc::resource_unavailable_try_again,
-                         "Named user licensing system temporarily unavailable",
-                         ERROR_LOCATION);
+      return dbUnavailableError("Cannot lock user", username);
    }
 
    boost::unique_lock<boost::mutex> lock(s_mutex);
@@ -564,9 +573,7 @@ Error unlockUser(boost::asio::io_service& ioService,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      return systemError(boost::system::errc::resource_unavailable_try_again,
-                         "Named user licensing system temporarily unavailable",
-                         ERROR_LOCATION);
+      return dbUnavailableError("Cannot unlock user", username);
    }
 
    boost::unique_lock<boost::mutex> lock(s_mutex);
@@ -634,9 +641,7 @@ bool isUserAdmin(const std::string& username)
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      LOG_ERROR(systemError(boost::system::errc::resource_unavailable_try_again,
-                            "Named user licensing system temporarily unavailable",
-                            ERROR_LOCATION));
+      LOG_ERROR(dbUnavailableError("Cannot determine if user is admin", username));
       return false;
    }
 
@@ -662,9 +667,7 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      return systemError(boost::system::errc::resource_unavailable_try_again,
-                         "Named user licensing system temporarily unavailable",
-                         ERROR_LOCATION);
+      return dbUnavailableError("Cannot update user admin property", username);
    }
 
    bool exists = false;
@@ -722,9 +725,7 @@ Error isUserLicensed(const std::string& username,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
    {
-      return systemError(boost::system::errc::resource_unavailable_try_again,
-                         "Named user licensing system temporarily unavailable",
-                          ERROR_LOCATION);
+      return dbUnavailableError("Cannot check user license state", username);
    }
 
    // check to see if the user is in the list of named users
@@ -859,9 +860,7 @@ Error addUser(rstudio_boost::asio::io_service& ioService,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
    {
-      return systemError(boost::system::errc::resource_unavailable_try_again,
-                         "Named user licensing system temporarily unavailable",
-                          ERROR_LOCATION);
+      return dbUnavailableError("Cannot add user", username);
    }
 
    // check if user already exists - if they do, there's nothing for us to do
