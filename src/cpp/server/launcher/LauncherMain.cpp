@@ -25,6 +25,7 @@
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <core/system/Process.hpp>
 #include <core/system/System.hpp>
@@ -522,45 +523,73 @@ int main(int argc, char * const argv[])
 
          if (!profile.encryptedPassword.empty())
          {
-            FilePath sharedStoragePath(options.sharedStoragePath());
-            FilePath keyFile = sharedStoragePath
-               .completeChildPath("sessions")
-               .completeChildPath(profile.context.username + "." + profile.context.scope.id() + ".key");
-
-            [&profile, keyFile]() mutable
+            [&profile, &options]() mutable
             {
-               LOG_DEBUG_MESSAGE("Attempting to decrypt password");
-
                Error error;
-               if (!keyFile.exists())
+
+               LOG_DEBUG_MESSAGE("Attempting to decrypt password for user " + profile.context.username + " session " + profile.context.scope.id());
+
+               // obtain the RPC cookie from the profile itself
+               // this cookie authenticates and identifies the user
+               core::system::Options::iterator it = std::find_if(profile.config.environment.begin(),
+                                                                 profile.config.environment.end(),
+                                                                 [](const core::system::Option& value)
+                                                                 {
+                                                                    return value.first == kRstudioRpcCookieEnvVar;
+                                                                 });
+               if (it == profile.config.environment.end())
                {
-                  LOG_ERROR_MESSAGE("Session with an encrypted password but a decryption key was not found for user " + profile.context.username + " session " + profile.context.scope.id());
+                  LOG_ERROR_MESSAGE("Could not find the auth cookie for user " + profile.context.username + " session " + profile.context.scope.id());
                   return;
                }
+               core::system::setenv(kRstudioRpcCookieEnvVar, it->second);
 
-               std::shared_ptr<std::istream> stream;
-               error = keyFile.openForRead(stream);
-               if (error)
+               std::string endpoint = "/job_launcher_rpc/get_security_key";
+               core::json::JsonRpcRequest request;
+               request.method = endpoint;
+               request.params.push_back(json::Value(profile.password));
+               json::Value result;
+
+               std::string serverAddress = options.serverAddress();
+               http::URL url(serverAddress);
+               if (!url.isValid())
                {
-                  LOG_ERROR_MESSAGE("Could not open the password encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
-                  keyFile.remove();
-                  return;
+                  // not a valid url - we assume this is just a hostname or IP address
+                  std::string tcpPort = options.serverPort();
+                  error = socket_rpc::invokeRpc(serverAddress, tcpPort, false, false, endpoint, request.toJsonObject(), &result);
+                  if (error)
+                  {
+                     LOG_ERROR_MESSAGE("Failed to obtain the encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+                     return;
+                  }
                }
-
+               else
+               {
+                  // valid url - combine url path with requested endpoint
+                  bool verifySslCerts = options.verifySslCerts();
+                  error = socket_rpc::invokeRpc(url.hostname(), url.portStr(), url.protocol() == "https",
+                                             verifySslCerts, url.path() + endpoint, request.toJsonObject(), &result);
+                  if (error)
+                  {
+                     LOG_ERROR_MESSAGE("Failed to obtain the encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+                     return;
+                  }
+               }
                std::string key;
-               std::getline(*stream, key);
-               error = keyFile.remove();
-               if (error)
+               if (!result.isObject())
                {
-                  LOG_ERROR_MESSAGE("Could not remove the password encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+                  LOG_ERROR_MESSAGE("Server response did not contain an object with the encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
                   return;
                }
 
-               if (key.empty())
+               json::Object object = result.getObject();
+               if (!object.hasMember("key"))
                {
-                  LOG_ERROR_MESSAGE("Session with an encrypted password but a decryption key was empty for user " + profile.context.username + " session " + profile.context.scope.id());
+                  LOG_ERROR_MESSAGE("Server response did not contain the encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
                   return;
                }
+               key = object["key"].getString();
+               LOG_DEBUG_MESSAGE("Got encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
 
                error = r_util::decryptProfilePassword(profile, key);
                if (error)

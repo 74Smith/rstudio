@@ -64,6 +64,7 @@
 #include "ServerJobLauncherRpc.hpp"
 #include "ServerJobLauncherParams.hpp"
 #include "ServerSessionRpc.hpp"
+#include "ServerPAMAuthOverlay.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1520,29 +1521,15 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
       if (!profile.password.empty())
       {
-         FilePath sharedStoragePath(options().getOverlayOption(kSharedStoragePath));
-         FilePath keyFile = sharedStoragePath
-            .completeChildPath("sessions")
-            .completeChildPath(profile.context.username + "." + profile.context.scope.id() + ".key");
-
-         error = [&profile, keyFile]() mutable -> Error
+         error = [&profile]() mutable -> Error
          {
             std::string encryptionKey;
             Error error = r_util::encryptProfilePassword(profile, &encryptionKey);
             if (error)
                return error;
 
-            std::shared_ptr<std::ostream> stream;
-            error = keyFile.openForWrite(stream, true);
-            if (error)
-               return error;
-
-            *stream << encryptionKey;
-            stream->flush();
-            if (stream->fail())
-               return systemError(boost::system::errc::io_error, ERROR_LOCATION);
-
-            stream.reset();
+            std::string keyId = profile.context.username + profile.password;
+            pam_auth::overlay::onUserPasswordAvailable(keyId, encryptionKey);
             return Success();
          } ();
 
@@ -1552,7 +1539,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
             profile.password = "";
             profile.encryptedPassword = "";
             LOG_ERROR(error);
-            keyFile.remove();
          }
       }
 

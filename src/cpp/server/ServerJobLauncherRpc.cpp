@@ -30,6 +30,7 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
+#include <server/ServerPasswordManager.hpp>
 #include <server/ServerSessionManager.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
@@ -39,6 +40,7 @@
 
 #include "ServerSessionRpc.hpp"
 #include "ServerJobLauncher.hpp"
+#include "ServerPAMAuthOverlay.hpp"
 
 #define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
@@ -1822,6 +1824,36 @@ void proxyMonitorRequest(boost::shared_ptr<core::http::AsyncConnection> pConnect
    pClient->execute(onSuccess, onFailure);
 }
 
+void getSecurityKey(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcResponse response;
+   if (passwordManager().isActive())
+   {
+      response.setResult(true);
+      json::JsonRpcRequest jsonRequest;
+      if (!validateRpcRequest(pConnection, &jsonRequest))
+         return;
+
+      std::string kid;
+      Error error = json::readParams(jsonRequest.params, &kid);
+      if (error)
+      {
+         onLauncherRpcError(pConnection, error);
+         return;
+      }
+      std::string keyId = username + kid;
+      std::string encryptionKey = passwordManager().get(keyId);
+      pam_auth::overlay::onUserPasswordUnavailable(keyId);
+      response.setField("key", encryptionKey);
+   }
+   else
+   {
+      response.setResult(false);
+   }
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+}
+
 } // anonymous namespace
 
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -1903,6 +1935,10 @@ Error initialize()
    // so they send the request to us first, and we must proxy it
    session_rpc::addHttpProxyHandler("/monitor",
                                     boost::bind(&proxyMonitorRequest, _2));
+
+   // endpoint that returns the encryption key for the user's password
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_security_key",
+                                    boost::bind(&getSecurityKey, _1, _2));
 
    // special test RPC endpoint for connectivity testing
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/test",

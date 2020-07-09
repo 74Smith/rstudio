@@ -32,6 +32,8 @@ namespace rstudio {
 namespace server {
 namespace pam_auth {
 
+namespace overlay {
+
 using namespace rstudio::core;
 
 bool s_loadBalancedPamPasswordForwarding = false;
@@ -41,7 +43,7 @@ bool canSetSignInCookies()
    return !passwordManager().isActive();
 }
 
-void onUserAuthenticated(const std::string& username,
+void onUserPasswordAvailable(const std::string& username,
                          const std::string& password)
 {
    if (passwordManager().isActive())
@@ -72,7 +74,7 @@ void onUserAuthenticated(const std::string& username,
    }
 }
 
-void onUserUnauthenticated(const std::string& username,
+void onUserPasswordUnavailable(const std::string& username,
                            bool signedOut)
 {
    if (passwordManager().isActive())
@@ -92,8 +94,6 @@ void onUserUnauthenticated(const std::string& username,
          LOG_ERROR(error);
    }
 }
-
-namespace overlay {
 
 void handleDistributedEvent(const DistributedEvent& event)
 {
