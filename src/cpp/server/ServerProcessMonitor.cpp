@@ -226,8 +226,7 @@ void ProcessMonitor::onProcessExit(Process process, int exitStatus)
    // log a warning
    std::ostringstream ostr;
    ostr << "Process " << process.executablePath() << " terminated unexpectedly "
-           "(status " << exitStatus << ")" <<
-           std::endl;
+           "(status " << exitStatus << ")";
 
    // don't log USR2 exits in development mode
    bool logWarning = true;
