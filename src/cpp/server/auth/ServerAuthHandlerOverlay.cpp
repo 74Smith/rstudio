@@ -57,6 +57,21 @@ struct User
    boost::posix_time::ptime lastSignin;
 };
 
+// A note on below timeouts - calls to database::getConnection take a timeout parameter, which is
+// used in the majority of cases. This is to prevent the possibility that a user-initiated action
+// could hang indefinitely if all other database connections have hanged in some way. This should
+// not happen and would indicate some sort of programmer error, but erroring out is always preferable
+// to a hard lock.
+//
+// Timeouts are chosen in regards to how long an action can "acceptably" take. For example, sign in
+// is one of the most important user-initiated actions, so we allow this to take quite awhile. In
+// contrast, RPC calls are generally for fetching/setting fairly unimportant data, so we are more
+// aggressive about timing these out so that the user-initiated action fails quickly enough to
+// indicate some sort of (hopefully transient) issue. Some calls are very short (less than a full second),
+// and these are generally for non-critical calls licensing calls for showing warnings and are called
+// just before session initialization - we do not want to stall such pipelines any longer than necessary,
+// so very short timeouts were chosen.
+
 Error dbUnavailableError(const std::string& msg,
                          const std::string& username,
                          const ErrorLocation& location)
@@ -859,7 +874,7 @@ Error addUser(rstudio_boost::asio::io_service& ioService,
               bool isAdmin)
 {
    boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
       return dbUnavailableError("Cannot add user", username, ERROR_LOCATION);
    }
