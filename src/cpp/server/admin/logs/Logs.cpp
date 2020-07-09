@@ -288,9 +288,10 @@ void adjustTimeStrings(std::vector<std::string>& entries)
 
    BOOST_FOREACH(std::string& entry, entries)
    {
-      size_t index = entry.find('[') - 1;
+      size_t index = entry.find('[');
       if (index == std::string::npos)
          continue;
+      index = index - 1;
 
       std::string dateTimeStr = entry.substr(0, index);
       dateTimeStr += " +00:00"; // set the time zone to UTC
