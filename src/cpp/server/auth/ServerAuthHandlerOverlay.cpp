@@ -58,12 +58,13 @@ struct User
 };
 
 Error dbUnavailableError(const std::string& msg,
-                         const std::string& username)
+                         const std::string& username,
+                         const ErrorLocation& location)
 {
    Error error = systemError(
             boost::system::errc::resource_unavailable_try_again,
             msg + " - named user licensing system temporarily unavailable",
-            ERROR_LOCATION);
+            location);
    error.addProperty("user", username);
    return error;
 }
@@ -528,7 +529,7 @@ Error lockUser(boost::asio::io_service& ioService,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      return dbUnavailableError("Cannot lock user", username);
+      return dbUnavailableError("Cannot lock user", username, ERROR_LOCATION);
    }
 
    boost::unique_lock<boost::mutex> lock(s_mutex);
@@ -573,7 +574,7 @@ Error unlockUser(boost::asio::io_service& ioService,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      return dbUnavailableError("Cannot unlock user", username);
+      return dbUnavailableError("Cannot unlock user", username, ERROR_LOCATION);
    }
 
    boost::unique_lock<boost::mutex> lock(s_mutex);
@@ -641,7 +642,7 @@ bool isUserAdmin(const std::string& username)
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      LOG_ERROR(dbUnavailableError("Cannot determine if user is admin", username));
+      LOG_ERROR(dbUnavailableError("Cannot determine if user is admin", username, ERROR_LOCATION));
       return false;
    }
 
@@ -667,7 +668,7 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
    {
-      return dbUnavailableError("Cannot update user admin property", username);
+      return dbUnavailableError("Cannot update user admin property", username, ERROR_LOCATION);
    }
 
    bool exists = false;
@@ -725,7 +726,7 @@ Error isUserLicensed(const std::string& username,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
    {
-      return dbUnavailableError("Cannot check user license state", username);
+      return dbUnavailableError("Cannot check user license state", username, ERROR_LOCATION);
    }
 
    // check to see if the user is in the list of named users
@@ -860,7 +861,7 @@ Error addUser(rstudio_boost::asio::io_service& ioService,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
    {
-      return dbUnavailableError("Cannot add user", username);
+      return dbUnavailableError("Cannot add user", username, ERROR_LOCATION);
    }
 
    // check if user already exists - if they do, there's nothing for us to do
