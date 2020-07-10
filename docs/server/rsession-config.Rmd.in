@@ -338,7 +338,7 @@ Default: `0  `
 Specifies the maximum graphics engine version that this version of RStudio is compatible with.  
   
 Type: int  
-Default: `12  `
+Default: `13  `
   
 #### **r-resources-path**   
 Specifies the directory containing external resources.  
@@ -523,6 +523,12 @@ Specifies the domain for NFSv4 Access Control Lists. Needed when using Project S
   
 Type: string  
 Default: `<empty string>  `
+  
+#### **project-sharing-enumerate-server-users** {.pro-header}  
+Indicates whether or not to enumerate the server's user groups when determining the users available for Project Sharing. If disabled, enumerates the users that are present in the RStudio user database instead.  
+  
+Type: bool  
+Default: `0  `
   
 #### **session-timeout-kill-hours** {.pro-header}  
 Specifies the amount of hours to wait before forcefully killing a running session after it has been idle.  

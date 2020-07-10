@@ -55,6 +55,8 @@
 
 #define kProjectAccessRevokedSetting "project-access-revoked"
 
+#define kAllUsersEndpoint "/all-users"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -183,7 +185,9 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
 
    // get the set of users in required groups (if specified)
    std::vector<std::string> users;
-   Error groupError = getUsersFromRequiredGroups(&users);
+   Error groupError;
+   if (options().getBoolOverlayOption(kProjectSharingEnumerateServerUsers))
+      groupError = getUsersFromRequiredGroups(&users);
    std::set<std::string> authUsers(users.begin(), users.end());
 
    // if we aren't the owner, show the owner as one of the users with whom the
@@ -209,8 +213,14 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
       // filter out user if it does not belong to required groups (if specified)
       // we only do the filtering if the call to get users from groups was successful
       // otherwise, errors could prevent legitimate users from being displayed
-      if (!options().authRequiredUserGroup().empty() && authUsers.find(username) == authUsers.end() && !groupError)
+      // we also only check the required groups if the legacy (non-db) scan setting is enabled
+      if (options().getBoolOverlayOption(kProjectSharingEnumerateServerUsers) &&
+          !options().authRequiredUserGroup().empty() &&
+          authUsers.find(username) == authUsers.end() &&
+          !groupError)
+      {
          continue;
+      }
 
       json::Object collaborator;
       collaborator["username"] = username;
@@ -380,7 +390,54 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
    if (error)
       return error;
 
-   if (!options().authRequiredUserGroup().empty())
+   if (!options().getBoolOverlayOption(kProjectSharingEnumerateServerUsers))
+   {
+      // get available users from the RStudio auth database via RPC
+      json::Value result;
+      error = server_rpc::invokeServerRpc(kAllUsersEndpoint, json::Object(), &result);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         if (result.isObject())
+         {
+            json::Array res;
+            error = json::readObject(result.getObject(), "result", res);
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
+            else
+            {
+               for (const auto& userVal : res)
+               {
+                  if (userVal.isObject())
+                  {
+                     std::string username;
+                     error = json::readObject(userVal.getObject(), "username", username);
+                     if (error)
+                     {
+                        LOG_ERROR(error);
+                     }
+                     else
+                     {
+                        if (!username.empty())
+                           users.push_back(username);
+                     }
+                  }
+               }
+            }
+         }
+         else
+         {
+            LOG_ERROR_MESSAGE("Received invalid RPC response when getting all RStudio users: " +
+                              result.write());
+         }
+      }
+   }
+   else if (!options().authRequiredUserGroup().empty())
    {
       // if required user groups are present, build the list of users by
       // enumerating those groups specifically rather than the entire list of

@@ -17,6 +17,7 @@ package org.rstudio.studio.client.projects.ui;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.google.gwt.user.client.ui.Label;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.AutocompleteComboBox;
@@ -69,9 +70,9 @@ public class ProjectSharing extends Composite
 
    public ProjectSharing(JsArray<ProjectUserRole> initialUserList, 
                          final JsArrayString allUserList,
-                         final CommandWithArg<Boolean> setEnterDisabled)
+                         final CommandWithArg<Boolean> setEnterDisabled,
+                         boolean showServerUsers)
    {
-      
       // populate a suggestion oracle with all of the user names from the server
       MultiWordSuggestOracle oracle = new MultiWordSuggestOracle();
 
@@ -148,6 +149,7 @@ public class ProjectSharing extends Composite
 
       initWidget(uiBinder.createAndBindUi(this));
       usersListLabel_.setFor(sharedUsersList_);
+
       urlLabel_.setFor(urlBox_);
 
       if (initialUserList != null)
@@ -308,6 +310,13 @@ public class ProjectSharing extends Composite
       helpLink_.setLink("project_sharing");
       helpLink_.setCaption("Project Sharing");
       helpLink_.setWithVersionInfo(true);
+
+      if (!showServerUsers)
+      {
+         String text = infoLabel_.getText();
+         text += " You may only share your project with users that have signed in to RStudio previously.";
+         infoLabel_.setText(text);
+      }
    }
    
    public boolean isDirty()
@@ -332,6 +341,7 @@ public class ProjectSharing extends Composite
    @UiField FormLabel usersListLabel_;
    @UiField WidgetListBox<ProjectUserWidget> sharedUsersList_;
    @UiField FormLabel urlLabel_;
+   @UiField FormLabel infoLabel_;
    @UiField TextBox urlBox_;
    @UiField ThemedButton addUserButton_;
    @UiField ThemedButton removeUserButton_;

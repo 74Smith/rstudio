@@ -943,6 +943,14 @@ where `/home/user1/project` is the full path to a directory owned by `user1`, `u
 
 #### LDAP and sssd
 
+> Since the introduction of the RStudio user database, the group enumeration mentioned below is deprecated - instead, the RStudio database is scanned to determine valid Project Sharing users. To disable this new behavior and use the legacy system scanning, set the following configuration:
+>
+>*/etc/rstudio/rsession.conf*
+>
+>```ini
+>project-sharing-enumerate-server-users=1
+>```
+
 If you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that RStudio Server Pro can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
 
 ```ini
