@@ -55,6 +55,7 @@ bool mainPageFilter(const core::http::Request& request,
    if (userIdentifier.empty())
    {
       // otherwise redirect to sign-in
+      clearSignInCookies(request, pResponse);
       redirectToLoginPage(request, pResponse, request.uri());
       return false;
    }

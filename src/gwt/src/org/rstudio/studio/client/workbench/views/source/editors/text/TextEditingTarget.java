@@ -143,6 +143,7 @@ import org.rstudio.studio.client.workbench.views.output.lint.LintManager;
 import org.rstudio.studio.client.workbench.views.presentation.events.SourceFileSaveCompletedEvent;
 import org.rstudio.studio.client.workbench.views.presentation.model.PresentationState;
 import org.rstudio.studio.client.workbench.views.source.Source;
+import org.rstudio.studio.client.workbench.views.source.SourceColumn;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.EditingTarget;
 import org.rstudio.studio.client.workbench.views.source.editors.EditingTargetCodeExecution;
@@ -1073,28 +1074,43 @@ public class TextEditingTarget implements
    @Handler
    void onGoToNextSection()
    {
-      if (docDisplay_.getFileType().canGoNextPrevSection())
+      if (visualMode_.isActivated())
       {
-         if (!moveCursorToNextSectionOrChunk(true))
-            docDisplay_.gotoPageDown();
+         visualMode_.goToNextSection();
       }
       else
       {
-         docDisplay_.gotoPageDown();
+         if (docDisplay_.getFileType().canGoNextPrevSection())
+         {
+            if (!moveCursorToNextSectionOrChunk(true))
+               docDisplay_.gotoPageDown();
+         }
+         else
+         {
+            docDisplay_.gotoPageDown();
+         }
       }
+      
    }
 
    @Handler
    void onGoToPrevSection()
    {
-      if (docDisplay_.getFileType().canGoNextPrevSection())
+      if (visualMode_.isActivated())
       {
-         if (!moveCursorToPreviousSectionOrChunk(true))
-            docDisplay_.gotoPageUp();
+         visualMode_.goToPreviousSection();
       }
       else
       {
-         docDisplay_.gotoPageUp();
+         if (docDisplay_.getFileType().canGoNextPrevSection())
+         {
+            if (!moveCursorToPreviousSectionOrChunk(true))
+               docDisplay_.gotoPageUp();
+         }
+         else
+         {
+            docDisplay_.gotoPageUp();
+         }
       }
    }
 
@@ -1446,7 +1462,8 @@ public class TextEditingTarget implements
          docDisplay_.navigateToPosition(toSourcePosition(jumpTo), true);
    }
 
-   public void initialize(final SourceDocument document,
+   public void initialize(SourceColumn column,
+                          final SourceDocument document,
                           FileSystemContext fileContext,
                           FileType type,
                           EditingTargetNameProvider defaultNameProvider)
@@ -1482,7 +1499,8 @@ public class TextEditingTarget implements
                                           fileType_,
                                           extendedType_,
                                           events_,
-                                          session_);
+                                          session_,
+                                          column);
 
       roxygenHelper_ = new RoxygenHelper(docDisplay_, view_);
       packageDependencyHelper_ = new TextEditingTargetPackageDependencyHelper(this, docUpdateSentinel_, docDisplay_);
@@ -2449,6 +2467,11 @@ public class TextEditingTarget implements
    public void fireEvent(GwtEvent<?> event)
    {
       handlers_.fireEvent(event);
+   }
+   
+   public boolean isActivated()
+   {
+      return commandHandlerReg_ != null;
    }
 
    public void onActivate()

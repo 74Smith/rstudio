@@ -1,5 +1,5 @@
 /*
- * DocTabsChangedHandler.java
+ * server.ts
  *
  * Copyright (C) 2020 by RStudio, PBC
  *
@@ -12,11 +12,16 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.source.events;
 
-import com.google.gwt.event.shared.EventHandler;
+import { PandocServer } from "./pandoc";
+import { CrossrefServer } from "./crossref";
+import { XRefServer } from "./xref";
+import { DOIServer } from "./doi";
 
-public interface DocTabsChangedHandler extends EventHandler
-{
-   void onDocTabsChanged(DocTabsChangedEvent event);
+
+export interface EditorServer {
+  readonly pandoc: PandocServer;
+  readonly doi: DOIServer;
+  readonly crossref: CrossrefServer;
+  readonly xref: XRefServer;
 }
