@@ -1,0 +1,66 @@
+/*
+ * DbOptions.cpp
+ *
+ * Copyright (C) 2020 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "DbOptions.hpp"
+
+#include <core/ProgramStatus.hpp>
+#include <core/ProgramOptions.hpp>
+#include <core/system/Environment.hpp>
+#include <core/r_util/RVersionsPosix.hpp>
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace db {
+
+Options& options()
+{
+   static Options instance;
+   return instance;
+}
+   
+ProgramStatus Options::read(int argc, char * const argv[])
+{
+   using namespace boost::program_options;
+   
+   options_description db("db");
+   db.add_options()
+      ("command",
+       value<std::string>(&command_),
+       "command to run")
+      ("user",
+       value<std::string>(&user_)->default_value(""),
+       "user to perform action on")
+      ("is-admin",
+       value<bool>(&isAdmin_)->default_value(false),
+       "whether or not the user should be an admin");
+   
+   // define program options (allow positional specification)
+   program_options::OptionsDescription optionsDesc("rserver-db");
+   optionsDesc.commandLine.add(db);
+   optionsDesc.positionalOptions.add("command", 1);
+   optionsDesc.positionalOptions.add("user", 1);
+
+   // read options
+   ProgramStatus status = program_options::read(optionsDesc, argc, argv);
+   if (status.exit())
+      return status;
+
+   // return status
+   return ProgramStatus::run();
+}
+
+} // namespace launcher
+} // namespace rstudio

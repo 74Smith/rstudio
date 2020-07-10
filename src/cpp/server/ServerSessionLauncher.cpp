@@ -494,6 +494,17 @@ void getNamedUsers(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    pConnection->writeResponse();
 }
 
+void getAllUsers(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Array users = auth::handler::overlay::getAllUsers();
+
+   json::JsonRpcResponse response;
+   response.setResult(users);
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
 void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
                   const boost::function<Error(boost::asio::io_service&, const std::string&)>& func)
 {
@@ -532,6 +543,45 @@ void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
    pConnection->writeResponse();
 }
 
+void doAdminAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
+                   const boost::function<Error(boost::asio::io_service&, const std::string&, bool)>& func)
+{
+   json::JsonRpcRequest request;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::string username;
+   bool isAdmin = false;
+   error = json::readParams(request.params, &username, &isAdmin);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+
+   json::JsonRpcResponse response;
+   json::Object result;
+
+   error = func(server()->ioService(), username, isAdmin);
+   if (error)
+   {
+      LOG_ERROR(error);
+      result["error"] = error.getProperty("description");
+   }
+
+   response.setResult(result);
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+}
+
 void lockUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    doUserAction(pConnection, auth::handler::overlay::lockUser);
@@ -540,6 +590,16 @@ void lockUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 void unlockUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    doUserAction(pConnection, auth::handler::overlay::unlockUser);
+}
+
+void setAdmin(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   doAdminAction(pConnection, auth::handler::overlay::setAdmin);
+}
+
+void addUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   doAdminAction(pConnection, auth::handler::overlay::addUser);
 }
 
 void applyLicenseWarning(r_util::SessionLaunchProfile& profile)
@@ -725,11 +785,27 @@ Error initialize()
    session_rpc::addHandler("/licensed-users",
                            boost::bind(getNamedUsers, _2));
 
+   // uri handler for getting all users, regardless of whether or not
+   // named user licensing is in place
+   session_rpc::addHandler("/all-users",
+                           boost::bind(getAllUsers, _2));
+
    // uri handlers for locking and unlock named users
    session_rpc::addHandler("/lock-user",
                            boost::bind(lockUser, _2));
    session_rpc::addHandler("/unlock-user",
                            boost::bind(unlockUser, _2));
+
+   // uri handler for adding a new user - used to allow admins to add a user
+   // ahead of them actually signing in
+   session_rpc::addHandler("/add-user",
+                           boost::bind(addUser, _2));
+
+   // uri handler for setting amin status of existing user - this lets other admins
+   // ensure that the user does not have to be part of the admin group in order
+   // to use the admin panel
+   session_rpc::addHandler("/set-admin",
+                           boost::bind(setAdmin, _2));
 
    return Success();
 }

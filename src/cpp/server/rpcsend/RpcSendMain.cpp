@@ -31,6 +31,7 @@
 #include <server_core/sessions/SessionPidToContext.hpp>
 
 #include <server/ServerConstants.hpp>
+#include <server/ServerPaths.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::server_core;
@@ -65,8 +66,8 @@ bool loadServerOptions(char * const argv[])
 
    // export necessary environment variable
    FilePath serverTmpDir = FilePath(dataDir).completeChildPath(kServerTmpDir);
-   FilePath localSocketPath = serverTmpDir.completeChildPath(kServerLocalSocket);
-   system::setenv(kServerLocalSocketPathEnvVar, localSocketPath.getAbsolutePath());
+   FilePath serverRpcSocketPath = serverTmpDir.completeChildPath(kSessionServerRpcSocket);
+   system::setenv(kServerRpcSocketPathEnvVar, serverRpcSocketPath.getAbsolutePath());
 
    return true;
 }
@@ -100,6 +101,13 @@ int main(int argc, char * const argv[])
       return EXIT_FAILURE;
    }
 
+   error = socket_rpc::initializeSecret(secret);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
    bool optionsParsed = loadServerOptions(argv);
    if (!optionsParsed)
    {
@@ -108,37 +116,31 @@ int main(int argc, char * const argv[])
       return EXIT_FAILURE;
    }
 
-   boost::asio::io_service ioService;
-   bool errorOccurred = false;
+   FilePath socketPath(system::getenv(kServerRpcSocketPathEnvVar));
 
-   auto onResponse = [&](const http::Response& response)
+   json::Value result;
+   json::Object rpcJson;
+   rpcJson["method"] = rpcMethod;
+   rpcJson["params"] = paramsValue.getArray();
+
+   error = socket_rpc::invokeRpc(socketPath,
+                                 rpcMethod,
+                                 rpcJson,
+                                 &result);
+
+   if (error)
    {
-      json::JsonRpcResponse rpcResponse;
-
-      if (!json::JsonRpcResponse::parse(response.body(), &rpcResponse))
-      {
-         errorOccurred = true;
-         LOG_ERROR_MESSAGE("Invalid response returned from server: " +
-                           response.statusMessage() +
-                           " " +
-                           response.body());
-         return;
-      }
-
-      std::stringstream result;
-      rpcResponse.write(result);
-      std::cout << "Result: " << result.str() << std::endl;
-   };
-
-   auto onError = [&](const Error& error)
-   {
-      errorOccurred = true;
       LOG_ERROR(error);
-   };
+      return EXIT_FAILURE;
+   }
 
-   sessions::sendMethodToLocalServer(ioService, rpcMethod, paramsValue, secret, onResponse, onError);
-   ioService.run();
+   if (!result.isObject())
+   {
+      LOG_ERROR_MESSAGE("Received invalid RPC response: " + result.write());
+      return EXIT_FAILURE;
+   }
 
-   return errorOccurred ? EXIT_FAILURE : EXIT_SUCCESS;
+   std::cout << result.write() << std::endl;
+   return EXIT_SUCCESS;
 }
 

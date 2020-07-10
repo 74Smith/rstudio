@@ -69,10 +69,15 @@ bool isAdminSuperuser(const std::string& username)
    if (server::license::isProfessionalEdition())
    {
       std::string adminSuGroup = adminSuGroupOption();
-      return !adminSuGroup.empty() && auth::validateUser(username,
-                                                         adminSuGroup,
-                                                         server::options().authMinimumUserId(),
-                                                         false);
+      if (!adminSuGroup.empty() && auth::validateUser(username,
+                                                      adminSuGroup,
+                                                      server::options().authMinimumUserId(),
+                                                      false))
+      {
+         return true;
+      }
+
+      return server::auth::handler::overlay::isUserAdmin(username);
    }
    else
    {

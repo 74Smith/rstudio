@@ -1,5 +1,5 @@
 /*
- * LauncherMain.hpp
+ * LauncherMain.cpp
  *
  * Copyright (C) 2020 by RStudio, PBC
  *
