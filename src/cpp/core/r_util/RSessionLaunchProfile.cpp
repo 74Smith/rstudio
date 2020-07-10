@@ -91,7 +91,7 @@ json::Object sessionLaunchProfileToJson(const SessionLaunchProfile& profile)
    json::Object profileJson;
    profileJson["context"] = contextAsJson(profile.context);
    profileJson["password"] = profile.password;
-   profileJson["encryptedPassword"] = profile.encryptedPassword;
+   profileJson["keyEncryptionKey"] = profile.keyEncryptionKey;
    profileJson["executablePath"] = profile.executablePath;
    json::Object configJson;
    configJson["args"] = json::Array(profile.config.args);
@@ -119,7 +119,7 @@ SessionLaunchProfile sessionLaunchProfileFromJson(const json::Object& jsonProfil
    Error error = json::readObject(jsonProfile,
                                   "context", &contextJson,
                                   "password", &profile.password,
-                                  "encryptedPassword", &profile.encryptedPassword,
+                                  "encryptedPassword", &profile.keyEncryptionKey,
                                   "executablePath", &profile.executablePath,
                                   "config", &configJson);
    if (error)
@@ -186,13 +186,15 @@ SessionLaunchProfile sessionLaunchProfileFromJson(const json::Object& jsonProfil
    return profile;
 }
 
-// This function will encrypt the user's password placing it in the profile's encrypted 
-// password field returning an encryption key or an error. The encryption key must be passed
-// to the launching session via any out-of-band means. It will not be part of the profile.
-// It cannot be: part of the enviroment, command arguments, or input for the launching session.
+// Launcher jobs (submitted by ServerJobLauncher.cpp) cannot have plain-text passwords,
+// otherwise these passwords could be exposed (including logs on disk!) and leak.
+// This function will encrypt the user's password returning an encryption key or an error.
+// The encryption key must be passed to the launching session via any out-of-band means.
+// IMPORTANT: It will not be part of the profile. For a secure implementation, the encryption
+//  key cannot be part of the enviroment, command arguments, or input of the launching session.
 // Other means like file system, network, IPC or RPC need to be used instead to send the key to
-// the session. The key itself is encrypted with another key which is part of the profile, which
-// replaces the user's password until decryption is completed.
+// the session. The key itself is encrypted with another key to not be subject to man-in-the-middle
+// attacks. This other key is part of the profile and theoretically useless by itself.
 Error encryptProfilePassword(SessionLaunchProfile& profile, std::string* encryptionKey)
 {
    Error error;
@@ -207,18 +209,20 @@ Error encryptProfilePassword(SessionLaunchProfile& profile, std::string* encrypt
    std::string passwordKeyStr;
    std::copy(passwordKey.begin(), passwordKey.end(), std::back_inserter(passwordKeyStr));
 
+   std::string encryptedPassword;
+
    // encrypt the user's password, keep the encrypted one, drop the unencrypted
    std::string ivPasswordKey;
    error = core::system::crypto::encryptDataAsBase64EncodedString(
                                        profile.password,
                                        passwordKeyStr,
                                        &ivPasswordKey,
-                                       &profile.encryptedPassword);
+                                       &encryptedPassword);
    if (error)
    {
       return error;
    }
-   profile.password = "";
+   profile.password = encryptedPassword;
 
    // generate a 256-bit key to encrypt the password's encryption key+iv, convert it to a string
    std::vector<unsigned char> keyEncryptionKey;
@@ -249,14 +253,14 @@ Error encryptProfilePassword(SessionLaunchProfile& profile, std::string* encrypt
       return error;
    }
 
-   // replace the user's password with the key+iv that encrypted password's encryption key
-   std::string password;
-   error = core::system::crypto::base64Encode(keyEncryptionKey.data(), keyEncryptionKey.size(), &password);
+   // set the key encryption key output with the key+iv that encrypted password's encryption key
+   std::string base64KeyEncryptionKey;
+   error = core::system::crypto::base64Encode(keyEncryptionKey.data(), keyEncryptionKey.size(), &base64KeyEncryptionKey);
    if (error)
    {
       return error;
    }
-   profile.password = core::algorithm::join({ password, ivKeyEncryptionKey }, "|");
+   profile.keyEncryptionKey = core::algorithm::join({ base64KeyEncryptionKey, ivKeyEncryptionKey }, "|");
    return Success();
 }
 
@@ -264,9 +268,10 @@ Error decryptProfilePassword(SessionLaunchProfile& profile, const std::string& e
 {
    Error error;
 
+   // obtain the key encryption key+iv
    std::string keyEncryptionKey;
    std::string ivKeyEncryptionKey;
-   std::vector<std::string> keyEncryptionKeyParts = core::algorithm::split(profile.password, "|");
+   std::vector<std::string> keyEncryptionKeyParts = core::algorithm::split(profile.keyEncryptionKey, "|");
    if (keyEncryptionKeyParts.size() != 2)
    {
       return unknownError("Profile password key encryption key invalid format", Success(), ERROR_LOCATION);
@@ -283,6 +288,7 @@ Error decryptProfilePassword(SessionLaunchProfile& profile, const std::string& e
    std::string keyEncryptionKeyStr;
    std::copy(keyEncryptionKeyBin.begin(), keyEncryptionKeyBin.end(), std::back_inserter(keyEncryptionKeyStr));
 
+   // decrypt the password's encryption key to obtain its parts
    std::string passwordKeyStr;
    error = core::system::crypto::decryptBase64EncodedString(
                                              encryptionKey,
@@ -312,18 +318,19 @@ Error decryptProfilePassword(SessionLaunchProfile& profile, const std::string& e
    std::string passwordKeyBinStr;
    std::copy(passwordKeyBin.begin(), passwordKeyBin.end(), std::back_inserter(passwordKeyBinStr));
 
-   std::string password;
+   // decrypted the actual password with the password key+iv
+   std::string decryptedPassword;
    error = core::system::crypto::decryptBase64EncodedString(
-                                             profile.encryptedPassword,
+                                             profile.password,
                                              passwordKeyBinStr,
                                              ivPasswordKey,
-                                             &password);
+                                             &decryptedPassword);
    if (error)
    {
       return error;
    }
-   profile.password = password;
-   profile.encryptedPassword = "";
+   profile.password = decryptedPassword;
+   profile.keyEncryptionKey = "";
    return Success();
 }
 
