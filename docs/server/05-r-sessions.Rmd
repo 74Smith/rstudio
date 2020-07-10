@@ -807,7 +807,7 @@ RStudio cannot grant access to shared projects in arbritary locations. This woul
 By default only projects stored within the users' home directories can be shared. If you want share projects in a different location you can configure RStudio with an additional root directory for all users:
 
 */etc/rstudio/rserver.conf*
-F
+
 ```ini
 server-project-sharing-root-dir=/projects
 ```
