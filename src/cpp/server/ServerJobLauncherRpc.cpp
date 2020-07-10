@@ -1834,15 +1834,22 @@ void getSecurityKey(const std::string& username, boost::shared_ptr<core::http::A
       if (!validateRpcRequest(pConnection, &jsonRequest))
          return;
 
-      std::string kid;
-      Error error = json::readParams(jsonRequest.params, &kid);
+      std::string sessionId;
+      Error error = json::readParams(jsonRequest.params, &sessionId);
       if (error)
       {
          onLauncherRpcError(pConnection, error);
          return;
       }
-      std::string keyId = username + kid;
+      LOG_DEBUG_MESSAGE("Retrieving security key for user " + username + " session " + sessionId);
+
+      std::string keyId = username + sessionId;
       std::string encryptionKey = passwordManager().get(keyId);
+
+      // load balancing - make use password unavailable in all nodes
+      // each individual session has one key, so the username is not
+      // sufficient to find the key. Also the username by itself is
+      // reserved for the actual user password
       pam_auth::overlay::onUserPasswordUnavailable(keyId);
       response.setField("key", encryptionKey);
    }

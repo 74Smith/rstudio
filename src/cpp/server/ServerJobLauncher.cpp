@@ -51,6 +51,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
+#include <server/ServerPasswordManager.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
@@ -1519,7 +1520,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
       applyConfiguredEnvironment(JobTypeScope::SESSION, workbenchScope, &job, &profile.config.environment);
 
-      if (!profile.password.empty())
+      if (!profile.password.empty() && passwordManager().isActive())
       {
          error = [&profile]() mutable -> Error
          {
@@ -1528,7 +1529,14 @@ Error launchSession(r_util::SessionLaunchProfile profile,
             if (error)
                return error;
 
-            std::string keyId = profile.context.username + profile.password;
+            LOG_DEBUG_MESSAGE("Storing security key for user " + profile.context.username + " session " + profile.context.scope.id());
+
+            std::string keyId = profile.context.username + profile.context.scope.id();
+
+            // load balancing - make use password available for all nodes
+            // each individual session has one key, so the username is not
+            // sufficient to find the key. Also the username by itself is
+            // reserved for the actual user password
             pam_auth::overlay::onUserPasswordAvailable(keyId, encryptionKey);
             return Success();
          } ();
@@ -1537,7 +1545,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          {
             // could not encrypt, clear the password on error to not send the plain text
             profile.password = "";
-            profile.encryptedPassword = "";
+            profile.keyEncryptionKey = "";
             LOG_ERROR(error);
          }
       }

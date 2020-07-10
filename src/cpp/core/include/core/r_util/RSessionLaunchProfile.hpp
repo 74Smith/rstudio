@@ -32,7 +32,7 @@ struct SessionLaunchProfile
 {
    SessionContext context;
    std::string password;
-   std::string encryptedPassword;
+   std::string keyEncryptionKey;
    std::string executablePath;
    core::system::ProcessConfig config;
 };

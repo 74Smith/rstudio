@@ -521,7 +521,7 @@ int main(int argc, char * const argv[])
          const json::Object& inputJson = inputJsonValue.getObject();
          r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(inputJson);
 
-         if (!profile.encryptedPassword.empty())
+         if (!profile.keyEncryptionKey.empty())
          {
             [&profile, &options]() mutable
             {
@@ -544,10 +544,11 @@ int main(int argc, char * const argv[])
                }
                core::system::setenv(kRstudioRpcCookieEnvVar, it->second);
 
+               // obtain the encryption key associated with the session to be launched
                std::string endpoint = "/job_launcher_rpc/get_security_key";
                core::json::JsonRpcRequest request;
                request.method = endpoint;
-               request.params.push_back(json::Value(profile.password));
+               request.params.push_back(json::Value(profile.context.scope.id()));
                json::Value result;
 
                std::string serverAddress = options.serverAddress();
@@ -597,6 +598,7 @@ int main(int argc, char * const argv[])
                   LOG_ERROR_MESSAGE("Session with an encrypted password but failed to decrypt for user " + profile.context.username + " session " + profile.context.scope.id());
                   return;
                }
+               LOG_DEBUG_MESSAGE("Decrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
             } ();
          }
 
