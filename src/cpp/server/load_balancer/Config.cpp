@@ -175,13 +175,13 @@ Error Config::read()
          }
 
          // determine the local ip
-         std::vector<core::system::IpAddress> addresses;
+         std::vector<core::system::posix::IpAddress> addresses;
          error = core::system::ipAddresses(&addresses);
          if (error)
             return error;
-         BOOST_FOREACH(const core::system::IpAddress address, addresses)
+         BOOST_FOREACH(const core::system::posix::IpAddress address, addresses)
          {
-            Node localNode(address.addr, wwwPort);
+            Node localNode(address.Address, wwwPort);
             if (std::find(nodes_.begin(), nodes_.end(), localNode)
                                                          != nodes_.end())
             {
