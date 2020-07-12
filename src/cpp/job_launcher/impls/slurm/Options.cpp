@@ -23,6 +23,7 @@
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/plugins/Plugin.hpp>
 
+#include <impls/Constants.hpp>
 #include <impls/ProcessSpawning.hpp>
 #include <impls/Util.hpp>
 
@@ -67,7 +68,13 @@ core::ProgramStatus Options::readImpl(
        "the default storage path for slurm user output")
       ("slurm-bin-path",
        value<std::string>(&slurmBinPath_)->default_value(""),
-       "the absolute path to where the slurm command line utilities are installed");
+       "the absolute path to where the slurm command line utilities are installed")
+      ("unprivileged",
+       value<bool>(&unprivileged_)->default_value(false),
+       "special unprivileged mode - does not change user, runs without root, no impersonation, single user")
+        ("rsandbox-path",
+         value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
+         "path to rsandbox executable");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 

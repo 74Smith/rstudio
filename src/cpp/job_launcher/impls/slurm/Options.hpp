@@ -41,6 +41,8 @@ public:
    const std::string& profileConfig() const { return profileConfig_; }
    const std::string& userStoragePath() const { return userStoragePath_; }
    core::FilePath slurmBinPath() const { return core::FilePath(slurmBinPath_); }
+   bool unprivileged() const { return unprivileged_; }
+   const std::string& rsandboxPath() const { return rsandboxPath_; }
 
 protected:
    core::ProgramStatus readImpl(
@@ -61,6 +63,8 @@ private:
    std::string profileConfig_;
    std::string userStoragePath_;
    std::string slurmBinPath_;
+   bool unprivileged_;
+   std::string rsandboxPath_;
 };
 
 } // namespace slurm
