@@ -1,7 +1,7 @@
 /*
  * rstudio.js
  *
- * Copyright (C) 2009-18 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -25,6 +25,7 @@ var RStudio = (function () {
           _ready = true;
           if (onReady !== undefined)
             onReady();
+          _invoke("hostReady", [window.location.href]);
           return;
         }
         if (!_ready)

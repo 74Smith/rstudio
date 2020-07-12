@@ -224,15 +224,6 @@ You can also specify that R sessions should never be suspended by setting the `s
 session-timeout-minutes=0
 ```
 
-If you simply want the session process to quit (and lose all unsaved work in the process) instead of suspending to disk, you can turn the `session-timeout-suspend` option off, like so:
-
-```ini
-session-timeout-minutes=90
-session-timeout-suspend=0
-```
-
-The above example will quit idle sessions after 90 minutes, discarding any unsaved data.
-
 ### Session Timeout Kill
 
 To configure the amount of time to wait before forcefully killing and destroying sessions you can use the `session-timeout-kill-hours` option in the `/etc/rstudio/rsession.conf` file. This allows you to specify how much time should pass before a session is automatically cleaned up. This is the length of time during which a session exists without user input (**regardless of computation status**) allowing you to automatically reclaim temporary disk space used by the session, and to stop its processes and children.
@@ -665,6 +656,15 @@ session-timeout-minutes=0
 
 You can also set session timeouts on a per-user or per-group basis, see the [User and Group Profiles] section for details.
 
+If you simply want the session process to quit (and lose all unsaved work in the process) instead of suspending to disk, you can turn the `session-timeout-suspend` option off, like so:
+
+```ini
+session-timeout-minutes=90
+session-timeout-suspend=0
+```
+
+The above example will quit idle sessions after 90 minutes, discarding any unsaved data.
+
 #### Forcing Suspends
 
 You can force the suspend of individual sessions or even all sessions on the server. You can do this directly from the main page of the [Administrative Dashboard] or from the system shell as follows: 
@@ -790,6 +790,8 @@ The `DefaultOpenDocs` parameters specifies a list of files to automatically be o
 
 Project Sharing is a feature of RStudio Server Pro that enables users to work together on RStudio projects. When enabled, a project owner may select any number of other RStudio Server users as project collaborators. RStudio Server manages the permissions of files in the project to ensure that all collaborators can access them, enables multiple collaborators to edit a file simultaneously, and lets collaborators see who else is working inside a project with them.
 
+> When Launcher sessions are enabled, Project Sharing is disabled due to an incompatibility. This will cause Project Sharing to be unavailable until Launcher sessions are disabled. Project Sharing will be enabled with Lancher sessions in a future release.
+
 ### Prerequisites
 
 #### Access Control Lists
@@ -797,6 +799,18 @@ Project Sharing is a feature of RStudio Server Pro that enables users to work to
 To use Project Sharing, the directories hosting the projects to be shared must be on a volume that supports Access Control Lists (ACLs). RStudio Server uses ACLs to grant collaborators access to shared projects; ordinary file permissions are not modified.
 
 Instructions for enabling ACLs vary by Linux distribution and filesystem type (see the [Guide to enabling ACLs on Ubuntu](https://help.ubuntu.com/community/FilePermissionsACLs) or [RedHat](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/ch-acls.html), for example). RStudio supports both NFSv3 (POSIX compatible) and NFSv4 ACLs.
+
+#### Shared Projects Root Directory
+
+RStudio cannot grant access to shared projects in arbritary locations. This would lead to unintended changes to the file system ACLs.
+
+By default only projects stored within the users' home directories can be shared. If you want share projects in a different location you can configure RStudio with an additional root directory for all users:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+server-project-sharing-root-dir=/projects
+```
 
 #### Project Sharing and NFS
 

@@ -183,7 +183,7 @@ void removeUserIdentifier(const http::Request& request,
 {
    core::http::secure_cookie::remove(request,
                                      kUserIdCookie,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      boost::algorithm::starts_with(request.absoluteUri(), "https"));
 
@@ -191,7 +191,7 @@ void removeUserIdentifier(const http::Request& request,
    {
       core::http::secure_cookie::remove(request,
                                         kPersistAuthCookie,
-                                        "/",
+                                        server::options().wwwUrlPathPrefix(),
                                         pResponse,
                                         boost::algorithm::starts_with(request.absoluteUri(), "https"));
    }
@@ -210,6 +210,7 @@ bool mainPageFilter(const http::Request& request,
    if (userIdentifier.empty())
    {
       // otherwise redirect to sign-in
+      removeUserIdentifier(request, pResponse);
       pResponse->setMovedTemporarily(request,
                                      applicationSignInPath(request.uri()));
       return false;
@@ -223,6 +224,9 @@ bool mainPageFilter(const http::Request& request,
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
+   // clear cookies - they are invalid if we got here
+   removeUserIdentifier(request, pResponse);
+
    pResponse->setMovedTemporarily(request,
                                   applicationSignInPath(request.uri()));
 }
@@ -383,7 +387,7 @@ void setUserIdentifier(const http::Request& request,
                                      request,
                                      boost::posix_time::hours(24 * staySignedInDays),
                                      expiry,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      secureCookie);
 
@@ -395,12 +399,12 @@ void setUserIdentifier(const http::Request& request,
                                      request,
                                      boost::posix_time::hours(24*staySignedInDays),
                                      expiry,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      secureCookie);
 
       // add cross site request forgery detection cookie
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, server::options().wwwUrlPathPrefix(), secureCookie, pResponse);
    }
    else
    {
@@ -418,7 +422,7 @@ void setUserIdentifier(const http::Request& request,
                                      request,
                                      boost::posix_time::minutes(authTimeoutMinutes),
                                      expiry,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      secureCookie);
 
@@ -430,7 +434,7 @@ void setUserIdentifier(const http::Request& request,
                                      request,
                                      boost::posix_time::minutes(authTimeoutMinutes),
                                      expiry,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      secureCookie);
 
@@ -439,13 +443,13 @@ void setUserIdentifier(const http::Request& request,
       core::http::Cookie persistCookie(request,
                                        kPersistAuthCookie,
                                        staySignedIn ? "1" : "0",
-                                       "/",
+                                       server::options().wwwUrlPathPrefix(),
                                        true,
                                        secureCookie);
       persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
       pResponse->addCookie(persistCookie);
 
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, server::options().wwwUrlPathPrefix(), secureCookie, pResponse);
    }
 }
 
@@ -496,7 +500,8 @@ void handleGoogleUserEmailResponse(
          setUserIdentifier(pConn->request(),
                            email,
                            authState.staySignedIn,
-                           &response);
+                           &response,
+                           true);
 
          // redirect
          response.setMovedTemporarily(pConn->request(), authState.appUri);
@@ -672,8 +677,13 @@ void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 void signIn(const core::http::Request& request,
             core::http::Response* pResponse)
 {
-   // clear cookies
-   removeUserIdentifier(request, pResponse);
+   // any attempt to load the sign in page with a valid cookie is sent back
+   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+   if (!cookieUsername.empty())
+   {
+      pResponse->setMovedTemporarily(request, "./");
+      return;
+   }
 
    // get the path to the login file
    Options& options = server::options();

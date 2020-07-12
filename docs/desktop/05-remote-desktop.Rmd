@@ -36,7 +36,7 @@ On the Session Server Settings dialog, there are two options: `Start new session
 
 ### Configuration file
 
-In addition to end-users configuring session servers via the UI, you may pre-configuration session server settings via a config file named `session-server.conf` stored in a system location. This causes the session server settings to be read-only by users, and they cannot modify the settings in any way.
+In addition to end-users configuring session servers via the UI, you may pre-configuration session server settings via a config file named `session-servers.conf` stored in a system location. This causes the session server settings to be read-only by users, and they cannot modify the settings in any way.
 
 On Windows, the file is `%programdata%\RStudio\session-servers.conf`. On macOS and Linux it is `/etc/rstudio/session-servers.conf`.
 

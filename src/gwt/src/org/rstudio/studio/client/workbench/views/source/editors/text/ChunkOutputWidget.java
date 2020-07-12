@@ -1,7 +1,7 @@
 /*
  * ChunkOutputWidget.java
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,9 +18,11 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import org.rstudio.core.client.ClassIds;
 import org.rstudio.core.client.ColorUtil;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Size;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.widget.ProgressSpinner;
 import org.rstudio.studio.client.RStudioGinjector;
@@ -240,6 +242,24 @@ public class ChunkOutputWidget extends Composite
    public int getState()
    {
       return state_;
+   }
+
+   public void setClassId(String value)
+   {
+      if (StringUtil.isNullOrEmpty(value))
+         value = ClassIds.CHUNK;
+      else if (!value.startsWith(ClassIds.CHUNK_OUTPUT))
+         value = new String(ClassIds.CHUNK_OUTPUT + "_" + ClassIds.idSafeString(value));
+
+      // The class ID will change if the Chunk's name changes so we need to clear any previous
+      // class ids set here.
+      if (!StringUtil.equals(ClassIds.idSafeString(value), classId_))
+      {
+         if (!StringUtil.isNullOrEmpty(classId_))
+            ClassIds.removeClassId(this, classId_);
+         classId_ = value;
+         ClassIds.assignClassId(this, classId_);
+      }
    }
 
    public void setOptions(RmdChunkOptions options)
@@ -932,6 +952,7 @@ public class ChunkOutputWidget extends Composite
    private int lastOutputType_ = RmdChunkOutputUnit.TYPE_NONE;
    private boolean hasErrors_ = false;
    private boolean hideSatellitePopup_ = false;
+   private String classId_;
    
    private Timer collapseTimer_ = null;
    private final String documentId_;

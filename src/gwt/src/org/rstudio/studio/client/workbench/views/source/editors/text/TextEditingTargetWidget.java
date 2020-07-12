@@ -671,7 +671,8 @@ public class TextEditingTargetWidget
       boolean isPlainMarkdown = fileType.isPlainMarkdown();
       boolean isCpp = fileType.isCpp();
       boolean isScript = fileType.isScript();
-      boolean isRMarkdown2 = extendedType_ == "rmarkdown";
+      boolean isRMarkdown2 = extendedType_ != null && 
+                             extendedType_.startsWith(SourceDocument.XT_RMARKDOWN_PREFIX);
       boolean canPreviewFromR = fileType.canPreviewFromR();
       boolean terminalAllowed = session_.getSessionInfo().getAllowShell();
       
@@ -913,11 +914,15 @@ public class TextEditingTargetWidget
          for (String pkg: packages)
             deps.add(Dependency.cranPackage(pkg));
          
+         String scriptName = StringUtil.isNullOrEmpty(docUpdateSentinel_.getPath()) ?
+            "R Script" :
+            FilePathUtils.friendlyFileName(docUpdateSentinel_.getPath());
+            
          // Install them using the dependency manager; provide a "prompt"
          // function that just accepts the list (since the user has already been
          // prompted here in the editor)
          RStudioGinjector.INSTANCE.getDependencyManager().withDependencies(
-               "Install " + FilePathUtils.friendlyFileName(docUpdateSentinel_.getPath()) + " dependencies", 
+               "Install " + scriptName + " dependencies", 
                (String dependencies, CommandWithArg<Boolean> result) -> result.execute(true),
                deps, false, null);
          hideWarningBar();
@@ -1244,7 +1249,7 @@ public class TextEditingTargetWidget
             publishButton_.setContentPath(publishPath, "");
             publishButton_.setContentType(RSConnect.CONTENT_TYPE_APP_SINGLE);
          }
-         else if (type == SourceDocument.XT_RMARKDOWN)
+         else if (type.startsWith(SourceDocument.XT_RMARKDOWN_PREFIX))
          {
             // don't publish markdown docs as static
             publishButton_.setRmd(publishPath, 

@@ -2,7 +2,7 @@
  * 
  * DocTabLayoutPanel.java
  *
- * Copyright (C) 2009-19 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,6 +16,7 @@
 package org.rstudio.core.client.theme;
 
 import org.rstudio.core.client.BrowseCap;
+import org.rstudio.core.client.ClassIds;
 import org.rstudio.core.client.Point;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.DomUtils;
@@ -112,6 +113,7 @@ public class DocTabLayoutPanel
       styles_ = ThemeResources.INSTANCE.themeStyles();
       addStyleName(styles_.docTabPanel());
       addStyleName(styles_.moduleTabPanel());
+      ClassIds.assignClassId(this, ClassIds.SOURCE_PANEL);
       dragManager_ = new DragManager();
       
       // listen for global drag events (these are broadcast from other windows
@@ -234,20 +236,36 @@ public class DocTabLayoutPanel
       fireEvent(event);
    }
 
-   @Override
-   public void selectTab(int index)
+   /**
+    * Selects the given tab.
+    * 
+    * @param index       The tab to select.
+    * @param alwaysFocus Whether to focus the tab regardless of whether we
+    *                    previously had input focus.
+    */
+   public void selectTab(int index, boolean alwaysFocus)
    {
       // select the tab, but don't fire events (we need to fire our own)
       super.selectTab(index, false);
-      
-      // determine whether focus is currently inside the container
-      boolean focused = DomUtils.contains(getElement(), DomUtils.getActiveElement());
+
+      boolean focused = alwaysFocus;
+      if (!focused)
+      {
+         // determine whether focus is currently inside the container
+         focused = DomUtils.contains(getElement(), DomUtils.getActiveElement());
+      }
      
       // fire our own selection event
       fireEvent(new DocTabSelectionEvent(index, focused));
       
       // ensure the newly selected tab is visible
       ensureSelectedTabIsVisible(!RStudioGinjector.INSTANCE.getUserPrefs().reducedMotion().getValue());
+   }
+
+   @Override
+   public void selectTab(int index)
+   {
+      selectTab(index, false);
    }
 
    public void ensureSelectedTabIsVisible(boolean animate)

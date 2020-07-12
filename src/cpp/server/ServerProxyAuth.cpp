@@ -53,13 +53,14 @@ namespace {
 const char * kRedirectDelay = "redirectDelay";
 const char * kSignInUrl = "signInUrl";
 const char * kUsername = "username";
+const char * kProxiedSignIn = "/auth-proxied-sign-in";
 
 void removeAuthCookie(const http::Request& request,
                       http::Response* pResponse)
 {
    core::http::secure_cookie::remove(request,
                                      kUserIdCookie,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      boost::algorithm::starts_with(request.absoluteUri(), "https"));
 
@@ -67,7 +68,7 @@ void removeAuthCookie(const http::Request& request,
    {
       core::http::secure_cookie::remove(request,
                                         kPersistAuthCookie,
-                                        "/",
+                                        server::options().wwwUrlPathPrefix(),
                                         pResponse,
                                         boost::algorithm::starts_with(request.absoluteUri(), "https"));
    }
@@ -79,9 +80,6 @@ void redirectToProxy(const http::Request& request,
    // proceed if this is not already a redirect
    if (pResponse->headerValue("Location").empty())
    {
-      // clear cookies
-      removeAuthCookie(request, pResponse);
-
       pResponse->setMovedTemporarily(
                         request,
                         server::getServerStringOption(kAuthProxySignInUrl));
@@ -92,9 +90,6 @@ void redirectToSignIn(const http::Request& request,
                       http::Response* pResponse,
                       ErrorType error = kErrorNone)
 {
-   // clear cookies
-   removeAuthCookie(request, pResponse);
-
    // build query string
    core::http::Fields queryParams;
    queryParams.push_back(std::make_pair("appUri", request.uri()));
@@ -175,7 +170,7 @@ void setAuthCookie(const core::http::Request& request,
                                                                       0,
                                                                       0),
                                      expiry,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      secureCookie);
 
@@ -190,12 +185,12 @@ void setAuthCookie(const core::http::Request& request,
                                                                       0,
                                                                       0),
                                      expiry,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      secureCookie);
 
       // add cross site request forgery detection cookie
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, server::options().wwwUrlPathPrefix(), secureCookie, pResponse);
    }
    else
    {
@@ -213,7 +208,7 @@ void setAuthCookie(const core::http::Request& request,
                                      request,
                                      boost::posix_time::minutes(authTimeoutMinutes),
                                      expiry,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      secureCookie);
 
@@ -225,7 +220,7 @@ void setAuthCookie(const core::http::Request& request,
                                      request,
                                      boost::posix_time::minutes(authTimeoutMinutes),
                                      expiry,
-                                     "/",
+                                     server::options().wwwUrlPathPrefix(),
                                      pResponse,
                                      secureCookie);
 
@@ -234,18 +229,17 @@ void setAuthCookie(const core::http::Request& request,
       core::http::Cookie persistCookie(request,
                                        kPersistAuthCookie,
                                        persist ? "1" : "0",
-                                       "/",
+                                       server::options().wwwUrlPathPrefix(),
                                        true,
                                        secureCookie);
       persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
       pResponse->addCookie(persistCookie);
 
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, server::options().wwwUrlPathPrefix(), secureCookie, pResponse);
    }
 }
 
-std::string getUserIdentifier(const core::http::Request& request,
-                              http::Response* pResponse = nullptr)
+std::string getUsernameFromHeader(const core::http::Request& request)
 {
    // get the header
    std::string header = server::options().getOverlayOption(kAuthProxyUserHeader);
@@ -265,7 +259,13 @@ std::string getUserIdentifier(const core::http::Request& request,
    // take content prior to any slash
    std::size_t pos = usernameHeader.find_first_of('/');
    std::string proxyUsername = usernameHeader.substr(0, pos);
+   return proxyUsername;
+}
 
+std::string getUserIdentifier(const core::http::Request& request,
+                              http::Response* pResponse = nullptr)
+{
+   std::string proxyUsername = getUsernameFromHeader(request);
    if (!pResponse)
    {
       // if we got here, this is a result of the session proxy filter
@@ -278,20 +278,15 @@ std::string getUserIdentifier(const core::http::Request& request,
    if (proxyUsername.empty())
       return std::string();
 
-   if (request.cookieValue(kUserIdCookie).empty())
+   // this request was presented with a previously generated auth cookie
+   // ensure that the proxy username matches the supplied auth cookie
+   // if not, we need to force the user to log back in, because the cookie
+   // has expired due to timeout
+   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+   if (cookieUsername != proxyUsername)
    {
-      redirectToSignIn(request, pResponse);
+      removeAuthCookie(request, pResponse);
       return std::string();
-   }
-   else
-   {
-      // this request was presented with a previously generated auth cookie
-      // ensure that the proxy username matches the supplied auth cookie
-      // if not, we need to force the user to log back in, because the cookie
-      // has expired due to timeout
-      std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
-      if (cookieUsername != proxyUsername)
-         return std::string();
    }
 
    // usernames match - auth granted
@@ -388,7 +383,7 @@ bool mainPageFilter(const http::Request& request, http::Response* pResponse)
    std::string userIdentifier = getUserIdentifier(request, pResponse);
    if (userIdentifier.empty())
    {
-      redirectToProxy(request, pResponse);
+      redirectToSignIn(request, pResponse);
       return false;
    }
    return true;
@@ -397,13 +392,16 @@ bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 void signInThenContinue(const core::http::Request& request,
                         core::http::Response* pResponse)
 {
+   // clear cookies - they are invalid if we got here
+   removeAuthCookie(request, pResponse);
+
    redirectToSignIn(request, pResponse);
 }
 
 void refreshCredentialsThenContinue(
             boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   redirectToSignIn(pConnection->request(), &pConnection->response());
+   signInThenContinue(pConnection->request(), &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -453,29 +451,37 @@ void loadSignInPage(const http::Request& request,
 
 void signIn(const http::Request& request, http::Response* pResponse)
 {
-   // this redirect via POST ensures the resulting Location URL
-   // will contain any prefixes that exist for /auth-sign-in
-   // otherwise, the URL could be missing the /s/<sessionid> path
-   if (boost::iequals(request.method(), "POST"))
+   // any attempt to load the sign in page with a valid cookie is sent back
+   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+   if (!cookieUsername.empty())
    {
-      std::string appUri = request.formFieldValue("appUri");
-      if (appUri.empty() || appUri[0] != '/')
-         appUri = "/" + appUri;
-
-      pResponse->setMovedTemporarily(request, appUri);
+      pResponse->setMovedTemporarily(request, "./");
       return;
    }
 
-   std::string proxyUsername = getUserIdentifier(request);
+   std::string proxyUsername = getUsernameFromHeader(request);
    if (proxyUsername.empty())
    {
       redirectToProxy(request, pResponse);
       return;
    }
 
-   // redirect to self with an error, display the error
-   if (!request.queryParamValue(kErrorParam).empty()) {
-      loadSignInPage(request, pResponse, proxyUsername);
+   loadSignInPage(request, pResponse, proxyUsername);
+}
+
+void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
+{
+   const http::Request& request = pConn->request();
+   http::Response* pResponse = &pConn->response();
+
+   std::string appUri = request.formFieldValue("appUri");
+   if (appUri.empty() || appUri[0] != '/')
+      appUri = "/" + appUri;
+
+   std::string proxyUsername = getUsernameFromHeader(request);
+   if (proxyUsername.empty())
+   {
+      redirectToProxy(request, pResponse);
       return;
    }
 
@@ -533,7 +539,8 @@ void signIn(const http::Request& request, http::Response* pResponse)
                            "",
                            proxyUsername));
 
-   loadSignInPage(request, pResponse, proxyUsername);
+   pResponse->setMovedTemporarily(request, appUri);
+   pConn->writeResponse(pResponse);
 }
 
 void signOut(const http::Request& request, http::Response* pResponse)
@@ -639,6 +646,8 @@ Error initialize()
       handler.signOut = signOut;
       handler.refreshAuthCookies = boost::bind(setAuthCookie, _1, _2, _3, _4, true);
       auth::handler::registerHandler(handler);
+
+      uri_handlers::add(kProxiedSignIn, doSignIn);
    }
 
    return Success();

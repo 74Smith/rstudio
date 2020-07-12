@@ -6,6 +6,7 @@ dictionaries/
 libclang/
 mathjax*/
 node-webkit/
+node/
 overlay/
 packrat/
 pandoc/

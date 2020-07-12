@@ -136,7 +136,18 @@ void handleLaunchError(bool licenseLimitedSession,
                        const Error& error)
 {
    if (!http::isConnectionTerminatedError(error))
-      LOG_ERROR(error);
+   {
+      if (error.getCode() == core::json::errc::LaunchParametersMissing)
+      {
+         // quietly log this - it happens frequently in normal flow and generally leads
+         // to unnecessary worry that there is something wrong when there isn't
+         LOG_DEBUG_MESSAGE("Launch params missing for session " + error.getProperty("session"));
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
 
    if (licenseLimitedSession)
       removePendingLaunch(username);
@@ -278,7 +289,8 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
       {
          int numSessions = activeSessions.size();
 
-         if (numSessions > maxSessions - s_pendingLaunchCount - 1)
+         // running sessions + other launching sessions + this attempt
+         if (numSessions + s_pendingLaunchCount + 1 > maxSessions)
          {
             // maximum amount of sessions has been hit
             Error error = systemError(boost::system::errc::operation_not_permitted,

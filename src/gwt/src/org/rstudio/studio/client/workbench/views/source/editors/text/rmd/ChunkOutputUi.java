@@ -1,7 +1,7 @@
 /*
  * ChunkOutputUi.java
  *
- * Copyright (C) 2009-16 by RStudio, PBC
+ * Copyright (C) 2009-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -65,6 +65,8 @@ public class ChunkOutputUi
       }
 
       outputWidget_ = widget;
+      // label_ should only be set by this function
+      setChunkLabel(def.getChunkLabel());
       
       // sync the widget's expanded/collapsed state to the underlying chunk
       // definition (which is persisted)
@@ -107,9 +109,21 @@ public class ChunkOutputUi
       return def_.getChunkId();
    }
    
+   public String getChunkLabel()
+   {
+      return label_;
+   }
+
+   public void setChunkLabel(String label)
+   {
+      label_ = label;
+      if (outputWidget_ != null)
+         outputWidget_.setClassId(label);
+   }
+
    public Scope getScope()
    {
-      return display_.getCurrentChunk(Position.create(getCurrentRow(), 1));
+      return display_.getChunkAtPosition(Position.create(getCurrentRow(), 1));
    }
 
    public LineWidget getLineWidget()
@@ -131,6 +145,7 @@ public class ChunkOutputUi
    {
       def_.setOptions(options);
       outputWidget_.setOptions(options);
+      setChunkLabel(def_.getChunkLabel());
    }
    
    public void remove()
@@ -255,6 +270,8 @@ public class ChunkOutputUi
    private final String chunkId_;
    private final String docId_;
    private final ChunkDefinition def_;
+
+   private String label_;
 
    private boolean attached_ = false;
    private HandlerRegistration renderHandlerReg_ = null;

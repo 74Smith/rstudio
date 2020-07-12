@@ -270,14 +270,14 @@ bool addItemSize(const FilePath& item, boost::shared_ptr<uintmax_t> pTotal)
 }
 
 bool copySingleItem(const FilePath& from, const FilePath& to,
-                    const FilePath& path)
+                    const FilePath& path, bool overwrite)
 {
    std::string relativePath = path.getRelativePath(from);
    FilePath target = to.completePath(relativePath);
 
    Error error = path.isDirectory() ?
                  target.ensureDirectory() :
-                 path.copy(target);
+                 path.copy(target, overwrite);
    if (error)
       log::logError(error);
 
@@ -351,6 +351,17 @@ std::string FilePath::createAliasedPath(const FilePath& in_filePath, const FileP
    // Special case for "~"
    if (in_filePath == in_userHomePath)
       return s_homePathLeafAlias;
+
+#ifdef _WIN32
+   // Also check for case where paths are identical
+   // after normalizing separators.
+   bool samePath =
+       in_filePath.m_impl->Path.generic_path() ==
+       in_userHomePath.m_impl->Path.generic_path();
+
+   if (samePath)
+      return s_homePathLeafAlias;
+#endif
 
    // if the path is contained within the home path then alias it
    if (in_filePath.isWithin(in_userHomePath))
@@ -592,11 +603,14 @@ FilePath FilePath::completePath(const std::string& in_filePath) const
    }
 }
 
-Error FilePath::copy(const FilePath& in_targetPath) const
+Error FilePath::copy(const FilePath& in_targetPath, bool overwrite) const
 {
    try
    {
-      boost::filesystem::copy_file(m_impl->Path, in_targetPath.m_impl->Path);
+      boost::filesystem::copy_option::enum_type option = overwrite
+         ? boost::filesystem::copy_option::overwrite_if_exists
+         : boost::filesystem::copy_option::fail_if_exists;
+      boost::filesystem::copy_file(m_impl->Path, in_targetPath.m_impl->Path, option);
       return Success();
    }
    catch(const boost::filesystem::filesystem_error& e)
@@ -608,13 +622,13 @@ Error FilePath::copy(const FilePath& in_targetPath) const
    }
 }
 
-Error FilePath::copyDirectoryRecursive(const FilePath& in_targetPath) const
+Error FilePath::copyDirectoryRecursive(const FilePath& in_targetPath, bool overwrite) const
 {
    Error error = in_targetPath.ensureDirectory();
    if (error)
       return error;
 
-   return getChildrenRecursive(boost::bind(copySingleItem, *this, in_targetPath, _2));
+   return getChildrenRecursive(boost::bind(copySingleItem, *this, in_targetPath, _2, overwrite));
 }
 
 Error FilePath::createDirectory(const std::string& in_filePath) const
@@ -844,11 +858,14 @@ FilePath FilePath::getParent() const
 
 std::string FilePath::getRelativePath(const FilePath& in_parentPath) const
 {
-   path_t relativePath =
-      m_impl->Path.lexically_normal().lexically_relative(
-         in_parentPath.m_impl->Path.lexically_normal());
-
-   return BOOST_FS_PATH2STR(relativePath);
+   // NOTE: On Windows, we need to explicitly normalize separators.
+   // We use forward slashes since most of our file APIs prefer
+   // these separators, and Windows APIs transparently translate
+   // forward slashes to backslashes anyhow.
+   path_t self = m_impl->Path.generic_path().lexically_normal();
+   path_t parent = in_parentPath.m_impl->Path.generic_path().lexically_normal();
+   path_t relative = self.lexically_relative(parent);
+   return BOOST_FS_PATH2STR(relative);
 }
 
 uintmax_t FilePath::getSize() const
@@ -1070,7 +1087,7 @@ Error FilePath::makeCurrentPath(bool in_autoCreate) const
    }
 }
 
-Error FilePath::move(const FilePath& in_targetPath, MoveType in_type) const
+Error FilePath::move(const FilePath& in_targetPath, MoveType in_type, bool overwrite) const
 {
    try
    {
@@ -1084,7 +1101,7 @@ Error FilePath::move(const FilePath& in_targetPath, MoveType in_type) const
       {
          // this error implies that we're trying to move a file from one
          // device to another; in this case, fall back to copy/delete
-         return moveIndirect(in_targetPath);
+         return moveIndirect(in_targetPath, overwrite);
       }
       Error error(e.code(), ERROR_LOCATION);
       addErrorProperties(m_impl->Path, &error);
@@ -1093,7 +1110,7 @@ Error FilePath::move(const FilePath& in_targetPath, MoveType in_type) const
    }
 }
 
-Error FilePath::moveIndirect(const FilePath& in_targetPath) const
+Error FilePath::moveIndirect(const FilePath& in_targetPath, bool overwrite) const
 {
    // when target is a directory, moving has the effect of moving *into* the
    // directory (rather than *replacing* it); simulate that behavior here
@@ -1102,7 +1119,7 @@ Error FilePath::moveIndirect(const FilePath& in_targetPath) const
 
    // copy the file or directory to the new location
    Error error = isDirectory() ?
-                 copyDirectoryRecursive(target) : copy(target);
+                 copyDirectoryRecursive(target, overwrite) : copy(target, overwrite);
    if (error)
       return error;
 

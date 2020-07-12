@@ -116,10 +116,11 @@ void SessionProxy::start(
    const std::vector<Node>& nodes,
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    const core::http::Headers& extraHeaders,
-   ProxyFailedHandler onFailed)
+   ProxyFailedHandler onFailed,
+   const session_proxy::ClientHandler& clientHandler)
 {
    boost::shared_ptr<SessionProxy> pProxy(new SessionProxy(
-                        nodes, ptrConnection, extraHeaders, onFailed));
+                        nodes, ptrConnection, extraHeaders, onFailed, clientHandler));
    pProxy->tryNextNode();
 }
 
@@ -148,7 +149,8 @@ void SessionProxy::tryNextNode()
                      boost::bind(&SessionProxy::errorHandler,
                                  SessionProxy::shared_from_this(),
                                  _1),
-                     ptrConnection_);
+                     ptrConnection_,
+                     clientHandler_);
       }
       else
       {

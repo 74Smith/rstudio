@@ -905,6 +905,11 @@
             "default": true,
             "description": "Whether to restore the last project when starting RStudio."
         },
+        "project_safe_startup_seconds": {
+            "type": "integer",
+            "default": 30,
+            "description": "The number of seconds after which a project is deemed to have successfully started."
+        },
         "use_tinytex": {
             "type": "boolean",
             "default": false,
@@ -967,11 +972,6 @@
             "type": "integer",
             "default": 2000,
             "description": "Number of milliseconds to wait after last keystroke before updating live region."
-        },
-        "aria_application_role": {
-            "type": "boolean",
-            "default": false,
-            "description": "Whether to tell screen readers that the entire page is an application."
         },
         "reduced_motion": {
             "type": "boolean",
@@ -1038,4 +1038,3 @@
         }
     }
 }
-

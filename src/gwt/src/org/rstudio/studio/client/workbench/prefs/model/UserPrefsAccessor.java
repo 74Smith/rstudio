@@ -1497,6 +1497,14 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * The number of seconds after which a project is deemed to have successfully started.
+    */
+   public PrefValue<Integer> projectSafeStartupSeconds()
+   {
+      return integer("project_safe_startup_seconds", 30);
+   }
+
+   /**
     * Use tinytex to compile .tex files.
     */
    public PrefValue<Boolean> useTinytex()
@@ -1592,14 +1600,6 @@ public class UserPrefsAccessor extends Prefs
    public PrefValue<Integer> typingStatusDelayMs()
    {
       return integer("typing_status_delay_ms", 2000);
-   }
-
-   /**
-    * Whether to tell screen readers that the entire page is an application.
-    */
-   public PrefValue<Boolean> ariaApplicationRole()
-   {
-      return bool("aria_application_role", false);
    }
 
    /**
@@ -2020,6 +2020,8 @@ public class UserPrefsAccessor extends Prefs
          hideObjectFiles().setValue(layer, source.getBool("hide_object_files"));
       if (source.hasKey("restore_last_project"))
          restoreLastProject().setValue(layer, source.getBool("restore_last_project"));
+      if (source.hasKey("project_safe_startup_seconds"))
+         projectSafeStartupSeconds().setValue(layer, source.getInteger("project_safe_startup_seconds"));
       if (source.hasKey("use_tinytex"))
          useTinytex().setValue(layer, source.getBool("use_tinytex"));
       if (source.hasKey("clean_texi2dvi_output"))
@@ -2040,8 +2042,6 @@ public class UserPrefsAccessor extends Prefs
          enableScreenReader().setValue(layer, source.getBool("enable_screen_reader"));
       if (source.hasKey("typing_status_delay_ms"))
          typingStatusDelayMs().setValue(layer, source.getInteger("typing_status_delay_ms"));
-      if (source.hasKey("aria_application_role"))
-         ariaApplicationRole().setValue(layer, source.getBool("aria_application_role"));
       if (source.hasKey("reduced_motion"))
          reducedMotion().setValue(layer, source.getBool("reduced_motion"));
       if (source.hasKey("tab_key_move_focus"))

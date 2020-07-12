@@ -1035,7 +1035,7 @@ public class TextEditingTargetNotebook
          {
             // save scope and widget
             int terminalLine = widget.getRow() - 1;
-            Scope scope = docDisplay_.getCurrentChunk(Position.create(
+            Scope scope = docDisplay_.getChunkAtPosition(Position.create(
                   terminalLine, 1));
             ChunkOutputWidget outputWidget = output.getOutputWidget();
 
@@ -1108,13 +1108,15 @@ public class TextEditingTargetNotebook
       {
          Position thisStart = thisScope.getBodyStart();
          Position thisEnd = thisScope.getEnd();
+         String chunkId = getCurrentChunkId();
+
          if (((lastStart_ == null && thisStart == null) ||
               (lastStart_ != null && lastStart_.compareTo(thisStart) == 0)) &&
              ((lastEnd_ == null && thisEnd == null) ||
-              (lastEnd_ != null && lastEnd_.compareTo(thisEnd) == 0))) 
-         {
+              (lastEnd_ != null && lastEnd_.compareTo(thisEnd) == 0)) &&
+             ((chunkId != null && outputs_.containsKey(chunkId)) &&
+              outputs_.get(chunkId).getChunkLabel() == thisScope.getLabel()))
             return;
-         }
 
          lastStart_ = Position.create(thisScope.getBodyStart());
          lastEnd_ = Position.create(thisScope.getEnd());
@@ -1139,6 +1141,8 @@ public class TextEditingTargetNotebook
                   docUpdateSentinel_.getId(), output.getChunkId(), "", 0, 
                   ChunkChangeEvent.CHANGE_REMOVE));
          }
+         if (!StringUtil.equals(scope.getChunkLabel(), output.getChunkLabel()))
+            output.setChunkLabel(scope.getChunkLabel());
       }
    }
 
@@ -1146,7 +1150,7 @@ public class TextEditingTargetNotebook
          ScopeList scopes)
    {
       // find the chunk at this row
-      Scope chunk = display.getCurrentChunk(Position.create(row, 0));
+      Scope chunk = display.getChunkAtPosition(Position.create(row, 0));
       if (chunk == null)
          return "";
       

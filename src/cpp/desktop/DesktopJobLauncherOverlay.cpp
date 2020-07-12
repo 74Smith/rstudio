@@ -925,7 +925,12 @@ void JobLauncherImpl::onCookieAdded(const QNetworkCookie& cookie)
       {
          authCookies_[sessionServer_->label() + "." + cookieName] = cookie;
 
-         if (authenticating_)
+         bool hasAuthCookies = 
+            authCookies_.count(sessionServer_->label() + "." + "user-id") > 0 &&
+            authCookies_.count(sessionServer_->label() + "." + kCSRFTokenCookie) > 0 &&
+            authCookies_.count(sessionServer_->label() + "." + "user-list-id") > 0;
+
+         if (authenticating_ && hasAuthCookies)
          {
             closeAuthWindow();
             deliverEvent(kServerConnectSucceeded);
@@ -1356,9 +1361,19 @@ void JobLauncherImpl::onRpcConnection(boost::shared_ptr<http::AsyncConnection> p
    {
       // options request indicates that the browser is doing CORS checking
       // so instead of forwarding this upstream, just respond with CORS headers
-      pConnection->response().setHeader("Access-Control-Allow-Origin", "*");
+      std::string origin = pConnection->request().headerValue("Origin");
+      if (origin.empty())
+         origin = "*";
+
+      std::string requestHeaders = pConnection->request().headerValue("Access-Control-Request-Headers");
+      if (requestHeaders.empty())
+         requestHeaders = "*";
+
+      pConnection->response().setHeader("Access-Control-Allow-Origin", origin);
+      pConnection->response().setHeader("Access-Control-Allow-Headers", requestHeaders);
       pConnection->response().setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      pConnection->response().setHeader("Access-Control-Allow-Headers", "*");
+      pConnection->response().setHeader("Access-Control-Max-Age", "86400");
+      pConnection->response().setHeader("Vary", "Origin");
       pConnection->response().setStatusCode(http::status::Ok);
       pConnection->writeResponse();
       return;
