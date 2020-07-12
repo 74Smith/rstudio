@@ -447,8 +447,8 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
       }
 
       // attempt to decrypt the password to forward on to rsandbox
-      Error error = crypto::decryptBase64EncodedString(encryptedPassword, http::secure_cookie::getKey(),
-                                                       iv, &decryptedPassword);
+      Error error = crypto::decryptAndBase64Decode(encryptedPassword, http::secure_cookie::getKey(),
+                                                       iv, decryptedPassword);
       if (error)
       {
          comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),

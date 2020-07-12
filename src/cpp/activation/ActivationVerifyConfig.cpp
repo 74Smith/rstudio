@@ -185,7 +185,7 @@ void VerifyConfig::setTrialExpiryDate(time_t expires)
    std::vector<unsigned char> key(trialKey, trialKey + 16);
    std::vector<unsigned char> encrypted;
    std::string encoded;
-   core::system::crypto::aesEncrypt(data, key, iv, &encrypted);
+   core::system::crypto::aesEncrypt(data, key, iv, encrypted);
 
    // combine the iv and the encrypted time to get the final value to store
    std::vector<unsigned char> value;
@@ -236,7 +236,7 @@ int VerifyConfig::trialDaysRemaining() const
    // decrypt the remainder
    std::vector<unsigned char> decrypted;
    std::vector<unsigned char> key(trialKey, trialKey + 16);
-   error = core::system::crypto::aesDecrypt(encrypted, key, iv, &decrypted);
+   error = core::system::crypto::aesDecrypt(encrypted, key, iv, decrypted);
    if (error)
    {
       // AES decryption failed

@@ -62,10 +62,10 @@ void onCookieRevoked(const std::string& cookie)
    // encrypt cookie using secure cookie key
    std::string iv;
    std::string encryptedCookie;
-   core::system::crypto::encryptDataAsBase64EncodedString(cookie,
-                                                          core::http::secure_cookie::getKey(),
-                                                          &iv,
-                                                          &encryptedCookie);
+   core::system::crypto::encryptAndBase64Encode(cookie,
+                                                core::http::secure_cookie::getKey(),
+                                                iv,
+                                                encryptedCookie);
 
    // create and send revoked cookie distributed event
    json::Object data;
@@ -851,8 +851,8 @@ void handleDistributedEvent(const DistributedEvent& event)
       }
 
       std::string cookie;
-      error = core::system::crypto::decryptBase64EncodedString(
-               payload, core::http::secure_cookie::getKey(), iv, &cookie);
+      error = core::system::crypto::decryptAndBase64Decode(
+               payload, core::http::secure_cookie::getKey(), iv, cookie);
 
       if (error)
       {

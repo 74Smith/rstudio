@@ -52,10 +52,10 @@ void onUserAuthenticated(const std::string& username,
       // encrypt user's password using secure cookie key
       std::string iv;
       std::string encryptedPassword;
-      core::system::crypto::encryptDataAsBase64EncodedString(password,
-                                                             core::http::secure_cookie::getKey(),
-                                                             &iv,
-                                                             &encryptedPassword);
+      core::system::crypto::encryptAndBase64Encode(password,
+                                                   core::http::secure_cookie::getKey(),
+                                                   iv,
+                                                   encryptedPassword);
 
       // create and send password update distributed event
       json::Object data;
@@ -115,8 +115,8 @@ void handleDistributedEvent(const DistributedEvent& event)
       }
 
       std::string password;
-      error = core::system::crypto::decryptBase64EncodedString(
-               payload, core::http::secure_cookie::getKey(), iv, &password);
+      error = core::system::crypto::decryptAndBase64Decode(
+               payload, core::http::secure_cookie::getKey(), iv, password);
 
       if (error)
       {
