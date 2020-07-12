@@ -54,6 +54,9 @@ enum ErrorType
    kErrorSamlInvalid,
    kErrorSamlBadStatus,
    kErrorSamlNoUser,
+   kErrorOpenIdInvalid,
+   kErrorOpenIdBadStatus,
+   kErrorOpenIdNoUser,
    kErrorProxiedBadSignature,
 };
 

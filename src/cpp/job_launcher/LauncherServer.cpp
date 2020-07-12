@@ -98,7 +98,7 @@ bool popVersionFromRequestPath(std::string* pRequestPath,
                                int* pOutVersion)
 {
    // check path for form /vX/resource
-   boost::smatch matches ;
+   boost::smatch matches;
    if (boost::regex_match(*pRequestPath, matches, s_versionRegex))
    {
       std::string versionStr = matches[1];

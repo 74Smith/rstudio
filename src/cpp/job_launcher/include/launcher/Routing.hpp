@@ -128,7 +128,7 @@ public:
    {
       // check for variables in form {ABC}
       boost::regex re("{([\\S]+)}");
-      boost::smatch matches ;
+      boost::smatch matches;
       isUriParam_ = boost::regex_match(uriSegment, matches, re);
       paramName_ = matches[1];
    }

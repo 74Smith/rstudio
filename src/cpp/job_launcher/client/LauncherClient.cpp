@@ -1335,7 +1335,7 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
 
        (*pOutput) += output;
 
-       boost::smatch matches ;
+       boost::smatch matches;
        if (boost::regex_search(*pOutput, matches, portRegex))
        {
           std::string port = matches[1];

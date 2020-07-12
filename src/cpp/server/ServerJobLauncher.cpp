@@ -732,7 +732,7 @@ Error parseLauncherPortsFile(const FilePath& portsFile)
           return ReadCollectionIgnoreLine;
 
        pPort->targetPort = portNumber;
-       return ReadCollectionAddLine ;
+       return ReadCollectionAddLine;
    });
 
    s_ports.push_back({JobTypeScope::ANY, WorkbenchScope::ANY, std::string(), ports});
@@ -742,9 +742,6 @@ Error parseLauncherPortsFile(const FilePath& portsFile)
 void launcherHandler(const http::Request& request, http::Response* pResponse)
 {
    FilePath wwwPath(options().getOverlayOption(kLauncherWwwPath));
-
-   // force revalidation on shipped files (so new copies are served after upgrade)
-   pResponse->setCacheWithRevalidationHeaders();
 
    pResponse->setCacheableFile(
          wwwPath.completePath(http::util::pathAfterPrefix(request, "/launcher/")),
@@ -1259,15 +1256,9 @@ void setProfile(const std::string& sessionUrl,
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
 
 
-   // disable project sharing (if enabled)
-   // project sharing not yet supported for launcher sessions
    if (getServerBoolOption(kServerProjectSharing))
    {
-      pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
-
-      LOG_WARNING_MESSAGE("Project sharing is currently not supported when running launcher "
-                          "sessions. It has automatically been disabled for session " +
-                          sessionIdentifier);
+      pProfile->config.args.push_back({"--" kSessionCollabServer, "1"});
    }
 
    if (isContainerSession)
@@ -1291,12 +1282,7 @@ void setProfile(const std::string& sessionUrl,
    {
       if (callbackAddressDisabled && getServerBoolOption(kServerProjectSharing))
       {
-         pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
-
-         LOG_WARNING_MESSAGE(std::string(kLauncherSessionsCallbackAddress) +
-                             " must be set when using launcher sessions with project sharing. This should be set "
-                             " to a reachable address that rserver is running on from any launcher session node. "
-                             " Disabling project sharing for session " + sessionIdentifier);
+         pProfile->config.args.push_back({"--" kSessionCollabServer, "1"});
       }
 
       // tell rsession to bind on a random port

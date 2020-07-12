@@ -99,7 +99,7 @@ Error Config::read()
 
             // check for a section
             boost::regex re("\\[\\s*([\\d\\w\\-]+)\\s*\\]");
-            boost::smatch matches ;
+            boost::smatch matches;
             if (boost::regex_match(line, matches, re))
             {
                std::string name = string_utils::toLower(matches[1]);
@@ -272,6 +272,10 @@ Error Config::read()
                connectionTimeout_ = boost::posix_time::seconds(timeout);
             else
                connectionTimeout_ = boost::posix_time::time_duration(boost::posix_time::pos_infin);
+         }
+         else
+         {
+            connectionTimeout_ = boost::posix_time::seconds(10);
          }
 
          if (verifySslCerts.empty())

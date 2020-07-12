@@ -1,0 +1,341 @@
+/*
+ * DbMain.cpp
+ *
+ * Copyright (C) 2020 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <shared_core/Error.hpp>
+
+#include <core/CrashHandler.hpp>
+#include <core/Log.hpp>
+#include <core/ProgramStatus.hpp>
+
+#include <core/system/PosixChildProcess.hpp>
+#include <core/system/PosixSystem.hpp>
+#include <shared_core/system/User.hpp>
+
+#include <core/json/JsonRpc.hpp>
+
+#include "DbOptions.hpp"
+
+using namespace rstudio;
+using namespace rstudio::core;
+
+FilePath s_executablePath;
+
+Error runRpcSend(const std::string& rpcEndpoint,
+                 const json::Array& params,
+                 json::JsonRpcResponse* pResponse)
+{
+   // find the rpcsend binary - depending on whether this is a local dev run or
+   // an installation run, the path may vary
+   FilePath rpcSendPath = s_executablePath.getParent().completeChildPath("rpcsend");
+   if (!rpcSendPath.exists())
+   {
+      rpcSendPath = s_executablePath.getParent().getParent().completeChildPath("rpcsend/rpcsend");
+      if (!rpcSendPath.exists())
+      {
+         return systemError(boost::system::errc::no_such_file_or_directory,
+                            "Could not located rpcsend binary",
+                            ERROR_LOCATION);
+      }
+   }
+
+   std::vector<std::string> args;
+   args.push_back(rpcEndpoint);
+   args.push_back(params.write());
+
+   core::system::ProcessOptions options;
+   options.threadSafe = true;
+   core::system::SyncChildProcess child(rpcSendPath.getAbsolutePath(), args, options);
+
+   core::system::ProcessResult result;
+   Error error = child.run(std::string(), &result);
+   if (error)
+      return error;
+
+   std::string output;
+   if (result.stdOut.empty() && !result.stdErr.empty())
+      output = result.stdErr;
+   else
+      output = result.stdOut;
+
+   if (!json::JsonRpcResponse::parse(output, pResponse))
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Call to " + rpcEndpoint + " returned invalid response: " + output,
+                         ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+Error userExists(const std::string& username)
+{
+   core::system::User user;
+   Error error = core::system::User::getUserFromIdentifier(username, user);
+   if (error)
+   {
+      error.addOrUpdateProperty("description", "User account does not exist");
+   }
+
+   return error;
+}
+
+Error listUsers()
+{
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/all-users", json::Array(), &response);
+   if (error)
+      return error;
+
+   std::cout << std::setw(30) << std::left << "Username"
+             << std::setw(10) << std::left << "Status"
+             << std::setw(10) << std::left << "Admin" << std::endl;
+
+   json::Value result = response.result();
+   json::Array resultArray = result.getArray();
+   for (const auto& val : resultArray)
+   {
+      json::Object userObj = val.getObject();
+      std::string username = userObj["username"].getString();
+      std::string status = userObj["status"].getString();
+      bool admin = userObj["isAdmin"].getBool();
+      std::string isAdminStr = admin ? "true" : "false";
+
+      std::cout << std::setw(30) << std::left << username
+                << std::setw(10) << std::left << status
+                << std::setw(10) << std::left << isAdminStr << std::endl;
+   }
+
+   return Success();
+}
+
+Error addUser(const std::string& user, bool isAdmin)
+{
+   Error error = userExists(user);
+   if (error)
+      return error;
+
+   json::Array params;
+   params.push_back(user);
+   params.push_back(isAdmin);
+
+   json::JsonRpcResponse response;
+   error = runRpcSend("/add-user", params, &response);
+   if (error)
+      return error;
+
+   json::Value result = response.result();
+   if (result.isObject())
+   {
+      json::Object obj = result.getObject();
+      if (obj.hasMember("error"))
+      {
+         std::string errMsg = obj["error"].getString();
+         return systemError(boost::system::errc::operation_canceled,
+                            "Error adding user: " + errMsg,
+                            ERROR_LOCATION);
+      }
+   }
+
+   std::cout << "User added" << std::endl;
+   return Success();
+}
+
+Error lockUser(const std::string& user)
+{
+   // note - we do not check for existence of user here
+   // this allows admins to lock users that no longer exist
+
+   json::Array params;
+   params.push_back(user);
+
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/lock-user", params, &response);
+   if (error)
+      return error;
+
+   json::Value result = response.result();
+   if (result.isObject())
+   {
+      json::Object obj = result.getObject();
+      if (obj.hasMember("error"))
+      {
+         std::string errMsg = obj["error"].getString();
+         return systemError(boost::system::errc::operation_canceled,
+                            "Error locking user: " + errMsg,
+                            ERROR_LOCATION);
+      }
+   }
+
+   std::cout << "User locked" << std::endl;
+   return Success();
+}
+
+Error unlockUser(const std::string& user)
+{
+   Error error = userExists(user);
+   if (error)
+      return error;
+
+   json::Array params;
+   params.push_back(user);
+
+   json::JsonRpcResponse response;
+   error = runRpcSend("/unlock-user", params, &response);
+   if (error)
+      return error;
+
+   json::Value result = response.result();
+   if (result.isObject())
+   {
+      json::Object obj = result.getObject();
+      if (obj.hasMember("error"))
+      {
+         std::string errMsg = obj["error"].getString();
+         return systemError(boost::system::errc::operation_canceled,
+                            "Error unlocking user: " + errMsg,
+                            ERROR_LOCATION);
+      }
+   }
+
+   std::cout << "User unlocked" << std::endl;
+   return Success();
+}
+
+Error setAdmin(const std::string& user, bool isAdmin)
+{
+   Error error = userExists(user);
+   if (error)
+      return error;
+
+   json::Array params;
+   params.push_back(user);
+   params.push_back(isAdmin);
+
+   json::JsonRpcResponse response;
+   error = runRpcSend("/set-admin", params, &response);
+   if (error)
+      return error;
+
+   json::Value result = response.result();
+   if (result.isObject())
+   {
+      json::Object obj = result.getObject();
+      if (obj.hasMember("error"))
+      {
+         std::string errMsg = obj["error"].getString();
+         return systemError(boost::system::errc::operation_canceled,
+                            "Error setting admin property for user: " + errMsg,
+                            ERROR_LOCATION);
+      }
+   }
+
+   std::cout << "Admin property updated" << std::endl;
+   return Success();
+}
+
+int main(int argc, char * const argv[])
+{
+   try
+   {
+      // initialize log
+      log::setProgramId("rserver-db");
+      core::system::initializeSystemLog("rserver-db", core::log::LogLevel::WARN);
+
+      // catch unhandled exceptions
+      Error error = crash_handler::initialize();
+      if (error)
+         LOG_ERROR(error);
+
+      if (!core::system::realUserIsRoot())
+      {
+         // we require root privilege to ensure database users are not modified by someone
+         // that has insufficient privilege
+         return core::system::exitFailure("Command must be run as root", ERROR_LOCATION);
+      }
+
+      // read options
+      db::Options& options = db::options();
+      ProgramStatus status = options.read(argc, argv);
+      if ( status.exit() )
+         return status.exitCode();
+
+      // cache executable path
+      error = core::system::executablePath(argv[0], &s_executablePath);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Cannot determine executable path");
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
+
+      // perform command
+      if (options.command() == "list-users")
+      {
+         Error error = listUsers();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "add-user")
+      {
+         Error error = addUser(options.user(), options.isAdmin());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "set-admin")
+      {
+         Error error = setAdmin(options.user(), options.isAdmin());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "lock-user")
+      {
+         Error error = lockUser(options.user());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "unlock-user")
+      {
+         Error error = unlockUser(options.user());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE("Invalid command: " + options.command());
+      }
+
+      return EXIT_SUCCESS;
+   }
+   CATCH_UNEXPECTED_EXCEPTION
+   
+   // if we got this far we had an unexpected exception
+   return EXIT_FAILURE;
+}
+

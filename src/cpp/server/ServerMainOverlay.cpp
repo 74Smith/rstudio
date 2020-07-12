@@ -39,6 +39,7 @@
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
 #include "ServerDistributedEvents.hpp"
+#include "ServerSessionCollabEdit.hpp"
 #include "ServerNginx.hpp"
 #include "ServerSessionLauncher.hpp"
 #include "ServerMonitor.hpp"
@@ -60,9 +61,10 @@
 
 #include "proxied_auth/ServerProxyAuth.hpp"
 #include "google_auth/ServerGoogleOAuth.hpp"
+#include "openid_auth/ServerOpenIDAuth.hpp"
 #include "saml_auth/ServerSAMLAuth.hpp"
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
@@ -215,6 +217,7 @@ Error initialize()
       (server::session_launcher::initialize)
       (server::proxy_auth::initialize)
       (server::google_auth::oauth::initialize)
+      (server::openid_auth::initialize)
       (server::saml_auth::initialize)
       (server::session_exec::initialize)
       (server::shared_storage::initialize)
@@ -222,6 +225,7 @@ Error initialize()
       (server::r_versions::initialize)
       (server::acls::initialize)
       (server::distributed_events::initialize)
+      (server::collab::initialize)
       (server::job_launcher::initialize)
       (server::jupyter::initialize)
       (server::vscode::initialize);

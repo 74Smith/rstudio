@@ -398,6 +398,20 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    const std::string& workingDirectory = pJob->workingDirectory;
    const std::vector<Mount>& mounts = pJob->mounts;
 
+   // validate user - if they do not exist, we cannot start a job for them
+   std::string username = pJob->user;
+   core::system::User jobUser;
+   Error error = core::system::User::User::getUserFromIdentifier(username, jobUser);
+   if (error)
+   {
+      LOG_ERROR(error);
+      comms_->sendResponse(ErrorResponse(request->requestId,
+                                         nextResponseId(),
+                                         ResponseError::InvalidRequest,
+                                         "Invalid user " + username));
+      return;
+   }
+
    // validate mounts
    for (const Mount& mount : mounts)
    {
@@ -510,6 +524,36 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    callbacks.onStderr = [=](ProcessOperations&, const std::string& output)
    {
       job_launcher::util::debugLog([=]() {return output;});
+
+      // we received stderr for the job - this generally indicates error output being
+      // logged by rsandbox, since the job executable's stderr should be redirected by bash
+      // to the job's specified output files
+      //
+      // write this stderr to the job's stderr file as the job user
+      if (!stderrFile.isEmpty())
+      {
+         std::vector<std::string> args {output};
+         ProcessResult result;
+         Error error = process_spawning::runCommand("echo", args,
+                                                    std::string(), std::vector<std::pair<std::string, std::string>>(),
+                                                    username, stderrFile.getAbsolutePath(), stderrFile.getAbsolutePath(),
+                                                    std::string(), std::string(), std::string(), std::vector<Mount>(),
+                                                    &result);
+         if (error)
+         {
+            error.addProperty("description",
+                              "Could not write rsandbox error to job output file " +
+                                 stderrFile.getAbsolutePath());
+            LOG_ERROR(error);
+         }
+
+         if (result.exitStatus != 0)
+         {
+            LOG_ERROR_MESSAGE("Could not write rsandbox error to job output file " +
+                                 stderrFile.getAbsolutePath() + " - " + result.stdErr);
+         }
+      }
+
    };
 
    // lock the job here to ensure that we are able to save its initial state
@@ -519,11 +563,11 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time();
 
    boost::shared_ptr<AsioAsyncChildProcess> child;
-   Error error = process_spawning::runCommandAsync(supervisor_, isShellCommand, command, jobArgs,
-                                                   stdin, environment, pJob->user,
-                                                   stdoutFile.getAbsolutePath(), stderrFile.getAbsolutePath(),
-                                                   workingDirectory, pamProfile, decryptedPassword,
-                                                   mounts, callbacks, &child);
+   error = process_spawning::runCommandAsync(supervisor_, isShellCommand, command, jobArgs,
+                                             stdin, environment, username,
+                                             stdoutFile.getAbsolutePath(), stderrFile.getAbsolutePath(),
+                                             workingDirectory, pamProfile, decryptedPassword,
+                                             mounts, callbacks, &child);
    if (error)
    {
       LOG_ERROR(error);

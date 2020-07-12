@@ -43,7 +43,7 @@
 #define kAuthGoogleSignIn "auth-google-sign-in"
 #define kAuthGoogleCallback "auth-google-callback"
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
@@ -281,12 +281,14 @@ void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    const http::Request& request = pConn->request();
    http::Response& response = pConn->response();
 
-   if (!auth::common::validateSignIn(request, &response))
-      return;
-
    // get the state (appUri and remember me)
    LoginState loginState = getLoginState(request, kAuthGoogleSignIn);
    std::string state = loginStateToString(loginState);
+   if (!auth::common::validateSignIn(request, &response))
+   {
+      redirectToLoginPage(pConn->request(), &response, loginState.appUri, kErrorServer);
+      return;
+   }
 
    // get username hint
    std::string username = request.formFieldValue("username");

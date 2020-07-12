@@ -51,9 +51,6 @@ void redirectToProxy(const http::Request& request,
    // proceed if this is not already a redirect
    if (pResponse->headerValue("Location").empty())
    {
-      // clear cookies
-      auth::common::clearSignInCookies(request, pResponse);
-
       pResponse->setMovedTemporarily(
                         request,
                         server::getServerStringOption(kAuthProxySignInUrl));
@@ -277,8 +274,12 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    const http::Request& request = pConn->request();
    http::Response* pResponse = &pConn->response();
 
+   std::string appUri = request.formFieldValue(kAppUri);
    if (!auth::common::validateSignIn(request, pResponse))
+   {
+      redirectToLoginPage(request, pResponse, appUri, kErrorServer);
       return;
+   }
 
    std::string proxyUsername = getUsernameFromHeader(request);
    if (proxyUsername.empty())
@@ -293,7 +294,7 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
       LOG_WARNING_MESSAGE("Request received for user " + proxyUsername +
                            " contained proxy auth header but an invalid signature. Please ensure proxy " +
                            " is correctly signing messages.");
-      redirectToLoginPage(request, pResponse, request.uri(), kErrorProxiedBadSignature);
+      redirectToLoginPage(request, pResponse, appUri, kErrorProxiedBadSignature);
       return;
    }
 
@@ -303,7 +304,6 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
    //
    // note: we do not persist the auth cookie for proxy auth because
    // we want to force users to use their company auth if they end their browser session
-   std::string appUri = request.formFieldValue(kAppUri);
    auth::common::doSignIn(request, pResponse, proxyUsername, appUri, false);
    pConn->writeResponse(pResponse);
 }
@@ -372,10 +372,14 @@ Error initialize()
       server::session_proxy::setProxyRequestFilter(sessionProxyRequestFilter);
 
       // register auth handlers
+      std::string signOutUrl = server::getServerStringOption(kAuthProxySignOutUrl);
+      if (signOutUrl.empty())
+         signOutUrl = server::getServerStringOption(kAuthProxySignInUrl);
+
       server::auth::handler::Handler handler;
       auth::common::prepareHandler(handler,
                                    signIn,
-                                   server::getServerStringOption(kAuthProxySignInUrl),
+                                   signOutUrl,
                                    userIdentifierToLocalUsername,
                                    getUserIdentifier);
       auth::handler::registerHandler(handler);

@@ -30,8 +30,8 @@ namespace utils {
 namespace load_test {
 
 // singleton
-class Options ;
-Options& options();   
+class Options;
+Options& options();
    
 class Options : boost::noncopyable
 {

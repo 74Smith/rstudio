@@ -31,6 +31,8 @@
 
 #include <core/r_util/RSessionContext.hpp>
 
+#include <server/ServerSessionProxy.hpp>
+
 #include "Node.hpp"
 
 namespace rstudio {
@@ -64,9 +66,9 @@ void sendRequest(boost::asio::io_service& ioService,
                  const rstudio::core::http::ErrorHandler& errorHandler,
                  const boost::shared_ptr<core::http::AsyncConnection>& pClientConnection
                     = boost::shared_ptr<core::http::AsyncConnection>(),
+                 const session_proxy::ClientHandler& clientHandler = session_proxy::ClientHandler(),
                  const boost::posix_time::time_duration& connectionTimeout
                     = boost::posix_time::time_duration(boost::posix_time::pos_infin));
-
 
 void DIAGNOSTICS(const std::string& diagnostics,
                  const std::string& uri = std::string(),

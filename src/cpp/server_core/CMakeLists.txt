@@ -20,6 +20,7 @@ file(GLOB_RECURSE SERVER_CORE_HEADER_FILES "*.h*")
 
 # source files
 set (SERVER_CORE_SOURCE_FILES
+   collab/FilebaseHost.cpp
    http/SecureCookie.cpp
    RVersionsScanner.cpp
    SecureKeyFile.cpp

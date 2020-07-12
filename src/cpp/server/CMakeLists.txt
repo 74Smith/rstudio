@@ -59,6 +59,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerMonitor.cpp
    ServerMultiSession.cpp
    ServerNginx.cpp
+   ServerOptionsOverlay.gen.cpp
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
    proxied_auth/ServerProxyAuth.cpp
@@ -68,6 +69,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerSessionRpc.cpp
    ServerSharedStorage.cpp
    ServerUserProfiles.cpp
+   ServerSessionCollabEdit.cpp
    ServerSessionLauncher.cpp
    ServerXdgVars.cpp
    ServerJobLauncher.cpp
@@ -87,6 +89,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/NodeSelector.cpp
    load_balancer/NodeStatus.cpp
    load_balancer/SessionProxy.cpp
+   openid_auth/ServerOpenIDAuth.cpp
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
    vscode/VSCodeOptions.cpp

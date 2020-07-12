@@ -38,6 +38,15 @@ runCommand(const std::string& command, const std::vector<std::string>& args,
            const std::string& user, core::system::ProcessResult* pResult);
 
 core::Error
+runCommand(const std::string& command,
+           const std::vector<std::string>& args, const std::string& stdin,
+           const std::vector<std::pair<std::string, std::string> >& environment,
+           const std::string& username, const std::string& stdoutFile,
+           const std::string& stderrFile, const std::string& workingDirectory,
+           const std::string& pamProfile, const std::string& password,
+           const std::vector<Mount>& mounts, core::system::ProcessResult* pResult);
+
+core::Error
 runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
                 const std::string& command,
                 const std::string& username,

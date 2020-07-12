@@ -21,6 +21,7 @@ if (NOT RSTUDIO_CONFIG_SESSION_ONLY)
    add_subdirectory(lbtester)
    add_subdirectory(pamtester)
    add_subdirectory(rpcsend)
+   add_subdirectory(db)
 endif()
 
 add_subdirectory(filebase)
@@ -48,5 +49,6 @@ install(PROGRAMS ${RSERVER_DIAGNOSTICS_SCRIPT}
 if (UNIX AND NOT APPLE)
    message(STATUS "Path ${RSTUDIO_DEPENDENCIES_DIR}")
    install(PROGRAMS ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/rserver-saml DESTINATION ${RSTUDIO_INSTALL_BIN})
+   install(PROGRAMS ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/rserver-openid DESTINATION ${RSTUDIO_INSTALL_BIN})
 endif()
 

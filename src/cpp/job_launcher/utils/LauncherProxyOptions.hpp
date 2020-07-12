@@ -29,8 +29,8 @@ namespace job_launcher {
 namespace utils {
 
 // singleton
-class Options ;
-Options& options();   
+class Options;
+Options& options();
    
 class Options : boost::noncopyable
 {
@@ -46,9 +46,11 @@ public:
                             std::ostream& osWarnings);
 
    bool verifySslCerts() const { return verifySslCerts_; }
+   const std::string& port() const {return port_; }
 
 private:
    bool verifySslCerts_;
+   std::string port_;
 };
 
 } // namespace utils

@@ -16,7 +16,6 @@ package org.rstudio.studio.client.projects.ui;
 
 import org.rstudio.core.client.events.HasSelectionCommitHandlers;
 import org.rstudio.core.client.events.SelectionCommitEvent;
-import org.rstudio.core.client.events.SelectionCommitHandler;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ProgressIndicator;
 import org.rstudio.core.client.widget.WidgetListBox;
@@ -51,9 +50,8 @@ public class SharedProjectList extends Composite
    {
       server_ = server;
       indicator_ = indicator;
-      projectList_ = new WidgetListBox<SharedProjectEntry>();
-      projectList_.addSelectionCommitHandler(
-            new SelectionCommitHandler<SharedProjectEntry>()
+      projectList_ = new WidgetListBox<>();
+      projectList_.addSelectionCommitHandler(new SelectionCommitEvent.Handler<SharedProjectEntry>()
       {
          @Override
          public void onSelectionCommit(
@@ -68,7 +66,7 @@ public class SharedProjectList extends Composite
                return;
 
             // fire commit event with project file
-            SelectionCommitEvent.fire(SharedProjectList.this, 
+            SelectionCommitEvent.fire(SharedProjectList.this,
                   FileSystemItem.createFile(projectDetails.getProjectFile()));
          }
       });
@@ -84,7 +82,7 @@ public class SharedProjectList extends Composite
    {
       if (populated_ || populating_)
          return;
-      
+
       populating_ = true;
       final ProgressDelayer progress = new ProgressDelayer(
             indicator_, 250, "Finding projects...");
@@ -112,19 +110,19 @@ public class SharedProjectList extends Composite
             }
             progress.dismiss();
          }
-         
+
          @Override
          public void onError(ServerError error)
          {
             populating_ = false;
             projectList_.setEmptyText(
-                  "Could not load the list of shared projects: " + 
+                  "Could not load the list of shared projects: " +
                error.getMessage());
             progress.dismiss();
          }
       });
    }
-   
+
    public FileSystemItem getSelectedItem()
    {
       SharedProjectEntry entry = projectList_.getSelectedItem();
@@ -135,17 +133,16 @@ public class SharedProjectList extends Composite
       }
       return null;
    }
-   
+
    @Override
-   public HandlerRegistration addSelectionCommitHandler(
-         SelectionCommitHandler<FileSystemItem> handler)
+   public HandlerRegistration addSelectionCommitHandler(SelectionCommitEvent.Handler<FileSystemItem> handler)
    {
       return addHandler(handler, SelectionCommitEvent.getType());
    }
 
    @UiField(provided=true) WidgetListBox<SharedProjectEntry> projectList_;
    @UiField HelpLink helpLink_;
-   
+
    private boolean populated_ = false;
    private boolean populating_ = false;
    private final ProjectsServerOperations server_;

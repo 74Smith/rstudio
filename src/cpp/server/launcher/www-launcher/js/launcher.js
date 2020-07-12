@@ -543,7 +543,9 @@ var LauncherUI = (function () {
         var xhr = new XMLHttpRequest();
         xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
         xhr.setRequestHeader('Content-Type', 'application/json');
-        xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+        if (csrfToken !== "") {
+            xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+        }
         xhr.onload = function (evt) {
             var result = null;
             try {

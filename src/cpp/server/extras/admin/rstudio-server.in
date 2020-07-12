@@ -26,6 +26,30 @@ verifyInstallation() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver --verify-installation=1 --server-daemonize=0 $1 $2 $3 $4 $5 $6 $7 $8
 }
 
+listUsers() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db list-users
+}
+
+addUser() {
+  isAdmin=$2
+  if [ -z "$isAdmin" ]; then
+    isAdmin="0"
+  fi
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db add-user $1 --is-admin=$isAdmin
+}
+
+setAdmin() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db set-admin $1 --is-admin=$2
+}
+
+lockUser() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db lock-user $1
+}
+
+unlockUser() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1
+}
+
 serverUser() {
   userStr=$(sed -n /^server-user=/s/^server-user=//p /etc/rstudio/rserver.conf)
   if [ -z "$userStr" ]; then
@@ -292,8 +316,28 @@ case "$1" in
         runDiagnostics
         ;;
 
+    list-users)
+        listUsers
+        ;;
+
+    add-user)
+        addUser $1 $2
+        ;;
+
+    set-admin)
+        setAdmin $1 $2
+        ;;
+
+    lock-user)
+        lockUser $1
+        ;;
+
+    unlock-user)
+        unlockUser $1
+        ;;
+
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
         exit 2
 esac
 

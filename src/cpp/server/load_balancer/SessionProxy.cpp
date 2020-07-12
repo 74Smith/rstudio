@@ -121,10 +121,11 @@ void SessionProxy::start(
    const std::vector<Node>& nodes,
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    const core::http::Headers& extraHeaders,
-   ProxyFailedHandler onFailed)
+   ProxyFailedHandler onFailed,
+   const session_proxy::ClientHandler& clientHandler)
 {
    boost::shared_ptr<SessionProxy> pProxy(new SessionProxy(
-                        nodes, ptrConnection, extraHeaders, onFailed));
+                        nodes, ptrConnection, extraHeaders, onFailed, clientHandler));
    pProxy->tryNextNode();
 }
 
@@ -154,6 +155,7 @@ void SessionProxy::tryNextNode()
                                  SessionProxy::shared_from_this(),
                                  _1),
                      ptrConnection_,
+                     clientHandler_,
                      config().connectionTimeout());
       }
       else
@@ -164,7 +166,7 @@ void SessionProxy::tryNextNode()
    }
    catch(const std::exception& e)
    {
-      LOG_ERROR_MESSAGE(std::string("Unexpected exception: ") + e.what()) ;
+      LOG_ERROR_MESSAGE(std::string("Unexpected exception: ") + e.what());
       onFailed_();
    }
    catch(...)

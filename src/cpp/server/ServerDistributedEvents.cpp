@@ -387,7 +387,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    }
    else if (targetType == kDistEvtTargetServer)
    {
-      if (!fromSelf)
+      if (!fromSelf || target == kDistEvtTargetSession)
          return proxyServerEventRequest(req);
       else
          return Success();

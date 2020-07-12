@@ -15,7 +15,6 @@
 
 #include "SessionCollabEdit.hpp"
 #include "SessionCollabNotebook.hpp"
-#include "FilebaseHost.hpp"
 
 #include <boost/filesystem.hpp>
 #include <boost/algorithm/string.hpp>
@@ -32,9 +31,11 @@
 #include <session/SessionSourceDatabase.hpp>
 #include <session/SessionDistributedEvents.hpp>
 #include <session/SessionPersistentState.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 
 #include <core/DistributedEvents.hpp>
 #include <server_core/UrlPorts.hpp>
+#include <server_core/collab/FilebaseHost.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/Process.hpp>
@@ -47,6 +48,8 @@
 #define kCollabExt ".collab"
 #define kSentrySeparator "-"
 
+#define kActiveFileId  "active_file_id"
+#define kInitialData   "initial_data"
 #define kSourceFile    "source_file"
 #define kWriteTime     "write_time"
 #define kUpdateTime    "update_time"
@@ -54,6 +57,7 @@
 #define kHostPort      "host_port"
 
 using namespace rstudio::core;
+using namespace rstudio::server_core;
 
 // Collaborative editing handshake overview
 // ----------------------------------------
@@ -149,7 +153,7 @@ public:
 };
 
 // a map of source database IDs to servers we've started
-std::map<std::string, boost::shared_ptr<FilebaseHost> > s_startedServers;
+std::map<std::string, boost::shared_ptr<::collab::FilebaseHost> > s_startedServers;
 
 // the process supervisor for all started server processes--we use our own
 // rather than the shared supervisor in module_context because the shared
@@ -232,7 +236,7 @@ void connectCollabServer(CollabServer server)
    // the master session is special in that it is the one that initializes the
    // content, so it gets to keep uncommitted changes instead of being asked
    // to discard them in order to join the session.
-   std::map<std::string, boost::shared_ptr<FilebaseHost> >::iterator it =
+   std::map<std::string, boost::shared_ptr<::collab::FilebaseHost> >::iterator it =
          s_startedServers.find(id);
 
    // rememeber this server
@@ -257,6 +261,7 @@ void connectCollabServer(CollabServer server)
    }
 }
 
+void onCollabServer(CollabServer& server);
 void onCollabServerStarted(const FilePath& sourceFile,
                            const FilePath& initialData, int port)
 {
@@ -277,6 +282,11 @@ void onCollabServerStarted(const FilePath& sourceFile,
 
    // connect to the server ourselves
    CollabServer server(hostPort, hostNode, sourceFile.getAbsolutePath());
+   onCollabServer(server);
+}
+
+void onCollabServer(CollabServer& server)
+{
    connectCollabServer(server);
 
    emitDistributedProjectEvent(DistributedEvent(DistEvtCollabStarted,
@@ -284,14 +294,21 @@ void onCollabServerStarted(const FilePath& sourceFile,
                                                 module_context::activeSession().id()));
 }
 
+void removeStartedServer(const std::string& activeFileId);
 void onCollabServerStartFailed(const std::string& id,
                                const FilePath& initialData,
                                core::Error error)
 {
    // clean up the initial data file if the server fails to start
    initialData.remove();
-   s_startedServers.erase(id);
+
    LOG_ERROR(error);
+   removeStartedServer(id);
+}
+
+void removeStartedServer(const std::string& activeFileId)
+{
+   s_startedServers.erase(activeFileId);
 }
 
 void enqueueCollabServerEndedEvent(const FilePath& path)
@@ -304,7 +321,7 @@ void enqueueCollabServerEndedEvent(const FilePath& path)
 
 void onCollabServerCompleted(const std::string& id)
 {
-   s_startedServers.erase(id);
+   removeStartedServer(id);
 
    // if we know the path for this file, let other sessions know that the collab
    // session for this file is over
@@ -376,7 +393,14 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
          LOG_ERROR(error);
    }
 
-   error = FilePath::tempFilePath(*pOutput);
+   if (!session::options().getBoolOverlayOption(kSessionCollabServer))
+   {
+      error = FilePath::tempFilePath(*pOutput);
+   }
+   else
+   {
+      error = FilePath::uniqueFilePath(options().getOverlayOption(kSessionSharedStoragePath), *pOutput);
+   }
    if (error)
       return error;
 
@@ -386,6 +410,8 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
    return core::writeStringToFile(*pOutput, ss.str());
 }
 
+void addStartedServer(const std::string& activeFileId,
+                      boost::shared_ptr<::collab::FilebaseHost> host = boost::make_shared<::collab::FilebaseHost>());
 void startCollabServer()
 {
    const std::string& id = s_activeFileId;
@@ -400,7 +426,7 @@ void startCollabServer()
 
    // ensure we're not trying to start a server for the same document twice
    // (during server startup, the server is in "started" but not yet "active")
-   std::map<std::string, boost::shared_ptr<FilebaseHost> >::iterator it =
+   std::map<std::string, boost::shared_ptr<::collab::FilebaseHost> >::iterator it =
          s_startedServers.find(s_activeFileId);
    if (it != s_startedServers.end())
    {
@@ -424,21 +450,55 @@ void startCollabServer()
 
    FilePath sourceFilePath = module_context::resolveAliasedPath(pDoc->path());
 
-   // start a new server
-   boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
-   error = host->start(
-            initialDataPath.getAbsolutePath(),
-            s_serverSupervisor,
-            boost::bind(onCollabServerStarted, sourceFilePath,
-                        initialDataPath, _1),
-            boost::bind(onCollabServerStartFailed, id, initialDataPath, _1),
-            boost::bind(onCollabServerCompleted, id));
-   if (error)
+   if (!session::options().getBoolOverlayOption(kSessionCollabServer))
    {
-      LOG_ERROR(error);
-      return;
+      ::collab::SupervisedRunner runner = [](const std::string& executable,
+                                             const std::vector<std::string>& args,
+                                             const core::system::ProcessOptions& options,
+                                             const core::system::ProcessCallbacks& cb)
+      {
+         return s_serverSupervisor.runProgram(executable, args, options, cb);
+      };
+      // start a new server
+      boost::shared_ptr<::collab::FilebaseHost> host = boost::make_shared<::collab::FilebaseHost>();
+      error = host->start(
+               session::options().getOverlayOption(kFilebasePath),
+               initialDataPath.getAbsolutePath(),
+               runner,
+               boost::bind(onCollabServerStarted, sourceFilePath,
+                           initialDataPath, _1),
+               boost::bind(onCollabServerStartFailed, id, initialDataPath, _1),
+               boost::bind(onCollabServerCompleted, id));
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+      addStartedServer(s_activeFileId, host);
    }
-   s_startedServers[s_activeFileId] = host;
+   else
+   {
+      // give the server user access to the file
+      initialDataPath.changeFileMode(FileMode::ALL_READ_WRITE);
+
+      json::Object evt;
+      evt[kSourceFile] = sourceFilePath.getAbsolutePath();
+      evt[kInitialData] = initialDataPath.getAbsolutePath();
+      evt[kActiveFileId] = id;
+      if (module_context::isLoadBalanced())
+      {
+         SessionRoute route = session::routeFromString(core::system::getenv(kRStudioSessionRoute));
+         evt[kHostNode] = route.node;
+      }
+      DistributedEvent distEvt(DistEvtServerCollabStartRequested, evt, module_context::activeSession().id());
+      emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, distEvt);
+   }
+}
+
+void addStartedServer(const std::string& activeFileId,
+                      boost::shared_ptr<::collab::FilebaseHost> host)
+{
+   s_startedServers[activeFileId] = host;
 }
 
 void onDeferredInit(bool)
@@ -516,8 +576,11 @@ void onSourceFileMatched(const DistributedEvent& event)
    }
 }
 
+void removeServerForDoc(const std::string& id);
 void onDistributedEvent(const DistributedEvent& event)
 {
+   bool serverCollab = session::options().getBoolOverlayOption(kSessionCollabServer);
+
    // filter for events we're concerned with
    if (!(event.type() == DistEvtActiveFileChanged ||
          event.type() == DistEvtCollabStarted ||
@@ -525,7 +588,91 @@ void onDistributedEvent(const DistributedEvent& event)
          event.type() == DistEvtCollabEnded ||
          event.type() == DistEvtFileSaved))
    {
-      return;
+      if (!serverCollab)
+         return;
+
+      if (!(event.type() == DistEvtServerCollabStarted ||
+            event.type() == DistEvtServerCollabFailed ||
+            event.type() == DistEvtServerCollabEnded))
+      {
+         return;
+      }
+   }
+
+   if (serverCollab)
+   {
+      // extract the file id with which the event is associated
+      std::string activeFileId;
+      if (event.type() == DistEvtServerCollabStarted ||
+          event.type() == DistEvtServerCollabFailed ||
+          event.type() == DistEvtServerCollabEnded)
+      {
+         Error error = json::readObject(event.data(),
+                                        kActiveFileId, activeFileId);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+      }
+
+      if (event.type() == DistEvtServerCollabStarted)
+      {
+         std::string initialDataPath;
+         Error error = json::readObject(event.data(),
+                                        kInitialData, initialDataPath);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+         // clean up the initial data file when the server starts
+         FilePath initialData(initialDataPath);
+         error = initialData.remove();
+         if (error)
+            LOG_ERROR(error);
+
+         CollabServer server;
+         error = CollabServer::fromJson(event.data(), &server);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+         onCollabServer(server);
+         addStartedServer(activeFileId);
+      }
+      else if (event.type() == DistEvtServerCollabFailed)
+      {
+         std::string initialDataPath;
+         Error error = json::readObject(event.data(),
+                                        kInitialData, initialDataPath);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+         // clean up the initial data file if the server fails to start
+         FilePath initialData(initialDataPath);
+         error = initialData.remove();
+         if (error)
+            LOG_ERROR(error);
+
+         removeStartedServer(activeFileId);
+      }
+      else if (event.type() == DistEvtServerCollabEnded)
+      {
+         removeServerForDoc(activeFileId);
+         onCollabServerCompleted(activeFileId);
+      }
+      else
+      {
+         // flag not handled
+         activeFileId.clear();
+      }
+
+      if (!activeFileId.empty())
+         return;
    }
 
    // extract the file with which the event is associated
@@ -636,6 +783,7 @@ void onDistributedEvent(const DistributedEvent& event)
 
 }
 
+void removeSourceDoc(const std::string& id);
 void removeServerForDoc(const std::string& id)
 {
    // erase our knowledge of this server once it's disconnected
@@ -698,12 +846,30 @@ Error reportCollabDisconnected(const json::JsonRpcRequest& request,
       }
    }
 
-   removeServerForDoc(id);
+   removeSourceDoc(id);
    return Success();
 }
 
 void onSourceDocRemoved(const std::string& id, const std::string& )
 {
+   removeSourceDoc(id);
+}
+
+void removeSourceDoc(const std::string& id)
+{
+   if (session::options().getBoolOverlayOption(kSessionCollabServer))
+   {
+      json::Object evt;
+      evt[kActiveFileId] = id;
+      if (module_context::isLoadBalanced())
+      {
+         SessionRoute route = session::routeFromString(core::system::getenv(kRStudioSessionRoute));
+         evt[kHostNode] = route.node;
+      }
+      DistributedEvent distEvt(DistEvtServerCollabEndRequested, evt, module_context::activeSession().id());
+      emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, distEvt);
+      return;
+   }
    // when a document is removed from the source database, remove anything we
    // know about the server it was connected to
    removeServerForDoc(id);
@@ -711,7 +877,8 @@ void onSourceDocRemoved(const std::string& id, const std::string& )
 
 void onSourceDocRemoveAll()
 {
-   s_activeServers.clear();
+   for (ActiveServers::value_type it : s_activeServers)
+      removeSourceDoc(it.first);
 }
 
 void onSourceEditorFileSaved(FilePath path)
@@ -789,6 +956,10 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
 
 bool isSuspendable()
 {
+   // always suspendable when collab runs on the server
+   if (session::options().getBoolOverlayOption(kSessionCollabServer))
+      return true;
+
    // only allow suspend if we don't own any collaborative editing sessions;
    // if we do own a session then we're responsible for letting every other
    // session know when the session is over (even if we're no longer connected

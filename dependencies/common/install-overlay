@@ -36,7 +36,7 @@ download()
 
 # setup nginx variables
 NGINX_DIR=overlay/nginx
-NGINX_RELEASE=nginx-1.17.0.tar.gz
+NGINX_RELEASE=nginx-1.17.10.tar.gz
 NGINX_DOWNLOADS=https://nginx.org/download
 mkdir -p $NGINX_DIR
 
@@ -74,7 +74,7 @@ else
    rm $PCRE_TARBALL
 fi
 
-# download saml module
+# download saml and openid modules
 if [ "$PLATFORM" == "Linux" ]; then
    SAML_BIN=rserver-saml
    if [ -d $SAML_BIN ]
@@ -90,6 +90,22 @@ if [ "$PLATFORM" == "Linux" ]; then
 
       # clean up
       rm $SAML_MOD-$SAML_VER.tgz
+   fi
+
+   OPENID_BIN=rserver-openid
+   if [ -d $OPENID_BIN ]
+   then
+      echo "$OPENID_BIN already installed"
+   else
+      OPENID_MOD=openid
+      OPENID_VER=0.3.0
+      OPENID_URL=https://s3.amazonaws.com/rstudio-ide-build/openid
+      download $OPENID_URL $OPENID_MOD-$OPENID_VER.tgz
+      tar -xvzf $OPENID_MOD-$OPENID_VER.tgz
+      mv $OPENID_MOD $OPENID_BIN
+
+      # clean up
+      rm $OPENID_MOD-$OPENID_VER.tgz
    fi
 fi
 
