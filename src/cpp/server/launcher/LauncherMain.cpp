@@ -521,7 +521,7 @@ int main(int argc, char * const argv[])
          const json::Object& inputJson = inputJsonValue.getObject();
          r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(inputJson);
 
-         if (!profile.keyEncryptionKey.empty())
+         if (!profile.encryptionKey.empty())
          {
             [&profile, &options]() mutable
             {
@@ -544,8 +544,8 @@ int main(int argc, char * const argv[])
                }
                core::system::setenv(kRstudioRpcCookieEnvVar, it->second);
 
-               // obtain the encryption key associated with the session to be launched
-               std::string endpoint = "/job_launcher_rpc/get_security_key";
+               // obtain the encrypted password associated with the session to be launched
+               std::string endpoint = "/job_launcher_rpc/get_session_password";
                core::json::JsonRpcRequest request;
                request.method = endpoint;
                request.params.push_back(json::Value(profile.context.scope.id()));
@@ -560,7 +560,7 @@ int main(int argc, char * const argv[])
                   error = socket_rpc::invokeRpc(serverAddress, tcpPort, false, false, endpoint, request.toJsonObject(), &result);
                   if (error)
                   {
-                     LOG_ERROR_MESSAGE("Failed to obtain the encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+                     LOG_ERROR_MESSAGE("Failed to obtain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
                      return;
                   }
                }
@@ -572,27 +572,27 @@ int main(int argc, char * const argv[])
                                              verifySslCerts, url.path() + endpoint, request.toJsonObject(), &result);
                   if (error)
                   {
-                     LOG_ERROR_MESSAGE("Failed to obtain the encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+                     LOG_ERROR_MESSAGE("Failed to obtain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
                      return;
                   }
                }
-               std::string key;
+
                if (!result.isObject())
                {
-                  LOG_ERROR_MESSAGE("Server response did not contain an object with the encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+                  LOG_ERROR_MESSAGE("Server response did not contain an object with the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
                   return;
                }
 
                json::Object object = result.getObject();
-               if (!object.hasMember("key"))
+               if (!object.hasMember("password"))
                {
-                  LOG_ERROR_MESSAGE("Server response did not contain the encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+                  LOG_ERROR_MESSAGE("Server response did not contain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
                   return;
                }
-               key = object["key"].getString();
-               LOG_DEBUG_MESSAGE("Got encryption key for user " + profile.context.username + " session " + profile.context.scope.id());
+               std::string encryptedPassword = object["password"].getString();
+               LOG_DEBUG_MESSAGE("Got encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
 
-               error = r_util::decryptProfilePassword(profile, key);
+               error = r_util::decryptProfilePassword(profile, encryptedPassword);
                if (error)
                {
                   LOG_ERROR_MESSAGE("Session with an encrypted password but failed to decrypt for user " + profile.context.username + " session " + profile.context.scope.id());
