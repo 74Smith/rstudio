@@ -614,12 +614,14 @@ std::vector<std::string> getJobLauncherArgs()
    // on the host picked by the job launcher
    args.push_back("--" kLauncherStdinMode);
 
-   // rserver-launcher will call back to the server when an encrypted password is present in the profile
-   args.push_back("--" kRServerAddress);
-   args.push_back(server::options().getOverlayOption(kLauncherSessionsCallbackAddress));
-   args.push_back("--" kRServerTcpPort);
-   args.push_back(server::options().wwwPort());
-
+   if (getServerBoolOption(kAuthPamSessionsUsePassword))
+   {
+      // rserver-launcher will call back to the server when an encrypted password is present in the profile
+      args.push_back("--" kRServerAddress);
+      args.push_back(server::options().getOverlayOption(kLauncherSessionsCallbackAddress));
+      args.push_back("--" kRServerTcpPort);
+      args.push_back(server::options().wwwPort());
+   }
    return args;
 }
 
