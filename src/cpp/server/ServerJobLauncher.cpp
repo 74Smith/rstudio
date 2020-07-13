@@ -1330,31 +1330,26 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
       if (!profile.password.empty() && passwordManager().isActive())
       {
-         error = [&profile]() mutable -> Error
+         std::string encryptedPassword;
+         Error error = r_util::encryptProfilePassword(profile, &encryptedPassword);
+         if (error)
          {
-            std::string encryptionKey;
-            Error error = r_util::encryptProfilePassword(profile, &encryptionKey);
-            if (error)
-               return error;
-
+            // could not encrypt, clear the password on error to not send the plain text
+            profile.password = "";
+            profile.encryptionKey = "";
+            LOG_ERROR(error);
+         }
+         else
+         {
             LOG_DEBUG_MESSAGE("Storing security key for user " + profile.context.username + " session " + profile.context.scope.id());
 
-            std::string keyId = profile.context.username + profile.context.scope.id();
+            std::string passwordId = profile.context.username + profile.context.scope.id();
 
             // load balancing - make use password available for all nodes
             // each individual session has one key, so the username is not
             // sufficient to find the key. Also the username by itself is
             // reserved for the actual user password
-            pam_auth::overlay::onUserPasswordAvailable(keyId, encryptionKey);
-            return Success();
-         } ();
-
-         if (error)
-         {
-            // could not encrypt, clear the password on error to not send the plain text
-            profile.password = "";
-            profile.keyEncryptionKey = "";
-            LOG_ERROR(error);
+            pam_auth::overlay::onUserPasswordAvailable(passwordId, encryptedPassword);
          }
       }
 

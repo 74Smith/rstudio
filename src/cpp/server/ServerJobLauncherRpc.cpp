@@ -1772,7 +1772,7 @@ void proxyMonitorRequest(boost::shared_ptr<core::http::AsyncConnection> pConnect
    pClient->execute(onSuccess, onFailure);
 }
 
-void getSecurityKey(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getSessionPassword(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::JsonRpcResponse response;
    if (passwordManager().isActive())
@@ -1789,17 +1789,17 @@ void getSecurityKey(const std::string& username, boost::shared_ptr<core::http::A
          onLauncherRpcError(pConnection, error);
          return;
       }
-      LOG_DEBUG_MESSAGE("Retrieving security key for user " + username + " session " + sessionId);
+      LOG_DEBUG_MESSAGE("Retrieving password for user " + username + " session " + sessionId);
 
-      std::string keyId = username + sessionId;
-      std::string encryptionKey = passwordManager().get(keyId);
+      std::string passwordId = username + sessionId;
+      std::string password = passwordManager().get(passwordId);
 
       // load balancing - make use password unavailable in all nodes
       // each individual session has one key, so the username is not
       // sufficient to find the key. Also the username by itself is
       // reserved for the actual user password
-      pam_auth::overlay::onUserPasswordUnavailable(keyId);
-      response.setField("key", encryptionKey);
+      pam_auth::overlay::onUserPasswordUnavailable(passwordId);
+      response.setField("password", password);
    }
    else
    {
@@ -1891,9 +1891,9 @@ Error initialize()
    session_rpc::addHttpProxyHandler("/monitor",
                                     boost::bind(&proxyMonitorRequest, _2));
 
-   // endpoint that returns the encryption key for the user's password
-   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_security_key",
-                                    boost::bind(&getSecurityKey, _1, _2));
+   // endpoint that returns the encrypted password for the session' user
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_session_password",
+                                    boost::bind(&getSessionPassword, _1, _2));
 
    // special test RPC endpoint for connectivity testing
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/test",
