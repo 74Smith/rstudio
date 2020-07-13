@@ -50,15 +50,22 @@ int main(int argc, char** argv)
       return exitFailure("Slurm launcher requires root privilege to run", ERROR_LOCATION);
    }
 
-   if (!options.unprivileged())
+   // Restore effective root privilege
+   // this primes us to be able to effectively change users later
+   // this is necessary because the dropPriv and restorePriv functions maintain state and expect the effective user to start as root - in this case, our effective user is whatever the launcher framework launched as us, so we need to set it to root first before using the other privilege
+   bool rootRestored = true;
+   Error error = restoreRoot();
+   if (error && !options.unprivileged())
+      return exitFailure(error, ERROR_LOCATION);
+   else if (error)
    {
-      // Restore effective root privilege
-      // this primes us to be able to effectively change users later
-      // this is necessary because the dropPriv and restorePriv functions maintain state and expect the effective user to start as root - in this case, our effective user is whatever the launcher framework launched as us, so we need to set it to root first before using the other privilege
-      Error error = restoreRoot();
-      if (error)
-         return exitFailure(error, ERROR_LOCATION);
+      rootRestored = false;
+      log::logErrorAsWarning(error);
+      log::logWarningMessage("Unable to restore root privileges - running in single user mode.");
+   }
 
+   if (rootRestored)
+   {
       error = temporarilyDropPriv(options.serverUser());
       if (error)
          return exitFailure(error, ERROR_LOCATION);
@@ -70,7 +77,7 @@ int main(int argc, char** argv)
    // load user profiles
     boost::shared_ptr<impls::slurm::UserProfiles> pProfiles =
           boost::make_shared<impls::slurm::UserProfiles>();
-    Error error = pProfiles->load(options.profileConfig());
+    error = pProfiles->load(options.profileConfig());
     if (error)
     {
        LOG_ERROR(error);
@@ -91,11 +98,14 @@ int main(int argc, char** argv)
 
    int exitCode = impls::entry_point::run(api, comms);
 
-   if (!options.unprivileged())
-   // Elevate to root in order to be able to terminate processes belonging to other users.
-   error = restorePriv();
-   if (error)
-      LOG_ERROR(error);
+   if (rootRestored)
+   {
+      // Elevate to root in order to be able to terminate processes belonging to other users.
+      error = restorePriv();
+      if (error)
+         LOG_ERROR(error);
+   }
+
    supervisor.terminateAll(true);
 
    return exitCode;
