@@ -55,9 +55,9 @@ core::ProgramStatus Options::readImpl(
       ("save-unspecified-output",
        value<bool>(&saveUnspecifiedOutput_)->default_value(true),
        "whether or not to save output for jobs that don't specify an output path - saved in scratch path")
-      ("unprivileged-mode",
+      ("unprivileged",
        value<bool>(&unprivilegedMode_)->default_value(false),
-       "special unprivileged mode - does not change user, runs without root, no impersonation, single user")
+       "unprivileged mode - may not change user, may attempt to run without root, no root required for child processes")
       (kConfigSecureCookieKeyFile,
        value<std::string>(&secureCookieKeyFile_)->default_value(""),
        "secure cookie key file override path")

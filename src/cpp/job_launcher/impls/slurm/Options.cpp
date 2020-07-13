@@ -71,7 +71,7 @@ core::ProgramStatus Options::readImpl(
        "the absolute path to where the slurm command line utilities are installed")
       ("unprivileged",
        value<bool>(&unprivileged_)->default_value(false),
-       "special unprivileged mode - does not change user, runs without root, no impersonation, single user")
+       "unprivileged mode - may not change user, may attempt to run without root, no root required for child processes")
         ("rsandbox-path",
          value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
          "path to rsandbox executable");
