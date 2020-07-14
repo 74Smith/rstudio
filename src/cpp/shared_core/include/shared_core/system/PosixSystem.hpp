@@ -48,12 +48,17 @@ namespace posix {
  * Posix System Utilities.
  */
 
+/**
+ * @brief Represents an IP address.
+ */
 struct IpAddress
 {
+   /** The name of the IP address. */
    std::string Name;
+
+   /** The address of the IP address. */
    std::string Address;
 };
-
 
 /**
  * @brief Enables core dumps for this process.
@@ -67,7 +72,7 @@ Error enableCoreDumps();
  *
  * @param in_name   The name of the environment variable.
  *
- * @return The value of the environment variable.
+ * @return The value of the environment variable, if it exists; empty string otherwise.
  */
 std::string getEnvironmentVariable(const std::string& in_name);
 
