@@ -460,6 +460,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
          core::system::getenv(kRStudioDisableProjectSharing).empty() &&
          !options.getOverlayOption(kSessionSharedStoragePath).empty();
 
+   sessionInfo["project_sharing_enumerate_server_users"] = true;
    sessionInfo["launcher_session"] = options.getBoolOverlayOption(kLauncherSessionOption);
 
    // send launch parameters to the session - these will be needed
