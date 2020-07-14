@@ -185,15 +185,14 @@ void VerifyConfig::setTrialExpiryDate(time_t expires)
    std::vector<unsigned char> key(trialKey, trialKey + 16);
    std::vector<unsigned char> encrypted;
    std::string encoded;
-   core::system::crypto::aesEncrypt(data, key, iv, &encrypted);
+   core::system::crypto::aesEncrypt(data, key, iv, encrypted);
 
    // combine the iv and the encrypted time to get the final value to store
    std::vector<unsigned char> value;
    std::copy(iv.begin(), iv.end(), std::back_inserter(value));
    std::copy(encrypted.begin(), encrypted.end(), std::back_inserter(value));
 
-   core::system::crypto::base64Encode(&value[0], gsl::narrow_cast<int>(value.size()),
-         &encoded);
+   core::system::crypto::base64Encode(&value[0], gsl::narrow_cast<int>(value.size()), encoded);
 
    // save it to the settings file as the trial token
    settings_.beginUpdate();
@@ -215,7 +214,7 @@ int VerifyConfig::trialDaysRemaining() const
 
    // extract the raw encrypted data
    std::vector<unsigned char> encrypted;
-   Error error = core::system::crypto::base64Decode(token, &encrypted);
+   Error error = core::system::crypto::base64Decode(token, encrypted);
    if (error)
    {
       // could not decode 
@@ -237,7 +236,7 @@ int VerifyConfig::trialDaysRemaining() const
    // decrypt the remainder
    std::vector<unsigned char> decrypted;
    std::vector<unsigned char> key(trialKey, trialKey + 16);
-   error = core::system::crypto::aesDecrypt(encrypted, key, iv, &decrypted);
+   error = core::system::crypto::aesDecrypt(encrypted, key, iv, decrypted);
    if (error)
    {
       // AES decryption failed

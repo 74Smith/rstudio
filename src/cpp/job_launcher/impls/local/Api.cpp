@@ -65,11 +65,11 @@ std::string generateId()
 {
    // generate random bytes
    std::vector<unsigned char> random;
-   core::system::crypto::random(16, &random);
+   core::system::crypto::random(16, random);
 
    // turn them into a base-64 encoded string
    std::string id;
-   core::system::crypto::base64Encode(random, &id);
+   core::system::crypto::base64Encode(random, id);
 
    // since job ids make up part of job filenames, change the base-64 '/' character
    // to something that is more filesystem friendly
@@ -461,8 +461,8 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
       }
 
       // attempt to decrypt the password to forward on to rsandbox
-      Error error = crypto::decryptBase64EncodedString(encryptedPassword, http::secure_cookie::getKey(),
-                                                       iv, &decryptedPassword);
+      Error error = crypto::decryptAndBase64Decode(encryptedPassword, http::secure_cookie::getKey(),
+                                                       iv, decryptedPassword);
       if (error)
       {
          comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),

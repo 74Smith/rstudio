@@ -128,11 +128,11 @@ std::string generateId()
 {
    // generate random bytes
    std::vector<unsigned char> random;
-   core::system::crypto::random(16, &random);
+   core::system::crypto::random(16, random);
 
    // turn them into a base64 encoded string
    std::string id;
-   core::system::crypto::base64Encode(random, &id);
+   core::system::crypto::base64Encode(random, id);
 
    // convert the base64 string into hex encoding
    return hexEncode(id);
