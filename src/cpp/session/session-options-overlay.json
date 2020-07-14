@@ -55,6 +55,12 @@
             "description": "Specifies the domain for NFSv4 Access Control Lists. Needed when using Project Sharing on an NFSv4 share."
          },
          {
+            "name": {"constant": "kProjectSharingEnumerateServerUsers", "value": "project-sharing-enumerate-server-users"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to enumerate the server's user groups when determining the users available for Project Sharing. If disabled, enumerates the users that are present in the RStudio user database instead."
+         },
+         {
             "name": {"constant": "kTimeoutSessionKillOption", "value": "session-timeout-kill-hours"},
             "type": "int",
             "defaultValue": "0",

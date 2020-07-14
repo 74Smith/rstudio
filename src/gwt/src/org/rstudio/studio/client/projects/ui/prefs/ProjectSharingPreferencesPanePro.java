@@ -78,7 +78,7 @@ public class ProjectSharingPreferencesPanePro
                            {
                               setEnterDisabled(arg);
                            }
-                        });
+                        }, session_.get().getSessionInfo().getProjectSharingEnumerateServerUsers());
                   add(contents_);
                }
 
