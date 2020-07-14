@@ -39,6 +39,13 @@
     {
         margin-top: 10px;
     }
+
+    .infoLabel
+    {
+        margin-top: 1em;
+        margin-bottom: 1em;
+    }
+
     </ui:style>
     <g:HTMLPanel>
     <rsc:FormLabel ui:field="usersListLabel_" styleName="{style.headerLabel}"
@@ -69,13 +76,7 @@
     <rsc:FormLabel ui:field="urlLabel_" styleName="{style.headerLabel} {style.projectUrlLabel}"
              text="Project URL"></rsc:FormLabel>
     <g:TextBox styleName="{style.urlBox}" ui:field="urlBox_"></g:TextBox>
-    <g:HTML>
-    <p>
-        Users you share with can open this project by opening the URL.
-        Collaborators will have the same permissions that you do on all
-        of the project's files.
-    </p>
-    </g:HTML>
+    <rsc:FormLabel ui:field="infoLabel_" styleName="{style.infoLabel}" text="Users you share with can open this project by opening the URL. Collaborators will have the same permissions that you do on all of the project's files."></rsc:FormLabel>
     <rcc:HelpLink ui:field="helpLink_"></rcc:HelpLink>
     </g:HTMLPanel>
 </ui:UiBinder> 

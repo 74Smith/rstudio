@@ -943,7 +943,15 @@ where `/home/user1/project` is the full path to a directory owned by `user1`, `u
 
 #### LDAP and sssd
 
-If you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that RStudio Server Pro can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
+The RStudio user database is scanned to list Project Sharing users. This method of user scanning avoids making calls to the system to determine the available users, and prevents making queries to the system password database (such as LDAP). However, it only lists users who have previously logged in to RStudio. To instead show all users on the server, set the following configuration to scan the system password database:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+project-sharing-enumerate-server-users=1
+```
+
+When scanning via the system password database, if you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that RStudio Server Pro can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
 
 ```ini
 [domain/<domainname>]

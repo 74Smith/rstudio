@@ -792,20 +792,24 @@ Error initialize()
 
    // uri handlers for locking and unlock named users
    session_rpc::addHandler("/lock-user",
-                           boost::bind(lockUser, _2));
+                           boost::bind(lockUser, _2),
+                           false);
    session_rpc::addHandler("/unlock-user",
-                           boost::bind(unlockUser, _2));
+                           boost::bind(unlockUser, _2),
+                           false);
 
    // uri handler for adding a new user - used to allow admins to add a user
    // ahead of them actually signing in
    session_rpc::addHandler("/add-user",
-                           boost::bind(addUser, _2));
+                           boost::bind(addUser, _2),
+                           false);
 
    // uri handler for setting amin status of existing user - this lets other admins
    // ensure that the user does not have to be part of the admin group in order
    // to use the admin panel
    session_rpc::addHandler("/set-admin",
-                           boost::bind(setAdmin, _2));
+                           boost::bind(setAdmin, _2),
+                           false);
 
    return Success();
 }
