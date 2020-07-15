@@ -3,6 +3,7 @@
 
 ### Misc
 
+- Compatible with R 4.1.0's graphics engine (#7253)
 - Add realtime spellchecking to plain markdown files (#6988)
 - Compatible with R graphics engine version 13 (R 4.1.0+) (#7253)
 - R 4.0.0's raw string literals are now handled properly by the diagnostics engine. (#6788)
