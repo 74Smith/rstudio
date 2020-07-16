@@ -101,6 +101,7 @@ The local plugin does not require configuration, and it is recommended you do no
 | job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
 | save-unspecified-output | Enables/disables saving of stdout/stderr that was not specified in submitted jobs. This will allow users to view their output even if they do not explicitly save it, at the cost of disk space. | **N** | 1 |
 | rsandbox-path | Location of `rsandbox` executable. | **N** | /usr/lib/rstudio-server/bin/rsandbox |
+| unprivileged | Runs the Launcher in unprivileged mode. Child processes will not require root permissions. If the plugin cannot acquire root permissions it will run without root and will not change users or perform any impersonation. | **N** | 0 | 
 
 ##### Load Balancing Considerations
 
@@ -298,6 +299,8 @@ The Slurm Job Launcher Plugin provides the capability to launch executables on a
 | slurm-bin-path            | The installation location of the Slurm command line utilities (e.g. `sbatch`,`scontrol`). If left blank, the command line utilities must be available on the default path.                                                                                     | **N**          | `""`                                      |
 | user-storage-path         | The default location to store Slurm job output. Can be templated with `{HOME}` or `{USER}`. Users must have write access to the configured location. Paths beginning with `~` will be correctly evaluated.                                                     | **N**          | ~/slurm-data                              |
 | max-output-stream-seconds | The maximum amount of time to keep the job output stream open after the job is completed, in seconds. Since job output may be buffered, the output stream will stay open until it sees an end of stream notifier or it waits the configured number of seconds. Setting this option to a low value may cause job output to appear truncated. Reloading the job output window should resolve that. A value of 0 will cause the output stream to close immediately when the job finishes. | **N** | 30 |
+| rsandbox-path             | Location of the `rsandbox` executable.                                                                                                                                                                                                                         | **N**          | /usr/lib/rstudio-server/bin/rsandbox      |
+| unprivileged              | Runs the Launcher in unprivileged mode. Child processes will not require root permissions. If the plugin cannot acquire root permissions it will run without root and will not change users or perform any impersonation.                                      | **N**          | 0                                         |
 
 ##### User and Group Profiles
 

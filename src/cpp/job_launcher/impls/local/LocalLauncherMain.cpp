@@ -76,17 +76,21 @@ int main(int argc, char** argv)
       return exitFailure("Local launcher requires root privilege to run", ERROR_LOCATION);
    }
 
-   if (!options.unprivilegedMode())
+   // restore effective root privilege
+   // this primes us to be able to effectively change users later
+   // this is necessary because the dropPriv and restorePriv functions maintain state
+   // and expect the effective user to start as root - in this case, our effective user
+   // is whatever the launcher framework launched us as, so we need to set it to root first
+   // before using the other privilege functions
+   bool rootRestored = true;
+   error = restoreRoot();
+   if (error && !options.unprivilegedMode())
+      return exitFailure(error, ERROR_LOCATION);
+   else if (error)
    {
-      // restore effective root privilege
-      // this primes us to be able to effectively change users later
-      // this is necessary because the dropPriv and restorePriv functions maintain state
-      // and expect the effective user to start as root - in this case, our effective user
-      // is whatever the launcher framework launched us as, so we need to set it to root first
-      // before using the other privilege functions
-      Error error = restoreRoot();
-      if (error)
-         return exitFailure(error, ERROR_LOCATION);
+      rootRestored = false;
+      log::logErrorAsWarning(error);
+      log::logWarningMessage("Unable to restore root privileges - running in single user mode.");
    }
 
    // initialize secure cookie
@@ -97,7 +101,7 @@ int main(int argc, char** argv)
       return EXIT_FAILURE;
    }
 
-   if (!options.unprivilegedMode())
+   if (rootRestored)
    {
       // fix up directory owner for specific folders to ensure server user is the owner
       FilePath rootJobsDir = options.scratchPath().completeChildPath("jobs");
@@ -188,7 +192,7 @@ int main(int argc, char** argv)
 
    int exitCode = impls::entry_point::run(api, comms);
 
-   if (!options.unprivilegedMode())
+   if (rootRestored)
    {
       error = restorePriv();
       if (error)

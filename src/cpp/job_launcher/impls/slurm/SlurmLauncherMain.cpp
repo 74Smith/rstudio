@@ -16,8 +16,9 @@
 #include <core/system/PosixProcess.hpp>
 #include <core/system/PosixSystem.hpp>
 
-#include <impls/FrameworkCommunicator.hpp>
 #include <impls/EntryPoint.hpp>
+#include <impls/FrameworkCommunicator.hpp>
+#include <impls/ProcessSpawning.hpp>
 
 #include "Api.hpp"
 #include "Options.hpp"
@@ -29,12 +30,6 @@ using namespace rstudio::job_launcher;
 
 int main(int argc, char** argv)
 {
-   if (!realUserIsRoot())
-   {
-      // we require root privilege since we have a dependency on rsandbox which requires root to run
-      return exitFailure("Slurm launcher requires root privilege to run", ERROR_LOCATION);
-   }
-
    impls::slurm::Options& options = impls::slurm::options();
    boost::shared_ptr<impls::FrameworkCommunicator> comms;
    ProgramStatus status = impls::entry_point::initialize(
@@ -49,19 +44,32 @@ int main(int argc, char** argv)
       return status.exitCode();
    }
 
+   if (!realUserIsRoot() && !options.unprivileged())
+   {
+      // we require root privilege since we have a dependency on rsandbox which requires root to run
+      return exitFailure("Slurm launcher requires root privilege to run", ERROR_LOCATION);
+   }
+
    // Restore effective root privilege
    // this primes us to be able to effectively change users later
-   // this is necessary because the dropPriv and restorePriv functions maintain state
-   // and expect the effective user to start as root - in this case, our effective user
-   // is whatever the launcher framework launched as us, so we need to set it to root first
-   // before using the other privilege
+   // this is necessary because the dropPriv and restorePriv functions maintain state and expect the effective user to start as root - in this case, our effective user is whatever the launcher framework launched as us, so we need to set it to root first before using the other privilege
+   bool rootRestored = true;
    Error error = restoreRoot();
-   if (error)
+   if (error && !options.unprivileged())
       return exitFailure(error, ERROR_LOCATION);
+   else if (error)
+   {
+      rootRestored = false;
+      log::logErrorAsWarning(error);
+      log::logWarningMessage("Unable to restore root privileges - running in single user mode.");
+   }
 
-   error = temporarilyDropPriv(options.serverUser());
-   if (error)
-      return exitFailure(error, ERROR_LOCATION);
+   if (rootRestored)
+   {
+      error = temporarilyDropPriv(options.serverUser());
+      if (error)
+         return exitFailure(error, ERROR_LOCATION);
+   }
 
    // create a process supervisor to use for launching jobs.
    AsioProcessSupervisor supervisor(comms->ioService());
@@ -84,12 +92,20 @@ int main(int argc, char** argv)
                             pProfiles,
                             comms));
 
+   // initialize process spawning operations
+   impls::process_spawning::setRsandboxPath(options.rsandboxPath());
+   impls::process_spawning::setUnprivilegedMode(options.unprivileged());
+
    int exitCode = impls::entry_point::run(api, comms);
 
-   // Elevate to root in order to be able to terminate processes belonging to other users.
-   error = restorePriv();
-   if (error)
-      LOG_ERROR(error);
+   if (rootRestored)
+   {
+      // Elevate to root in order to be able to terminate processes belonging to other users.
+      error = restorePriv();
+      if (error)
+         LOG_ERROR(error);
+   }
+
    supervisor.terminateAll(true);
 
    return exitCode;
