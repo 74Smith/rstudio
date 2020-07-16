@@ -321,19 +321,19 @@ case "$1" in
         ;;
 
     add-user)
-        addUser $1 $2
+        addUser $2 $3
         ;;
 
     set-admin)
-        setAdmin $1 $2
+        setAdmin $2 $3
         ;;
 
     lock-user)
-        lockUser $1
+        lockUser $2
         ;;
 
     unlock-user)
-        unlockUser $1
+        unlockUser $2
         ;;
 
     *)
