@@ -241,15 +241,16 @@ std::string locationAsHtml(const LogEntry& logEntry)
 
 LogEntry parseLogEntry(const std::string& line)
 {
+   // timestamp and program
+   using namespace boost::algorithm;
+
    LogEntry entry;
 
-   boost::regex re("^(.*?)\\[([^\\]]+)\\]([^;]+);(.*)");
+   boost::regex fullRe("^(.*?)\\[([^\\]]+)\\]([^;]+);(.*)");
+   boost::regex crashRe("^(.*?)\\[([^\\]]+)\\]([^;]+)");
    boost::smatch match;
-   if (boost::regex_match(line, match, re))
+   if (boost::regex_match(line, match, fullRe))
    {
-      // timestamp and program
-      using namespace boost::algorithm;
-
       entry.timestamp = match[1];
       trim(entry.timestamp);
       entry.program = match[2];
@@ -258,6 +259,16 @@ LogEntry parseLogEntry(const std::string& line)
       trim(entry.message);
       entry.location = match[4];
       trim(entry.location);
+   }
+   else if (boost::regex_match(line, match, crashRe))
+   {
+      entry.timestamp = match[1];
+      trim(entry.timestamp);
+      entry.program = match[2];
+      trim(entry.program);
+      entry.message = match[3];
+      trim(entry.message);
+      entry.location = "";
    }
 
    return entry;
