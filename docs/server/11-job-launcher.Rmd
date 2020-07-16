@@ -331,7 +331,7 @@ To run adhoc jobs in containers from the Launcher pane, you need a Docker image 
 
 The adhoc job container will run using the same userId and groupId value as the RStudio user. In order for scripts under the home directory to be found in the container, the home directory must be mounted with the same absolute path inside the container.
 
-Jobs started from the RStudio console via `rstudioapi::submitJob()` have no specific container requirements.
+Jobs started from the RStudio console via `rstudioapi::launcherSubmitJob()` have no specific container requirements.
 
 ## Running the Launcher
 

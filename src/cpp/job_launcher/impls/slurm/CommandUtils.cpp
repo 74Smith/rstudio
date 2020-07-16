@@ -104,19 +104,28 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
    std::string processedCommand = slurmCommand.command();
 
    std::string realUser = getRealUser(username);
-   FilePath userHome;
-   std::string workingDir;
-   Error error = getUserHomeDir(realUser, &userHome);
-   // I thought about logging this as a debug level message, but it would happen for every service
-   // command and there's no way to set the log level to WARNING or something, only OFF or DEBUG.
-   std::vector<std::pair<std::string, std::string>> envCopy;
-   if (!error)
-   {
-      workingDir = userHome.getAbsolutePath();
 
-      // Copy and modify the environment
-      envCopy = environment;
-      envCopy.emplace_back("HOME", workingDir);
+   bool userHomeMissing = true;
+   std::vector<std::pair<std::string, std::string>> envCopy;
+   for (const auto& pair: environment)
+   {
+      if (pair.first == "HOME")
+      {
+         userHomeMissing = false;
+         break;
+      }
+   }
+
+   if (userHomeMissing)
+   {
+      FilePath userHome;
+      Error error = getUserHomeDir(realUser, &userHome);
+      if (!error)
+      {
+         // Copy and modify the environment
+         envCopy = environment;
+         envCopy.emplace_back("HOME", userHome.getAbsolutePath());
+      }
    }
 
    return process_spawning::runCommandAsync(
@@ -129,7 +138,7 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       realUser,
       empty,
       empty,
-      workingDir,
+      empty,
       empty,
       empty,
       std::vector<Mount>(),
