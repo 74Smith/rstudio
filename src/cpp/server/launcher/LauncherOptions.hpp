@@ -139,6 +139,21 @@ public:
       return forwardEnvironment_;
    }
 
+   std::string serverAddress() const
+   {
+      return serverAddress_;
+   }
+
+   std::string serverPort() const
+   {
+      return serverPort_;
+   }
+
+   bool verifySslCerts() const
+   {
+      return verifySslCerts_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -157,6 +172,9 @@ private:
    std::string containerUserHomeDir_;
    std::string containerUserShell_;
    bool forwardEnvironment_;
+   std::string serverAddress_;
+   std::string serverPort_;
+   bool verifySslCerts_;
 };
 
 } // namespace launcher

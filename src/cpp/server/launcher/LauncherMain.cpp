@@ -25,6 +25,7 @@
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <core/system/Process.hpp>
 #include <core/system/System.hpp>
@@ -519,6 +520,87 @@ int main(int argc, char * const argv[])
          // convert json to launch profile
          const json::Object& inputJson = inputJsonValue.getObject();
          r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(inputJson);
+
+         if (!profile.encryptionKey.empty())
+         {
+            [&profile, &options]() mutable
+            {
+               Error error;
+
+               LOG_DEBUG_MESSAGE("Attempting to decrypt password for user " + profile.context.username + " session " + profile.context.scope.id());
+
+               // obtain the RPC cookie from the profile itself
+               // this cookie authenticates and identifies the user
+               core::system::Options::iterator it = std::find_if(profile.config.environment.begin(),
+                                                                 profile.config.environment.end(),
+                                                                 [](const core::system::Option& value)
+                                                                 {
+                                                                    return value.first == kRstudioRpcCookieEnvVar;
+                                                                 });
+               if (it == profile.config.environment.end())
+               {
+                  LOG_ERROR_MESSAGE("Could not find the auth cookie for user " + profile.context.username + " session " + profile.context.scope.id());
+                  return;
+               }
+               core::system::setenv(kRstudioRpcCookieEnvVar, it->second);
+
+               // obtain the encrypted password associated with the session to be launched
+               std::string endpoint = "/job_launcher_rpc/get_session_password";
+               core::json::JsonRpcRequest request;
+               request.method = endpoint;
+               request.params.push_back(json::Value(profile.context.scope.id()));
+               json::Value result;
+
+               std::string serverAddress = options.serverAddress();
+               http::URL url(serverAddress);
+               if (!url.isValid())
+               {
+                  // not a valid url - we assume this is just a hostname or IP address
+                  std::string tcpPort = options.serverPort();
+                  error = socket_rpc::invokeRpc(serverAddress, tcpPort, false, false, endpoint, request.toJsonObject(), &result);
+                  if (error)
+                  {
+                     LOG_ERROR_MESSAGE("Failed to obtain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
+                     return;
+                  }
+               }
+               else
+               {
+                  // valid url - combine url path with requested endpoint
+                  bool verifySslCerts = options.verifySslCerts();
+                  error = socket_rpc::invokeRpc(url.hostname(), url.portStr(), url.protocol() == "https",
+                                             verifySslCerts, url.path() + endpoint, request.toJsonObject(), &result);
+                  if (error)
+                  {
+                     LOG_ERROR_MESSAGE("Failed to obtain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
+                     return;
+                  }
+               }
+
+               if (!result.isObject())
+               {
+                  LOG_ERROR_MESSAGE("Server response did not contain an object with the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
+                  return;
+               }
+
+               json::Object object = result.getObject();
+               if (!object.hasMember("password"))
+               {
+                  LOG_ERROR_MESSAGE("Server response did not contain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
+                  return;
+               }
+               std::string encryptedPassword = object["password"].getString();
+               LOG_DEBUG_MESSAGE("Got encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
+
+               error = r_util::decryptProfilePassword(profile, encryptedPassword);
+               if (error)
+               {
+                  LOG_ERROR_MESSAGE("Session with an encrypted password but failed to decrypt for user " + profile.context.username + " session " + profile.context.scope.id());
+                  return;
+               }
+               LOG_DEBUG_MESSAGE("Decrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
+            } ();
+         }
 
          // read R versions only if we are launching an R session
          std::vector<r_util::RVersion> rVersions;

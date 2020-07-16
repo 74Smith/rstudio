@@ -30,6 +30,7 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
+#include <server/ServerPasswordManager.hpp>
 #include <server/ServerSessionManager.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
@@ -39,6 +40,7 @@
 
 #include "ServerSessionRpc.hpp"
 #include "ServerJobLauncher.hpp"
+#include "ServerPAMAuthOverlay.hpp"
 
 #define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
@@ -1822,6 +1824,43 @@ void proxyMonitorRequest(boost::shared_ptr<core::http::AsyncConnection> pConnect
    pClient->execute(onSuccess, onFailure);
 }
 
+void getSessionPassword(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcResponse response;
+   if (passwordManager().isActive())
+   {
+      response.setResult(true);
+      json::JsonRpcRequest jsonRequest;
+      if (!validateRpcRequest(pConnection, &jsonRequest))
+         return;
+
+      std::string sessionId;
+      Error error = json::readParams(jsonRequest.params, &sessionId);
+      if (error)
+      {
+         onLauncherRpcError(pConnection, error);
+         return;
+      }
+      LOG_DEBUG_MESSAGE("Retrieving password for user " + username + " session " + sessionId);
+
+      std::string passwordId = username + sessionId;
+      std::string password = passwordManager().get(passwordId);
+
+      // load balancing - make use password unavailable in all nodes
+      // each individual session has one key, so the username is not
+      // sufficient to find the key. Also the username by itself is
+      // reserved for the actual user password
+      pam_auth::overlay::onUserPasswordUnavailable(passwordId);
+      response.setField("password", password);
+   }
+   else
+   {
+      response.setResult(false);
+   }
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+}
+
 } // anonymous namespace
 
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -1903,6 +1942,10 @@ Error initialize()
    // so they send the request to us first, and we must proxy it
    session_rpc::addHttpProxyHandler("/monitor",
                                     boost::bind(&proxyMonitorRequest, _2));
+
+   // endpoint that returns the encrypted password for the session' user
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_session_password",
+                                    boost::bind(&getSessionPassword, _1, _2));
 
    // special test RPC endpoint for connectivity testing
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/test",

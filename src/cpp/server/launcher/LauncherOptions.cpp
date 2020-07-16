@@ -98,7 +98,16 @@ ProgramStatus Options::read(int argc, char * const argv[])
        value<std::string>(&containerUserShell_)->default_value(""))
       (kLauncherForwardEnvironment,
        value<bool>(&forwardEnvironment_)->default_value(false),
-       "whether or not to forward environment variables when launching the session");
+       "whether or not to forward environment variables when launching the session")
+      (kRServerAddress,
+       value<std::string>(&serverAddress_)->default_value(""),
+       "Specifies the rserver address to connect to for RPCs (used in Launcher mode).")
+      (kRServerTcpPort,
+       value<std::string>(&serverPort_)->default_value(""),
+       "Specifies the rserver port to connect to for RPCs (used in Launcher mode).")
+      (kRServerVerifySslCerts,
+       value<bool>(&verifySslCerts_)->default_value(true),
+       "Indicates whether or not to enforce SSL certificate verification for connections to rserver.");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

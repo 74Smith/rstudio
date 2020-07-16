@@ -185,14 +185,6 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
    return sandboxArgs;
 }
 
-std::vector<std::string> buildSandboxArgs(const std::string& command,
-                                          const std::vector<std::string>& args,
-                                          const std::string& username)
-{
-   std::string empty;
-   return buildSandboxArgs(true, command, args, username, empty, empty, empty, empty, std::vector<Mount>());
-}
-
 void logProcessSpawn(const std::vector<std::string>& sandboxArgs,
                      const std::string& launchProfile)
 {

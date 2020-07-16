@@ -51,6 +51,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
+#include <server/ServerPasswordManager.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
@@ -64,6 +65,7 @@
 #include "ServerJobLauncherRpc.hpp"
 #include "ServerJobLauncherParams.hpp"
 #include "ServerSessionRpc.hpp"
+#include "ServerPAMAuthOverlay.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1501,29 +1503,54 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
    // determine if this session is containerized
    return getIsContainerSession(launcherClient, launchParams, profile.context.username,
-    [=](bool isContainerSession) mutable
-    {
-       std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
-       std::string shortSessionId = profile.context.scope.id();
-       std::string sessionIdentifier = project + profile.context.scope.id();
+   [=](bool isContainerSession) mutable
+   {
+      std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
+      std::string shortSessionId = profile.context.scope.id();
+      std::string sessionIdentifier = project + profile.context.scope.id();
 
-       setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession, &profile);
+      setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession, &profile);
 
-       rstudio::job_launcher::impls::Job job;
-       constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
-                    profile, args, launchParams, isContainerSession,
-                    user, &job);
+      rstudio::job_launcher::impls::Job job;
+      constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
+                  profile, args, launchParams, isContainerSession,
+                  user, &job);
 
-       WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
-       applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
-       applyConfiguredEnvironment(JobTypeScope::SESSION, workbenchScope, &job, &profile.config.environment);
+      WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
+      applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
+      applyConfiguredEnvironment(JobTypeScope::SESSION, workbenchScope, &job, &profile.config.environment);
 
-       // write the profile to a string, which will be written to the launcher process via stdin
-       std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
-       job.stdin = profileStr;
+      if (!profile.password.empty() && passwordManager().isActive())
+      {
+         std::string encryptedPassword;
+         Error error = r_util::encryptProfilePassword(profile, &encryptedPassword);
+         if (error)
+         {
+            // could not encrypt, clear the password on error to not send the plain text
+            profile.password = "";
+            profile.encryptionKey = "";
+            LOG_ERROR(error);
+         }
+         else
+         {
+            LOG_DEBUG_MESSAGE("Storing security key for user " + profile.context.username + " session " + profile.context.scope.id());
 
-       error = launcherClient->submitJob(profile.context.username, job, responseHandler, errorHandler);
-    }, errorHandler);
+            std::string passwordId = profile.context.username + profile.context.scope.id();
+
+            // load balancing - make use password available for all nodes
+            // each individual session has one key, so the username is not
+            // sufficient to find the key. Also the username by itself is
+            // reserved for the actual user password
+            pam_auth::overlay::onUserPasswordAvailable(passwordId, encryptedPassword);
+         }
+      }
+
+      // write the profile to a string, which will be written to the launcher process via stdin
+      std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
+      job.stdin = profileStr;
+
+      error = launcherClient->submitJob(profile.context.username, job, responseHandler, errorHandler);
+   }, errorHandler);
 }
 
 Error launchSession(const r_util::SessionLaunchProfile& profile,
