@@ -28,6 +28,8 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/Thread.hpp>
 
+#include <server_core/http/SecureCookie.hpp>
+
 #include <server/ServerConstants.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
@@ -90,6 +92,22 @@ void updateCredentialsNotSupported(
    // set method not found error
    Error methodNotFoundError(json::errc::MethodNotFound, ERROR_LOCATION);
    json::setJsonRpcError(methodNotFoundError, pResponse);
+
+   // remove cookies
+   core::http::secure_cookie::remove(pConnection->request(),
+                                    kUserIdCookie,
+                                    server::options().wwwUrlPathPrefix(),
+                                    pResponse,
+                                    boost::algorithm::starts_with(pConnection->request().absoluteUri(), "https"));
+
+   if (options().authTimeoutMinutes() > 0)
+   {
+      core::http::secure_cookie::remove(pConnection->request(),
+                                        kPersistAuthCookie,
+                                        server::options().wwwUrlPathPrefix(),
+                                        pResponse,
+                                        boost::algorithm::starts_with(pConnection->request().absoluteUri(), "https"));
+   }
 
    // write response
    pConnection->writeResponse();
@@ -162,13 +180,12 @@ RevokedCookie::RevokedCookie(const std::string& cookie)
 }
 
 std::string getUserIdentifier(const core::http::Request& request,
-                              bool requireUserListCookie,
-                              http::Response* pResponse)
+                              bool requireUserListCookie)
 {
    if (isCookieRevoked(request.cookieValue(kUserIdCookie)))
       return std::string();
 
-   std::string userIdentifier = s_handler.getUserIdentifier(request, pResponse);
+   std::string userIdentifier = s_handler.getUserIdentifier(request);
    if (userIdentifier.empty())
       return std::string();
 

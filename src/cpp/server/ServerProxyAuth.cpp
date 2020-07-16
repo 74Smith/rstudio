@@ -262,17 +262,9 @@ std::string getUsernameFromHeader(const core::http::Request& request)
    return proxyUsername;
 }
 
-std::string getUserIdentifier(const core::http::Request& request,
-                              http::Response* pResponse = nullptr)
+std::string getUserIdentifier(const core::http::Request& request)
 {
    std::string proxyUsername = getUsernameFromHeader(request);
-   if (!pResponse)
-   {
-      // if we got here, this is a result of the session proxy filter
-      // auth was already successful earlier in the pipeline, so just
-      // return the proxy username
-      return proxyUsername;
-   }
 
    // if no header was present, return the empty username
    if (proxyUsername.empty())
@@ -284,10 +276,7 @@ std::string getUserIdentifier(const core::http::Request& request,
    // has expired due to timeout
    std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
    if (cookieUsername != proxyUsername)
-   {
-      removeAuthCookie(request, pResponse);
       return std::string();
-   }
 
    // usernames match - auth granted
    return proxyUsername;
@@ -380,9 +369,10 @@ bool isMessageSigned(const http::Request& request)
 bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
-   std::string userIdentifier = getUserIdentifier(request, pResponse);
+   std::string userIdentifier = getUserIdentifier(request);
    if (userIdentifier.empty())
    {
+      removeAuthCookie(request, pResponse);
       redirectToSignIn(request, pResponse);
       return false;
    }
@@ -452,7 +442,7 @@ void loadSignInPage(const http::Request& request,
 void signIn(const http::Request& request, http::Response* pResponse)
 {
    // any attempt to load the sign in page with a valid cookie is sent back
-   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+   std::string cookieUsername = auth::handler::getUserIdentifier(request, true);
    if (!cookieUsername.empty())
    {
       pResponse->setMovedTemporarily(request, "./");
