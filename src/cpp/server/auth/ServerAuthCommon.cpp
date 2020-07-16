@@ -22,6 +22,7 @@
 #include <core/http/URL.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/CSRFToken.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 
@@ -87,9 +88,9 @@ void signIn(const core::http::Request& request,
             const std::string& formAction,
             std::map<std::string,std::string> variables /*= {}*/)
 {
-   // any attempt to load the sign in page with a valid cookie is sent back
-   std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserIdCookie, options().wwwIFrameLegacyCookies());
-   if (!cookieUsername.empty())
+   // any attempt to load the sign in page with a valid cookie is sent back (multi-tab sign in)
+   std::string username = auth::handler::getUserIdentifier(request, true);
+   if (!username.empty())
    {
       pResponse->setMovedTemporarily(request, "./");
       return;
@@ -410,6 +411,26 @@ void setSignInCookies(const core::http::Request& request,
                                   pResponse);
 }
 
+void updateCredentialsNotSupported(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // alias response
+   http::Response* pResponse = &(pConnection->response());
+
+   // gwt form panel requires text/html content type
+   pResponse->setContentType("text/html");
+
+   // set method not found error
+   Error methodNotFoundError(json::errc::MethodNotFound, ERROR_LOCATION);
+   json::setJsonRpcError(methodNotFoundError, pResponse);
+
+   // clear sign in cookie
+   clearSignInCookies(pConnection->request(), pResponse);
+
+   // write response - ultimately goes back to sign-in
+   pConnection->writeResponse();
+}
+
 void prepareHandler(handler::Handler& handler,
                     core::http::UriHandlerFunction signInArg,
                     const std::string& signOutUrl,
@@ -431,6 +452,7 @@ void prepareHandler(handler::Handler& handler,
       handler.signOut = boost::bind(signOut, _1, _2, getUserIdentifierArg, signOutUrl);
    }
    handler.refreshAuthCookies = boost::bind(setSignInCookies, _1, _2, _3, _4);
+   handler.updateCredentials = updateCredentialsNotSupported;
 }
 
 } // namespace common

@@ -23,7 +23,6 @@
 #include <core/DateTime.hpp>
 #include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/json/JsonRpc.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/Thread.hpp>
 
@@ -76,23 +75,6 @@ boost::mutex s_mutex;
 
 // global auth handler
 Handler s_handler;
-
-void updateCredentialsNotSupported(
-      boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   // alias response
-   http::Response* pResponse = &(pConnection->response());
-
-   // gwt form panel requires text/html content type
-   pResponse->setContentType("text/html");
-
-   // set method not found error
-   Error methodNotFoundError(json::errc::MethodNotFound, ERROR_LOCATION);
-   json::setJsonRpcError(methodNotFoundError, pResponse);
-
-   // write response
-   pConnection->writeResponse();
-}
 
 Error readRevocationListFromDatabase(std::vector<std::string>* pEntries)
 {
@@ -283,13 +265,12 @@ RevokedCookie::RevokedCookie(const std::string& cookie)
 }
 
 std::string getUserIdentifier(const core::http::Request& request,
-                              bool requireUserListCookie,
-                              http::Response* pResponse)
+                              bool requireUserListCookie)
 {
    if (isCookieRevoked(request.cookieValue(kUserIdCookie, options().wwwIFrameLegacyCookies())))
       return std::string();
 
-   std::string userIdentifier = s_handler.getUserIdentifier(request, pResponse);
+   std::string userIdentifier = s_handler.getUserIdentifier(request);
    if (userIdentifier.empty())
       return std::string();
 
@@ -343,9 +324,7 @@ void registerHandler(const Handler& handler)
                      s_handler.refreshCredentialsThenContinue);
 
    uri_handlers::add("/auth-update-credentials",
-                     s_handler.updateCredentials ?
-                        s_handler.updateCredentials :
-                        updateCredentialsNotSupported);
+                     s_handler.updateCredentials);
 }
 
 // is there a handler already registered?
