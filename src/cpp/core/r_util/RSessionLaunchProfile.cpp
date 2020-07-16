@@ -18,7 +18,7 @@
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSched.hpp>
-#include <core/system/Crypto.hpp>
+#include <shared_core/system/Crypto.hpp>
 
 #include <core/Algorithm.hpp>
 
@@ -201,7 +201,7 @@ Error encryptProfilePassword(SessionLaunchProfile& profile, std::string* encrypt
 
    // generate a 256-bit key to encrypt the user's password, convert it to a string
    std::vector<unsigned char> passwordKey;
-   error = core::system::crypto::random(32, &passwordKey);
+   error = core::system::crypto::random(32, passwordKey);
    if (error)
    {
       return error;
@@ -211,18 +211,18 @@ Error encryptProfilePassword(SessionLaunchProfile& profile, std::string* encrypt
 
    // encrypt the user's password, keep the encrypted one, drop the unencrypted
    std::string ivPasswordKey;
-   error = core::system::crypto::encryptDataAsBase64EncodedString(
+   error = core::system::crypto::encryptAndBase64Encode(
                                        profile.password,
                                        passwordKeyStr,
-                                       &ivPasswordKey,
-                                       encryptedPassword);
+                                       ivPasswordKey,
+                                       *encryptedPassword);
    if (error)
    {
       return error;
    }
 
    std::string base64PasswordKey;
-   error = core::system::crypto::base64Encode(passwordKey.data(), passwordKey.size(), &base64PasswordKey);
+   error = core::system::crypto::base64Encode(passwordKey.data(), passwordKey.size(), base64PasswordKey);
    if (error)
    {
       return error;
@@ -249,7 +249,7 @@ Error decryptProfilePassword(SessionLaunchProfile& profile, const std::string& e
    ivPasswordKey = passwordKeyParts[1];
 
    std::vector<unsigned char> passwordKeyBin;
-   error = core::system::crypto::base64Decode(passwordKey, &passwordKeyBin);
+   error = core::system::crypto::base64Decode(passwordKey, passwordKeyBin);
    if (error)
    {
       return error;
@@ -259,11 +259,11 @@ Error decryptProfilePassword(SessionLaunchProfile& profile, const std::string& e
 
    // decrypted the actual password with the password key+iv
    std::string decryptedPassword;
-   error = core::system::crypto::decryptBase64EncodedString(
+   error = core::system::crypto::decryptAndBase64Decode(
                                              encryptedPassword,
                                              passwordKeyBinStr,
                                              ivPasswordKey,
-                                             &decryptedPassword);
+                                             decryptedPassword);
    if (error)
    {
       return error;
