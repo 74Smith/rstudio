@@ -41,7 +41,7 @@ public:
 
    std::string rsandboxPath() const { return rsandboxPath_; }
    bool saveUnspecifiedOutput() const { return saveUnspecifiedOutput_; }
-   bool unprivilegedMode() const { return unprivilegedMode_; }
+   bool unprivilegedMode() const { return unprivilegedMode_ || unprivileged_; }
    core::FilePath secureCookieKeyFile() const { return core::FilePath(secureCookieKeyFile_); }
    boost::posix_time::time_duration nodeConnectionTimeout() const;
 
@@ -56,6 +56,7 @@ protected:
 private:
    std::string rsandboxPath_;
    bool saveUnspecifiedOutput_;
+   bool unprivileged_;
    bool unprivilegedMode_;
    std::string secureCookieKeyFile_;
    int nodeConnectionTimeoutSeconds_;
