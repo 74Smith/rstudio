@@ -556,10 +556,7 @@ void RemoteDesktopSessionLauncher::closeOnSignOut()
 {
    auto onUrlChanged = [=](const QUrl& url)
    {
-      // if we are ever redirected back to the home page for any reason
-      // redirect the user to create a new launcher session by showing them
-      // the rdplaunch page instead (as we don't want to show the user the home
-      // page UI in remote desktop mode)
+      // register a handler to close the application when we sign out
       if (url.toString().toStdString().find("auth-sign-out") ||
           url.toString().toStdString().find("auth-sign-in"))
       {
