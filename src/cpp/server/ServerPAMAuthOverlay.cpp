@@ -49,7 +49,7 @@ bool canStaySignedIn()
 }
 
 void onUserPasswordAvailable(const std::string& username,
-                         const std::string& password)
+                             const std::string& password)
 {
    if (passwordManager().isActive())
       passwordManager().set(username, password);
@@ -80,7 +80,7 @@ void onUserPasswordAvailable(const std::string& username,
 }
 
 void onUserPasswordUnavailable(const std::string& username,
-                           bool signedOut)
+                               bool signedOut)
 {
    if (passwordManager().isActive())
       passwordManager().remove(username);
