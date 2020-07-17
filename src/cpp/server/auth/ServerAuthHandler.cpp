@@ -28,8 +28,6 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/Thread.hpp>
 
-#include <server_core/http/SecureCookie.hpp>
-
 #include <server/ServerConstants.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
