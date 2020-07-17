@@ -22,7 +22,6 @@
 #include <core/http/URL.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/CSRFToken.hpp>
-#include <core/json/JsonRpc.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 
@@ -48,8 +47,7 @@ std::string getUserIdentifier(const core::http::Request& request)
 }
 
 bool mainPageFilter(const core::http::Request& request,
-                    core::http::Response* pResponse,
-                    UserIdentifierGetter userIdentifierGetter)
+                    core::http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
    std::string userIdentifier = auth::handler::getUserIdentifier(request, true);
@@ -423,7 +421,7 @@ void prepareHandler(handler::Handler& handler,
    }
    handler.getUserIdentifier = boost::bind(getUserIdentifierArg, _1);
    handler.userIdentifierToLocalUsername = userIdentifierToLocalUsernameArg;
-   handler.mainPageFilter = boost::bind(mainPageFilter, _1, _2, getUserIdentifierArg);
+   handler.mainPageFilter = boost::bind(mainPageFilter, _1, _2);
    handler.signInThenContinue = signInThenContinue;
    handler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
    handler.signIn = signInArg;

@@ -23,6 +23,7 @@
 #include <core/DateTime.hpp>
 #include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/Thread.hpp>
 
@@ -76,21 +77,21 @@ boost::mutex s_mutex;
 // global auth handler
 Handler s_handler;
 
-void updateCredentialsNotSupported(	
-      boost::shared_ptr<core::http::AsyncConnection> pConnection)	
+void updateCredentialsNotSupported(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {	
-   // alias response	
-   http::Response* pResponse = &(pConnection->response());	
+   // alias response
+   http::Response* pResponse = &(pConnection->response());
 
-   // gwt form panel requires text/html content type	
-   pResponse->setContentType("text/html");	
+   // gwt form panel requires text/html content type
+   pResponse->setContentType("text/html");
 
    // set method not found error	
-   Error methodNotFoundError(json::errc::MethodNotFound, ERROR_LOCATION);	
-   json::setJsonRpcError(methodNotFoundError, pResponse);	
+   Error methodNotFoundError(json::errc::MethodNotFound, ERROR_LOCATION);
+   json::setJsonRpcError(methodNotFoundError, pResponse);
 
-   // write response	
-   pConnection->writeResponse();	
+   // write response
+   pConnection->writeResponse();
 }
 
 Error readRevocationListFromDatabase(std::vector<std::string>* pEntries)
