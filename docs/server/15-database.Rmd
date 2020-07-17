@@ -29,7 +29,7 @@ directory=/var/lib/rstudio-server
 
 ### PostgreSQL
 
-If you wish to use PostgreSQL, you must create an empty database named *rstudio* for RStudio Server to connect to.
+If you wish to use PostgreSQL, you must create an empty database for RStudio Server to connect to. You must not share this database with other products or services.
 
 Sample configuration:
 
@@ -42,6 +42,9 @@ provider=postgresql
 
 # Specifies the host (hostname or IP address) of the database host
 host=localhost
+
+# Specifies the database to connect to
+database=rstudio
 
 # Specifies the TCP port where the database is listening for connections
 port=5432
@@ -61,7 +64,7 @@ The following steps should be taken to perform a successful migration:
 
 1. Stop RStudio Server
 2. Dump all data from your current database to a file using your database tools of choice. For SQLite, you can run `sqlite3 <path_to_db>` followed by `.output <path>.sql` and then `.dump` to dump the data to a file. For PostgreSQL, you can use `pgadmin4` to backup the database data.
-3. Switch to the new database provider by modifying the */etc/rstudio/database.conf* file, and creating an empty `rstudio` database if switching to PostgreSQL.
+3. Switch to the new database provider by modifying the */etc/rstudio/database.conf* file, and creating an empty database (`rstudio` by default when not specified) if switching to PostgreSQL.
 4. Restart RStudio Server - this will cause empty database tables to be created in the new database
 5. Stop RStudio Server
 6. Import the data from the sql file generated in step 2 into the new database using the database tool of your choosing. Note that the table creation statements do not need to be run, as RStudio created them in step 4. 
