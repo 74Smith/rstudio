@@ -93,22 +93,6 @@ void updateCredentialsNotSupported(
    Error methodNotFoundError(json::errc::MethodNotFound, ERROR_LOCATION);
    json::setJsonRpcError(methodNotFoundError, pResponse);
 
-   // remove cookies
-   core::http::secure_cookie::remove(pConnection->request(),
-                                    kUserIdCookie,
-                                    server::options().wwwUrlPathPrefix(),
-                                    pResponse,
-                                    boost::algorithm::starts_with(pConnection->request().absoluteUri(), "https"));
-
-   if (options().authTimeoutMinutes() > 0)
-   {
-      core::http::secure_cookie::remove(pConnection->request(),
-                                        kPersistAuthCookie,
-                                        server::options().wwwUrlPathPrefix(),
-                                        pResponse,
-                                        boost::algorithm::starts_with(pConnection->request().absoluteUri(), "https"));
-   }
-
    // write response
    pConnection->writeResponse();
 }
