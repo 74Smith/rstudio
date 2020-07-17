@@ -368,8 +368,8 @@ try {
               stage('upload') {
                 // windows docker container cannot reach instance-metadata endpoint. supply credentials at upload.
                 withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'jenkins-aws']]) {
-                  bat "aws s3 cp package\\win32\\build\\RStudio-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-RelWithDebInfo.exe s3://rstudio-ide-build/desktop/windows/RStudio-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}.exe"
-                  bat "aws s3 cp package\\win32\\build\\RStudio-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-RelWithDebInfo.zip s3://rstudio-ide-build/desktop/windows/RStudio-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}.zip"
+                  bat "aws s3 cp package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.exe s3://rstudio-ide-build/desktop/windows/RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}.exe"
+                  bat "aws s3 cp package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.zip s3://rstudio-ide-build/desktop/windows/RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}.zip"
                 }
               }
             }
