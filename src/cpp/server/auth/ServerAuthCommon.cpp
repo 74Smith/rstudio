@@ -52,7 +52,7 @@ bool mainPageFilter(const core::http::Request& request,
                     UserIdentifierGetter userIdentifierGetter)
 {
    // check for user identity, if we have one then allow the request to proceed
-   std::string userIdentifier = userIdentifierGetter(request);
+   std::string userIdentifier = auth::handler::getUserIdentifier(request, true);
    if (userIdentifier.empty())
    {
       // otherwise redirect to sign-in
@@ -411,26 +411,6 @@ void setSignInCookies(const core::http::Request& request,
                                   pResponse);
 }
 
-void updateCredentialsNotSupported(
-      boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   // alias response
-   http::Response* pResponse = &(pConnection->response());
-
-   // gwt form panel requires text/html content type
-   pResponse->setContentType("text/html");
-
-   // set method not found error
-   Error methodNotFoundError(json::errc::MethodNotFound, ERROR_LOCATION);
-   json::setJsonRpcError(methodNotFoundError, pResponse);
-
-   // clear sign in cookie
-   clearSignInCookies(pConnection->request(), pResponse);
-
-   // write response - ultimately goes back to sign-in
-   pConnection->writeResponse();
-}
-
 void prepareHandler(handler::Handler& handler,
                     core::http::UriHandlerFunction signInArg,
                     const std::string& signOutUrl,
@@ -452,7 +432,6 @@ void prepareHandler(handler::Handler& handler,
       handler.signOut = boost::bind(signOut, _1, _2, getUserIdentifierArg, signOutUrl);
    }
    handler.refreshAuthCookies = boost::bind(setSignInCookies, _1, _2, _3, _4);
-   handler.updateCredentials = updateCredentialsNotSupported;
 }
 
 } // namespace common

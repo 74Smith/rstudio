@@ -76,6 +76,23 @@ boost::mutex s_mutex;
 // global auth handler
 Handler s_handler;
 
+void updateCredentialsNotSupported(	
+      boost::shared_ptr<core::http::AsyncConnection> pConnection)	
+{	
+   // alias response	
+   http::Response* pResponse = &(pConnection->response());	
+
+   // gwt form panel requires text/html content type	
+   pResponse->setContentType("text/html");	
+
+   // set method not found error	
+   Error methodNotFoundError(json::errc::MethodNotFound, ERROR_LOCATION);	
+   json::setJsonRpcError(methodNotFoundError, pResponse);	
+
+   // write response	
+   pConnection->writeResponse();	
+}
+
 Error readRevocationListFromDatabase(std::vector<std::string>* pEntries)
 {
    // establish a new transaction with the database
@@ -324,7 +341,9 @@ void registerHandler(const Handler& handler)
                      s_handler.refreshCredentialsThenContinue);
 
    uri_handlers::add("/auth-update-credentials",
-                     s_handler.updateCredentials);
+                     s_handler.updateCredentials ?
+                        s_handler.updateCredentials :
+                        updateCredentialsNotSupported);
 }
 
 // is there a handler already registered?
