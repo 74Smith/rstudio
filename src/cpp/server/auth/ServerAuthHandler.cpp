@@ -79,14 +79,14 @@ Handler s_handler;
 
 void updateCredentialsNotSupported(
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{	
+{
    // alias response
    http::Response* pResponse = &(pConnection->response());
 
    // gwt form panel requires text/html content type
    pResponse->setContentType("text/html");
 
-   // set method not found error	
+   // set method not found error
    Error methodNotFoundError(json::errc::MethodNotFound, ERROR_LOCATION);
    json::setJsonRpcError(methodNotFoundError, pResponse);
 
