@@ -13,9 +13,9 @@ RStudio Server Pro allows you to launch VS Code sessions from the home page via 
 
 ### General Installation
 
-In order to add VS Code integration to RSP, you must first install the open-source `code-server` wrapper, available at https://github.com/cdr/code-server/releases. `code-server` is a wrapper which allows access to Visual Studio code via a webserver in a browser, allowing RSP to create VS Code sessions and proxy them through the browser.
+In order to add VS Code integration to RSP, you must first install the open-source `code-server` wrapper, available at https://rstd.io/vs-code-server. `code-server` is a wrapper which allows access to Visual Studio code via a webserver in a browser, allowing RSP to create VS Code sessions and proxy them through the browser.
 
-To install, simply download one of the `code-server` Linux distributables `*.tar.gz` files from the Releases page, and extract it to the desired location on the RSP host. If using with the Launcher, you must also install `code-server` on any Launcher nodes and within any containers used (if applicable).
+To install, simply download the `code-server` Linux distributable and extract it to the desired location on the RSP host. If using with the Launcher, you must also install `code-server` on any Launcher nodes and within any containers used (if applicable).
 
 For example, to install `code-server` under `/opt`:
 
@@ -25,13 +25,14 @@ mkdir /opt/code-server
 cd /opt/code-server
 
 # download the code server package
-wget https://github.com/cdr/code-server/releases/download/3.2.0/code-server-3.2.0-linux-x86_64.tar.gz
+wget https://rstd.io/vs-code-server -O vs-code-server.tar.gz
 
 # extract code-server binary
-tar zxvf code-server-3.2.0-linux-x86_64.tar.gz
-```
+tar zxvf vs-code-server.tar.gz --strip 1
 
-Note that at the time of writing, only versions 3.2.0 and 2.x have been confirmed to work with RSP.
+# remove the archive
+rm vs-code-server.tar.gz
+```
 
 ### Installing Language Extensions
 
@@ -46,10 +47,10 @@ To install the Python extension, you can use the `code-server` binary to install
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension ms-python.python
 ```
 
-To install the R extension, first download the extension from the Visual Studio marketplace, and extract the file into the correct format:
+To install the R extension, simply download and extract the file into the correct format:
 
 ```R
-curl https://marketplace.visualstudio.com/_apis/public/gallery/publishers/Ikuyadeu/vsextensions/r/1.1.0/vspackage -o Ikuyadeu.r-1.1.0.vsix.gz && gunzip Ikuyadeu.r-1.1.0.vsix.gz
+curl -L https://rstd.io/vs-code-r-ext -o Ikuyadeu.r-1.1.0.vsix.gz && gunzip Ikuyadeu.r-1.1.0.vsix.gz
 ```
 
 Then, simply install the extension:
