@@ -186,21 +186,6 @@ int main(int argc, char * const argv[])
       rstudio::core::system::setenv("USERNAME", options.username());
       rstudio::core::system::setenv("LOGNAME", options.username());
 
-      // determine if we need to set a working directory, defaulting to '/'
-      FilePath workingDir = options.workingDir();
-      if (workingDir.isEmpty())
-      {
-         workingDir = FilePath("/");
-      }
-
-      // set working directory if necessary
-      if (!workingDir.isEmpty())
-      {
-         Error error = workingDir.makeCurrentPath();
-         if (error)
-            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-      }
-
       // restrict core dumps and ptrace
       Error error = rstudio::core::system::restrictCoreDumps();
       if (error)
@@ -216,6 +201,21 @@ int main(int argc, char * const argv[])
       if (rstudio::core::system::effectiveUserIsRoot())
       {
          error = rstudio::core::system::temporarilyDropPriv(options.username());
+         if (error)
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+      }
+
+      // determine if we need to set a working directory, defaulting to '/'
+      FilePath workingDir = options.workingDir();
+      if (workingDir.isEmpty())
+      {
+         workingDir = FilePath("/");
+      }
+
+      // set working directory if necessary
+      if (!workingDir.isEmpty())
+      {
+         Error error = workingDir.makeCurrentPath();
          if (error)
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
