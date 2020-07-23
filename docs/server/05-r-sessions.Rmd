@@ -418,6 +418,8 @@ For PAM authentication RStudio Server uses the either the `/etc/pam.d/other` pro
 
 The behavior that RStudio Server requires is essentially same as that of the `su` command (impersonation of a user without a password). Therefore by default RStudio Server uses the `/etc/pam.d/su` profile for running R sessions. 
 
+The session PAM profile itself is also run whenever the user accesses the home page. Regardless of where the session actually runs (such as on another machine if using Launcher sessions), the PAM profile is executed on the RStudio Server instance itself when opened via the home page.
+
 #### Creating a Custom Profile
 
 The `/etc/pam.d/su` profile has different default behavior depending upon your version of Linux and local configuration. Depending upon what type of behavior you want associated with R sessions (e.g. mounting of disks, setting of environment variables, enforcing of resource limits, etc.) you'll likely want to create a custom profile for R sessions. For example, if you wanted to use a profile named `rstudio-session` you would add this to the configuration file:
@@ -520,9 +522,9 @@ Note that if you specify this setting be aware that depending upon what resource
 
 ### PAM Sessions with the Job Launcher
 
-When launching sessions via the [Job Launcher], PAM sessions work a bit differently. As discussed in the previous sections, unless your PAM profiles use `pam_rootok.so`, you need to enable password forwarding via `auth-pam-sessions-use-password=1` to forward the password to perform a successful PAM login. 
+When launching sessions via the [Job Launcher], PAM sessions work a bit differently. As discussed in the previous sections, unless your PAM profiles use `pam_rootok.so`, you may need to enable password forwarding via `auth-pam-sessions-use-password=1` to forward the password to perform a successful PAM login. 
 
-Launcher session PAM profiles run with different permissions at different stages of the session launch pipeline. When a user visits the RStudio home page, their PAM session is initiated with root privilege, allowing the session to rely on `pam_rootok.so`. However, Job Launcher sessions themselves *never* have true root privilege (unlike traditional session launches which have root during early initialization), and thus cannot rely on `pam_rootok.so`. 
+Launcher session PAM profiles run with different permissions at different stages of the session launch pipeline. When a user visits the RStudio home page, their PAM session is initiated with root privilege, allowing the session to rely on `pam_rootok.so`, and it is opened on the RStudio Server Pro instance itself. However, Job Launcher sessions themselves *never* have true root privilege (unlike traditional session launches which have root during early initialization), and thus cannot rely on `pam_rootok.so`. Their PAM sessions are opened on the actual instance where the session is running (e.g. a Kubernetes or Slurm node).
 
 It is generally sufficient to simply do all your necessary setup, such as user directory creation, whenever the user accesses the home page. This means that you can rely on `pam_rootok.so` and do not need password forwarding. However, if you need to also ensure that PAM sessions are created when actual sessions are started, you will need to enable `auth-pam-sessions-use-password` to forward the user's PAM credentials to the session.
 
