@@ -151,16 +151,22 @@ Cluster | The specific cluster that this mount applies to. Applies to all cluste
 Depending on the `MountType` specified above, different settings may be used to control the mount. 
 
 **MountType: Host**
+
 Field | Description | Required (Y/N)
-Path | The source directory of the mount, i.e. where the mount data comes from. | **Y** |
+------ | ---------------------------------------------- | ----
+Path | The source directory of the mount, i.e. where the mount data comes from. | **Y**
 
 **MountType: NFS**
+
 Field | Description | Required (Y/N)
-Path | The source directory of the mount, i.e. where the mount data comes from. | **Y** |
-Host | The NFS host name for the NFS mount. | **N** |
+------ | ---------------------------------------------- | ---- 
+Path | The source directory of the mount, i.e. where the mount data comes from. | **Y** 
+Host | The NFS host name for the NFS mount. | **N** 
 
 **MountType: CephFs**
+
 Field | Description | Required (Y/N)
+------ | ---------------------------------------------- | ---- 
 Monitors | A comma-separated list of Ceph monitor addresses. For example: `192.168.1.200:8765,192.168.1.200:8766` | **Y** 
 Path | The path within the Ceph filesystem to mount | **N** 
 User | The Ceph username to use | **N**
@@ -168,21 +174,29 @@ SecretFile | The file which contains the Ceph keyring for authentication | **N**
 SecretRef | Reference to Ceph authentication secrets, which overrides `SecretFile` if specified | **N**
 
 **MountType: GlusterFs**
+
 Field | Description | Required (Y/N)
+------ | ---------------------------------------------- | ---- 
 Endpoints | The name of the endpoints object that represents a Gluster cluster configuration | **Y** 
 Path | The name of the GlusterFs volume | **Y**
 
 **MountType: AzureFile**
+
 Field | Description | Required (Y/N)
+------ | ---------------------------------------------- | ---- 
 SecretName | The name of the secret that contains both the Azure storage account name and the key | **Y**
 ShareName | The share name to be used
 
 **MountType: KubernetesPersistentVolumeClaim**
+
 Field | Description | Required (Y/N)
-ClaimName | The name of the Kubernetes Persistent Volume Claim to use
+------ | ---------------------------------------------- | ---- 
+ClaimName | The name of the Kubernetes Persistent Volume Claim to use | **Y**
 
 **MountType: Passthrough**
+
 Field | Description | Required (Y/N)
+------ | ---------------------------------------------- | ----
 FilePath | Path to a file that contains the raw JSON object representing the mount, which is sent directly to the back-end without transformation | **Y**
 
 Note that for many mount types, paths may contain the special variable `{USER}` to indicate that the user's name be substituted, enabling you to mount user-specific paths.
