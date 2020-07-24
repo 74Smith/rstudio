@@ -1676,6 +1676,15 @@ public class Source implements InsertSourceHandler,
    
    public void onNewDocumentWithCode(final NewDocumentWithCodeEvent event)
    {
+      // The document should only be opened in the last focused window, unless this window is a
+      // satellite that has already been closed. When this is the case, open the new doc in the
+      // main source window.
+      String lastFocusedWindow = pWindowManager_.get().getLastFocusedSourceWindowId();
+      if (!SourceWindowManager.getSourceWindowId().equals(lastFocusedWindow) &&
+          (!SourceWindowManager.isMainSourceWindow() ||
+           pWindowManager_.get().isSourceWindowOpen(lastFocusedWindow)))
+            return;
+
       // determine the type
       final EditableFileType docType;
       if (event.getType() == NewDocumentWithCodeEvent.R_SCRIPT)
@@ -1808,16 +1817,18 @@ public class Source implements InsertSourceHandler,
       TextFileType fileType = fileTypeRegistry_.getTextTypeForFile(event.getSourceFile());
 
       columnManager_.openFile(
-         event.getSourceFile(),
-         fileType,
-         new CommandWithArg<EditingTarget>() {
-            @Override
-            public void execute(final EditingTarget editor)
+            event.getSourceFile(),
+            fileType,
+            (final EditingTarget editor) ->
             {
-               TextEditingTarget target = (TextEditingTarget)editor;
-               target.navigateToXRef(event.getXRef(), event.getForceVisualMode());
-            }
-      });
+               // NOTE: we defer execution here as otherwise we might attempt navigation
+               // before the underlying Ace editor has been fully initialized
+               Scheduler.get().scheduleDeferred(() ->
+               {
+                  TextEditingTarget target = (TextEditingTarget) editor;
+                  target.navigateToXRef(event.getXRef(), event.getForceVisualMode());
+               });
+            });
 
    }
 
