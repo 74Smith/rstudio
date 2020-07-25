@@ -21,6 +21,7 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.regex.Pattern;
+import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.widget.DecorativeImage;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FormLabel;
@@ -195,7 +196,8 @@ public class NewPlumberAPI extends ModalDialog<NewPlumberAPI.Result>
       controls.add(new VerticalSpacer("20px"));
 
       container_ = new HorizontalPanel();
-      DecorativeImage image = new DecorativeImage(NewProjectResources.INSTANCE.plumberAppIcon2x());
+      DecorativeImage image =
+         new DecorativeImage(new ImageResource2x(NewProjectResources.INSTANCE.plumberAppIcon2x()));
       image.addStyleName(RES.styles().image());
       container_.add(image);
       container_.add(controls);
