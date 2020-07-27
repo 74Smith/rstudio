@@ -273,49 +273,19 @@ void launchSession(const std::string& username,
    parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
    r_util::SessionContext context(username, scope);
 
-   // if we are load balanced and the user is attempting to start a session
-   // via the local plugin, we want to balance the load based on the balance
-   // strategy specified within the load balancer config
+   // if we are load balanced, we want to attempt to balance the load based on the balance
+   // strategy specified within the load balancer config - for most clusters this will effectively
+   // do nothing as clusters themselves (like Kubernetes) balance the load automatically - however,
+   // the local plugin for example does not, so this helps to load balance when the plugin is not
+   // intelligent enough to do so itself
    if (load_balancer::isLoadBalanced())
    {
-      // extract any launch parameters from the request
-      json::JsonRpcRequest req;
-      Error error = json::parseJsonRpcRequest(pConnection->request().body(), &req);
-      if (!error)
+      // load balance this session launch via configured balance strategy
+      if (load_balancer::balanceRequest(pConnection, context))
       {
-         json::Value jsonParams;
-         auto paramIter = req.kwparams.find("launch_parameters");
-         if (paramIter != req.kwparams.end() &&
-             (*paramIter).getValue().isObject())
-         {
-            LaunchParameters launchParams;
-            error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
-            if (error)
-            {
-               json::setJsonRpcError(error, &response);
-               pConnection->writeResponse();
-               return;
-            }
-
-            if (boost::iequals(launchParams.cluster(), "local"))
-            {
-               // load balance this session launch via configured balance strategy
-               if (load_balancer::balanceRequest(pConnection, context))
-               {
-                  // if we got here, that means we're forwarding this to some other load balancer node
-                  // to take care of - otherwise, we need to handle the request ourself
-                  return;
-               }
-            }
-         }
-         else
-         {
-            // launch parameters are required
-            Error error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
-            json::setJsonRpcError(error, &response);
-            pConnection->writeResponse();
-            return;
-         }
+         // if we got here, that means we're forwarding this to some other load balancer node
+         // to take care of - otherwise, we need to handle the request ourself
+         return;
       }
    }
 
