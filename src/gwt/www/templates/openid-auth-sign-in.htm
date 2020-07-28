@@ -10,8 +10,10 @@
 <link rel="stylesheet" href="rstudio.css" type="text/css"/>
 
 <script>
+   var activeSignIn = false;
    function disableMe()
    {
+      activeSignIn = true;
       if (document.getElementById('signinbutton').disabled)
       {
          return false;
@@ -182,9 +184,13 @@ div.signinhidden {
   // will cause a different url we should visit to be returned
   // skipping the need of a sign in attempt in all other tabs.
   setInterval(function() {
+    if (activeSignIn)
+      return;
     var xhr = new XMLHttpRequest();
     xhr.open("GET", "./", true);
     xhr.onreadystatechange = function() {
+      if (activeSignIn)
+        return;
       try {
         if (xhr.readyState == 4) {
           if (xhr.status == 200) {
