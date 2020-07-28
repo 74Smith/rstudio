@@ -1,5 +1,5 @@
 /*
- * HelpNavigateHandler.java
+ * ZoteroUtil.hpp
  *
  * Copyright (C) 2020 by RStudio, PBC
  *
@@ -12,11 +12,24 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.help.events;
 
-import com.google.gwt.event.shared.EventHandler;
+#ifndef RSTUDIO_SESSION_MODULES_ZOTERO_UTIL_HPP
+#define RSTUDIO_SESSION_MODULES_ZOTERO_UTIL_HPP
 
-public interface HelpNavigateHandler extends EventHandler
-{
-   public void onNavigate(HelpNavigateEvent event);
-}
+#include <string>
+
+#include <boost/optional.hpp>
+
+namespace rstudio {
+namespace session {
+namespace modules {
+namespace zotero {
+
+void TRACE(const std::string& message, boost::optional<std::size_t> items = boost::optional<std::size_t>());
+
+} // end namespace zotero
+} // end namespace modules
+} // end namespace session
+} // end namespace rstudio
+
+#endif /* RSTUDIO_SESSION_MODULES_ZOTERO_UTIL_HPP */
