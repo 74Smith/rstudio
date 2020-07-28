@@ -423,7 +423,8 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
                      }
                      else
                      {
-                        if (!username.empty())
+                        // do not count ourselves as a user that can be shared with
+                        if (!username.empty() && username != self.getUsername())
                            users.push_back(username);
                      }
                   }
@@ -444,7 +445,7 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
       // users. in addition to being more efficient, this allows customers to
       // use LDAP providers with user enumeration disabled (some providers such
       // as sssd disable enumeration of the full user list by default)
-      getUsersFromRequiredGroups(&users);
+      getUsersFromRequiredGroups(&users, self.getUsername());
    }
    else
    {
