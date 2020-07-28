@@ -162,8 +162,7 @@ gather_info () {
 
   add_label "Job Launcher logs in the system log"
   if [ -f "$SYS_LOG_PATH" ]; then
-    cat "$SYS_LOG_PATH" | grep "rstudio-launcher"
-    cat "$SYS_LOG_PATH" | grep "rstudio-*-launcher"
+    cat "$SYS_LOG_PATH" | grep "rstudio\(-.*\)\?-launcher"
   fi
 
   add_label "Job Launcher debug logs"
