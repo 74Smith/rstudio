@@ -40,8 +40,7 @@ class SessionServerSettingsAddServerDialog : public QDialog
 public:
    SessionServerSettingsAddServerDialog(QWidget* parent,
                                         const std::vector<boost::shared_ptr<SessionServer>>& servers,
-                                        const QString& serverName = QString(),
-                                        const QString& serverUrl = QString(),
+                                        const boost::shared_ptr<SessionServer>& modifyServer = boost::shared_ptr<SessionServer>(),
                                         bool allowPathMapping = false,
                                         const std::vector<SessionServerPathMapping>& pathMappings = {});
    ~SessionServerSettingsAddServerDialog() override;
@@ -69,10 +68,10 @@ private:
    bool showInvalidServerError(const core::Error& error);
 
    std::vector<boost::shared_ptr<SessionServer>> servers_;
-   QString serverName_;
-   QString serverUrl_;
    std::vector<SessionServerPathMapping> pathMappings_;
    Ui::SessionServerSettingsAddServerDialog *ui;
+
+   boost::shared_ptr<SessionServer> modifyServer_;
 };
 
 } // desktop
