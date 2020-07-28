@@ -151,8 +151,7 @@ gather_info () {
 
   add_label "RStudio messages in the system log"
   if [ -f "$SYS_LOG_PATH" ]; then
-    cat "$SYS_LOG_PATH" | grep "rstudio-server"
-    cat "$SYS_LOG_PATH" | grep "rstudio-session"
+    cat "$SYS_LOG_PATH" | grep "\(rstudio-server\|rstudio-session\|rserver-monitor\)"
   fi
 
   add_label "RStudio Server log"
