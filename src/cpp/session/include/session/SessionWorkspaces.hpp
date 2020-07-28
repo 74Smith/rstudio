@@ -375,6 +375,7 @@ inline core::Error getSharedProjects(int maxRecords,
       r_util::ProjectId projectId = session::projectToProjectId(
            userScratchPath, sharedStoragePath, projectDir);
       entry["project_id"] = projectId.asString();
+      entry["original_project_id"] = FilePath(it->absolutePath()).getStem();
 
       // exclude if the directory doesn't exist
       FilePath projectPath = FilePath::resolveAliasedPath(projectDir,
