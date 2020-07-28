@@ -106,6 +106,12 @@ gather_info () {
   PAM_CONFIG_DIR="/etc/pam.d"
   cat_config "$PAM_CONFIG_DIR"
 
+  LB_SCRIPT="/usr/lib/rstudio-server/bin/rserver-balancer"
+  if [ -f "$LB_SCRIPT" ]; then
+    add_label "Custom load-balancing script"
+    cat "$LB_SCRIPT"
+  fi
+
   add_label "License manager status"
   if ping -c 1 www.wyday.com &> /dev/null; then
     echo "ping to www.wyday.com successful"
