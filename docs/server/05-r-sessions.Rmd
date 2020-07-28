@@ -866,7 +866,11 @@ To test NFSv4 ACL support, you can use the `nfs4_setfacl` command as follows:
 
 where `/home/user1/project` is the full path to a directory owned by `user1`, `user2` is another valid user on the system, and `domain` is your system's user domain.
 
-#### LDAP and sssd
+#### User Visibility
+
+Projects can be shared with users with provisioned local system accounts, unless LDAP is used for local account provisioning.
+
+##### LDAP and sssd
 
 If you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that RStudio Server Pro can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
 
