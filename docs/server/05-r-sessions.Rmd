@@ -870,7 +870,6 @@ where `/home/user1/project` is the full path to a directory owned by `user1`, `u
 
 Projects can only be shared with users with provisioned local system accounts unless LDAP is used for local account provisioning.
 
-##### LDAP and sssd
 
 If you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that RStudio Server Pro can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
 
