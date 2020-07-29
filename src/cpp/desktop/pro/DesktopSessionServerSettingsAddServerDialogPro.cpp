@@ -32,16 +32,14 @@ namespace desktop {
 SessionServerSettingsAddServerDialog::SessionServerSettingsAddServerDialog(
    QWidget* parent,
    const std::vector<boost::shared_ptr<SessionServer>>& servers,
-   const QString& serverName,
-   const QString& serverUrl,
+   const boost::shared_ptr<SessionServer>& modifyServer,
    bool allowPathMapping,
    const std::vector<SessionServerPathMapping>& pathMappings) :
       QDialog(parent),
       servers_(servers),
-      serverName_(serverName),
-      serverUrl_(serverUrl),
       pathMappings_(pathMappings),
-      ui(new Ui::SessionServerSettingsAddServerDialog)
+      ui(new Ui::SessionServerSettingsAddServerDialog),
+      modifyServer_(modifyServer)
 {
    ui->setupUi(this);
 
@@ -67,8 +65,8 @@ SessionServerSettingsAddServerDialog::SessionServerSettingsAddServerDialog(
    connect(ui->removeButton, &QCheckBox::clicked,
            this, &SessionServerSettingsAddServerDialog::removePathMapping);
 
-   ui->lineEditServerName->setText(serverName);
-   ui->lineEditServerUrl->setText(serverUrl);
+   ui->lineEditServerName->setText(modifyServer ? QString::fromStdString(modifyServer->name()) : QString());
+   ui->lineEditServerUrl->setText(modifyServer ? QString::fromStdString(modifyServer->url()) : QString());
    ui->checkBox->setChecked(allowPathMapping);
 
    for (const SessionServerPathMapping& mapping : pathMappings_)
@@ -178,24 +176,23 @@ void SessionServerSettingsAddServerDialog::accept()
 
    SessionServer server(serverName, serverUrl);
 
-   // if the server already exists, do not allow it to be saved again
-   // we only check this if the server settings have actually been modified
-   if (serverName != serverName_.toStdString() || serverUrl != serverUrl_.toStdString())
+   // if the server already exists in another entry, do not allow it to be saved again
+   auto serverEquals = [&](const boost::shared_ptr<SessionServer>& pServer)
    {
-      auto serverEquals = [&](const boost::shared_ptr<SessionServer>& pServer)
-      {
-         return *pServer == server || pServer->label() == server.label();
-      };
+      if (modifyServer_ && pServer == modifyServer_)
+         return false;
 
-      auto iter = std::find_if(servers_.begin(),
-                               servers_.end(),
-                               serverEquals);
-      if (iter != servers_.end())
-      {
-         // duplicate exists - do not allow the user to save
-         showServerExistsError();
-         return;
-      }
+      return *pServer == server || pServer->label() == server.label();
+   };
+
+   auto iter = std::find_if(servers_.begin(),
+                            servers_.end(),
+                            serverEquals);
+   if (iter != servers_.end())
+   {
+      // duplicate exists - do not allow the user to save
+      showServerExistsError();
+      return;
    }
 
    // attempt to connect to the server
