@@ -868,7 +868,7 @@ where `/home/user1/project` is the full path to a directory owned by `user1`, `u
 
 #### User Visibility
 
-Projects can be shared with users with provisioned local system accounts, unless LDAP is used for local account provisioning.
+Projects can only be shared with users with provisioned local system accounts unless LDAP is used for local account provisioning.
 
 ##### LDAP and sssd
 
@@ -1436,4 +1436,3 @@ Define additional system languages by placing Hunspell `.aff` files in:
 Define additional custom dictionaries by placing Hunspell`.dic` files in:
 
     /etc/rstudio/dictionaries/custom
-
