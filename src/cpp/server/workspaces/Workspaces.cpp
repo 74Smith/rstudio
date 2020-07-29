@@ -94,14 +94,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.args.push_back(
          std::make_pair("--vscode-enabled", vscode::options().enabled() ? "1" : "0"));
 
-      // use secure cookies if configured
-      bool useSecureCookies = options().authCookiesForceSecure() ||
-                              options().getOverlayOption("ssl-enabled") == "1";
-      pProfile->config.args.push_back(
-         std::make_pair("--use-secure-cookies", useSecureCookies ? "1" : "0"));
-      pProfile->config.args.push_back(
-         std::make_pair("--iframe-legacy-cookies", options().wwwIFrameLegacyCookies() ? "1" : "0"));
-
       // determine the limit of sessions
       using namespace user_profiles;
       UserProfile profile = profileForUser(pProfile->context.username);

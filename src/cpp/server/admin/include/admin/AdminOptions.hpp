@@ -90,11 +90,6 @@ public:
       return upstreamVersion_.c_str();
    }
 
-   bool iFrameLegacyCookies() const
-   {
-      return iFrameLegacyCookies_;
-   }
-
    const std::string& wwwFrameOrigin() const 
    {
       return wwwFrameOrigin_;
@@ -121,7 +116,6 @@ private:
    std::string wwwPath_;
    std::string metricsPath_;
    std::string wwwFrameOrigin_;
-   bool iFrameLegacyCookies_;
    int monitorMinuteArchiveDays_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;

@@ -112,13 +112,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "whether or not jupyter notebook jobs are enabled")
          ("vscode-enabled",
           value<std::string>(&vscodeEnabled_)->default_value("0"),
-          "whether or not vscode sessions are enabled")
-         ("iframe-legacy-cookies",
-          value<bool>(&iFrameLegacyCookies_)->default_value(false),
-          "whether to use a second legacy cookie for backwards compatibility when iframe embedding is in use")
-         ("use-secure-cookies",
-          value<bool>(&useSecureCookies_)->default_value(false),
-          "whether to mark cookies as secure");
+          "whether or not vscode sessions are enabled");
 
    // read any session options that need to be available in workspaces
    options_description session("session");

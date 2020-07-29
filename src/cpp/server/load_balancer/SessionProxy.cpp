@@ -66,9 +66,7 @@ void writeProxyResponse(
                                      "/",
                                      &responseWithRoute,
                                      secureCookie,
-                                     options().wwwIFrameEmbedding(),
-                                     options().wwwLegacyCookies(),
-                                     options().wwwIFrameLegacyCookies());
+                                     options().wwwSameSite());
 
       pResponse = &responseWithRoute;
    }

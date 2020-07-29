@@ -43,12 +43,10 @@ http::Cookie createSecureCookie(const std::string& name,
                                 const boost::posix_time::time_duration& validDuration,
                                 const std::string& path,
                                 bool secure,
-                                bool iFrameEmbedding,
-                                bool legacyCookies);
+                                const std::string& sameSite);
 
 std::string readSecureCookie(const core::http::Request& request,
-                             const std::string& name,
-                             bool iFrameLegacyCookies);
+                             const std::string& name);
 
 std::string readSecureCookie(const std::string& signedCookieValue);
 
@@ -62,18 +60,14 @@ void set(const std::string& name,
          const std::string& path,
          http::Response* pResponse,
          bool secure,
-         bool iFrameEmbedding,
-         bool legacyCookies,
-         bool iFrameLegacyCookies);
+         const std::string& sameSite);
 
 void remove(const http::Request& request,
             const std::string& name,
             const std::string& path,
             core::http::Response* pResponse,
             bool secure,
-            bool iFrameEmbedding,
-            bool legacyCookies,
-            bool iFrameLegacyCookies);
+            const std::string& sameSite);
 
 // initialize with default secure cookie key file
 core::Error initialize();

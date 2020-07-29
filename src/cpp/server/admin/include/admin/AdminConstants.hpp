@@ -20,7 +20,6 @@
 #define kAdminMonitorDataPath              "admin-monitor-data-path"
 #define kAdminRrdRrdToolBinary             "admin-rrd-rrdtool-binary"
 #define kAdminWwwPath                      "admin-www-path"
-#define kAdminIFrameLegacyCookies          "www-iframe-legacy-cookies"
 #define kAdminWwwFrameOrigin               "www-frame-origin"
 #define kAdminUpstreamVersion              "admin-upstream-version"
 #define kServerAdminSocket                 "rserver-admin.socket"

@@ -1251,8 +1251,8 @@ void setProfile(const std::string& sessionUrl,
    http::Cookie authCookie =
          http::secure_cookie::createSecureCookie(kUserIdCookie, pProfile->context.username,
                                                  http::Request(),
-                                                  boost::posix_time::time_duration(24 * 365, 0, 0, 0),
-                                                  "/", false, false, false);
+                                                 boost::posix_time::time_duration(24 * 365, 0, 0, 0),
+                                                 "/", false, "");
    pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
 
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();

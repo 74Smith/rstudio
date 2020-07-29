@@ -40,14 +40,13 @@ public:
       Strict
    };
 
-   static SameSite selectSameSite(bool legacy, bool iFramed)
+   static SameSite selectSameSite(const std::string& value)
    {
-      // select between legacy and iframe behaviors for the cookie
-      return iFramed
-               ? SameSite::None
-               : (legacy
-                     ? SameSite::Undefined
-                     : SameSite::Lax);
+      if (value == "none")
+         return SameSite::None;
+      if (value == "lax")
+         return SameSite::Lax;
+      return SameSite::Undefined;
    }
 
    Cookie(const Request& request,
