@@ -23,6 +23,7 @@ class AppRoute extends React.Component <{}, {}> {
       // Read querystring parameters
       let job: string | null = null;
       let resumeSession : string | null = null;
+      let projectId : string | null = null;
       const values = window.location.search.substring(1).split("&");
       for (const value of values) {
          const parsed = value.split("=");
@@ -32,6 +33,8 @@ class AppRoute extends React.Component <{}, {}> {
          } else if (parsed[0] === "resumeSession" && parsed.length > 1) {
             resumeSession = decodeURIComponent(parsed[1]);
             continue;
+         } else if (parsed[0] === "projectId" && parsed.length > 1) {
+            projectId = decodeURIComponent(parsed[1]);
          }
       }
 
@@ -42,7 +45,7 @@ class AppRoute extends React.Component <{}, {}> {
             page = "rdplaunch";
          }
          
-         return <App page={page} resumeSession={resumeSession}/>
+         return <App page={page} resumeSession={resumeSession} projectId={projectId}/>
       } else {
          // Load requested job
          return <JobPage id={job} />

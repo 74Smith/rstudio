@@ -191,6 +191,7 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
       // append session id to the home url so the home page will prompt the user
       // to restart this particular session
       homeUrl += "?resumeSession=" + pContext->context().scope.id();
+      homeUrl += "&projectId=" + pContext->context().scope.projectId().asString();
       core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
                                           homeUrl,
                                           &response);
