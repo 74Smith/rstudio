@@ -46,8 +46,10 @@ import { findPluginState } from '../../behaviors/find';
 
 import { AceRenderQueue } from './ace-render-queue';
 import { AcePlaceholder } from './ace-placeholder';
+import { AceNodeViews } from './ace-node-views';
 
 import './ace.css';
+
 
 const plugin = new PluginKey('ace');
 
@@ -55,15 +57,19 @@ export function acePlugins(
   codeViews: { [key: string]: CodeViewOptions },
   context: ExtensionContext
 ): Plugin[] {
+
+  // shared services
+  const aceRenderQueue = new AceRenderQueue();
+  const aceNodeViews = new AceNodeViews();
+
   // build nodeViews
   const nodeTypes = Object.keys(codeViews);
-  const renderQueue = new AceRenderQueue();
   const nodeViews: {
     [name: string]: (node: ProsemirrorNode<any>, view: EditorView<any>, getPos: boolean | (() => number)) => NodeView;
   } = {};
   nodeTypes.forEach(name => {
     nodeViews[name] = (node: ProsemirrorNode, view: EditorView, getPos: boolean | (() => number)) => {
-      return new CodeBlockNodeView(node, view, getPos as () => number, context, codeViews[name], renderQueue);
+      return new AceNodeView(node, view, getPos as () => number, context, codeViews[name], aceRenderQueue, aceNodeViews);
     };
   });
 
@@ -72,6 +78,9 @@ export function acePlugins(
       key: plugin,
       props: {
         nodeViews,
+        handleDOMEvents: {
+          click: aceNodeViews.handleClick.bind(aceNodeViews)
+        }
       }
     }),
     // arrow in and out of editor
@@ -84,11 +93,15 @@ export function acePlugins(
   ];
 }
 
-export class CodeBlockNodeView implements NodeView {
+export class AceNodeView implements NodeView {
+
+  public readonly getPos: () => number;
+  public node: ProsemirrorNode;
   public readonly dom: HTMLElement;
+
   private readonly view: EditorView;
-  private readonly getPos: () => number;
   private readonly ui: EditorUI;
+  private readonly nodeViews: AceNodeViews;
   private readonly renderQueue: AceRenderQueue;
   private chunk?: ChunkEditor;
   private aceEditor?: AceAjax.Editor;
@@ -98,7 +111,6 @@ export class CodeBlockNodeView implements NodeView {
 
   private readonly runChunkToolbar: HTMLDivElement;
 
-  private node: ProsemirrorNode;
   private updating: boolean;
   private escaping: boolean;
   private mode: string;
@@ -113,7 +125,8 @@ export class CodeBlockNodeView implements NodeView {
     getPos: () => number,
     context: ExtensionContext,
     options: CodeViewOptions,
-    renderQueue: AceRenderQueue
+    renderQueue: AceRenderQueue,
+    nodeViews: AceNodeViews,
   ) {
     // context
     const ui = context.ui;
@@ -130,6 +143,7 @@ export class CodeBlockNodeView implements NodeView {
     this.findMarkers = [];
     this.selectionMarker = null;
     this.renderQueue = renderQueue;
+    this.nodeViews = nodeViews;
 
     // options
     this.editorOptions = editorOptions;
@@ -181,6 +195,9 @@ export class CodeBlockNodeView implements NodeView {
       // Rendering is not complete; add to the queue
       renderQueue.add(this);
     }
+
+    // add ourselves to the list of all ace node views
+    this.nodeViews.add(this);
   }
 
   public destroy() {
@@ -191,6 +208,9 @@ export class CodeBlockNodeView implements NodeView {
     if (this.chunk) {
       this.chunk.destroy();
     }
+
+    // remove ourselves from the list of all ace node views
+    this.nodeViews.remove(this);
   }
 
   public update(node: ProsemirrorNode, _decos: Decoration[]) {
@@ -629,8 +649,12 @@ export class CodeBlockNodeView implements NodeView {
     const tr = this.view.state.tr;
     let selection: Selection | undefined;
 
-    // if we are going backwards and the previous node can take node selections then select it
-    if (dir < 0 && prevNodeSelectable()) {
+    // if we are going backwards and there is no previous position, then return a gap cursor
+    if (dir < 0 && !$pos.nodeBefore) {
+      selection = new GapCursor(tr.doc.resolve(this.getPos()), tr.doc.resolve(this.getPos()));
+
+      // if we are going backwards and the previous node can take node selections then select it
+    } else if (dir < 0 && prevNodeSelectable()) {
       const prevNodePos = this.getPos() - $pos.nodeBefore!.nodeSize;
       selection = NodeSelection.create(tr.doc, prevNodePos);
 
@@ -765,7 +789,7 @@ function computeChange(oldVal: string, newVal: string) {
 
 function arrowHandler(dir: 'up' | 'down' | 'left' | 'right', nodeTypes: string[]) {
   return (state: EditorState, dispatch?: (tr: Transaction<any>) => void, view?: EditorView) => {
-    if (state.selection.empty && view && view.endOfTextblock(dir)) {
+    if (state.selection.empty && !(state.selection instanceof GapCursor) && view && view.endOfTextblock(dir)) {
       const side = dir === 'left' || dir === 'up' ? -1 : 1;
       const $head = state.selection.$head;
       const nextPos = Selection.near(state.doc.resolve(side > 0 ? $head.after() : $head.before()), side);
