@@ -221,18 +221,23 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
                                 options().pamSessionsRequirePasswordPrompt()));
 
       // login (assume priv first)
-      executePrivileged(boost::bind(&PAMSession::login, pPAM,
-                                    profile.context.username, profile.password));
-      if (pPAM->status() != PAM_SUCCESS)
-         return systemError(pPAM->status(), ERROR_LOCATION);
-
-      // append PAM environment to config
-      for (core::system::Options::const_iterator
-             it = pPAM->environment().begin();
-             it != pPAM->environment().end();
-             ++it)
+      // if this is a launcher session and there is no password, we do not attempt
+      // to login as it would certainly fail (no password and no root privilege for rootok)
+      if (!(options().stdinMode() && profile.password.empty()))
       {
-         core::system::setenv(&profile.config.environment, it->first, it->second);
+         executePrivileged(boost::bind(&PAMSession::login, pPAM,
+                                       profile.context.username, profile.password));
+         if (pPAM->status() != PAM_SUCCESS)
+            return Error("PAM", pPAM->status(), pPAM->lastError(), ERROR_LOCATION);
+
+         // append PAM environment to config
+         for (core::system::Options::const_iterator
+                it = pPAM->environment().begin();
+                it != pPAM->environment().end();
+                ++it)
+         {
+            core::system::setenv(&profile.config.environment, it->first, it->second);
+         }
       }
    }
 
