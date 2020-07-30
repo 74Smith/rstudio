@@ -68,6 +68,7 @@ interface IRecentProject {
    path: string;
    path_formatted: string;
    id: string;
+   original_id: string;
    is_shared: boolean;
    last_used: number;
    last_used_today: boolean;
@@ -92,6 +93,7 @@ interface ISharedProject {
    shared_at: number;
    project_dir: string;
    project_id: string;
+   original_project_id: string;
    shared_with: string[];
    share_times: IShareTime[];
    project_owner: string;

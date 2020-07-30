@@ -34,6 +34,7 @@ interface IHomepageProps {
   transitioning: string[];
   onTransition: (sessionIds: string[]) => void;
   resumeSession: string | null;
+  projectId : string | null;
 }
 
 interface IHomepageState {
@@ -389,6 +390,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
        if (typeof session !== 'undefined') {
          const sessionCapture: ISession = session;
          setTimeout(() => this.navigateSession(sessionCapture), 500);
+       } else {
+          // no such session exists (it is not suspended or killed), but we were told to resume the session
+          // this can happen if the user attempts to jump directly to a session link - in this case,
+          // attempt to launch a new session
+          const project = this.props.display.model.projects.find(p => p.id === this.props.projectId || p.original_id === this.props.projectId) || null;
+          setTimeout(() => this.launchProjectSession(project), 500);
        }
        this.sessionShown = true;
     }

@@ -27,6 +27,9 @@ well as menu structures (for main menu and popup menus).
       exclusive behavior is not automatic and must be managed in code
    @preventShortcutWhenDisabled: Whether the command's shortcut should be
       suppressed when the command is disabled
+   @visible: Whether the command should initially be visible. You should always 
+      set windowMode to "main" for commands not initially visible, unless all
+      satellite windows manage the command state correctly at startup.
    @windowMode: Which window the command wants to operate on; possible values:
       "any": operates on current window (the default),
       "main": always operates on main window, and raises main window
@@ -521,6 +524,7 @@ well as menu structures (for main menu and popup menus).
                <cmd refid="activateConsole"/>
                <cmd refid="focusConsoleOutputEnd"/>
                <cmd refid="focusNextPane"/>
+               <cmd refid="focusPreviousPane"/>
                <cmd refid="activateTerminal"/>
                <cmd refid="activateHelp"/>
                <cmd refid="focusMainToolbar"/>
@@ -812,7 +816,7 @@ well as menu structures (for main menu and popup menus).
          <shortcut refid="debugBreakpoint" value="Shift+F9"/>
          <shortcut refid="debugStep" value="F10"/>
          <shortcut refid="debugStepInto" value="Shift+F4"/>
-         <shortcut refid="debugFinish" value="Shift+F6"/>
+         <shortcut refid="debugFinish" value="Shift+F7"/>
          <shortcut refid="debugContinue" value="Shift+F5"/>
          <shortcut refid="debugStop" value="Shift+F8"/>
       </shortcutgroup>
@@ -889,6 +893,7 @@ well as menu structures (for main menu and popup menus).
          <shortcut refid="focusConsoleOutputEnd" value="Alt+Shift+2" if="!org.rstudio.core.client.BrowseCap.isMacintosh()"/>
          <shortcut refid="focusConsoleOutputEnd" value="Ctrl+`"/>
          <shortcut refid="focusNextPane" value="F6"/>
+         <shortcut refid="focusPreviousPane" value="Shift+F6"/>
          <shortcut refid="toggleTabKeyMovesFocus" value="Ctrl+Alt+[" if="org.rstudio.core.client.BrowseCap.isMacintosh()"/>
          <shortcut refid="toggleTabKeyMovesFocus" value="Alt+Shift+[" if="!org.rstudio.core.client.BrowseCap.isMacintosh()"/>
          <shortcut refid="speakEditorLocation" value="Ctrl+Alt+1" if="org.rstudio.core.client.BrowseCap.isMacintosh()"/>
@@ -954,7 +959,7 @@ well as menu structures (for main menu and popup menus).
    <cmd id="setWorkingDirToActiveDoc"
         label="Set Working Directory to Current Document's Directory"
         buttonLabel=""
-        menuLabel="To Source File Location"
+        menuLabel="To _Source File Location"
         desc="Change working directory to path of active document"/>
         
    <cmd id="setWorkingDirToFilesPane"
@@ -1193,21 +1198,21 @@ well as menu structures (for main menu and popup menus).
         buttonLabel=""
         desc="Return to main window"/>
 
-   <cmd id="mru0" visible="false" rebindable="false"/>
-   <cmd id="mru1" visible="false" rebindable="false"/>
-   <cmd id="mru2" visible="false" rebindable="false"/>
-   <cmd id="mru3" visible="false" rebindable="false"/>
-   <cmd id="mru4" visible="false" rebindable="false"/>
-   <cmd id="mru5" visible="false" rebindable="false"/>
-   <cmd id="mru6" visible="false" rebindable="false"/>
-   <cmd id="mru7" visible="false" rebindable="false"/>
-   <cmd id="mru8" visible="false" rebindable="false"/>
-   <cmd id="mru9" visible="false" rebindable="false"/>
-   <cmd id="mru10" visible="false" rebindable="false"/>
-   <cmd id="mru11" visible="false" rebindable="false"/>
-   <cmd id="mru12" visible="false" rebindable="false"/>
-   <cmd id="mru13" visible="false" rebindable="false"/>
-   <cmd id="mru14" visible="false" rebindable="false"/>
+   <cmd id="mru0" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru1" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru2" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru3" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru4" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru5" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru6" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru7" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru8" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru9" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru10" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru11" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru12" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru13" visible="false" windowMode="main" rebindable="false"/>
+   <cmd id="mru14" visible="false" windowMode="main" rebindable="false"/>
    
    <cmd id="clearRecentFiles"
         menuLabel="_Clear List"
@@ -1504,7 +1509,7 @@ well as menu structures (for main menu and popup menus).
 
    <cmd id="newSourceColumn"
         label="Add Source Column"
-        menuLabel="Add Source Column"
+        menuLabel="_Add Source Column"
         windowMode="main"/>
 
    <cmd id="layoutConsoleOnLeft"
@@ -2312,6 +2317,7 @@ well as menu structures (for main menu and popup menus).
    <cmd id="showFolder"
         label="Show Folder in New Window"
         visible="false"
+        windowMode="main"
         context="files"
         rebindable="false"/>
         
@@ -2954,6 +2960,7 @@ well as menu structures (for main menu and popup menus).
    <cmd id="checkForUpdates"
         label="Check for RStudio Updates"
         menuLabel="Check for _Updates"
+        windowMode="main"
         visible="false"/>
 
    <cmd id="helpUsingRStudio"
@@ -3140,6 +3147,7 @@ well as menu structures (for main menu and popup menus).
    <cmd id="diagnosticsReport"
         menuLabel="_Write Diagnostics Report"
         context="diagnostics"
+        windowMode="main"
         visible="false"/>
         
    <cmd id="openDeveloperConsole"
@@ -3221,6 +3229,7 @@ well as menu structures (for main menu and popup menus).
    <cmd id="showLogFiles"
         menuLabel="_Show Log Files"
         visible="false"
+        windowMode="main"
         rebindable="false"/>
         
    <cmd id="updateCredentials"
@@ -3240,6 +3249,7 @@ well as menu structures (for main menu and popup menus).
     <cmd id="rstudioLicense"
         menuLabel="RStudio _License"
         visible="false"
+        windowMode="main"
         rebindable="false"/>
 
    <cmd id="buildAll"
@@ -3383,13 +3393,13 @@ well as menu structures (for main menu and popup menus).
         
    <cmd id="toggleSoftWrapMode"
         label="Toggle Soft Wrap Mode"
-        menuLabel="Soft Wrap Long Lines"
+        menuLabel="Soft _Wrap Long Lines"
         checkable="true"
         context="editor"/>
 
    <cmd id="toggleRainbowParens"
         label="Toggle Rainbow Parentheses Mode"
-        menuLabel="Rainbow Parentheses"
+        menuLabel="Rain_bow Parentheses"
         checkable="true"
         context="editor"/>
 
@@ -3588,18 +3598,21 @@ well as menu structures (for main menu and popup menus).
         menuLabel="P_ublish..."
         desc="Publish the application or document"
         visible="false"
+        windowMode="main"
         rebindable="false"/>
         
    <cmd id="rsconnectConfigure"
         menuLabel="_Configure Application..."
         desc="Configure the application"
         visible="false"
+        windowMode="main"
         rebindable="false"/>
         
    <cmd id="rsconnectManageAccounts"
         menuLabel="_Manage Accounts..."
         desc="Connect or disconnect accounts"
         visible="false"
+        windowMode="main"
         rebindable="false"/>
         
    <cmd id="showGpuDiagnostics"
@@ -3802,6 +3815,10 @@ well as menu structures (for main menu and popup menus).
         menuLabel="_Focus Next Pane"
         windowMode="main"/>
 
+   <cmd id="focusPreviousPane"
+        menuLabel="_Focus Previous Pane"
+        windowMode="main"/>
+
    <cmd id="signOut"
         label="Sign Out"
         buttonLabel=""
@@ -3831,10 +3848,10 @@ well as menu structures (for main menu and popup menus).
         windowMode="main"/>
    
    <cmd id="showShortcutCommand"
-        menuLabel="Show Keyboard Shortcut Commands"
+        menuLabel="Show _Keyboard Shortcut Commands"
         rebindable="false"/>
 
    <cmd id="showCommandPalette"
         label="Show Command Palette"
-        menuLabel="Show Command Palette" />
+        menuLabel="Show _Command Palette" />
 </commands>

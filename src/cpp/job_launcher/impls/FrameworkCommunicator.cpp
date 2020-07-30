@@ -45,13 +45,17 @@ FrameworkCommunicator::FrameworkCommunicator(unsigned int heartbeatIntervalSecon
 
 Error FrameworkCommunicator::start()
 {
-   startThreads();
+   LOCK_MUTEX(mutex_)
+   {
+      startThreads();
 
-   beginReadStdIn();
+      beginReadStdIn();
 
-   startHeartbeating();
+      startHeartbeating();
 
-   running_ = true;
+      running_ = true;
+   }
+   END_LOCK_MUTEX
 
    return Success();
 }

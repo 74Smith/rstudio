@@ -1,7 +1,7 @@
 /*
- * ActivateHelpHandler.java
+ * insert_special_characters.ts
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2019-20 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -12,11 +12,19 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.help.events;
 
-import com.google.gwt.event.shared.EventHandler;
 
-public interface ActivateHelpHandler extends EventHandler
-{
-   void onActivateHelp(ActivateHelpEvent event);
-}
+import { EditorCommandId, InsertCharacterCommand } from "../../api/command";
+
+const extension = {
+
+  commands: () => {
+    return [
+      new InsertCharacterCommand(EditorCommandId.EmDash, '—', []),
+      new InsertCharacterCommand(EditorCommandId.EnDash, '–', []),
+      new InsertCharacterCommand(EditorCommandId.NonBreakingSpace, '\u00A0', ['Ctrl-Space', 'Ctrl-Shift-Space'])
+    ];
+  },
+};
+
+export default extension;

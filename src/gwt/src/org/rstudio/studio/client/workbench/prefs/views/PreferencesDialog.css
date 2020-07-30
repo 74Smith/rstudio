@@ -1,5 +1,5 @@
 
-@external gwt-CheckBox;
+@external gwt-CheckBox gwt-Label;
 
 .panelContainer {
    width: 570px;
@@ -70,4 +70,16 @@
 
 .themeInfobarShowing {
    display: block;
+}
+
+.selectWidgetHelp {
+   margin-left: 8px;
+}
+
+.smallerText {
+   font-size: 0.9em;
+}
+
+.visualModeWrapSelectWidget .gwt-Label {
+   margin-bottom: 1px;
 }

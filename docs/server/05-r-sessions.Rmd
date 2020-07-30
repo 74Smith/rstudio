@@ -977,7 +977,9 @@ To test NFSv4 ACL support, you can use the `nfs4_setfacl` command as follows:
 
 where `/home/user1/project` is the full path to a directory owned by `user1`, `user2` is another valid user on the system, and `domain` is your system's user domain.
 
-#### LDAP and sssd
+#### User Visibility
+
+Projects can only be shared with users with provisioned local system accounts unless LDAP is used for local account provisioning.
 
 The RStudio user database is scanned to list Project Sharing users. This method of user scanning avoids making calls to the system to determine the available users, and prevents making queries to the system password database (such as LDAP). However, it only lists users who have previously logged in to RStudio. To instead show all users on the server, set the following configuration to scan the system password database:
 

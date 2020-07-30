@@ -17,7 +17,6 @@ import { InputRule } from 'prosemirror-inputrules';
 import { Schema } from 'prosemirror-model';
 import { Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { EditorUI } from '../api/ui';
 import { ProsemirrorCommand } from '../api/command';
 import { PandocMark } from '../api/mark';
 import { PandocNode, CodeViewOptions } from '../api/node';
@@ -73,6 +72,8 @@ import behaviorPasteText from '../behaviors/paste_text';
 import behaviorBottomPadding from '../behaviors/bottom_padding';
 import behaviorInsertSymbol from '../behaviors/insert_symbol/insert_symbol-plugin-symbol';
 import behaviorInsertSymbolEmoji from '../behaviors/insert_symbol/insert_symbol-plugin-emoji';
+import beahviorInsertSpecialCharacters from '../behaviors/insert_symbol/insert_special_characters';
+import behaviorNbsp from '../behaviors/nbsp';
 
 // marks
 import markStrikeout from '../marks/strikeout';
@@ -104,7 +105,6 @@ import nodeDefinitionList from '../nodes/definition_list/definition_list';
 import nodeShortcodeBlock from '../nodes/shortcode_block';
 
 // extension/plugin factories
-import { codeMirrorPlugins } from '../optional/codemirror/codemirror';
 import { acePlugins } from '../optional/ace/ace';
 import { attrEditExtension } from '../behaviors/attr_edit/attr_edit';
 
@@ -149,6 +149,8 @@ export function initExtensions(context: ExtensionContext, extensions?: readonly 
     behaviorBottomPadding,
     behaviorInsertSymbol,
     behaviorInsertSymbolEmoji,
+    beahviorInsertSpecialCharacters,
+    behaviorNbsp,
 
     // nodes
     nodeDiv,
@@ -198,9 +200,7 @@ export function initExtensions(context: ExtensionContext, extensions?: readonly 
 
   // additional plugins derived from extensions
   const plugins: Plugin[] = [];
-  if (context.options.codeEditor === "codemirror") {
-    plugins.push(...codeMirrorPlugins(manager.codeViews(), context.ui, context.options));
-  } else if (context.options.codeEditor === "ace") {
+  if (context.options.codeEditor === "ace") {
     plugins.push(...acePlugins(manager.codeViews(), context));
   }
 

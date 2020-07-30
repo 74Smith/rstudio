@@ -63,6 +63,7 @@ export default class DisplayModel {
          model.projects.push({
             canonical_path: project.canonical_path,
             id:             project.project_id,
+            original_id:    project.original_project_id,
             is_shared:      true,
             last_used:      lastUsed,
             last_used_formatted: "",
@@ -83,6 +84,7 @@ export default class DisplayModel {
             model.projects.push({
                canonical_path: notebook.path,
                id:             "",
+               original_id:    "",
                is_shared:      false,
                last_used:      notebook.last_used,
                last_used_formatted: "",

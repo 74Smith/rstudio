@@ -1,5 +1,5 @@
 /*
- * HelpNavigateHandler.java
+ * nbsp.ts
  *
  * Copyright (C) 2020 by RStudio, PBC
  *
@@ -12,11 +12,17 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.help.events;
 
-import com.google.gwt.event.shared.EventHandler;
+import { EditorCommandId, InsertCharacterCommand } from "../api/command";
 
-public interface HelpNavigateHandler extends EventHandler
-{
-   public void onNavigate(HelpNavigateEvent event);
-}
+const kNbsp = '\u00A0';
+
+const extension = {
+  commands: () => {
+    return [
+      new InsertCharacterCommand(EditorCommandId.NonBreakingSpace, kNbsp, ['Ctrl-Space', 'Ctrl-Shift-Space'])
+    ];
+  },
+};
+
+export default extension;

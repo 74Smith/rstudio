@@ -157,8 +157,7 @@ void SessionServerSettingsDialog::modifyServer()
    boost::shared_ptr<SessionServer> pServer = servers_.at(row);
    SessionServerSettingsAddServerDialog dialog(this,
                                                servers_,
-                                               QString::fromStdString(pServer->name()),
-                                               QString::fromStdString(pServer->url()),
+                                               pServer,
                                                pServer->allowPathMapping(),
                                                pServer->pathMappings());
 

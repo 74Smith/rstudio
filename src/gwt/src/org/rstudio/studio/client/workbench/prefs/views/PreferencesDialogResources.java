@@ -34,6 +34,9 @@ public interface PreferencesDialogResources extends ClientBundle
       String alwaysCompletePanel();
       String themeInfobar();
       String themeInfobarShowing();
+      String selectWidgetHelp();
+      String smallerText();
+      String visualModeWrapSelectWidget();
    }
 
    @Source("PreferencesDialog.css")
