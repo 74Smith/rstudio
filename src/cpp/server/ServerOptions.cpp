@@ -216,8 +216,9 @@ ProgramStatus Options::read(int argc,
    if (authRevocationListDir_.empty())
       authRevocationListDir_ = serverDataDir_;
 
-   if (!sameSite.empty() && 
+   if (sameSite != kSameSiteOmitOption && 
       sameSite != kSameSiteNoneOption &&
+      //sameSite != kSameSiteStrictOption &&
       sameSite != kSameSiteLaxOption)
    {
       program_options::reportError("Invalid SameSite option: " + sameSite, ERROR_LOCATION);
