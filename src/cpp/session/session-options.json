@@ -9,7 +9,8 @@
       "outputDocFile": "../../docs/server/rsession-config.Rmd.in",
       "additionalIncludes": [
          "<core/system/Xdg.hpp>",
-         "<session/SessionConstants.hpp>"
+         "<session/SessionConstants.hpp>",
+         "<core/http/Cookie.hpp>"
       ]
    },
    "options": {
@@ -284,9 +285,11 @@
          {
             "name": {"constant": "kSameSiteSessionOption", "value": "session-same-site"},
             "isHidden": true,
-            "type": "string",
             "memberName": "sameSite_",
-            "defaultValue": "",
+            "type": "rstudio::core::http::Cookie::SameSite",
+            "tempName": "wwwSameSite",
+            "tempType": "int",
+            "defaultValue": 0,
             "description": "The value of the SameSite attribute used in cookie issued by the session."
          },
          {

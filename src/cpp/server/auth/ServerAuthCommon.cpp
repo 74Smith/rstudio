@@ -269,7 +269,7 @@ void clearSignInCookies(const core::http::Request& request,
 {
    bool secureCookie = isSecureCookie(request);
    std::string path = server::options().wwwUrlPathPrefix();
-   std::string sameSite = server::options().wwwSameSite();
+   core::http::Cookie::SameSite sameSite = server::options().wwwSameSite();
 
    core::http::secure_cookie::remove(request,
                                      kUserIdCookie,
@@ -336,7 +336,7 @@ void setSignInCookies(const core::http::Request& request,
    boost::posix_time::time_duration validity = getCookieExpiry(true).get();
    boost::optional<boost::posix_time::time_duration> expiry = getCookieExpiry(staySignedIn);
    std::string path = server::options().wwwUrlPathPrefix();
-   std::string sameSite = server::options().wwwSameSite();
+   core::http::Cookie::SameSite sameSite = server::options().wwwSameSite();
 
    // set the secure user id cookie
    core::http::secure_cookie::set(kUserIdCookie,
@@ -370,7 +370,7 @@ void setSignInCookies(const core::http::Request& request,
                                        kPersistAuthCookie,
                                        staySignedIn ? "1" : "0",
                                        path,
-                                       http::Cookie::selectSameSite(sameSite),
+                                       sameSite,
                                        true,
                                        secureCookie);
       persistCookie.setExpires(validity);

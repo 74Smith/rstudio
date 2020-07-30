@@ -30,7 +30,6 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>
-#include <core/http/Cookie.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
 #include <core/system/Crypto.hpp>
@@ -98,9 +97,9 @@ http::Cookie createSecureCookie(const std::string& name,
                                 const std::string& value,
                                 const core::http::Request& request,
                                 const boost::posix_time::time_duration& validDuration,
-                                const std::string& path,
-                                bool secure,
-                                const std::string& sameSite)
+                                const std::string& path /* = "/"*/,
+                                bool secure /*= false*/,
+                                http::Cookie::SameSite sameSite /*= SameSite::Undefined*/)
 {
    // generate expires string
    std::string expires = http::util::httpDate(
@@ -132,7 +131,7 @@ http::Cookie createSecureCookie(const std::string& name,
                        name,
                        signedCookieValue,
                        path,
-                       http::Cookie::selectSameSite(sameSite),
+                       sameSite,
                        true, // HTTP only
                        secure);
 }
@@ -212,7 +211,7 @@ void set(const std::string& name,
          const std::string& path,
          http::Response* pResponse,
          bool secure,
-         const std::string& sameSite)
+         http::Cookie::SameSite sameSite)
 {
    // create secure cookie
    http::Cookie cookie = createSecureCookie(name,
@@ -236,7 +235,7 @@ void remove(const http::Request& request,
             const std::string& path,
             core::http::Response* pResponse,
             bool secure,
-            const std::string& sameSite)
+            http::Cookie::SameSite sameSite)
 {
    // create cookie
    http::Cookie cookie(request, name, std::string(), path);
@@ -255,7 +254,7 @@ void remove(const http::Request& request,
       cookie.setSecure();
    }
 
-   cookie.setSameSite(http::Cookie::selectSameSite(sameSite));
+   cookie.setSameSite(sameSite);
 
    // add to response
    pResponse->addCookie(cookie);

@@ -24,6 +24,7 @@
 #include <core/ProgramOptions.hpp>
 #include <core/system/Xdg.hpp>
 #include <session/SessionConstants.hpp>
+#include <core/http/Cookie.hpp>
 
 
 namespace rstudio {
@@ -54,7 +55,8 @@ protected:
                 boost::program_options::options_description* pGit,
                 boost::program_options::options_description* pUser,
                 boost::program_options::options_description* pMisc,
-                std::string* pSaveActionDefault)
+                std::string* pSaveActionDefault,
+                int* wwwSameSite)
 {
    using namespace rstudio::core;
    using namespace boost::program_options;
@@ -180,7 +182,7 @@ protected:
       value<bool>(&useSecureCookies_)->default_value(false),
       "Indicates whether or not to mark cookies as secure.")
       (kSameSiteSessionOption,
-      value<std::string>(&sameSite_)->default_value(""),
+      value<int>(wwwSameSite)->default_value(0),
       "The value of the SameSite attribute used in cookie issued by the session.")
       ("restrict-directory-view",
       value<bool>(&restrictDirectoryView_)->default_value(false),
@@ -410,7 +412,7 @@ public:
    int webSocketHandshakeTimeoutMs() const { return webSocketHandshakeTimeoutMs_; }
    bool packageOutputInPackageFolder() const { return packageOutputToPackageFolder_; }
    bool useSecureCookies() const { return useSecureCookies_; }
-   std::string sameSite() const { return sameSite_; }
+   rstudio::core::http::Cookie::SameSite sameSite() const { return sameSite_; }
    bool restrictDirectoryView() const { return restrictDirectoryView_; }
    std::string directoryViewWhitelist() const { return directoryViewWhitelist_; }
    std::string envVarSaveBlacklist() const { return envVarSaveBlacklist_; }
@@ -503,7 +505,7 @@ protected:
    int webSocketHandshakeTimeoutMs_;
    bool packageOutputToPackageFolder_;
    bool useSecureCookies_;
-   std::string sameSite_;
+   rstudio::core::http::Cookie::SameSite sameSite_;
    bool restrictDirectoryView_;
    std::string directoryViewWhitelist_;
    std::string envVarSaveBlacklist_;

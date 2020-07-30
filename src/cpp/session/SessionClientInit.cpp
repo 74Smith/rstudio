@@ -136,7 +136,7 @@ Error makePortTokenCookie(boost::shared_ptr<HttpConnection> ptrConnection,
             kPortTokenCookie, 
             persistentState().portToken(), 
             path,
-            http::Cookie::selectSameSite(options().sameSite()),
+            options().sameSite(),
             true, // HTTP only -- client doesn't get to read this token
             options().useSecureCookies()
          );

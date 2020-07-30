@@ -28,7 +28,6 @@ class Request;
 
 #define kLegacyCookieSuffix "-legacy"
 
-
 class Cookie
 {
 public:
@@ -39,15 +38,6 @@ public:
       Lax,
       Strict
    };
-
-   static SameSite selectSameSite(const std::string& value)
-   {
-      if (value == "none")
-         return SameSite::None;
-      if (value == "lax")
-         return SameSite::Lax;
-      return SameSite::Undefined;
-   }
 
    Cookie(const Request& request,
           const std::string& name,

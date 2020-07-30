@@ -345,7 +345,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                 kBaseAddressCookie,
                                 baseAddress,
                                 baseAddress,
-                                http::Cookie::selectSameSite(options().wwwSameSite()),
+                                options().wwwSameSite(),
                                 true, // HTTP only
                                 isSecure);
             cookie.setExpires(authExpirationDuration());

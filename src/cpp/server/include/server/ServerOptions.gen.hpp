@@ -28,6 +28,7 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 #include <monitor/MonitorConstants.hpp>
+#include <core/http/Cookie.hpp>
 
 
 namespace rstudio {
@@ -50,6 +51,7 @@ protected:
                 boost::program_options::options_description* pDatabase,
                 boost::program_options::options_description* pAuth,
                 boost::program_options::options_description* pMonitor,
+                std::string* wwwSameSite,
                 std::vector<std::string>* pWwwAllowedOrigins,
                 std::string* pAuthLoginPageHtml,
                 std::string* pAuthRdpLoginPageHtml,
@@ -121,7 +123,7 @@ protected:
       value<bool>(&wwwVerifyUserAgent_)->default_value(true),
       "Indicates whether or not to verify connecting browser user agents to ensure they are compatible with RStudio Server.")
       ("www-same-site",
-      value<std::string>(&wwwSameSite_)->default_value(""),
+      value<std::string>(wwwSameSite)->default_value(""),
       "The value of the 'SameSite' attribute on the cookies issued by RStudio Server. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iFrame. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by RStudio Server when 'none' is used.")
       ("www-frame-origin",
       value<std::string>(&wwwFrameOrigin_)->default_value("none"),
@@ -246,7 +248,7 @@ public:
    int wwwThreadPoolSize() const { return wwwThreadPoolSize_; }
    bool wwwProxyLocalhost() const { return wwwProxyLocalhost_; }
    bool wwwVerifyUserAgent() const { return wwwVerifyUserAgent_; }
-   std::string wwwSameSite() const { return wwwSameSite_; }
+   rstudio::core::http::Cookie::SameSite wwwSameSite() const { return wwwSameSite_; }
    std::string wwwFrameOrigin() const { return wwwFrameOrigin_; }
    bool wwwEnableOriginCheck() const { return wwwEnableOriginCheck_; }
    std::vector<boost::regex> wwwAllowedOrigins() const { return wwwAllowedOrigins_; }
@@ -294,7 +296,7 @@ protected:
    int wwwThreadPoolSize_;
    bool wwwProxyLocalhost_;
    bool wwwVerifyUserAgent_;
-   std::string wwwSameSite_;
+   rstudio::core::http::Cookie::SameSite wwwSameSite_;
    std::string wwwFrameOrigin_;
    bool wwwEnableOriginCheck_;
    std::vector<boost::regex> wwwAllowedOrigins_;

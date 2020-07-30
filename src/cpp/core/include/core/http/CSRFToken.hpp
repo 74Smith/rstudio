@@ -20,6 +20,8 @@
 #include <boost/optional.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
+#include <core/http/Cookie.hpp>
+
 #define kCSRFTokenHeader "X-CSRF-Token"
 #define kCSRFTokenCookie "csrf-token"
 
@@ -37,7 +39,7 @@ std::string setCSRFTokenCookie(const Request& request,
       const std::string& token,
       const std::string& path,
       bool secure,
-      const std::string& sameSite,
+      core::http::Cookie::SameSite sameSite,
       core::http::Response* pResponse);
 
 // Validates an HTTP POST request by ensuring that the submitted fields include

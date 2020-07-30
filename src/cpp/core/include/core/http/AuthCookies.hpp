@@ -20,4 +20,7 @@
 #define kUserListCookie    "user-list-id"
 #define kPersistAuthCookie "persist-auth"
 
+#define kSameSiteNoneOption "none"
+#define kSameSiteLaxOption  "lax"
+
 #endif // AUTH_COOKIES_HPP

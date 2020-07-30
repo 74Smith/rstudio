@@ -17,7 +17,6 @@
 
 #include <boost/algorithm/string/predicate.hpp>
 
-#include <core/http/Cookie.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
@@ -34,7 +33,7 @@ std::string setCSRFTokenCookie(const http::Request& request,
                                const std::string& token,
                                const std::string& path,
                                bool secure,
-                               const std::string& sameSite,
+                               http::Cookie::SameSite sameSite,
                                http::Response* pResponse)
 {
    // generate UUID for token if unspecified
@@ -48,7 +47,7 @@ std::string setCSRFTokenCookie(const http::Request& request,
             kCSRFTokenCookie,
             csrfToken,
             path,
-            Cookie::selectSameSite(sameSite),
+            sameSite,
             true, // HTTP only
             secure);
 

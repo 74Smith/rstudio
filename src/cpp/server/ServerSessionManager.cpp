@@ -109,7 +109,7 @@ core::system::ProcessConfig sessionProcessConfig(
    args.push_back(std::make_pair("--" kUseSecureCookiesSessionOption,
                                  useSecureCookies ? "1" : "0"));
    args.push_back(std::make_pair("--" kSameSiteSessionOption,
-                                 options.wwwSameSite()));
+                                 safe_convert::numberToString(static_cast<int>(options.wwwSameSite()))));
 
    // create launch token if we haven't already
    if (s_launcherToken.empty())
