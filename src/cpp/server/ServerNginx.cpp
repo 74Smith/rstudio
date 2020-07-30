@@ -180,6 +180,7 @@ Error writeNginxConfigFile()
    std::string indent(8, ' ');
    const server::Options& options = server::options();
    std::map<std::string,std::string> vars;
+   std::string urlPathPrefix = options.wwwUrlPathPrefix();
    bool sslEnabled = getServerBoolOption(kSslEnabled);
    vars["www-address"] = options.wwwAddress();
    std::string wwwPort = options.wwwPort(sslEnabled);
@@ -187,7 +188,15 @@ Error writeNginxConfigFile()
    vars["ssl"] = "";
    vars["ssl-redirect-http"] = "";
    vars["ssl-directives"] = "";
-   vars["ssl-headers"] = "";
+
+   std::ostringstream headers;
+   vars["headers"] = "";
+   if (!urlPathPrefix.empty())
+   {
+      // Set a header indicating the originated root path (for http downstream)
+      headers << "proxy_set_header X-RStudio-Root-Path " << urlPathPrefix << ";" << std::endl;
+   }
+
    if (sslEnabled)
    {
       std::string ssl = "ssl";
@@ -216,7 +225,6 @@ Error writeNginxConfigFile()
       vars["ssl-directives"] = ostr.str();
 
       // Set a header indicating that we originated as HTTPS (for http downstream)
-      std::ostringstream headers;
       headers << "proxy_set_header X-Forwarded-Proto https;" << std::endl;
 
       // Turn on HSTS if desired (ensures no HTTP access)
@@ -231,9 +239,8 @@ Error writeNginxConfigFile()
 
          headers << ";";
       }
-
-      vars["ssl-headers"] = headers.str();
    }
+   vars["headers"] = headers.str();
 
    vars["rserver-socket"] = "http://unix:" + serverLocalSocketPath().getAbsolutePath() + ":/";
    if (!options.serverUser().empty())

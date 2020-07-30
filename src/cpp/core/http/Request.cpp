@@ -57,6 +57,18 @@ std::string Request::absoluteUri() const
    return scheme + "://" + host() + uri();
 }
 
+std::string Request::rootPath(const std::string& prefix /*= ""*/) const
+{
+   std::string rootPathHeader = headerValue("X-RStudio-Root-Path");
+   if (rootPathHeader.empty())
+   {
+      rootPathHeader = prefix;
+   }
+   if (rootPathHeader[rootPathHeader.length() - 1] != '/')
+      rootPathHeader += '/';
+   return rootPathHeader;
+}
+
 std::string Request::proxiedUri() const
 {
    // if using the product-specific header use it
@@ -83,7 +95,7 @@ std::string Request::proxiedUri() const
       if (boost::regex_search(forwarded, matches, reProto))
          protocol = matches[1];
 
-      return URL::complete(protocol + "://" + forwardedHost, uri());
+      return URL::complete(protocol + "://" + forwardedHost, rootPath() + uri());
    }
 
    // get the protocol that was specified in the request
@@ -113,11 +125,11 @@ std::string Request::proxiedUri() const
          }
       }
 
-      return URL::complete(protocol + "://" + forwardedHost, uri());
+      return URL::complete(protocol + "://" + forwardedHost, rootPath() + uri());
    }
 
    // use the protocol that may have been set by X-Forwarded-Proto
-   return URL::complete(protocol + "://" + host(), uri());
+   return URL::complete(protocol + "://" + host(), rootPath() + uri());
 }
 
 bool Request::acceptsContentType(const std::string& contentType) const

@@ -63,7 +63,7 @@ void writeProxyResponse(
                                      ptrConnection->request(),
                                      boost::posix_time::hours(24 * 365),
                                      boost::none,
-                                     "/",
+                                     ptrConnection->request().rootPath(),
                                      &responseWithRoute,
                                      secureCookie,
                                      options().wwwSameSite());
