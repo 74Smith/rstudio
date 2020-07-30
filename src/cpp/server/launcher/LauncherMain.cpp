@@ -239,6 +239,11 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
             core::system::setenv(&profile.config.environment, it->first, it->second);
          }
       }
+      else
+      {
+         LOG_DEBUG_MESSAGE("PAM sessions are enabled, but the Launcher session has no password to sign in with. "
+                           "Skipping PAM session initialization.");
+      }
    }
 
    return Success();
