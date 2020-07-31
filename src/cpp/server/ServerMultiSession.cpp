@@ -309,6 +309,8 @@ void sessionContextRequestFilter(
 
 void rewriteResponseLocationHeader(const std::string& headerName,
                                    const std::string& absoluteUri,
+                                   const std::string& proxiedUri,
+                                   const std::string& rootPath,
                                    const Context& context,
                                    http::Response* pResponse)
 {
@@ -360,12 +362,35 @@ void rewriteResponseLocationHeader(const std::string& headerName,
          // if this address starts with the baseUrl and does NOT start
          // with the session context url then substitute
          std::string urlWithContext = baseUrl + context.uriPrefix;
-         if (boost::algorithm::starts_with(address, baseUrl) &&
-             !boost::algorithm::starts_with(address, urlWithContext))
+         if (boost::algorithm::starts_with(address, baseUrl))
          {
-            boost::algorithm::replace_first(address,
-                                            baseUrl + "/",
-                                            urlWithContext);
+            if (!boost::algorithm::starts_with(address, urlWithContext))
+            {
+               boost::algorithm::replace_first(address,
+                                             baseUrl + "/",
+                                             urlWithContext);
+               // we got a root path, let's rewrite the host ourselves
+               if (rootPath != "/")
+               {
+                  std::string::size_type pos = proxiedUri.find(rootPath);
+                  if (pos != std::string::npos) // precaution, should always be true
+                  {
+                     std::string rewrittenUrl = proxiedUri.substr(0, pos + rootPath.length());
+                     boost::algorithm::replace_first(address,
+                                                      baseUrl,
+                                                      rewrittenUrl);
+                  }
+               }
+            }
+         }
+         else if (rootPath != "/" && address[0] == '/')
+         {
+            // an absolute path must always start with the root path
+            std::string::size_type pos = address.find(rootPath);
+            if (pos != 0) // ignore other than at the beginning
+            {
+               address = rootPath + address;
+            }
          }
       }
    }
@@ -375,6 +400,8 @@ void rewriteResponseLocationHeader(const std::string& headerName,
 }
 
 void sessionContextResponseFilter(const std::string& absoluteUri,
+                                  const std::string& proxiedUri,
+                                  const std::string& rootPath,
                                   http::Response* pResponse)
 {
    // re-write location or refresh header if necessary
@@ -395,6 +422,8 @@ void sessionContextResponseFilter(const std::string& absoluteUri,
       {
          rewriteResponseLocationHeader(kLocation,
                                        absoluteUri,
+                                       proxiedUri,
+                                       rootPath,
                                        context,
                                        pResponse);
       }
@@ -404,6 +433,8 @@ void sessionContextResponseFilter(const std::string& absoluteUri,
       {
          rewriteResponseLocationHeader(kRefresh,
                                        absoluteUri,
+                                       proxiedUri,
+                                       rootPath,
                                        context,
                                        pResponse);
       }

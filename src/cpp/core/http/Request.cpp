@@ -98,7 +98,7 @@ std::string Request::proxiedUri() const
       if (boost::regex_search(forwarded, matches, reProto))
          protocol = matches[1];
 
-      return URL::complete(protocol + "://" + forwardedHost, rootPath() + uri());
+      return URL::complete(protocol + "://" + forwardedHost, rootPath() + '/' + uri());
    }
 
    // get the protocol that was specified in the request
@@ -128,11 +128,11 @@ std::string Request::proxiedUri() const
          }
       }
 
-      return URL::complete(protocol + "://" + forwardedHost, rootPath() + uri());
+      return URL::complete(protocol + "://" + forwardedHost, rootPath() + '/' + uri());
    }
 
    // use the protocol that may have been set by X-Forwarded-Proto
-   return URL::complete(protocol + "://" + host(), rootPath() + uri());
+   return URL::complete(protocol + "://" + host(), rootPath() + '/' + uri());
 }
 
 bool Request::acceptsContentType(const std::string& contentType) const
