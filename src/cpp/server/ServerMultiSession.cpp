@@ -248,13 +248,21 @@ void sessionContextRequestFilter(
          if (context.scope.isJupyter() ||
              context.scope.isVSCode())
          {
-            // if we have a referer, we want to determine its base address
-            // when rewriting URLs we need to ensure they are redirected back to
-            // the refering original base and not the base of rserver-http
-            std::string referer = pRequest->headerValue("referer");
             std::string baseAddress = "";
-            if (!referer.empty())
-               baseAddress = baseAddressFromReferer(referer);
+            std::string rootPath = pRequest->rootPath(server::options().wwwUrlPathPrefix());
+            if (rootPath == "/")
+            {
+               // if we have a referer, we want to determine its base address
+               // when rewriting URLs we need to ensure they are redirected back to
+               // the refering original base and not the base of rserver-http
+               std::string referer = pRequest->headerValue("referer");
+               if (!referer.empty())
+                  baseAddress = baseAddressFromReferer(referer);
+            }
+            else
+            {
+               baseAddress = rootPath;
+            }
 
             // HACK fix up - for some reason, Jupyter lab will incorrectly construct some
             // lab urls with the wrong referrer - if this is the case, we need to clear /lab portion of the referrer

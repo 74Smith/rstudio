@@ -64,8 +64,11 @@ std::string Request::rootPath(const std::string& prefix /*= ""*/) const
    {
       rootPathHeader = prefix;
    }
-   if (rootPathHeader[rootPathHeader.length() - 1] != '/')
-      rootPathHeader += '/';
+   // be sure the root path start with slash but doesn't end with one
+   if (rootPathHeader.empty() || rootPathHeader[0] != '/')
+      rootPathHeader = '/' + rootPathHeader;
+   if (rootPathHeader[rootPathHeader.length() - 1] == '/')
+      rootPathHeader = rootPathHeader.substr(0, rootPathHeader.length() - 1);
    return rootPathHeader;
 }
 
