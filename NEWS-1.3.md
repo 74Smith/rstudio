@@ -39,3 +39,6 @@
 - Fix issue where Jupyter sessions could not be started when the home directory was a root squash mount (Pro #1795)
 - Fix issue where large R objects in the environment pane could not be expanded (Pro #1779)
 - Fix issue where Session Server settings for a saved server could not be modified (Pro #1824)
+### Bugfixes
+
+- Fix an issue where a PAM session would be attempted for Launcher sessions when no password is available, potentially locking users out of their accounts (Pro #1831)
