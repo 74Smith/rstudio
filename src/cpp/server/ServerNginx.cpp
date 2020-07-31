@@ -191,7 +191,7 @@ Error writeNginxConfigFile()
 
    std::ostringstream headers;
    vars["headers"] = "";
-   if (!urlPathPrefix.empty())
+   if (urlPathPrefix != "/")
    {
       // Set a header indicating the originated root path (for http downstream)
       headers << "proxy_set_header X-RStudio-Root-Path " << urlPathPrefix << ";" << std::endl;

@@ -87,7 +87,8 @@ Error httpServerAddHandlers()
    
    uri_handlers::addBlocking("/images",
                              gwt::fileHandlerFunction(options.wwwLocalPath(),
-                                                      "/"));
+                                                      "/",
+                                                      options.wwwUrlPathPrefix()));
    
    // default handler sends back offline page or json error as appropriate
    uri_handlers::setBlockingDefault(handleOfflineRequest);

@@ -90,7 +90,7 @@ void signIn(const core::http::Request& request,
    std::string username = auth::handler::getUserIdentifier(request, true);
    if (!username.empty())
    {
-      pResponse->setMovedTemporarily(request, "./");
+      pResponse->setMovedTemporarily(request, "./", server::options().wwwUrlPathPrefix());
       return;
    }
 
@@ -215,7 +215,7 @@ bool doSignIn(const core::http::Request& request,
       appUri = "/" + appUri;
    }
    setSignInCookies(request, username, persist, pResponse);
-   pResponse->setMovedTemporarily(request, appUri);
+   pResponse->setMovedTemporarily(request, appUri, server::options().wwwUrlPathPrefix());
    return true;
 }
 
@@ -252,7 +252,7 @@ std::string signOut(const core::http::Request& request,
    {
       signOutUrl = core::http::URL::uncomplete(request.uri(), signOutUrl);
    }
-   pResponse->setMovedTemporarily(request, signOutUrl);
+   pResponse->setMovedTemporarily(request, signOutUrl, server::options().wwwUrlPathPrefix());
    return username;
 }
 
