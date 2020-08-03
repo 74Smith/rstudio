@@ -74,6 +74,7 @@ import { insertRmdChunk } from '../api/rmd';
 import { EditorServer } from '../api/server';
 import { pandocAutoIdentifier } from '../api/pandoc_id';
 import { wrapSentences } from '../api/wrap';
+import { yamlFrontMatter, applyYamlFrontMatter } from '../api/yaml';
 
 import { getTitle, setTitle } from '../nodes/yaml_metadata/yaml_metadata-title';
 import { getOutline } from '../behaviors/outline';
@@ -190,7 +191,7 @@ export class UITools {
     this.attr = {
       propsToInput: attrPropsToInput,
       inputToProps: attrInputToProps,
-      pandocAutoIdentifier
+      pandocAutoIdentifier: (text: string) => pandocAutoIdentifier(text, false)
     };
 
     this.image = {
@@ -457,7 +458,7 @@ export class Editor {
     emitUpdate: boolean,
   ): Promise<EditorSetMarkdownResult> {
     // get the result
-    const result = await this.pandocConverter.toProsemirror(markdown, this.pandocFormat.fullName);
+    const result = await this.pandocConverter.toProsemirror(markdown, this.pandocFormat);
     const { doc, unrecognized } = result;
 
     // if we are preserving history but the existing doc is empty then create a new state
@@ -580,7 +581,7 @@ export class Editor {
   // source mode is configured to save a canonical version of markdown)
   public async getCanonical(markdown: string, options: PandocWriterOptions): Promise<string> {
     // convert to prosemirror doc
-    const result = await this.pandocConverter.toProsemirror(markdown, this.pandocFormat.fullName);
+    const result = await this.pandocConverter.toProsemirror(markdown, this.pandocFormat);
 
     // create a state for this doc
     const state = EditorState.create({
@@ -595,6 +596,20 @@ export class Editor {
 
     // return markdown (will apply save fixups)
     return this.getMarkdownCode(tr, options);
+  }
+
+  public getYamlFrontMatter() {
+    if (this.schema.nodes.yaml_metadata) {
+      return yamlFrontMatter(this.view.state.doc);
+    } else {
+      return '';
+    }
+  }
+
+  public applyYamlFrontMatter(yaml: string) {
+    if (this.schema.nodes.yaml_metadata) {
+      applyYamlFrontMatter(this.view, yaml);
+    }
   }
 
   public focus() {
