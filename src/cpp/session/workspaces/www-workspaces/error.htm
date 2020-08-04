@@ -8,6 +8,11 @@
    <script type="text/javascript">
       function getBaseUri()
       {
+         var baseUri = "#!base_uri#";
+         if (baseUri !== "")
+         {
+            return baseUri;
+         }
          var index = window.location.href.lastIndexOf("#!request_uri#");
          if (index > 0)
          {

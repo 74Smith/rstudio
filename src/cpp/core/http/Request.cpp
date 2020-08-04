@@ -57,10 +57,10 @@ std::string Request::absoluteUri() const
    return scheme + "://" + host() + uri();
 }
 
-std::string Request::rootPath(const std::string& prefix /*= ""*/) const
+std::string Request::rootPath(const std::string& prefix /*= "/"*/) const
 {
    std::string rootPathHeader = headerValue("X-RStudio-Root-Path");
-   if (rootPathHeader.empty())
+   if (rootPathHeader != "/")
    {
       rootPathHeader = prefix;
    }
@@ -74,13 +74,31 @@ std::string Request::rootPath(const std::string& prefix /*= ""*/) const
 
 std::string Request::proxiedUri() const
 {
+   std::string overrideHeader = headerValue("X-RStudio-Request");
+   if (!overrideHeader.empty())
+   {
+      return overrideHeader;
+   }
+   std::string partialUri = uri();
+   if (partialUri.empty() || partialUri[0] != '/')
+      partialUri = '/' + partialUri;
+   return URL::cleanupPath(baseUri() + partialUri);
+}
+
+std::string Request::baseUri(const std::string& prefix /*= "/"*/) const
+{
    // if using the product-specific header use it
    // it should contain the exact scheme/host/port/path
    // of the original request as send by the browser
    std::string overrideHeader = headerValue("X-RStudio-Request");
    if (!overrideHeader.empty())
    {
-      return overrideHeader;
+      std::string root = rootPath(prefix);
+      std::size_t pos = overrideHeader.find(root, 9);
+      if (pos != std::string::npos) // sanity check, should be always true
+      {
+         return overrideHeader.substr(0, pos + root.length());
+      }
    }
 
    // might be using new Forwarded header
@@ -98,7 +116,7 @@ std::string Request::proxiedUri() const
       if (boost::regex_search(forwarded, matches, reProto))
          protocol = matches[1];
 
-      return URL::complete(protocol + "://" + forwardedHost, rootPath() + '/' + uri());
+      return URL::complete(protocol + "://" + forwardedHost, rootPath());
    }
 
    // get the protocol that was specified in the request
@@ -128,11 +146,11 @@ std::string Request::proxiedUri() const
          }
       }
 
-      return URL::complete(protocol + "://" + forwardedHost, rootPath() + '/' + uri());
+      return URL::complete(protocol + "://" + forwardedHost, rootPath());
    }
 
    // use the protocol that may have been set by X-Forwarded-Proto
-   return URL::complete(protocol + "://" + host(), rootPath() + '/' + uri());
+   return URL::complete(protocol + "://" + host(), rootPath());
 }
 
 bool Request::acceptsContentType(const std::string& contentType) const

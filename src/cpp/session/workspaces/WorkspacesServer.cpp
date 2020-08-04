@@ -590,6 +590,7 @@ void pageNotFoundHandler(const http::Request& request,
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
+   vars["base_uri"] = (request.rootPath() == "/") ? "" : string_utils::jsLiteralEscape(request.baseUri());
    vars["workspaces_url"] = workspacesHomeUrlPath();
    vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 
@@ -798,6 +799,10 @@ void showErrorPage(const core::Error& error,
    vars["error_message"] = error.getSummary();
    vars["error_description"] = error.getProperty("description");
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
+   if (request.rootPath() != "/")
+   {
+      vars["base_uri"] = string_utils::jsLiteralEscape(request.baseUri());
+   }   
    vars["workspaces_url"] = workspacesHomeUrlPath();
    vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 

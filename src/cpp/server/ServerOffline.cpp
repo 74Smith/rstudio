@@ -46,9 +46,11 @@ void handleOfflineRequest(const http::Request& request,
    // send error page for html responses
    else if (request.acceptsContentType("text/html"))
    {
+      std::string prefix = options().wwwUrlPathPrefix();
       std::ostringstream os;
       std::map<std::string, std::string> vars;
       vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
+      vars["base_uri"] = (request.rootPath(prefix) == "/") ? "" : string_utils::jsLiteralEscape(request.baseUri(prefix));
 
       FilePath offlineTemplate = FilePath(options().wwwLocalPath()).completeChildPath("offline.htm");
       core::Error err = core::text::renderTemplate(offlineTemplate, vars, os);

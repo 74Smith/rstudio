@@ -104,6 +104,7 @@ void showErrorPage(const std::string& userIdentifier,
    vars["error_message"] = errorMessage;
    vars["error_description"] = errorDescription;
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
+   vars["base_uri"] = (request.rootPath() == "/") ? "" : string_utils::jsLiteralEscape(request.baseUri());
 
    FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).completeChildPath("error.htm");
    core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
