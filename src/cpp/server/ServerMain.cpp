@@ -186,11 +186,11 @@ Error httpServerInit()
 void pageNotFoundHandler(const http::Request& request,
                          http::Response* pResponse)
 {
-   std::string prefix = options().wwwUrlPathPrefix();
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
-   vars["base_uri"] = (request.rootPath(prefix) == "/") ? "" : string_utils::jsLiteralEscape(request.baseUri(prefix));
+   vars["root_path"] = string_utils::jsLiteralEscape(request.rootPath(options().wwwUrlPathPrefix()));
+   vars["base_uri"] = string_utils::jsLiteralEscape(request.proxiedUri(options().wwwUrlPathPrefix()));
 
    FilePath notFoundTemplate = FilePath(options().wwwLocalPath()).completeChildPath("404.htm");
    core::Error err = core::text::renderTemplate(notFoundTemplate, vars, os);

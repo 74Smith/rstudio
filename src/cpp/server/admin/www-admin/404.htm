@@ -9,14 +9,15 @@
       function getBaseUri()
       {
          var baseUri = "#!base_uri#";
-         if (baseUri !== "")
+         var rootPath = "#!root_path#";
+         if (rootPath === "/")
          {
-            return baseUri;
+            baseUri = window.location.href;
          }
-         var index = window.location.href.lastIndexOf("#!request_uri#");
+         var index = baseUri.lastIndexOf("#!request_uri#");
          if (index > 0)
          {
-            return window.location.href.substring(0, index);
+            return baseUri.substring(0, index);
          }
          return "/";
       }
