@@ -249,7 +249,7 @@ void sessionContextRequestFilter(
              context.scope.isVSCode())
          {
             std::string baseAddress = "";
-            std::string rootPath = pRequest->rootPath(server::options().wwwUrlPathPrefix());
+            std::string rootPath = pRequest->rootPath();
             if (rootPath == "/")
             {
                // if we have a referer, we want to determine its base address
