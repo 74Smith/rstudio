@@ -592,7 +592,6 @@ void pageNotFoundHandler(const http::Request& request,
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["root_path"] = string_utils::jsLiteralEscape(request.rootPath());
    vars["base_uri"] = string_utils::jsLiteralEscape(request.proxiedUri());
-   vars["workspaces_url"] = workspacesHomeUrlPath();
    vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 
    FilePath notFoundTemplate = options().wwwPath().completeChildPath("404.htm");
@@ -802,7 +801,6 @@ void showErrorPage(const core::Error& error,
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["root_path"] = string_utils::jsLiteralEscape(request.rootPath());
    vars["base_uri"] = string_utils::jsLiteralEscape(request.proxiedUri());   
-   vars["workspaces_url"] = workspacesHomeUrlPath();
    vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 
    FilePath errorTemplate = options().wwwPath().completeChildPath("error.htm");
