@@ -11,7 +11,7 @@ getDiagnosticSessionOptions()
 {
    if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
       # load libSegFault and redirect its backtrace output to our diagnostics file
-      echo "env SEGFAULT_SIGNALS='abrt segv' SEGFAULT_OUTPUT_NAME=>(cat >> $RSESSION_DIAGNOSTICS_FILE) LD_PRELOAD=$RSESSION_DIAGNOSTICS_LIBSEGFAULT"
+      echo "env SEGFAULT_SIGNALS='abrt segv' SEGFAULT_OUTPUT_NAME=$RSESSION_SEGFAULT_FILE LD_PRELOAD=$RSESSION_DIAGNOSTICS_LIBSEGFAULT"
    else
       echo ""
    fi
@@ -32,6 +32,8 @@ getDiagnosticSessionStraceEnabled()
       echo "strace not enabled for this diagnostics report"
    elif command -v strace &> /dev/null; then
       echo "strace enabled for this diagnostics report"
+      echo "strace report location: $RSESSION_STRACE_FILE"
+      echo ""
    else
       echo "strace is not installed; cannot generate strace diagnostics"
    fi
@@ -42,7 +44,7 @@ getDiagnosticSessionStrace()
    if [[ -z "$${EMPTY}{RSESSION_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
       echo ""
    elif command -v strace &> /dev/null; then
-      echo "strace -fttT -o >(cat >> $RSESSION_DIAGNOSTICS_FILE)"
+      echo "strace -fttT -o $RSESSION_STRACE_FILE"
    else
       echo ""
    fi
@@ -85,6 +87,9 @@ findLibSegFault()
 
 # initialize log file path
 : $${EMPTY}{RSESSION_DIAGNOSTICS_FILE:=/tmp/rsession-diagnostics.log}
+RSESSION_STRACE_FILE="$RSESSION_DIAGNOSTICS_FILE.strace"
+RSESSION_SEGFAULT_FILE="$RSESSION_DIAGNOSTICS_FILE.segfault"
+
 
 findLibSegFault
 
