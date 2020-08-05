@@ -65,12 +65,12 @@
 
    <p>The requested page was not found.</p>
 
-   <p>Please contact your system administrator for assistance, or click <a id="url" href="../">here</a> to go to the home page.</p>
+   <p>Please contact your system administrator for assistance, or click <a id="url" href="./">here</a> to go to the home page.</p>
 
    <script type="text/javascript">
    
       document.getElementById("logo").src = getBaseUri() + "/images/rstudio-logo.png";
-      document.getElementById("url").href = getBaseUri();
+      document.getElementById("url").href = getBaseUri() + "/workspaces/";
       document.getElementById("signOut").src = getBaseUri() + "/images/signOut.png";
       document.getElementById("signOutForm").action = getBaseUri() + "/../../../auth-sign-out";
 
