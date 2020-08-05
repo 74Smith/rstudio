@@ -251,7 +251,7 @@ void rewriteLocalhostAddressHeader(const std::string& headerName,
    else if (boost::algorithm::starts_with(address, proxiedAddress))
    {
       // find the base url from the original request
-      std::string baseUri = (originalRequest.rootPath(server::options().wwwUrlPathPrefix()) != "/")
+      std::string baseUri = (originalRequest.rootPath() != "/")
          ? originalRequest.proxiedUri()
          : originalRequest.absoluteUri();
       std::string::size_type pos = baseUri.find(portPath);

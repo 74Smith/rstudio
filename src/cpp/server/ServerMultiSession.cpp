@@ -484,6 +484,9 @@ Error initialize()
       session_proxy::setSessionContextSource(sessionContextForRequest);
 
       // add request and response filters (for uri -> header mapping)
+      // note that the request filter defined here will replace the
+      // existing one (for root path). This is fine because in Pro
+      // that filter would be a no-op - the root path comes as a header
       uri_handlers::setRequestFilter(sessionContextRequestFilter);
       uri_handlers::setResponseFilter(sessionContextResponseFilter);
 

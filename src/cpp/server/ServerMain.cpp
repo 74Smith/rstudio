@@ -114,7 +114,6 @@ http::UriHandlerFunction blockingFileHandler()
    // return file
    return gwt::fileHandlerFunction(options.wwwLocalPath(),
                                    "/",
-                                   options.wwwUrlPathPrefix(),
                                    mainPageFilter,
                                    initJs,
                                    options.gwtPrefix(),
@@ -189,8 +188,8 @@ void pageNotFoundHandler(const http::Request& request,
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
-   vars["root_path"] = string_utils::jsLiteralEscape(request.rootPath(options().wwwUrlPathPrefix()));
-   vars["base_uri"] = string_utils::jsLiteralEscape(request.proxiedUri(options().wwwUrlPathPrefix()));
+   vars["root_path"] = string_utils::jsLiteralEscape(request.rootPath());
+   vars["base_uri"] = string_utils::jsLiteralEscape(request.proxiedUri());
 
    FilePath notFoundTemplate = FilePath(options().wwwLocalPath()).completeChildPath("404.htm");
    core::Error err = core::text::renderTemplate(notFoundTemplate, vars, os);
@@ -210,6 +209,17 @@ void pageNotFoundHandler(const http::Request& request,
 
    // set 404 status even if there was an error showing the proper not found page
    pResponse->setStatusCode(core::http::status::NotFound);
+}
+
+void rootPathRequestFilter(
+            boost::asio::io_service& ioService,
+            http::Request* pRequest,
+            http::RequestFilterContinuation continuation)
+{
+   // for all requests, be sure to inject the configured root path
+   // this way proxied requests will redirect correctly and cookies
+   // will have the correct path
+   pRequest->setRootPath(options().wwwUrlPathPrefix());
 }
 
 void httpServerAddHandlers()
@@ -696,6 +706,8 @@ int main(int argc, char * const argv[])
       error = auth::handler::initialize();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
+
+      uri_handlers::setRequestFilter(rootPathRequestFilter);
 
       // add handlers and initialize addins (offline has distinct behavior)
       if (server::options().serverOffline())

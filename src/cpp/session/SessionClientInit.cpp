@@ -120,7 +120,7 @@ Error makePortTokenCookie(boost::shared_ptr<HttpConnection> ptrConnection,
    // generate a new port token
    persistentState().setPortToken(server_core::generateNewPortToken());
 
-   std::string path = ptrConnection->request().rootPath(options().urlPathPrefix());
+   std::string path = ptrConnection->request().rootPath();
 
    // compute the cookie path; find the first / after the http(s):// preamble. we make the cookie
    // specific to this session's URL since it's possible for different sessions (paths) to use

@@ -55,8 +55,9 @@ public:
 
    bool isSecure() const;
    std::string absoluteUri() const;
-   std::string proxiedUri(const std::string& prefix = "/") const;
-   std::string rootPath(const std::string& prefix = "/") const;
+   std::string proxiedUri() const;
+   std::string rootPath() const;
+   void setRootPath(const std::string& rootPath) { rootPath_ = rootPath; }
    
    bool acceptsContentType(const std::string& contentType) const;
 
@@ -135,6 +136,7 @@ private:
                             const std::string& value) const;
 
 private:
+   std::string rootPath_;
 
    // IMPORTANT NOTE: when adding data members be sure to update
    // the implementation of the assign method!!!!!

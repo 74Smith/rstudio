@@ -198,8 +198,7 @@ void redirectToLoginPage(const core::http::Request& request,
 {
    pResponse->setMovedTemporarily(
                          request,
-                         generateLoginPath(request, appUri, error),
-                         server::options().wwwUrlPathPrefix());
+                         generateLoginPath(request, appUri, error));
 }
 
 std::string generateCallbackUrl(const core::http::Request& request,

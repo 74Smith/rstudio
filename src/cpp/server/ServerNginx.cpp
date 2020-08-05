@@ -194,6 +194,9 @@ Error writeNginxConfigFile()
    if (urlPathPrefix != "/")
    {
       // Set a header indicating the originated root path (for http downstream)
+      // NOTE: By doing this the operation done by rootPathRequestFilter in ServerMain
+      // becomes a no-op because the presence of this header supercedes the filter. That
+      // filter only exists because there's no nginx in open source to do this.
       headers << "proxy_set_header X-RStudio-Root-Path " << urlPathPrefix << ";" << std::endl;
    }
 
