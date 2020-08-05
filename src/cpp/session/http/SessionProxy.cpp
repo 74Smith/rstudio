@@ -41,7 +41,7 @@ public:
 
    Error start()
    {
-      pServer_->setRequestFilter(boost::bind(&SessionProxy::requestFilter, this, _1, _2, _3));
+      pServer_->setRequestFilter(boost::bind(&SessionProxy::rootPathRequestFilter, this, _1, _2, _3));
       pServer_->setDefaultHandler(boost::bind(&SessionProxy::handleConnection, this, _1));
 
       Error error = pServer_->init("0.0.0.0", options().getOverlayOption(kSessionProxyPort));
@@ -59,13 +59,14 @@ public:
    }
 
 private:
-   void requestFilter(
+   void rootPathRequestFilter(
             boost::asio::io_service& ioService,
             http::Request* pRequest,
             http::RequestFilterContinuation continuation)
    {
       // for all requests, be sure to inject the configured root path
       pRequest->setRootPath(options().urlPathPrefix());
+      continuation(boost::shared_ptr<http::Response>());
    }
 
    void handleConnection(boost::shared_ptr<http::AsyncConnection> ptrConnection)

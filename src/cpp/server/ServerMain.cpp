@@ -220,6 +220,7 @@ void rootPathRequestFilter(
    // this way proxied requests will redirect correctly and cookies
    // will have the correct path
    pRequest->setRootPath(options().wwwUrlPathPrefix());
+   continuation(boost::shared_ptr<http::Response>());
 }
 
 void httpServerAddHandlers()
@@ -687,6 +688,9 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
+      // overlay may replace this
+      uri_handlers::setRequestFilter(rootPathRequestFilter);
+
       // call overlay initialize
       error = overlay::initialize();
       if (error)
@@ -706,8 +710,6 @@ int main(int argc, char * const argv[])
       error = auth::handler::initialize();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
-
-      uri_handlers::setRequestFilter(rootPathRequestFilter);
 
       // add handlers and initialize addins (offline has distinct behavior)
       if (server::options().serverOffline())
