@@ -944,9 +944,7 @@ std::string NodeManager::createLauncherAuthCookie(const std::string& username,
          http::secure_cookie::createSecureCookie(kUserIdCookie,
                                                  username,
                                                  request,
-                                                 boost::posix_time::time_duration(0, 5, 0, 0), // 5 minutes
-                                                 "/",
-                                                 false, false, false);
+                                                 boost::posix_time::time_duration(0, 5, 0, 0)); // 5 minutes
    return authCookie.cookieHeaderValue();
 }
 

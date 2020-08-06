@@ -438,17 +438,11 @@ Indicates whether or not to verify connecting browser user agents to ensure they
 Type: bool  
 Default: `1  `
   
-#### **www-iframe-embedding**   
-Indicates whether or not RStudio is embedded into an iFrame so cookies' SameSite behavior can be adjusted.  
+#### **www-same-site**   
+The value of the 'SameSite' attribute on the cookies issued by RStudio Server. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iFrame. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by RStudio Server when 'none' is used.  
   
-Type: bool  
-Default: `0  `
-  
-#### **www-legacy-cookies**   
-Indicates whether or not RStudio should revert to legacy behavior by not setting the SameSite cookie attribute and to emit a second legacy cookie when iFrame embedding is in use.  
-  
-Type: bool  
-Default: `0  `
+Type: string  
+Default: `<empty string>  `
   
 #### **www-frame-origin**   
 Specifies the allowed origin for the iFrame hosting RStudio if iFrame embedding is enabled.  

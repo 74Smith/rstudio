@@ -352,8 +352,7 @@ test_context("ServerTests")
       // create secure cookie
       core::http::Cookie authCookie =
             core::http::secure_cookie::createSecureCookie(kUserIdCookie, "kfeinauer",request,
-                                                          boost::posix_time::time_duration(1, 0, 0, 0),
-                                                          "/", false, false, false);
+                                                          boost::posix_time::time_duration(1, 0, 0, 0));
       request.setHeader("Cookie", authCookie.cookieHeaderValue());
 
       // sign request

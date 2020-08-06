@@ -116,16 +116,6 @@ public:
       return firstProjectTemplatePath_;
    }
 
-   bool useSecureCookies() const
-   {
-      return useSecureCookies_;
-   }
-
-   bool iFrameLegacyCookies() const
-   {
-      return iFrameLegacyCookies_;
-   }
-
    bool launcherSessionsEnabled() const
    {
       return launcherSessionsEnabled_ == "1";
@@ -165,8 +155,6 @@ private:
    std::string allowProjectSharing_;
    bool showUserHomePage_;
    std::string firstProjectTemplatePath_;
-   bool useSecureCookies_;
-   bool iFrameLegacyCookies_;
 
    std::string launcherSessionsEnabled_;
    std::string launcherJobsEnabled_;
