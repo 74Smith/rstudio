@@ -14,6 +14,7 @@ set +e
 if test -z "$UPGRADE"
 then
     sudo rstudio-server stop 2>/dev/null
+    sudo rstudio-launcher stop 2>/dev/null
     sudo apt-get remove -y rstudio-server 2>/dev/null
     sudo rm -rf /usr/lib/rstudio-server
 fi
@@ -36,6 +37,8 @@ fi
 
 RSTUDIO_DEVELOPMENT_BUILD=1 ./make-server-package DEB
 sudo dpkg -i $BUILD_DIR/$OUTPUT_PACKAGE
-sudo rstudio-server stop
-sudo /usr/lib/rstudio-server/bin/rserver --server-daemonize=0 "$@"
-
+if test -z "$UPGRADE"
+then
+    sudo rstudio-server stop
+    sudo /usr/lib/rstudio-server/bin/rserver --server-daemonize=0 "$@"
+fi

@@ -112,7 +112,7 @@ The signature must be created with the Job Launcher private key, which can be fo
 
 For example, if your request was sent at 10:43 a.m. on June 29, 2018 and your request body was `Hello world`, you would sign `Wed, 29 Jun 2018 10:43:00 GMT\nHello world`.
 
-Once the message signature is calculated, it must be stamped in the HTTP header `X-RS-Message-Signature` on the request. Failure to do so will result in a `401 Unathorized` response.
+Once the message signature is calculated, it must be stamped in the HTTP header `X-RS-Message-Signature` on the request. Failure to do so will result in a `401 Unauthorized` response.
 
 ### REST API
 
