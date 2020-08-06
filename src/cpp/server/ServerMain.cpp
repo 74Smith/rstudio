@@ -689,7 +689,10 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
 
       // overlay may replace this
-      uri_handlers::setRequestFilter(rootPathRequestFilter);
+      if (server::options().wwwUrlPathPrefix() != "/") {
+         // inject the path prefix as the root path for all requests
+         uri_handlers::setRequestFilter(rootPathRequestFilter);
+      }
 
       // call overlay initialize
       error = overlay::initialize();
