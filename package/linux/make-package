@@ -67,7 +67,7 @@ echo $PKG_DIR
 GWT_BUILD="yes"
 mkdir -p $BUILD_DIR/gwt
 cd $BUILD_DIR
-if test -z "$REBUILD"
+if test -z "$NO_REBUILD"
 then
    rm -f CMakeCache.txt
    rm -rf $BUILD_DIR/_CPack_Packages
