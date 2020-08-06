@@ -121,7 +121,7 @@ void existingSessionFailed(
 {
    DIAGNOSTICS("Unable to locate session",
                ptrConnection->request().uri(),
-               context);   
+               context);
 
    // discover the current status of all of the nodes
    nodeStatus(ptrConnection->ioService(),

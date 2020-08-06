@@ -181,8 +181,8 @@ http::UriHandlerFunction fileHandlerFunction(
                                        bool useEmulatedStack,
                                        const std::string& frameOptions)
 {
-   FileRequestOptions options { wwwLocalPath, baseUri, mainPageFilter, 
-                                initJs, gwtPrefix, useEmulatedStack, frameOptions };
+   FileRequestOptions options { wwwLocalPath, baseUri, mainPageFilter, initJs,
+                                gwtPrefix, useEmulatedStack, frameOptions };
 
    return boost::bind(handleFileRequest,
                       options,
