@@ -11,14 +11,6 @@
 
 set +e
 
-if test -z "$UPGRADE"
-then
-    sudo rstudio-server stop 2>/dev/null
-    sudo rstudio-launcher stop 2>/dev/null
-    sudo apt-get remove -y rstudio-server 2>/dev/null
-    sudo rm -rf /usr/lib/rstudio-server
-fi
-
 if test -z "$CMAKE_BUILD_TYPE"
 then
     if test -z "$BUILD_DIR"
@@ -36,6 +28,19 @@ else
 fi
 
 RSTUDIO_DEVELOPMENT_BUILD=1 ./make-server-package DEB
+if [ $? -ne 0 ]
+then
+   echo "Bad build"
+   exit 1
+fi
+
+if test -z "$UPGRADE"
+then
+    sudo rstudio-server stop 2>/dev/null
+    sudo rstudio-launcher stop 2>/dev/null
+    sudo apt-get remove -y rstudio-server 2>/dev/null
+    sudo rm -rf /usr/lib/rstudio-server
+fi
 sudo dpkg -i $BUILD_DIR/$OUTPUT_PACKAGE
 if test -z "$UPGRADE"
 then
