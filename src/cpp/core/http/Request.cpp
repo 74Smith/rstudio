@@ -50,7 +50,24 @@ bool Request::isSecure() const
    return URL(proxiedUri()).protocol() == "https";
 }
 
-std::string Request::absoluteUri() const
+std::string Request::baseUri(BaseUriResult result /*= BaseUriResult::Internal*/) const
+{
+   // When the root path is defined to other than the default
+   // we can guess with precision the actual URL show by the
+   // browser when we return the proxied URI. Without it either
+   // it doesn't matter because there's no proxy and the internal
+   // URI is the same address seem in the browser or the proxy is
+   // taking care of the path-rewrite which is something we asked
+   // customers to do before v1.4
+   if (rootPath() != kRequestDefaultRootPath)
+      return proxiedUri();
+   if (result == BaseUriResult::Internal)
+      return internalUri();
+   // When BaseUriResult::External, we omit the internal URI
+   return "";
+}
+
+std::string Request::internalUri() const
 {
    // ignore the proxy for the most part except by the scheme
    std::string scheme = URL(proxiedUri()).protocol();

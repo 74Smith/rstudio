@@ -250,7 +250,7 @@ void sessionContextRequestFilter(
          {
             std::string baseAddress = "";
             std::string rootPath = pRequest->rootPath();
-            if (rootPath == "/")
+            if (rootPath == kRequestDefaultRootPath)
             {
                // if we have a referer, we want to determine its base address
                // when rewriting URLs we need to ensure they are redirected back to
@@ -261,6 +261,7 @@ void sessionContextRequestFilter(
             }
             else
             {
+               // the base address is the root path as defined in the request
                baseAddress = rootPath;
             }
 
@@ -308,10 +309,8 @@ void sessionContextRequestFilter(
 }
 
 void rewriteResponseLocationHeader(const std::string& headerName,
-                                   const std::string& absoluteUri,
-                                   const std::string& proxiedUri,
-                                   const std::string& rootPath,
                                    const Context& context,
+                                   const http::Request& originalRequest,
                                    http::Response* pResponse)
 {
    // get the address
@@ -341,57 +340,51 @@ void rewriteResponseLocationHeader(const std::string& headerName,
    if (!pResponse->headerValue(kRStudioNoTransformRedirect).empty())
       return;
 
+   std::string rootPath = originalRequest.rootPath();
+
    // relative address, just replace / with uriPrefix
    if (boost::algorithm::starts_with(address, "/"))
    {
       boost::algorithm::replace_first(address,
                                       "/",
                                       context.uriPrefix);
+      if (rootPath != kRequestDefaultRootPath)
+      {
+         // a relative path must always start with the root path if defined
+         address = rootPath + address;
+      } 
    }
-
-   // full address
+   // full address - either the internal or the proxied address
    else
    {
-      // find the base url from the original request
-      std::string::size_type pos = absoluteUri.find(context.uriPrefix);
-      if (pos != std::string::npos) // precaution, should always be true
+      http::URL addressUri(address);
+      // the hostname is found after the protocol declaration of the base URI
+      std::string baseUri = originalRequest.baseUri();
+      static const std::size_t protocolMaxLen = std::string("https://").length(); // once
+      if (baseUri.find(addressUri.host()) <= protocolMaxLen) // https:// or http://
       {
-         // get the original base url
-         std::string baseUrl = absoluteUri.substr(0, pos);
-
-         // if this address starts with the baseUrl and does NOT start
-         // with the session context url then substitute
-         std::string urlWithContext = baseUrl + context.uriPrefix;
-         if (boost::algorithm::starts_with(address, baseUrl))
+         std::string::size_type pos = baseUri.find(context.uriPrefix);
+         if (pos != std::string::npos) // precaution, should always be true
          {
-            if (!boost::algorithm::starts_with(address, urlWithContext))
+            // get the original base url
+            std::string baseUrl = baseUri.substr(0, pos);
+
+            // if this address starts with the baseUrl and does NOT start
+            // with the session context url then substitute
+            std::string urlWithContext = baseUrl + context.uriPrefix;
+            if (boost::algorithm::starts_with(address, baseUrl))
             {
-               boost::algorithm::replace_first(address,
-                                             baseUrl + "/",
-                                             urlWithContext);
-               // we got a root path, let's rewrite the host ourselves
-               if (rootPath != "/")
+               if (!boost::algorithm::starts_with(address, urlWithContext))
                {
-                  std::string::size_type pos = proxiedUri.find(rootPath);
-                  if (pos != std::string::npos) // precaution, should always be true
-                  {
-                     std::string rewrittenUrl = proxiedUri.substr(0, pos + rootPath.length());
-                     boost::algorithm::replace_first(address,
-                                                      baseUrl,
-                                                      rewrittenUrl);
-                  }
+                  boost::algorithm::replace_first(address, baseUrl + "/", urlWithContext);
                }
             }
          }
-         else if (rootPath != "/" && address[0] == '/')
-         {
-            // an absolute path must always start with the root path
-            std::string::size_type pos = address.find(rootPath);
-            if (pos != 0) // ignore other than at the beginning
-            {
-               address = rootPath + address;
-            }
-         }
+      }
+      // the address is internal and we need to translate it
+      else
+      {
+         
       }
    }
 
@@ -399,9 +392,7 @@ void rewriteResponseLocationHeader(const std::string& headerName,
    pResponse->replaceHeader(headerName, address);
 }
 
-void sessionContextResponseFilter(const std::string& absoluteUri,
-                                  const std::string& proxiedUri,
-                                  const std::string& rootPath,
+void sessionContextResponseFilter(const http::Request& originalRequest,
                                   http::Response* pResponse)
 {
    // re-write location or refresh header if necessary
@@ -413,7 +404,7 @@ void sessionContextResponseFilter(const std::string& absoluteUri,
    {
       // find the session context from the original uri
       // (bail if there is none)
-      Context context = contextForUri(absoluteUri);
+      Context context = contextForUri(originalRequest.baseUri());
       if (context.uriPrefix.empty())
          return;
 
@@ -421,10 +412,8 @@ void sessionContextResponseFilter(const std::string& absoluteUri,
       if (!location.empty())
       {
          rewriteResponseLocationHeader(kLocation,
-                                       absoluteUri,
-                                       proxiedUri,
-                                       rootPath,
                                        context,
+                                       originalRequest,
                                        pResponse);
       }
 
@@ -432,10 +421,8 @@ void sessionContextResponseFilter(const std::string& absoluteUri,
       if (!refresh.empty())
       {
          rewriteResponseLocationHeader(kRefresh,
-                                       absoluteUri,
-                                       proxiedUri,
-                                       rootPath,
                                        context,
+                                       originalRequest,
                                        pResponse);
       }
    }

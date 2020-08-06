@@ -9,8 +9,7 @@
       function getBaseUri()
       {
          var baseUri = "#!base_uri#";
-         var rootPath = "#!root_path#";
-         if (rootPath === "/")
+         if (!baseUri)
          {
             baseUri = window.location.href;
          }

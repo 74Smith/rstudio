@@ -188,8 +188,7 @@ void pageNotFoundHandler(const http::Request& request,
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
-   vars["root_path"] = string_utils::jsLiteralEscape(request.rootPath());
-   vars["base_uri"] = string_utils::jsLiteralEscape(request.proxiedUri());
+   vars["base_uri"] = string_utils::jsLiteralEscape(request.baseUri(core::http::BaseUriResult::External));
 
    FilePath notFoundTemplate = FilePath(options().wwwLocalPath()).completeChildPath("404.htm");
    core::Error err = core::text::renderTemplate(notFoundTemplate, vars, os);

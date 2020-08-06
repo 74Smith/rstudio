@@ -160,8 +160,7 @@ void pageNotFoundHandler(const http::Request& request,
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
-   vars["root_path"] = string_utils::jsLiteralEscape(request.rootPath());
-   vars["base_uri"] = string_utils::jsLiteralEscape(request.proxiedUri());
+   vars["base_uri"] = string_utils::jsLiteralEscape(request.baseUri(http::BaseUriResult::External));
 
    FilePath notFoundTemplate = rstudio::admin::options().wwwPath().completeChildPath("404.htm");
    rstudio::core::Error err = rstudio::core::text::renderTemplate(notFoundTemplate, vars, os);

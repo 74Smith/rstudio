@@ -219,8 +219,11 @@ std::string generateCallbackUrl(const core::http::Request& request,
    else
    {
       // base uri is the proxied uri without the path
+      // **Always the proxied URI**: This address will be
+      // sent as data over to the authentication mechanism
+      // and it must never refer to an internal address.
       baseUri = request.proxiedUri();
-      if (request.uri() != "/")
+      if (request.uri() != kRequestDefaultRootPath)
       {
          boost::algorithm::replace_all(baseUri, request.uri(), "");
       }

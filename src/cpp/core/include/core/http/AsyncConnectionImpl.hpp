@@ -203,7 +203,7 @@ public:
 
       // call the response filter if we have one
       if (responseFilter_)
-         responseFilter_(absoluteUri_, proxiedUri_, rootPath_, &response_);
+         responseFilter_(originalRequest_, &response_);
 
       if (response_.isStreamResponse())
       {
@@ -397,9 +397,7 @@ private:
             else if (status == RequestParser::headers_parsed)
             {
                // record the original uri
-               absoluteUri_ = request_.absoluteUri();
-               proxiedUri_ = request_.proxiedUri();
-               rootPath_ = request_.rootPath();
+               originalRequest_.assign(request_);
 
                // call the request filter if we have one
                if (requestFilter_)
@@ -597,9 +595,7 @@ private:
    ResponseFilter responseFilter_;
    boost::array<char, 8192> buffer_;
    RequestParser requestParser_;
-   std::string absoluteUri_;
-   std::string proxiedUri_;
-   std::string rootPath_;
+   Request originalRequest_;
    http::Request request_;
    http::Response response_;
 
