@@ -79,9 +79,11 @@ Error NodeManager::init(const JobRepositoryPtr& jobRepository,
                   boost::weak_ptr<NodeManager>(boost::static_pointer_cast<NodeManager>(shared_from_this())))));
    networkStateListener_->initialize();
 
-   // start a file monitor to monitor for changes to addresses of
-   // other nodes participating in this cluster
-   registerFileMonitor();
+   // start a timer to monitor for changes to addresses of
+   // other nodes participating in this cluster - this used to be handled
+   // by a file monitor, but that does not work on NFS
+   // see https://stackoverflow.com/questions/4231243/inotify-with-nfs
+   pollForNodeChanges(boost::system::error_code());
 
    return Success();
 }
@@ -138,139 +140,100 @@ std::vector<std::string> NodeManager::nodeAddresses(const std::string& host)
    return addresses;
 }
 
-void NodeManager::registerFileMonitor()
-{
-   // register monitor to listen for addrs file changes - this informs of of the available
-   // notes to communicate with for load balancing purposes
-   file_monitor::Callbacks callbacks;
-
-   auto onError = boost::bind(
-            &NodeManager::onFileMonitorErrorCallback,
-            boost::weak_ptr<NodeManager>(boost::static_pointer_cast<NodeManager>(shared_from_this())),
-            _1);
-
-   callbacks.onRegistrationError = onError;
-   callbacks.onMonitoringError = onError;
-
-   callbacks.onFilesChanged = boost::bind(
-            &NodeManager::onFilesChangedCallback,
-            boost::weak_ptr<NodeManager>(boost::static_pointer_cast<NodeManager>(shared_from_this())),
-            _1);
-
-   callbacks.onRegistered = boost::bind(
-            &NodeManager::onFileMonitorRegisteredCallback,
-            boost::weak_ptr<NodeManager>(boost::static_pointer_cast<NodeManager>(shared_from_this())),
-            _1, _2);
-
-   file_monitor::registerMonitor(fileUtils_.rootJobsPath(),
-                                 true,
-                                 file_monitor::excludeDirectoryFilter(hostname_),
-                                 callbacks);
-
-   LOCK_MUTEX(mutex_)
-   {
-      fileMonitorCheckTimer_.reset(new boost::asio::deadline_timer(ioService_));
-   }
-   END_LOCK_MUTEX
-
-   pollFileMonitor(boost::system::error_code());
-}
-
-void NodeManager::onFileMonitorError(const Error& error)
-{
-   LOG_ERROR(error);
-
-   // unregister existing file monitors
-   LOCK_MUTEX(mutex_)
-   {
-      if (addrsHandle_.has_value())
-      {
-         file_monitor::unregisterMonitor(addrsHandle_.get());
-         addrsHandle_ = boost::none;
-      }
-   }
-   END_LOCK_MUTEX
-
-   // attempt to reregister the monitor after a delay - this ensures that if
-   // there is a continual failure that we don't just spin and chew up the CPU
-   // however, since this is a critical component we need to keep trying the operation indefinitely
-   boost::shared_ptr<boost::asio::deadline_timer> timer(new boost::asio::deadline_timer(ioService_));
-   timer->expires_from_now(boost::posix_time::seconds(5));
-
-   boost::weak_ptr<NodeManager> weak(shared_from_this());
-
-   auto onTimerExpiration = [=](const boost::system::error_code& ec)
-   {
-      if (ec == boost::asio::error::operation_aborted)
-         return;
-
-      if (boost::shared_ptr<NodeManager> instance = weak.lock())
-      {
-         instance->registerFileMonitor();
-      }
-
-      timer->cancel();
-   };
-
-   timer->async_wait(onTimerExpiration);
-}
-
-void NodeManager::pollFileMonitor(const boost::system::error_code& ec)
+void NodeManager::pollForNodeChanges(const boost::system::error_code& ec)
 {
    if (ec == boost::asio::error::operation_aborted)
       return;
 
-   file_monitor::checkForChanges();
-
-   LOCK_MUTEX(mutex_)
+   // continuously check for addr files under the root jobs path to ensure that
+   // we have an up-to-date list of nodes and their network addresses
+   std::vector<core::FilePath> children;
+   auto getAddrFiles = [&](const FilePath& file) mutable
    {
-      fileMonitorCheckTimer_->expires_from_now(boost::posix_time::milliseconds(200));
-      fileMonitorCheckTimer_->async_wait(
-               boost::bind(&NodeManager::pollFileMonitorCallback,
-                           boost::weak_ptr<NodeManager>(boost::static_pointer_cast<NodeManager>(shared_from_this())),
-                           boost::asio::placeholders::error));
+      if (file.getFilename() == "addrs")
+      {
+         children.push_back(file);
+      }
+
+      return true;
+   };
+
+   Error error = fileUtils_.rootJobsPath().getChildrenRecursive(boost::bind<bool>(getAddrFiles, _2));
+   if (error)
+   {
+      error.addProperty("description", "Could not detect additional Local plugin nodes");
+      LOG_ERROR(error);
+   }
+
+   // make sure our IP address file comes first so we process our IPs first
+   // this makes sure that any IP address deduping from other nodes works correctly
+   // since our IPs need to be present first for that to work
+   auto predicate = [&](const FilePath& path)
+   {
+      return path.getParent().getFilename() == hostname_;
+   };
+   auto iter = std::find_if(children.begin(), children.end(), predicate);
+   if (iter != children.end() && children.size() > 1)
+   {
+      // move our IP address to the front, swapping with the actual first element
+      std::iter_swap(iter, children.begin());
+   }
+
+   std::set<std::string> hosts;
+   if (!children.empty())
+   {
+      for (const FilePath& file : children)
+      {
+         hosts.insert(file.getParent().getFilename());
+         updateNetworkFromFile(file);
+      }
+   }
+
+   // check for any nodes that no longer have matching addrs files
+   // these represent nodes that have gone offline which we should stop
+   // attempting to contact
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
+   {
+      for (auto iter = ipAddresses_.begin(); iter != ipAddresses_.end();)
+      {
+         const std::string& host = iter->first;
+         if (hosts.count(host) == 0)
+         {
+            // host was previously recorded, but no longer has an addrs file
+            // this host needs to be removed
+            iter = ipAddresses_.erase(iter);
+
+            // stop streaming connection to the node if we have one
+            stopNodeStream(lock, host);
+         }
+         else
+         {
+            ++iter;
+         }
+      }
    }
    END_LOCK_MUTEX
+
+   // restart node timer to continuously perform the check operation
+   nodeCheckTimer_.reset(new boost::asio::deadline_timer(ioService_));
+   nodeCheckTimer_->expires_from_now(boost::posix_time::seconds(10));
+   nodeCheckTimer_->async_wait(
+            boost::bind(&NodeManager::pollForNodeChangesCallback,
+                        boost::weak_ptr<NodeManager>(boost::static_pointer_cast<NodeManager>(shared_from_this())),
+                        boost::asio::placeholders::error));
 }
 
-void NodeManager::onFileMonitorRegistered(file_monitor::Handle handle,
-                                          const tree<FileInfo>& files)
-{
-   LOCK_MUTEX(mutex_)
-   {
-      addrsHandle_ = handle;
-   }
-   END_LOCK_MUTEX
-
-   for (const FileInfo& fileInfo : files)
-   {
-      updateNetworkFromFile(FilePath(fileInfo.absolutePath()));
-   }
-}
-
-void NodeManager::onFilesChanged(const std::vector<FileChangeEvent>& events)
-{
-   for (const FileChangeEvent& event : events)
-   {
-      updateNetworkFromFile(FilePath(event.fileInfo().absolutePath()),
-                            event.type() == FileChangeEvent::FileRemoved);
-   }
-}
-
-void NodeManager::updateNetworkFromFile(const FilePath& file,
-                                        bool removed)
+void NodeManager::updateNetworkFromFile(const FilePath& file)
 {
    if (file.getFilename() != "addrs")
       return;
 
-   boost::unique_lock<boost::mutex> lock(mutex_);
-
-   // ip address file was created or modified
-   // add its information saved in the file
-   std::string host = file.getParent().getFilename();
-
-   if (!removed)
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
    {
+      // ip address file was created or modified
+      // add its information saved in the file
+      std::string host = file.getParent().getFilename();
+
       std::list<std::string> ipAddresses;
       Error error = fileUtils_.readIpAddressesFromFile(file, &ipAddresses);
       if (error)
@@ -288,12 +251,15 @@ void NodeManager::updateNetworkFromFile(const FilePath& file,
       {
          bool skipAddress = false;
 
-         for (const std::string& ourAddress : ipAddresses_[hostname_])
+         if (host != hostname_)
          {
-            if (address == ourAddress)
+            for (const std::string& ourAddress : ipAddresses_[hostname_])
             {
-               skipAddress = true;
-               break;
+               if (address == ourAddress)
+               {
+                  skipAddress = true;
+                  break;
+               }
             }
          }
 
@@ -303,20 +269,11 @@ void NodeManager::updateNetworkFromFile(const FilePath& file,
       ipAddresses_[host] = uniqueAddresses;
 
       // ensure we stream the job statuses from the node (if not already doing so)
-      if (!ipAddresses.empty())
+      // also, do not connect to ourselves (only connect to other nodes)
+      if (!uniqueAddresses.empty() && host != hostname_)
          fetchNodeJobState(lock, host);
    }
-   else
-   {
-      // file was deleted - perhaps intentional to remove the node from the pool
-      // in that case, delete its cached information
-      ipAddresses_.erase(host);
-
-      // stop streaming connection to the node if we have one
-      stopNodeStream(lock, host);
-   }
-
-   return;
+   END_LOCK_MUTEX
 }
 
 void NodeManager::fetchNodeJobState(const boost::unique_lock<boost::mutex>& lock,
@@ -352,7 +309,7 @@ void NodeManager::fetchNodeJobState(const boost::unique_lock<boost::mutex>& lock
    std::string uri = "/jobs";
    auto onResponse = boost::bind(&NodeManager::onGetJobResponseCallback,
                                  boost::weak_ptr<NodeManager>(shared_from_this()),
-                                 _1, node, connectionId, "*");
+                                 _1, node, connectionId, "*", boost::posix_time::microsec_clock::universal_time());
    auto onError = boost::bind(&NodeManager::onGetJobErrorCallback,
                               boost::weak_ptr<NodeManager>(shared_from_this()),
                               _1, node, connectionId, "*");
@@ -404,46 +361,50 @@ void NodeManager::stopNodeStream(const boost::unique_lock<boost::mutex>& lock,
             client->close();
          }
       }
+
+      nodeStreams_.erase(node);
    }
 }
 
 void NodeManager::getJob(const std::string& node,
                          const std::string& jobId)
 {
-   boost::unique_lock<boost::mutex> lock(mutex_);
-
-   boost::weak_ptr<ConnectionState> weak = nodeStreams_[node];
-   boost::shared_ptr<ConnectionState> state = weak.lock();
-   if (!state)
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
    {
-      LOG_ERROR_MESSAGE("Could not fetch job " + jobId + " from node " + node +
-                        " - no connection state available");
-      return;
-   }
+      boost::weak_ptr<ConnectionState> weak = nodeStreams_[node];
+      boost::shared_ptr<ConnectionState> state = weak.lock();
+      if (!state)
+      {
+         LOG_ERROR_MESSAGE("Could not fetch job " + jobId + " from node " + node +
+                           " - no connection state available");
+         return;
+      }
 
-   // make a copy of the state so we do not modify the state being used for streaming
-   boost::shared_ptr<ConnectionState> connectionState(new ConnectionState(*state.get()));
-   connectionState->uri = "/jobs/" + jobId;
+      // make a copy of the state so we do not modify the state being used for streaming
+      boost::shared_ptr<ConnectionState> connectionState(new ConnectionState(*state.get()));
+      connectionState->uri = "/jobs/" + jobId;
 
-   // get a connection ID for this request - this will allow us to ignore
-   // the response if it is older than a full jobs download for the node
-   std::uintmax_t connectionId = incrementConnectionId(lock, node, false);
+      // get a connection ID for this request - this will allow us to ignore
+      // the response if it is older than a full jobs download for the node
+      std::uintmax_t connectionId = incrementConnectionId(lock, node, false);
 
-   lock.unlock();
+      lock.unlock();
 
-   auto onResponse = boost::bind(&NodeManager::onGetJobResponseCallback,
+      auto onResponse = boost::bind(&NodeManager::onGetJobResponseCallback,
+                                    boost::weak_ptr<NodeManager>(shared_from_this()),
+                                    _1, node, connectionId, jobId, boost::posix_time::microsec_clock::universal_time());
+
+      auto onError = boost::bind(&NodeManager::onGetJobErrorCallback,
                                  boost::weak_ptr<NodeManager>(shared_from_this()),
                                  _1, node, connectionId, jobId);
 
-   auto onError = boost::bind(&NodeManager::onGetJobErrorCallback,
-                              boost::weak_ptr<NodeManager>(shared_from_this()),
-                              _1, node, connectionId, jobId);
+      connectionState->onResponse = onResponse;
+      connectionState->onError = onError;
+      connectionState->onChunk = boost::function<bool(const http::Response&, const std::string&)>();
 
-   connectionState->onResponse = onResponse;
-   connectionState->onError = onError;
-   connectionState->onChunk = boost::function<bool(const http::Response&, const std::string&)>();
-
-   connectToNextAddress(connectionState);
+      connectToNextAddress(connectionState);
+   }
+   END_LOCK_MUTEX
 }
 
 void NodeManager::onGetJobError(const Error& error,
@@ -451,14 +412,14 @@ void NodeManager::onGetJobError(const Error& error,
                                 std::uintmax_t connectionId,
                                 const std::string& jobId)
 {
-   boost::unique_lock<boost::mutex> lock(mutex_);
-
-   // if this get job request is stale, just ignore the failure
-   // since we have a newer full download request
-   if (currentNodeDownloadId(lock, node) > connectionId)
-      return;
-
-   lock.unlock();
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
+   {
+      // if this get job request is stale, just ignore the failure
+      // since we have a newer full download request
+      if (currentNodeDownloadId(lock, node) > connectionId)
+         return;
+   }
+   END_LOCK_MUTEX
 
    LOG_ERROR(error);
 
@@ -479,8 +440,11 @@ void NodeManager::onGetJobError(const Error& error,
       {
          if (jobId == "*")
          {
-            boost::unique_lock<boost::mutex> lock(mutex_);
-            instance->fetchNodeJobState(lock, node);
+            UNIQUE_LOCK_MUTEX(mutex_, lock)
+            {
+               instance->fetchNodeJobState(lock, node);
+            }
+            END_LOCK_MUTEX
          }
          else
             instance->getJob(node, jobId);
@@ -495,15 +459,16 @@ void NodeManager::onGetJobError(const Error& error,
 void NodeManager::onGetJobResponse(const http::Response& response,
                                    const std::string& node,
                                    std::uintmax_t connectionId,
-                                   const std::string& jobId)
+                                   const std::string& jobId,
+                                   const boost::posix_time::ptime& timestamp)
 {
    // ignore this response if the connection ID is older than a full download for this node
-   boost::unique_lock<boost::mutex> lock(mutex_);
-
-   if (currentNodeDownloadId(lock, node) > connectionId)
-      return;
-
-   lock.unlock();
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
+   {
+      if (currentNodeDownloadId(lock, node) > connectionId)
+         return;
+   }
+   END_LOCK_MUTEX
 
    if (response.statusCode() != http::status::Ok)
    {
@@ -585,7 +550,7 @@ void NodeManager::onGetJobResponse(const http::Response& response,
       }
 
       // the job object fetched returns an encoded job ID, but we need to store the job with
-      // the interal ID representation
+      // the internal ID representation
       std::string jobId = pJob->id;
       std::string cluster;
       if (!util::decodeJobId(jobId, &cluster, &pJob->id))
@@ -602,6 +567,12 @@ void NodeManager::onGetJobResponse(const http::Response& response,
       if (cluster != pluginName_)
          continue;
 
+      // only update the details for this job if we downloaded it from the owning node
+      // each job is downloaded once per node due to the way the streaming mechanism works
+      // so we want to ensure we only actually record its details once instead of for every node
+      if (pJob->host != node)
+         continue;
+
       // check to see if we already have an entry for this job
       JobPtr existingJob = jobRepository_->getJobById(pJob->id, "*");
       if (existingJob)
@@ -612,21 +583,19 @@ void NodeManager::onGetJobResponse(const http::Response& response,
          // update the only fields that can actually change post-submission
          existingJob->pid = pJob->pid;
          existingJob->exitCode = pJob->exitCode;
-         existingJob->lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
 
-         notifier_->updateJobStatus(jobLock, existingJob, pJob->status);
+         notifier_->updateJobStatus(jobLock, existingJob, pJob->status, std::string(), timestamp);
       }
       else
       {
          // job does not yet exist, so add it and notify of its status
          boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-         pJob->lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
 
          std::string newStatus = pJob->status;
          pJob->status = "";
 
          jobRepository_->insertJob(pJob);
-         notifier_->updateJobStatus(jobLock, pJob, newStatus);
+         notifier_->updateJobStatus(jobLock, pJob, newStatus, std::string(), timestamp);
       }
    }
 
@@ -697,10 +666,10 @@ void NodeManager::onJobStatusStreamError(const Error& error,
 {
    LOG_ERROR(error);
 
-   LOCK_MUTEX(mutex_)
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
    {
       // clear the connection state map to allow this node to be reconnected to
-      nodeStreams_.erase(node);
+      stopNodeStream(lock, node);
    }
    END_LOCK_MUTEX
 
@@ -748,9 +717,10 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
    if (chunk.empty())
    {
       // the job status stream should never stop, so we need to reconnect to it
-      LOCK_MUTEX(mutex_)
+      UNIQUE_LOCK_MUTEX(mutex_, lock)
       {
-         nodeStreams_.erase(node);
+         // remove stream connection so we can reconnect
+         stopNodeStream(lock, node);
       }
       END_LOCK_MUTEX
 
@@ -829,7 +799,15 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
          boost::unique_lock<boost::mutex> jobLock = existingJob->lock();
 
          if (existingJob->status != status)
-            getJob(node, jobId);
+         {
+            // we do not need to fetch the node if this is a previous state than what we currently have
+            // or the job is in a terminal state
+            if (!Job::Status::isTerminal(existingJob->status) &&
+                !(status == Job::Status::Pending && existingJob->status == Job::Status::Running))
+            {
+               getJob(node, jobId);
+            }
+         }
       }
       else
       {

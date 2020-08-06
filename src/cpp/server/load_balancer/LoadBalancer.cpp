@@ -175,6 +175,21 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
 
 } // anonymous namespace
 
+bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                    const core::r_util::SessionContext& context)
+{
+   // leave the request alone if it came from us
+   std::string via = ptrConnection->request().headerValue(kViaHeader);
+   if (boost::algorithm::contains(via, kViaHeaderValue))
+      return false;
+
+   nodeStatus(ptrConnection->ioService(),
+              boost::bind(handleNodeStatus, context, ptrConnection, _1));
+
+   // we've handled the request
+   return true;
+}
+
 std::set<std::string> ipAddresses()
 {
    return config().ipAddresses();

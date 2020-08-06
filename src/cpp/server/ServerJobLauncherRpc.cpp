@@ -38,8 +38,10 @@
 
 #include <session/SessionConstants.hpp>
 
+#include "load_balancer/LoadBalancer.hpp"
 #include "ServerSessionRpc.hpp"
 #include "ServerJobLauncher.hpp"
+#include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"
 
 #define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
@@ -270,6 +272,22 @@ void launchSession(const std::string& username,
    r_util::SessionScope scope;
    parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
    r_util::SessionContext context(username, scope);
+
+   // if we are load balanced, we want to attempt to balance the load based on the balance
+   // strategy specified within the load balancer config - for most clusters this will effectively
+   // do nothing as clusters themselves (like Kubernetes) balance the load automatically - however,
+   // the local plugin for example does not, so this helps to load balance when the plugin is not
+   // intelligent enough to do so itself
+   if (load_balancer::isLoadBalanced())
+   {
+      // load balance this session launch via configured balance strategy
+      if (load_balancer::balanceRequest(pConnection, context))
+      {
+         // if we got here, that means we're forwarding this to some other load balancer node
+         // to take care of - otherwise, we need to handle the request ourself
+         return;
+      }
+   }
 
    auto onLaunch = [=](const http::Response& response)
    {
