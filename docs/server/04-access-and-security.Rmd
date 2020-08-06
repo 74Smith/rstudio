@@ -65,15 +65,9 @@ To interact programmatically with RStudio Server in an IFrame, see the [Tutorial
 
 ## Same Site cookies
 
-Recent security standards recommended the use of a `SameSite=Lax` attribute in cookies. RStudio does not define this attribute by default but you can use the option `www-same-site` for that purpose.
+Most browsers have adopted recently a new attribute for cookies called `SameSite` which enforces additional security requirements around the cookie. RStudio does not define this attribute by default but you can use the option `www-same-site` for that purpose.
 
-*/etc/rstudio/rserver.conf*
-
-```ini
-www-same-site=lax
-```
-
-However, if RStudio is being embedded into another site as an IFrame or frameset, `SameSite=Lax` will prevent cookies from being delivered in newer browsers. You can modify this behavior by using the value `none` which causes cookies to have the attribute `SameSite=None` ensuring their delivery.
+For example, the value `SameSite=None` is required by certain browsers (i.e. Chrome 84+) for embedding sites into an IFrame or frameset. To ensuring the delivery of RStudio cookies in this scenario, use the value `www-same-site=none`.
 
 */etc/rstudio/rserver.conf*
 
@@ -81,9 +75,17 @@ However, if RStudio is being embedded into another site as an IFrame or frameset
 www-same-site=none
 ```
 
-> Important: `SameSite=None` is insufficient without SSL enabled and may still prevent RStudio from working over non-HTTPS connections.
+> Important: `SameSite=None` is insufficient without SSL enabled and may still prevent RStudio from working over non-SSL connections.
 
 Some browsers will not behave as expected in the presence of the `SameSite=None`; Safari 12 on MacOS 10.14 and iOS 12.x or older notably will not work. To workaround these limitations, RStudio will emit a pair of cookies, one with `SameSite=None` for standard-conforming browsers and a "legacy" cookie without `SameSite` for non-conforming browsers.
+
+You also can use the value `www-same-site=lax` to mark cookies as `SameSite=Lax` what effectively prohibits the use of RStudio embedded into an IFrame or frameset on compliant browsers by blocking all RStudio cookies.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-same-site=lax
+```
 
 ## Additional Security Considerations
 

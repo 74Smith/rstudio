@@ -5,7 +5,9 @@ date: "`r Sys.Date()`"
 site: bookdown::bookdown_site
 lang: en
 output:
-  bookdown::gitbook: 
+  bookdown::gitbook:
+    includes:
+      in_header: google_analytics.html 
     css: styles/guide.css
   bookdown::epub_book: default
   bookdown::pdf_book:

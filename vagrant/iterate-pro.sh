@@ -11,6 +11,29 @@
 
 set +e
 
+if test -z "$CMAKE_BUILD_TYPE"
+then
+    if test -z "$BUILD_DIR"
+    then
+        BUILD_DIR=build-Server-DEB
+    fi
+    OUTPUT_PACKAGE=rstudio-server-pro-99.9.9-amd64*.deb
+else
+    if test -z "$BUILD_DIR"
+    then
+        BUILD_DIR=build-Server-DEB-$CMAKE_BUILD_TYPE
+    fi
+    LOWER_BUILD_TYPE=`echo "$CMAKE_BUILD_TYPE" | sed 's/./\L&/g'`
+    OUTPUT_PACKAGE=rstudio-server-pro-99.9.9-amd64-${LOWER_BUILD_TYPE}.deb
+fi
+
+RSTUDIO_DEVELOPMENT_BUILD=1 ./make-server-package DEB
+if [ $? -ne 0 ]
+then
+   echo "Bad build"
+   exit 1
+fi
+
 if test -z "$UPGRADE"
 then
     sudo rstudio-server stop 2>/dev/null
@@ -18,24 +41,6 @@ then
     sudo apt-get remove -y rstudio-server 2>/dev/null
     sudo rm -rf /usr/lib/rstudio-server
 fi
-
-if test -z "$CMAKE_BUILD_TYPE"
-then
-    if test -z "$BUILD_DIR"
-    then
-        BUILD_DIR=build-Server-DEB
-    fi
-    OUTPUT_PACKAGE=rstudio-server*-pro-99.9.9-amd64.deb
-else
-    if test -z "$BUILD_DIR"
-    then
-        BUILD_DIR=build-Server-DEB-$CMAKE_BUILD_TYPE
-    fi
-    LOWER_BUILD_TYPE=`echo "$CMAKE_BUILD_TYPE" | sed 's/./\L&/g'`
-    OUTPUT_PACKAGE=rstudio-server*-pro-99.9.9-amd64-${LOWER_BUILD_TYPE}.deb
-fi
-
-RSTUDIO_DEVELOPMENT_BUILD=1 ./make-server-package DEB
 sudo dpkg -i $BUILD_DIR/$OUTPUT_PACKAGE
 if test -z "$UPGRADE"
 then

@@ -22,6 +22,9 @@
 
 #include "Node.hpp"
 
+#include <core/http/AsyncConnection.hpp>
+#include <core/r_util/RSessionContext.hpp>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -37,6 +40,9 @@ std::vector<Node> nodes();
 bool isLoadBalanced();
 bool reloadConfiguration();
 core::Error initialize();
+
+bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                    const core::r_util::SessionContext& context);
 
 } // namespace load_balancer
 } // namespace server

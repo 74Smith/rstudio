@@ -76,9 +76,8 @@ private:
    JobRepositoryPtr jobRepository_;
    JobStatusNotifierPtr notifier_;
 
-   // timer which periodically checks for file monitor events
-   boost::shared_ptr<boost::asio::deadline_timer> fileMonitorCheckTimer_;
-   boost::optional<core::system::file_monitor::Handle> addrsHandle_;
+   // timer which periodically checks for participating nodes
+   boost::shared_ptr<boost::asio::deadline_timer> nodeCheckTimer_;
    boost::mutex mutex_;
 
    std::string pluginName_;
@@ -112,8 +111,7 @@ private:
 
    void registerFileMonitor();
 
-   void updateNetworkFromFile(const core::FilePath& file,
-                              bool removed = false);
+   void updateNetworkFromFile(const core::FilePath& file);
 
    void fetchNodeJobState(const boost::unique_lock<boost::mutex>& lock,
                           const std::string& node);
@@ -150,21 +148,8 @@ private:
                                         const core::http::Request& request);
 
    WEAK_CALLBACK_DECL(NodeManager,
-                      pollFileMonitor,
+                      pollForNodeChanges,
                       const boost::system::error_code&, ec);
-
-   WEAK_CALLBACK_DECL(NodeManager,
-                      onFileMonitorRegistered,
-                      core::system::file_monitor::Handle, handle,
-                      const tree<core::FileInfo>&, files);
-
-   WEAK_CALLBACK_DECL(NodeManager,
-                      onFileMonitorError,
-                      const core::Error&, error);
-
-   WEAK_CALLBACK_DECL(NodeManager,
-                      onFilesChanged,
-                      const std::vector<core::system::FileChangeEvent>&, events);
 
    WEAK_CALLBACK_DECL(NodeManager,
                       onJobStatusStreamError,
@@ -176,7 +161,8 @@ private:
                       const core::http::Response&, response,
                       const std::string&, node,
                       std::uintmax_t, connectionId,
-                      const std::string&, jobId);
+                      const std::string&, jobId,
+                      const boost::posix_time::ptime&, timestamp);
 
    WEAK_CALLBACK_DECL(NodeManager,
                       onGetJobError,
