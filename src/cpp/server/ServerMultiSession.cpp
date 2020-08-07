@@ -264,7 +264,12 @@ void sessionContextRequestFilter(
                // the base address is the root path as defined in the request
                baseAddress = rootPath;
 
-               boost::algorithm::replace_first(context.uriWithoutContext, rootPath, "");
+               // Adjust the uri without to not contain the root path, otherwise
+               // it may ended up being duplicated in two parts of the final uri
+               if (boost::algorithm::starts_with(context.uriWithoutContext, rootPath))
+               {
+                  boost::algorithm::replace_first(context.uriWithoutContext, rootPath, "");
+               }
             }
 
             // HACK fix up - for some reason, Jupyter lab will incorrectly construct some
@@ -356,7 +361,7 @@ void rewriteResponseLocationHeader(const std::string& headerName,
          address = rootPath + address;
       } 
    }
-   // full address	
+   // full address
    else
    {
       std::string baseUri = originalRequest.baseUri();
@@ -368,9 +373,9 @@ void rewriteResponseLocationHeader(const std::string& headerName,
          std::string baseUrl = baseUri.substr(0, pos);
 
          // if this address starts with the baseUrl and does NOT start
-         // with the session context url then substitute	
+         // with the session context url then substitute
          std::string urlWithContext = baseUrl + context.uriPrefix;
-         if (boost::algorithm::starts_with(address, baseUrl) &&	
+         if (boost::algorithm::starts_with(address, baseUrl) &&
              !boost::algorithm::starts_with(address, urlWithContext))
          {
             boost::algorithm::replace_first(address,
