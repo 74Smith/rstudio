@@ -258,31 +258,31 @@ void sessionContextRequestFilter(
                std::string referer = pRequest->headerValue("referer");
                if (!referer.empty())
                   baseAddress = baseAddressFromReferer(referer);
+
+               // HACK fix up - for some reason, Jupyter lab will incorrectly construct some
+               // lab urls with the wrong referrer - if this is the case, we need to clear /lab portion of the referrer
+               if (context.scope.isJupyterLab())
+                  boost::replace_last(baseAddress, "/lab", "");
+
+               if (baseAddress.empty())
+               {
+                  // check to see if the base address is specified on a cookie
+                  // in some cases (like websocket requests), the referer is not specified
+                  // but we should still have our base address cookie
+                  baseAddress = pRequest->cookieValue(kBaseAddressCookie);
+               }
             }
             else
             {
                // the base address is the root path as defined in the request
                baseAddress = rootPath;
 
-               // Adjust the uri without to not contain the root path, otherwise
-               // it may ended up being duplicated in two parts of the final uri
+               // Adjust the uri to not contain the root path, otherwise 
+               // it may ended up in two parts of the final uri
                if (boost::algorithm::starts_with(context.uriWithoutContext, rootPath))
                {
                   boost::algorithm::replace_first(context.uriWithoutContext, rootPath, "");
                }
-            }
-
-            // HACK fix up - for some reason, Jupyter lab will incorrectly construct some
-            // lab urls with the wrong referrer - if this is the case, we need to clear /lab portion of the referrer
-            if (context.scope.isJupyterLab())
-               boost::replace_last(baseAddress, "/lab", "");
-
-            if (baseAddress.empty())
-            {
-               // check to see if the base address is specified on a cookie
-               // in some cases (like websocket requests), the referer is not specified
-               // but we should still have our base address cookie
-               baseAddress = pRequest->cookieValue(kBaseAddressCookie);
             }
 
             std::string trimmedPrefix = boost::trim_right_copy_if(context.uriPrefix, boost::is_any_of("/"));
