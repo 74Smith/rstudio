@@ -218,7 +218,7 @@ void rootPathRequestFilter(
    // for all requests, be sure to inject the configured root path
    // this way proxied requests will redirect correctly and cookies
    // will have the correct path
-   pRequest->setRootPath(options().wwwUrlPathPrefix());
+   pRequest->setRootPath(options().wwwRootPath());
    continuation(boost::shared_ptr<http::Response>());
 }
 
@@ -688,7 +688,7 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
 
       // overlay may replace this
-      if (server::options().wwwUrlPathPrefix() != kRequestDefaultRootPath) {
+      if (server::options().wwwRootPath() != kRequestDefaultRootPath) {
          // inject the path prefix as the root path for all requests
          uri_handlers::setRequestFilter(rootPathRequestFilter);
       }

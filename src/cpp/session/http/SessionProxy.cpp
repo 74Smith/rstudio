@@ -65,7 +65,7 @@ private:
             http::RequestFilterContinuation continuation)
    {
       // for all requests, be sure to inject the configured root path
-      pRequest->setRootPath(options().urlPathPrefix());
+      pRequest->setRootPath(options().rootPath());
       continuation(boost::shared_ptr<http::Response>());
    }
 
