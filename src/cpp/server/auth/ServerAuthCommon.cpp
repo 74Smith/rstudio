@@ -250,7 +250,7 @@ std::string signOut(const core::http::Request& request,
    // adjust sign out url point internally
    if (!signOutUrl.empty() && signOutUrl[0] == '/')
    {
-      signOutUrl = core::http::URL::uncomplete(request.uri(), signOutUrl);
+      signOutUrl = core::http::URL::uncomplete(request.baseUri(), signOutUrl);
    }
    pResponse->setMovedTemporarily(request, signOutUrl);
    return username;

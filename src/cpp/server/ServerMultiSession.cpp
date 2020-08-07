@@ -263,6 +263,8 @@ void sessionContextRequestFilter(
             {
                // the base address is the root path as defined in the request
                baseAddress = rootPath;
+
+               boost::algorithm::replace_first(context.uriWithoutContext, rootPath, "");
             }
 
             // HACK fix up - for some reason, Jupyter lab will incorrectly construct some
@@ -354,37 +356,27 @@ void rewriteResponseLocationHeader(const std::string& headerName,
          address = rootPath + address;
       } 
    }
-   // full address - either the internal or the proxied address
+   // full address	
    else
    {
-      http::URL addressUri(address);
-      // the hostname is found after the protocol declaration of the base URI
       std::string baseUri = originalRequest.baseUri();
-      static const std::size_t protocolMaxLen = std::string("https://").length(); // once
-      if (baseUri.find(addressUri.host()) <= protocolMaxLen) // https:// or http://
+      // find the base url from the original request
+      std::string::size_type pos = baseUri.find(context.uriPrefix);
+      if (pos != std::string::npos) // precaution, should always be true
       {
-         std::string::size_type pos = baseUri.find(context.uriPrefix);
-         if (pos != std::string::npos) // precaution, should always be true
-         {
-            // get the original base url
-            std::string baseUrl = baseUri.substr(0, pos);
+         // get the original base url
+         std::string baseUrl = baseUri.substr(0, pos);
 
-            // if this address starts with the baseUrl and does NOT start
-            // with the session context url then substitute
-            std::string urlWithContext = baseUrl + context.uriPrefix;
-            if (boost::algorithm::starts_with(address, baseUrl))
-            {
-               if (!boost::algorithm::starts_with(address, urlWithContext))
-               {
-                  boost::algorithm::replace_first(address, baseUrl + "/", urlWithContext);
-               }
-            }
+         // if this address starts with the baseUrl and does NOT start
+         // with the session context url then substitute	
+         std::string urlWithContext = baseUrl + context.uriPrefix;
+         if (boost::algorithm::starts_with(address, baseUrl) &&	
+             !boost::algorithm::starts_with(address, urlWithContext))
+         {
+            boost::algorithm::replace_first(address,
+                                            baseUrl + "/",
+                                            urlWithContext);
          }
-      }
-      // the address is internal and we need to translate it
-      else
-      {
-         
       }
    }
 

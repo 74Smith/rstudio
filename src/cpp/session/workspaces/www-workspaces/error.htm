@@ -50,7 +50,7 @@
 <body>
    <div id="view" class="container">
 
-   <form method="post" id="signOutForm" action="../../../auth-sign-out">
+   <form method="post" id="signOutForm" action="../../auth-sign-out">
      <input type="hidden" name="csrf-token" id="csrf-token" value="#csrf_token#" />
      <div class="header-box">
        <img class="logo-image" id="logo" src="../images/rstudio-logo.png" />
@@ -77,7 +77,7 @@
       document.getElementById("logo").src = getBaseUri() + "/images/rstudio-logo.png";
       document.getElementById("url").href = getBaseUri() + "/workspaces/";
       document.getElementById("signOut").src = getBaseUri() + "/images/signOut.png";
-      document.getElementById("signOutForm").action = getBaseUri() + "/../../../auth-sign-out";
+      document.getElementById("signOutForm").action = getBaseUri() + "/../../auth-sign-out";
    </script>
    </div>
 
