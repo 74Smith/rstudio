@@ -277,7 +277,7 @@
          },
          {
             "name": {"constant": "kRootPathSessionOption", "value": "session-url-path-prefix"},
-            "memberName": "wwwRootPath_",
+            "memberName": "rootPath_",
             "isHidden": true,
             "type": "string",
             "defaultValue": {"code": "kRequestDefaultRootPath", "description": "Assume the root path '/' if not defined."},
