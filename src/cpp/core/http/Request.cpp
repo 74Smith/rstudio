@@ -52,11 +52,11 @@ bool Request::isSecure() const
 
 std::string Request::baseUri(BaseUriResult result /*= BaseUriResult::Internal*/) const
 {
-   // When the root path is defined to other than the default
-   // we can guess with precision the actual URL show by the
-   // browser when we return the proxied URI. Without it either
+   // When the root path is defined as other than the default ("/")
+   // we can guess with precision the actual URL show by the browser's
+   // address bar when we return the proxied URI. Without it either
    // it doesn't matter because there's no proxy and the internal
-   // URI is the same address seem in the browser or the proxy is
+   // URI is the same address visible in the browser or the proxy is
    // taking care of the path-rewrite which is something we asked
    // customers to do before v1.4
    if (rootPath() != kRequestDefaultRootPath)
@@ -76,6 +76,8 @@ std::string Request::internalUri() const
 
 std::string Request::rootPath() const
 {
+   // if there's no proxy defining the header resort
+   // to the externally defined value for root path
    std::string rootPathHeader = headerValue("X-RStudio-Root-Path");
    if (rootPathHeader == "")
    {

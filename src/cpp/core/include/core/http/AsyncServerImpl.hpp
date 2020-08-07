@@ -480,7 +480,7 @@ private:
 
                // get the host header, which indicates the destination for the request
                // we check for proxy values first as any reverse proxies will modify the host header
-               // **Always the proxied URI:** the path may be a little off but the host here is always
+               // **Always use proxied URI:** the path may be a little off but the host here is always
                // correct and that's what we need to use to confirm a cross-origin violation.
                std::string host = URL(pRequest->proxiedUri()).host();
 

@@ -688,7 +688,7 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
 
       // overlay may replace this
-      if (server::options().wwwUrlPathPrefix() != "/") {
+      if (server::options().wwwUrlPathPrefix() != kRequestDefaultRootPath) {
          // inject the path prefix as the root path for all requests
          uri_handlers::setRequestFilter(rootPathRequestFilter);
       }

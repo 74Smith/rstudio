@@ -191,7 +191,7 @@ Error writeNginxConfigFile()
 
    std::ostringstream headers;
    vars["headers"] = "";
-   if (urlPathPrefix != "/")
+   if (urlPathPrefix != kRequestDefaultRootPath)
    {
       // Set a header indicating the originated root path (for http downstream)
       // NOTE: By doing this the operation done by rootPathRequestFilter in ServerMain
