@@ -26,7 +26,7 @@ namespace rstudio {
 namespace core {
 namespace http {
 
-enum class BaseUriResult {
+enum class BaseUriUse {
    Internal, // The default, includes internal addresses
    External  // Omit internal addresses, returning blank
 };
@@ -73,9 +73,9 @@ public:
 
    // The base URI will return:
    // - The internal URI when the root path is the default ("/")
-   //   Unless, result = BaseUriResult::External then empty is returned
+   //   empty is returned when `use = BaseUriUse::External`
    // - The proxied URI when the root path is defined as something else
-   std::string baseUri(BaseUriResult result = BaseUriResult::Internal) const;
+   std::string baseUri(BaseUriUse use = BaseUriUse::Internal) const;
 
    // The path of the server as seen by the browsers, by default "/"
    // This is path to be used for cookies or along with other path

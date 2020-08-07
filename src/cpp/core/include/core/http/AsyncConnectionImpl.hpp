@@ -396,7 +396,7 @@ private:
             // headers parsed - body parsing has not yet begun
             else if (status == RequestParser::headers_parsed)
             {
-               // record the original uri
+               // record the original request
                originalRequest_.assign(request_);
 
                // call the request filter if we have one

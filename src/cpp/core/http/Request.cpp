@@ -50,7 +50,7 @@ bool Request::isSecure() const
    return URL(proxiedUri()).protocol() == "https";
 }
 
-std::string Request::baseUri(BaseUriResult result /*= BaseUriResult::Internal*/) const
+std::string Request::baseUri(BaseUriUse use /*= BaseUriUse::Internal*/) const
 {
    // When the root path is defined as other than the default ("/")
    // we can guess with precision the actual URL show by the browser's
@@ -61,9 +61,9 @@ std::string Request::baseUri(BaseUriResult result /*= BaseUriResult::Internal*/)
    // customers to do before v1.4
    if (rootPath() != kRequestDefaultRootPath)
       return proxiedUri();
-   if (result == BaseUriResult::Internal)
+   if (use == BaseUriUse::Internal)
       return internalUri();
-   // When BaseUriResult::External, we omit the internal URI
+   // When BaseUriUse::External, we omit the internal URI
    return "";
 }
 
