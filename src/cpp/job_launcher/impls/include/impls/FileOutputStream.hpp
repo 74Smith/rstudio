@@ -22,6 +22,7 @@
 #include <boost/asio.hpp>
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/function.hpp>
+#include <boost/thread/condition_variable.hpp>
 #include <boost/thread/mutex.hpp>
 
 #include <shared_core/Error.hpp>
@@ -46,7 +47,8 @@ public:
                     const core::FilePath& stderrFile,
                     boost::asio::io_service& ioService,
                     OnOutputStreamDataFunc onData,
-                    OnOutputStreamErrorFunc onError);
+                    OnOutputStreamErrorFunc onError,
+                    uint64_t maxWaitSeconds = 10);
 
    virtual ~FileOutputStream() {}
 
@@ -79,10 +81,26 @@ private:
    bool stderrExited_;
    int exitMask_;
 
+   boost::condition_variable condVar_;
+   uint64_t maxWaitSeconds_;
+   uint64_t fileFindRetryCount_;
+   boost::shared_ptr<boost::asio::deadline_timer> waitForFilesTimer;
+
    std::atomic<bool> outputWritten_;
 
    static void reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,
                                     ProcessOutputType outputType, const std::string& output);
+
+   static void onFileFindTimerCallback(
+      const boost::system::error_code& ec,
+      const boost::weak_ptr<FileOutputStream>& weak,
+      core::Error* pError);
+   core::Error onFileFindTimer();
+
+   core::Error attemptTailFile(
+      const core::FilePath& file,
+      boost::shared_ptr<core::system::AsioAsyncChildProcess>& child);
+
    void stopChildProcesses();
    std::string buildTailCommand(const std::string& file);
 
