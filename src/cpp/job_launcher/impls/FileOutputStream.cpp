@@ -90,19 +90,24 @@ Error FileOutputStream::init()
       boost::asio::post(
          ioService_,
          boost::bind(&FileOutputStream::onFileFindTimerCallback, boost::system::error_code(), weak_from_this()));
-      condVar_.timed_wait(
+      if (!condVar_.timed_wait(
          lock,
          boost::posix_time::microsec_clock::universal_time() + boost::posix_time::seconds(maxWaitSeconds_),
-         [this]() { return foundAllFiles(); });
+         [this]() { return foundAllFiles(); }))
+         waitForFilesTimer->cancel();
    }
    END_LOCK_MUTEX
 
    if (findFilesError_)
+   {
+      stopChildProcesses();
       return findFilesError_;
+   }
 
    if (!stdoutFile_.isEmpty() && (stdoutChild_ == nullptr))
    {
       LOG_ERROR_MESSAGE("Could not find " + stdoutFile_.getAbsolutePath() + " within timeout.");
+      stopChildProcesses();
       return fileNotFoundError(stdoutFile_, ERROR_LOCATION);
    }
 
@@ -112,6 +117,7 @@ Error FileOutputStream::init()
       if (stdoutFile_.isEmpty())
       {
          LOG_ERROR_MESSAGE("Could not find " + stderrFile_.getAbsolutePath() + " within timeout.");
+         stopChildProcesses();
          return fileNotFoundError(stderrFile_, ERROR_LOCATION);
       }
 
