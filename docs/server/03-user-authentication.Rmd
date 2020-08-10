@@ -235,7 +235,7 @@ If your proxy does not add path prefixes, RStudio is also compatible with two op
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host` and `proto` values.
 
-When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy.
+When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
 */etc/rstudio/rserver.conf*
 
@@ -390,7 +390,7 @@ If your proxy does not add path prefixes, RStudio is also compatible with two op
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host` and `proto` values.
 
-When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy.
+When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
 */etc/rstudio/rserver.conf*
 
@@ -521,7 +521,7 @@ If your proxy does not add path prefixes, RStudio is also compatible with two op
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host` and `proto` values.
 
-When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy.
+When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
 */etc/rstudio/rserver.conf*
 

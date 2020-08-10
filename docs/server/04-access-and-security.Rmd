@@ -480,7 +480,7 @@ exist.
 
 In the examples above we have configurations where RStudio is served by the proxy under a custom `/rstudio` path. This is called a path-rewriting proxy setup.
 
-RStudio can use different combinations of HTTP headers and/or options to determine its location when path-rewritting in is use:
+RStudio can use different combinations of HTTP headers and/or options to determine its location when path-rewriting in is use:
 - Use `X-RStudio-Request` if possible. This way RStudio knows exacly the address presented in the user's browser.
   - Otherwise, you must use `X-Forwarded-*` family of headers or the `Forwarded` header.
 - Use `X-RStudio-Root-Path` if possible. This way RStudio knows which portion of the path was added by the proxy.
