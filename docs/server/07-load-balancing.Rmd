@@ -8,6 +8,8 @@ knit: bookdown::preview_chapter
 
 RStudio Server can be configured to load balance R sessions across two or more nodes within a cluster. This provides both increased capacity as well as higher availability.
 
+Load balancing with RStudio Server **always** operates in an active-active fashion where all nodes are equally equipped to serve users. There are no master or slave nodes.
+
 Note that load balancing for RStudio Server has some particular "stickiness" requirements stemming from the fact that users must always return to the same R session where their work resides (i.e. their traffic can't be handled by more than one node). As a result, it's not enough to simply place multiple RStudio Servers behind a conventional hardware or software load balancer---additional intelligence and routing is required.
 
 Key characteristics of the RStudio Server load balancer include:
@@ -20,6 +22,14 @@ Key characteristics of the RStudio Server load balancer include:
 
 4. Works standalone or can be integrated with other front-end load balancing environments.
 
+> Note: The standalone load balance and higher availability characteristics of RStudio Server are an exception among RStudio products. RStudio Connect and Shiny Server will require a front-end load balancing under the same scenarios. The use of an external load balancer can still be benefitial in a failover setup. See [External Load Balancers] below for details.
+
+## Load Balancing vs. Job Launcher
+
+The [Job Launcher] is another method supported by RStudio Server to achieve **increased capacity** by allowing sessions to run using a compatible computing infrastructure (i.e. Kubernetes). However, the Job Launcher does not aim to provide **higher availability**. At least two RStudio Server nodes in a load balancing configuration are still required to provide service continuity in failover scenarios.
+
+> Note: The Job Launcher itself can have its own load balancing strategy in place. See the loading balancing section in the [Job Launcher] documentation for more details.
+
 ## Configuration
 
 ### Requirements
@@ -30,7 +40,7 @@ There are several requirements for nodes within RStudio clusters:
 
 2. Server configurations (i.e. contents of the `/etc/rstudio` directory) must be identical.
 
-3. User accounts must be accessible from each node and usernames and user ids must be identical on all nodes.
+3. User accounts must be accessible from each node and usernames and user ids must be identical on all nodes. The same applies for any groups used by RStudio users, and also to the rstudio service user account.
 
 4. The clocks on all nodes must be synchronized.
 
@@ -321,9 +331,9 @@ This is merely one example as there are many ways to route traffic to multiple s
 
 ### External Load Balancers
 
-When using an external load balancer with a Multiple Masters configuration, the external balancer should be configured only in an active/passive way (not round-robin). 
+When using an external load balancer with a Multiple Masters configuration, the external balancer should be configured only in an active/passive way (not round-robin). This means that all requests should be routed by the external load balancer to a single RStudio Server node, up to an event where that node becomes unavailable or unresponsive, at which point the external load balancer should select a different RStudio Server node.
 
-RStudio Server decides where new sessions will be started, and routes requests to existing sessions, regardless of which node requests arrive on. Consequently, having the external balancer select different nodes per request will not actually help balance the R session load, and has been known to lead to session connectivity issues.
+RStudio Server itself **always** operates in an active-active way, deciding where new sessions will be started, and routing requests to existing sessions, regardless of which node requests arrive on. Consequently, having the external balancer select different nodes per request will not actually help balance the R session load, and has been known to lead to session connectivity issues.
 
 ### Using SSL
 
@@ -408,5 +418,4 @@ diagnostics = tmp
 Set this on *every* server in the cluster, and restart the servers to apply the change. This will write a file `/tmp/rstudio-load-balancer-diagnostics` on each server containing the diagnostic information.
 
 The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your RStudio Server Pro instance runs non-daemonized.
-
 
