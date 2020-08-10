@@ -384,6 +384,20 @@ Error mountError(int err, const rstudio::sandbox::Mount& mount, const ErrorLocat
 // mount source over target with MS_BIND
 Error bindMount(const rstudio::sandbox::Mount& mount)
 {
+   if (!mount.from.exists())
+   {
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "Directory " + mount.from.getAbsolutePath() + " doesn't exist",
+                         ERROR_LOCATION);
+   }
+
+   if (!mount.to.exists())
+   {
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "Directory " + mount.to.getAbsolutePath() + " doesn't exist",
+                         ERROR_LOCATION);
+   }
+
    // App-specific dirs shouldn't need devices or setuid binaries
    unsigned long flags = MS_BIND | MS_REC | MS_NODEV | MS_NOSUID;
    if (!mount.writeable)
