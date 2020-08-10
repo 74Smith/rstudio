@@ -931,6 +931,10 @@ Error isUserLicensed(const std::string& username,
    }
    else
    {
+      if (!*pLicensed)
+      {
+         LOG_WARNING_MESSAGE("User '" + username + "' is locked or there is no license available");
+      }
       // named user licensing is in place, so forward the result
       // of the licensing check
       return error;

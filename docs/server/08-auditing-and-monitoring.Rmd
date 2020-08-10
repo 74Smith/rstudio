@@ -119,8 +119,11 @@ The following values are valid for the event `type` field:
 |       |      | 
 |:--------------------|:--------------------------------------------------|
 | auth_login    | User logged in to RStudio Server |
+| auth_throttled | User temporarily blocked due to multiple login attempts (as defined by the option `auth-sign-in-throttle-seconds`) |
+| auth_unlicensed | User is locked or there is no license available |
+| auth_license_failed | User blocked due to a failure in obtaining a license |
 | auth_logout    | User logged out of RStudio Server |
-| auth\_login\_failed | User login attempt failed  |   |
+| auth\_login\_failed | User login attempt failed because a local account may not exist |
 | session_start    |  R session started   |
 | session_suicide    | R session exiting due to suicide (internal error)    |
 | session_suspend    |  R session exiting due to suspend   |
