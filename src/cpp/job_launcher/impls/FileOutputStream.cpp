@@ -122,7 +122,7 @@ Error FileOutputStream::init()
       }
 
       LOG_WARNING_MESSAGE("Could not find " + stderrFile_.getAbsolutePath() +
-                          " within timeout. Some diagnostic information may be missing from the job output.");
+                          " within timeout. The stderr stream will be missing from the job output.");
    }
 
    return Success();
