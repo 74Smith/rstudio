@@ -488,8 +488,10 @@ RStudio can use different combinations of HTTP headers and/or options to determi
   - Otherwise, you must use additional options in your proxy configuration to adjust redirects and cookies for the right path.
 
 The most reliable configuration is using `X-RStudio-Request` and `X-RStudio-Root-Path` defined as in the examples above. There's little involvement of the proxy when using these headers.
+
 If you have little experience with proxies but still want to use a custom path, we recommend using the `www-root-path` option in RStudio and at least the headers `X-Forwarded-Host` and `X-Forwarded-Proto`.
-Finally, if you want the proxy to have total control of custom path then define the rewrite rules yourself direclty in the proxy configuration based on the alternatives suggested in the example above. In this case, do not use the option `www-root-path` or the header `X-RStudio-Root-Path`.
+
+Finally, if you want the proxy to have total control of custom path then define the rewrite rules yourself directly in the proxy configuration based on the alternatives suggested in the example above. In this case, do not use the option `www-root-path` or the header `X-RStudio-Root-Path`.
 
 ### Customizing Default Proxy
 
