@@ -35,11 +35,21 @@ Error fileExistsForUser(const FilePath& file, const std::string& user, bool* pWa
 {
    ProcessResult result;
    Error error = process_spawning::runCommand(
-      "ls", { file.getFilename(), ">/dev/null 2>/dev/null" }, user, &result);
+      "ls", { file.getAbsolutePath() }, user, &result);
    if (error)
       return error;
 
    *pWasFound = result.exitStatus == 0;
+
+   if (!*pWasFound)
+      LOG_DEBUG_MESSAGE(
+         "'ls " +
+         file.getAbsolutePath() +
+         "' failed with error code (" +
+         std::to_string(result.exitStatus) +
+         ") and stderr \"" +
+         result.stdErr + "\"");
+
    return Success();
 }
 
@@ -76,14 +86,19 @@ FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
 Error FileOutputStream::init()
 {
    Error error;
-
    try
    {
       boost::unique_lock<boost::mutex> lock(mutex_);
-      waitForFilesTimer->async_wait(
-         boost::bind(&FileOutputStream::onFileFindTimerCallback, _1, weak_from_this(), &error));
-      condVar_.timed_wait(lock, boost::posix_time::seconds(maxWaitSeconds_));
-
+      boost::asio::post(ioService_,
+         boost::bind(&FileOutputStream::onFileFindTimerCallback, boost::system::error_code(), weak_from_this(), &error));
+      condVar_.timed_wait(
+         lock,
+         boost::posix_time::microsec_clock::universal_time() + boost::posix_time::seconds(maxWaitSeconds_),
+         [this]()
+         {
+            return (stdoutFile_.isEmpty() || (stdoutChild_ != nullptr)) &&
+                   (stderrFile_.isEmpty() || (stderrChild_ != nullptr));
+         });
    END_LOCK_MUTEX
 
    if (error)
@@ -260,7 +275,9 @@ void FileOutputStream::onFileFindTimerCallback(
                boost::bind(&FileOutputStream::onFileFindTimerCallback, _1, weak, pError));
          }
          else
+         {
             sharedThis->condVar_.notify_all();
+         }
       }
       END_LOCK_MUTEX
    }
