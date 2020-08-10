@@ -384,11 +384,13 @@ bool isUserSignInThrottled(const std::string& user)
          return false;
       }
 
+      int throttlingSeconds = options().authSignInThrottleSeconds();
       if (it->second >
-          now - boost::posix_time::seconds(options().authSignInThrottleSeconds()))
+          now - boost::posix_time::seconds(throttlingSeconds))
       {
          // user is trying to sign back in too quickly
          // prevent the request
+         LOG_WARNING_MESSAGE("Too many attempts within " + safe_convert::numberToString(throttlingSeconds) + " seconds for '" + user + "'");
          return true;
       }
       else
