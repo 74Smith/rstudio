@@ -36,7 +36,7 @@ class Options : public OptionsBase
 public:
    virtual ~Options() {}
 
-   unsigned int maxOutputStreamSeconds() { return maxOutputStreamSeconds_; }
+   unsigned int maxOutputStreamSeconds() const { return maxOutputStreamSeconds_; }
    const std::string& slurmServiceUser() const { return slurmServiceUser_; }
    const std::string& profileConfig() const { return profileConfig_; }
    const std::string& userStoragePath() const { return userStoragePath_; }
