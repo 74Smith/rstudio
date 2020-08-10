@@ -123,7 +123,7 @@ The following values are valid for the event `type` field:
 | auth_unlicensed | User is locked or there is no license available |
 | auth_license_failed | User blocked due to a failure in obtaining a license |
 | auth_logout    | User logged out of RStudio Server |
-| auth\_login\_failed | User login attempt failed because a local account may not exist |
+| auth_login_failed | User login attempt failed because a local account may not exist |
 | session_start    |  R session started   |
 | session_suicide    | R session exiting due to suicide (internal error)    |
 | session_suspend    |  R session exiting due to suspend   |
@@ -346,4 +346,3 @@ http://<server-address-and-port>/health-check-B64C900E
 ```
 
 Note that changes to the health check template will not take effect until the server is restarted.
-
