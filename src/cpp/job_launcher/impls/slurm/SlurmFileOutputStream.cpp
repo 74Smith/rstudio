@@ -52,6 +52,11 @@ void SlurmFileOutputStream::endStream()
    {
       SharedThis instance = boost::static_pointer_cast<SlurmFileOutputStream>(shared_from_this());
 
+      // As long as we haven't seen the last line of each stream (kStreamEndMagic) keep waiting for it for a maximum
+      // of the configured number of seconds. If we hit the timeout before the stream(s) is/are finished, the
+      // streamEndTimer_ will invoke the endStreamCallback, which will log some debug messages and then invoke the
+      // FileOutputStream::endStreamImpl method. The FileOutputStream::endStreamImpl kills any running tail child
+      // processes and then emits a final chunk of output to notify any listeners that the stream is complete.
       if (!(outStreamFinished_ && errStreamFinished_))
       {
          streamEndTimer_.reset(
