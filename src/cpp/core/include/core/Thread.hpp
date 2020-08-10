@@ -26,11 +26,6 @@
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 
-#define UNIQUE_LOCK_MUTEX(m, l)                                                \
-   try                                                                         \
-   {                                                                           \
-      boost::unique_lock<boost::mutex> l(m);                                   \
-
 #define LOCK_MUTEX(m)                                                          \
    try                                                                         \
    {                                                                           \
