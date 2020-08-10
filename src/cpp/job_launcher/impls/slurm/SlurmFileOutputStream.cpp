@@ -36,8 +36,9 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
                                              const core::FilePath& stderrFile,
                                              boost::asio::io_service& ioService,
                                              OnOutputStreamDataFunc onData,
-                                             OnOutputStreamErrorFunc onError) :
-   FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, ioService, onData, onError),
+                                             OnOutputStreamErrorFunc onError,
+                                             uint64_t maxWaitSeconds) :
+   FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, ioService, onData, onError, maxWaitSeconds),
    pastMetadata_(false),
    streamFinished_(false)
 {
