@@ -87,10 +87,7 @@ void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string
          if (type == ProcessOutputType::Mixed)
          {
             assert(combinedOutput_);
-            if (!outStreamFinished_)
-               outStreamFinished_ = true;
-            else
-               errStreamFinished_ = true;
+            outStreamFinished_ = errStreamFinished_ = true;
          }
          else if (type == ProcessOutputType::Stderr)
             errStreamFinished_ = true;
@@ -139,12 +136,16 @@ void SlurmFileOutputStream::endStreamCallback(const boost::system::error_code&)
 
 bool SlurmFileOutputStream::emitAndRemoveStreamEnd(ProcessOutputType type, const std::string& data)
 {
-   boost::regex streamEndExpr("\n" kStreamEndMagic "$");
+   std::string regexExpr = "\n" kStreamEndMagic "$";
+   if (combinedOutput_)
+      regexExpr = "\n" kStreamEndMagic "\n" + regexExpr;
+
+   boost::regex streamEndExpr(regexExpr);
    bool foundStreamEnd = boost::regex_search(data, streamEndExpr);
    size_t endPos = data.size();
 
    if (foundStreamEnd)
-      endPos -= strlen(kStreamEndMagic) + 1;
+      endPos -= regexExpr.size();
 
    FileOutputStream::emitOutput(type, data.substr(0, endPos));
    return foundStreamEnd;
