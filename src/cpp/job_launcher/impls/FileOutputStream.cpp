@@ -85,24 +85,20 @@ FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
 
 Error FileOutputStream::init()
 {
-   Error error;
-   try
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
    {
-      boost::unique_lock<boost::mutex> lock(mutex_);
-      boost::asio::post(ioService_,
-         boost::bind(&FileOutputStream::onFileFindTimerCallback, boost::system::error_code(), weak_from_this(), &error));
+      boost::asio::post(
+         ioService_,
+         boost::bind(&FileOutputStream::onFileFindTimerCallback, boost::system::error_code(), weak_from_this()));
       condVar_.timed_wait(
          lock,
          boost::posix_time::microsec_clock::universal_time() + boost::posix_time::seconds(maxWaitSeconds_),
-         [this]()
-         {
-            return (stdoutFile_.isEmpty() || (stdoutChild_ != nullptr)) &&
-                   (stderrFile_.isEmpty() || (stderrChild_ != nullptr));
-         });
+         [this]() { return foundAllFiles(); });
+   }
    END_LOCK_MUTEX
 
-   if (error)
-      return error;
+   if (findFilesError_)
+      return findFilesError_;
 
    if (!stdoutFile_.isEmpty() && (stdoutChild_ == nullptr))
    {
@@ -145,7 +141,7 @@ void FileOutputStream::emitOutput(ProcessOutputType outputType, const std::strin
 void FileOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
 {
    bool errorOccurred = false, bothExited = false;
-   LOCK_MUTEX(mutex_)
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
    {
       // if we are gracefully stopping, we don't care that our children exited
       if (stopping_)
@@ -238,8 +234,7 @@ void FileOutputStream::endStreamImpl()
 
 void FileOutputStream::onFileFindTimerCallback(
    const boost::system::error_code& ec,
-   const boost::weak_ptr<FileOutputStream>& weak,
-   core::Error* pError)
+   const boost::weak_ptr<FileOutputStream>& weak)
 {
    // If the wait was canceled, just exit.
    if (ec == boost::asio::error::operation_aborted)
@@ -247,10 +242,10 @@ void FileOutputStream::onFileFindTimerCallback(
 
    if (SharedThis sharedThis = weak.lock())
    {
-      LOCK_MUTEX(sharedThis->mutex_)
+      UNIQUE_LOCK_MUTEX(sharedThis->mutex_, lock)
       {
-         *pError = sharedThis->onFileFindTimer();
-         if (*pError)
+         sharedThis->findFilesError_ = sharedThis->onFileFindTimer();
+         if (sharedThis->findFilesError_)
          {
             sharedThis->condVar_.notify_all();
             return;
@@ -272,7 +267,7 @@ void FileOutputStream::onFileFindTimerCallback(
 
             sharedThis->waitForFilesTimer->expires_from_now(waitTime);
             sharedThis->waitForFilesTimer->async_wait(
-               boost::bind(&FileOutputStream::onFileFindTimerCallback, _1, weak, pError));
+               boost::bind(&FileOutputStream::onFileFindTimerCallback, _1, weak));
          }
          else
          {
@@ -290,6 +285,10 @@ Error FileOutputStream::onFileFindTimer()
       return error;
 
    return attemptTailFile(stderrFile_, stderrChild_);
+}
+bool FileOutputStream::foundAllFiles()
+{
+   return (stdoutFile_.isEmpty() || (stdoutChild_ != nullptr)) && (stderrFile_.isEmpty() || (stderrChild_ != nullptr));
 }
 
 Error FileOutputStream::attemptTailFile(
@@ -338,7 +337,7 @@ Error FileOutputStream::attemptTailFile(
 
 void FileOutputStream::stopChildProcesses()
 {
-   LOCK_MUTEX(mutex_)
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
    {
       stopping_ = true;
 

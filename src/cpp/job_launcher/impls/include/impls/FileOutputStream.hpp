@@ -84,6 +84,7 @@ private:
    boost::condition_variable condVar_;
    uint64_t maxWaitSeconds_;
    uint64_t fileFindRetryCount_;
+   core::Error findFilesError_;
    boost::shared_ptr<boost::asio::deadline_timer> waitForFilesTimer;
 
    std::atomic<bool> outputWritten_;
@@ -93,9 +94,10 @@ private:
 
    static void onFileFindTimerCallback(
       const boost::system::error_code& ec,
-      const boost::weak_ptr<FileOutputStream>& weak,
-      core::Error* pError);
+      const boost::weak_ptr<FileOutputStream>& weak);
    core::Error onFileFindTimer();
+
+   bool foundAllFiles();
 
    core::Error attemptTailFile(
       const core::FilePath& file,
