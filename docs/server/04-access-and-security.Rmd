@@ -340,19 +340,29 @@ http {
     location /rstudio/ {
       rewrite ^/rstudio/(.*)$ /$1 break;
       proxy_pass http://localhost:8787;
-      proxy_redirect http://localhost:8787/ $scheme://$host/rstudio/;
       proxy_http_version 1.1;
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
       # Use preferably
       proxy_set_header X-RStudio-Request $scheme://$host:$server_port$request_uri;
+      proxy_set_header X-RStudio-Root-Path /rstudio
+      # OR let the proxy rewrite the root path
+      proxy_redirect http://localhost:8787/ $scheme://$host/rstudio/;
+      proxy_cookie_path / /rstudio;
       # OR existing X-Forwarded headers
       proxy_set_header X-Forwarded-Host $host;
       proxy_set_header X-Forwarded-Proto $scheme;
       # OR alternatively the Forwarded header (just an example)
       proxy_set_header Forwarded "host=$host:$server_port;proto=$scheme;";
     }
+```
+> Note: The header `X-RStudio-Root-Path` and the configuration option `www-root-path` server the same purpose. If either is set RStudio will always return cookies and redirects for the correct path, without requiring rewrite assistance from the proxy. The header value has precedence over the configuration value.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-root-path=/rstudio
 ```
 
 After adding these entries you'll then need to restart Nginx so that the proxy settings take effect:
@@ -435,10 +445,20 @@ RewriteRule /rstudio/(.*)     ws://localhost:8787/$1  [P,L]
 RewriteCond %{HTTP:Upgrade} !=websocket
 RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
 ProxyPass /rstudio/ http://localhost:8787/
-ProxyPassReverse /rstudio/ http://localhost:8787/
 # Use preferably
 RequestHeader set X-RStudio-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
+RequestHeader set X-RStudio-Root-Path "/rstudio"
+# Or alternatively
+ProxyPassReverse /rstudio/ http://localhost:8787/
+ProxyPassReverseCookiePath  "/"  "/rstudio"
 ProxyRequests Off
+```
+> Note: The header `X-RStudio-Root-Path` and the configuration option `www-root-path` server the same purpose. If either is set RStudio will always return cookies and redirects for the correct path, without requiring rewrite assistance from the proxy. The header value has precedence over the configuration value.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-root-path=/rstudio
 ```
 
 Finally, after you've completed all of the above steps you'll then need to restart Apache so that the proxy settings take effect:
@@ -457,6 +477,23 @@ www-address=127.0.0.1
 
 Note that you may need to create this config file if it doesn't already
 exist.
+
+### Custom Paths and Path-Rewriting Proxies
+
+In the examples above we have configurations where RStudio is served by the proxy under a custom `/rstudio` path. This is called a path-rewriting proxy setup.
+
+RStudio can use different combinations of HTTP headers and/or options to determine its location when path-rewriting in is use:
+- Use `X-RStudio-Request` if possible. This way RStudio knows exacly the address presented in the user's browser.
+  - Otherwise, you must use `X-Forwarded-*` family of headers or the `Forwarded` header.
+- Use `X-RStudio-Root-Path` if possible. This way RStudio knows which portion of the path was added by the proxy.
+  - Alternatively, use the option `www-root-path` for the same effect.
+  - Otherwise, you must use additional options in your proxy configuration to adjust redirects and cookies for the right path.
+
+The most reliable configuration is using `X-RStudio-Request` and `X-RStudio-Root-Path` defined as in the examples above. There's little involvement of the proxy when using these headers.
+
+If you have little experience with proxies but still want to use a custom path, we recommend using the `www-root-path` option in RStudio and at least the headers `X-Forwarded-Host` and `X-Forwarded-Proto`.
+
+Finally, if you want the proxy to have total control of custom path then define the rewrite rules yourself directly in the proxy configuration based on the alternatives suggested in the example above. In this case, do not use the option `www-root-path` or the header `X-RStudio-Root-Path`.
 
 ### Customizing Default Proxy
 

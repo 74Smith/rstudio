@@ -396,11 +396,11 @@ The port that RStudio Server will bind to while listening for incoming connectio
 Type: string  
 Default: `<empty string>  `
   
-#### **www-url-path-prefix**   
+#### **www-root-path**   
 The path prefix added by a proxy to the incoming RStudio URL. This setting is used so RStudio Server knows what path it is being served from. If running RStudio Server behind a path-modifying proxy, this should be changed to match the base RStudio Server URL.  
   
 Type: string  
-Default: `/  `
+Default: `Assume the root path '/' if not defined.  `
   
 #### **www-local-path**   
 The relative path from the RStudio installation directory, or absolute path where web assets are stored.  

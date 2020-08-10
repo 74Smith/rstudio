@@ -248,25 +248,41 @@ void sessionContextRequestFilter(
          if (context.scope.isJupyter() ||
              context.scope.isVSCode())
          {
-            // if we have a referer, we want to determine its base address
-            // when rewriting URLs we need to ensure they are redirected back to
-            // the refering original base and not the base of rserver-http
-            std::string referer = pRequest->headerValue("referer");
             std::string baseAddress = "";
-            if (!referer.empty())
-               baseAddress = baseAddressFromReferer(referer);
-
-            // HACK fix up - for some reason, Jupyter lab will incorrectly construct some
-            // lab urls with the wrong referrer - if this is the case, we need to clear /lab portion of the referrer
-            if (context.scope.isJupyterLab())
-               boost::replace_last(baseAddress, "/lab", "");
-
-            if (baseAddress.empty())
+            std::string rootPath = pRequest->rootPath();
+            if (rootPath == kRequestDefaultRootPath)
             {
-               // check to see if the base address is specified on a cookie
-               // in some cases (like websocket requests), the referer is not specified
-               // but we should still have our base address cookie
-               baseAddress = pRequest->cookieValue(kBaseAddressCookie);
+               // if we have a referer, we want to determine its base address
+               // when rewriting URLs we need to ensure they are redirected back to
+               // the refering original base and not the base of rserver-http
+               std::string referer = pRequest->headerValue("referer");
+               if (!referer.empty())
+                  baseAddress = baseAddressFromReferer(referer);
+
+               // HACK fix up - for some reason, Jupyter lab will incorrectly construct some
+               // lab urls with the wrong referrer - if this is the case, we need to clear /lab portion of the referrer
+               if (context.scope.isJupyterLab())
+                  boost::replace_last(baseAddress, "/lab", "");
+
+               if (baseAddress.empty())
+               {
+                  // check to see if the base address is specified on a cookie
+                  // in some cases (like websocket requests), the referer is not specified
+                  // but we should still have our base address cookie
+                  baseAddress = pRequest->cookieValue(kBaseAddressCookie);
+               }
+            }
+            else
+            {
+               // the base address is the root path as defined in the request
+               baseAddress = rootPath;
+
+               // Adjust the uri to not contain the root path, otherwise 
+               // it may ended up in two parts of the final uri
+               if (boost::algorithm::starts_with(context.uriWithoutContext, rootPath))
+               {
+                  boost::algorithm::replace_first(context.uriWithoutContext, rootPath, "");
+               }
             }
 
             std::string trimmedPrefix = boost::trim_right_copy_if(context.uriPrefix, boost::is_any_of("/"));
@@ -300,8 +316,8 @@ void sessionContextRequestFilter(
 }
 
 void rewriteResponseLocationHeader(const std::string& headerName,
-                                   const std::string& absoluteUri,
                                    const Context& context,
+                                   const http::Request& originalRequest,
                                    http::Response* pResponse)
 {
    // get the address
@@ -331,23 +347,30 @@ void rewriteResponseLocationHeader(const std::string& headerName,
    if (!pResponse->headerValue(kRStudioNoTransformRedirect).empty())
       return;
 
+   std::string rootPath = originalRequest.rootPath();
+
    // relative address, just replace / with uriPrefix
    if (boost::algorithm::starts_with(address, "/"))
    {
       boost::algorithm::replace_first(address,
                                       "/",
                                       context.uriPrefix);
+      if (rootPath != kRequestDefaultRootPath)
+      {
+         // a relative path must always start with the root path if defined
+         address = rootPath + address;
+      } 
    }
-
    // full address
    else
    {
+      std::string baseUri = originalRequest.baseUri();
       // find the base url from the original request
-      std::string::size_type pos = absoluteUri.find(context.uriPrefix);
+      std::string::size_type pos = baseUri.find(context.uriPrefix);
       if (pos != std::string::npos) // precaution, should always be true
       {
          // get the original base url
-         std::string baseUrl = absoluteUri.substr(0, pos);
+         std::string baseUrl = baseUri.substr(0, pos);
 
          // if this address starts with the baseUrl and does NOT start
          // with the session context url then substitute
@@ -366,7 +389,7 @@ void rewriteResponseLocationHeader(const std::string& headerName,
    pResponse->replaceHeader(headerName, address);
 }
 
-void sessionContextResponseFilter(const std::string& absoluteUri,
+void sessionContextResponseFilter(const http::Request& originalRequest,
                                   http::Response* pResponse)
 {
    // re-write location or refresh header if necessary
@@ -378,7 +401,7 @@ void sessionContextResponseFilter(const std::string& absoluteUri,
    {
       // find the session context from the original uri
       // (bail if there is none)
-      Context context = contextForUri(absoluteUri);
+      Context context = contextForUri(originalRequest.baseUri());
       if (context.uriPrefix.empty())
          return;
 
@@ -386,8 +409,8 @@ void sessionContextResponseFilter(const std::string& absoluteUri,
       if (!location.empty())
       {
          rewriteResponseLocationHeader(kLocation,
-                                       absoluteUri,
                                        context,
+                                       originalRequest,
                                        pResponse);
       }
 
@@ -395,8 +418,8 @@ void sessionContextResponseFilter(const std::string& absoluteUri,
       if (!refresh.empty())
       {
          rewriteResponseLocationHeader(kRefresh,
-                                       absoluteUri,
                                        context,
+                                       originalRequest,
                                        pResponse);
       }
    }
@@ -445,6 +468,9 @@ Error initialize()
       session_proxy::setSessionContextSource(sessionContextForRequest);
 
       // add request and response filters (for uri -> header mapping)
+      // note that the request filter defined here will replace the
+      // existing one (for root path). This is fine because in Pro
+      // that filter would be a no-op - the root path comes as a header
       uri_handlers::setRequestFilter(sessionContextRequestFilter);
       uri_handlers::setResponseFilter(sessionContextResponseFilter);
 

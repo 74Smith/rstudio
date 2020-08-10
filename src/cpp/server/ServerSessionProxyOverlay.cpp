@@ -331,8 +331,9 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          if (boost::iequals(alteredResponse.headerValue("Transfer-Encoding"), "chunked"))
             alteredResponse.removeHeader("Transfer-Encoding");
 
-         std::string baseAddress = pContext->request()->headerValue(kSessionBaseUrlHeader);
-         if (!baseAddress.empty())
+         http::Request& request = *pContext->request();
+         std::string baseAddress = request.headerValue(kSessionBaseUrlHeader);
+         if (!baseAddress.empty() && request.rootPath() == kRequestDefaultRootPath)
          {
             // stamp the base address on a response cookie to ensure we always have access to it
             // we persist the cookie so that users can link directly to the session if they wish

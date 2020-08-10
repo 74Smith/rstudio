@@ -180,6 +180,7 @@ Error writeNginxConfigFile()
    std::string indent(8, ' ');
    const server::Options& options = server::options();
    std::map<std::string,std::string> vars;
+   std::string rootPath = options.wwwRootPath();
    bool sslEnabled = getServerBoolOption(kSslEnabled);
    vars["www-address"] = options.wwwAddress();
    std::string wwwPort = options.wwwPort(sslEnabled);
@@ -187,7 +188,18 @@ Error writeNginxConfigFile()
    vars["ssl"] = "";
    vars["ssl-redirect-http"] = "";
    vars["ssl-directives"] = "";
-   vars["ssl-headers"] = "";
+
+   std::ostringstream headers;
+   vars["headers"] = "";
+   if (rootPath != kRequestDefaultRootPath)
+   {
+      // Set a header indicating the originated root path (for http downstream)
+      // NOTE: By doing this the operation done by rootPathRequestFilter in ServerMain
+      // becomes a no-op because the presence of this header supercedes the filter. That
+      // filter only exists because there's no nginx in open source to do this.
+      headers << "proxy_set_header X-RStudio-Root-Path " << rootPath << ";" << std::endl;
+   }
+
    if (sslEnabled)
    {
       std::string ssl = "ssl";
@@ -216,7 +228,6 @@ Error writeNginxConfigFile()
       vars["ssl-directives"] = ostr.str();
 
       // Set a header indicating that we originated as HTTPS (for http downstream)
-      std::ostringstream headers;
       headers << "proxy_set_header X-Forwarded-Proto https;" << std::endl;
 
       // Turn on HSTS if desired (ensures no HTTP access)
@@ -231,9 +242,8 @@ Error writeNginxConfigFile()
 
          headers << ";";
       }
-
-      vars["ssl-headers"] = headers.str();
    }
+   vars["headers"] = headers.str();
 
    vars["rserver-socket"] = "http://unix:" + serverLocalSocketPath().getAbsolutePath() + ":/";
    if (!options.serverUser().empty())
