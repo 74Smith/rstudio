@@ -41,7 +41,6 @@ import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.events.SessionInitEvent;
-import org.rstudio.studio.client.workbench.events.SessionInitHandler;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabActivatedEvent;
@@ -68,14 +67,14 @@ public class SharedProjectPro extends SharedProject
                                      DocTabActivatedEvent.Handler,
                                      DocFocusedEvent.Handler,
                                      DocTabClosedEvent.Handler,
-                                     SessionInitHandler,
+                                     SessionInitEvent.Handler,
                                      ProjectAccessRevokedEvent.Handler,
                                      CollabEditEndedEvent.Handler
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
 
    @Inject
-   public SharedProjectPro(Commands commands, 
+   public SharedProjectPro(Commands commands,
                            Binder binder,
                            EventBus events,
                            Provider<ProjectsServerOperations> pServer,
@@ -88,11 +87,11 @@ public class SharedProjectPro extends SharedProject
       pSourceWindowManager_ = pSourceManager;
       pAppQuit_ = appQuit;
       events_ = events;
-      
+
       // don't do much if we're not the main source window
       if (!SourceWindowManager.isMainSourceWindow())
          return;
-      
+
       events.addHandler(ProjectUserChangedEvent.TYPE, this);
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
@@ -104,19 +103,19 @@ public class SharedProjectPro extends SharedProject
       events.addHandler(ProjectAccessRevokedEvent.TYPE, this);
       events.addHandler(CollabEditEndedEvent.TYPE, this);
    }
-   
+
    @Handler
    public void onShareProject()
    {
       pProjects_.get().showProjectOptions(ProjectPreferencesDialog.SHARING, true);
    }
-   
+
    @Override
    public ProjectUser getFollowingUser()
    {
       return followingUser_;
    }
-   
+
    @Override
    public ProjectUser popCursorSync(String path)
    {
@@ -126,16 +125,16 @@ public class SharedProjectPro extends SharedProject
 
          syncCursorPath_ = null;
          syncCursorUser_ = null;
-         
+
          return syncCursorUser;
       }
       return null;
    }
-   
+
    @Override
    public void reportCollabDisconnected(String path, String id)
    {
-      pServer_.get().reportCollabDisconnected(path, id, 
+      pServer_.get().reportCollabDisconnected(path, id,
             new VoidServerRequestCallback());
    }
 
@@ -145,7 +144,7 @@ public class SharedProjectPro extends SharedProject
    {
       // count how many active collaborators we have
       int collaborators = numCollaborators_;
-      int delta = event.getUsers() == null ? 0 : 
+      int delta = event.getUsers() == null ? 0 :
          event.getUsers().length();
       if (event.getChangeType() == ProjectUserChangedEvent.JOINED)
          collaborators += delta;
@@ -163,41 +162,41 @@ public class SharedProjectPro extends SharedProject
             // sync if this is the user we're following but their file is
             // different than ours
             if (users.get(i).getClientId() == followingUser_.getClientId() &&
-                pSourceWindowManager_.get().getCurrentDocPath() != 
+                pSourceWindowManager_.get().getCurrentDocPath() !=
                   users.get(i).getCurrentlyEditing() &&
                 !StringUtil.isNullOrEmpty(users.get(i).getCurrentlyEditing()))
             {
                FileSystemItem file = FileSystemItem.createFile(
                      users.get(i).getCurrentlyEditing());
-               events_.fireEvent(new OpenSourceFileEvent(file, 
+               events_.fireEvent(new OpenSourceFileEvent(file,
                            RStudioGinjector.INSTANCE.getFileTypeRegistry()
                                                     .getTextTypeForFile(file)));
             }
          }
       }
-      
-      // if we had no collaborators but now we have some, start broadcasting 
-      // the current file 
+
+      // if we had no collaborators but now we have some, start broadcasting
+      // the current file
       if (sessionInit_ && numCollaborators_ == 0 && collaborators > 0)
       {
          syncCurrentEditingPath(true);
       }
-      
+
       numCollaborators_ = collaborators;
    }
-   
+
    @Override
    public void onFollowProjectUser(FollowProjectUserEvent event)
    {
       followingUser_ = event.getUser();
-      
-      // null user indicates we stopped following a user without initiating a 
+
+      // null user indicates we stopped following a user without initiating a
       // follow of a different user
-      pServer_.get().setFollowingUser(event.getUser() == null ? 
-            "" : event.getUser().getSessionId(), 
+      pServer_.get().setFollowingUser(event.getUser() == null ?
+            "" : event.getUser().getSessionId(),
             new VoidServerRequestCallback());
    }
-   
+
    @Override
    public void onSyncProjectUserCursor(SyncProjectUserCursorEvent event)
    {
@@ -230,7 +229,7 @@ public class SharedProjectPro extends SharedProject
    @Override
    public void onDocTabClosed(DocTabClosedEvent event)
    {
-      // when a tab is closed, it's likely that some other tab will be 
+      // when a tab is closed, it's likely that some other tab will be
       // activated shortly thereafter, so delay a few ms before clearing the
       // active path
       clearActiveDocTimer_.schedule(250);
@@ -252,7 +251,7 @@ public class SharedProjectPro extends SharedProject
          });
       }
    }
-   
+
    @Override
    public void onProjectAccessRevoked(ProjectAccessRevokedEvent event)
    {
@@ -270,8 +269,8 @@ public class SharedProjectPro extends SharedProject
          }
       });
       RStudioGinjector.INSTANCE.getGlobalDisplay().showGenericDialog(
-            GlobalDisplay.MSG_WARNING, 
-            "Project Access Revoked", 
+            GlobalDisplay.MSG_WARNING,
+            "Project Access Revoked",
             "Your access to this project has been revoked, and your R " +
             "session will now be terminated.", buttons, elementIds, ops, 0);
    }
@@ -290,7 +289,7 @@ public class SharedProjectPro extends SharedProject
    }
 
    // Private methods ---------------------------------------------------------
-   
+
    private void syncCurrentEditingPath(String path, String id)
    {
       // cancel the timer if it was running
@@ -298,7 +297,7 @@ public class SharedProjectPro extends SharedProject
       {
          clearActiveDocTimer_.cancel();
       }
-         
+
       if (shouldBroadcast())
       {
          syncEditingPath(path, id, false);
@@ -307,7 +306,7 @@ public class SharedProjectPro extends SharedProject
 
    private void syncCurrentEditingPath(boolean updateWriteTime)
    {
-      syncEditingPath(pSourceWindowManager_.get().getCurrentDocPath(), 
+      syncEditingPath(pSourceWindowManager_.get().getCurrentDocPath(),
             pSourceWindowManager_.get().getCurrentDocId(), updateWriteTime);
    }
 
@@ -315,7 +314,7 @@ public class SharedProjectPro extends SharedProject
    {
       final Value<String> currentId = new Value<String>(id);
       final Value<String> currentPath = new Value<String>(path);
-      
+
       // normalize ID values
       if (currentId.getValue() == null)
          currentId.setValue("");
@@ -326,24 +325,24 @@ public class SharedProjectPro extends SharedProject
           currentPath.getValue().startsWith(CodeBrowserEditingTarget.PATH) ||
           currentPath.getValue().startsWith(DataItem.URI_PREFIX) ||
           currentPath.getValue().toLowerCase().endsWith(".rprof") ||
-          currentPath.getValue().toLowerCase().endsWith(".rprofvis")) 
+          currentPath.getValue().toLowerCase().endsWith(".rprofvis"))
       {
          currentPath.setValue("");
       }
-      
-      // don't report existing file unless we've been asked to 
-      if (currentId.getValue() == currentlyEditingId_ && 
+
+      // don't report existing file unless we've been asked to
+      if (currentId.getValue() == currentlyEditingId_ &&
           !updateWriteTime)
       {
          return;
       }
-      
+
       // don't stack RPCs
       if (savingCurrentPath_)
          return;
-      
+
       savingCurrentPath_ = true;
-      pServer_.get().setCurrentlyEditing(currentPath.getValue(), 
+      pServer_.get().setCurrentlyEditing(currentPath.getValue(),
             currentId.getValue(),
             new ServerRequestCallback<Void>()
       {
@@ -364,7 +363,7 @@ public class SharedProjectPro extends SharedProject
          }
       });
    }
-   
+
    private Timer clearActiveDocTimer_ = new Timer()
    {
       @Override
@@ -372,17 +371,17 @@ public class SharedProjectPro extends SharedProject
       {
          if (numCollaborators_ > 0)
          {
-            syncEditingPath("", pSourceWindowManager_.get().getCurrentDocId(), 
+            syncEditingPath("", pSourceWindowManager_.get().getCurrentDocId(),
                  true);
          }
       }
    };
-   
+
    private boolean shouldBroadcast()
    {
       return sessionInit_ && numCollaborators_ > 0;
    }
-   
+
    private final Provider<ProjectsServerOperations> pServer_;
    private final Provider<Projects> pProjects_;
    private final Provider<SourceWindowManager> pSourceWindowManager_;

@@ -1,5 +1,5 @@
 /*
- * PushClientStateHandler.java
+ * PythonDialogResources.java
  *
  * Copyright (C) 2020 by RStudio, PBC
  *
@@ -12,11 +12,13 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.events;
+package org.rstudio.studio.client.workbench.prefs.views;
 
-import com.google.gwt.event.shared.EventHandler;
+import com.google.gwt.resources.client.ClientBundle;
+import com.google.gwt.resources.client.ImageResource;
 
-public interface PushClientStateHandler extends EventHandler
+public interface PythonDialogResources extends ClientBundle
 {
-   void onPushClientState(PushClientStateEvent event);
+   @Source("iconPython_2x.png")
+   ImageResource iconPython2x();
 }

@@ -1,5 +1,5 @@
 /*
- * WorkbenchMetricsChangedHandler.java
+ * PanmirrorUISpelling.java
  *
  * Copyright (C) 2020 by RStudio, PBC
  *
@@ -12,11 +12,25 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.events;
 
-import com.google.gwt.event.shared.EventHandler;
 
-public interface WorkbenchMetricsChangedHandler extends EventHandler
-{
-   void onWorkbenchMetricsChanged(WorkbenchMetricsChangedEvent event);
+
+package org.rstudio.studio.client.panmirror.ui;
+
+import org.rstudio.studio.client.panmirror.spelling.PanmirrorWordRange;
+
+import elemental2.core.JsArray;
+import jsinterop.annotations.JsFunction;
+import jsinterop.annotations.JsType;
+
+@JsType
+public class PanmirrorUISpelling {
+   
+   public BreakWords breakWords;
+   
+   @JsFunction
+   public interface BreakWords
+   {
+      JsArray<PanmirrorWordRange> breakWords(String text);
+   }
 }

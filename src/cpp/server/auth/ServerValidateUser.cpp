@@ -47,11 +47,8 @@ bool validateUser(const std::string& username,
    Error error = core::system::User::getUserFromIdentifier(username, user);
    if (error)
    {
-      // log the error only if it is unexpected
-      if (!core::system::isUserNotFoundError(error))
-         LOG_ERROR(error);
-
       // not found either due to non-existence or an unexpected error
+      LOG_ERROR(error);
       return false;
    }
 
@@ -62,22 +59,19 @@ bool validateUser(const std::string& username,
    error = core::system::User::getUserFromIdentifier(user.getUserId(), tmpUser);
    if (error)
    {
-       // log the error only if it is unexpected
-       if (!core::system::isUserNotFoundError(error))
-           LOG_ERROR(error);
-
-       // not found either due to non-existence or an unexpected error
-       return false;
+      // not found either due to non-existence or an unexpected error
+      LOG_ERROR(error);
+      return false;
    }
    if (user.getUsername() != tmpUser.getUsername())
    {
-       boost::format fmt(
-               "User '%1%' could not be authenticated "
-               "because another user with the same UID %2% exists. "
-               "The conflicting user is '%3%'.");
-       std::string msg = boost::str(fmt % user.getUsername() % user.getUserId() % tmpUser.getUsername());
-       LOG_ERROR_MESSAGE(msg);
-       return false;
+      boost::format fmt(
+            "User '%1%' could not be authenticated "
+            "because another user with the same UID %2% exists. "
+            "The conflicting user is '%3%'.");
+      std::string msg = boost::str(fmt % user.getUsername() % user.getUserId() % tmpUser.getUsername());
+      LOG_ERROR_MESSAGE(msg);
+      return false;
    }
 
    // validate minimum user id

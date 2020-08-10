@@ -1,5 +1,5 @@
 /*
- * UserPromptHandler.java
+ * PythonServerOperations.java
  *
  * Copyright (C) 2020 by RStudio, PBC
  *
@@ -12,12 +12,16 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+package org.rstudio.studio.client.workbench.prefs.views;
 
-package org.rstudio.studio.client.workbench.events;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 
-import com.google.gwt.event.shared.EventHandler;
-
-public interface UserPromptHandler extends EventHandler
+public interface PythonServerOperations
 {
-   void onUserPrompt(UserPromptEvent event);
+   void pythonActiveInterpreter(ServerRequestCallback<PythonInterpreter> requestCallback);
+   
+   void pythonFindInterpreters(ServerRequestCallback<PythonInterpreters> requestCallback);
+   
+   void pythonDescribeInterpreter(String interpreterPath,
+                                  ServerRequestCallback<PythonInterpreter> requestCallback);
 }
