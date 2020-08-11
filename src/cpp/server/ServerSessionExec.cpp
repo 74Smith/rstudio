@@ -118,7 +118,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          // if we created the dir, attempt to give it full permissions so everyone can read/write/execute
          // even if we cannot change the file permissions ourselves, we will trust that admin
          // that the users who need to write to it can write to it
-         error = system::changeFileMode(diagnosticsDir, system::EveryoneReadWriteExecuteMode);
+         error = diagnosticsDir.changeFileMode(core::FileMode::ALL_READ_WRITE_EXECUTE);
          if (error)
             LOG_ERROR(error);
       }
