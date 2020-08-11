@@ -104,7 +104,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    BOOST_FOREACH(const Mount& mount, mounts_)
    {
       // verify that the 'to' masks the 'from' if requested
-      else if (mount.maskRequired && !mount.from.isWithin(mount.to))
+      if (mount.maskRequired && !mount.from.isWithin(mount.to))
       {
          std::string errMsg = "Mount " + mount.from.getAbsolutePath() +
                               " must be within " +
