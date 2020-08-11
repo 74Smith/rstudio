@@ -42,6 +42,7 @@ Error fileExistsForUser(const FilePath& file, const std::string& user, bool* pWa
    *pWasFound = result.exitStatus == 0;
 
    if (!*pWasFound)
+   {
       LOG_DEBUG_MESSAGE(
          "'ls " +
          file.getAbsolutePath() +
@@ -49,6 +50,7 @@ Error fileExistsForUser(const FilePath& file, const std::string& user, bool* pWa
          std::to_string(result.exitStatus) +
          ") and stderr \"" +
          result.stdErr + "\"");
+   }
 
    return Success();
 }
