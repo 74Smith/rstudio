@@ -48,11 +48,16 @@ protected:
 private:
    typedef boost::shared_ptr<SlurmFileOutputStream> SharedThis;
 
+   // True if the stream end was found, false otherwise.
+   bool emitAndRemoveStreamEnd(ProcessOutputType type, const std::string& output);
+
    boost::mutex mutex_;
 
    boost::shared_ptr<boost::asio::deadline_timer> streamEndTimer_;
    bool pastMetadata_;
-   bool streamFinished_;
+   bool outStreamFinished_;
+   bool errStreamFinished_;
+   bool combinedOutput_;
 
    void endStreamCallback(const boost::system::error_code& ec);
 
