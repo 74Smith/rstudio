@@ -94,12 +94,11 @@ private:
    static void reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,
                                     ProcessOutputType outputType, const std::string& output);
 
+   core::Error waitForFiles();
    static void onFileFindTimerCallback(
       const boost::system::error_code& ec,
       const boost::weak_ptr<FileOutputStream>& weak);
    void onFileFindTimer();
-
-   bool foundAllFiles();
 
    core::Error tailFile(
       const core::FilePath& file,

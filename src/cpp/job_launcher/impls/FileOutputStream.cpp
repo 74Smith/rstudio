@@ -87,38 +87,14 @@ FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
 
 Error FileOutputStream::init()
 {
-   UNIQUE_LOCK_MUTEX(mutex_, lock)
-   {
-      boost::asio::post(
-         ioService_,
-         boost::bind(&FileOutputStream::onFileFindTimerCallback, boost::system::error_code(), weak_from_this()));
-      if (!condVar_.timed_wait(
-         lock,
-         boost::posix_time::microsec_clock::universal_time() + boost::posix_time::seconds(maxWaitSeconds_),
-         [this]() { return findFilesError_ || foundAllFiles(); }))
-            waitForFilesTimer->cancel();
-   }
-   END_LOCK_MUTEX
-
-   if (findFilesError_)
-      return findFilesError_;
-
-   if (!stdoutFound_)
-   {
-      LOG_ERROR_MESSAGE("Could not find " + stdoutFile_.getAbsolutePath() + " within timeout.");
-      return fileNotFoundError(stdoutFile_, ERROR_LOCATION);
-   }
-
-   if (!stderrFound_)
-   {
-      LOG_ERROR_MESSAGE("Could not find " + stderrFile_.getAbsolutePath() + " within timeout.");
-      return fileNotFoundError(stderrFile_, ERROR_LOCATION);
-   }
+   Error error = waitForFiles();
+   if (error)
+      return error;
 
    if (stdoutFile_ == stderrFile_)
       return tailFile(stdoutFile_, ProcessOutputType::Mixed, stdoutChild_);
 
-   Error error = tailFile(stdoutFile_, ProcessOutputType::Stdout, stdoutChild_);
+   error = tailFile(stdoutFile_, ProcessOutputType::Stdout, stdoutChild_);
    if (error)
       return error;
 
@@ -239,6 +215,39 @@ void FileOutputStream::endStreamImpl()
    completeStream();
 }
 
+Error FileOutputStream::waitForFiles()
+{
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
+   {
+      boost::asio::post(
+         ioService_,
+         boost::bind(&FileOutputStream::onFileFindTimerCallback, boost::system::error_code(), weak_from_this()));
+      if (!condVar_.timed_wait(
+         lock,
+         boost::posix_time::microsec_clock::universal_time() + boost::posix_time::seconds(maxWaitSeconds_),
+         [this]() { return findFilesError_ || (stderrFound_ && stdoutFound_); }))
+         waitForFilesTimer->cancel();
+   }
+   END_LOCK_MUTEX
+
+   if (findFilesError_)
+      return findFilesError_;
+
+   if (!stdoutFound_)
+   {
+      LOG_ERROR_MESSAGE("Could not find " + stdoutFile_.getAbsolutePath() + " within timeout.");
+      return fileNotFoundError(stdoutFile_, ERROR_LOCATION);
+   }
+
+   if (!stderrFound_)
+   {
+      LOG_ERROR_MESSAGE("Could not find " + stderrFile_.getAbsolutePath() + " within timeout.");
+      return fileNotFoundError(stderrFile_, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
 void FileOutputStream::onFileFindTimerCallback(
    const boost::system::error_code& ec,
    const boost::weak_ptr<FileOutputStream>& weak)
@@ -303,10 +312,6 @@ void FileOutputStream::onFileFindTimer()
       }
    }
    END_LOCK_MUTEX
-}
-bool FileOutputStream::foundAllFiles()
-{
-   return (stdoutFile_.isEmpty() || (stdoutChild_ != nullptr)) && (stderrFile_.isEmpty() || (stderrChild_ != nullptr));
 }
 
 Error FileOutputStream::tailFile(
