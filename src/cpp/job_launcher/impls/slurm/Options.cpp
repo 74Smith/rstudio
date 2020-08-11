@@ -57,6 +57,9 @@ core::ProgramStatus Options::readImpl(
       ("max-output-stream-seconds",
        value<unsigned int>(&maxOutputStreamSeconds_)->default_value(30),
        "the maximum amount of time to keep the output stream open after the job finishes, in seconds")
+      ("max-output-file-wait-seconds",
+       value<unsigned int>(&maxOutputFileSeconds_)->default_value(30),
+       "the maximum amount of time to wait for the job output files to be created, in seconds")
       ("slurm-service-user",
        value<std::string>(&slurmServiceUser_)->default_value(kNoDefault),
        "the user to run slurm service commands as")
