@@ -279,8 +279,7 @@ void FileOutputStream::onFileFindTimer()
 
          stderrFound_ = (stdoutFile_ == stderrFile_) ? stdoutFound_ : stderrFound_;
       }
-
-
+      
       if (!stderrFound_)
       {
          findFilesError_ = fileExistsForUser(stderrFile_, user_, &stderrFound_);
