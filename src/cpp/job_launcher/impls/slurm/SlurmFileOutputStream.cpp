@@ -17,6 +17,7 @@
 
 #include <boost/regex.hpp>
 
+#include <core/Thread.hpp>
 #include <launcher/Util.hpp>
 
 #include "Constants.hpp"
@@ -36,64 +37,74 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
                                              const core::FilePath& stderrFile,
                                              boost::asio::io_service& ioService,
                                              OnOutputStreamDataFunc onData,
-                                             OnOutputStreamErrorFunc onError) :
-   FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, ioService, onData, onError),
+                                             OnOutputStreamErrorFunc onError,
+                                             uint64_t maxWaitSeconds) :
+   FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, ioService, onData, onError, maxWaitSeconds),
    pastMetadata_(false),
-   streamFinished_(false)
+   outStreamFinished_(false),
+   errStreamFinished_(false),
+   combinedOutput_(stdoutFile == stderrFile)
 {
 }
 
 void SlurmFileOutputStream::endStream()
 {
-   boost::unique_lock<boost::mutex> lock(mutex_);
-   SharedThis instance = boost::static_pointer_cast<SlurmFileOutputStream>(shared_from_this());
+   LOCK_MUTEX(mutex_)
+   {
+      SharedThis instance = boost::static_pointer_cast<SlurmFileOutputStream>(shared_from_this());
 
-   if (!streamFinished_)
-   {
-      streamEndTimer_.reset(
-         new boost::asio::deadline_timer(
-            ioService_,
-            boost::posix_time::seconds(options().maxOutputStreamSeconds())));
-      streamEndTimer_->async_wait(
-         boost::bind(
-            &SlurmFileOutputStream::endStreamCallback,
-            instance,
-            boost::asio::placeholders::error));
+      // As long as we haven't seen the last line of each stream (kStreamEndMagic) keep waiting for it for a maximum
+      // of the configured number of seconds. If we hit the timeout before the stream(s) is/are finished, the
+      // streamEndTimer_ will invoke the endStreamCallback, which will log some debug messages and then invoke the
+      // FileOutputStream::endStreamImpl method. The FileOutputStream::endStreamImpl kills any running tail child
+      // processes and then emits a final chunk of output to notify any listeners that the stream is complete.
+      if (!(outStreamFinished_ && errStreamFinished_))
+      {
+         streamEndTimer_.reset(
+            new boost::asio::deadline_timer(
+               ioService_,
+               boost::posix_time::seconds(options().maxOutputStreamSeconds())));
+         streamEndTimer_->async_wait(
+            boost::bind(
+               &SlurmFileOutputStream::endStreamCallback,
+               instance,
+               boost::asio::placeholders::error));
+      }
+      else
+      {
+         FileOutputStream::endStreamImpl();
+      }
    }
-   else
-   {
-      FileOutputStream::endStreamImpl();
-   }
+   END_LOCK_MUTEX
 }
 
 void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string& output)
 {
-   boost::regex streamEndExpr(kStreamEndMagic "$");
-   bool foundStreamEnd = boost::regex_search(output, streamEndExpr);
-   // If this is the stderr file or we're past the metadata section but haven't found the stream end separator, just
-   // emit the output
-   if ((type == ProcessOutputType::Stderr) || (pastMetadata_ && !foundStreamEnd))
-      FileOutputStream::emitOutput(type, output);
-   else if (pastMetadata_)
+   if ((type == ProcessOutputType::Stderr) || pastMetadata_)
    {
-      size_t endPos = output.size();
-      if (foundStreamEnd)
+      bool foundEnd = emitAndRemoveStreamEnd(type, output);
+      if (foundEnd)
       {
-         endPos -= strlen(kStreamEndMagic) + 1;
-         streamFinished_ = true;
+         if (type == ProcessOutputType::Mixed)
+         {
+            assert(combinedOutput_);
+            outStreamFinished_ = errStreamFinished_ = true;
+         }
+         else if (type == ProcessOutputType::Stderr)
+            errStreamFinished_ = true;
+         else
+            outStreamFinished_= true;
       }
 
-      // Emit output, if any.
-      if (0 < endPos)
-         FileOutputStream::emitOutput(type, output.substr(0, endPos));
-
       // After output has been emitted, notify that the stream is finished in a threadsafe way, if necessary.
-      if (streamFinished_)
+      if (outStreamFinished_ && errStreamFinished_)
       {
-         boost::unique_lock<boost::mutex> lock(mutex_);
-         streamFinished_ = true;
-         if (streamEndTimer_.get() != nullptr)
-            streamEndTimer_->cancel();
+         LOCK_MUTEX(mutex_)
+         {
+            if (streamEndTimer_.get() != nullptr)
+               streamEndTimer_->cancel();
+         }
+         END_LOCK_MUTEX
       }
    }
    else
@@ -110,13 +121,35 @@ void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string
 
 void SlurmFileOutputStream::endStreamCallback(const boost::system::error_code&)
 {
-   boost::unique_lock<boost::mutex> lock(mutex_);
-   if (!streamFinished_)
-      util::debugLog([]()
-                     { return "Output Stream timed out while waiting for last line."; });
+   LOCK_MUTEX(mutex_)
+   {
+      if (!outStreamFinished_)
+         util::debugLog(
+            []() { return "Standard Output Stream timed out while waiting for last line."; });
+      if (!errStreamFinished_)
+         util::debugLog(
+            []() { return "Standard Error Stream timed out while waiting for last line."; });
 
-   FileOutputStream::endStreamImpl();
+      FileOutputStream::endStreamImpl();
+   }
+   END_LOCK_MUTEX
+}
 
+bool SlurmFileOutputStream::emitAndRemoveStreamEnd(ProcessOutputType type, const std::string& data)
+{
+   std::string regexExpr = "\n" kStreamEndMagic "$";
+   if (combinedOutput_)
+      regexExpr = "\n" kStreamEndMagic "\n" + regexExpr;
+
+   boost::regex streamEndExpr(regexExpr);
+   bool foundStreamEnd = boost::regex_search(data, streamEndExpr);
+   size_t endPos = data.size();
+
+   if (foundStreamEnd)
+      endPos -= regexExpr.size();
+
+   FileOutputStream::emitOutput(type, data.substr(0, endPos));
+   return foundStreamEnd;
 }
 
 } // namespace slurm

@@ -414,7 +414,8 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(const boost::shared_p
                      requestId, pJob->id, _1, _2),
          boost::bind(&ApiBase::onOutputErrorCallback,
                      boost::weak_ptr<ApiBase>(shared_from_this()),
-                        requestId, pJob->id)));
+                        requestId, pJob->id),
+         options().maxOutputFileSeconds()));
 }
 
 boost::shared_ptr<ResourceUtilizationStream> Api::createJobResourceUtilizationStream(

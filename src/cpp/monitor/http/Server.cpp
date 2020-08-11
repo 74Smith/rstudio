@@ -283,6 +283,9 @@ void Server::logHandler(const core::http::Request& request,
       }
       else
       {
+         // escape newlines to ensure monitor/admin log viewing services can properly handle the message
+         boost::algorithm::replace_all(message, "\n", "|||");
+
          switch ((log::LogLevel)level)
          {
             case log::LogLevel::DEBUG:

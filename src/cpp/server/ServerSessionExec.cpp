@@ -93,8 +93,14 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.environment.push_back(
          std::make_pair("RSESSION_DIAGNOSTICS_ENABLED", "1"));
 
+      // Construct a unique identifier for the folder for this session's diagnostic files.
+      std::string filePart = "rsession-diagnostics-" + pProfile->context.username;
+      if (!pProfile->context.scope.id().empty())
+         filePart += ("-" + pProfile->context.scope.id());
+
+
       // get the user-specified directory override for diagnostics
-      FilePath diagnosticsDir = getServerPathOption(kRSessionDiagnosticsDir);
+      FilePath diagnosticsDir = getServerPathOption(kRSessionDiagnosticsDir).completeChildPath(filePart);
       if (!diagnosticsDir.exists())
       {
          // if it does not exist attempt to create it
@@ -103,24 +109,22 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          {
             // if we could not create it we will set it to the default tmp dir
             LOG_ERROR(error);
-            diagnosticsDir = FilePath("/tmp");
-         }
-         else
-         {
-            // if we created the dir, attempt to give it full permissions so everyone can read/write/execute
-            // even if we cannot change the file permissions ourselves, we will trust that admin
-            // that the users who need to write to it can write to it
-            error = diagnosticsDir.changeFileMode(FileMode::ALL_READ_WRITE_EXECUTE);
+            diagnosticsDir = FilePath("/tmp").completeChildPath(filePart);
+            error = diagnosticsDir.ensureDirectory();
             if (error)
                LOG_ERROR(error);
          }
+
+         // if we created the dir, attempt to give it full permissions so everyone can read/write/execute
+         // even if we cannot change the file permissions ourselves, we will trust that admin
+         // that the users who need to write to it can write to it
+         error = system::changeFileMode(diagnosticsDir, system::EveryoneReadWriteExecuteMode);
+         if (error)
+            LOG_ERROR(error);
       }
 
       // make a unique file that is per session (in multi-session mode) or per user (single session mode)
-      std::string filePart = pProfile->context.username;
-      if (!pProfile->context.scope.id().empty())
-         filePart += ("-" + pProfile->context.scope.id());
-      FilePath diagnosticsFile = diagnosticsDir.completeChildPath("rsession-diagnostics-" + filePart + ".log");
+      FilePath diagnosticsFile = diagnosticsDir.completeChildPath(filePart + ".log");
       pProfile->config.environment.push_back(
          std::make_pair("RSESSION_DIAGNOSTICS_FILE", diagnosticsFile.getAbsolutePath()));
 

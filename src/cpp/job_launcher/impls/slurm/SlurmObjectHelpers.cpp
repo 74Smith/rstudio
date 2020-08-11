@@ -53,22 +53,24 @@ const std::string kSlurmJobPrefix = "rsl-";
 const boost::regex kRStudioJobNameExpr("^" + kSlurmJobPrefix + "(.+?)-(cmd|exe)=(.+?)-args=(.*?)-in=(.*?)-tags=(.*?)-us=[a-f\\d]{32}$");
 
 // New job name prefix.
-const std::string kSlurmJobNamePrefix = "[RStudio Launcher] ";
+constexpr char const* kSlurmJobNamePrefix = "[RStudio Launcher] ";
 
-const std::string kDefaultOutputFilePostfix = "-%j.out";
-const std::string kDefaultErrorFilePostfix = "-%j.err";
+constexpr char const* kDefaultOutputFilePostfix = "-%j.out";
+constexpr char const* kDefaultErrorFilePostfix = "-%j.err";
 const std::string kStdinEscape = "SrunStdInEscape";
 const std::string kStdinEscapeStart = " <<\"" + kStdinEscape + "\"\n";
 const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 
-const std::string kArgsStart = "args=";
-const std::string kCmdStart = "cmd=";
-const std::string kExeStart = "exe=";
-const std::string kStdInStart = "stdin=";
-const std::string kTagsStart = "tags=";
+constexpr char const* kArgsStart = "args=";
+constexpr char const* kCmdStart = "cmd=";
+constexpr char const* kExeStart = "exe=";
+constexpr char const* kStdInStart = "stdin=";
+constexpr char const* kTagsStart = "tags=";
 
-const std::string kJobResp = "Job";
-const std::string kNodeResp = "Node";
+constexpr char const* kJobResp = "Job";
+constexpr char const* kNodeResp = "Node";
+
+constexpr char const* kMagicCommand = "(echo && echo " kStreamEndMagic ") | tee /dev/stderr" ;
 
 bool containsField(const std::string& responseType,
                    const JobDesc& job,
@@ -370,7 +372,7 @@ Error doParseJob(const std::string& jobStr, JobDesc* pJob)
    // First check if the job name matches our expectation. Strip the prefix if it does.
    if (boost::starts_with(jobName, kSlurmJobNamePrefix))
    {
-      (*pJob)[JobField::Name] = jobName.substr(kSlurmJobNamePrefix.size());
+      (*pJob)[JobField::Name] = jobName.substr(std::strlen(kSlurmJobNamePrefix));
 
       // Short job summaries do not contain this field.
       if (containsField(kJobResp, *pJob, JobField::OutputFile, "an output file"))
@@ -977,9 +979,9 @@ Error jobToSlurmCommand(
    SlurmCommand runJobEnd = SlurmCommands::Run();
    runJobEnd.args().push_back(BatchOptions::CpuCount().toString("1"));
    runJobEnd.args().push_back(BatchOptions::Memory().toString("1M"));
-   runJobEnd.args().emplace_back("echo");
-   runJobEnd.args().emplace_back("-e");
-   runJobEnd.args().emplace_back(kStreamEndMagic);
+   runJobEnd.args().emplace_back("/bin/sh");
+   runJobEnd.args().emplace_back("-c");
+   runJobEnd.args().emplace_back(kMagicCommand);
 
    // Set up the sh script as stdIn. Because this is being sent through R sandbox as part of the launch profile, we need
    // to change the escaped \\\n to \\n so it will be sent correctly.
