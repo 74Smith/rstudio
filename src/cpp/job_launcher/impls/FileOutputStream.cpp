@@ -316,9 +316,6 @@ Error FileOutputStream::tailFile(
 {
    if ((child == nullptr) && (!file.isEmpty()))
    {
-      ProcessOptions options;
-      options.threadSafe = true;
-
       ProcessCallbacks callbacks;
       callbacks.onExit = boost::bind(
          &FileOutputStream::onExitCallback,
