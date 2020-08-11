@@ -19,7 +19,7 @@ import { XRef } from './xref';
 
 import { EditorUIImages } from './ui-images';
 import { EditorDialogs } from './ui-dialogs';
-import { EditorWordBreaker } from './spelling';
+import { EditorUISpelling } from './spelling';
 
 export interface EditorUI {
   dialogs: EditorDialogs;
@@ -76,10 +76,11 @@ export interface EditorUIContext {
 }
 
 export interface EditorMenuItem {
+  text?: string;
+  exec?: VoidFunction;
   command?: string;
   separator?: boolean;
   subMenu?: {
-    text: string;
     items: EditorMenuItem[];
   };
 }
@@ -90,10 +91,6 @@ export interface EditorUIExecute {
 
 export interface EditorUIMath {
   typeset?: (el: HTMLElement, text: string, priority: boolean) => Promise<boolean>;
-}
-
-export interface EditorUISpelling {
-  breakWords: EditorWordBreaker;
 }
 
 export interface EditorDisplay {

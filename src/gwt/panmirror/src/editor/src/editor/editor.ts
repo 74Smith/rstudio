@@ -95,7 +95,8 @@ import {
 import { omniInsertExtension } from '../behaviors/omni_insert/omni_insert';
 import { completionExtension } from '../behaviors/completion/completion';
 
-import { getSpellingDoc } from '../behaviors/spelling';
+import { getSpellingDoc } from '../behaviors/spelling/spelling-interactive';
+import { realtimeSpellingPlugin, updateRealtimeSpelling } from '../behaviors/spelling/spelling-realtime';
 
 import { PandocConverter } from '../pandoc/pandoc_converter';
 
@@ -362,6 +363,11 @@ export class Editor {
     // carry omni insert info)
     this.registerCompletionExtension();
 
+    // register realtime spellchecking (done in a separate step b/c it 
+    // requires access to PandocMark definitions to determine which 
+    // marks to exclude from spellchecking)
+    this.registerRealtimeSpelling();
+
     // create state
     this.state = EditorState.create({
       schema: this.schema,
@@ -584,7 +590,11 @@ export class Editor {
   }
 
   public getSpellingDoc(): EditorSpellingDoc {
-    return getSpellingDoc(this.view, this.extensions.pandocMarks(), this.context.ui.spelling.breakWords);
+    return getSpellingDoc(this.view, this.extensions.pandocMarks(), this.context.ui.spelling);
+  }
+
+  public updateRealtimeSpelling() {
+    updateRealtimeSpelling(this.view);
   }
 
   // get a canonical version of the passed markdown. this method doesn't mutate the
@@ -792,6 +802,17 @@ export class Editor {
     // register completion extension
     this.extensions.register([
       completionExtension(this.extensions.completionHandlers(), markFilter, this.context.ui, this.events),
+    ]);
+  }
+
+  private registerRealtimeSpelling() {
+    this.extensions.registerPlugins([
+      realtimeSpellingPlugin(
+        this.schema,
+        this.extensions.pandocMarks(),
+        this.context.ui,
+        this.events
+      )
     ]);
   }
 
