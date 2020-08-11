@@ -99,24 +99,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
    }
 
    // validate mounts
+   // note: directory existence check is deferred until after we have potentially
+   // regained root privilege to ensure hidden directories can be checked
    BOOST_FOREACH(const Mount& mount, mounts_)
    {
-      if (!mount.from.exists())
-      {
-         std::string errMsg = "Directory " + mount.from.getAbsolutePath()
-                              + " doesn't exist";
-         program_options::reportError(errMsg, ERROR_LOCATION);
-         return ProgramStatus::exitFailure();
-      }
-
-      if (!mount.to.exists())
-      {
-         std::string errMsg = "Directory " + mount.to.getAbsolutePath()
-                              + " doesn't exist";
-         program_options::reportError(errMsg, ERROR_LOCATION);
-         return ProgramStatus::exitFailure();
-      }
-
       // verify that the 'to' masks the 'from' if requested
       else if (mount.maskRequired && !mount.from.isWithin(mount.to))
       {
