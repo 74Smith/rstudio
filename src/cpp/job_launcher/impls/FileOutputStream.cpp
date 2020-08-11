@@ -17,6 +17,7 @@
 
 #include <boost/bind.hpp>
 
+#include <core/Thread.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <impls/ProcessSpawning.hpp>
@@ -28,6 +29,35 @@ namespace impls {
 using namespace core;
 using namespace core::system;
 
+namespace {
+
+Error fileExistsForUser(const FilePath& file, const std::string& user, bool* pWasFound)
+{
+   ProcessResult result;
+   Error error = process_spawning::runCommand(
+      "ls", { file.getAbsolutePath() }, user, &result);
+   if (error)
+      return error;
+
+   *pWasFound = result.exitStatus == 0;
+
+   if (!*pWasFound)
+   {
+      LOG_DEBUG_MESSAGE(
+         "'ls " +
+         file.getAbsolutePath() +
+         "' failed with error code (" +
+         std::to_string(result.exitStatus) +
+         ") and stderr \"" +
+         result.stdErr + "\"");
+   }
+
+   return Success();
+}
+
+} // anonymous namespace
+
+
 FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
                                    bool stream,
                                    const std::string& user,
@@ -35,7 +65,8 @@ FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
                                    const FilePath& stderrFile,
                                    boost::asio::io_service& ioService,
                                    OnOutputStreamDataFunc onData,
-                                   OnOutputStreamErrorFunc onError) :
+                                   OnOutputStreamErrorFunc onError,
+                                   uint64_t maxWaitSeconds) :
    OutputStream(onData, onError),
    ioService_(ioService),
    supervisor_(supervisor),
@@ -47,80 +78,33 @@ FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
    stdoutExited_(false),
    stderrExited_(false),
    exitMask_(0),
+   maxWaitSeconds_(maxWaitSeconds),
+   fileFindRetryCount_(0),
+   stdoutFound_(stdoutFile_.isEmpty()),
+   stderrFound_(stderrFile_.isEmpty()),
+   waitForFilesTimer(new boost::asio::deadline_timer(ioService_)),
    outputWritten_(false)
 {
 }
 
 Error FileOutputStream::init()
 {
-   ProcessOptions options;
-   options.threadSafe = true;
+   Error error = waitForFiles();
+   if (error)
+      return error;
 
    if (stdoutFile_ == stderrFile_)
-   {
-      ProcessCallbacks callbacks;
+      return tailFile(stdoutFile_, ProcessOutputType::Mixed, stdoutChild_);
 
-      callbacks.onExit = boost::bind(&FileOutputStream::onExitCallback,
-                                     boost::weak_ptr<FileOutputStream>(shared_from_this()),
-                                     ProcessOutputType::Mixed, _1);
+   error = tailFile(stdoutFile_, ProcessOutputType::Stdout, stdoutChild_);
+   if (error)
+      return error;
 
-      // specify mixed output since we cannot determine if the data read from tail
-      // is standard out or standard err
-      callbacks.onStdout = boost::bind(&FileOutputStream::reportOutputCallback,
-                                       boost::weak_ptr<FileOutputStream>(shared_from_this()),
-                                       ProcessOutputType::Mixed, _2);
+   error = tailFile(stderrFile_, ProcessOutputType::Stderr, stderrChild_);
+   if (error)
+      stopChildProcesses();
 
-      // launch tail to get the stdout/stderr
-      Error error = process_spawning::runCommandAsync(supervisor_,
-                                                      buildTailCommand(stdoutFile_.getAbsolutePath()),
-                                                      user_, callbacks, &stdoutChild_);
-      if (error)
-         return error;
-   }
-   else
-   {
-      if (!stdoutFile_.isEmpty())
-      {
-         // launch tail process to receive standard output data
-         ProcessCallbacks stdoutCallbacks;
-         stdoutCallbacks.onExit = boost::bind(&FileOutputStream::onExitCallback,
-                                              boost::weak_ptr<FileOutputStream>(shared_from_this()),
-                                              ProcessOutputType::Stdout, _1);
-
-         stdoutCallbacks.onStdout = boost::bind(&FileOutputStream::reportOutputCallback,
-                                                boost::weak_ptr<FileOutputStream>(shared_from_this()),
-                                                ProcessOutputType::Stdout, _2);
-
-         // launch tail process to get stdout data
-         Error error = process_spawning::runCommandAsync(supervisor_,
-                                                         buildTailCommand(stdoutFile_.getAbsolutePath()),
-                                                         user_, stdoutCallbacks, &stdoutChild_);
-         if (error)
-            return error;
-      }
-
-      if (!stderrFile_.isEmpty())
-      {
-
-         ProcessCallbacks stderrCallbacks;
-         stderrCallbacks.onExit = boost::bind(&FileOutputStream::onExitCallback,
-                                              boost::weak_ptr<FileOutputStream>(shared_from_this()),
-                                              ProcessOutputType::Stderr, _1);
-
-         stderrCallbacks.onStdout = boost::bind(&FileOutputStream::reportOutputCallback,
-                                                boost::weak_ptr<FileOutputStream>(shared_from_this()),
-                                                ProcessOutputType::Stderr, _2);
-
-         // launch tail process to receive standard error data
-         Error error = process_spawning::runCommandAsync(supervisor_,
-                                                         buildTailCommand(stderrFile_.getAbsolutePath()),
-                                                         user_, stderrCallbacks, &stderrChild_);
-         if (error)
-            return error;
-      }
-   }
-
-   return Success();
+   return error;
 }
 
 void FileOutputStream::reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,
@@ -141,48 +125,49 @@ void FileOutputStream::emitOutput(ProcessOutputType outputType, const std::strin
 
 void FileOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
 {
-   boost::unique_lock<boost::mutex> lock(mutex_);
-
-   // if we are gracefully stopping, we don't care that our children exited
-   if (stopping_)
-      return;
-
-   // however, if we didn't stop the process ourselves, something is wrong
-   if (stream_)
+   bool errorOccurred = false, bothExited = false;
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
    {
-      // we only log in stream mode because if we are simply reading all output
-      // for a finished job, it's not an error that the process will exit after
-      // the output is written
-      LOG_WARNING_MESSAGE("OutputStream tail process exited with code: " +
-                          safe_convert::numberToString(exitCode));
+      // if we are gracefully stopping, we don't care that our children exited
+      if (stopping_)
+         return;
+
+      // however, if we didn't stop the process ourselves, something is wrong
+      if (stream_)
+      {
+         // we only log in stream mode because if we are simply reading all output
+         // for a finished job, it's not an error that the process will exit after
+         // the output is written
+         LOG_WARNING_MESSAGE("OutputStream tail process exited with code: " +
+                             safe_convert::numberToString(exitCode));
+      }
+
+      exitMask_ |= exitCode;
+
+      // stop the stream if all of our collection processes have exited
+
+      if (whichExited == ProcessOutputType::Stdout)
+      {
+         stdoutExited_ = true;
+         bothExited = stderrFile_.isEmpty() || stderrExited_;
+      }
+      else if (whichExited == ProcessOutputType::Stderr)
+      {
+         stderrExited_ = true;
+         bothExited = stdoutFile_.isEmpty() || stdoutExited_;
+      }
+      else
+      {
+         // both exited since they were the same process
+         bothExited = true;
+      }
+
+      errorOccurred = (exitMask_ != 0);
+
+      // unlock - invocations of onError can lead to cleanup where we again acquire the lock
+      // this can lead to recursive locking leading to deadlock
    }
-
-   exitMask_ |= exitCode;
-
-   // stop the stream if all of our collection processes have exited
-   bool bothExited = false;
-
-   if (whichExited == ProcessOutputType::Stdout)
-   {
-      stdoutExited_ = true;
-      bothExited = stderrFile_.isEmpty() || stderrExited_;
-   }
-   else if (whichExited == ProcessOutputType::Stderr)
-   {
-      stderrExited_ = true;
-      bothExited = stdoutFile_.isEmpty() || stdoutExited_;
-   }
-   else
-   {
-      // both exited since they were the same process
-      bothExited = true;
-   }
-
-   bool errorOccurred = (exitMask_ != 0);
-
-   // unlock - invocations of onError can lead to cleanup where we again acquire the lock
-   // this can lead to recursive locking leading to deadlock
-   lock.unlock();
+   END_LOCK_MUTEX
 
    if (bothExited)
    {
@@ -232,30 +217,162 @@ void FileOutputStream::endStreamImpl()
    completeStream();
 }
 
+Error FileOutputStream::waitForFiles()
+{
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
+   {
+      boost::asio::post(
+         ioService_,
+         boost::bind(&FileOutputStream::onFileFindTimerCallback, boost::system::error_code(), weak_from_this()));
+      if (!condVar_.timed_wait(
+         lock,
+         boost::posix_time::microsec_clock::universal_time() + boost::posix_time::seconds(maxWaitSeconds_),
+         [this]() { return findFilesError_ || (stderrFound_ && stdoutFound_); }))
+         waitForFilesTimer->cancel();
+   }
+   END_LOCK_MUTEX
+
+   if (findFilesError_)
+      return findFilesError_;
+
+   if (!stdoutFound_)
+   {
+      LOG_ERROR_MESSAGE("Could not find " + stdoutFile_.getAbsolutePath() + " within timeout.");
+      return fileNotFoundError(stdoutFile_, ERROR_LOCATION);
+   }
+
+   if (!stderrFound_)
+   {
+      LOG_ERROR_MESSAGE("Could not find " + stderrFile_.getAbsolutePath() + " within timeout.");
+      return fileNotFoundError(stderrFile_, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+void FileOutputStream::onFileFindTimerCallback(
+   const boost::system::error_code& ec,
+   const boost::weak_ptr<FileOutputStream>& weak)
+{
+   // If the wait was canceled, just exit.
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
+   if (SharedThis sharedThis = weak.lock())
+   {
+         sharedThis->onFileFindTimer();
+   }
+}
+
+void FileOutputStream::onFileFindTimer()
+{
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
+   {
+      if (!stdoutFound_)
+      {
+         findFilesError_ = fileExistsForUser(stdoutFile_, user_, &stdoutFound_);
+         if (findFilesError_)
+         {
+            condVar_.notify_all();
+            return;
+         }
+
+         stderrFound_ = (stdoutFile_ == stderrFile_) ? stdoutFound_ : stderrFound_;
+      }
+      
+      if (!stderrFound_)
+      {
+         findFilesError_ = fileExistsForUser(stderrFile_, user_, &stderrFound_);
+         if (findFilesError_)
+         {
+            condVar_.notify_all();
+            return;
+         }
+      }
+
+      // If the file should be opened to stream its output it will be non-empty, so as long as one of the non-empty
+      // files doesn't have a tail child process, keep trying.
+      if (!stdoutFound_ || !stderrFound_)
+      {
+         // Backoff on checking for the file - wait 500 milliseconds more each time, until we hit half a second.
+         // After that check every second.
+         ++fileFindRetryCount_;
+         boost::posix_time::time_duration waitTime;
+         if (fileFindRetryCount_ < 10)
+            waitTime = boost::posix_time::milliseconds(50 * fileFindRetryCount_);
+         else
+            waitTime = boost::posix_time::seconds(1);
+
+         waitForFilesTimer->expires_from_now(waitTime);
+         waitForFilesTimer->async_wait(
+            boost::bind(&FileOutputStream::onFileFindTimerCallback, _1, weak_from_this()));
+      }
+      else
+      {
+         condVar_.notify_all();
+      }
+   }
+   END_LOCK_MUTEX
+}
+
+Error FileOutputStream::tailFile(
+   const core::FilePath& file,
+   ProcessOutputType outputType,
+   boost::shared_ptr<core::system::AsioAsyncChildProcess>& child)
+{
+   if ((child == nullptr) && (!file.isEmpty()))
+   {
+      ProcessCallbacks callbacks;
+      callbacks.onExit = boost::bind(
+         &FileOutputStream::onExitCallback,
+         boost::weak_ptr<FileOutputStream>(shared_from_this()),
+         outputType,
+         _1);
+
+      callbacks.onStdout = boost::bind(
+         &FileOutputStream::reportOutputCallback,
+         boost::weak_ptr<FileOutputStream>(shared_from_this()),
+         outputType,
+         _2);
+
+      return process_spawning::runCommandAsync(
+         supervisor_,
+         buildTailCommand(file.getAbsolutePath()),
+         user_,
+         callbacks,
+         &child);
+   }
+
+   return Success();
+}
+
 void FileOutputStream::stopChildProcesses()
 {
-   boost::unique_lock<boost::mutex> lock(mutex_);
-   stopping_ = true;
-
-   if (stdoutChild_)
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
    {
-      Error error = process_spawning::terminateAsyncChild(stdoutChild_);
-      if (error)
-         LOG_ERROR(error);
+      stopping_ = true;
 
-      // empty pointer so we do not attempt to stop process more than once
-      stdoutChild_.reset();
+      if (stdoutChild_)
+      {
+         Error error = process_spawning::terminateAsyncChild(stdoutChild_);
+         if (error)
+            LOG_ERROR(error);
+
+         // empty pointer so we do not attempt to stop process more than once
+         stdoutChild_.reset();
+      }
+
+      if (stderrChild_)
+      {
+         Error error = process_spawning::terminateAsyncChild(stderrChild_);
+         if (error)
+            LOG_ERROR(error);
+
+         // empty pointer so we do not attempt to stop process more than once
+         stderrChild_.reset();
+      }
    }
-
-   if (stderrChild_)
-   {
-      Error error = process_spawning::terminateAsyncChild(stderrChild_);
-      if (error)
-         LOG_ERROR(error);
-
-      // empty pointer so we do not attempt to stop process more than once
-      stderrChild_.reset();
-   }
+   END_LOCK_MUTEX
 }
 
 std::string FileOutputStream::buildTailCommand(const std::string& file)

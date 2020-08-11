@@ -35,7 +35,8 @@ public:
                          const core::FilePath& stderrFile,
                          boost::asio::io_service& ioService,
                          OnOutputStreamDataFunc onData,
-                         OnOutputStreamErrorFunc onError);
+                         OnOutputStreamErrorFunc onError,
+                         uint64_t maxWaitSeconds);
 
    virtual ~SlurmFileOutputStream() {}
 
