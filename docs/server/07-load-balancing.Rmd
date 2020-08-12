@@ -128,7 +128,7 @@ For convenience, this path will often be located on the same volume used for sha
 
 ### Launcher Considerations
 
-If you are running RStudio Server load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all RSP nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from RSP nodes other than where the session was initially initiated.
+If you are running RStudio Server load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all RSP nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from RSP nodes other than where their sessions were initiated.
 
 For more information, see [RStudio Server Pro Integration].
 
