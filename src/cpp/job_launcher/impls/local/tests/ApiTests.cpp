@@ -44,7 +44,7 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
 {
    MemoryFrameworkCommunicator()
    {
-      for (int i = 0; i < 4; ++i)
+      for (int i = 0; i < 2; ++i)
       {
          threads.push_back(boost::shared_ptr<boost::thread>(
                               new boost::thread(&MemoryFrameworkCommunicator::workThread, this)));
