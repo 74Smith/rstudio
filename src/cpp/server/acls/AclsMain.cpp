@@ -544,6 +544,30 @@ Error executeApplyJob(const AclProvider& provider,
       return Error(json::errc::ParamMissing, ERROR_LOCATION);
    std::vector<uid_t> uids(intUids.begin(), intUids.end());
 
+   // extract the list of usernames to apply
+   // in some cases, the requestor will only have names available (launcher sessions)
+   // so we need to translate the names into uids
+   std::vector<std::string> usernames;
+   json::Object::Iterator nameIt = spec.find(kAclUsernames);
+   if (nameIt != spec.end() && (*nameIt).getValue().isArray())
+      (*nameIt).getValue().getArray().toVectorString(usernames);
+
+   if (!usernames.empty())
+   {
+      for (const std::string& username : usernames)
+      {
+         core::system::User user;
+         Error error = core::system::User::getUserFromIdentifier(username, user);
+         if (error)
+         {
+            error.addProperty("description", "Could not get user id for shared user: " + username);
+            LOG_ERROR(error);
+         }
+
+         uids.push_back(user.getUserId());
+      }
+   }
+
    // extract the list of objects to apply them to
    std::vector<std::string> projectPaths;
    std::vector<std::string> filePaths;

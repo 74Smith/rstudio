@@ -249,8 +249,12 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    std::sort(users.begin(), users.end());
 
    // look up user ids for all the users we're about to share with
+   // we only do this for non-launcher sessions as it is likely that
+   // a launcher session will not have the user IDs present as it is running
+   // in a locked down environment (such as a container) - rserver will have to do this translation
    std::vector<uid_t> userIds;
-   getUidsFromNames(users, &userIds);
+   if (!options().getBoolOverlayOption(kLauncherSessionOption))
+      getUidsFromNames(users, &userIds);
    
    // get the project owner's UID 
    uid_t ownerUid;
@@ -318,6 +322,15 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    aclSpec[kAclDomain]     = options().getOverlayOption(kNfs4Domain);
    aclSpec[kAclUids]       = json::toJsonArray<int>(intUids);
    aclSpec[kAclObjects]    = objects;
+
+   // when in a launcher session, it's possible we are running in a container
+   // where no UIDs (other than our own) are visible - in this case, we will
+   // have to rely on the rserver service to handle the translation of usernames
+   // to user ids
+   if (options().getBoolOverlayOption(kLauncherSessionOption))
+   {
+      aclSpec[kAclUsernames] = json::toJsonArray<std::string>(users);
+   }
 
    // invoke the RPC
    json::Value aclResult;
