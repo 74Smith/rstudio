@@ -26,6 +26,7 @@
 #include <shared_core/SafeConvert.hpp>
 #include <shared_core/StderrLogDestination.hpp>
 
+#include <launcher/ConfigConstants.hpp>
 #include <launcher/Util.hpp>
 
 using namespace rstudio::core;
@@ -99,13 +100,23 @@ ProgramStatus initialize(
    if (status.exit())
       return status;
 
+   // ensure that we have at least two threads to work with - many processes
+   // in the Launcher will not work without at least two threads!
+   if (options->threadPoolSize() < 2)
+   {
+      LOG_ERROR_MESSAGE(kConfigThreadPoolSize " must be set to at least 2. "
+                           "It is recommended to use the default setting.");
+      return ProgramStatus(true, boost::system::errc::invalid_argument);
+   }
+
    // ensure scratch path exists
    if (!options->scratchPath().exists())
    {
       error = options->scratchPath().ensureDirectory();
       if (error)
       {
-         osWarnings << "Invalid scratch path - please ensure that it exists" << std::endl;
+         LOG_ERROR_MESSAGE("Invalid scratch path " + options->scratchPath().getAbsolutePath() +
+                           " - please ensure that it exists");
          return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
       }
    }
@@ -118,7 +129,9 @@ ProgramStatus initialize(
          error = restoreRoot();
          if (error)
          {
-            osWarnings << "Could not restore root privilege" << std::endl;
+            error.addProperty("description", "Could not restore root privilege");
+            LOG_ERROR(error);
+
             return ProgramStatus(true, error.getCode());
          }
 
@@ -126,25 +139,28 @@ ProgramStatus initialize(
          error = system::User::getUserFromIdentifier(options->serverUser(), serverUser);
          if (error)
          {
-            osWarnings << "Could not retrieve server user details. Please ensure that the server user \""
-                       << options->serverUser()
-                       << "\" exists"
-                       << std::endl;
+            error.addProperty("description",
+                              "Could not retrieve server user details. Please ensure that the server user \"" +
+                                 options->serverUser() + "\" exists");
+            LOG_ERROR(error);
+
             return ProgramStatus(true, error.getCode());
          }
 
          error = options->scratchPath().changeOwnership(serverUser);
          if (error)
          {
-            osWarnings << "Could not change ownership of scratch path to server user: "
-                       << options->scratchPath().getAbsolutePath()
-                       << std::endl;
+            LOG_WARNING_MESSAGE("Could not change ownership of scratch path " +
+                                options->scratchPath().getAbsolutePath() + " to server user " +
+                                options->serverUser());
          }
 
          error = temporarilyDropPriv(options->serverUser());
          if (error)
          {
-            osWarnings << "Could not lower privilege" << std::endl;
+            error.addProperty("description", "Could not lower privilege");
+            LOG_ERROR(error);
+
             return ProgramStatus(true, error.getCode());
          }
       }
@@ -155,10 +171,9 @@ ProgramStatus initialize(
    error = options->scratchPath().changeFileMode(core::FileMode::USER_READ_WRITE_EXECUTE_ALL_READ_EXECUTE);
    if (error)
    {
-      osWarnings << "Could not set permissions on scratch path ("
-                 << options->scratchPath().getAbsolutePath()
-                 << ")- it is recommended to set them to rwxr-xr-x"
-                 << std::endl;
+      LOG_WARNING_MESSAGE("Could not set permissions on scratch path (" +
+                          options->scratchPath().getAbsolutePath() +
+                          ")- it is recommended to set them to rwxr-xr-x");
    }
 
    // disable stderr logging and just log to syslog now

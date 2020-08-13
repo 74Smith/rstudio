@@ -255,6 +255,16 @@ private:
    // can handle using the specified configuration
    core::Error validate()
    {
+      // ensure that we have at least two threads to work with - many processes
+      // in the Launcher will not work without at least two threads!
+      if (threadPoolSize_ < 2)
+      {
+         return systemError(boost::system::errc::invalid_argument,
+                            kConfigThreadPoolSize " must be set to at least 2. "
+                               "It is recommended to use the default setting.",
+                            ERROR_LOCATION);
+      }
+
       // ensure that if the specified address is an IP/host and not a socket path
       // that the port was also specified
       if (http::util::isNetworkAddress(address_) && port_.empty())
