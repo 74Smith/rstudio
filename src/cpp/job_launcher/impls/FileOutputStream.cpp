@@ -149,8 +149,7 @@ void FileOutputStream::onFileFindTimer()
          }
       }
 
-      // If the file should be opened to stream its output it will be non-empty, so as long as one of the non-empty
-      // files doesn't have a tail child process, keep trying.
+      // check for file existence if not already found
       if (!stdoutFound_ || !stderrFound_)
       {
          // determine if we should keep checking for file existence, or if the timeout has been reached
@@ -269,7 +268,8 @@ Error FileOutputStream::tailFile(
 }
 
 void FileOutputStream::reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,
-                                             ProcessOutputType outputType, const std::string& output)
+                                            ProcessOutputType outputType,
+                                            const std::string& output)
 {
    // invoke method if instance is still alive
    if (boost::shared_ptr<FileOutputStream> instance = weak.lock())
@@ -340,6 +340,18 @@ void FileOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
 
       errorOccurred = (exitMask_ != 0);
       outputWritten = outputWritten_;
+
+      if (bothExited)
+      {
+         // both processes exited - we are now going to be stopping the stream
+         // ensure no more output is written
+         //
+         // the AsioAsyncChildProcess should ensure that all output streams are
+         // fully processed before invoking the exit callback (which we are in)
+         // but we do this to ensure correct ordering of events, i.e. no more streaming data
+         // after a stream has finished
+         stopping_ = true;
+      }
 
       // unlock - invocations of onError can lead to cleanup where we again acquire the lock
       // this can lead to recursive locking leading to deadlock
