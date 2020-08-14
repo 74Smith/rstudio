@@ -81,20 +81,18 @@ private:
    bool stderrExited_;
    int exitMask_;
 
-   boost::condition_variable condVar_;
    uint64_t maxWaitSeconds_;
+   boost::posix_time::ptime startTime_;
    uint64_t fileFindRetryCount_;
-   core::Error findFilesError_;
    bool stdoutFound_;
    bool stderrFound_;
-   boost::shared_ptr<boost::asio::deadline_timer> waitForFilesTimer;
+   boost::shared_ptr<boost::asio::deadline_timer> waitForFilesTimer_;
 
-   std::atomic<bool> outputWritten_;
+   bool outputWritten_;
 
    static void reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,
                                     ProcessOutputType outputType, const std::string& output);
 
-   core::Error waitForFiles();
    static void onFileFindTimerCallback(
       const boost::system::error_code& ec,
       const boost::weak_ptr<FileOutputStream>& weak);
@@ -106,6 +104,8 @@ private:
       boost::shared_ptr<core::system::AsioAsyncChildProcess>& child);
 
    void stopChildProcesses();
+   void stopChildProcesses(const boost::unique_lock<boost::mutex>& lock);
+
    std::string buildTailCommand(const std::string& file);
 
    void endStreamTimerCallback(boost::shared_ptr<boost::asio::deadline_timer>& timer);
