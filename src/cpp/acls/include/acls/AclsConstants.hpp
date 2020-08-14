@@ -37,6 +37,7 @@
 #define kAclObjects    "objects"
 #define kAclObjectType "object_type"
 #define kAclObjectPath "object_path"
+#define kAclUsernames  "usernames"
 
 // objects on which we might set ACLs
 #define kAclObjectTypeFile    "object_type_file"
