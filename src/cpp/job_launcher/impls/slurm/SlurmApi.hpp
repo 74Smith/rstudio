@@ -131,6 +131,7 @@ private:
    core::system::AsioProcessSupervisor& supervisor_;
 
    boost::shared_ptr<boost::asio::deadline_timer> jobStreamTimer_;
+   std::set<std::string> jobsToSkip_;
 
    void doCancelJob(const std::string& id,
                     const std::string& username,

@@ -92,7 +92,7 @@ Error SlurmJobWatcher::initialize()
             // No existing job means we need to get the full job description.
             // No name means the name (or some other field) was truncated and we need to get the
             // detailed job description.
-            // A failure to update the job means we need to get the full job descritpion.
+            // A failure to update the job means we need to get the full job description.
             if (!existingJob ||
                 (summary.second.find(JobField::Name) == summary.second.end()) ||
                 !instance->updateJob(summary.second, existingJob))
@@ -105,6 +105,7 @@ Error SlurmJobWatcher::initialize()
          }
       }
    };
+
 
    return slurmApi_->streamJobs("*", onJobsChunk, cancelStreamFlag_, mutex_);
 }
