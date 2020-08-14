@@ -37,16 +37,17 @@ static std::map<std::string, double> kMemoryUnitConversion =
 } // anonymous namespace
 
 SlurmResourceUtilizationStream::SlurmResourceUtilizationStream(
-   const std::string& jobId,
+   std::string jobId,
    uint64_t requestId,
+   std::string username,
    rstudio::job_launcher::impls::slurm::SlurmApiPtr& api,
    rstudio::job_launcher::impls::OnResourceStreamDataFunc onData) :
       ResourceUtilizationStream(requestId, api->ioService(), onData),
-      jobId_(jobId),
+      jobId_(std::move(jobId)),
       api_(api),
-      timer_(api->ioService())
+      timer_(api->ioService()),
+      user_(std::move(username))
 {
-
 }
 
 Error SlurmResourceUtilizationStream::init()
@@ -90,7 +91,7 @@ void SlurmResourceUtilizationStream::onError(const Error& error)
 void SlurmResourceUtilizationStream::getMetrics()
 {
    SharedThis instance = shared_from_this();
-   Error error = api_->getMetrics(jobId_, "*",
+   Error error = api_->getMetrics(jobId_, user_,
       [instance](const SlurmMetric& metrics, Error error)
       {
          if (error)

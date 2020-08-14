@@ -35,8 +35,9 @@ class SlurmResourceUtilizationStream :
    public boost::enable_shared_from_this<SlurmResourceUtilizationStream>
 {
 public:
-   SlurmResourceUtilizationStream(const std::string& jobId,
+   SlurmResourceUtilizationStream(std::string jobId,
                                   uint64_t requestId,
+                                  std::string username,
                                   SlurmApiPtr& api,
                                   OnResourceStreamDataFunc onData);
 
@@ -53,6 +54,7 @@ private:
    std::string jobId_;
    SlurmApiPtr api_;
    boost::asio::deadline_timer timer_;
+   std::string user_;
 
    void startTimer(const boost::posix_time::seconds& seconds);
    static void onTimerCallback(const boost::weak_ptr<SlurmResourceUtilizationStream>& instance,
