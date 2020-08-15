@@ -364,7 +364,7 @@ Error doParseJob(const std::string& jobStr, std::set<std::string>* pJobsToSkip, 
    }
 
    const std::string& jobId = job[JobField::Id];
-   if (pJobsToSkip->find(jobId) == pJobsToSkip->end())
+   if (pJobsToSkip->find(jobId) != pJobsToSkip->end())
       return Success();
 
    std::string jobName = job[JobField::Name];
@@ -727,7 +727,9 @@ Error parseSlurmJobSummaries(const std::string& summariesStr,
       if (error && (error.getCode() != errc::Truncation))
          continue;
 
-      (*pSummaries)[summary[JobField::Id]] = summary;
+      // Skip empty jobs - they were not RStudio Jobs.
+      if (!summary.empty())
+         (*pSummaries)[summary[JobField::Id]] = summary;
    }
 
    return Success();
