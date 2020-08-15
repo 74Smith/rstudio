@@ -730,6 +730,15 @@ Error SlurmApi::submitJob(
       if (jobError)
          return onResult(jobError);
 
+      if (job.empty())
+      {
+         return onResult(
+            Error(
+               boost::system::error_code(errc::JobNotFound, slurmErrorCategory()),
+               "Submitted job could not be retrieved from Slurm: " + pJob->name,
+               ERROR_LOCATION));
+      }
+
       jobError = updateJobInfo(job, instance->slurmTz_, pJob);
 
       onResult(jobError);

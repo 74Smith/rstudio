@@ -71,7 +71,7 @@ Error SlurmJobWatcher::initialize()
          LOG_ERROR_MESSAGE("Unable to add job to repository: an error occured while retrieving the job.");
          LOG_ERROR(error);
       }
-      else
+      else if (!job.empty())
       {
          JobPtr existingJob = instance->jobRepository_->getJobById(job.find(JobField::Id)->second, "*");
          instance->updateJob(job, existingJob);
