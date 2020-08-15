@@ -178,11 +178,7 @@ Error parseJobName(const std::string& jobName, JobDesc* pJob)
    std::string rawName;
    error = zlib::decompressString(decodedName, &rawName);
    if (error)
-   {
-      // This is less serious, because the job name may not come from the launcher originally.
-      util::debugLog([jobId]() { return "Failed to decompress job name for job \"" + jobId + "\""; });
       return error;
-   }
 
    // Now parse the values encoded into the name out. There are 7 parts that should be captured by
    // the regex.
