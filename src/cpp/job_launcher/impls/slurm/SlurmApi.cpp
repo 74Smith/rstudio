@@ -503,6 +503,8 @@ Error SlurmApi::getJob(
          error = parseSlurmJob(trimmedJob, &jobsToSkip_, &desc);
          if (error)
             return onResult(desc, error);
+         else if (desc.empty())
+            return onResult(desc, Error(errc::JobNotFound, "Job " + id + " could not be found.", ERROR_LOCATION));
 
          if (desc[JobField::Id] != id)
          {

@@ -628,7 +628,7 @@ Error parseSlurmMetrics(const std::string& metricsStr, SlurmMetric* pSlurmMetric
 Error parseSlurmJob(const std::string& jobStr, std::set<std::string>* pJobsToSkip, JobDesc* pJobDesc)
 {
    Error error = doParseJob(jobStr, pJobsToSkip, pJobDesc);
-   if (error)
+   if (error || pJobDesc->empty())
       return error;
 
    // These are really just here in case of API changes. This doesn't error if the value isn't set
@@ -693,7 +693,7 @@ Error parseSlurmJobs(const std::string& jobsStr, std::set<std::string>* pJobsToS
 
       // Skip jobs which are not from the launcher and jobs which we couldn't parse.
       JobDesc jobDesc;
-      if (parseSlurmJob(line, pJobsToSkip, &jobDesc))
+      if (parseSlurmJob(line, pJobsToSkip, &jobDesc) || jobDesc.empty())
          continue;
 
       (*pJobList)[jobDesc[JobField::Id]] = jobDesc;
