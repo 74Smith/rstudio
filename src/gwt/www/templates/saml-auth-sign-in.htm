@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html>
+<html lang="en">
 
 <head>
 <meta charset="UTF-8" />
@@ -34,7 +34,7 @@ body, td {
    font-size: 12px;
 }
 
-#caption {
+.caption {
   text-align: center;
   font-size: 14px;
   margin-right: 0;
@@ -51,7 +51,7 @@ input[type=text], input[type=password] {
   outline: none;
 }
 
-#buttonpanel {
+.buttonpanel {
   text-align: center;
   margin-top: 20px;
   margin-bottom: 20px;
@@ -101,7 +101,7 @@ div.signinhidden {
 
 <body onLoad="document.login_form.signinbutton.focus()">
 
-<h3 id="banner">
+<header id="banner">
   <div id="logo">
     #!logoHtml#
   </div>
@@ -109,8 +109,9 @@ div.signinhidden {
     <span id="license-prefix">#licensePrefix#</span>
     <span id="licensee">#licensee#</span>
   </div>
-</h3>
+</header>
 
+<main>
 <div id="errorpanel">
 <p id="errortext">Error: #errorMessage#</p>
 </div>
@@ -120,32 +121,35 @@ div.signinhidden {
       method='POST' enctype='application/x-www-form-urlencoded'
       onsubmit='return disableMe();'>
 
-<table id="border" align="center" width="100%">
+<table role="presentation" id="border" align="center" width="100%">
   <tr>
     <td>
-      <div id="controls">
-        <h2 id="caption">Sign into RStudio with SAML SSO</h2>
-        <div style="display: #staySignedInDisplay#;">
-          <input type="checkbox" name="staySignedIn" id="staySignedIn" value="1"/>
-          <label for="staySignedIn">Stay signed in when browser closes</label>
-          <p style="display: #authTimeoutMinutesDisplay#;">
-            <span style="font-size:10px">You will automatically be signed out after #authTimeoutMinutes# minutes of inactivity.</span>
-        </p>
+      <div role="group" aria-labelledby="caption_header">
+        <div id="controls">
+          <h1 id="caption_header" class="caption">Sign into RStudio with SAML SSO</h1>
+          <div style="display: #staySignedInDisplay#;">
+            <input type="checkbox" name="staySignedIn" id="staySignedIn" value="1"/>
+            <label for="staySignedIn">Stay signed in when browser closes</label>
+            <p style="display: #authTimeoutMinutesDisplay#;">
+              <span style="font-size:10px">You will automatically be signed out after #authTimeoutMinutes# minutes of inactivity.</span>
+          </p>
+          </div>
+          <input type="hidden" name="csrf-token" value="#csrf_token#" />
+          <input type='hidden' name='appUri' value='#appUri#'/>
+          <div class="buttonpanel">
+            <button id="signinbutton" class="fancy">Sign in with SAML</button>
+          </div>
         </div>
-        <input type="hidden" name="csrf-token" value="#csrf_token#" />
-        <input type='hidden' name='appUri' value='#appUri#'/>
-        <div id="buttonpanel">
-          <button id="signinbutton" class="fancy">Sign in with SAML</button>
+        <div id="goback" class="signinhidden">
+          <h1 class="caption">Signed Out</h1>
+          <p role="alert" aria-atomic="true">This browser was signed out from RStudio due to inactivity or by a manual sign out initiated from another tab. A new sign in was detected and you may now return to RStudio using the button below.</p>
+          <div class="buttonpanel"><button class="fancy" type="button" onclick="window.location = responseURL;">Return to RStudio</button></div>
         </div>
       </div>
-      <div id="goback" class="signinhidden">
-        <h1 id="caption">Signed Out</h1>
-        <p role="alert" aria-atomic="true">This browser was signed out from RStudio due to inactivity or by a manual sign out initiated from another tab. A new sign in was detected and you may now return to RStudio using the button below.</p>
-        <div id="buttonpanel"><button class="fancy" type="button" onclick="window.location = responseURL;">Return to RStudio</button></div>
-     </div>
     </td>
   </tr>
 </table>
+</form>
 <div class="signin-spinner-holder">
   <div aria-live="polite" class="visuallyhidden" id="progress-message"></div>
   <div role="progressbar" aria-labelledby="progress-message" id="spinner" class="signin-hidden signin-spinner">
@@ -159,6 +163,7 @@ div.signinhidden {
 #!loginPageHtml#
 </div>
 
+</main>
 <script type="text/javascript">
   function speakError() {
     document.getElementById("live-error").innerText = document.getElementById("errortext").innerText;
