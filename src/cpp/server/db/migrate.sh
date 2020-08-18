@@ -65,9 +65,27 @@ sed -i '/PRAGMA/d' $SQLITE_DUMP_FILE
 # Convert column types.
 sed -i 's/boolean/smallint/ig' $SQLITE_DUMP_FILE # postgres has booleans but the default is FALSE not zero.
 
+# check if there are users in the database and if so ask for confirmation
+function confirm {
+    USERCOUNT=$(psql -t -A $PG_DB_NAME $PG_USER_NAME -h $PG_HOST -p $PG_PORT -c "SELECT COUNT(*) FROM licensed_users;")
+    if [[ $? -eq 0 && $USERCOUNT != "0" ]]; then
+        read -p "Your database already has user data. This will drop the database '$PG_DB_NAME'. Are you sure? " -n 1 -r
+        echo    # (optional) move to a new line
+        if [[ $REPLY =~ ^[Yy]$ ]]
+        then
+            echo "Proceeding..."
+        else
+            echo "Aborting migration"
+            exit 0
+            rm $SQLITE_DUMP_FILE
+        fi
+    fi
+}
+
 echo "Using PostreSQL database '$PG_DB_NAME' with user '$PG_USER_NAME' at $PG_HOST:$PG_PORT"
 # Recreate the database unless otherwise requested to keep it
 if [[ -z $NONEWDB ]]; then
+    confirm
     echo "Dropping the '$PG_DB_NAME' database"
     dropdb --if-exists -U $PG_USER_NAME -h $PG_HOST -p $PG_PORT $PG_DB_NAME 2>&1 >> $LOGFILE
     if [[ $? -ne 0 ]]; then
@@ -83,6 +101,7 @@ if [[ -z $NONEWDB ]]; then
         exit 1
     fi
 else
+    confirm
     echo "Dropping all RStudio tables from the '$PG_DB_NAME' database"
     echo "$TABLES" |
     while read table_name; do
