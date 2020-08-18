@@ -62,11 +62,7 @@ fi
 
 # PRAGMAs are specific to SQLite3.
 sed -i '/PRAGMA/d' $SQLITE_DUMP_FILE
-# Convert sequences.
-sed -i '/sqlite_sequence/d ; s/integer PRIMARY KEY AUTOINCREMENT/serial PRIMARY KEY/ig' $SQLITE_DUMP_FILE
-sed -i '/sqlite_sequence/d ; s/integer NOT NULL PRIMARY KEY AUTOINCREMENT/serial NOT NULL PRIMARY KEY/ig' $SQLITE_DUMP_FILE
 # Convert column types.
-sed -i 's/datetime/timestamp/g ; s/integer[(][^)]*[)]/integer/g ; s/text[(]\([^)]*\)[)]/varchar(\1)/g' $SQLITE_DUMP_FILE
 sed -i 's/boolean/smallint/ig' $SQLITE_DUMP_FILE # postgres has booleans but the default is FALSE not zero.
 
 echo "Using PostreSQL database '$PG_DB_NAME' with user '$PG_USER_NAME' at $PG_HOST:$PG_PORT"
@@ -139,13 +135,6 @@ if [[ $? -ne 0 ]]; then
     exit 1
 fi
 
-# Update Postgres sequences.
-#psql $PG_DB_NAME $PG_USER_NAME -h $PG_HOST -p $PG_PORT -c "\ds" | grep sequence | cut -d'|' -f2 | tr -d '[:blank:]' |
-#while read sequence_name; do
-#  table_name=${sequence_name%_id_seq}
-#
-#  psql $PG_DB_NAME $PG_USER_NAME -h $PG_HOST -p $PG_PORT -c "select setval('$sequence_name', (select max(id) from $table_name))"
-#done
 VERIFIED=1
 echo "Verifying data..."
 echo "$TABLES" |
