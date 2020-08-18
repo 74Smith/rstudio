@@ -58,16 +58,11 @@ password=postgres
 
 ## Migration
 
-When changing database providers, you **must** migrate your existing database data from your current database provider to the new provider to prevent unexpected data loss. At this time, RStudio does not provide a utility to do this for you, so you have to do this manually using existing database tools.
+When changing database providers, you **must** migrate your existing database data from your current database provider to the new provider to prevent unexpected data loss.
 
 The following steps should be taken to perform a successful migration:
 
 1. Stop RStudio Server
-2. Dump all data from your current database to a file using your database tools of choice. For SQLite, you can run `sqlite3 <path_to_db>` followed by `.output <path>.sql` and then `.dump` to dump the data to a file. For PostgreSQL, you can use `pgadmin4` to backup the database data.
-3. Switch to the new database provider by modifying the */etc/rstudio/database.conf* file, and creating an empty database (`rstudio` by default when not specified) if switching to PostgreSQL.
-4. Restart RStudio Server - this will cause empty database tables to be created in the new database
-5. Stop RStudio Server
-6. Import the data from the sql file generated in step 2 into the new database using the database tool of your choosing. Note that the table creation statements do not need to be run, as RStudio created them in step 4. 
-7. Once the data has been imported to the new database, restart RStudio Server.
-
-
+2. Switch to the new database provider by modifying the *`/etc/rstudio/database.conf`* file, and creating an empty database (`rstudio` by default when not specified) if switching to PostgreSQL. If you are storing the SQLite database in a different location be sure to keep the `directory` option in the file during the migration.
+3. Run the command `/usr/lib/rstudio-server/bin/migrate.sh`. Watch for the output, confirm that the migration was successful.
+4. Once the data has been imported to the new database, restart RStudio Server.
