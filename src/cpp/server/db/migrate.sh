@@ -76,12 +76,14 @@ if [[ -z $NONEWDB ]]; then
     dropdb --if-exists -U $PG_USER_NAME -h $PG_HOST -p $PG_PORT $PG_DB_NAME 2>&1 >> $LOGFILE
     if [[ $? -ne 0 ]]; then
         echo "Failed to drop the database, stopping"
+        rm $SQLITE_DUMP_FILE
         exit 1
     fi
     echo "Creating the '$PG_DB_NAME' database"
     createdb -U $PG_USER_NAME -h $PG_HOST -p $PG_PORT $PG_DB_NAME 2>&1 >> $LOGFILE
     if [[ $? -ne 0 ]]; then
         echo "Failed to create the database, stopping"
+        rm $SQLITE_DUMP_FILE
         exit 1
     fi
 else
@@ -91,6 +93,7 @@ else
         psql $PG_DB_NAME $PG_USER_NAME -h $PG_HOST -p $PG_PORT -c "DROP TABLE $table_name;" 2>&1 >> $LOGFILE
         if [[ $? -ne 0 ]]; then
             echo "Failed to drop the table '$table_name', stopping"
+            rm $SQLITE_DUMP_FILE
             exit 1
         fi
     done
@@ -100,8 +103,13 @@ echo "Importing RStudio tables into the '$PG_DB_NAME' database"
 psql $PG_DB_NAME $PG_USER_NAME -h $PG_HOST -p $PG_PORT < $SQLITE_DUMP_FILE 2>&1 >> $LOGFILE
 if [[ $? -ne 0 ]]; then
     echo "Failed to load database from '$(realpath $SQLITE_DUMP_FILE)', stopping"
+    echo "DUMP FILE:" >> $LOGFILE
+    echo "----------" >> $LOGFILE
+    cat $SQLITE_DUMP_FILE >> $LOGFILE
+    rm $SQLITE_DUMP_FILE
     exit 1
 fi
+rm $SQLITE_DUMP_FILE
 
 echo "Adjust RStudio tables type for the '$PG_DB_NAME' database"
 # Use Postgres booleans - first generate the SQL for:
