@@ -3,6 +3,18 @@
 # Some column types are not handled (e.g blobs).
 CONFIGFILE=/etc/rstudio/database.conf
 echo "Starting RStudio database migration from SQLite to PostgreSQL"
+
+LITECMD=$(command -v sqlite3)
+if [[ -z $LITECMD ]]; then
+    echo "RStudio database migration requires the command 'sqlite3' to export its database, please install this command and try again"
+    exit 1
+fi
+PSQLCMD=$(command -v psql)
+if [[ -z $PSQLCMD ]]; then
+    echo "RStudio database migration requires the command 'psql' to import its database, please install this command and try again"
+    exit 1
+fi
+
 echo "Using settings from $CONFIGFILE"
 
 LOGFILE=migrate.log
@@ -47,6 +59,10 @@ fi
 
 # Do not migrate if PostgreSQL version < 9.5
 PGVER=$(psql -A -t -U rstudio-server -d rstudio -c "SHOW server_version;" | cut -d' ' -f 1)
+if [[ $? -ne 0 ]]; then
+    echo "Failed to obtain PostgreSQL version, stopping"
+    exit 1
+fi
 UNSUPPORTED=$(echo "$PGVER < 9.5" |bc -l)
 if [[ $UNSUPPORTED -eq 1 ]]; then
     echo "Unsupported PostgreSQL version $PGVER. Minimum supported version is 9.5, stopping"
