@@ -45,6 +45,14 @@ if [[ -z $PG_PORT ]]; then
     PG_PORT="5432"
 fi
 
+# Do not migrate if PostgreSQL version < 9.5
+PGVER=$(psql -A -t -U rstudio-server -d rstudio -c "SHOW server_version;" | cut -d' ' -f 1)
+UNSUPPORTED=$(echo "$PGVER < 9.5" |bc -l)
+if [[ $UNSUPPORTED -eq 1 ]]; then
+    echo "Unsupported PostgreSQL version $PGVER. Minimum supported version is 9.5, stopping"
+    exit 1
+fi
+
 SQLITE_DUMP_FILE=/tmp/sqlite_data.sql
 
 echo "Dumping SQLite database from $SQLITE_DB_PATH"
