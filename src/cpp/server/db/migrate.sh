@@ -83,8 +83,8 @@ function confirm {
 }
 
 echo "Using PostreSQL database '$PG_DB_NAME' with user '$PG_USER_NAME' at $PG_HOST:$PG_PORT"
-# Recreate the database unless otherwise requested to keep it
-if [[ -z $NONEWDB ]]; then
+# Keep an existing database unless requested to drop it and create a new one
+if [[ ! -z $NEWDB ]]; then
     confirm
     echo "Dropping the '$PG_DB_NAME' database"
     dropdb --if-exists -U $PG_USER_NAME -h $PG_HOST -p $PG_PORT $PG_DB_NAME 2>&1 >> $LOGFILE
