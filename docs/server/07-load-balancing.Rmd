@@ -126,6 +126,12 @@ server-shared-storage-path=/shared/rstudio-server/shared-storage
 
 For convenience, this path will often be located on the same volume used for shared home directory storage (e.g. at path `/home/rstudio-server/shared-storage`).
 
+### Launcher Considerations
+
+If you are running RStudio Server load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all RSP nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from RSP nodes other than where their sessions were initiated.
+
+For more information, see [RStudio Server Pro Integration].
+
 ### File Locking
 
 In order to synchronize the creation of sessions across multiple nodes RStudio Server uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. RStudio Server includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
