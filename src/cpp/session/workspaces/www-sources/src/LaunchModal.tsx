@@ -79,11 +79,11 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
                </div>
                <div className="modal-footer"> 
                  {!this.props.hideCancel && 
-                 <button type="button" className="btn btn-default" data-dismiss="modal">
+                 <button id="launchDialogCancelBtn" type="button" className="btn btn-default" data-dismiss="modal">
                    Cancel
                  </button>
                  }
-                 <button type="button" className="btn btn-primary" onClick={this.accept}>
+                 <button id="launchDialogOkBtn" type="button" className="btn btn-primary" onClick={this.accept}>
                    {this.state.ok}
                  </button>
                </div>
