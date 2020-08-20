@@ -357,7 +357,7 @@ Both RStudio Server Pro and the Job Launcher services can be load balanced, prov
 
 > Note: in this mode, when using the local Launcher, sessions will be balanced according to the setting you have defined under `balancer` in */etc/rstudio/load-balancer*.
 
-However, if you want to scale the Job Launcher separately via an external load balancer, RSP should be configured to point to a load balanced instance of the Job Launcher. In most cases, the load balancer should be configured for sticky sessions, which will ensure that every instance of RSP connects to just one Job Launcher node, providing the most consistent view of the current job state. For more information on configuring the Job Launcher for load balancing, see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html).
+However, if you want to scale the Job Launcher separately via an external load balancer, RSP should be configured to point to an externally load balanced instance of the Job Launcher. In most cases, the external load balancer should be configured for sticky sessions, which will ensure that each instance of RSP connects to just one Job Launcher node, providing the most consistent view of the current job state. For more information on configuring the Job Launcher for load balancing, see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html).
 
 It should be noted that in most cases, load balancing is not needed for performance reasons, and is generally used for redundancy purposes. 
 
