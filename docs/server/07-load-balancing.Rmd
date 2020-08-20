@@ -331,7 +331,7 @@ This is merely one example as there are many ways to route traffic to multiple s
 
 ### External Load Balancers
 
-When using an external load balancer with a Multiple Node Routing configuration, the external balancer should be configured only in an active/passive way (not round-robin). This means that all requests should be routed by the external load balancer to a single RStudio Server node, up to an event where that node becomes unavailable or unresponsive, at which point the external load balancer should select a different RStudio Server node.
+When using an external load balancer with a Multiple Node Routing configuration, the external balancer should be configured only in an active/passive way (not round-robin). This means that all requests should be routed by the external load balancer to a single RStudio Server node, until that node becomes unavailable or unresponsive, at which point the external load balancer should select a different RStudio Server node.
 
 RStudio Server itself **always** operates in an active-active way, deciding where new sessions will be started, and routing requests to existing sessions, regardless of which node requests arrive on. Consequently, having the external balancer select different nodes per request will not actually help balance the R session load, and has been known to lead to session connectivity issues.
 
