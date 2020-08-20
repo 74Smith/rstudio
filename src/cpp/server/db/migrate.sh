@@ -58,7 +58,7 @@ if [[ -z $PG_PORT ]]; then
 fi
 
 # Do not migrate if PostgreSQL version < 9.5
-PGVER=$(psql -A -t -U rstudio-server -d rstudio -c "SHOW server_version;" | cut -d' ' -f 1)
+PGVER=$(psql -A -t $PG_DB_NAME $PG_USER_NAME -h $PG_HOST -p $PG_PORT -c "SHOW server_version;" | cut -d' ' -f 1)
 if [[ $? -ne 0 ]]; then
     echo "Failed to obtain PostgreSQL version, stopping"
     exit 1
