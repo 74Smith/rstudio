@@ -14,8 +14,8 @@ The local plugin does not require configuration, and it is recommended you do no
 
 | Config Option | Description                                                                                                                          | Required (Y/N) | Default Value  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------- | -------------- |
-| server-user   | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N**          | rstudio-server |
-| thread-pool-size | Size of the thread pool used by the plugin                                                                                        | **N**          | Number of CPUs * 2 |
+| server-user   | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. It is recommended not to change the default value, as this is populated by the Launcher service itself. | **N**          | rstudio-server |
+| thread-pool-size | Size of the thread pool used by the plugin. It is recommended not to change the default value, as this is populated by the Launcher service itself. | **N**          | Number of CPUs * 2 |
 | enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                    | **N**          | 0              |
 | scratch-path | Scratch directory where the plugin writes temporary state                                                                             | **N**          | /var/lib/rstudio-launcher/{name of plugin} |
 | job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
