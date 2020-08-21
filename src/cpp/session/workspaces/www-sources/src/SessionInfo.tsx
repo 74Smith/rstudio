@@ -58,7 +58,7 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, ISe
          <div className="modal-dialog" role="document">
            <div className="rstudio-modal modal-content">
              <div className="modal-header">
-               <button type="button" className="close" data-dismiss="modal" aria-label="Cancel"><span aria-hidden="true">&times;</span></button>
+               <button id="sessionInfoCancelBtn" type="button" className="close" data-dismiss="modal" aria-label="Cancel"><span aria-hidden="true">&times;</span></button>
                <h4 className="modal-title">Session Info: {session.display_name}</h4>
              </div>
              <div className="modal-body">
@@ -100,7 +100,7 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, ISe
                }
              </div>
              <div className="modal-footer">
-               <button type="button" className="btn btn-primary" data-dismiss="modal">
+               <button id="sessionInfoOkBtn" type="button" className="btn btn-primary" data-dismiss="modal">
                  OK
                </button>
              </div>
