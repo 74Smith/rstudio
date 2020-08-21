@@ -118,10 +118,7 @@ std::string applicationSignInURL(const http::Request& request,
 
 std::string getUserIdentifier(const core::http::Request& request)
 {
-   if (server::options().authNone())
-      return core::system::username();
-   else
-      return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
+   return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
@@ -225,6 +222,13 @@ void signIn(const http::Request& request,
    std::string cookieUsername = auth::handler::getUserIdentifier(request, true);
    if (!cookieUsername.empty())
    {
+      pResponse->setMovedTemporarily(request, "./");
+      return;
+   }
+
+   if (server::options().authNone())
+   {
+      auth::handler::setSignInCookies(request, core::system::username(), false, pResponse);
       pResponse->setMovedTemporarily(request, "./");
       return;
    }
