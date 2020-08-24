@@ -339,7 +339,12 @@ public:
          {
             std::string paramName = param.substr(0, equalPos);
             std::string paramValue = param.substr(equalPos + 1);
-            *pConnectionStr += " " +  paramName + "='" + http::util::urlDecode(paramValue) + "'";
+            paramValue = http::util::urlDecode(paramValue);
+
+            // escape ' characters to allow them in the param value
+            boost::replace_all(paramValue, "'", "\\'");
+
+            *pConnectionStr += " " +  paramName + "='" + paramValue + "'";
          }
          else
          {
@@ -356,16 +361,12 @@ public:
    Error addPassword(const PostgresqlConnectionOptions& options, std::string* pConnectionStr) const
    {
       // if not using password authentication (or perhaps it is hardcoded into the connection uri), bail
-      if (options.password.empty() && options.encryptedPassword.empty())
+      if (options.password.empty())
          return Success();
 
       std::string password = options.password;
-      if (!options.encryptedPassword.empty())
-      {
-         // TO-DO: decrypt the password
-         std::string decryptedPassword = options.encryptedPassword;
-         password = decryptedPassword;
-      }
+
+      // TO-DO: decrypt the password - warn if the password is unencrypted
 
       // escape ' characters to allow them in the password
       boost::replace_all(password, "'", "\\'");

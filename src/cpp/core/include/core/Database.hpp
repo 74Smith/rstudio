@@ -45,7 +45,6 @@ struct PostgresqlConnectionOptions
    std::string port;
    std::string user;
    std::string password;
-   std::string encryptedPassword;
    std::string connectionUri;
    int connectionTimeoutSeconds;
 };

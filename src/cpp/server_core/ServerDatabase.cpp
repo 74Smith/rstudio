@@ -48,7 +48,6 @@ constexpr const char* kDefaultPostgresqlDatabasePort = "5432";
 constexpr const char* kDatabaseUser = "user";
 constexpr const char* kDefaultPostgresqlDatabaseUser = "postgres";
 constexpr const char* kDatabasePassword = "password";
-constexpr const char* kDatabaseEncryptedPassword = "encrypted-password";
 constexpr const char* kPostgresqlDatabaseConnectionTimeoutSeconds = "connnection-timeout-seconds";
 constexpr const int   kDefaultPostgresqlDatabaseConnectionTimeoutSeconds = 10;
 constexpr const char* kPostgresqlDatabaseConnectionUri = "connection-uri";
@@ -114,7 +113,6 @@ Error readOptions(const std::string& databaseConfigFile,
       options.host = settings.get(kDatabaseHost, kDefaultDatabaseHost);
       options.user = settings.get(kDatabaseUser, kDefaultPostgresqlDatabaseUser);
       options.password = settings.get(kDatabasePassword, std::string());
-      options.encryptedPassword = settings.get(kDatabaseEncryptedPassword, std::string());
       options.port = settings.get(kDatabasePort, kDefaultPostgresqlDatabasePort);
       options.connectionTimeoutSeconds = settings.getInt(kPostgresqlDatabaseConnectionTimeoutSeconds,
                                                          kDefaultPostgresqlDatabaseConnectionTimeoutSeconds);
