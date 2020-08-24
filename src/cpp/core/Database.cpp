@@ -163,7 +163,7 @@ public:
          // prefer connection-uri
          if (!options.connectionUri.empty())
          {
-            Error error = parseConnectionUri(options.connectionUri, &connectionStr);
+            Error error = parseConnectionUri(options.connectionUri, !options.password.empty(), &connectionStr);
             if (error)
                return error;
          }
@@ -199,7 +199,9 @@ public:
       }
    }
 
-   Error parseConnectionUri(const std::string& uri, std::string* pConnectionStr) const
+   Error parseConnectionUri(const std::string& uri,
+                            bool skipPassword,
+                            std::string* pConnectionStr) const
    {
       boost::regex re("(postgres|postgresql)://([^/#?]+)(.*)", boost::regex::icase);
       boost::cmatch matches;
@@ -327,7 +329,7 @@ public:
          *pConnectionStr += " port='" + http::util::urlDecode(port) + "'";
       if (!user.empty())
          *pConnectionStr += " user='" + http::util::urlDecode(user) + "'";
-      if (!password.empty())
+      if (!password.empty() && !skipPassword)
          *pConnectionStr += " password='" + http::util::urlDecode(password) + "'";
       if (!database.empty())
          *pConnectionStr += " dbname='" + http::util::urlDecode(database) + "'";
