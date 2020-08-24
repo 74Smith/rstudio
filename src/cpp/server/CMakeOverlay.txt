@@ -28,6 +28,7 @@ add_subdirectory(filebase)
 add_subdirectory(launcher)
 add_subdirectory(monitor)
 add_subdirectory(acls)
+add_subdirectory(encrypt)
 
 # install configured rsession-standalone script
 set(RSERVER_EXTRAS_SCRIPTS_DIR "extras/scripts")

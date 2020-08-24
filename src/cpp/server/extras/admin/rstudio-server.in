@@ -50,6 +50,14 @@ unlockUser() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1
 }
 
+encryptPass() {
+  secureCookieKey=$(sed -n /^secure-cookie-key-file=/s/^secure-cookie-key-file=//p /etc/rstudio/rserver.conf)
+  if [ -z "$secureCookieKey" ]; then
+    secureCookieKey="/etc/rstudio/secure-cookie-key"
+  fi
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-encrypt $secureCookieKey
+}
+
 serverUser() {
   userStr=$(sed -n /^server-user=/s/^server-user=//p /etc/rstudio/rserver.conf)
   if [ -z "$userStr" ]; then
@@ -334,6 +342,10 @@ case "$1" in
 
     unlock-user)
         unlockUser $2
+        ;;
+
+    encrypt-password)
+        encryptPass
         ;;
 
     *)
