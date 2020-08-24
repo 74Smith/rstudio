@@ -48,8 +48,10 @@ constexpr const char* kDefaultPostgresqlDatabasePort = "5432";
 constexpr const char* kDatabaseUser = "user";
 constexpr const char* kDefaultPostgresqlDatabaseUser = "postgres";
 constexpr const char* kDatabasePassword = "password";
+constexpr const char* kDatabaseEncryptedPassword = "encrypted-password";
 constexpr const char* kPostgresqlDatabaseConnectionTimeoutSeconds = "connnection-timeout-seconds";
 constexpr const int   kDefaultPostgresqlDatabaseConnectionTimeoutSeconds = 10;
+constexpr const char* kPostgresqlDatabaseConnectionUri = "connection-uri";
 
 // environment variables
 constexpr const char* kDatabaseMigrationsPathEnvVar = "RS_DB_MIGRATIONS_PATH";
@@ -112,11 +114,31 @@ Error readOptions(const std::string& databaseConfigFile,
       options.host = settings.get(kDatabaseHost, kDefaultDatabaseHost);
       options.user = settings.get(kDatabaseUser, kDefaultPostgresqlDatabaseUser);
       options.password = settings.get(kDatabasePassword, std::string());
+      options.encryptedPassword = settings.get(kDatabaseEncryptedPassword, std::string());
       options.port = settings.get(kDatabasePort, kDefaultPostgresqlDatabasePort);
       options.connectionTimeoutSeconds = settings.getInt(kPostgresqlDatabaseConnectionTimeoutSeconds,
                                                          kDefaultPostgresqlDatabaseConnectionTimeoutSeconds);
+      options.connectionUri = settings.get(kPostgresqlDatabaseConnectionUri, std::string());
       *pOptions = options;
-      LOG_INFO_MESSAGE("Connecting to Postgres database " + options.user + "@" + options.host);
+
+      if (!options.connectionUri.empty() &&
+          (options.database != kDefaultDatabaseName ||
+           options.host != kDefaultDatabaseHost ||
+           options.user != kDefaultPostgresqlDatabaseUser ||
+           options.port != kDefaultPostgresqlDatabasePort ||
+           options.connectionTimeoutSeconds != kDefaultPostgresqlDatabaseConnectionTimeoutSeconds))
+      {
+         LOG_WARNING_MESSAGE("A " + std::string(kPostgresqlDatabaseConnectionUri) +
+                                " was specified for Postgres database connection"
+                                " in addition to other connection parameters. Only the " +
+                                std::string(kPostgresqlDatabaseConnectionUri) +
+                                " and password settings will be used.");
+      }
+
+      if (options.connectionUri.empty())
+         LOG_INFO_MESSAGE("Connecting to Postgres database " + options.user + "@" + options.host);
+      else
+         LOG_INFO_MESSAGE("Connecting to Postgres database: " + options.connectionUri);
 
       checkConfFilePermissions = true;
    }

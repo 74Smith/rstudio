@@ -56,6 +56,24 @@ username=postgres
 password=postgres
 ```
 
+PostgreSQL connection URIs are also supported if preferred. If specifying additional options than the ones provided above, such as `sslmode`, the use of a URI is required.
+
+For example:
+
+*/etc/rstudio/database.conf*
+
+```ini
+provider=postgresql
+
+# Specifies the connetion URL in the form of a postgresql:// connection URL. This can be used if you need
+# to set special database settings that are not available with the other parameters. If set, this parameter will
+# override any other postgresql parameters that have been set. The password or encrypted-password will automatically 
+# be appended to the connection-uri for convenience.
+connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=public
+```
+
+TO-DO: Talk about how to use an encrypted password!
+
 ## Migration
 
 When changing database providers, you **must** migrate your existing database data from your current database provider to the new provider to prevent unexpected data loss.
