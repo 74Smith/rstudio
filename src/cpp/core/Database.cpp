@@ -271,12 +271,13 @@ public:
                                ERROR_LOCATION);
          }
 
-         host = host.substr(0, squareEnd);
-         size_t colonPos = host.find(squareEnd + 1);
+         std::string ip6Host = host.substr(0, squareEnd + 1);
+         size_t colonPos = host.find(':', squareEnd + 1);
          if (colonPos != std::string::npos)
          {
             port = host.substr(colonPos + 1);
          }
+         host = ip6Host;
       }
       else
       {

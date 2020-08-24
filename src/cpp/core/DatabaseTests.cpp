@@ -516,6 +516,11 @@ TEST_CASE("Database", "[.database]")
       options.password = "abc123";
       CHECK_FALSE(validateOptions(options, &connectionStr));
       CHECK(connectionStr == "host='myhost' user='joe' dbname='rstudio-test' sslmode='disable' options='-csearch_path=public' random-value='something with spaces' password='abc123'");
+
+      options.connectionUri = "postgres://joe@[fd9a:3b89:ca91:43a2:0:0:0:0]:2345/rstudio-test";
+      options.password = "12345";
+      CHECK_FALSE(validateOptions(options, &connectionStr));
+      CHECK(connectionStr == "host='[fd9a:3b89:ca91:43a2:0:0:0:0]' port='2345' user='joe' dbname='rstudio-test' password='12345'");
    }
 }
 
