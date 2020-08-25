@@ -697,6 +697,7 @@ test_context("LocalLauncherApiTests")
       std::vector<double> cpuPercents2;
       bool stream1Complete = false;
       bool stream2Complete = false;
+      bool streamsComplete = false;
 
       communicator->onResponse = [&](const PluginResponse& response)
       {
@@ -711,6 +712,8 @@ test_context("LocalLauncherApiTests")
          const JobResourceUtilizationResponse& resourceResponse = dynamic_cast<const JobResourceUtilizationResponse&>(response);
 
          CHECK((resourceResponse.sequences.size() == 1 || resourceResponse.sequences.size() == 2));
+
+         boost::unique_lock<boost::mutex> lock(mutex);
 
          if (resourceResponse.sequences.size() == 1)
          {
@@ -744,8 +747,8 @@ test_context("LocalLauncherApiTests")
 
          if (stream1Complete && stream2Complete)
          {
-            boost::unique_lock<boost::mutex> lock(mutex);
-            cond.notify_one();
+            streamsComplete = true;
+            cond.notify_all();
          }
       };
 
@@ -760,11 +763,10 @@ test_context("LocalLauncherApiTests")
       api->handleGetJobResourceUtilization(resourceRequest2);
       api->handleGetJobResourceUtilization(resourceRequest3);
 
-      bool timedOut = !cond.timed_wait<seconds>(lock, seconds(20));
+      bool timedOut = !cond.timed_wait<seconds>(lock, seconds(20), [&]{return streamsComplete;});
 
       CHECK(!timedOut);
-      CHECK(stream1Complete);
-      CHECK(stream2Complete);
+      CHECK(streamsComplete);
 
       // compare resource utilization values
       // on average, job2 should be significantly lower
@@ -1103,7 +1105,7 @@ test_context("LocalLauncherApiTests")
       lock.lock();
       if (!gotJobStatus)
       {
-         bool timedOut = !cond.timed_wait(lock, seconds(15));
+         bool timedOut = !cond.timed_wait(lock, seconds(15), [&]{return gotJobStatus;});
          CHECK(!timedOut);
          CHECK(gotJobStatus);
       }
