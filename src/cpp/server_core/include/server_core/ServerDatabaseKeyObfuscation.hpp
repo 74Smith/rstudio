@@ -13,10 +13,4 @@
  *
  */
 
-// this macro obfuscate the encryption key used for the postgres password, 
-// with the goal of making it difficult to decrypt the password even if
-// the customer leaks their own (secure cookie) key. The "magic numbers"
-// here are used by other Pro products with the same purpose
-#define OBFUSCATE_KEY(key) \
-std::vector<unsigned char> obscure{223, 99, 111, 160, 122, 212, 223, 105, 37, 190}; \
-for (std::size_t i = 0; i < key.size(); ++i) { key[i] ^= obscure[i % obscure.size()]; }
+#define OBFUSCATE_KEY(key) (key)

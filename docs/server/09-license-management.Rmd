@@ -110,7 +110,9 @@ $ sudo rstudio-server license-manager status-offline
 
 ### Extending Evaluations
 
-If you are unable to complete your evaluation of RStudio Server during the initial evaluation period, contact your Customer Success Representative or RStudio Sales (<sales@rstudio.com>) to obtain a key with an extended evaluation period. 
+If you are unable to complete your evaluation of RStudio Connect during the
+initial evaluation period, contact your Customer Success Representative or
+RStudio Sales (<sales@rstudio.com>) to speak about your evaluation process and how we may be able to help with the remaining items you need to test.
 
 Once you have the key, supply it to RStudio Server using the `extend-evaluation` command.
 
