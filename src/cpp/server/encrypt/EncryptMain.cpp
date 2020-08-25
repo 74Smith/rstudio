@@ -25,6 +25,7 @@
 #include <core/system/System.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
+#include <server_core/ServerDatabaseKeyObfuscation.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -82,16 +83,10 @@ int main(int argc, char* const argv[])
       }
 
       std::string secureKey = core::http::secure_cookie::getKey();
+      OBFUSCATE_KEY(secureKey);
+
       std::vector<unsigned char> key;
       std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
-
-      // security by obscurity: Transform what's on disk by xor-ing it with some hard-coded stuff.
-      // this ensures that if the key leaks only the pairing implementation will be able to decrypt
-      std::vector<unsigned char> obscure{223, 99, 111, 160, 122, 212, 223, 105, 37, 190};
-      for (std::size_t i = 0; i < key.size(); ++i)
-      {
-         key[i] ^= obscure[i % obscure.size()];
-      }
 
       std::vector<unsigned char> data;
       std::copy(input.begin(), input.end(), std::back_inserter(data));

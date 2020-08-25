@@ -14,6 +14,7 @@
  */
 
 #include <server_core/ServerDatabase.hpp>
+#include <server_core/ServerDatabaseKeyObfuscation.hpp>
 #include <server_core/http/SecureCookie.hpp>
 
 #include <boost/algorithm/string.hpp>
@@ -118,7 +119,9 @@ Error readOptions(const std::string& databaseConfigFile,
       options.connectionTimeoutSeconds = settings.getInt(kPostgresqlDatabaseConnectionTimeoutSeconds,
                                                          kDefaultPostgresqlDatabaseConnectionTimeoutSeconds);
       options.connectionUri = settings.get(kPostgresqlDatabaseConnectionUri, std::string());
-      options.secureKey = core::http::secure_cookie::getKey();
+      std::string secureKey = core::http::secure_cookie::getKey();
+      OBFUSCATE_KEY(secureKey);
+      options.secureKey = secureKey;
       *pOptions = options;
 
       if (!options.connectionUri.empty() &&

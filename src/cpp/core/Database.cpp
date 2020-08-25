@@ -380,14 +380,6 @@ public:
       std::vector<unsigned char> key;
       std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
 
-      // security by obscurity: Transform what's on disk by xor-ing it with some hard-coded stuff.
-      // this ensures that if the key leaks only the pairing implementation will be able to encrypt
-      std::vector<unsigned char> obscure{223, 99, 111, 160, 122, 212, 223, 105, 37, 190};
-      for (std::size_t i = 0; i < key.size(); ++i)
-      {
-         key[i] ^= obscure[i % obscure.size()];
-      }
-
       std::vector<unsigned char> decrypted;
       error = system::crypto::aesDecrypt(data, key, iv, decrypted);
       if (error)
