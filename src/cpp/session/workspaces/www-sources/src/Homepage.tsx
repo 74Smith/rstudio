@@ -205,7 +205,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                     <div className="menuItem">
                       <form method="post" action="../../../auth-sign-out">
                         <input type="hidden" name="csrf-token" ref={this.csrf}/>
-                        <input className="menuItem" type="submit" value="Sign Out" />
+                        <input id="signOutBtn" className="menuItem" type="submit" value="Sign Out" />
                       </form>
                     </div>
                   </div>
@@ -235,9 +235,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         &nbsp;&nbsp;
         {errorHeadline}
         <div className="error-actions">
-          <button onClick={ reload }>Retry</button>
+          <button id="jobsErrorRetryBtn" onClick={ reload }>Retry</button>
           &nbsp;
-          <button data-toggle="collapse" data-target="#job-error-details">
+          <button id="jobsErrorDetailsBtn" data-toggle="collapse" data-target="#job-error-details">
           Error Details
           </button>
         </div>
@@ -261,16 +261,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     const sessionsTitleButtons = enabled ? (
       <div className="actionBar inline showTitles">
       {model.remaining_sessions > 0 &&
-          <button className="action newSession emphasize" type="button" onClick={launchEmptyLambda}>
+          <button id="newSessionBtn" className="action newSession emphasize" type="button" onClick={launchEmptyLambda}>
             <span className="actionTitle">New Session</span>
           </button>
       }
       {model.has_sessions &&
         <div style={{display: 'inline-block'}}>
-          <button className="action suspend" type="button" onClick={suspendAllLambda}>
+          <button id="suspendAllBtn" className="action suspend" type="button" onClick={suspendAllLambda}>
             <span className="actionTitle">Suspend all</span>
           </button>
-          <button className="action quit" type="button" onClick={shutdownAllLambda}>
+          <button id="quitAllBtn" className="action quit" type="button" onClick={shutdownAllLambda}>
             <span className="actionTitle">Quit all</span>
           </button>
         </div>
@@ -342,10 +342,10 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const projectsTitleButtons = !model.launcher_sessions && enabled ? (
       <div className="actionBar inline showTitles">
-        <button className="action newProject emphasize" type="button">
+        <button id="newProjectBtn" className="action newProject emphasize" type="button">
           <a className="actionTitle" href={model.new_project_url}>New Project</a>
         </button>
-        <button className="action openProject" type="button">
+        <button id="openProjectBtn" className="action openProject" type="button">
           <a className="actionTitle" href={model.open_project_url}>Open Project</a>
         </button>
       </div>

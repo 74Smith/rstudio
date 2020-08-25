@@ -76,11 +76,12 @@ export default class Modal extends React.Component <IModalProps, IModalState> {
                </div>
                <div className="modal-footer">
                  { this.props.cancellable && 
-                   ( <button type="button" 
+                   ( <button type="button"
+                             id="modalCancelBtn"
                              className="btn btn-default" 
                              data-dismiss="modal"
                              onClick={this.cancel}>Cancel</button> ) }
-                 <button type="button" className="btn btn-primary" onClick={this.accept}>{this.props.acceptText}</button>
+                 <button id="modalOkBtn" type="button" className="btn btn-primary" onClick={this.accept}>{this.props.acceptText}</button>
                </div>
              </div>
            </div>

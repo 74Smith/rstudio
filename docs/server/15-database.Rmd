@@ -52,9 +52,30 @@ port=5432
 # Specifies the database connection username
 username=postgres
 
-# Specifies the database connection password
+# Specifies the database connection password. This may be encrypted with the secure-cookie-key.
+# The encrypted password can be generated using the helper command rstudio-server generate-password.
+# It is strongly recommended that you encrypt the password!
 password=postgres
 ```
+
+PostgreSQL connection URIs are also supported if preferred. If specifying additional options than the ones provided above, such as `sslmode`, the use of a URI is required.
+
+For example:
+
+*/etc/rstudio/database.conf*
+
+```ini
+provider=postgresql
+
+# Specifies the connection URL in the form of a postgresql:// connection URL. This can be used if you need
+# to set special database settings that are not available with the other parameters. If set, this parameter will
+# override any other postgresql parameters that have been set, with the exception of the password. A password in 
+# the URI is supported as a convenience but we strongly recommend using the separate password field, which will
+# always replace any password specified in the URI.
+connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=public
+```
+
+TO-DO: Talk about how to use an encrypted password!
 
 ## Migration
 
