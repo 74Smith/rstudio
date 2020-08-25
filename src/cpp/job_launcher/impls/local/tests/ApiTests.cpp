@@ -43,7 +43,12 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
 {
    MemoryFrameworkCommunicator()
    {
-      for (int i = 0; i < 2; ++i)
+      // NOTE - we currently perform assertions in callback threads
+      // Catch2 assertions are currently NOT thread safe, so this causes us to crash sometimes
+      //
+      // Because of this, we should ONLY start one thread here to greatly reduce our odds of
+      // crashing due to multithreaded access to assertion macros
+      for (int i = 0; i < 1; ++i)
       {
          threads.push_back(boost::shared_ptr<boost::thread>(
                               new boost::thread(&MemoryFrameworkCommunicator::workThread, this)));

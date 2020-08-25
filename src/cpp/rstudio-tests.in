@@ -183,10 +183,10 @@ if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "launcher" ]; then
     if [ -e ${CMAKE_CURRENT_BINARY_DIR}/job_launcher ]
     then
        echo Running 'launcher' tests...
-       runWatchdogProcess 10m true "${CMAKE_CURRENT_BINARY_DIR}/job_launcher/launcher-tests" -s
+       runWatchdogProcess 10m true "${CMAKE_CURRENT_BINARY_DIR}/job_launcher/launcher-tests"
 
        echo Running 'local launcher' tests
-       runWatchdogProcess 10m true "${CMAKE_CURRENT_BINARY_DIR}/job_launcher/impls/local/local-launcher-tests" -s
+       runWatchdogProcess 10m true "${CMAKE_CURRENT_BINARY_DIR}/job_launcher/impls/local/local-launcher-tests"
     fi
 fi
 
