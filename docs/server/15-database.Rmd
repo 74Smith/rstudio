@@ -53,7 +53,7 @@ port=5432
 username=postgres
 
 # Specifies the database connection password. This may be encrypted with the secure-cookie-key.
-# The encrypted password can be generated using the helper command rstudio-server generate-password.
+# The encrypted password can be generated using the helper command rstudio-server encrypt-password.
 # It is strongly recommended that you encrypt the password!
 password=postgres
 ```
@@ -75,7 +75,21 @@ provider=postgresql
 connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=public
 ```
 
-TO-DO: Talk about how to use an encrypted password!
+> **Note:** The password in `connection-uri` may contain characters that may need to be URL-encoded to work properly. Avoid this encoding by using the separate `password` field.
+
+#### PostgreSQL password encryption
+
+A plain-text password in the `password` or `connection-uri` options of the `/etc/rstudio/database.conf` must only be used temporily for testing purposes. A warning will be present in RStudio log output when a plain-text password is being used.
+We strongly recommend the password to be encrypted using the command `rstudio-server encrypt-password`, this way if you have to backup your configuration, save it a repository or share it with RStudio Support, your PostgreSQL will be protected.
+
+Use the following steps to encrypt the PostgreSQL password:
+- Remove the password from the `connection-uri` option if defined in the `database.conf` file.
+- Run the command `rstudio-server encrypt-password` (you may need `sudo`), and enter the PostgreSQL password.
+- Copy the resulting encrypted password printed in the terminal.
+- Add or replace the `password` option in the `database.conf` using the encrypted password copied above.
+- Restart RStudio. Confirm it operates normally. You should no longer see a warning about plain-text password in RStudio logs.
+
+> **Note:** Alternatively, you can also "pipe" your password to the `rstudio-server encrypt-password` command to skip the prompt.
 
 ## Migration
 
