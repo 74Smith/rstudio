@@ -27,18 +27,8 @@
 using namespace rstudio;
 using namespace rstudio::core;
 
-namespace rstudio {
-namespace server {
-namespace encrypt {
-
-} // namespace encrypt
-} // namespace server
-} // namespace rstudio
-
 int main(int argc, char* const argv[]) 
 {
-   using namespace rstudio::server;
-   using namespace rstudio::server::encrypt;
    try
    {
       // initialize log
@@ -52,10 +42,11 @@ int main(int argc, char* const argv[])
 
       if (argc < 2)
       {
-         LOG_ERROR_MESSAGE("Secret key file path missing");
+         LOG_ERROR_MESSAGE("Secure key file path missing");
          return EXIT_FAILURE;
       }
 
+      // read the secure-cookie-key from the passed path
       std::string secureKey;
       error = core::readStringFromFile(FilePath(argv[1]), &secureKey);
       if (error)
@@ -63,12 +54,15 @@ int main(int argc, char* const argv[])
          LOG_ERROR(error);
          return EXIT_FAILURE;
       }
+
+      // when running interactively, prompt for a password
       std::string input;
       if (isatty(fileno(stdin)))
       {
          char* pass = getpass("Enter the password to be encrypted: ");
          input = pass;
       }
+      // when running via script, just reads the input directly
       else
       {
          char ch;
@@ -80,6 +74,13 @@ int main(int argc, char* const argv[])
          }
       }
 
+      std::vector<unsigned char> key;
+      std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
+
+      std::vector<unsigned char> data;
+      std::copy(input.begin(), input.end(), std::back_inserter(data));
+
+      // generate iv and encrypt the input
       std::vector<unsigned char> iv;
       error = core::system::crypto::random(32, iv);
       if (error)
@@ -87,13 +88,6 @@ int main(int argc, char* const argv[])
          LOG_ERROR(error);
          return EXIT_FAILURE;
       }
-
-      std::vector<unsigned char> key;
-      std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
-
-      std::vector<unsigned char> data;
-      std::copy(input.begin(), input.end(), std::back_inserter(data));
-
       std::vector<unsigned char> encrypted;
       error = core::system::crypto::aesEncrypt(data, key, iv, encrypted);
       if (error)
@@ -102,10 +96,12 @@ int main(int argc, char* const argv[])
          return EXIT_FAILURE;
       }
 
+      // binary result is 32 bytes of iv + encrypted data
       std::vector<unsigned char> result;
       std::copy(iv.begin(), iv.end(), std::back_inserter(result));
       std::copy(encrypted.begin(), encrypted.end(), std::back_inserter(result));
 
+      // encode and print output
       std::string output;
       error = core::system::crypto::base64Encode(result.data(), result.size(), output);
       if (error)
