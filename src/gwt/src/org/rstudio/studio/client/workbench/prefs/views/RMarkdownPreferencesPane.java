@@ -292,9 +292,8 @@ public class RMarkdownPreferencesPane extends PreferencesPane
       // help on per-file markdown options
       HelpLink markdownPerFileOptions = new HelpLink(
          "Learn more about markdown writer options",
-         "https://rstudio.github.io/visual-markdown-editing/#/markdown?id=writer-options",
-         false, // no version info
-         false  // not an rstudio link
+         "visual_markdown_editing-writer-options",
+         false // no version info
       );
       nudgeRight(markdownPerFileOptions);
       spaced(markdownPerFileOptions);
@@ -329,7 +328,7 @@ public class RMarkdownPreferencesPane extends PreferencesPane
       visualModeOptions.add(zoteroDataDir_);
       
       zoteroUseBetterBibtex_ = checkboxPref(
-         "Use Better BibTeX for citation keys and BibLaTeX export",
+         "Use Better BibTeX for citation keys and BibTeX export",
          prefs_.zoteroUseBetterBibtex(),
          false);
       lessSpaced(zoteroUseBetterBibtex_);
