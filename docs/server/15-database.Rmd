@@ -79,7 +79,7 @@ connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&option
 
 #### PostgreSQL password encryption
 
-A plain-text password in the `password` or `connection-uri` options of the `/etc/rstudio/database.conf` must only be used temporily for testing purposes. A warning will be present in RStudio log output when a plain-text password is being used.
+A plain-text password in the `password` or `connection-uri` options of the `/etc/rstudio/database.conf` file must only be used temporarily for testing purposes. A warning will be present in RStudio log output when a plain-text password is being used.
 
 We strongly recommend encrypting the password using the command `rstudio-server encrypt-password`. This way, if you have to backup your configuration, save it to a repository or share it with RStudio Support, your PostgreSQL password will be protected.
 
