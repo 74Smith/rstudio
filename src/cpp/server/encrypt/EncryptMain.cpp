@@ -1,5 +1,5 @@
 /*
- * AclsMain.cpp
+ * EncryptMain.cpp
  *
  * Copyright (C) 2020 by RStudio, PBC
  *
