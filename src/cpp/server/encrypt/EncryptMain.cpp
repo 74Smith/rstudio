@@ -24,6 +24,8 @@
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
 
+#include <server_core/http/SecureCookie.hpp>
+
 using namespace rstudio;
 using namespace rstudio::core;
 
@@ -47,8 +49,7 @@ int main(int argc, char* const argv[])
       }
 
       // read the secure-cookie-key from the passed path
-      std::string secureKey;
-      error = core::readStringFromFile(FilePath(argv[1]), &secureKey);
+      error = core::http::secure_cookie::initialize(FilePath(argv[1]));
       if (error)
       {
          LOG_ERROR(error);
@@ -59,8 +60,16 @@ int main(int argc, char* const argv[])
       std::string input;
       if (isatty(fileno(stdin)))
       {
-         char* pass = getpass("Enter the password to be encrypted: ");
-         input = pass;
+         for (;;)
+         {
+            char* pass = getpass("Enter the password to be encrypted: ");
+            input = pass;
+            pass = getpass("Enter the password again: ");
+            if (pass == input)
+               break;
+
+            printf("The passwords do not match, try it again...\n");
+         }
       }
       // when running via script, just reads the input directly
       else
@@ -74,6 +83,7 @@ int main(int argc, char* const argv[])
          }
       }
 
+      std::string secureKey = core::http::secure_cookie::getKey();
       std::vector<unsigned char> key;
       std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
 

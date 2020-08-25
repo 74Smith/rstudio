@@ -37,6 +37,7 @@ add_stripped_executable(rserver-encrypt ${ENCRYPT_SOURCE_FILES} ${ENCRYPT_HEADER
 # set link dependencies
 target_link_libraries(rserver-encrypt
    rstudio-core
+   rstudio-server-core
    ${ENCRYPT_LIBRARIES}
    ${CRASHPAD_LIBRARIES}
 )
