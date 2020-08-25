@@ -325,15 +325,15 @@ public:
       }
 
       // write out connection string
-      *pConnectionStr += "host='" + http::util::urlDecode(host) + "'";
+      *pConnectionStr += "host='" + pgEncode(host) + "'";
       if (!port.empty())
-         *pConnectionStr += " port='" + http::util::urlDecode(port) + "'";
+         *pConnectionStr += " port='" + pgEncode(port) + "'";
       if (!user.empty())
-         *pConnectionStr += " user='" + http::util::urlDecode(user) + "'";
+         *pConnectionStr += " user='" + pgEncode(user) + "'";
       if (!password.empty() && !skipPassword)
-         *pConnectionStr += " password='" + http::util::urlDecode(password) + "'";
+         *pConnectionStr += " password='" + pgEncode(password) + "'";
       if (!database.empty())
-         *pConnectionStr += " dbname='" + http::util::urlDecode(database) + "'";
+         *pConnectionStr += " dbname='" + pgEncode(database) + "'";
 
       for (const std::string& param : parameters)
       {
@@ -342,12 +342,7 @@ public:
          {
             std::string paramName = param.substr(0, equalPos);
             std::string paramValue = param.substr(equalPos + 1);
-            paramValue = http::util::urlDecode(paramValue);
-
-            // escape ' characters to allow them in the param value
-            boost::replace_all(paramValue, "'", "\\'");
-
-            *pConnectionStr += " " +  paramName + "='" + paramValue + "'";
+            *pConnectionStr += " " +  paramName + "='" + pgEncode(paramValue) + "'";
          }
          else
          {
@@ -414,11 +409,24 @@ public:
             LOG_WARNING_MESSAGE("A plain text value is potentially being used for the PostgreSQL password. The RStudio Server documentation for PostgreSQL how to encrypt this value.");
          }
       }
-      // escape ' characters to allow them in the password
-      boost::replace_all(password, "'", "\\'");
+
+      password = pgEncode(password, false);
 
       *pConnectionStr += " password='" + password + "'";
       return Success();
+   }
+
+   std::string pgEncode(const std::string& str,
+                        bool isUrl = true) const
+   {
+      // ensure we first decode from URL string format
+      std::string val = isUrl ? http::util::urlDecode(str) : str;
+
+      // escape postgres special characters
+      boost::replace_all(val, "\\", "\\\\");
+      boost::replace_all(val, "'", "\\'");
+
+      return val;
    }
 
 private:

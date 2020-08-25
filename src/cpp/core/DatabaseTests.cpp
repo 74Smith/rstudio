@@ -498,9 +498,9 @@ TEST_CASE("Database", "[.database]")
       CHECK(connectionStr == "host='myhost' user='joe' dbname='rstudio-test' password='abc123'");
 
       options.connectionUri = "postgres://joe@myhost/rstudio-test";
-      options.password = "abc'123";
+      options.password = "abc'\\123";
       CHECK_FALSE(validateOptions(options, &connectionStr));
-      CHECK(connectionStr == "host='myhost' user='joe' dbname='rstudio-test' password='abc\\'123'");
+      CHECK(connectionStr == "host='myhost' user='joe' dbname='rstudio-test' password='abc\\'\\\\123'");
 
       options.connectionUri = "postgres://joe@myhost/rstudio-test?sslmode=disable";
       options.password = "abc123";
