@@ -42,14 +42,12 @@ int main(int argc, char* const argv[])
       if (error)
          LOG_ERROR(error);
 
-      if (argc < 2)
-      {
-         LOG_ERROR_MESSAGE("Secure key file path missing");
-         return EXIT_FAILURE;
-      }
+      FilePath secureKeyFile;
+      if (argc > 1)
+         secureKeyFile = FilePath(argv[1]);
 
       // read the secure-cookie-key from the passed path
-      error = core::http::secure_cookie::initialize(FilePath(argv[1]));
+      error = core::http::secure_cookie::initialize(secureKeyFile);
       if (error)
       {
          LOG_ERROR(error);
@@ -86,6 +84,14 @@ int main(int argc, char* const argv[])
       std::string secureKey = core::http::secure_cookie::getKey();
       std::vector<unsigned char> key;
       std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
+
+      // security by obscurity: Transform what's on disk by xor-ing it with some hard-coded stuff.
+      // this ensures that if the key leaks only the pairing implementation will be able to decrypt
+      std::vector<unsigned char> obscure{223, 99, 111, 160, 122, 212, 223, 105, 37, 190};
+      for (std::size_t i = 0; i < key.size(); ++i)
+      {
+         key[i] ^= obscure[i % obscure.size()];
+      }
 
       std::vector<unsigned char> data;
       std::copy(input.begin(), input.end(), std::back_inserter(data));
