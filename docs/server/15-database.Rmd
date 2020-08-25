@@ -75,7 +75,7 @@ provider=postgresql
 connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=public
 ```
 
-> **Note:** The password in `connection-uri` may contain characters that may need to be URL-encoded to work properly. Avoid this encoding by using the separate `password` field.
+> **Note:** The password in `connection-uri` may contain characters that may need to be URL-encoded to work properly. Avoid encoding the password by using the separate `password` field in the configuration.
 
 #### PostgreSQL password encryption
 
