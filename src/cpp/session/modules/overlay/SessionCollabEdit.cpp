@@ -206,20 +206,22 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
                                      bool rejoining,
                                      CollabServer server)
 {
+   bool collabServer = session::options().getBoolOverlayOption(kSessionCollabServer);
    core::json::Object details;
    details["path"] = module_context::createAliasedPath(path);
    details["id"] = id;
    details["master"] = master;
    details["rejoining"] = rejoining;
-   details["url"] = server_core::transformPort(persistentState().portToken(),
-         safe_convert::stringTo<int>(server.hostPort, 0));
+   details["url"] = server_core::transformPort(
+         persistentState().portToken(),
+         safe_convert::stringTo<int>(server.hostPort, 0),
+         collabServer);
    details["cursor_color"] = project_users::computeUserColor();
    details["host_node"] = server.hostNode;
 
    ClientEvent evt(client_events::kCollabEditStarted, details);
    module_context::enqueClientEvent(evt);
 }
-
 
 void connectCollabServer(CollabServer server)
 {
@@ -576,7 +578,7 @@ void onSourceFileMatched(const DistributedEvent& event)
    }
 }
 
-void removeServerForDoc(const std::string& id);
+bool removeServerForDoc(const std::string& id);
 void onDistributedEvent(const DistributedEvent& event)
 {
    bool serverCollab = session::options().getBoolOverlayOption(kSessionCollabServer);
@@ -784,13 +786,16 @@ void onDistributedEvent(const DistributedEvent& event)
 }
 
 void removeSourceDoc(const std::string& id);
-void removeServerForDoc(const std::string& id)
+bool removeServerForDoc(const std::string& id)
 {
    // erase our knowledge of this server once it's disconnected
    ActiveServers::iterator it = s_activeServers.find(id);
    if (it != s_activeServers.end())
+   {
       s_activeServers.erase(it);
-   return;
+      return true;
+   }
+   return false;
 }
 
 // invoked by the client when it loses the connection to the collaborative
@@ -857,7 +862,10 @@ void onSourceDocRemoved(const std::string& id, const std::string& )
 
 void removeSourceDoc(const std::string& id)
 {
-   if (session::options().getBoolOverlayOption(kSessionCollabServer))
+   // when a document is removed from the source database, remove anything we
+   // know about the server it was connected to
+   bool removed = removeServerForDoc(id);
+   if (removed && session::options().getBoolOverlayOption(kSessionCollabServer))
    {
       json::Object evt;
       evt[kActiveFileId] = id;
@@ -870,9 +878,6 @@ void removeSourceDoc(const std::string& id)
       emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, distEvt);
       return;
    }
-   // when a document is removed from the source database, remove anything we
-   // know about the server it was connected to
-   removeServerForDoc(id);
 }
 
 void onSourceDocRemoveAll()
