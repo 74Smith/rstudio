@@ -243,6 +243,7 @@ If you perform an upgrade of RStudio Server and an existing version of the serve
 - Currently connected browser clients are notified that a new version is available and automatically refresh themselves.
 - The core server binary is restarted
  
+Upgrading multiple nodes may cause brief glitches if you upgrade the servers one at time as there is a possibility of two servers of different versions trying to coordinate load balancing. If some downtime is acceptable, we recommend taking all nodes offline before upgrading.
 
 To upgrade to a new version of RStudio Server you simply install the new version. For example on Debian/Ubuntu:
 
