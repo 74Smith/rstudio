@@ -91,8 +91,12 @@ std::string transformPort(const std::string& token, int port, bool server)
       uint64_t result = ((TRANSFORM_PORT(port) * multiplier) ^ key);
       if (server)
       {
-         uint64_t indicator = ((key << 8) & 0xF00000000);
-         result |= std::max(uint64_t(0x100000000), indicator);
+         // obtain the lower 4 bits (nibble) of the key's 1st byte
+         // if zero, assume it to be at least one - otherwise when
+         // formatted a leading zero wouldn't show up!
+         // use this 9th digit to indicate server routing
+         uint64_t nibble = ((key << 8) & 0xF00000000);
+         result |= std::max(uint64_t(0x100000000), nibble);
       }
       return (boost::format("%08x") % result).str();
    }
@@ -115,13 +119,20 @@ int detransformPort(const std::string& token, const std::string& port, bool& ser
       {
          // xor, divide, de-transform, and return
          uint64_t result = std::stoull(port, nullptr, 16);
+
+         // a value over 8 hex digits long indicate a server routing
          server = result > 0xFFFFFFFF;
          if (server)
          {
+            // the 9th digit (prefix) should be the lower
+            // 4 bits of the key's 1st byte. If zero, it
+            // should be at least one (to show up in the
+            // formatted port string).
             uint64_t nibble = (key & 0x0F000000);
             if (nibble == 0)
                nibble = 0x01000000;
 
+            // fails if the incoming value prefix doesn't match the key
             if (nibble != ((result & 0xF00000000) >> 8))
             {
                LOG_ERROR_MESSAGE("Invalid indicator on port token '" + token + "'.");

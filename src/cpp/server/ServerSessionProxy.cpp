@@ -1008,7 +1008,8 @@ void proxyLocalhostRequest(
    // call request filter if we have one
    invokeRequestFilter(&request);
 
-   // extract the (scrambled) port, which consists of 8 hex digits
+   // extract the (scrambled) port, which consists of 8 or 9 hex digits 
+   // (an additional prefix digit may exist for server routing)
    std::string pMap = ipv6 ? "/p6/" : "/p/";
    boost::regex re(pMap + "([a-fA-F0-9]{8,9})(/|$)");
    boost::smatch match;
