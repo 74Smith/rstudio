@@ -286,14 +286,9 @@ auth-saml-sp-name-id-format=persistent
 
 To enable support for encrypted SAML assertions, you will need a key pair in the form of a public certificate file and a private RSA key, both in PEM format.
 
-The the following options should be added to your server:
+The following options should be added to your server:
 - `auth-saml-sp-encryption-key-path` - The path to a PEM file containing the private RSA key for decrypting the assertion.
 - `auth-saml-sp-encryption-cert-path` - The path to a PEM file containing the public certificate for encrypting the assertion. The contents of this file will be present in your server metadata after configured. You may also be asked to upload this certificate to the IdP instead.
-
-> **Warning:** These key pair files are similar to the ones used for SSL/TLS. However, for security reasons you must never use your server's own SSL/TLS key and certificate for SAML encryption.
-
-This example allows the creation of a simple self-signed public certificate and private key pair that can be used for encryption for the server "localhost" (you should use your server public facing hostname instead):
-`openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"`
 
 */etc/rstudio/rserver.conf*
 
@@ -302,11 +297,55 @@ auth-saml-sp-encryption-key-path=/path/to/saml.key
 auth-saml-sp-encryption-cert-path=/path/to/saml.cert
 ```
 
+> **Warning:** These key pair files are similar to the ones used for SSL/TLS. However, for security reasons you must never use your server's own SSL/TLS key and certificate for SAML encryption.
+
+This example allows the creation of a simple self-signed public certificate and private key pair that can be used for encryption for the server "localhost" (you should use your server public facing hostname instead):
+
+```
+openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"
+```
+
+#### SAML Request Signing
+
+> **Note:** In most situations, SAML authentication request signing is not required or even supported. Be sure your IdP requires signing before using this functionality.
+
+To enable support for signed SAML authentication requests, you need to set a signing method in your server configuration with the option `auth-saml-sp-request-signing-method`. The algorithms `sha1`, `sha256`, or `sha512` are supported. When in doubt, try `sha256` first which offers a good balance between security and compatibility.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-sp-request-signing-method=sha256
+```
+
+> **Note:** > By using one of the signing methods listed above the RStudio Connect metadata will contain a `"signing"` certificate and will have the attribute `AuthnRequestsSigned` with the `true` value.
+
+You will also need a key pair in the form of a public certificate file and a private RSA key, both in PEM format. If you are using [SAML Encryption], the already configured encryption key pair will also be used for request signing.
+
+> **IMPORTANT:** RStudio only accepts a single key pair. You can use a key pair for **both** encryption and signing requests or one just for signing. Different key pairs for signing and encryption are not currently supported.
+
+If you are not currently using SAML encryption, the following options should be added to your server:
+- `auth-saml-sp-signing-key-path` - The path to a PEM file containing the private RSA key for decrypting the assertion.
+- `auth-saml-sp-signing-cert-path` - The path to a PEM file containing the public certificate for encrypting the assertion. The contents of this file will be present in your server metadata after configured. You may also be asked to upload this certificate to the IdP instead.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-sp-signing-key-path=/path/to/signing.key
+auth-saml-sp-signing-cert-path=/path/to/signing.cert
+```
+
+> **Warning:** These key pair files are similar to the ones used for SSL/TLS. However, for security reasons you must never use your server's own SSL/TLS key and certificate for SAML encryption.
+
+This example allows the creation of a simple self-signed public certificate and private key pair that can be used for encryption for the server "localhost" (you should use your server public facing hostname instead):
+
+```
+openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"
+```
+
 #### Unsupported SAML Options
 
 RStudio Server supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
 Notably, certain functionalities are currently absent:
-- Signed authentication requests
 - Single Logout
 - Certificate chain validation
 - RelayState URL handling (not part of the SAML standard)

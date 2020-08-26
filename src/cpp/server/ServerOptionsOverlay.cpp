@@ -273,6 +273,17 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       return false;
    }
 
+   std::string samlRequestSigning = getServerStringOption(kAuthSamlSpRequestSigningMethod);
+   if (samlRequestSigning != "" &&
+       samlRequestSigning != kSamlRequestSigningSha1 &&
+       samlRequestSigning != kSamlRequestSigningSha256 &&
+       samlRequestSigning != kSamlRequestSigningSha512)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kAuthSamlSpRequestSigningMethod) +
+                 " (must be '" kSamlRequestSigningSha1 "', '" kSamlRequestSigningSha256 "', or '" kSamlRequestSigningSha512 "')";
+      return false;
+   }
+
    // do not allow password forwarding if we are not using pam authentication
    // in this case, we have no passwords to forward, which makes this combination meaningless
    bool pamAuth = !getServerBoolOption(kAuthProxy) &&
