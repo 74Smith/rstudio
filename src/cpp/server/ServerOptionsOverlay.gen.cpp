@@ -320,10 +320,19 @@ void Options::addOverlayOptions(
       "Overrides the detected base URI for the server. This is needed if running behind a proxy without the X-RStudio-Request header.")
       (kAuthSamlSpEncryptionKeyPath,
       value<std::string>(&overlayOptions_[kAuthSamlSpEncryptionKeyPath])->default_value(""),
-      "Specifies the path to the PEM file containing the private key for decrypting SAML messages.")
+      "Specifies the path to the PEM file containing the private key for decrypting SAML responses. Also used for request signing if a signing method is defined.")
       (kAuthSamlSpEncryptionCertPath,
       value<std::string>(&overlayOptions_[kAuthSamlSpEncryptionCertPath])->default_value(""),
-      "Specifies the path to the PEM certificate file for encrypted SAML messages.")
+      "Specifies the path to the PEM certificate file for encrypting SAML responses. Also used for request signing if a signing method is defined.")
+      (kAuthSamlSpSigningKeyPath,
+      value<std::string>(&overlayOptions_[kAuthSamlSpSigningKeyPath])->default_value(""),
+      "Specifies the path to the PEM file containing the private key for signing SAML requests. Not used if an encryption key is defined.")
+      (kAuthSamlSpSigningCertPath,
+      value<std::string>(&overlayOptions_[kAuthSamlSpSigningCertPath])->default_value(""),
+      "Specifies the path to the PEM certificate file for verifying SAML requests signature. Not used if an encryption certificate is defined.")
+      (kAuthSamlSpRequestSigningMethod,
+      value<std::string>(&overlayOptions_[kAuthSamlSpRequestSigningMethod])->default_value(""),
+      "Indicates whether \"sha1\", \"sha256\", or \"sha512\" is used to sign SAML requests. If not defined, the SAML requests will not be signed.")
       (kAuthSamlSpNameIdFormat,
       value<std::string>(&overlayOptions_[kAuthSamlSpNameIdFormat])->default_value(""),
       "Requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined.")

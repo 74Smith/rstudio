@@ -258,6 +258,24 @@ Error initialize()
          args.push_back("--sp-encryption-cert-path");
          args.push_back(encryptionCert.getAbsolutePath());
       }
+      core::FilePath signingKey = getServerPathOption(kAuthSamlSpSigningKeyPath);
+      if (!signingKey.isEmpty())
+      {
+         args.push_back("--sp-signing-key-path");
+         args.push_back(signingKey.getAbsolutePath());
+      }
+      core::FilePath signingCert = getServerPathOption(kAuthSamlSpSigningCertPath);
+      if (!signingCert.isEmpty())
+      {
+         args.push_back("--sp-signing-cert-path");
+         args.push_back(signingCert.getAbsolutePath());
+      }
+      std::string signingMethod = getServerStringOption(kAuthSamlSpRequestSigningMethod);
+      if (!signingMethod.empty())
+      {
+         args.push_back("--sp-signing-method");
+         args.push_back(signingMethod);
+      }
       std::string nameIdFormat = getServerStringOption(kAuthSamlSpNameIdFormat);
       if (!nameIdFormat.empty())
       {

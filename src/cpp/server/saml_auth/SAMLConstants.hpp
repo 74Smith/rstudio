@@ -24,6 +24,10 @@
 #define kSamlSsoInitiationIdp         "idp"
 #define kSamlSsoInitiationSp          "sp"
 
+#define kSamlRequestSigningSha1       "sha1"
+#define kSamlRequestSigningSha256     "sha256"
+#define kSamlRequestSigningSha512     "sha512"
+
 #define kSamlNameId                   "NameID"
 
 #endif // SERVER_SAML_CONSTANTS_HPP
