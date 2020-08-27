@@ -7,33 +7,11 @@ if (!require("devtools"))
 # ensure that the latest bookdown and dependencies are installed
 devtools::install_github("rstudio/bookdown", ref = "ff13860382ab87d70977f634884c5d6830bb59c2")
 
-# install kindlegen if necessary
-kgenVersion <- "2_9"
-kgen <- paste0("./kindlegen", kgenVersion)
-if (!file.exists(kgen)) {
-  kgenBucket <- "https://kindlegen.s3.amazonaws.com/"
-  if (identical(Sys.info()[["sysname"]], "Darwin")) {
-    kgenZip <- paste0("KindleGen_Mac_i386_v", kgenVersion, ".zip")
-    download.file(paste0(kgenBucket, kgenZip), destfile = kgenZip)
-    unzip(kgenZip, files = "kindlegen")
-    file.rename("kindlegen", kgen)
-    file.remove(kgenZip)
-  } else {
-    kgenTargz <- paste0("kindlegen_linux_2.6_i386_v", kgenVersion, ".tar.gz")
-    download.file(paste0(kgenBucket, kgenTargz), destfile = kgenTargz)
-    untar(kgenTargz, files = "kindlegen", compressed = "gzip")
-    file.rename("kindlegen", kgen)
-    file.remove(kgenTargz)
-  }
-}
-Sys.chmod(kgen, mode = "0755")
-
 # remove existing _book
 unlink('_book', recursive = TRUE)
 
 # render various versions
 bookdown::render_book('index.Rmd', 'bookdown::epub_book', params = list(version = '${CPACK_PACKAGE_VERSION}'))
-bookdown::kindlegen(exec = "./kindlegen2_9")
 bookdown::render_book('index.Rmd', 'bookdown::pdf_book', params = list(version = '${CPACK_PACKAGE_VERSION}'))
 bookdown::render_book('index.Rmd', 'bookdown::gitbook', params = list(version = '${CPACK_PACKAGE_VERSION}'))
 
