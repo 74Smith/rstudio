@@ -77,7 +77,7 @@ std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
    static core::thread::ThreadsafeMap<std::string, std::string> cache;
    std::string username = userIdentifier;
 
-   if (cache.contains(userIdentifier)) 
+   if (cache.contains(userIdentifier))
    {
       username = cache.get(userIdentifier);
    }
