@@ -21,6 +21,8 @@ rm -f CMakeCache.txt
 
 # perform pre-compilation steps
 cmake ../../.. -DRSTUDIO_TARGET=Server \
+               -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+               -DRSTUDIO_PACKAGE_BUILD=1 \
                -DCMAKE_INSTALL_PREFIX="install" \
                -DRSTUDIO_CONFIG_SESSION_ONLY=1 \
                -DGWT_BIN_DIR="$BUILD_FOLDER/gwt/bin" \
@@ -51,6 +53,7 @@ cp ./install/bin/rserver-launcher ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/r-ldpath ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rsession-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/jupyter-session-run ${OUTPUT_FOLDER}/bin/
+cp ./install/bin/vscode-session-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rsession ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rpostback ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/filebase ${OUTPUT_FOLDER}/bin/
