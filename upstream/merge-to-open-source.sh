@@ -27,7 +27,7 @@ calculatePath() {
 }
 
 # path to this script
-scriptPath="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+scriptPath="$(readlink -f $(dirname ${BASH_SOURCE[0]}))"
 
 # path to pro repo
 # calculated by working backwards from this script's path
@@ -70,12 +70,13 @@ read -r -d ' ' -a newFiles <<< "$output"
 # so we simply skip over them
 for i in "${changedFiles[@]}"
 do
+   echo "Testing $rstudioPath/$i"
    if [ -f "$rstudioPath/$i" ]; then
       cd "$proPath"
       echo "Merging changes to $i..."
       git diff origin/$BRANCH $i > patch.tmp
       cd "$rstudioPath"
-      git apply "$proPath/patch.tmp"
+      git apply --whitespace=fix --reject "$proPath/patch.tmp"
       echo "Successfully merged changes to $i"
    else
       echo "Modified file $i does not exist in open source repo - skipping..."
