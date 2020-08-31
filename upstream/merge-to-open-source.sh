@@ -1,5 +1,4 @@
-#/bin/bash
-set -e
+#!/bin/bash
 
 # determine branch (default to master)
 BRANCH=master
