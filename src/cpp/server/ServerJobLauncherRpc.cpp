@@ -65,7 +65,7 @@ namespace {
 
 boost::mutex s_mutex;
 
-typedef std::map<std::string, boost::shared_ptr<std::atomic_bool> > StreamMap;
+typedef std::map<std::string, rstudio::job_launcher::client::StreamHandlePtr> StreamMap;
 
 StreamMap s_jobStatusListeners;
 StreamMap s_jobOutputListeners;
@@ -1160,16 +1160,17 @@ void controlJob(const std::string& username,
 }
 
 bool insertStreamListener(StreamMap& streamMap,
-                          const std::string& streamKey,
-                          const boost::shared_ptr<std::atomic_bool>& pContinueStream)
+                          const std::string& streamKey)
 {
    LOCK_MUTEX(s_mutex)
    {
       auto iter = streamMap.find(streamKey);
       if (iter == streamMap.end())
       {
-         // create a new entry for this job status listener / session
-         streamMap.insert({streamKey, pContinueStream});
+         // create a new entry for this job status listener / session with an empty stream ptr
+         // whenever the connection is successful, this stream handle is updated which allows
+         // us to later cancel the stream when it is no longer of interest
+         streamMap.insert({streamKey, rstudio::job_launcher::client::StreamHandlePtr()});
          return true;
       }
       else
@@ -1181,6 +1182,21 @@ bool insertStreamListener(StreamMap& streamMap,
 
    // prevent compiler warning caused by macro
    return false;
+}
+
+void updateStreamListener(StreamMap& streamMap,
+                          const std::string& streamKey,
+                          const rstudio::job_launcher::client::StreamHandlePtr& pStreamPtr)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      auto iter = streamMap.find(streamKey);
+      if (iter != streamMap.end())
+      {
+         iter->second = pStreamPtr;
+      }
+   }
+   END_LOCK_MUTEX
 }
 
 void cancelStreamListener(StreamMap& streamMap,
@@ -1196,13 +1212,8 @@ void cancelStreamListener(StreamMap& streamMap,
       }
       else
       {
-         // mark the stream for canceling
-         *(iter->second) = false;
-
-         // remove the stream listener from the map
-         // the atomic boolean flag is not destroyed
-         // until the client is destroyed, even though we remove it
-         // from the map now
+         // remove the stream listener from the map, which also frees the stream handle
+         // allowing the stream to stop
          streamMap.erase(iter);
       }
    }
@@ -1223,7 +1234,6 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
                                const std::string& username,
                                StreamType streamType)
 {
-   boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
@@ -1252,11 +1262,6 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
             sendStreamOperationSuccess(pContext->connection());
             *pSentSuccess = true;
          }
-
-         // if the stream has already been canceled, drop this data
-         // as the client is no longer interested
-         if (!pContinueStream->load())
-            return false;
 
          if (jobStatus.isEmpty())
          {
@@ -1297,21 +1302,29 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
             pContext->writeStreamResponse(payload, http::status::Ok);
          }
 
-         // keep listening for updates or cancel them, based on the value
-         // of the atomic boolean indicating whether or not the stream has been canceled
-         return pContinueStream->load();
+         return !pContext->isClosed();
       };
 
       // start the stream
-      Error error = launcherClient()->getJobsStatus(username, onJobStatus, onError);
+      rstudio::job_launcher::client::StreamHandlePtr pStreamHandle;
+      Error error = launcherClient()->getJobsStatus(username, onJobStatus, onError, &pStreamHandle);
       if (error)
          onError(error);
+
+      if (streamType == DistEvtStream)
+      {
+         updateStreamListener(s_jobStatusListeners, sessionId + ".*", pStreamHandle);
+      }
+      else if (streamType == HttpStream)
+      {
+         pContext->connection()->setData(pStreamHandle);
+      }
    };
 
    if (streamType == DistEvtStream)
    {
       // register this listener
-      bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + ".*", pContinueStream);
+      bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + ".*");
       if (!inserted && streamType)
       {
          // stream already exists - no need to do anything
@@ -1325,7 +1338,8 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
       pContext->setConnectionClosedCallback(
          [=]()
          {
-            pContinueStream->store(false);
+            // dispose of the launcher stream to clean up the connection
+            pContext->connection()->setData(boost::any());
          });
    }
 
@@ -1345,7 +1359,6 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
                                 const std::string& username,
                                 StreamType streamType)
 {
-   boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
@@ -1375,11 +1388,6 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
             *pSentSuccess = true;
          }
 
-         // if the stream has already been canceled, drop this data
-         // as the client is no longer interested
-         if (!pContinueStream->load())
-            return false;
-
          if (jobStatus.empty())
          {
             // status stream ended unexpectedly - restart it
@@ -1406,21 +1414,29 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
             pContext->writeStreamResponse(payload, http::status::Ok);
          }
 
-         // keep listening for updates or cancel them, based on the value
-         // of the atomic boolean indicating whether or not the stream has been canceled
-         return pContinueStream->load();
+         return !pContext->isClosed();
       };
 
       // start the stream
-      Error error = launcherClient()->getJobStatus(jobId, username, onJobStatus, onError);
+      rstudio::job_launcher::client::StreamHandlePtr pStreamHandle;
+      Error error = launcherClient()->getJobStatus(jobId, username, onJobStatus, onError, &pStreamHandle);
       if (error)
          onError(error);
+
+      if (streamType == DistEvtStream)
+      {
+         updateStreamListener(s_jobStatusListeners, sessionId + "." + jobId, pStreamHandle);
+      }
+      else if (streamType == HttpStream)
+      {
+         pContext->connection()->setData(pStreamHandle);
+      }
    };
 
    if (streamType == DistEvtStream)
    {
       // register this listener
-      bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + "." + jobId, pContinueStream);
+      bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + "." + jobId);
       if (!inserted)
       {
          // stream already exists - no need to do anything
@@ -1434,7 +1450,8 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
       pContext->setConnectionClosedCallback(
          [=]()
          {
-            pContinueStream->store(false);
+            // dispose of the launcher stream to clean up the connection
+            pContext->connection()->setData(boost::any());
          });
    }
 
@@ -1535,7 +1552,6 @@ void startJobOutputStream(const std::string& username,
       return;
    }
 
-   boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
    // start a new connection context
@@ -1567,11 +1583,6 @@ void startJobOutputStream(const std::string& username,
             sendStreamOperationSuccess(pConnection);
             *pSentSuccess = true;
          }
-
-         // if the stream has already been canceled, drop this data
-         // as the client is no longer interested
-         if (!pContinueStream->load())
-            return false;
 
          std::string outputType, output;
          bool cancel = false;
@@ -1608,21 +1619,29 @@ void startJobOutputStream(const std::string& username,
             pContext->writeStreamResponse(payload, http::status::Ok);
          }
 
-         // keep listening for updates or cancel them, based on the value
-         // of the atomic boolean indicating whether or not the stream has been canceled
-         return pContinueStream->load() && !cancel;
+         return !cancel && !pContext->isClosed();
       };
 
       // start the stream
-      Error error = launcherClient()->getJobOutput(jobId, username, onJobOutput, onError);
+      rstudio::job_launcher::client::StreamHandlePtr pStreamHandle;
+      Error error = launcherClient()->getJobOutput(jobId, username, onJobOutput, onError, &pStreamHandle);
       if (error)
          onError(error);
+
+      if (streamType == DistEvtStream)
+      {
+         updateStreamListener(s_jobOutputListeners, sessionId + "." + jobId, pStreamHandle);
+      }
+      else if (streamType == HttpStream)
+      {
+         pContext->connection()->setData(pStreamHandle);
+      }
    };
 
    if (streamType == DistEvtStream)
    {
       // register this listener
-      bool inserted = insertStreamListener(s_jobOutputListeners, sessionId + "." + jobId, pContinueStream);
+      bool inserted = insertStreamListener(s_jobOutputListeners, sessionId + "." + jobId);
       if (!inserted)
       {
          // stream already exists - no need to do anything
@@ -1636,7 +1655,8 @@ void startJobOutputStream(const std::string& username,
       pContext->setConnectionClosedCallback(
          [=]()
          {
-            pContinueStream->store(false);
+            // dispose of the launcher stream to clean up the connection
+            pContext->connection()->setData(boost::any());
          });
    }
 
@@ -1666,7 +1686,6 @@ void startJobResourceUtilizationStream(const std::string& username,
       return;
    }
 
-   boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
    // start a new connection context
@@ -1699,11 +1718,6 @@ void startJobResourceUtilizationStream(const std::string& username,
             *pSentSuccess = true;
          }
 
-         // if the stream has already been canceled, drop this data
-         // as the client is no longer interested
-         if (!pContinueStream->load())
-            return false;
-
          std::string outputType, output;
          bool cancel = false;
 
@@ -1726,21 +1740,29 @@ void startJobResourceUtilizationStream(const std::string& username,
             pContext->writeStreamResponse(payload, http::status::Ok);
          }
 
-         // keep listening for updates or cancel them, based on the value
-         // of the atomic boolean indicating whether or not the stream has been canceled
-         return pContinueStream->load() && !cancel;
+         return !cancel && !pContext->isClosed();
       };
 
       // start the stream
-      Error error = launcherClient()->getJobResourceUtilization(jobId, username, onResourceOutput, onError);
+      rstudio::job_launcher::client::StreamHandlePtr pStreamHandle;
+      Error error = launcherClient()->getJobResourceUtilization(jobId, username, onResourceOutput, onError, &pStreamHandle);
       if (error)
          onError(error);
+
+      if (streamType == DistEvtStream)
+      {
+         updateStreamListener(s_jobResourceUtilizationListeners, sessionId + "." + jobId, pStreamHandle);
+      }
+      else if (streamType == HttpStream)
+      {
+         pContext->connection()->setData(pStreamHandle);
+      }
    };
 
    if (streamType == DistEvtStream)
    {
       // register this listener
-      bool inserted = insertStreamListener(s_jobResourceUtilizationListeners, sessionId + "." + jobId, pContinueStream);
+      bool inserted = insertStreamListener(s_jobResourceUtilizationListeners, sessionId + "." + jobId);
       if (!inserted)
       {
          // stream already exists - no need to do anything
@@ -1754,7 +1776,8 @@ void startJobResourceUtilizationStream(const std::string& username,
       pContext->setConnectionClosedCallback(
          [=]()
          {
-            pContinueStream->store(false);
+            // dispose of the launcher stream to clean up the connection
+            pContext->connection()->setData(boost::any());
          });
    }
 

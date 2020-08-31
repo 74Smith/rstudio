@@ -537,7 +537,8 @@ Error LauncherClient::getJobs(const std::vector<std::string>& fields,
 
 Error LauncherClient::getJobsStatus(const std::string& username,
                                     const OnJobsStatusHandler& onJobStatus,
-                                    const ErrorHandler& onError)
+                                    const ErrorHandler& onError,
+                                    StreamHandlePtr* pStreamHandle)
 {
    boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
 
@@ -564,6 +565,9 @@ Error LauncherClient::getJobsStatus(const std::string& username,
       }
    };
 
+   if (pStreamHandle)
+      pStreamHandle->reset(new StreamHandle(pWeakClient));
+
    pClient->execute(
     [=](const http::Response& response)
     {
@@ -584,7 +588,8 @@ Error LauncherClient::getJobsStatus(const std::string& username,
 Error LauncherClient::getJobStatus(const std::string& jobId,
                                    const std::string& username,
                                    const OnJobStatusHandler& onJobStatus,
-                                   const ErrorHandler& onError)
+                                   const ErrorHandler& onError,
+                                   StreamHandlePtr* pStreamHandle)
 {
    boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
 
@@ -640,6 +645,9 @@ Error LauncherClient::getJobStatus(const std::string& jobId,
 
       return onJobStatus(status, statusMessage);
    };
+
+   if (pStreamHandle)
+      pStreamHandle->reset(new StreamHandle(pWeakClient));
 
    pClient->execute(
     [=](const http::Response& response)
@@ -760,9 +768,10 @@ Error LauncherClient::submitJob(const std::string& username,
 }
 
 Error LauncherClient::getJobOutput(const std::string& jobId,
-                                  const std::string& username,
-                                  const OnJobOutputHandler& onOutput,
-                                  const ErrorHandler& onError)
+                                   const std::string& username,
+                                   const OnJobOutputHandler& onOutput,
+                                   const ErrorHandler& onError,
+                                   StreamHandlePtr* pStreamHandle)
 {
    boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
 
@@ -792,6 +801,9 @@ Error LauncherClient::getJobOutput(const std::string& jobId,
       }
    };
 
+  if (pStreamHandle)
+     pStreamHandle->reset(new StreamHandle(pWeakClient));
+
    pClient->execute(
     [=](const http::Response& response)
     {
@@ -813,9 +825,10 @@ Error LauncherClient::getJobOutput(const std::string& jobId,
 }
 
 Error LauncherClient::getJobResourceUtilization(const std::string& jobId,
-                                               const std::string& username,
-                                               const OnJobResourceUtilizationHandler& onOutput,
-                                               const ErrorHandler& onError)
+                                                const std::string& username,
+                                                const OnJobResourceUtilizationHandler& onOutput,
+                                                const ErrorHandler& onError,
+                                                StreamHandlePtr* pStreamHandle)
 {
    boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
 
@@ -843,6 +856,9 @@ Error LauncherClient::getJobResourceUtilization(const std::string& jobId,
          pSharedClient->close();
       }
    };
+
+   if (pStreamHandle)
+      pStreamHandle->reset(new StreamHandle(pWeakClient));
 
    pClient->execute(
     [=](const http::Response& response)
