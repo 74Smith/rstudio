@@ -55,15 +55,15 @@ cd "$proPath"
 
 # get the files that were modified in the pro repo
 output=$(git diff --name-only --diff-filter=M --cached origin/$BRANCH)
-changedFiles=($output)
+read -r -d ' ' -a changedFiles <<< "$output"
 
 # get the files that were removed in the pro repo
 output=$(git diff --name-only --diff-filter=D --cached origin/$BRANCH)
-removedFiles=($output)
+read -r -d ' ' -a removedFiles <<< "$output"
 
 # get the list of brand new files added to the pro repo
 output=$(git diff --name-only --diff-filter=A --cached origin/$BRANCH)
-newFiles=($output)
+read -r -d ' ' -a newFiles <<< "$output"
 
 # merge over any modified files that already exist in the open source repo
 # if they do not exist, that means that they do not belong in open source
