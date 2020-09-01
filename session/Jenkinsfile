@@ -61,19 +61,19 @@ try {
                                                   image_tag: "session-${current_container.os}",
                                                   dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}",
                                                   build_args: jenkins_user_build_args())
-                    }
-                    stage('build session package') {
                         container.inside() {
-                            def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} "
-                            // add version suffix if present
-                            if (params.RSTUDIO_VERSION_SUFFIX != 0) {
-                                env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                            stage('build session package') {
+                                def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} "
+                                // add version suffix if present
+                                if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+                                    env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                                }
+                                sh "cd package/linux && ${env} ./make-session-package ${current_container.os} && cd ../.."
                             }
-                            sh "cd package/linux && ${env} ./make-session-package ${current_container.os} && cd ../.."
+                            stage('sentry upload') {
+                                sentry_upload(current_container.os)
+                            }
                         }
-                    }
-                    stage('sentry upload') {
-                       sentry_upload(current_container.os)
                     }
                     stage('upload session') {
                         sh "aws s3 cp package/linux/build-Session-${current_container.os}/*.tar.gz s3://rstudio-ide-build/session/${current_container.os}/"
@@ -93,3 +93,4 @@ try {
     sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} failed"
     error("failed: ${err}")
 }
+
