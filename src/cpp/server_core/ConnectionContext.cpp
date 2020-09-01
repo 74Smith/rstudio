@@ -187,6 +187,11 @@ void ConnectionContext::writeNext(const boost::unique_lock<boost::mutex>& lock)
                                        boost::asio::placeholders::error));
 }
 
+bool ConnectionContext::isClosed() const
+{
+   return closed_;
+}
+
 } // namespace http
 } // namespace server_core
 } // namespace rstudio

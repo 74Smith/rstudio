@@ -164,8 +164,7 @@ public class TypoSpellChecker
       void writeDictionary(ArrayList<String> words);
 
       void invalidateAllWords();
-      void invalidateMisspelledWords();
-      void invalidateWord(String word);
+      void invalidateWord(String word, boolean userDictionary);
 
       void releaseOnDismiss(HandlerRegistration handler);
    }
@@ -331,15 +330,31 @@ public class TypoSpellChecker
       allIgnoredWords_.add(word);
       
       // invalidate the context
-      context_.invalidateWord(word);
+      context_.invalidateWord(word, true);
+   }
+   
+   public boolean isIgnoredWord(String word)
+   {
+      return contextDictionary_.contains(word);
    }
 
    public void addIgnoredWord(String word)
    {
       contextDictionary_.add(word);
+      writeContextDictionary(word);
+   }
+   
+   public void removeIgnoredWord(String word)
+   {
+      contextDictionary_.remove(word);
+      writeContextDictionary(word);
+   }
+   
+   private void writeContextDictionary(String affectedWord)
+   {
       context_.writeDictionary(contextDictionary_);
       updateIgnoredWordsIndex();
-      context_.invalidateWord(word);
+      context_.invalidateWord(affectedWord, false);
    }
 
    /* Support old style async suggestion calls for blacklisted dictionaries */

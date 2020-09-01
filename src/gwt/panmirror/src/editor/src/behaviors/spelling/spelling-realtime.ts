@@ -23,14 +23,15 @@ import { setTextSelection } from "prosemirror-utils";
 
 import { FocusEvent } from '../../api/event-types';
 import { PandocMark } from "../../api/mark";
-import { EditorUISpelling } from "../../api/spelling";
+import { EditorUISpelling, kCharClassWord } from "../../api/spelling";
 import { EditorEvents } from "../../api/events";
 import { kAddToHistoryTransaction } from "../../api/transaction";
 import { EditorUI, EditorMenuItem } from "../../api/ui";
 
-import { excludedMarks, getWords, spellcheckerWord, editorWord, findBeginWord, findEndWord } from "./spelling";
+import { excludedMarks, getWords, spellcheckerWord, findBeginWord, findEndWord, charAt } from "./spelling";
 
 const kUpdateSpellingTransaction = 'updateSpelling';
+const kInvalidateSpellingWordTransaction = 'invalidateSpellingWord';
 const kSpellingErrorClass = 'pm-spelling-error';
 
 const realtimeSpellingKey = new PluginKey<DecorationSet>('spelling-realtime-plugin');
@@ -44,8 +45,15 @@ export function realtimeSpellingPlugin(
   return new RealtimeSpellingPlugin(excludedMarks(schema, marks), ui, events);
 }
 
-export function updateRealtimeSpelling(view: EditorView) {
+export function invalidateAllWords(view: EditorView) {
   updateSpelling(view);
+}
+
+export function invalidateWord(view: EditorView, word: string) {
+  const tr = view.state.tr;
+  tr.setMeta(kInvalidateSpellingWordTransaction, word);
+  tr.setMeta(kAddToHistoryTransaction, false);
+  view.dispatch(tr);
 }
 
 class RealtimeSpellingPlugin extends Plugin<DecorationSet> {
@@ -76,17 +84,27 @@ class RealtimeSpellingPlugin extends Plugin<DecorationSet> {
             this.hasBeenFocused = true;
           }
 
-          // check for disabled state
-          if (this.disabled()) {
+          // don't continue if either realtime spelling is disabled or we have never been focused
+          if (!this.ui.spelling.realtimeEnabled() || !this.hasBeenFocused) {
             return DecorationSet.empty;
           }
 
           if (tr.getMeta(kUpdateSpellingTransaction)) {
 
             // explicit update request invalidates any existing decorations (this can happen when
-            // dictionaries change or when focus is restored after 'missing' a bunch of other
-            // invalidations due to not beign the active tab)
+            // we get focus for the very firs time or when the main or secondary dictionaries change)
             return DecorationSet.create(newState.doc, spellingDecorations(newState, ui.spelling, excluded));
+
+          } else if (tr.getMeta(kInvalidateSpellingWordTransaction)) {
+
+            // for word invalidations we search through the decorations and remove words that match
+            const word = tr.getMeta(kInvalidateSpellingWordTransaction) as string;
+
+            // find decorations that have this word and remove them
+            const wordDecos = old.find(undefined, undefined, spec => spec.word === word);
+
+            // return decorators w/ those words removed
+            return old.remove(wordDecos);
 
           } else if (tr.docChanged) {
 
@@ -151,11 +169,17 @@ class RealtimeSpellingPlugin extends Plugin<DecorationSet> {
             if (cursorDecos.length) {
 
               // there will only be one cursor, capture it's position then remove it
+              const word = cursorDecos[0].spec.word as string;
               const { from, to } = cursorDecos[0];
               decos = decos.remove(cursorDecos);
 
               // add it back in as a real spelling error
-              decos = decos.add(tr.doc, [Decoration.inline(from, to, { class: kSpellingErrorClass })]);
+              decos = decos.add(tr.doc, [Decoration.inline(
+                from,
+                to,
+                { class: kSpellingErrorClass },
+                { word })
+              ]);
             }
 
             // return decorators
@@ -183,21 +207,15 @@ class RealtimeSpellingPlugin extends Plugin<DecorationSet> {
     // save reference to ui
     this.ui = ui;
 
-    // trigger update whenever we get the focus (updates are suspended while we aren't the active tab)
-    events.subscribe(FocusEvent, () => {
+    // trigger update on first focus
+    const focusUnsubscribe = events.subscribe(FocusEvent, () => {
       if (this.view) {
+        focusUnsubscribe();
         this.hasBeenFocused = true;
         updateSpelling(this.view);
       }
     });
   }
-
-  private disabled() {
-    return !this.hasBeenFocused ||
-      !this.ui.context.isActiveTab() ||
-      !this.ui.spelling.realtimeEnabled();
-  }
-
 }
 
 function spellingDecorations(
@@ -217,10 +235,13 @@ function spellingDecorations(
   while (words.hasNext()) {
     const word = words.next()!;
     const wordText = state.doc.textBetween(word.start, word.end);
-    if (!spelling.checkWord(spellcheckerWord(wordText))) {
+    const wordCheck = spellcheckerWord(wordText);
+    if (!spelling.checkWord(wordCheck)) {
       const attrs: DecorationAttrs = {};
-      const spec: { [key: string]: any } = {};
-      if (excludeCursor && (state.selection.head === word.end)) {
+      const spec: { [key: string]: any } = {
+        word: wordCheck
+      };
+      if (excludeCursor && state.selection.head > word.start && state.selection.head <= word.end) {
         spec.cursor = true;
       } else {
         attrs.class = kSpellingErrorClass;
@@ -238,6 +259,28 @@ function spellingSuggestionContextMenuHandler(ui: EditorUI) {
     if (!ui.display.showContextMenu) {
       return false;
     }
+
+    // helper to create a menu action
+    const menuAction = (text: string, action: VoidFunction) => {
+      return {
+        text,
+        exec: () => {
+          action();
+          view.focus();
+        }
+      };
+    };
+
+    // helper to show a context menu and prevetn further event handling
+    const showContextMenu = (menuItems: EditorMenuItem[]) => {
+      // show the menu
+      const { clientX, clientY } = event as MouseEvent;
+      ui.display.showContextMenu!(menuItems, clientX, clientY);
+
+      // prevent default handling
+      event.stopPropagation();
+      event.preventDefault();
+    };
 
     if (event.target && event.target instanceof Node) {
 
@@ -259,7 +302,6 @@ function spellingSuggestionContextMenuHandler(ui: EditorUI) {
 
         // create menu w/ suggestions
         const menuItems: EditorMenuItem[] = suggestions.slice(0, kMaxSuggetions).map(suggestion => {
-          suggestion = editorWord(suggestion);
           return {
             text: suggestion,
             exec: () => {
@@ -276,28 +318,32 @@ function spellingSuggestionContextMenuHandler(ui: EditorUI) {
           menuItems.push({ separator: true });
         }
 
-        // add other menu actions
-        const menuAction = (text: string, action: VoidFunction) => {
-          return {
-            text: ui.context.translateText(text),
-            exec: () => {
-              action();
-              view.focus();
-            }
-          };
-        };
-        menuItems.push(menuAction('Ignore All', () => ui.spelling.ignoreWord(word)));
+        menuItems.push(menuAction(ui.context.translateText('Ignore All'), () => ui.spelling.ignoreWord(word)));
         menuItems.push({ separator: true });
-        menuItems.push(menuAction('Add to Dictionary', () => ui.spelling.addToDictionary(word)));
+        menuItems.push(menuAction(ui.context.translateText('Add to Dictionary'), () => ui.spelling.addToDictionary(word)));
 
         // show context menu
-        const { clientX, clientY } = event as MouseEvent;
-        ui.display.showContextMenu!(menuItems, clientX, clientY);
-
-        // prevent default handling
-        event.stopPropagation();
-        event.preventDefault();
+        showContextMenu(menuItems);
         return true;
+      }
+
+      // find the word at this position and see if it's ignored. if so provide an unignore context menu
+      const classify = ui.spelling.classifyCharacter;
+      const mouseEvent = event as MouseEvent;
+      const clickPos = view.posAtCoords({ left: mouseEvent.clientX, top: mouseEvent.clientY });
+      if (clickPos) {
+        const ch = charAt(view.state.doc, clickPos.pos);
+        if (classify(ch) === kCharClassWord) {
+          const from = findBeginWord(view.state, clickPos.pos, classify);
+          const to = findEndWord(view.state, clickPos.pos, classify);
+          const word = spellcheckerWord(view.state.doc.textBetween(from, to));
+          if (ui.spelling.isWordIgnored(word)) {
+            showContextMenu([
+              menuAction(`${ui.context.translateText('Unignore')} \'${word}\'`, () => ui.spelling.unignoreWord(word))
+            ]);
+            return true;
+          }
+        }
       }
     }
 

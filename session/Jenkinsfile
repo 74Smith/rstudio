@@ -26,6 +26,12 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
 }
 
+def sentry_upload(os) {
+  withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]){
+    sh "cd package/linux/build-Session-${os}/src/cpp && /usr/local/bin/sentry-cli --auth-token ${SENTRY_API_KEY} upload-dif --org rstudio --project ide-backend -t elf ."
+  }
+}
+
 // make a nicer slack message
 rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
 if (params.RSTUDIO_VERSION_SUFFIX != 0) {
@@ -65,6 +71,9 @@ try {
                             }
                             sh "cd package/linux && ${env} ./make-session-package ${current_container.os} && cd ../.."
                         }
+                    }
+                    stage('sentry upload') {
+                       sentry_upload(current_container.os)
                     }
                     stage('upload session') {
                         sh "aws s3 cp package/linux/build-Session-${current_container.os}/*.tar.gz s3://rstudio-ide-build/session/${current_container.os}/"

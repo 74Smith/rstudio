@@ -55,6 +55,8 @@ public:
 
    void endStream();
 
+   bool isClosed() const;
+
 private:
    enum class WriteState
    {

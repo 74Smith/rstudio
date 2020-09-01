@@ -419,9 +419,16 @@ public class PanmirrorWidget extends DockLayoutPanel implements
       return editor_.getSpellingDoc();
    }
    
-   public void updateRealtimeSpelling()
+   public void spellingInvalidateAllWords()
    {
-      editor_.updateRealtimeSpelling();
+      if (editor_ != null)
+         editor_.spellingInvalidateAllWords();
+   }
+   
+   public void spellingInvalidateWord(String word)
+   {
+      if (editor_ != null)
+         editor_.spellingInvalidateWord(word);
    }
    
    public void showOutline(boolean show, double width)

@@ -595,13 +595,31 @@
             "name": {"constant": "kAuthSamlSpEncryptionKeyPath", "value": "auth-saml-sp-encryption-key-path"},
             "type": "string",
             "defaultValue": "",
-            "description": "Specifies the path to the PEM file containing the private key for decrypting SAML messages."
+            "description": "Specifies the path to the PEM file containing the private key for decrypting SAML responses. Also used for request signing if a signing method is defined."
          },
          {
             "name": {"constant": "kAuthSamlSpEncryptionCertPath", "value": "auth-saml-sp-encryption-cert-path"},
             "type": "string",
             "defaultValue": "",
-            "description": "Specifies the path to the PEM certificate file for encrypted SAML messages."
+            "description": "Specifies the path to the PEM certificate file for encrypting SAML responses. Also used for request signing if a signing method is defined."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpSigningKeyPath", "value": "auth-saml-sp-signing-key-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the path to the PEM file containing the private key for signing SAML requests. Not used if an encryption key is defined."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpSigningCertPath", "value": "auth-saml-sp-signing-cert-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the path to the PEM certificate file for verifying SAML requests signature. Not used if an encryption certificate is defined."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpRequestSigningMethod", "value": "auth-saml-sp-request-signing-method"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Indicates whether \"sha1\", \"sha256\", or \"sha512\" is used to sign SAML requests. If not defined, the SAML requests will not be signed."
          },
          {
             "name": {"constant": "kAuthSamlSpNameIdFormat", "value": "auth-saml-sp-name-id-format"},

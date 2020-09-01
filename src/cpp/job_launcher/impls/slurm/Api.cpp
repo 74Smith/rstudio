@@ -442,7 +442,7 @@ boost::shared_ptr<ResourceUtilizationStream> Api::createJobResourceUtilizationSt
    util::debugLog([&]() { return "Creating stream for job " + pJob->id; });
 
    stream.reset(new SlurmResourceUtilizationStream(
-      pJob->id, requestId, slurmApi_,
+      pJob->id, requestId, pJob->user, slurmApi_,
       boost::bind(&ApiBase::onResourceDataCallback,
                   boost::weak_ptr<ApiBase>(shared_from_this()),
                   requestId, pJob->id, _1, _2, _3)));

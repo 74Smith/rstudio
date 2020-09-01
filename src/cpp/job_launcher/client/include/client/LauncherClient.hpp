@@ -134,6 +134,29 @@ inline boost::system::error_condition make_error_condition(errc_t e)
 
 } // namespace errc
 
+class StreamHandle
+{
+public:
+   StreamHandle(const boost::weak_ptr<core::http::IAsyncClient>& pWeakClient) :
+      pWeakStreamClient_(pWeakClient)
+   {
+   }
+
+   ~StreamHandle()
+   {
+      // ensure the stream is closed when this object dies
+      if (boost::shared_ptr<core::http::IAsyncClient> pClient = pWeakStreamClient_.lock())
+      {
+         pClient->close();
+      }
+   }
+
+private:
+   boost::weak_ptr<core::http::IAsyncClient> pWeakStreamClient_;
+};
+
+typedef boost::shared_ptr<StreamHandle> StreamHandlePtr;
+
 class LauncherClient : public boost::enable_shared_from_this<LauncherClient>
 {
 public:
@@ -198,12 +221,14 @@ public:
 
    core::Error getJobsStatus(const std::string& username,
                              const OnJobsStatusHandler& onJobStatus,
-                             const ErrorHandler& onError);
+                             const ErrorHandler& onError,
+                             StreamHandlePtr* pStreamHandle = nullptr);
 
    core::Error getJobStatus(const std::string& jobId,
                             const std::string& username,
                             const OnJobStatusHandler& onJobStatus,
-                            const ErrorHandler& onError);
+                            const ErrorHandler& onError,
+                            StreamHandlePtr* pStreamHandle = nullptr);
 
    void sendRequestToEndpoints(const boost::shared_ptr<SessionEndpoints>& pEndpoints,
                                const boost::shared_ptr<const core::http::Request>& pRequest,
@@ -229,12 +254,14 @@ public:
    core::Error getJobOutput(const std::string& jobId,
                             const std::string& username,
                             const OnJobOutputHandler& onOutput,
-                            const ErrorHandler& onError);
+                            const ErrorHandler& onError,
+                            StreamHandlePtr* pStreamHandle = nullptr);
 
    core::Error getJobResourceUtilization(const std::string& jobId,
                                          const std::string& username,
                                          const OnJobResourceUtilizationHandler& onOutput,
-                                         const ErrorHandler& onError);
+                                         const ErrorHandler& onError,
+                                         StreamHandlePtr* pStreamHandle = nullptr);
 
 private:
    std::string createLauncherAuthCookie(const std::string& username,

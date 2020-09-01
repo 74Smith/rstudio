@@ -93,6 +93,7 @@ import org.rstudio.studio.client.projects.model.ProjectTemplateOptions;
 import org.rstudio.studio.client.projects.model.ProjectTemplateRegistry;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.projects.model.ProjectUserRole;
+import org.rstudio.studio.client.projects.model.RProjectConfig;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
 import org.rstudio.studio.client.projects.model.RProjectVcsOptions;
 import org.rstudio.studio.client.projects.model.SharedProjectDetails;
@@ -2057,6 +2058,12 @@ public class RemoteServer implements Server
    {
       sendRequest(RPC_SCOPE, WRITE_PROJECT_OPTIONS, options, callback);
    }
+   
+   public void writeProjectConfig(RProjectConfig config, ServerRequestCallback<Void> callback)
+   {
+      sendRequest(RPC_SCOPE, WRITE_PROJECT_CONFIG, config, callback);
+   }
+
 
    public void writeProjectVcsOptions(RProjectVcsOptions options,
                                       ServerRequestCallback<Void> callback)
@@ -6194,7 +6201,7 @@ public class RemoteServer implements Server
    }
 
    @Override
-   public void pandocAddToBibliography(String bibliography, boolean project, String id, String sourceAsJson,
+   public void pandocAddToBibliography(String bibliography, boolean project, String id, String sourceAsJson, String sourceAsBibLaTeX,
                                        ServerRequestCallback<Boolean> callback)
    {
       JSONArray params = new JSONArray();
@@ -6202,6 +6209,7 @@ public class RemoteServer implements Server
       params.set(1, JSONBoolean.getInstance(project));
       params.set(2, new JSONString(id));
       params.set(3, new JSONString(sourceAsJson));
+      params.set(4, new JSONString(sourceAsBibLaTeX));
       sendRequest(RPC_SCOPE, PANDOC_ADD_TO_BIBLIOGRAPHY, params, callback);
    }
 
@@ -6237,6 +6245,12 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, ZOTERO_GET_COLLECTIONS, params, callback);
    }
 
+   @Override
+   public void zoteroGetCollectionSpecs(ServerRequestCallback<JavaScriptObject> callback)
+   {
+      sendRequest(RPC_SCOPE, ZOTERO_GET_COLLECTIONSPECS, callback);
+   }
+   
    @Override
    public void zoteroValidateWebAPIKey(String key, ServerRequestCallback<Boolean> callback)
    {
@@ -6450,6 +6464,7 @@ public class RemoteServer implements Server
    private static final String EXECUTE_PROJECT_TEMPLATE = "execute_project_template";
    private static final String READ_PROJECT_OPTIONS = "read_project_options";
    private static final String WRITE_PROJECT_OPTIONS = "write_project_options";
+   private static final String WRITE_PROJECT_CONFIG = "write_project_config";
    private static final String WRITE_PROJECT_VCS_OPTIONS = "write_project_vcs_options";
 
    private static final String NEW_DOCUMENT = "new_document";
@@ -6787,6 +6802,7 @@ public class RemoteServer implements Server
    private static final String CROSSREF_WORKS = "crossref_works";
 
    private static final String ZOTERO_GET_COLLECTIONS = "zotero_get_collections";
+   private static final String ZOTERO_GET_COLLECTIONSPECS = "zotero_get_collection_specs";
    private static final String ZOTERO_VALIDATE_WEB_API_KEY = "zotero_validate_web_api_key";
    private static final String ZOTERO_DETECT_LOCAL_CONFIG = "zotero_detect_local_config";
    private static final String ZOTERO_BETTER_BIBTEX_EXPORT = "zotero_better_bibtex_export";
@@ -6795,6 +6811,6 @@ public class RemoteServer implements Server
 
    private static final String XREF_INDEX_FOR_FILE = "xref_index_for_file";
    private static final String XREF_FOR_ID = "xref_for_id";
-
+  
 
 }

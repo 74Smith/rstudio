@@ -35,6 +35,7 @@ public abstract class Prefs
       // get accessor for prefs -- this automatically checks the project
       // prefs, then the global prefs, then returns the default. this should
       // be called by user code that wants to depend on prefs
+      boolean hasValue();
       T getValue();
       
       // explicit get and set of global pref values -- these should be used by
@@ -49,8 +50,10 @@ public abstract class Prefs
       // these values are not persisted by this module (rather, the project 
       // options dialog has its own codepath to read and write them along with
       // the other non-uipref project options)
+      boolean hasProjectValue();
       void setProjectValue(T value);
       void setProjectValue(T value, boolean fireEvents);
+      void removeProjectValue(boolean fireEvents);
       
       // generic set for any layer
       void setValue(String layer, T value);
@@ -125,6 +128,18 @@ public abstract class Prefs
          }
       }
       
+      public boolean hasValue()
+      {
+         for (PrefLayer layer: JsUtil.asReverseIterable(layers_))
+         {
+            if (layer.getValues().hasKey(name_))
+            {
+               return true;
+            }
+         }
+         return false;
+      }
+      
       public T getValue()
       {
          // Work backwards through all layers, starting with the most specific
@@ -164,6 +179,12 @@ public abstract class Prefs
          setValue(layers_.get(userLayer()).getValues(), value, fireEvents);
       }
       
+      public boolean hasProjectValue()
+      {
+         JsObject projValues = layers_.get(projectLayer()).getValues();
+         return projValues.hasKey(name_);
+      }
+      
       public void setProjectValue(T value)
       {
          setProjectValue(value, true);
@@ -172,6 +193,17 @@ public abstract class Prefs
       public void setProjectValue(T value, boolean fireEvents)
       {
          setValue(layers_.get(projectLayer()).getValues(), value, fireEvents);
+      }
+      
+      public void removeProjectValue(boolean fireEvents)
+      {
+         JsObject projValues = layers_.get(projectLayer()).getValues();
+         if (projValues.hasKey(name_))
+         {
+            projValues.unset(name_);
+            if (fireEvents)
+               ValueChangeEvent.fire(this, getValue());
+         }
       }
 
       protected abstract void doSetValue(JsObject root, String name, T value);
