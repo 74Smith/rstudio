@@ -500,7 +500,7 @@ Error SlurmApi::getJob(
             return onResult(desc, Error(errc::InvalidResponse, ERROR_LOCATION));
          }
 
-         error = parseSlurmJob(trimmedJob, &jobsToSkip_, &desc);
+         error = parseSlurmJob(trimmedJob, &desc);
          if (error)
             return onResult(desc, error);
          else if (desc.empty())
@@ -544,7 +544,7 @@ Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
    if (result.exitStatus)
       return errc::toSlurmError(result.stdErr, ERROR_LOCATION);
 
-   return parseSlurmJobs(result.stdOut, &jobsToSkip_, pJobs);
+   return parseSlurmJobs(result.stdOut, pJobs);
 }
 
 Error SlurmApi::getPartitions(
@@ -901,17 +901,16 @@ Error SlurmApi::getJobSummary(const std::string& id,
    if (username != "*")
       queueCmd.args().push_back(QueueOptions::User().toString(username));
 
-   std::set<std::string>& jobsToSkip = jobsToSkip_;
    return doExecCmd(
       queueCmd,
       username,
-      [shortFormat, onResult, &jobsToSkip] (const std::string& jobSummStr, Error error)
+      [shortFormat, onResult] (const std::string& jobSummStr, Error error)
       {
          JobList jobSummaries;
          if (error)
             return onResult(jobSummaries, error);
 
-         error = parseSlurmJobSummaries(jobSummStr, shortFormat, &jobsToSkip, &jobSummaries);
+         error = parseSlurmJobSummaries(jobSummStr, shortFormat, &jobSummaries);
          onResult(jobSummaries, error);
       });
 }
@@ -954,7 +953,7 @@ Error SlurmApi::getJobSummarySync(const std::string& id,
    if (result.exitStatus)
       return errc::toSlurmError(result.stdErr, ERROR_LOCATION);
 
-   return parseSlurmJobSummaries(result.stdOut, !shortFormat, &jobsToSkip_, pJobSummaries);
+   return parseSlurmJobSummaries(result.stdOut, !shortFormat, pJobSummaries);
 }
 
 Error SlurmApi::doExecCmd(const SlurmCommand& command,

@@ -21,6 +21,7 @@
 #include <boost/range/algorithm/replace_if.hpp>
 #include <boost/regex.hpp>
 
+#include <core/Thread.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/system/System.hpp>
@@ -71,6 +72,12 @@ constexpr char const* kJobResp = "Job";
 constexpr char const* kNodeResp = "Node";
 
 constexpr char const* kMagicCommand = "(echo && echo " kStreamEndMagic ") | tee /dev/stderr" ;
+
+thread::ThreadsafeSet<std::string>& jobsToSkip()
+{
+   static thread::ThreadsafeSet<std::string> set;
+   return set;
+}
 
 bool containsField(const std::string& responseType,
                    const JobDesc& job,
@@ -346,7 +353,7 @@ Error parseSlurmNode(const std::string& nodeStr, NodeDesc* node)
    return Success();
 }
 
-Error doParseJob(const std::string& jobStr, std::set<std::string>* pJobsToSkip, JobDesc* pJob)
+Error doParseJob(const std::string& jobStr, JobDesc* pJob)
 {
    JobDesc job;
    doParseControlResponse(jobStr, &job);
@@ -360,7 +367,7 @@ Error doParseJob(const std::string& jobStr, std::set<std::string>* pJobsToSkip, 
    }
 
    const std::string& jobId = job[JobField::Id];
-   if (pJobsToSkip->find(jobId) != pJobsToSkip->end())
+   if (jobsToSkip().contains(jobId))
       return Success();
 
    std::string jobName = job[JobField::Name];
@@ -389,7 +396,7 @@ Error doParseJob(const std::string& jobStr, std::set<std::string>* pJobsToSkip, 
       if (error)
       {
          util::debugLog([jobId](){ return "Ignoring job " + jobId + " - it is not an RStudio launcher job."; });
-         pJobsToSkip->insert(jobId);
+         jobsToSkip().insert(jobId);
          return Success();
       }
    }
@@ -399,7 +406,7 @@ Error doParseJob(const std::string& jobStr, std::set<std::string>* pJobsToSkip, 
    return Success();
 }
 
-Error parseLongSummary(const std::string& jobStr, std::set<std::string>* pJobsToSkip, JobDesc* pJob)
+Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
 {
    // This string has no key names - fields will always been in a specifc order with a set length
    // Order is ID, Name, User, State, Reason, Submission Time, Eligible Time, Last Checked Time, Start Time, EndTime, ExitCode, NodeList, OutputFile.
@@ -418,7 +425,7 @@ Error parseLongSummary(const std::string& jobStr, std::set<std::string>* pJobsTo
    if (job[JobField::Id].size() == 20) // This shouldn't be possible since JobIds are 32 bit integers.
       return Error(errc::Truncation, ERROR_LOCATION);
 
-   if (pJobsToSkip->find(job[JobField::Id]) != pJobsToSkip->end())
+   if (jobsToSkip().contains(job[JobField::Id]))
       return Success();
 
    // We want the pJob to contain the ID even if a truncation error happens so that the detailed
@@ -438,7 +445,7 @@ Error parseLongSummary(const std::string& jobStr, std::set<std::string>* pJobsTo
       if (error)
       {
          LOG_DEBUG_MESSAGE("Ignoring job " + job[JobField::Id] + " - it is not an RStudio launcher job.");
-         pJobsToSkip->insert(job[JobField::Id]);
+         jobsToSkip().insert(job[JobField::Id]);
          return Success();
       }
    }
@@ -625,9 +632,9 @@ Error parseSlurmMetrics(const std::string& metricsStr, SlurmMetric* pSlurmMetric
 }
 
 // This function does not handle an empty string input.
-Error parseSlurmJob(const std::string& jobStr, std::set<std::string>* pJobsToSkip, JobDesc* pJobDesc)
+Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
 {
-   Error error = doParseJob(jobStr, pJobsToSkip, pJobDesc);
+   Error error = doParseJob(jobStr, pJobDesc);
    if (error || pJobDesc->empty())
       return error;
 
@@ -667,21 +674,21 @@ Error parseSlurmJob(const std::string& jobStr, std::set<std::string>* pJobsToSki
    return Success();
 }
 
-Error parseSlurmJobSummary(const std::string& summaryStr, bool shortSummary, std::set<std::string>* pJobsToSkip, JobDesc* pSummary)
+Error parseSlurmJobSummary(const std::string& summaryStr, bool shortSummary, JobDesc* pSummary)
 {
    if (!shortSummary)
-      return parseLongSummary(summaryStr, pJobsToSkip, pSummary);
+      return parseLongSummary(summaryStr, pSummary);
    else
-      return doParseJob(summaryStr, pJobsToSkip, pSummary);
+      return doParseJob(summaryStr, pSummary);
 }
 
-Error parseSlurmJobSummary(const std::string& summaryStr, std::set<std::string>* pJobsToSkip, JobDesc* pSummary)
+Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* pSummary)
 {
-   return parseSlurmJobSummary(summaryStr, true, pJobsToSkip, pSummary);
+   return parseSlurmJobSummary(summaryStr, true, pSummary);
 }
 
 // This function does handle an empty string input (you'll get an empty list of jobs).
-Error parseSlurmJobs(const std::string& jobsStr, std::set<std::string>* pJobsToSkip, JobList* pJobList)
+Error parseSlurmJobs(const std::string& jobsStr, JobList* pJobList)
 {
    std::vector<std::string> lines;
    boost::split(lines, jobsStr, boost::is_any_of("\n\r"));
@@ -693,7 +700,7 @@ Error parseSlurmJobs(const std::string& jobsStr, std::set<std::string>* pJobsToS
 
       // Skip jobs which are not from the launcher and jobs which we couldn't parse.
       JobDesc jobDesc;
-      if (parseSlurmJob(line, pJobsToSkip, &jobDesc) || jobDesc.empty())
+      if (parseSlurmJob(line, &jobDesc) || jobDesc.empty())
          continue;
 
       (*pJobList)[jobDesc[JobField::Id]] = jobDesc;
@@ -703,10 +710,7 @@ Error parseSlurmJobs(const std::string& jobsStr, std::set<std::string>* pJobsToS
 }
 
 // This function does handle an empty string input (you'll get an empty list of jobs).
-Error parseSlurmJobSummaries(const std::string& summariesStr,
-                             bool shortFormat,
-                             std::set<std::string>* pJobsToSkip,
-                             JobList* pSummaries)
+Error parseSlurmJobSummaries(const std::string& summariesStr, bool shortFormat, JobList* pSummaries)
 {
    std::vector<std::string> lines;
    boost::split(lines, summariesStr, boost::is_any_of("\n\r"));
@@ -719,7 +723,7 @@ Error parseSlurmJobSummaries(const std::string& summariesStr,
       // Skip jobs which are not from the launcher and jobs which we couldn't parse.
       // Don't skip jobs that failed due to truncation - we need to get them later.
       JobDesc summary;
-      Error error = parseSlurmJobSummary(line, shortFormat, pJobsToSkip, &summary);
+      Error error = parseSlurmJobSummary(line, shortFormat, &summary);
       if (error && (error.getCode() != errc::Truncation))
          continue;
 
@@ -731,9 +735,9 @@ Error parseSlurmJobSummaries(const std::string& summariesStr,
    return Success();
 }
 
-Error parseSlurmJobSummaries(const std::string& summariesStr, std::set<std::string>* pJobsToSkip,  JobList* pSummaries)
+Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* pSummaries)
 {
-   return parseSlurmJobSummaries(summariesStr, true, pJobsToSkip, pSummaries);
+   return parseSlurmJobSummaries(summariesStr, true, pSummaries);
 }
 
 Error getLastUpdateTime(const JobDesc& slurmJob,

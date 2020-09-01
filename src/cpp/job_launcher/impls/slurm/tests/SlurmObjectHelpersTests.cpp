@@ -64,8 +64,7 @@ test_context("SlurmObjectHelpersTests")
          "JobId=185 JobName=eNo1xzEOgCAMAEAfZI0giA48pkIDJhYSW/+vi9vdLRfULtqQCRLn+GeSCngXiXC2CIqflETPVsbUmbFleCQ6Ox9ojhSC2Zxb7L7R7Gl3NhH6NYfhBZs4IBE= UserId=slurmUser3(6002) GroupId=slurmusers(6000) MCS_label=N/A Priority=4294901615 Nice=0 Account=(null) QOS=(null) JobState=PENDING Reason=PartitionNodeLimit Dependency=(null) Requeue=1 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=UNLIMITED TimeMin=N/A SubmitTime=2019-02-05T23:02:12 EligibleTime=2019-02-05T23:02:12 StartTime=Unknown EndTime=Unknown Deadline=N/A PreemptTime=None SuspendTime=None SecsPreSuspend=0 LastSchedEval=2019-02-05T23:02:12 Partition=main AllocNode:Sid=control:9695 ReqNodeList=(null) ExcNodeList=(null) NodeList=(null) NumNodes=4-4 NumCPUs=4 NumTasks=4 CPUs/Task=1 ReqB:S:C:T=0:0:*:* TRES=cpu=4,node=4 Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryNode=0 MinTmpDiskNode=0 Features=(null) DelayBoot=00:00:00 Gres=(null) Reservation=(null) OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null) Command=/rstudio-test/slurm/home/slurmUser3/hostname.sh WorkDir=/rstudio-test/slurm/home/slurmUser3 StdErr=/rstudio-test/slurm/home/slurmUser3/hostname-185.err StdIn=/dev/null StdOut=/rstudio-test/slurm/home/slurmUser3/hostname-185.out Power=";
 
       JobDesc job;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJob(slurmJobStr, &jobsToSkip, &job);
+      Error error = parseSlurmJob(slurmJobStr, &job);
       REQUIRE(!error);
 
       if (!error)
@@ -91,7 +90,6 @@ test_context("SlurmObjectHelpersTests")
          CHECK("testing,command" == job[JobField::Tags]);
          CHECK("slurmUser3" == job[JobField::User]);
          CHECK("/rstudio-test/slurm/home/slurmUser3" == job[JobField::WorkingDir]);
-         CHECK(jobsToSkip.empty());
       }
    }
 
@@ -101,11 +99,8 @@ test_context("SlurmObjectHelpersTests")
          "JobId=185 JobName=hostname UserId=slurmUser3(6002) GroupId=slurmusers(6000) MCS_label=N/A Priority=4294901615 Nice=0 Account=(null) QOS=(null) JobState=PENDING Reason=PartitionNodeLimit Dependency=(null) Requeue=1 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=UNLIMITED TimeMin=N/A SubmitTime=2019-02-05T23:02:12 EligibleTime=2019-02-05T23:02:12 StartTime=Unknown EndTime=Unknown Deadline=N/A PreemptTime=None SuspendTime=None SecsPreSuspend=0 LastSchedEval=2019-02-05T23:02:12 Partition=main AllocNode:Sid=control:9695 ReqNodeList=(null) ExcNodeList=(null) NodeList=(null) NumNodes=4-4 NumCPUs=4 NumTasks=4 CPUs/Task=1 ReqB:S:C:T=0:0:*:* TRES=cpu=4,node=4 Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryNode=0 MinTmpDiskNode=0 Features=(null) DelayBoot=00:00:00 Gres=(null) Reservation=(null) OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null) Command=/rstudio-test/slurm/home/slurmUser3/hostname.sh WorkDir=/rstudio-test/slurm/home/slurmUser3 StdErr=/rstudio-test/slurm/home/slurmUser3/hostname-185.err StdIn=/dev/null StdOut=/rstudio-test/slurm/home/slurmUser3/hostname-185.out Power=";
 
       JobDesc job;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJob(slurmJobStr, &jobsToSkip, &job);
+      Error error = parseSlurmJob(slurmJobStr, &job);
       REQUIRE_FALSE(error);
-      CHECK(jobsToSkip.size() == 1);
-      CHECK(jobsToSkip.find("185") != jobsToSkip.end());
       CHECK(job.empty());
    }
 
@@ -114,11 +109,9 @@ test_context("SlurmObjectHelpersTests")
       const std::string slurmJobStr = "JobId=185 JobName=eNo1xzEOgCAMAEAfZI0giA48pkIDJhYSW/+vi9vdLRfULtqQCRLn+GeSCngXiXC2CIqflETPVsbUmbFleCQ6Ox9ojhSC2Zxb7L7R7Gl3NhH6NYfhBZs4IBE= UserId=slurmUser3(6002)";
 
       JobDesc job;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJob(slurmJobStr, &jobsToSkip, &job);
+      Error error = parseSlurmJob(slurmJobStr, &job);
       CHECK(error);
       CHECK(errc::InvalidResponse == error.getCode());
-      CHECK(jobsToSkip.empty());
    }
 
    test_that("Can parse short Slurm Job Summary")
@@ -127,8 +120,7 @@ test_context("SlurmObjectHelpersTests")
          "JobId=185 JobName=eNo1xzEOgCAMAEAfZI0giA48pkIDJhYSW/+vi9vdLRfULtqQCRLn+GeSCngXiXC2CIqflETPVsbUmbFleCQ6Ox9ojhSC2Zxb7L7R7Gl3NhH6NYfhBZs4IBE= UserId=slurmUser3(6002)";
 
       JobDesc job;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJobSummary(slurmJobStr, &jobsToSkip, &job);
+      Error error = parseSlurmJobSummary(slurmJobStr, &job);
       REQUIRE(!error);
 
       if (!error)
@@ -141,7 +133,6 @@ test_context("SlurmObjectHelpersTests")
          CHECK("hostname" == job[JobField::Name]);
          CHECK("testing,command" == job[JobField::Tags]);
          CHECK("slurmUser3(6002)" == job[JobField::User]);
-         CHECK(jobsToSkip.empty());
       }
    }
 
@@ -151,8 +142,7 @@ test_context("SlurmObjectHelpersTests")
          "185                 eNo1xzEOgCAMAEAfZI0giA48pkIDJhYSW/+vi9vdLRfULtqQCRLn+GeSCngXiXC2CIqflETPVsbUmbFleCQ6Ox9ojhSC2Zxb7L7R7Gl3NhH6NYfhBZs4IBE=                                                                                                                                                                                                                                                                                                                                                                                            slurmUser3          PENDING             PartitionNodeLimit                                2019-02-05T23:02:12 2019-02-05T23:02:12 2019-02-05T23:02:12 Unknown             Unknown             0         ";
 
       JobDesc job;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJobSummary(slurmJobStr, false, &jobsToSkip, &job);
+      Error error = parseSlurmJobSummary(slurmJobStr, false, &job);
       REQUIRE(!error);
 
       if (!error)
@@ -173,7 +163,6 @@ test_context("SlurmObjectHelpersTests")
          CHECK("testing,command" == job[JobField::Tags]);
          CHECK("slurmUser3" == job[JobField::User]);
          CHECK("0" == job[JobField::ExitCode]);
-         CHECK(jobsToSkip.empty());
       }
    }
 
@@ -182,11 +171,8 @@ test_context("SlurmObjectHelpersTests")
       const std::string slurmJobStr = "JobId=185 JobName=hostname UserId=slurmUser3(6002)";
 
       JobDesc job;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJobSummary(slurmJobStr, &jobsToSkip, &job);
+      Error error = parseSlurmJobSummary(slurmJobStr, &job);
       REQUIRE_FALSE(error);
-      CHECK(jobsToSkip.find("185") != jobsToSkip.end());
-      CHECK(job.empty());
    }
 
    test_that("Fail to parse invalid Slurm Job Summary")
@@ -195,11 +181,9 @@ test_context("SlurmObjectHelpersTests")
          "JobId=185 JobName=eNo1xzEOgCAMAEAfZI0giA48pkIDJhYSW/+vi9vdLRfULtqQCRLn+GeSCngXiXC2CIqflETPVsbUmbFleCQ6Ox9ojhSC2Zxb7L7R7Gl3NhH6NYfhBZs4IBE= JobState=PENDING Reason=PartitionNodeLimit SubmitTime=2019-02-05T23:02:12";
 
       JobDesc job;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJobSummary(slurmJobStr, &jobsToSkip, &job);
+      Error error = parseSlurmJobSummary(slurmJobStr, &job);
       CHECK(error);
       CHECK(errc::InvalidResponse == error.getCode());
-      CHECK(jobsToSkip.empty());
    }
 
    test_that("Can parse Slurm Job List")
@@ -213,8 +197,7 @@ test_context("SlurmObjectHelpersTests")
          "JobId=190 JobName=missingFields\n";
 
       JobList jobs;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJobs(slurmJobListStr, &jobsToSkip, &jobs);
+      Error error = parseSlurmJobs(slurmJobListStr, &jobs);
       REQUIRE(!error);
 
       // Only the first 4 jobs should show up.
@@ -327,9 +310,6 @@ test_context("SlurmObjectHelpersTests")
          CHECK("test,submit" == jobs["188"][JobField::Tags]);
          CHECK("/rstudio-test/slurm/home/slurmUser3" == jobs["188"][JobField::WorkingDir]);
       }
-
-      CHECK(jobsToSkip.size() == 1);
-      CHECK(jobsToSkip.find("189") != jobsToSkip.end());
    }
 
    test_that("Can parse short Slurm Job Summary List")
@@ -343,8 +323,7 @@ test_context("SlurmObjectHelpersTests")
          "JobId=190 JobName=missingFields\n";
 
       JobList jobs;
-      std::set<std::string> jobsToSkip = { "189" };
-      Error error = parseSlurmJobSummaries(slurmJobListStr, &jobsToSkip, &jobs);
+      Error error = parseSlurmJobSummaries(slurmJobListStr, &jobs);
       REQUIRE(!error);
 
       // Only the first 4 jobs should show up.
@@ -405,10 +384,6 @@ test_context("SlurmObjectHelpersTests")
          CHECK("test,submit" == jobs["188"][JobField::Tags]);
          CHECK("slurmUser3(6002)" == jobs["188"][JobField::User]);
       }
-
-
-      CHECK(jobsToSkip.size() == 1);
-      CHECK(jobsToSkip.find("189") != jobsToSkip.end());
    }
 
    test_that("Can parse long Slurm Job Summary List")
@@ -422,12 +397,11 @@ test_context("SlurmObjectHelpersTests")
          "190                 missingFields\n";
 
       JobList jobs;
-      std::set<std::string> jobsToSkip = { "188", "189" };
-      Error error = parseSlurmJobSummaries(slurmJobListStr, false, &jobsToSkip, &jobs);
+      Error error = parseSlurmJobSummaries(slurmJobListStr, false, &jobs);
       REQUIRE(!error);
 
       // Only the first 4 jobs should show up.
-      CHECK(3 == jobs.size());
+      CHECK(4 == jobs.size());
 
       // Validate 185
       CHECK(jobs.find("185") != jobs.end());
@@ -494,27 +468,39 @@ test_context("SlurmObjectHelpersTests")
          CHECK("0" == jobs["187"][JobField::ExitCode]);
       }
 
-      // 188 should have been skipped.
-      CHECK(jobs.find("188") == jobs.end());
-      CHECK(jobsToSkip.size() == 2);
-      CHECK(jobsToSkip.find("188") != jobsToSkip.end());
-      CHECK(jobsToSkip.find("189") != jobsToSkip.end());
+      // Validate 188
+      CHECK(jobs.find("188") != jobs.end());
+      if (jobs.find("188") != jobs.end())
+      {
+         CHECK("-E" == jobs["188"][JobField::Arguments]);
+         CHECK("" == jobs["188"][JobField::Command]);
+         CHECK("2019-02-05T23:50:10" == jobs["188"][JobField::EligibleTime]);
+         CHECK("2019-02-05T23:50:11" == jobs["188"][JobField::EndTime]);
+         CHECK("cat" == jobs["188"][JobField::Exe]);
+         CHECK("188" == jobs["188"][JobField::Id]);
+         CHECK("Testing\nExe\nwith\nStdin" == jobs["188"][JobField::Input]);
+         CHECK("2019-02-05T23:50:11" == jobs["188"][JobField::LastCheckTime]);
+         CHECK("postman test" == jobs["188"][JobField::Name]);
+         CHECK("None" == jobs["188"][JobField::Reason]);
+         CHECK("2019-02-05T23:50:11" == jobs["188"][JobField::StartTime]);
+         CHECK("COMPLETED" == jobs["188"][JobField::State]);
+         CHECK("2019-02-05T23:50:10" == jobs["188"][JobField::SubmitTime]);
+         CHECK("test,submit" == jobs["188"][JobField::Tags]);
+         CHECK("1" == jobs["188"][JobField::ExitCode]);
+      }
    }
 
    test_that("Can parse empty Slurm Job Lists")
    {
       JobList list;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJobs("", &jobsToSkip, &list);
+      Error error = parseSlurmJobs("", &list);
       REQUIRE(!error);
       CHECK(0 == list.size());
-      CHECK(jobsToSkip.empty());
 
       list.clear();
-      error = parseSlurmJobSummaries("", &jobsToSkip, &list);
+      error = parseSlurmJobSummaries("", &list);
       REQUIRE(!error);
       CHECK(0 == list.size());
-      CHECK(jobsToSkip.empty());
 
    }
 
@@ -533,8 +519,7 @@ test_context("SlurmObjectHelpersTests")
       std::string jobStr = "JobId=188 JobName=eNoVy8ENgzAMQNGeM0UHwIdCoOkhRyaABdzYoZZKirARjA+9fr2/6heWn9qM5W6sBnxwTGiA66QRepASx6tLmVx/sNvFPm4wkgKGl/g/lW7vWQw2jZnJI2N6UGp9pmfwdVfnpktNeAWicDsB7BgmOQ== UserId=slurmUser3(6002) GroupId=slurmusers(6000) MCS_label=N/A Priority=4294901612 Nice=0 Account=(null) QOS=(null) JobState=COMPLETED Reason=AllGood Dependency=(null) Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=1:0 RunTime=00:00:00 TimeLimit=UNLIMITED TimeMin=N/A SubmitTime=2019-02-05T23:50:10 EligibleTime=2019-02-05T23:50:10 StartTime=2019-02-05T23:50:11 EndTime=2019-02-05T23:50:11 Deadline=N/A PreemptTime=None SuspendTime=None SecsPreSuspend=0 LastSchedEval=2019-02-05T23:50:11 Partition=main AllocNode:Sid=control:10143 ReqNodeList=(null) ExcNodeList=(null) NodeList=node1 BatchHost=node1 NumNodes=1 NumCPUs=2 NumTasks=1 CPUs/Task=2 ReqB:S:C:T=0:0:*:* TRES=cpu=2,mem=100M,node=1,billing=2 Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=2 MinMemoryNode=100M MinTmpDiskNode=0 Features=(null) DelayBoot=00:00:00 Gres=(null) Reservation=(null) OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null) Command=(null) WorkDir=/rstudio-test/slurm/home/slurmUser3 StdErr=/rstudio-test/slurm/home/slurmUser3/postman test-188.err StdIn=/dev/null StdOut=/rstudio-test/slurm/home/slurmUser3/postman test-188.out Power=";
 
       JobDesc jobDesc;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJob(jobStr, &jobsToSkip, &jobDesc);
+      Error error = parseSlurmJob(jobStr, &jobDesc);
       REQUIRE(!error);
 
       SlurmTimeZonePtr slurmTz(new SlurmTimeZone(ioService));
@@ -555,8 +540,6 @@ test_context("SlurmObjectHelpersTests")
          CHECK("/rstudio-test/slurm/home/slurmUser3/postman test-188.err" == job->stderrFile);
          CHECK(1 == job->exitCode);
       }
-
-      CHECK(jobsToSkip.empty());
    }
 
    test_that("Can convert command Launcher Job to Slurm Command")
@@ -601,8 +584,7 @@ test_context("SlurmObjectHelpersTests")
          // Convert a simple job summary back to the orginal to validate correct job name generation.
          std::string summaryStr = "JobId=33 JobName=" + fullName + " UserId=slurmUser3";
          JobDesc summary;
-         std::set<std::string> jobsToSkip;
-         error = parseSlurmJobSummary(summaryStr, &jobsToSkip, &summary);
+         error = parseSlurmJobSummary(summaryStr, &summary);
          REQUIRE(!error);
 
          if (!error)
@@ -615,8 +597,6 @@ test_context("SlurmObjectHelpersTests")
             CHECK(job->stdin == summary[JobField::Input]);
             CHECK(job->tags[0] == summary[JobField::Tags]);
          }
-
-         CHECK(jobsToSkip.empty());
       }
    }
 
@@ -660,9 +640,8 @@ test_context("SlurmObjectHelpersTests")
 
          // Convert a simple job summary back to the orginal to validate correct job name generation.
          std::string summaryStr = "JobId=33 JobName=" + fullName + " UserId=slurmUser3";
-         JobDesc summary;;
-         std::set<std::string> jobsToSkip;
-         error = parseSlurmJobSummary(summaryStr, &jobsToSkip, &summary);
+         JobDesc summary;
+         error = parseSlurmJobSummary(summaryStr, &summary);
          REQUIRE(!error);
 
          if (!error)
@@ -675,8 +654,6 @@ test_context("SlurmObjectHelpersTests")
             CHECK("" == summary[JobField::Input]);
             CHECK(job->tags[0] + "," + job->tags[1] == summary[JobField::Tags]);
          }
-
-         CHECK(jobsToSkip.empty());
       }
    }
 
@@ -684,9 +661,7 @@ test_context("SlurmObjectHelpersTests")
    {
       std::string jobStr = "JobId=185 JobName=eNo1TMEOgyAU25n/4AaLMpx64GMeby+DTNDwMNvnD2fWQ9M2bQsvOqxcMyTS9CH3N1cOGsqTXSOJ6h1rkFJJiWtKoLYFYlY6ZsdrIhHztldxdMQSMwlfCF4sdIV20Ejib4/n+Aga8Ayb2Kgg5ap3dtZ0HnqP49hP1t7MPFE30GwNEgz3x3j5AsYFO0E= UserId=slurmUser3(6002) GroupId=slurmusers(6000) MCS_label=N/A Priority=4294901615 Nice=0 Account=(null) QOS=(null) JobState=PENDING Reason=PartitionNodeLimit Dependency=(null) Requeue=1 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=UNLIMITED TimeMin=N/A SubmitTime=2019-02-05T23:02:12 EligibleTime=2019-02-05T23:02:12 StartTime=Unknown EndTime=Unknown Deadline=N/A PreemptTime=None SuspendTime=None SecsPreSuspend=0 LastSchedEval=2019-02-05T23:02:13 Partition=main AllocNode:Sid=control:9695 ReqNodeList=(null) ExcNodeList=(null) NodeList=(null) NumNodes=4-4 NumCPUs=4 NumTasks=4 CPUs/Task=1 ReqB:S:C:T=0:0:*:* TRES=cpu=4,node=4 Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryNode=0 MinTmpDiskNode=0 Features=(null) DelayBoot=00:00:00 Gres=(null) Reservation=(null) OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null) Command=/rstudio-test/slurm/home/slurmUser3/hostname.sh WorkDir=/rstudio-test/slurm/home/slurmUser3 StdErr=/rstudio-test/slurm/home/slurmUser3/hostname-185.err StdIn=/dev/null StdOut=/rstudio-test/slurm/home/slurmUser3/hostname-185.out Power=";
       JobDesc jobDesc;
-      ;
-      std::set<std::string> jobsToSkip;
-      Error error = parseSlurmJob(jobStr, &jobsToSkip, &jobDesc);
+      Error error = parseSlurmJob(jobStr, &jobDesc);
       REQUIRE(!error);
 
       SlurmTimeZonePtr slurmTz(new SlurmTimeZone(ioService));
@@ -755,8 +730,6 @@ test_context("SlurmObjectHelpersTests")
             if (!found)
                std::cout << "Actual tag: " << tag << std::endl;
          }
-
-         CHECK(jobsToSkip.empty());
       }
    }
 }

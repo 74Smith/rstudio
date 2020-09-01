@@ -43,15 +43,12 @@ core::Error parseSlurmNodes(const std::string& nodesStr, NodeList* pNodeList);
 
 core::Error parseSlurmMetrics(const std::string& metricsStr, SlurmMetric* pSlurmMetric);
 
-core::Error parseSlurmJob(const std::string& jobStr, std::set<std::string>* pJobsToSkip, JobDesc* pJobDesc);
-core::Error parseSlurmJobSummary(const std::string& summaryStr, bool shortFormat, std::set<std::string>* pJobsToSkip, JobDesc* pSummary);
-core::Error parseSlurmJobSummary(const std::string& summaryStr, std::set<std::string>* pJobsToSkip, JobDesc* pSummary);
-core::Error parseSlurmJobs(const std::string& jobsStr, std::set<std::string>* pJobsToSkip, JobList* pJobList);
-core::Error parseSlurmJobSummaries(const std::string& summariesStr,
-                                   bool shortFormat,
-                                   std::set<std::string>* pJobsToSkip,
-                                   JobList* pSummaries);
-core::Error parseSlurmJobSummaries(const std::string& summariesStr,std::set<std::string>* pJobsToSkip, JobList* pSummaries);
+core::Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc);
+core::Error parseSlurmJobSummary(const std::string& summaryStr, bool shortFormat, JobDesc* pSummary);
+core::Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* pSummary);
+core::Error parseSlurmJobs(const std::string& jobsStr, JobList* pJobList);
+core::Error parseSlurmJobSummaries(const std::string& summariesStr, bool shortFormat, JobList* pSummaries);
+core::Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* pSummaries);
 
 core::Error getLastUpdateTime(const JobDesc& slurmJob,
                               const std::string& jobStatus,
