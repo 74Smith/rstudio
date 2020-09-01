@@ -503,6 +503,8 @@ Error SlurmApi::getJob(
          error = parseSlurmJob(trimmedJob, &desc);
          if (error)
             return onResult(desc, error);
+         else if (desc.empty())
+            return onResult(desc, Error(errc::JobNotFound, "Job " + id + " could not be found.", ERROR_LOCATION));
 
          if (desc[JobField::Id] != id)
          {
@@ -729,6 +731,15 @@ Error SlurmApi::submitJob(
    {
       if (jobError)
          return onResult(jobError);
+
+      if (job.empty())
+      {
+         return onResult(
+            Error(
+               errc::JobNotFound,
+               "Submitted job could not be retrieved from Slurm: " + pJob->name,
+               ERROR_LOCATION));
+      }
 
       jobError = updateJobInfo(job, instance->slurmTz_, pJob);
 

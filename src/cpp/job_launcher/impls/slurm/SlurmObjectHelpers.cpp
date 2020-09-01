@@ -21,6 +21,7 @@
 #include <boost/range/algorithm/replace_if.hpp>
 #include <boost/regex.hpp>
 
+#include <core/Thread.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/system/System.hpp>
@@ -71,6 +72,12 @@ constexpr char const* kJobResp = "Job";
 constexpr char const* kNodeResp = "Node";
 
 constexpr char const* kMagicCommand = "(echo && echo " kStreamEndMagic ") | tee /dev/stderr" ;
+
+thread::ThreadsafeSet<std::string>& jobsToSkip()
+{
+   static thread::ThreadsafeSet<std::string> set;
+   return set;
+}
 
 bool containsField(const std::string& responseType,
                    const JobDesc& job,
@@ -178,11 +185,7 @@ Error parseJobName(const std::string& jobName, JobDesc* pJob)
    std::string rawName;
    error = zlib::decompressString(decodedName, &rawName);
    if (error)
-   {
-      // This is less serious, because the job name may not come from the launcher originally.
-      util::debugLog([jobId]() { return "Failed to decompress job name for job \"" + jobId + "\""; });
       return error;
-   }
 
    // Now parse the values encoded into the name out. There are 7 parts that should be captured by
    // the regex.
@@ -352,21 +355,26 @@ Error parseSlurmNode(const std::string& nodeStr, NodeDesc* node)
 
 Error doParseJob(const std::string& jobStr, JobDesc* pJob)
 {
-   doParseControlResponse(jobStr, pJob);
+   JobDesc job;
+   doParseControlResponse(jobStr, &job);
 
    // These three fields are in every job regardless.
-   if (!containsField(kJobResp, *pJob, JobField::Id, "an ID") ||
-       !containsField(kJobResp, *pJob, JobField::Name, "a name") ||
-       !containsField(kJobResp, *pJob, JobField::User, "a user"))
+   if (!containsField(kJobResp, job, JobField::Id, "an ID") ||
+       !containsField(kJobResp, job, JobField::Name, "a name") ||
+       !containsField(kJobResp, job, JobField::User, "a user"))
    {
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
 
-   std::string jobName = (*pJob)[JobField::Name];
-   if (pJob->find(JobField::Comment) != pJob->end())
+   const std::string& jobId = job[JobField::Id];
+   if (jobsToSkip().contains(jobId))
+      return Success();
+
+   std::string jobName = job[JobField::Name];
+   if (job.find(JobField::Comment) != job.end())
    {
-      jobName += (*pJob)[JobField::Comment];
-      (*pJob)[JobField::Comment] = "";
+      jobName += job[JobField::Comment];
+      job[JobField::Comment] = "";
    }
 
    // First check if the job name matches our expectation. Strip the prefix if it does.
@@ -375,23 +383,25 @@ Error doParseJob(const std::string& jobStr, JobDesc* pJob)
       (*pJob)[JobField::Name] = jobName.substr(std::strlen(kSlurmJobNamePrefix));
 
       // Short job summaries do not contain this field.
-      if (containsField(kJobResp, *pJob, JobField::OutputFile, "an output file"))
+      if (containsField(kJobResp, job, JobField::OutputFile, "an output file"))
       {
-         Error error = populateJobMetadata(pJob);
+         Error error = populateJobMetadata(&job);
          if (error)
             log::logErrorAsWarning(error);
       }
    }
    else
    {
-      Error error = parseJobName(jobName, pJob);
+      Error error = parseJobName(jobName, &job);
       if (error)
       {
-         std::string jobId = (*pJob)[JobField::Id];
-         util::debugLog([jobId](){ return "Job " + jobId + " is not an RStudio launcher job."; });
-         return error;
+         util::debugLog([jobId](){ return "Ignoring job " + jobId + " - it is not an RStudio launcher job."; });
+         jobsToSkip().insert(jobId);
+         return Success();
       }
    }
+
+   *pJob = job;
 
    return Success();
 }
@@ -411,12 +421,16 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    // the value is simply exactly the field length, so return an error. Outside this function, this
    // can be handled by retrieving the detailed job description instead.
 
-   // We want the pJob to contain the ID even if a truncation error happens so that the detailed
-   // description can be retrieved instead.
-   (*pJob)[JobField::Id] = boost::trim_copy(jobStr.substr(0, 20));
-   job[JobField::Id] = (*pJob)[JobField::Id];
+   job[JobField::Id] = boost::trim_copy(jobStr.substr(0, 20));
    if (job[JobField::Id].size() == 20) // This shouldn't be possible since JobIds are 32 bit integers.
       return Error(errc::Truncation, ERROR_LOCATION);
+
+   if (jobsToSkip().contains(job[JobField::Id]))
+      return Success();
+
+   // We want the pJob to contain the ID even if a truncation error happens so that the detailed
+   // description can be retrieved instead.
+   *pJob = job;
 
    std::string fullName = boost::trim_copy(jobStr.substr(20, 500));
    if (fullName.size() == 500)
@@ -429,7 +443,11 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    {
       Error error = parseJobName(fullName, &job);
       if (error)
-         return error;
+      {
+         LOG_DEBUG_MESSAGE("Ignoring job " + job[JobField::Id] + " - it is not an RStudio launcher job.");
+         jobsToSkip().insert(job[JobField::Id]);
+         return Success();
+      }
    }
 
    job[JobField::User] = boost::trim_copy(jobStr.substr(520, 20));
@@ -617,7 +635,7 @@ Error parseSlurmMetrics(const std::string& metricsStr, SlurmMetric* pSlurmMetric
 Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
 {
    Error error = doParseJob(jobStr, pJobDesc);
-   if (error)
+   if (error || pJobDesc->empty())
       return error;
 
    // These are really just here in case of API changes. This doesn't error if the value isn't set
@@ -682,7 +700,7 @@ Error parseSlurmJobs(const std::string& jobsStr, JobList* pJobList)
 
       // Skip jobs which are not from the launcher and jobs which we couldn't parse.
       JobDesc jobDesc;
-      if (parseSlurmJob(line, &jobDesc))
+      if (parseSlurmJob(line, &jobDesc) || jobDesc.empty())
          continue;
 
       (*pJobList)[jobDesc[JobField::Id]] = jobDesc;
@@ -692,9 +710,7 @@ Error parseSlurmJobs(const std::string& jobsStr, JobList* pJobList)
 }
 
 // This function does handle an empty string input (you'll get an empty list of jobs).
-Error parseSlurmJobSummaries(const std::string& summariesStr,
-                             bool shortFormat,
-                             JobList* pSummaries)
+Error parseSlurmJobSummaries(const std::string& summariesStr, bool shortFormat, JobList* pSummaries)
 {
    std::vector<std::string> lines;
    boost::split(lines, summariesStr, boost::is_any_of("\n\r"));
@@ -711,7 +727,9 @@ Error parseSlurmJobSummaries(const std::string& summariesStr,
       if (error && (error.getCode() != errc::Truncation))
          continue;
 
-      (*pSummaries)[summary[JobField::Id]] = summary;
+      // Skip empty jobs - they were not RStudio Jobs.
+      if (!summary.empty())
+         (*pSummaries)[summary[JobField::Id]] = summary;
    }
 
    return Success();

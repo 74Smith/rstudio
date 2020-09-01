@@ -305,6 +305,56 @@ private:
    std::queue<T> queue_;
 };
 
+template <typename T>
+class ThreadsafeSet
+{
+public:
+   bool contains(const T& value) const
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         return set_.find(value) != set_.end();
+      }
+      END_LOCK_MUTEX
+
+      // This will only be hit if we had a problem acquiring the lock, which likely means we have bigger problems.
+      return false;
+   }
+
+   void insert(const T& value)
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         set_.insert(value);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void insert(T&& value)
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         set_.insert(value);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void remove(const T& value)
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         auto itr = set_.find(value);
+         if (itr != set_.end())
+            set_.erase(value);
+      }
+      END_LOCK_MUTEX
+   }
+
+private:
+   std::set<T> set_;
+   mutable boost::mutex mutex_;
+};
+
 void safeLaunchThread(boost::function<void()> threadMain,
                       boost::thread* pThread = nullptr);
       

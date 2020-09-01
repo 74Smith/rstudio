@@ -203,8 +203,6 @@ Error compressString(const std::string& toCompress, std::vector<unsigned char>* 
       if (res == Z_STREAM_ERROR)
       {
          deflateEnd(&zStream);
-         LOG_DEBUG_MESSAGE("Could not compress string \"" +
-                           toCompress + "\"");
          return systemError(res, "ZLib deflation error", ERROR_LOCATION);
       }
       updateIn(&srcBuff, &remainIn, &zStream);
@@ -250,9 +248,6 @@ Error decompressString(const std::vector<unsigned char>& compressedData,
       if ((res == Z_DATA_ERROR) || (res == Z_NEED_DICT) || (res == Z_MEM_ERROR))
       {
          inflateEnd(&zStream);
-         LOG_DEBUG_MESSAGE("Could not decompress data\"" +
-                           std::string(reinterpret_cast<const char*>(compressedData.data()), dataLen) +
-                           "\"");
          return systemError(res, "ZLib inflation error", ERROR_LOCATION);
       }
 

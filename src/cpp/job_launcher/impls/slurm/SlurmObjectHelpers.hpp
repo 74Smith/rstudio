@@ -47,9 +47,7 @@ core::Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc);
 core::Error parseSlurmJobSummary(const std::string& summaryStr, bool shortFormat, JobDesc* pSummary);
 core::Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* pSummary);
 core::Error parseSlurmJobs(const std::string& jobsStr, JobList* pJobList);
-core::Error parseSlurmJobSummaries(const std::string& summariesStr,
-                                   bool shortFormat,
-                                   JobList* pSummaries);
+core::Error parseSlurmJobSummaries(const std::string& summariesStr, bool shortFormat, JobList* pSummaries);
 core::Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* pSummaries);
 
 core::Error getLastUpdateTime(const JobDesc& slurmJob,
