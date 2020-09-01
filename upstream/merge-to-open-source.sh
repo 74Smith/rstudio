@@ -1,5 +1,4 @@
-#/bin/bash
-set -e
+#!/bin/bash
 
 # determine branch (default to master)
 BRANCH=master
@@ -28,7 +27,7 @@ calculatePath() {
 }
 
 # path to this script
-scriptPath="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+scriptPath="$(readlink -f $(dirname ${BASH_SOURCE[0]}))"
 
 # path to pro repo
 # calculated by working backwards from this script's path
@@ -56,27 +55,28 @@ cd "$proPath"
 
 # get the files that were modified in the pro repo
 output=$(git diff --name-only --diff-filter=M --cached origin/$BRANCH)
-changedFiles=($output)
+read -r -d ' ' -a changedFiles <<< "$output"
 
 # get the files that were removed in the pro repo
 output=$(git diff --name-only --diff-filter=D --cached origin/$BRANCH)
-removedFiles=($output)
+read -r -d ' ' -a removedFiles <<< "$output"
 
 # get the list of brand new files added to the pro repo
 output=$(git diff --name-only --diff-filter=A --cached origin/$BRANCH)
-newFiles=($output)
+read -r -d ' ' -a newFiles <<< "$output"
 
 # merge over any modified files that already exist in the open source repo
 # if they do not exist, that means that they do not belong in open source
 # so we simply skip over them
 for i in "${changedFiles[@]}"
 do
+   echo "Testing $rstudioPath/$i"
    if [ -f "$rstudioPath/$i" ]; then
       cd "$proPath"
       echo "Merging changes to $i..."
       git diff origin/$BRANCH $i > patch.tmp
       cd "$rstudioPath"
-      git apply "$proPath/patch.tmp"
+      git apply --whitespace=fix --reject "$proPath/patch.tmp"
       echo "Successfully merged changes to $i"
    else
       echo "Modified file $i does not exist in open source repo - skipping..."
