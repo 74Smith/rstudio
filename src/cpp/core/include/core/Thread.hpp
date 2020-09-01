@@ -352,7 +352,7 @@ public:
 
 private:
    std::set<T> set_;
-   boost::mutex mutex_;
+   mutable boost::mutex mutex_;
 };
 
 void safeLaunchThread(boost::function<void()> threadMain,
