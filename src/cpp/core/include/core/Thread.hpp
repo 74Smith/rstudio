@@ -351,7 +351,9 @@ public:
    }
 
 private:
-   std::set<T> set_;
+   // We need to supply the default std::set template argument values because there's a compiler bug pre MSVC 2019 16.6:
+   // https://developercommunity.visualstudio.com/content/problem/910615/c2976-during-function-template-argument-deduction.html
+   std::set<T, std::less<T>, std::allocator<T> > set_;
    mutable boost::mutex mutex_;
 };
 
