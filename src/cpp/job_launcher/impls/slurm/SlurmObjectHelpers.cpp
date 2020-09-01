@@ -469,7 +469,7 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
       return Error(errc::Truncation, ERROR_LOCATION);
 
    job[JobField::NodeList] = boost::trim_copy(jobStr.substr(720, 20));
-   if (job[JobField::ExitCode].size() == 20)
+   if (job[JobField::NodeList].size() == 20)
       return Error(errc::Truncation, ERROR_LOCATION);
 
    // squeue doesn't replace the %j with the actual job ID
