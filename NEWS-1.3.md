@@ -11,3 +11,4 @@
 - Fix session crashing on Windows desktop (#7637, #7652, #7665)
 - Fix an issue where launching many sessions simultaneously could cause a segfault (#7670)
 - Fix an issue where invalid logging statements were not properly skipped in the Admin log page, causing a crash of the rserver-admin process (#1766)
+- Fix an issue where sharing a project would cause extra rserver processes to be spawned into a hanging state, requiring external cleanup (Pro #1736)
