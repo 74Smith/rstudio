@@ -905,6 +905,10 @@ Project Sharing is a feature of RStudio Server Pro that enables users to work to
 
 ### Prerequisites
 
+Due to high latencies, use of EFS (Elastic File System) for project sharing directories within AWS is strongly discouraged. If EFS is used, RStudio Server will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead. 
+
+The following sections outline additional prerequisites that your file system must meet.
+
 #### Access Control Lists
 
 To use Project Sharing, the directories hosting the projects to be shared must be on a volume that supports Access Control Lists (ACLs). RStudio Server uses ACLs to grant collaborators access to shared projects; ordinary file permissions are not modified.

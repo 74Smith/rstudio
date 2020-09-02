@@ -47,6 +47,8 @@ There are several requirements for nodes within RStudio clusters:
 5. User home directories must be accessible via **shared storage** (e.g.
    all nodes mounting the same NFS volume).
    
+   > Note: Due to high latencies, use of EFS (Elastic File System) for home directories within AWS is strongly discouraged. If EFS is used, RStudio Server will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
+   
 6. An explicit server-wide shared storage path also must be defined. See the [Shared Storage] section for additional details. 
 
 7. A PostgreSQL database server must be defined in `/etc/rstudio/database.conf`, and an empty database named `rstudio` must be present for RStudio Server to write important cross-node state. If you have previously run RSP with a SQLite database, it is strongly advised that you port the data over to the PostgreSQL database. For more information, see [Database].
