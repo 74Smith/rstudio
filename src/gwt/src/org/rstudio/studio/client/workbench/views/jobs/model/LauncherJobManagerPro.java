@@ -116,22 +116,35 @@ public class LauncherJobManagerPro extends LauncherJobManager
       }
       else
       {
-         validateJobsConfig(() -> {
-            serverPro_.refreshLauncherJobs(new ServerRequestCallback<Void>() {
+         validateJobsConfig(() ->
+         {
+            serverPro_.refreshLauncherJobs(new ServerRequestCallback<Void>()
+            {
                @Override
-               public void onError(ServerError error) {
+               public void onResponseReceived(Void response)
+               {
+                  // no action to take
+               }
+
+               @Override
+               public void onError(ServerError error)
+               {
                   Debug.logError(error);
                }
             });
-            serverPro_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>() {
+
+            serverPro_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
+            {
                @Override
-               public void onResponseReceived(Boolean started) {
+               public void onResponseReceived(Boolean started)
+               {
                   // ping every 30 seconds (session suspension inactivity timeout is in minutes)
                   pingTimer_.scheduleRepeating(30000);
                }
 
                @Override
-               public void onError(ServerError error) {
+               public void onError(ServerError error)
+               {
                   Debug.logError(error);
                }
             });
