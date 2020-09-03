@@ -412,36 +412,36 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
    uint64_t requestId = request->requestId;
    std::string username = request->requestUsername;
 
-   std::vector<core::system::group::Group> groups;
-   if (!getUserGroups(requestId, username, &groups))
+   core::system::User userObj;
+   if (!getUser(requestId, username, &userObj))
       return;
 
    json::Array resourceLimits;
 
-   double cpuLimit = userProfiles_->cpuLimit(groups, username);
+   double cpuLimit = userProfiles_->cpuLimit(userObj);
    std::string cpuLimitStr, cpuDefaultStr;
    if (cpuLimit != 0.0)
       cpuLimitStr = safe_convert::numberToString(cpuLimit);
-   double defaultCpuLimit = userProfiles_->defaultCpu(groups, username);
+   double defaultCpuLimit = userProfiles_->defaultCpu(userObj);
    if (defaultCpuLimit != 0.0)
       cpuDefaultStr = safe_convert::numberToString(defaultCpuLimit);
    ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount, cpuLimitStr, cpuDefaultStr);
    resourceLimits.push_back(cpuResourceLimit.toJson());
 
-   double memoryLimit = userProfiles_->memoryLimit(groups, username);
+   double memoryLimit = userProfiles_->memoryLimit(userObj);
    std::string memoryLimitStr, memoryDefaultStr;
    if (memoryLimit != 0.0)
       memoryLimitStr = safe_convert::numberToString(memoryLimit);
-   double defaultMemoryLimit = userProfiles_->defaultMemory(groups, username);
+   double defaultMemoryLimit = userProfiles_->defaultMemory(userObj);
    if (defaultMemoryLimit != 0.0)
       memoryDefaultStr = safe_convert::numberToString(defaultMemoryLimit);
    ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
    resourceLimits.push_back(memoryResourceLimit.toJson());
 
-   std::string defaultImage = userProfiles_->defaultContainerImage(groups, username);
-   bool allowUnknownImages = userProfiles_->allowUnknownImages(groups, username);
+   std::string defaultImage = userProfiles_->defaultContainerImage(userObj);
+   bool allowUnknownImages = userProfiles_->allowUnknownImages(userObj);
 
-   std::set<PlacementConstraint> placementConstraints= userProfiles_->placementConstraints(groups, username);
+   std::set<PlacementConstraint> placementConstraints= userProfiles_->placementConstraints(userObj);
    json::Array placementConstraintsArray;
    for (const PlacementConstraint& constraint : placementConstraints)
    {
@@ -449,7 +449,7 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
       placementConstraintsArray.push_back(constraintObj);
    }
 
-   std::set<std::string> containerImages = userProfiles_->containerImages(groups, username);
+   std::set<std::string> containerImages = userProfiles_->containerImages(userObj);
    json::Array containerImagesArray;
    for (const std::string& image : containerImages)
    {
@@ -471,15 +471,15 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    uint64_t requestId = request->requestId;
    std::string username = pJob->user;
 
-   std::vector<core::system::group::Group> groups;
-   if (!getUserGroups(requestId, username, &groups))
+   core::system::User userObj;
+   if (!getUser(requestId, username, &userObj))
       return;
 
    if (!pJob->container || pJob->container.get().image.empty())
    {
       // no container image specified - stamp the default if there is one
       // if not, error out since we cannot start a job without a container image
-      std::string defaultImage = userProfiles_->defaultContainerImage(groups, username);
+      std::string defaultImage = userProfiles_->defaultContainerImage(userObj);
       if (!defaultImage.empty())
       {
          if (!pJob->container)
@@ -503,10 +503,10 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    }
 
    // check user profiles to ensure that the user has selected a valid image
-   bool allowUnknownImages = userProfiles_->allowUnknownImages(groups, username);
+   bool allowUnknownImages = userProfiles_->allowUnknownImages(userObj);
    if (!allowUnknownImages)
    {
-      std::set<std::string> allowedImages = userProfiles_->containerImages(groups, username);
+      std::set<std::string> allowedImages = userProfiles_->containerImages(userObj);
       if (allowedImages.count(pJob->container.get().image) == 0)
       {
          comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
@@ -517,7 +517,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    }
 
    // check to ensure chosen placement constraints are allowed
-   std::set<PlacementConstraint> allowedConstraints = userProfiles_->placementConstraints(groups, username);
+   std::set<PlacementConstraint> allowedConstraints = userProfiles_->placementConstraints(userObj);
    for (const PlacementConstraint& constraint : pJob->placementConstraints)
    {
       // key and value match exactly
@@ -570,8 +570,8 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    bool cpuLimitSpecified = false;
    bool memoryLimitSpecified = false;
 
-   double cpuLimit = userProfiles_->cpuLimit(groups, username);
-   double memoryLimit = userProfiles_->memoryLimit(groups, username);
+   double cpuLimit = userProfiles_->cpuLimit(userObj);
+   double memoryLimit = userProfiles_->memoryLimit(userObj);
 
    // check to ensure requested cpu and memory limits are within permissable range
    for (const ResourceLimit& limit : pJob->resourceLimits)
@@ -595,7 +595,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    // stamp default limits if none were specified
    if (!cpuLimitSpecified)
    {
-      double defaultCpu = userProfiles_->defaultCpu(groups, username);
+      double defaultCpu = userProfiles_->defaultCpu(userObj);
       if (defaultCpu != 0.0)
       {
          pJob->resourceLimits.emplace_back(ResourceLimit::Type::CpuCount,
@@ -605,7 +605,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
 
    if (!memoryLimitSpecified)
    {
-      double defaultMemory = userProfiles_->defaultMemory(groups, username);
+      double defaultMemory = userProfiles_->defaultMemory(userObj);
       if (defaultMemory != 0.0)
       {
          pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory,
@@ -613,8 +613,8 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
       }
    }
 
-   double cpuRequestRatio = userProfiles_->cpuRequestRatio(groups, username);
-   double memoryRequestRatio = userProfiles_->memoryRequestRatio(groups, username);
+   double cpuRequestRatio = userProfiles_->cpuRequestRatio(userObj);
+   double memoryRequestRatio = userProfiles_->memoryRequestRatio(userObj);
 
    // set submission time of the job
    // this will eventually be overwritten by when Kubernetes received it
@@ -627,7 +627,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
 
    // apply user-specified job JSON overrides (if applicable)
    std::vector<std::pair<std::string, json::Value>> jobOverrides =
-         userProfiles_->jobJsonOverrides(groups, username);
+         userProfiles_->jobJsonOverrides(userObj);
    for (const std::pair<std::string, json::Value>& override : jobOverrides)
    {
       LOG_DEBUG_MESSAGE("Applying job json override: " + override.first);

@@ -20,6 +20,8 @@
 
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
+#include <core/system/PosixSystem.hpp>
+
 #include <shared_core/SafeConvert.hpp>
 
 #include <impls/Util.hpp>
@@ -244,16 +246,16 @@ Error UserProfiles::load(const std::string& file)
    return Success();
 }
 
-std::set<std::string> UserProfiles::containerImages(const std::vector<core::system::group::Group>& groups,
-                                                    const std::string& userName) const
+std::set<std::string> UserProfiles::containerImages(const core::system::User& user) const
 {
    std::set<std::string> imagesSet;
+   std::vector<std::string> groups = getUserGroups(profile_, user);
 
    std::string imagesStr;
    Error error = profile_.getParam(
       kContainerImages,
       &imagesStr,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -270,14 +272,15 @@ std::set<std::string> UserProfiles::containerImages(const std::vector<core::syst
    return imagesSet;
 }
 
-std::string UserProfiles::defaultContainerImage(const std::vector<core::system::group::Group>& groups,
-                                                const std::string& userName) const
+std::string UserProfiles::defaultContainerImage(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    std::string defaultImage;
    Error error = profile_.getParam(
       kDefaultContainerImage,
       &defaultImage,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -286,14 +289,15 @@ std::string UserProfiles::defaultContainerImage(const std::vector<core::system::
    return defaultImage;
 }
 
-bool UserProfiles::allowUnknownImages(const std::vector<core::system::group::Group>& groups,
-                                      const std::string& userName) const
+bool UserProfiles::allowUnknownImages(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    bool allowUnknownImages = false;
    Error error = profile_.getParam(
       kAllowUnknownImages,
       &allowUnknownImages,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -303,14 +307,15 @@ bool UserProfiles::allowUnknownImages(const std::vector<core::system::group::Gro
 }
 
 std::set<PlacementConstraint>
-UserProfiles::placementConstraints(const std::vector<core::system::group::Group>& groups,
-                                   const std::string& userName) const
+UserProfiles::placementConstraints(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    std::string placementConstraintsStr;
    Error error = profile_.getParam(
       kPlacementConstraints,
       &placementConstraintsStr,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -329,14 +334,15 @@ UserProfiles::placementConstraints(const std::vector<core::system::group::Group>
    return placementConstraintsSet;
 }
 
-double UserProfiles::defaultCpu(const std::vector<core::system::group::Group>& groups,
-                                const std::string& userName) const
+double UserProfiles::defaultCpu(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double defaultCpu = 0.0;
    Error error = profile_.getParam(
       kCpuDefault,
       &defaultCpu,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -345,14 +351,15 @@ double UserProfiles::defaultCpu(const std::vector<core::system::group::Group>& g
    return defaultCpu;
 }
 
-double UserProfiles::defaultMemory(const std::vector<core::system::group::Group>& groups,
-                                   const std::string& userName) const
+double UserProfiles::defaultMemory(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double defaultMemory = 0.0;
    Error error = profile_.getParam(
       kMemoryDefault,
       &defaultMemory,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -361,14 +368,15 @@ double UserProfiles::defaultMemory(const std::vector<core::system::group::Group>
    return defaultMemory;
 }
 
-double UserProfiles::cpuLimit(const std::vector<core::system::group::Group>& groups,
-                              const std::string& userName) const
+double UserProfiles::cpuLimit(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double cpuLimit = 0.0;
    Error error = profile_.getParam(
       kCpuLimit,
       &cpuLimit,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -377,14 +385,15 @@ double UserProfiles::cpuLimit(const std::vector<core::system::group::Group>& gro
    return cpuLimit;
 }
 
-double UserProfiles::memoryLimit(const std::vector<core::system::group::Group>& groups,
-                                 const std::string& userName) const
+double UserProfiles::memoryLimit(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double memoryLimit = 0.0;
    Error error = profile_.getParam(
       kMemoryLimit,
       &memoryLimit,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -394,16 +403,16 @@ double UserProfiles::memoryLimit(const std::vector<core::system::group::Group>& 
 }
 
 std::vector<std::pair<std::string, json::Value>>
-UserProfiles::jobJsonOverrides(const std::vector<system::group::Group>& groups,
-                               const std::string& userName) const
+UserProfiles::jobJsonOverrides(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
    std::vector<std::pair<std::string, json::Value>> overrides;
    std::string overridesStr;
 
    Error error = profile_.getParam(
       kJobJsonOverrides,
       &overridesStr,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -418,14 +427,15 @@ UserProfiles::jobJsonOverrides(const std::vector<system::group::Group>& groups,
    return overrides;
 }
 
-double UserProfiles::cpuRequestRatio(const std::vector<core::system::group::Group> groups,
-                                     const std::string& userName) const
+double UserProfiles::cpuRequestRatio(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double cpuRequestRatio = 1.0;
    Error error = profile_.getParam(
       kCpuRequestRatio,
       &cpuRequestRatio,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
@@ -434,14 +444,15 @@ double UserProfiles::cpuRequestRatio(const std::vector<core::system::group::Grou
    return cpuRequestRatio;
 }
 
-double UserProfiles::memoryRequestRatio(const std::vector<core::system::group::Group> groups,
-                                        const std::string& userName) const
+double UserProfiles::memoryRequestRatio(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double memoryRequestRatio = 1.0;
    Error error = profile_.getParam(
       kMemoryRequestRatio,
       &memoryRequestRatio,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
    {
       LOG_ERROR(error);
