@@ -453,7 +453,7 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
    double amdGpuLimit = userProfiles_->amdGpuLimit(userObj);
    if (amdGpuLimit != 0.0)
    {
-      double defaultAmdGpuLimit = userProfiles_->defaultAmdGpu(groups, username);
+      double defaultAmdGpuLimit = userProfiles_->defaultAmdGpu(userObj);
       std::string gpuLimitStr = safe_convert::numberToString(amdGpuLimit);
       std::string gpuDefaultStr = safe_convert::numberToString(defaultAmdGpuLimit);
       ResourceLimit gpuResourceLimit(kAmdGpuResourceType, gpuLimitStr, gpuDefaultStr);
