@@ -128,8 +128,9 @@ Error getUsersFromRequiredGroups(std::vector<std::string>* pOutUsers, const std:
    Error returnError;
 
    // enumerate all of the users in the specified required groups
+   std::string requiredGroups = options().authRequiredUserGroup();
    char_separator<char> comma(",");
-   tokenizer<char_separator<char> > groupNames(options().authRequiredUserGroup(), comma);
+   tokenizer<char_separator<char> > groupNames(requiredGroups, comma);
    BOOST_FOREACH(std::string groupName, groupNames)
    {
       boost::algorithm::trim(groupName);
