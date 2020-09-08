@@ -29,7 +29,7 @@
 #include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/system/System.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -674,6 +674,17 @@ Error executeAclJob(uid_t requestUid,
 Error executeJob(int argc, char* const argv[], 
       std::vector<std::string>* pFailedPaths)
 {
+   // restore root privilege
+   if (core::system::realUserIsRoot())
+   {
+      Error error = core::system::restorePriv();
+      if (error)
+      {
+         error.addProperty("description", "Could not restore root privilege.");
+         return error;
+      }
+   }
+
    // drop unneeded capabilities 
    Error error = dropCaps();
    if (error) 

@@ -43,18 +43,6 @@ core::system::ProcessSupervisor& supervisor()
    return supervisor;
 }
 
-void assumeRootPriv()
-{
-    if (core::system::realUserIsRoot())
-    {
-       Error error = core::system::restorePriv();
-       if (error)
-       {
-          LOG_ERROR(error);
-       }
-    }
-}
-
 void handleAclHelperResult(
           const core::system::ProcessResult& result,
           boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -134,11 +122,8 @@ void aclRequestHandler(
       args.push_back(sharingRootDir);
    }
 
-   // assume root privilege after the fork (we'll drop capabilities in the
-   // child process)
    core::system::ProcessOptions options;
-   options.onAfterFork = assumeRootPriv;
-   options.redirectStdErrToStdOut = false;
+   options.threadSafe = true;
 
    error = supervisor().runProgram(
             aclsHelperPath.getAbsolutePath(),
