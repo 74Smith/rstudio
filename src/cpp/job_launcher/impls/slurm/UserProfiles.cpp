@@ -71,56 +71,60 @@ Error UserProfiles::load(const std::string& file)
    return Success();
 }
 
-double UserProfiles::defaultCpu(const std::vector<group::Group>& groups,
-                                const std::string& userName) const
+double UserProfiles::defaultCpu(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double defaultCpu = 0.0;
    Error error = profile_.getParam(
       kCpuDefault,
       &defaultCpu,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
       LOG_ERROR(error);
 
    return defaultCpu;
 }
 
-double UserProfiles::defaultMemory(const std::vector<group::Group>& groups,
-                                   const std::string& userName) const
+double UserProfiles::defaultMemory(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double defaultMemory = 0.0;
    Error error = profile_.getParam(
       kMemoryDefault,
       &defaultMemory,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
       LOG_ERROR(error);
 
    return defaultMemory;
 }
 
-double UserProfiles::cpuLimit(const std::vector<group::Group>& groups,
-                              const std::string& userName) const
+double UserProfiles::cpuLimit(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double defaultCpu = 0.0;
    Error error = profile_.getParam(
       kCpuLimit,
       &defaultCpu,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
       LOG_ERROR(error);
 
    return defaultCpu;
 }
 
-double UserProfiles::memoryLimit(const std::vector<group::Group>& groups,
-                                 const std::string& userName) const
+double UserProfiles::memoryLimit(const core::system::User& user) const
 {
+   std::vector<std::string> groups = getUserGroups(profile_, user);
+
    double maxMemory = 0.0;
    Error error = profile_.getParam(
       kMemoryLimit,
       &maxMemory,
-      createUserProfileLevels(groups, userName));
+      createUserProfileLevels(groups, user.getUsername()));
    if (error)
       LOG_ERROR(error);
 

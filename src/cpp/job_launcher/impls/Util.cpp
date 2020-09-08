@@ -52,18 +52,50 @@ std::string getConfigFileOption(int argc, char * const argv[])
    return configFile;
 }
 
-std::vector<ConfigProfile::Level> createUserProfileLevels(const std::vector<system::group::Group>& groups,
+std::vector<ConfigProfile::Level> createUserProfileLevels(const std::vector<std::string>& groups,
                                                           const std::string& userName)
 {
    std::vector<ConfigProfile::Level> levels = {{0, std::string()},
                                                {2, userName}};
 
-   for (const system::group::Group& group : groups)
+   for (const std::string& group : groups)
    {
-      levels.push_back({1, group.name});
+      levels.push_back({1, group});
    }
 
    return levels;
+}
+
+std::vector<std::string> getUserGroups(const rstudio::core::ConfigProfile& profile,
+                                       const core::system::User& user)
+{
+   std::vector<std::string> userGroups;
+   std::vector<std::string> allGroups = profile.getLevelNames(1);
+
+   if (allGroups.empty())
+      return userGroups;
+
+   for (const std::string& group : allGroups)
+   {
+      bool belongs = false;
+
+      Error error = core::system::userBelongsToGroup(user, group, &belongs);
+      if (error)
+      {
+         // inability to query for group information is not a hard failure - it's still desireable
+         // for users to be able to use at least some functionality of the launcher
+         // simply log the error here and do not count them as belonging to this group
+         error.addProperty("description", "Cannot not query group information for group " + group);
+         LOG_ERROR(error);
+      }
+
+      if (belongs)
+      {
+         userGroups.push_back(group);
+      }
+   }
+
+   return userGroups;
 }
 
 } // namespace impls

@@ -391,6 +391,12 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    const std::string& workingDirectory = pJob->workingDirectory;
    const std::vector<Mount>& mounts = pJob->mounts;
 
+   // validate user - if they do not exist, we cannot start a job for them
+   std::string username = pJob->user;
+   core::system::User jobUser;
+   if (!getUser(request->requestId, username, &jobUser))
+      return;
+
    // validate mounts
    for (const Mount& mount : mounts)
    {
@@ -513,7 +519,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
 
    boost::shared_ptr<AsioAsyncChildProcess> child;
    Error error = process_spawning::runCommandAsync(supervisor_, isShellCommand, command, jobArgs,
-                                                   stdin, environment, pJob->user,
+                                                   stdin, environment, username,
                                                    stdoutFile.getAbsolutePath(), stderrFile.getAbsolutePath(),
                                                    workingDirectory, pamProfile, decryptedPassword,
                                                    mounts, callbacks, &child);

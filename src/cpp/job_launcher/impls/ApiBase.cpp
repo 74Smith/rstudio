@@ -846,17 +846,17 @@ bool ApiBase::getJob(uint64_t requestId,
    return true;
 }
 
-bool ApiBase::getUserGroups(uint64_t requestId,
-                            const std::string& username,
-                            std::vector<system::group::Group>* pGroups)
+bool ApiBase::getUser(uint64_t requestId,
+                      const std::string& username,
+                      core::system::User* pUser)
 {
-   Error error = system::group::userGroups(username, pGroups);
+   Error error = core::system::User::getUserFromIdentifier(username, *pUser);
    if (error)
    {
       LOG_ERROR(error);
       comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                          ResponseError::UnknownError,
-                                         "Could not get groups for user " + username));
+                                         "Could not get user information for " + username));
       return false;
    }
 
