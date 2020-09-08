@@ -147,14 +147,14 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
       }
 
       // Populate the resource limits.
-      std::vector<group::Group> groups;
-      if (!instance->getUserGroups(requestId, username, &groups))
+      core::system::User userObj;
+      if (!instance->getUser(requestId, username, &userObj))
          return;
 
       json::Array resourceLimits;
       std::string cpuLimitStr, cpuDefaultStr;
-      double cpuLimit = instance->userProfiles_->cpuLimit(groups, username);
-      double defaultCpu = instance->userProfiles_->defaultCpu(groups, username);
+      double cpuLimit = instance->userProfiles_->cpuLimit(userObj);
+      double defaultCpu = instance->userProfiles_->defaultCpu(userObj);
       if (cpuLimit != 0.0)
          cpuLimitStr = safe_convert::numberToString(cpuLimit);
       if (defaultCpu != 0.0)
@@ -163,8 +163,8 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
       resourceLimits.push_back(cpuResourceLimit.toJson());
 
       std::string memoryLimitStr, memoryDefaultStr;
-      double memoryLimit = instance->userProfiles_->memoryLimit(groups, username);
-      double defaultMemory = instance->userProfiles_->defaultMemory(groups, username);
+      double memoryLimit = instance->userProfiles_->memoryLimit(userObj);
+      double defaultMemory = instance->userProfiles_->defaultMemory(userObj);
       if (memoryLimit != 0.0)
          memoryLimitStr = safe_convert::numberToString(memoryLimit);
       if (defaultMemory != 0.0)
@@ -195,12 +195,12 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr p
    uint64_t requestId = request->requestId;
    std::string username = request->requestUsername;
 
-   std::vector<group::Group> groups;
-   if (!getUserGroups(requestId, username, &groups))
+   core::system::User userObj;
+   if (!getUser(requestId, username, &userObj))
       return;
 
-   double cpuLimit = userProfiles_->cpuLimit(groups, username);
-   double memoryLimit = userProfiles_->memoryLimit(groups, username);
+   double cpuLimit = userProfiles_->cpuLimit(userObj);
+   double memoryLimit = userProfiles_->memoryLimit(userObj);
 
    bool cpuLimitSpecified = false;
    bool memoryLimitSpecified = false;
@@ -227,7 +227,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr p
    // stamp default limits if none were specified
    if (!cpuLimitSpecified)
    {
-      double defaultCpu = userProfiles_->defaultCpu(groups, username);
+      double defaultCpu = userProfiles_->defaultCpu(userObj);
       if (defaultCpu != 0.0)
       {
          pJob->resourceLimits.emplace_back(ResourceLimit::Type::CpuCount,
@@ -237,7 +237,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr p
 
    if (!memoryLimitSpecified)
    {
-      double defaultMemory = userProfiles_->defaultMemory(groups, username);
+      double defaultMemory = userProfiles_->defaultMemory(userObj);
       if (defaultMemory != 0)
       {
          pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory,

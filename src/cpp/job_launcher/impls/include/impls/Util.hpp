@@ -19,7 +19,7 @@
 #include <string>
 
 #include <core/ConfigProfile.hpp>
-#include <core/system/PosixGroup.hpp>
+#include <core/system/PosixSystem.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -28,8 +28,11 @@ namespace impls {
 std::string getConfigFileOption(int argc, char * const argv[]);
 
 std::vector<rstudio::core::ConfigProfile::Level>
-createUserProfileLevels(const std::vector<rstudio::core::system::group::Group>& groups,
+createUserProfileLevels(const std::vector<std::string>& groups,
                         const std::string& userName);
+
+std::vector<std::string> getUserGroups(const rstudio::core::ConfigProfile& profile,
+                                       const core::system::User& user);
 
 } // namespace impls
 } // namespace job_launcher

@@ -44,51 +44,36 @@ public:
 
    core::Error load(const std::string& file);
 
-   std::set<std::string> containerImages(const std::vector<core::system::group::Group>& groups,
-                                         const std::string& userName) const;
+   std::set<std::string> containerImages(const core::system::User& user) const;
 
-   std::string defaultContainerImage(const std::vector<core::system::group::Group>& groups,
-                                     const std::string& userName) const;
+   std::string defaultContainerImage(const core::system::User& user) const;
 
-   bool allowUnknownImages(const std::vector<core::system::group::Group>& groups,
-                           const std::string& userName) const;
+   bool allowUnknownImages(const core::system::User& user) const;
 
-   std::set<PlacementConstraint> placementConstraints(const std::vector<core::system::group::Group>& groups,
-                                                      const std::string& userName) const;
+   std::set<PlacementConstraint> placementConstraints(const core::system::User& user) const;
 
-   double defaultCpu(const std::vector<core::system::group::Group>& groups,
-                     const std::string& userName) const;
+   double defaultCpu(const core::system::User& user) const;
 
-   double defaultMemory(const std::vector<core::system::group::Group>& groups,
-                        const std::string& userName) const;
+   double defaultMemory(const core::system::User& user) const;
 
-   double cpuLimit(const std::vector<core::system::group::Group>& groups,
-                   const std::string& userName) const;
+   double cpuLimit(const core::system::User& user) const;
 
-   double memoryLimit(const std::vector<core::system::group::Group>& groups,
-                      const std::string& userName) const;
+   double memoryLimit(const core::system::User& user) const;
 
-   int defaultNvidiaGpu(const std::vector<core::system::group::Group>& groups,
-                        const std::string& userName) const;
+   int defaultNvidiaGpu(const core::system::User& user) const;
 
-   int defaultAmdGpu(const std::vector<core::system::group::Group>& groups,
-                     const std::string& userName) const;
+   int defaultAmdGpu(const core::system::User& user) const;
 
-   int nvidiaGpuLimit(const std::vector<core::system::group::Group>& groups,
-                      const std::string& userName) const;
+   int nvidiaGpuLimit(const core::system::User& user) const;
 
-   int amdGpuLimit(const std::vector<core::system::group::Group>& groups,
-                   const std::string& userName) const;
+   int amdGpuLimit(const core::system::User& user) const;
 
    std::vector<std::pair<std::string, core::json::Value>>
-   jobJsonOverrides(const std::vector<core::system::group::Group>& groups,
-                    const std::string& userName) const;
+   jobJsonOverrides(const core::system::User& user) const;
 
-   double cpuRequestRatio(const std::vector<core::system::group::Group> groups,
-                          const std::string& userName) const;
+   double cpuRequestRatio(const core::system::User& user) const;
 
-   double memoryRequestRatio(const std::vector<core::system::group::Group> groups,
-                             const std::string& userName) const;
+   double memoryRequestRatio(const core::system::User& user) const;
 
 private:
    core::ConfigProfile profile_;

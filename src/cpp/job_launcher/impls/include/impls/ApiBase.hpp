@@ -146,10 +146,9 @@ protected:
    template <typename T>
    void logStreamFree(const std::string& jobId);
 
-
-   bool getUserGroups(uint64_t requestId,
-                      const std::string& username,
-                      std::vector<core::system::group::Group>* pGroups);
+   bool getUser(uint64_t requestId,
+                const std::string& username,
+                core::system::User* pUser);
 
    // error helpers
    void sendJobNotRunningError(uint64_t requestId);

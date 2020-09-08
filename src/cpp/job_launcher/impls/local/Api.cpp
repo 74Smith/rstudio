@@ -401,16 +401,8 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    // validate user - if they do not exist, we cannot start a job for them
    std::string username = pJob->user;
    core::system::User jobUser;
-   Error error = core::system::User::User::getUserFromIdentifier(username, jobUser);
-   if (error)
-   {
-      LOG_ERROR(error);
-      comms_->sendResponse(ErrorResponse(request->requestId,
-                                         nextResponseId(),
-                                         ResponseError::InvalidRequest,
-                                         "Invalid user " + username));
+   if (!getUser(request->requestId, username, &jobUser))
       return;
-   }
 
    // validate mounts
    for (const Mount& mount : mounts)
@@ -563,11 +555,11 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time();
 
    boost::shared_ptr<AsioAsyncChildProcess> child;
-   error = process_spawning::runCommandAsync(supervisor_, isShellCommand, command, jobArgs,
-                                             stdin, environment, username,
-                                             stdoutFile.getAbsolutePath(), stderrFile.getAbsolutePath(),
-                                             workingDirectory, pamProfile, decryptedPassword,
-                                             mounts, callbacks, &child);
+   Error error = process_spawning::runCommandAsync(supervisor_, isShellCommand, command, jobArgs,
+                                                   stdin, environment, username,
+                                                   stdoutFile.getAbsolutePath(), stderrFile.getAbsolutePath(),
+                                                   workingDirectory, pamProfile, decryptedPassword,
+                                                   mounts, callbacks, &child);
    if (error)
    {
       LOG_ERROR(error);
