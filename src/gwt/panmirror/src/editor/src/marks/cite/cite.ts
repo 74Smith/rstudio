@@ -21,6 +21,7 @@ import { EditorView } from 'prosemirror-view';
 
 import uniqby from 'lodash.uniqby';
 
+import { FocusEvent } from '../../api/event-types';
 import { PandocTokenType, PandocToken, PandocOutput, ProsemirrorWriter, PandocServer } from '../../api/pandoc';
 import { fragmentText } from '../../api/fragment';
 import { markIsActive, splitInvalidatedMarks, getMarkRange } from '../../api/mark';
@@ -77,12 +78,15 @@ interface Citation {
   citationSuffix: PandocToken[];
 }
 
-
-
 const extension = (context: ExtensionContext): Extension | null => {
   const { pandocExtensions, ui } = context;
 
-  const mgr = new BibliographyManager(context.server.pandoc, context.server.zotero);
+  // prime bibliography on initial focus
+  const bibliographyManager = new BibliographyManager(context.server.pandoc, context.server.zotero);
+  const focusUnsubscribe = context.events.subscribe(FocusEvent, (doc) => {
+    bibliographyManager.prime(ui, doc!);
+    focusUnsubscribe();
+  });
 
   if (!pandocExtensions.citations) {
     return null;
@@ -181,7 +185,7 @@ const extension = (context: ExtensionContext): Extension | null => {
     ],
 
     commands: (_schema: Schema) => {
-      return [new InsertCitationCommand(ui, context.events, mgr, context.server)];
+      return [new InsertCitationCommand(ui, context.events, bibliographyManager, context.server)];
     },
 
     appendMarkTransaction: (schema: Schema) => {
@@ -222,8 +226,8 @@ const extension = (context: ExtensionContext): Extension | null => {
     },
 
     completionHandlers: () => [
-      citationDoiCompletionHandler(context.ui, mgr, context.server),
-      citationCompletionHandler(context.ui, context.events, mgr, context.server.pandoc),
+      citationDoiCompletionHandler(context.ui, bibliographyManager, context.server),
+      citationCompletionHandler(context.ui, context.events, bibliographyManager, context.server.pandoc),
     ],
 
     plugins: (schema: Schema) => {
@@ -232,11 +236,11 @@ const extension = (context: ExtensionContext): Extension | null => {
           {
             key: new PluginKey('paste_cite_doi'),
             props: {
-              handlePaste: handlePaste(ui, mgr, context.server.pandoc),
+              handlePaste: handlePaste(ui, bibliographyManager, context.server.pandoc),
             }
           }),
         citeHighlightPlugin(schema),
-        citePopupPlugin(schema, ui, mgr, context.server.pandoc)
+        citePopupPlugin(schema, ui, bibliographyManager, context.server.pandoc)
       ];
     },
   };
@@ -264,7 +268,7 @@ function handlePaste(ui: EditorUI, bibManager: BibliographyManager, server: Pand
         tr.replaceSelectionWith(doiText, true);
         view.dispatch(tr);
 
-        if (!source && bibManager.isWritable()) {
+        if (!source && bibManager.allowsWrites()) {
           insertCitation(view, parsedDOI.token, bibManager, parsedDOI.pos, ui, server);
         }
         return true;
@@ -719,12 +723,16 @@ export async function ensureSourcesInBibliography(
   // Find any providers that have warnings
   const providersWithWarnings = providers.filter(prov => bibManager.warningForProvider(prov));
 
-  // If there is a warning message and we're exporting to BibLaTeX, show the warning
+  // Is this a bibtex bibliography?
+  const bibliographyFileExtension = getExtension(bibliographyFile.fullPath);
+  const isBibTexBibliography = bibliographyFileExtension === 'bib' || bibliographyFileExtension === 'bibtex';
+
+  // If there is a warning message and we're exporting to BibTeX, show the warning
   // message to the user and confirm that they'd like to proceed. This would ideally
   // know more about the warning type and not have this filter here (e.g. it would just
   // always show the warning)
   let proceedWithInsert = true;
-  if (providersWithWarnings.length > 0 && ui.prefs.zoteroUseBetterBibtex() && getExtension(bibliographyFile.fullPath) === 'bib') {
+  if (providersWithWarnings.length > 0 && ui.prefs.zoteroUseBetterBibtex() && isBibTexBibliography) {
     const results = await Promise.all<boolean>(providersWithWarnings.map(async withWarning => {
       const warning = bibManager.warningForProvider(withWarning);
       if (warning) {
@@ -744,8 +752,8 @@ export async function ensureSourcesInBibliography(
           const cslToWrite = sanitizeForCiteproc(source);
 
           if (!bibManager.findIdInLocalBibliography(source.id)) {
-            const sourceAsBibLaTeX = await bibManager.generateBibLaTeX(ui, source.id, source, source.providerKey);
-            await server.addToBibliography(bibliographyFile.fullPath, bibliographyFile.isProject, source.id, JSON.stringify([cslToWrite]), sourceAsBibLaTeX || '');
+            const sourceAsBibTex = isBibTexBibliography ? await bibManager.generateBibTeX(ui, source.id, source, source.providerKey) : undefined;
+            await server.addToBibliography(bibliographyFile.fullPath, bibliographyFile.isProject, source.id, JSON.stringify([cslToWrite]), sourceAsBibTex || '');
           }
 
           if (!bibliographyFile.isProject) {

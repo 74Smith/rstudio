@@ -24,6 +24,8 @@ import { CitationSourcePanelProps, CitationSourcePanel, CitationListEntry } from
 import { CitationSourceLatentSearchPanel } from "./insert_citation-source-panel-latent-search";
 import { CrossrefWork, imageForCrossrefType } from "../../../api/crossref";
 import { CitationSourceListStatus } from "./insert_citation-source-panel-list";
+import { DOIServer } from "../../../api/doi";
+import { resolve } from "url";
 
 export function crossrefSourcePanel(ui: EditorUI): CitationSourcePanel {
 
@@ -31,18 +33,20 @@ export function crossrefSourcePanel(ui: EditorUI): CitationSourcePanel {
   return {
     key: 'E38370AA-78AE-450B-BBE8-878E1C817C04',
     panel: CrossRefSourcePanel,
-    treeNode: {
-      key: 'CrossRef',
-      name: ui.context.translateText('Crossref'),
-      image: ui.images.citations?.crossref,
-      type: kCrossrefType,
-      children: [],
-      expanded: true
+    treeNode: () => {
+      return {
+        key: 'CrossRef',
+        name: ui.context.translateText('Crossref'),
+        image: ui.images.citations?.crossref,
+        type: kCrossrefType,
+        children: [],
+        expanded: true
+      };
     }
   };
 }
 
-export const CrossRefSourcePanel: React.FC<CitationSourcePanelProps> = props => {
+export const CrossRefSourcePanel = React.forwardRef<HTMLDivElement, CitationSourcePanelProps>((props: CitationSourcePanelProps, ref) => {
   const [citations, setCitations] = React.useState<CitationListEntry[]>([]);
   const [searchTerm, setSearchTerm] = React.useState<string>('');
   const [status, setStatus] = React.useState<CitationSourceListStatus>(CitationSourceListStatus.default);
@@ -56,10 +60,10 @@ export const CrossRefSourcePanel: React.FC<CitationSourcePanelProps> = props => 
       const works = await props.server.crossref.works(searchTerm);
 
       // Get the list of ids already in the bibliography
-      const existingIds = props.bibliographyManager.allSources().map(src => src.id);
+      const existingIds = props.bibliographyManager.localSources().map(src => src.id);
 
       const citationEntries = works.items.map(work => {
-        const citationEntry = toCitationEntry(work, existingIds, props.ui);
+        const citationEntry = toCitationEntry(work, existingIds, props.ui, props.server.doi);
         if (citationEntry) {
           // Add this id to the list of existing Ids so future ids will de-duplicate against this one
           existingIds.push(citationEntry.id);
@@ -102,13 +106,13 @@ export const CrossRefSourcePanel: React.FC<CitationSourcePanelProps> = props => 
       defaultText={props.ui.context.translateText('Enter terms to search Crossref')}
       placeholderText={props.ui.context.translateText('Search Crossref for Citations')}
       ui={props.ui}
+      ref={ref}
     />
   );
-};
+});
 
-function toCitationEntry(crossrefWork: CrossrefWork, existingIds: string[], ui: EditorUI): CitationListEntry {
+function toCitationEntry(crossrefWork: CrossrefWork, existingIds: string[], ui: EditorUI, doiServer: DOIServer): CitationListEntry {
 
-  // TODO: need to implement a better toBibliographySource
   const coercedCSL = sanitizeForCiteproc(crossrefWork as unknown as CSL);
   const id = suggestCiteId(existingIds, coercedCSL);
   const providerKey = 'crossref';
@@ -122,8 +126,13 @@ function toCitationEntry(crossrefWork: CrossrefWork, existingIds: string[], ui: 
     date: formatIssuedDate(crossrefWork.issued),
     journal: '',
     image: imageForCrossrefType(ui, crossrefWork.type)[0],
-    toBibliographySource: () => {
-      return Promise.resolve({ id, providerKey, ...coercedCSL });
+    toBibliographySource: async () => {
+
+      // Generate CSL using the DOI
+      return doiServer.fetchCSL(crossrefWork.DOI, 1000).then(doiResult => {
+        const csl = doiResult.message as CSL;
+        return { id, providerKey, ...csl };
+      });
     }
   };
 }

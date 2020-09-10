@@ -552,6 +552,13 @@ public class RemoteServer implements Server
    {
       sendRequest(RPC_SCOPE, SET_USER_CRASH_HANDLER_PROMPTED, enableCrashHandling, requestCallback);
    }
+   
+   @Override
+   public void rstudioApiResponse(JavaScriptObject response,
+                                  ServerRequestCallback<Void> requestCallback)
+   {
+      sendRequest(RPC_SCOPE, RSTUDIOAPI_RESPONSE, response, requestCallback);
+   }
 
    @Override
    public void getTerminalOptions(
@@ -5455,6 +5462,16 @@ public class RemoteServer implements Server
       params.set(0, new JSONString(input));
       sendRequest(RPC_SCOPE, GET_RMD_OUTPUT_INFO, params, requestCallback);
    }
+   
+   @Override
+   public void rmdImportImages(JsArrayString images, String imagesDir,
+                               ServerRequestCallback<JsArrayString> requestCallback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONArray(images));
+      params.set(1,  new JSONString(imagesDir));
+      sendRequest(RPC_SCOPE, RMD_IMPORT_IMAGES, params, requestCallback);
+   }
 
    @Override
    public void unsatisfiedDependencies(
@@ -6214,7 +6231,7 @@ public class RemoteServer implements Server
    }
 
    @Override
-   public void pandocAddToBibliography(String bibliography, boolean project, String id, String sourceAsJson, String sourceAsBibLaTeX,
+   public void pandocAddToBibliography(String bibliography, boolean project, String id, String sourceAsJson, String sourceAsBibTeX,
                                        ServerRequestCallback<Boolean> callback)
    {
       JSONArray params = new JSONArray();
@@ -6222,7 +6239,7 @@ public class RemoteServer implements Server
       params.set(1, JSONBoolean.getInstance(project));
       params.set(2, new JSONString(id));
       params.set(3, new JSONString(sourceAsJson));
-      params.set(4, new JSONString(sourceAsBibLaTeX));
+      params.set(4, new JSONString(sourceAsBibTeX));
       sendRequest(RPC_SCOPE, PANDOC_ADD_TO_BIBLIOGRAPHY, params, callback);
    }
 
@@ -6363,6 +6380,7 @@ public class RemoteServer implements Server
    private static final String QUIT_SESSION = "quit_session";
    private static final String SUSPEND_FOR_RESTART = "suspend_for_restart";
    private static final String PING = "ping";
+   private static final String RSTUDIOAPI_RESPONSE = "rstudioapi_response";
 
    private static final String SET_WORKBENCH_METRICS = "set_workbench_metrics";
    private static final String SET_PREFS = "set_prefs";
@@ -6741,6 +6759,7 @@ public class RemoteServer implements Server
    private static final String GET_RMD_TEMPLATE = "get_rmd_template";
    private static final String GET_RMD_TEMPLATES = "get_rmd_templates";
    private static final String GET_RMD_OUTPUT_INFO = "get_rmd_output_info";
+   private static final String RMD_IMPORT_IMAGES = "rmd_import_images";
 
    private static final String GET_PACKRAT_PREREQUISITES = "get_packrat_prerequisites";
    private static final String INSTALL_PACKRAT = "install_packrat";
