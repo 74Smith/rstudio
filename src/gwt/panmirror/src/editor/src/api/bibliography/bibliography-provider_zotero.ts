@@ -14,12 +14,12 @@
  */
 import { Node as ProsemirrorNode } from 'prosemirror-model';
 
-import { ZoteroCollection, ZoteroServer, kZoteroBibLaTeXTranslator, kZoteroMyLibrary, ZoteroCollectionSpec } from "../zotero";
+import { ZoteroCollection, ZoteroServer, kZoteroBibTeXTranslator, ZoteroCollectionSpec, ZoteroCSL } from "../zotero";
 
-import { ParsedYaml } from "../yaml";
+import { ParsedYaml, valueFromYamlText } from "../yaml";
 import { suggestCiteId } from "../cite";
 
-import { BibliographyDataProvider, BibliographySource, BibliographyFile, BibliographyCollection, BibliographySourceWithCollections } from "./bibliography";
+import { BibliographyDataProvider, BibliographyFile, BibliographySourceWithCollections, BibliographyCollectionStream, BibliographyCollection } from "./bibliography";
 import { EditorUI } from '../ui';
 import { CSL } from '../csl';
 import { toBibLaTeX } from './bibDB';
@@ -29,10 +29,13 @@ export const kZoteroProviderKey = '2509FBBE-5BB0-44C4-B119-6083A81ED673';
 export class BibliographyDataProviderZotero implements BibliographyDataProvider {
 
   private allCollections: ZoteroCollection[] = [];
-  private allCollectionSpecs: ZoteroCollectionSpec[] = [];
+  private allCollectionSpecs: BibliographyCollection[] = [];
   private server: ZoteroServer;
   private warning: string | undefined;
   private enabled = true;
+
+  private docPath: string | undefined;
+  private zoteroConfig: boolean | string[] | undefined;
 
   public constructor(server: ZoteroServer) {
     this.server = server;
@@ -40,12 +43,14 @@ export class BibliographyDataProviderZotero implements BibliographyDataProvider 
 
   public name: string = "Zotero";
   public key: string = kZoteroProviderKey;
+  public requiresWritable: boolean = true;
 
   public async load(docPath: string, _resourcePath: string, yamlBlocks: ParsedYaml[]): Promise<boolean> {
 
     let hasUpdates = false;
-    const config = zoteroConfig(yamlBlocks);
-    if (config) {
+    this.docPath = docPath;
+    this.zoteroConfig = zoteroConfig(yamlBlocks);
+    if (this.zoteroConfig) {
 
       // Enabled
       this.enabled = true;
@@ -59,13 +64,7 @@ export class BibliographyDataProviderZotero implements BibliographyDataProvider 
         const useCache = this.warning === undefined || this.warning.length === 0;
 
         // The collection specified in the document header
-        const collections = Array.isArray(config) ? config : [];
-
-        // Read collection specs (this is required to discover the entire tree structure, not just the root collections)
-        const allCollectionSpecsResult = await this.server.getActiveCollectionSpecs(docPath, collections);
-        if (allCollectionSpecsResult && allCollectionSpecsResult.status === 'ok') {
-          this.allCollectionSpecs = allCollectionSpecsResult.message;
-        }
+        const collections = Array.isArray(this.zoteroConfig) ? this.zoteroConfig : [];
 
         const result = await this.server.getCollections(docPath, collections, collectionSpecs || [], useCache);
         this.warning = result.warning;
@@ -108,11 +107,27 @@ export class BibliographyDataProviderZotero implements BibliographyDataProvider 
 
   // Respect enabled;
   public isEnabled(): boolean {
-    return this.enabled && this.collections().length > 0;
+    return this.enabled && (this.allCollections.length > 0 || this.allCollectionSpecs.length > 0);
   }
 
-  public collections(): BibliographyCollection[] {
-    return this.allCollectionSpecs.map(spec => ({ name: spec.name, key: spec.key, parentKey: spec.parentKey, provider: kZoteroProviderKey }));
+  public collections(): BibliographyCollection[] | BibliographyCollectionStream {
+    let updatedCollectionSpecs: BibliographyCollection[] | null = null;
+
+    this.server.getActiveCollectionSpecs(this.docPath || null, Array.isArray(this.zoteroConfig) ? this.zoteroConfig : []).then((specResult) => {
+      if (specResult && specResult.status === 'ok') {
+        this.allCollectionSpecs = specResult.message.map((spec: ZoteroCollectionSpec) => this.toBibliographyCollection(spec));
+      }
+      updatedCollectionSpecs = this.allCollectionSpecs;
+    });
+
+    return {
+      collections: this.allCollectionSpecs || [],
+      stream: () => updatedCollectionSpecs
+    };
+  }
+
+  private toBibliographyCollection(zoteroSpec: ZoteroCollectionSpec) {
+    return { name: zoteroSpec.name, key: zoteroSpec.key, parentKey: zoteroSpec.parentKey, provider: kZoteroProviderKey };
   }
 
   public items(): BibliographySourceWithCollections[] {
@@ -138,11 +153,12 @@ export class BibliographyDataProviderZotero implements BibliographyDataProvider 
     return [];
   }
 
-  public async generateBibLaTeX(ui: EditorUI, id: string, csl: CSL): Promise<string | undefined> {
+  public async generateBibTeX(ui: EditorUI, id: string, csl: CSL): Promise<string | undefined> {
     if (csl.key && ui.prefs.zoteroUseBetterBibtex()) {
-      const bibLaTeX = await this.server.betterBibtexExport([csl.key], kZoteroBibLaTeXTranslator, kZoteroMyLibrary);
-      if (bibLaTeX) {
-        return Promise.resolve(bibLaTeX.message);
+      // TODO: Why is the libraryID no longer available here?
+      const bibTeX = await this.server.betterBibtexExport([csl.key], kZoteroBibTeXTranslator, parseInt((csl as ZoteroCSL).libraryID, 10));
+      if (bibTeX) {
+        return Promise.resolve(bibTeX.message);
       }
     }
     return Promise.resolve(toBibLaTeX(id, csl));
@@ -159,7 +175,7 @@ export class BibliographyDataProviderZotero implements BibliographyDataProvider 
         ...item,
         id: item.id || suggestCiteId([], item),
         providerKey: this.key,
-        collectionKeys: item.collectionKeys || []
+        collectionKeys: item.collectionKeys
       };
     });
     return items || [];
@@ -174,28 +190,26 @@ export class BibliographyDataProviderZotero implements BibliographyDataProvider 
 // By default, zotero integration is enabled. Add this header to disable integration
 //
 function zoteroConfig(parsedYamls: ParsedYaml[]): boolean | string[] {
-  const zoteroYaml = parsedYamls.filter(
-    parsedYaml => parsedYaml.yaml !== null && typeof parsedYaml.yaml === 'object'
-  );
+  // Read the values of any yaml blocks that include bibliography headers
+  // filter out blocks that don't include such headers
+  const zoteroValues = parsedYamls.map(parsedYaml => {
+    return valueFromYamlText('zotero', parsedYaml.yamlCode);
+  }).filter(val => val !== null);
 
-  if (zoteroYaml.length > 0) {
+  if (zoteroValues.length > 0) {
     // Pandoc will use the last biblography node when generating a bibliography.
-    // So replicate this and use the last biblography node that we find
-    const zoteroParsedYaml = zoteroYaml[zoteroYaml.length - 1];
-    const zotero = zoteroParsedYaml.yaml.zotero;
-
-    if (typeof zotero === 'boolean') {
-      return zotero;
-    } else if (typeof zotero === 'string') {
-      return [zotero];
-    } else if (Array.isArray(zotero)) {
-      return zotero.map(String);
+    // Take the same approach to the Zotero header and use the last node
+    const zoteroConfigValue = zoteroValues[zoteroValues.length - 1];
+    if (typeof zoteroConfigValue === 'boolean') {
+      return zoteroConfigValue;
+    } else if (typeof zoteroConfigValue === 'string') {
+      return [zoteroConfigValue];
+    } else if (Array.isArray(zoteroConfigValue)) {
+      return zoteroConfigValue.map(String);
     } else {
       return true;
     }
-
-  } else {
-    return true;
   }
+  return true;
 }
 
