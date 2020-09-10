@@ -677,7 +677,7 @@ Error executeJob(int argc, char* const argv[],
    // restore root privilege
    if (core::system::realUserIsRoot())
    {
-      Error error = core::system::restorePriv();
+      Error error = core::system::restoreRoot();
       if (error)
       {
          error.addProperty("description", "Could not restore root privilege.");
