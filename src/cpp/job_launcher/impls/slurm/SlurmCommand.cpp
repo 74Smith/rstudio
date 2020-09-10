@@ -120,7 +120,7 @@ const SlurmOption& BatchOptions::User()
 const SlurmOption& BatchOptions::Group()
 {
    static const SlurmOption group = SlurmOption("--gid");
-   return user;
+   return group;
 }
 
 const SlurmOption& BatchOptions::WorkingDir()
