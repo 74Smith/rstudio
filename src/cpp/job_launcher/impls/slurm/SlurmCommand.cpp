@@ -117,6 +117,12 @@ const SlurmOption& BatchOptions::User()
    return user;
 }
 
+const SlurmOption& BatchOptions::Group()
+{
+   static const SlurmOption user = SlurmOption("--gid");
+   return user;
+}
+
 const SlurmOption& BatchOptions::WorkingDir()
 {
    static const SlurmOption workingDir = SlurmOption("--chdir");
