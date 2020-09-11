@@ -38,7 +38,7 @@ rm vs-code-server.tar.gz
 
 `code-server` does not provide access to the official Visual Studio Marketplace. There are three ways in which you can add extensions to `code-server`:
 
-1. Install the extension through `code-server`'s hosted repository. This can be done via the UI (similar to how extensions are added in Visual Studio Code), or via command line with the following command:
+1. Install the extension through `code-server`'s hosted repository. This can be done from within a VS Code session via the UI (similar to how extensions are added in Visual Studio Code), or via command line with the following command:
 
 ```R
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension <extension name>
