@@ -15,7 +15,7 @@
 
 import * as React from 'react';
 
-export default class Session extends React.Component {
+export default class ProjectTutorial extends React.Component {
    public render() {
      return (
        <div className="listItem small navigable">
