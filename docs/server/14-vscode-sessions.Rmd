@@ -36,7 +36,21 @@ rm vs-code-server.tar.gz
 
 ### Installing Language Extensions
 
-`code-server` does not provide access to the official Visual Studio Marketplace. As such, you will need to install any desired language extensions via `code-server`'s hosted repository, build them from source, or installing them via command line after downloading them from the official Visual Studio Code repository.
+`code-server` does not provide access to the official Visual Studio Marketplace. There are three ways in which you can add extensions to `code-server`:
+
+1. Install the extension through `code-server`'s hosted repository. This can be done via the UI (similar to how extensions are added in Visual Studio Code), or via command line with the following command:
+
+```R
+/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension <extension name>
+```
+
+2. Download an extension in VSIX format from an online marketplace such as [Open VSX](https://open-vsx.org). Then, install it using the `--install-extension` command like the example above, passing the VSIX file path as the extension name.
+
+> Note: It is against Visual Studio Code's Terms of Service to use [the official Marketplace](https://marketplace.visualstudio.com/vscode) extensions with third party tools like `code-server`. We strongly recommend using a free and open source alternative like Open VSX.
+
+3. Build the extension from source. There are several extensions freely available on GitHub that can be built into a VSIX file yourself and then installed via the `--install-extension` command. Building third party extensions from source is outside of the scope of this document.
+
+#### Recommended Extensions
 
 We recommend installing support for both R and Python. 
 
