@@ -90,27 +90,12 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
     this.info = React.createRef<SessionInfo>();
   }
 
+  public componentWillReceiveProps(nextProps:any) {
+    this.onNewProps(nextProps);
+  }
+
   public componentDidMount() {
-    const session = this.props.session;
-
-    if (this.props.launcher) {
-
-      // only allow direct link opening of launcher sessions is already active, otherwise we need to prompt
-      const status = Session.sessionStatus(this.props.launcher, session, this.props.suspending);
-      if (status === "executing" || status === "idle") {
-        let url = session.url;
-
-        // There's a job running for this session, so we can navigate there directly.
-        // R sessions need to inform the IDE that they were launched with the launcher
-        if (!!session.workbench && session.workbench === "RStudio") {
-          url = url + "?launcher=1";
-        }
-
-        this.setState({href: url});
-      }
-    } else {
-      this.setState({href: session.url});
-    }
+    this.onNewProps(this.props);
   }
 
   public render() {
@@ -248,6 +233,29 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
     this.props.onNavigate();
     if (e.stopPropagation()) {
       e.stopPropagation();
+    }
+  }
+
+  private onNewProps(props:any) {
+    const session = props.session;
+
+    if (props.launcher) {
+
+      // only allow direct link opening of launcher sessions is already active, otherwise we need to prompt
+      const status = Session.sessionStatus(props.launcher, session, props.suspending);
+      if (status === "executing" || status === "idle") {
+        let url = session.url;
+
+        // There's a job running for this session, so we can navigate there directly.
+        // R sessions need to inform the IDE that they were launched with the launcher
+        if (!!session.workbench && session.workbench === "RStudio") {
+          url = url + "?launcher=1";
+        }
+
+        this.setState({href: url});
+      }
+    } else {
+      this.setState({href: session.url});
     }
   }
 
