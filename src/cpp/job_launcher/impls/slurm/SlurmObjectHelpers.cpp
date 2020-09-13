@@ -29,6 +29,7 @@
 
 #include <shared_core/FilePath.hpp>
 #include <shared_core/SafeConvert.hpp>
+#include <shared_core/system/User.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -1031,7 +1032,20 @@ Error jobToSlurmCommand(
    }
 
    if (setUser)
-      pSlurmJob->args().push_back(BatchOptions::User().toString(pJob->user));
+   {
+      system::User user;
+      Error error = system::User::getUserFromIdentifier(pJob->user, user);
+      if (error)
+      {
+         log::logErrorAsWarning(error);
+         pSlurmJob->args().push_back(BatchOptions::User().toString(pJob->user));
+      }
+      else
+      {
+         pSlurmJob->args().push_back(BatchOptions::User().toString(user.getUsername()));
+         pSlurmJob->args().push_back(BatchOptions::Group().toString(std::to_string(user.getGroupId())));
+      }
+   }
 
    if (!pJob->queues.empty())
    {
