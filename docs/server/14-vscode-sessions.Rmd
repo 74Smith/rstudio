@@ -15,9 +15,18 @@ RStudio Server Pro allows you to launch VS Code sessions from the home page via 
 
 In order to add VS Code integration to RSP, you must first install the open-source `code-server` wrapper, available at https://rstd.io/vs-code-server. `code-server` is a wrapper which allows access to Visual Studio code via a webserver in a browser, allowing RSP to create VS Code sessions and proxy them through the browser.
 
-To install, simply download the `code-server` Linux distributable and extract it to the desired location on the RSP host. If using with the Launcher, you must also install `code-server` on any Launcher nodes and within any containers used (if applicable).
+To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, the R and Python extensions, and automatically configure `/etc/rstudio/vscode.conf`. For example, to install everything at `/opt/code-server`:
 
-For example, to install `code-server` under `/opt`:
+```R
+# likely need root privilege to install to /opt
+sudo rstudio-server install-vs-code /opt/code-server
+```
+
+> Note: you must also install code-server on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes).
+
+If you'd like to install everything manually, simply download the `code-server` Linux distributable and extract it to the desired location on the RSP host(s).
+
+For example, to manually install `code-server` under `/opt`:
 
 ```R
 # create directory to house code-server
@@ -52,7 +61,7 @@ rm vs-code-server.tar.gz
 
 #### Recommended Extensions
 
-We recommend installing support for both R and Python. 
+We recommend installing support for both R and Python. If you installed `code-server` via the `rstudio-server install-vs-code` command (noted above), the R and Python extensions were also installed. However, if you wish to install them manually, follow the instructions below.
 
 To install the Python extension, you can use the `code-server` binary to install the package into a common location, like so:
 
