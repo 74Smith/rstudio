@@ -116,6 +116,7 @@ struct BatchOptions
    static const SlurmOption& Output();
    static const SlurmOption& Partitions();
    static const SlurmOption& User();
+   static const SlurmOption& Group();
    static const SlurmOption& WorkingDir();
 };
 

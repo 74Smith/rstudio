@@ -702,6 +702,7 @@ void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request,
                                             nextResponseId(),
                                             ResponseError::InvalidRequest,
                                             "Operation not supported"));
+         return;
       }
    }
 
