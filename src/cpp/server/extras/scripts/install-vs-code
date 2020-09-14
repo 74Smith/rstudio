@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+
+set -e
+
+# ensure installation directory is specified
+if [ -z "$1" ]
+then
+   echo "error: must specify directory where code-server will be installed"
+   exit 1
+fi
+
+installDirectory=$(readlink -f "$1")
+
+# ensure installation directory exists
+mkdir -p "$installDirectory"
+cd "$installDirectory"
+
+# install code-server
+wget https://rstd.io/vs-code-server -O vs-code-server.tar.gz
+tar zxvf vs-code-server.tar.gz --strip 1
+rm vs-code-server.tar.gz
+
+echo "code-server installed at $installDirectory/code-server"
+
+# install code-server R and Python extensions
+./code-server --extensions-dir ./extensions --install-extension ms-python.python
+echo "Python extension successfully installed"
+
+curl -L https://rstd.io/vs-code-r-ext -o Ikuyadeu.r-1.1.0.vsix.gz && gunzip Ikuyadeu.r-1.1.0.vsix.gz
+./code-server --extensions-dir ./extensions --install-extension ./Ikuyadeu.r-1.1.0.vsix
+echo "R extension successfully installed"
+
+# update vs code / RSP configuration
+if [ -f "/etc/rstudio/vscode.conf" ]
+then
+   while true; do
+      read -p "The VSCode configuration file /etc/rstudio/vscode.conf already exists - do you wish to regenerate it (y or n)? " yn
+      case $yn in
+         [Yy]* ) break;;
+         [Nn]* ) exit;;
+         * ) echo "Invalid input - please input either yes or no";;
+      esac
+   done
+fi
+
+configContents="enabled=1
+exe=$installDirectory/code-server
+args=--extensions-dir=$installDirectory/extensions --verbose --host=0.0.0.0"
+
+echo "$configContents" > /etc/rstudio/vscode.conf
+echo "/etc/rstudio/vscode.conf generated"
