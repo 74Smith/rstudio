@@ -11,14 +11,47 @@ fi
 
 installDirectory=$(readlink -f "$1")
 
-# ensure installation directory exists
+# ensure installation directory exists and has necessary permissions
 mkdir -p "$installDirectory"
+
+dirPermissions=$(stat -c '%a' "$installDirectory")
+userPermissions=${dirPermissions:0:1}
+groupPermissions=${dirPermissions:1:1}
+othersPermissions=${dirPermissions:2:1}
+
+case "$userPermissions" in
+   5) userPermsBad=false ;;
+   7) userPermsBad=false ;;
+   *) userPermsBad=true ;;
+esac
+
+case "$groupPermissions" in
+   5) groupPermsBad=false ;;
+   7) groupPermsBad=false ;;
+   *) groupPermsBad=true ;;
+esac
+
+case "$othersPermissions" in
+   5) othersPermsBad=false ;;
+   7) othersPermsBad=false ;;
+   *) othersPermsBad=true ;;
+esac
+
+if $userPermsBad || $groupPermsBad || $othersPermsBad
+then
+   if ! chmod a+rx "$installDirectory"
+   then
+      echo "Could not set permissions on installation directory $installDirectory - ensure they are at least 555 (all users must be able to read and traverse the directory)" 
+      exit 1
+   fi
+fi
+
 cd "$installDirectory"
 
 # install code-server
-wget https://rstd.io/vs-code-server -O vs-code-server.tar.gz
-tar zxvf vs-code-server.tar.gz --strip 1
-rm vs-code-server.tar.gz
+wget https://rstd.io/vs-code-server -O /tmp/vs-code-server.tar.gz
+tar zxvf /tmp/vs-code-server.tar.gz --strip 1 -C "$installDirectory"
+rm /tmp/vs-code-server.tar.gz
 
 echo "code-server installed at $installDirectory/code-server"
 
