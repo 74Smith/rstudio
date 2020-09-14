@@ -22,6 +22,8 @@ To install, simply run the command `rstudio-server install-vs-code <path to inst
 sudo rstudio-server install-vs-code /opt/code-server
 ```
 
+Once the installation completes, you'll need to restart the RStudio service for it to detect availability of VS Code sessions.
+
 > Note: you must also install code-server on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes).
 
 If you'd like to install everything manually, simply download the `code-server` Linux distributable and extract it to the desired location on the RSP host(s).
