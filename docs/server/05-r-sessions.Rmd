@@ -642,7 +642,7 @@ Some additional notes regarding configuration:
 
 - The `debug` setting in `sssd.conf` is not required however we recommend adding it as it makes troubleshooting much more straightforward.
 
-- The examples above are not *complete* examples of the contents of the PAM profiles but rather illustrations of the `pam_sss` and `sssd.conf` entries that need to be present. Your local environment may have many additional entries which you should ensure are also included as necessary.
+- The examples above are not *complete* examples but rather illustrations of the `pam_sss` and `sssd.conf` entries that need to be present. Your local environment may have many additional entries which you should ensure are also included as necessary.
 
 You should be sure to suspend active R sessions and to restart RStudio Server after making configuration changes to ensure that the new settings are being used. You can do this as follows:
 
