@@ -676,13 +676,13 @@ Default: `1  `
 The path to a file containing additional HTML customization for the login page.  
   
 Type: string  
-Default: `<empty string>  `
+Default: `/etc/rstudio/login.html  `
   
 #### **auth-rdp-login-page-html**   
 The path to a file containing additional HTML customization for the login page, as seen by RDP users.  
   
 Type: string  
-Default: `<empty string>  `
+Default: `/etc/rstudio/rdplogin.html  `
   
 #### **auth-required-user-group**   
 Specifies a group that users must be in to be able to use RStudio.  
