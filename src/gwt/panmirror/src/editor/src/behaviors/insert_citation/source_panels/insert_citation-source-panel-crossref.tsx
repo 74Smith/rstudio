@@ -16,16 +16,20 @@
 
 import React from "react";
 
-import { EditorUI } from "../../../api/ui";
-import { suggestCiteId, formatAuthors, formatIssuedDate } from "../../../api/cite";
-import { sanitizeForCiteproc, CSL } from "../../../api/csl";
-import { NavigationTreeNode } from "../../../api/widgets/navigation-tree";
-import { BibliographyManager } from "../../../api/bibliography/bibliography";
-import { CrossrefWork, imageForCrossrefType, CrossrefServer, prettyType } from "../../../api/crossref";
-import { DOIServer } from "../../../api/doi";
 
-import { CitationSourcePanelProps, CitationSourcePanelProvider, CitationListEntry } from "./insert_citation-source-panel";
+import { BibliographyManager } from "../../../api/bibliography/bibliography";
+import { suggestCiteId, formatAuthors, formatIssuedDate } from "../../../api/cite";
+import { CrossrefWork, imageForCrossrefType, CrossrefServer, prettyType } from "../../../api/crossref";
+import { sanitizeForCiteproc, CSL } from "../../../api/csl";
+import { DOIServer } from "../../../api/doi";
+import { logException } from "../../../api/log";
+import { NavigationTreeNode } from "../../../api/widgets/navigation-tree";
+
+import { EditorUI } from "../../../api/ui";
+
+import { CitationSourcePanelProps, CitationSourcePanelProvider, CitationListEntry, CitationSourceListStatus } from "./insert_citation-source-panel";
 import { CitationSourceLatentSearchPanel } from "./insert_citation-source-panel-latent-search";
+
 
 export function crossrefSourcePanel(ui: EditorUI,
   bibliographyManager: BibliographyManager,
@@ -49,14 +53,16 @@ export function crossrefSourcePanel(ui: EditorUI,
     typeAheadSearch: (_searchTerm: string, _selectedNode: NavigationTreeNode) => {
       return null;
     },
-    search: async (searchTerm: string, _selectedNode: NavigationTreeNode) => {
+    progressMessage: ui.context.translateText('Searching Crossref....'),
+    placeHolderMessage: ui.context.translateText('Enter search terms to search Crossref'),
+    search: async (searchTerm
+      : string, _selectedNode: NavigationTreeNode) => {
 
-      // TODO: Error handling (try / catch)
       try {
         const works = await server.works(searchTerm);
         const existingIds = bibliographyManager.localSources().map(src => src.id);
         const citationEntries = works.items.map(work => {
-          const citationEntry = toCitationEntry(work, existingIds, ui, doiServer);
+          const citationEntry = toCitationListEntry(work, existingIds, ui, doiServer);
           if (citationEntry) {
             // Add this id to the list of existing Ids so future ids will de-duplicate against this one
             existingIds.push(citationEntry.id);
@@ -64,19 +70,26 @@ export function crossrefSourcePanel(ui: EditorUI,
           return citationEntry;
         });
 
-        return Promise.resolve(citationEntries);
-      } catch {
-        // TODO: return citationentries or string (error)
-        return Promise.resolve([]);
+        return Promise.resolve({
+          citations: citationEntries,
+          status: CitationSourceListStatus.default,
+          statusMessage: ''
+        });
+
+      } catch (e) {
+        logException(e);
+        return Promise.resolve({
+          citations: [],
+          status: CitationSourceListStatus.error,
+          statusMessage: ui.context.translateText('An unknown error occurred. Please try again.')
+        });
+
       }
     }
   };
 }
 
 export const CrossRefSourcePanel = React.forwardRef<HTMLDivElement, CitationSourcePanelProps>((props: CitationSourcePanelProps, ref) => {
-
-  // Track whether we are mounted to allow a latent search that returns after the 
-  // component unmounts to nmot mutate state further
   return (
     <CitationSourceLatentSearchPanel
       height={props.height}
@@ -92,45 +105,38 @@ export const CrossRefSourcePanel = React.forwardRef<HTMLDivElement, CitationSour
       onConfirm={props.onConfirm}
       searchPlaceholderText={props.ui.context.translateText('Search Crossref for Citations')}
       status={props.status}
-      statusText={
-        {
-          placeholder: props.ui.context.translateText('Enter terms to search Crossref'),
-          progress: props.ui.context.translateText('Searching Crossref...'),
-          noResults: props.ui.context.translateText('No matching items'),
-          error: props.ui.context.translateText('An error occurred while searching Crossref'),
-        }
-      }
+      statusMessage={props.statusMessage}
       ui={props.ui}
       ref={ref}
     />
   );
 });
 
-function toCitationEntry(crossrefWork: CrossrefWork, existingIds: string[], ui: EditorUI, doiServer: DOIServer): CitationListEntry {
+function toCitationListEntry(crossrefWork: CrossrefWork, existingIds: string[], ui: EditorUI, doiServer: DOIServer): CitationListEntry {
 
   const coercedCSL = sanitizeForCiteproc(crossrefWork as unknown as CSL);
   const id = suggestCiteId(existingIds, coercedCSL);
   const providerKey = 'crossref';
   return {
     id,
+    isIdEditable: true,
     title: crossrefWorkTitle(crossrefWork, ui),
-    providerKey,
-    authors: (length: number) => {
-      return formatAuthors(coercedCSL.author, length);
-    },
     type: prettyType(ui, crossrefWork.type),
     date: formatIssuedDate(crossrefWork.issued),
     journal: crossrefWork["container-title"] || crossrefWork["short-container-title"] || crossrefWork.publisher,
     image: imageForCrossrefType(ui, crossrefWork.type)[0],
     doi: crossrefWork.DOI,
-    toBibliographySource: async () => {
-
+    authors: (length: number) => {
+      return formatAuthors(coercedCSL.author, length);
+    },
+    toBibliographySource: async (finalId: string) => {
       // Generate CSL using the DOI
-      return doiServer.fetchCSL(crossrefWork.DOI, 1000).then(doiResult => {
-        const csl = doiResult.message as CSL;
-        return { id, providerKey, ...csl };
-      });
-    }
+      const doiResult = await doiServer.fetchCSL(crossrefWork.DOI, -1);
+
+      const csl = doiResult.message as CSL;
+      return { ...csl, id: finalId, providerKey };
+    },
+    isSlowGeneratingBibliographySource: true
   };
 }
 

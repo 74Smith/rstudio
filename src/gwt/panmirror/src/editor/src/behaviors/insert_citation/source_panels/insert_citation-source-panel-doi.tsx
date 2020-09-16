@@ -16,16 +16,19 @@ import React from "react";
 
 import { EditorUI } from "../../../api/ui";
 
-import { CSL } from "../../../api/csl";
 import { BibliographyManager } from "../../../api/bibliography/bibliography";
-import { DOIServer } from "../../../api/doi";
-import { NavigationTreeNode } from "../../../api/widgets/navigation-tree";
 import { suggestCiteId, formatAuthors, formatIssuedDate, imageForType } from "../../../api/cite";
+import { CSL } from "../../../api/csl";
+import { DOIServer } from "../../../api/doi";
+import { logException } from "../../../api/log";
+import { NavigationTreeNode } from "../../../api/widgets/navigation-tree";
 
-import { CitationSourcePanelProps, CitationSourcePanelProvider, CitationListEntry } from "./insert_citation-source-panel";
+import { CitationSourcePanelProps, CitationSourcePanelProvider, CitationListEntry, CitationSourceListStatus, errorForStatus } from "./insert_citation-source-panel";
 import { CitationSourceLatentSearchPanel } from "./insert_citation-source-panel-latent-search";
 
 import './insert_citation-source-panel-doi.css';
+import { kCrossrefTotalResults } from "../../../api/crossref";
+
 
 const kDOIType = 'DOI Search';
 
@@ -46,21 +49,43 @@ export function doiSourcePanel(ui: EditorUI, bibliographyManager: BibliographyMa
     typeAheadSearch: (_searchTerm: string, _selectedNode: NavigationTreeNode) => {
       return null;
     },
+    progressMessage: ui.context.translateText('Looking up DOI....'),
+    placeHolderMessage: ui.context.translateText('Paste or enter a DOI to find citation data.'),
     search: async (searchTerm: string, _selectedNode: NavigationTreeNode) => {
-      // TODO: Error handling (try / catch)
       try {
         const result = await server.fetchCSL(searchTerm, 1000);
         if (result.status === 'ok') {
           // Form the entry
           const csl = result.message;
-          const citation = toCitationEntry(csl, bibliographyManager, ui);
-          return Promise.resolve(citation ? [citation] : null);
+          const citation = toCitationListEntry(csl, bibliographyManager, ui);
+
+          return Promise.resolve({
+            citations: citation ? [citation] : [],
+            status: CitationSourceListStatus.default,
+            statusMessage: ''
+          });
+        } else if (result.status === 'notfound') {
+          return Promise.resolve({
+            citations: [],
+            status: CitationSourceListStatus.noResults,
+            statusMessage: ui.context.translateText('No data for this DOI could be found.')
+          });
+
         } else {
-          return Promise.resolve(null);
+          return Promise.resolve({
+            citations: [],
+            status: CitationSourceListStatus.error,
+            statusMessage: errorForStatus(ui, result.status, 'for this DOI')
+          });
+
         }
-      } catch {
-        // TODO: return citationentries or string (error)
-        return Promise.resolve(null);
+      } catch (e) {
+        logException(e);
+        return Promise.resolve({
+          citations: [],
+          status: CitationSourceListStatus.error,
+          statusMessage: ui.context.translateText('An unknown error occurred. Please try again.')
+        });
       }
     }
 
@@ -68,6 +93,13 @@ export function doiSourcePanel(ui: EditorUI, bibliographyManager: BibliographyMa
 }
 
 export const DOISourcePanel = React.forwardRef<HTMLDivElement, CitationSourcePanelProps>((props: CitationSourcePanelProps, ref) => {
+
+  // When rendered, be sure that the item is selected
+  React.useEffect(() => {
+    if (props.citations.length > 0 && props.selectedIndex !== 0) {
+      props.onSelectedIndexChanged(0);
+    }
+  });
 
   // Track whether we are mounted to allow a latent search that returns after the 
   // component unmounts to nmot mutate state further
@@ -86,14 +118,7 @@ export const DOISourcePanel = React.forwardRef<HTMLDivElement, CitationSourcePan
       onConfirm={props.onConfirm}
       searchPlaceholderText={props.ui.context.translateText('Paste a DOI to search')}
       status={props.status}
-      statusText={
-        {
-          placeholder: props.ui.context.translateText('Paste a DOI to load data from Crossref, DataCite, or mEDRA.'),
-          progress: props.ui.context.translateText('Fetching data for DOI...'),
-          noResults: props.ui.context.translateText('Sorry, data for that DOI couldn\'t be found'),
-          error: props.ui.context.translateText('An error occurred while searching for this DOI'),
-        }
-      }
+      statusMessage={props.statusMessage}
       ui={props.ui}
       ref={ref}
     />
@@ -101,26 +126,26 @@ export const DOISourcePanel = React.forwardRef<HTMLDivElement, CitationSourcePan
 });
 
 
-
-function toCitationEntry(csl: CSL | undefined, bibliographyManager: BibliographyManager, ui: EditorUI): CitationListEntry | undefined {
+function toCitationListEntry(csl: CSL | undefined, bibliographyManager: BibliographyManager, ui: EditorUI): CitationListEntry | undefined {
   if (csl) {
-    const id = suggestCiteId(bibliographyManager.localSources().map(source => source.id), csl);
+    const suggestedId = suggestCiteId(bibliographyManager.localSources().map(source => source.id), csl);
     const providerKey = 'doi';
     return {
-      id,
+      id: suggestedId,
+      isIdEditable: true,
       type: csl.type,
-      title: csl.title || '',
-      providerKey,
-      authors: (length: number) => {
-        return formatAuthors(csl.author, length);
-      },
+      title: csl.title || csl["short-title"] || csl["original-title"] || '',
       date: formatIssuedDate(csl.issued),
       journal: csl["container-title"] || csl["short-container-title"] || csl.publisher,
       doi: csl.DOI,
       image: imageForType(ui, csl.type)[0],
-      toBibliographySource: () => {
-        return Promise.resolve({ ...csl, id, providerKey });
-      }
+      authors: (length: number) => {
+        return formatAuthors(csl.author, length);
+      },
+      toBibliographySource: (finalId: string) => {
+        return Promise.resolve({ ...csl, id: finalId, providerKey });
+      },
+      isSlowGeneratingBibliographySource: false
     };
   }
   return undefined;

@@ -19,14 +19,15 @@ export interface CitationSourcePanelProps extends WidgetProps {
   citations: CitationListEntry[];
   citationsToAdd: CitationListEntry[];
 
-  // TODO: could be indexes
   onAddCitation: (citation: CitationListEntry) => void;
   onRemoveCitation: (citation: CitationListEntry) => void;
   onConfirm: VoidFunction;
 
   selectedIndex: number;
   onSelectedIndexChanged: (index: number) => void;
+
   status: CitationSourceListStatus;
+  statusMessage: string;
 
   ref: React.Ref<any>;
 }
@@ -37,29 +38,35 @@ export interface CitationSourcePanelProvider {
   key: string;
   panel: React.FC<CitationSourcePanelProps>;
   treeNode(): NavigationTreeNode;
-  typeAheadSearch: (term: string, selectedNode: NavigationTreeNode) => CitationListEntry[] | null;
-  search: (term: string, selectedNode: NavigationTreeNode) => Promise<CitationListEntry[] | null>;
+  placeHolderMessage?: string;
+  progressMessage?: string;
+  typeAheadSearch: (term: string, selectedNode: NavigationTreeNode) => CitationSourcePanelSearchResult | null;
+  search: (term: string, selectedNode: NavigationTreeNode) => Promise<CitationSourcePanelSearchResult>;
 }
 
-export interface CitationListEntry {
+export interface CitationSourcePanelSearchResult {
+  citations: CitationListEntry[];
+  status: CitationSourceListStatus;
+  statusMessage: string;
+}
+
+export interface CitationListEntry extends BibliographySourceProvider {
   id: string;
+  isIdEditable: boolean;
+  image?: string;
+  imageAdornment?: string;
   type: string;
+  title: string;
   authors: (width: number) => string;
   date: string;
   journal: string | undefined;
-  title: string;
-  providerKey: string;
-  image?: string;
-  imageAdornment?: string;
   doi?: string;
-  toBibliographySource: () => Promise<BibliographySource>;
 }
 
-export interface CitationSourceListStatusText {
-  placeholder: string;
-  error: string;
-  progress: string;
-  noResults: string;
+export interface BibliographySourceProvider {
+  id: string;
+  isSlowGeneratingBibliographySource: boolean;
+  toBibliographySource: (id: string) => Promise<BibliographySource>;
 }
 
 export enum CitationSourceListStatus {
@@ -69,3 +76,8 @@ export enum CitationSourceListStatus {
   error
 }
 
+export function errorForStatus(ui: EditorUI, status: string, providerName: string) {
+  return status === 'nohost' ?
+    ui.context.translateText(`Unable to search ${providerName}. Please check your network connection and try again.`) :
+    ui.context.translateText(`An error occurred while searching ${providerName}.`);
+}

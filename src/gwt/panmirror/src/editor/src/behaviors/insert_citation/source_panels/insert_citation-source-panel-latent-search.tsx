@@ -20,7 +20,7 @@ import { WidgetProps } from "../../../api/widgets/react";
 
 import { CitationSourceList } from "./insert_citation-source-panel-list";
 import { TextButton } from "../../../api/widgets/button";
-import { CitationListEntry, CitationSourceListStatus, CitationSourceListStatusText } from "./insert_citation-source-panel";
+import { CitationListEntry, CitationSourceListStatus } from "./insert_citation-source-panel";
 
 import './insert_citation-source-panel-latent-search.css';
 import { CitationSourcePanelListItemDetailed } from "./insert_citation-source-panel-list-item-detailed";
@@ -40,10 +40,8 @@ export interface CitationSourceLatentSearchPanelProps extends WidgetProps {
   ui: EditorUI;
   searchPlaceholderText?: string;
   status: CitationSourceListStatus;
-  statusText: CitationSourceListStatusText;
+  statusMessage: string;
 }
-
-// TODO: Status / progress issue
 
 const kSearchBoxHeightWithMargin = 38;
 
@@ -51,13 +49,19 @@ export const CitationSourceLatentSearchPanel = React.forwardRef<HTMLDivElement, 
 
   const listContainer = React.useRef<HTMLDivElement>(null);
   const pasted = React.useRef<boolean>(false);
+  const lastSearch = React.useRef<string>('');
+
+  const performSearch = (searchTerm: string) => {
+    props.executeSearch(searchTerm);
+    lastSearch.current = searchTerm;
+    pasted.current = false;
+  };
 
   // Search the user search terms
   const searchChanged = (e: React.ChangeEvent<HTMLInputElement>) => {
     const search = e.target.value;
     if (pasted.current) {
-      props.executeSearch(search);
-      pasted.current = false;
+      performSearch(search);
     } else {
       props.onSearchTermChanged(search);
     }
@@ -72,15 +76,17 @@ export const CitationSourceLatentSearchPanel = React.forwardRef<HTMLDivElement, 
         listContainer.current?.focus();
         break;
       case 'Enter':
-        event.preventDefault();
-        event.stopPropagation();
-        props.executeSearch(props.searchTerm);
+        if (lastSearch.current !== props.searchTerm || props.selectedIndex < 0) {
+          event.preventDefault();
+          event.stopPropagation();
+          performSearch(props.searchTerm);
+        }
         break;
     }
   };
 
   const handleButtonClick = () => {
-    props.executeSearch(props.searchTerm);
+    performSearch(props.searchTerm);
   };
 
   const onPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
@@ -149,7 +155,7 @@ export const CitationSourceLatentSearchPanel = React.forwardRef<HTMLDivElement, 
           itemHeight={100}
           itemProvider={CitationSourcePanelListItemDetailed}
           status={props.status}
-          statusText={props.statusText}
+          statusMessage={props.statusMessage}
           classes={['pm-insert-citation-panel-latent-search-list', 'pm-block-border-color', 'pm-background-color']}
           ref={listContainer}
         />

@@ -19,28 +19,32 @@ import ReactDOM from "react-dom";
 
 import { Node as ProsemirrorNode } from 'prosemirror-model';
 
+import { BibliographyFile, BibliographyManager, bibliographyTypes, bibliographyFileForPath, BibliographySource } from "../../api/bibliography/bibliography";
+import { kInvalidCiteKeyChars } from "../../api/cite";
+import { changeExtension } from "../../api/path";
 import { EditorServer } from "../../api/server";
 import { EditorUI } from "../../api/ui";
 import { WidgetProps } from "../../api/widgets/react";
 import { TagInput, TagItem } from "../../api/widgets/tag-input";
 import { NavigationTreeNode, containsChild, NavigationTree } from "../../api/widgets/navigation-tree";
 import { DialogButtons } from "../../api/widgets/dialog-buttons";
-import { BibliographyFile, BibliographyManager, bibliographyTypes, bibliographyFileForPath } from "../../api/bibliography/bibliography";
-import { kLocalBiliographyProviderKey } from "../../api/bibliography/bibliography-provider_local";
 
-import { CitationSourcePanelProps, CitationSourcePanelProvider, CitationListEntry, CitationSourceListStatus } from "./source_panels/insert_citation-source-panel";
+import { CitationSourcePanelProps, CitationSourcePanelProvider, CitationListEntry, CitationSourceListStatus, BibliographySourceProvider } from "./source_panels/insert_citation-source-panel";
 import { bibliographySourcePanel } from "./source_panels/insert_citation-source-panel-bibliography";
 import { doiSourcePanel } from "./source_panels/insert_citation-source-panel-doi";
 import { crossrefSourcePanel } from "./source_panels/insert_citation-source-panel-crossref";
+import { pubmedSourcePanel } from "./source_panels/insert_citation-source-panel-pubmed";
+import { dataciteSourcePanel } from "./source_panels/insert_citation-source-panel-datacite";
 import { CitationBibliographyPicker } from "./insert_citation-bibliography-picker";
 
 import './insert_citation.css';
-import { changeExtension, joinPaths } from "../../api/path";
+
+
 
 // When the dialog has completed, it will return this result
 // If the dialog is canceled no result will be returned
 export interface InsertCitationDialogResult {
-  citations: CitationListEntry[];
+  bibliographySources: BibliographySource[];
   bibliography: BibliographyFile;
   selectionKey?: string;
 }
@@ -53,8 +57,9 @@ export async function showInsertCitationDialog(
   doc: ProsemirrorNode,
   bibliographyManager: BibliographyManager,
   server: EditorServer,
+  performInsertCitations: (result: InsertCitationDialogResult) => Promise<void>,
   initiallySelectedNodeKey?: string
-): Promise<InsertCitationDialogResult | undefined> {
+): Promise<boolean> {
 
   // The result that will be returned to the called
   let result: InsertCitationDialogResult | undefined;
@@ -63,7 +68,7 @@ export async function showInsertCitationDialog(
   const performInsert = await ui.dialogs.htmlDialog(
     "Insert Citation",
     "Insert",
-    (containerWidth: number, containerHeight: number, confirm: VoidFunction, cancel: VoidFunction) => {
+    (containerWidth: number, containerHeight: number, confirm: VoidFunction, cancel: VoidFunction, showProgress: (message: string) => void, hideProgress: VoidFunction) => {
 
       const kMaxHeight = 650;
       const kMaxWidth = 900;
@@ -81,12 +86,13 @@ export async function showInsertCitationDialog(
 
       // Provide the providers top the dialog and then refresh the bibliography and reload
       // the items
-      const providersForBibliography = () => {
-        const isWritable = bibliographyManager.writableBibliographyFiles(doc, ui).length > 0;
-        return isWritable ? [
+      const providersForBibliography = (writable: boolean) => {
+        return writable ? [
           bibliographySourcePanel(doc, ui, bibliographyManager),
           doiSourcePanel(ui, bibliographyManager, server.doi),
-          crossrefSourcePanel(ui, bibliographyManager, server.crossref, server.doi)] :
+          crossrefSourcePanel(ui, bibliographyManager, server.crossref, server.doi),
+          dataciteSourcePanel(ui, bibliographyManager, server.datacite, server.doi),
+          pubmedSourcePanel(ui, bibliographyManager, server.pubmed, server.doi),] :
           [bibliographySourcePanel(doc, ui, bibliographyManager)];
       };
 
@@ -94,7 +100,7 @@ export async function showInsertCitationDialog(
       let updatedConfiguration: InsertCitationPanelConfiguration | undefined;
       const configurationStream: InsertCitationPanelConfigurationStream = {
         current: {
-          providers: providersForBibliography(),
+          providers: providersForBibliography(bibliographyManager.allowsWrites()),
           bibliographyFiles: bibliographyManager.bibliographyFiles(doc, ui)
         },
         stream: () => {
@@ -105,23 +111,39 @@ export async function showInsertCitationDialog(
       // Load the bibliography and then update the configuration
       bibliographyManager.load(ui, doc, true).then(() => {
         updatedConfiguration = {
-          providers: providersForBibliography(),
+          providers: providersForBibliography(bibliographyManager.allowsWrites()),
           bibliographyFiles: bibliographyManager.bibliographyFiles(doc, ui)
         };
       });
 
-      const onOk = (citations: CitationListEntry[], bibliography: BibliographyFile, selectedNode: NavigationTreeNode) => {
+      // Handles the confirmation by the user
+      const onOk = async (bibliographySourceProviders: BibliographySourceProvider[], bibliography: BibliographyFile, selectedNode: NavigationTreeNode) => {
+
+        // Look through the items and see whether any will be slow
+        // If some are slow, show progress
+        const requiresProgress = bibliographySourceProviders.some(sourceProvider => sourceProvider.isSlowGeneratingBibliographySource);
+        if (requiresProgress) {
+          showProgress(ui.context.translateText(bibliographySourceProviders.length === 1 ? 'Creating bibliography entry...' : 'Creating bibliography entries...'));
+        }
+
+        // Generate bibliography sources for each of the entries
+        const bibliographySources = await Promise.all(bibliographySourceProviders.map(sourceProvider => sourceProvider.toBibliographySource(sourceProvider.id)));
         result = {
-          citations,
+          bibliographySources,
           bibliography,
           selectionKey: selectedNode.key
         };
-        confirm();
-      };
 
-      const onCancel = () => {
-        result = undefined;
-        cancel();
+        // Notify the caller to perform the inseration
+        await performInsertCitations(result);
+
+        // Clear progress
+        if (requiresProgress) {
+          hideProgress();
+        }
+
+        // Dismiss the dialog
+        confirm();
       };
 
       container.style.width = width + 'px';
@@ -132,7 +154,7 @@ export async function showInsertCitationDialog(
           configuration={configurationStream}
           initiallySelectedNodeKey={initiallySelectedNodeKey}
           onOk={onOk}
-          onCancel={onCancel}
+          onCancel={cancel}
           doc={doc}
           ui={ui}
         />
@@ -147,7 +169,7 @@ export async function showInsertCitationDialog(
     () => {
       // Validation
       // User has to select a citation, everything else we can use defaults
-      if (result && result.citations.length === 0) {
+      if (result && result.bibliographySources.length === 0) {
         return ui.context.translateText('Please select at least one citation to insert.');
       }
       return null;
@@ -155,9 +177,9 @@ export async function showInsertCitationDialog(
 
   // return the result to the caller
   if (performInsert && result) {
-    return Promise.resolve(result);
+    return Promise.resolve(true);
   } else {
-    return Promise.resolve(undefined);
+    return Promise.resolve(false);
   }
 }
 
@@ -180,7 +202,7 @@ interface InsertCitationPanelProps extends WidgetProps {
   width: number;
   configuration: InsertCitationPanelConfigurationStream;
   initiallySelectedNodeKey?: string;
-  onOk: (citations: CitationListEntry[], bibliography: BibliographyFile, selectedNode: NavigationTreeNode) => void;
+  onOk: (bibliographySourceProviders: BibliographySourceProvider[], bibliography: BibliographyFile, selectedNode: NavigationTreeNode) => void;
   onCancel: () => void;
 }
 
@@ -191,6 +213,7 @@ interface InsertCitationPanelState {
   searchTerm: string;
   selectedNode: NavigationTreeNode;
   status: CitationSourceListStatus;
+  statusMessage: string;
   existingBibliographyFile: BibliographyFile;
   createBibliographyFile: BibliographyFile;
 }
@@ -202,6 +225,7 @@ interface InsertCitationPanelUpdateState {
   searchTerm?: string;
   selectedNode?: NavigationTreeNode;
   status?: CitationSourceListStatus;
+  statusMessage?: string;
   existingBibliographyFile?: BibliographyFile;
   createBibliographyFile?: BibliographyFile;
 }
@@ -227,8 +251,9 @@ export const InsertCitationPanel: React.FC<InsertCitationPanelProps> = props => 
       searchTerm: '',
       selectedNode: defaultNode || selectedPanelProvider.treeNode(),
       status: CitationSourceListStatus.default,
+      statusMessage: selectedPanelProvider.placeHolderMessage || '',
       existingBibliographyFile: props.configuration.current.bibliographyFiles[0],
-      createBibliographyFile: bibliographyFileForPath(changeExtension('references.bib', props.ui.prefs.bibliographyDefaultType() || bibliographyTypes(props.ui)[0].extension), props.ui)
+      createBibliographyFile: bibliographyFileForPath(changeExtension('references.json', props.ui.prefs.bibliographyDefaultType() || bibliographyTypes(props.ui)[0].extension), props.ui)
     }
   );
 
@@ -262,7 +287,14 @@ export const InsertCitationPanel: React.FC<InsertCitationPanelProps> = props => 
     refreshSearchCallback.current = () => {
       // Once the configurations, refresh the search
       const defaultResults = selectedPanelProvider.typeAheadSearch(insertCitationPanelState.searchTerm, insertCitationPanelState.selectedNode);
-      updateState({ citations: defaultResults || [] });
+      if (defaultResults) {
+        updateState({
+          searchTerm: '',
+          citations: defaultResults?.citations || [],
+          status: defaultResults?.status || CitationSourceListStatus.default,
+          statusMessage: defaultResults?.statusMessage || selectedPanelProvider.placeHolderMessage,
+        });
+      }
     };
   });
 
@@ -292,16 +324,15 @@ export const InsertCitationPanel: React.FC<InsertCitationPanelProps> = props => 
     }, 200);
 
     // Set the default state to initialize the first search
-    const value = selectedPanelProvider.typeAheadSearch('', insertCitationPanelState.selectedNode);
-    updateState({ searchTerm: '', citations: value || [] });
+    const searchResult = selectedPanelProvider.typeAheadSearch('', insertCitationPanelState.selectedNode);
+    updateState({
+      searchTerm: '',
+      citations: searchResult?.citations || [],
+      status: searchResult?.status || CitationSourceListStatus.default,
+      statusMessage: searchResult?.statusMessage || selectedPanelProvider.placeHolderMessage
+    });
   }, []);
 
-
-  const refreshSearch = () => {
-    // Once the configurations, refresh the search
-    const defaultResults = selectedPanelProvider.typeAheadSearch(insertCitationPanelState.searchTerm, insertCitationPanelState.selectedNode);
-    updateState({ citations: defaultResults || [] });
-  };
 
   // When the user presses the insert button
   const onOk = () => {
@@ -328,19 +359,20 @@ export const InsertCitationPanel: React.FC<InsertCitationPanelProps> = props => 
     searchTerm: insertCitationPanelState.searchTerm,
     onSearchTermChanged: (term: string) => {
       updateState({ searchTerm: term });
-      const value = selectedPanelProvider.typeAheadSearch(term, insertCitationPanelState.selectedNode);
-      if (value) {
-        updateState({ citations: value, searchTerm: term });
+      const searchResult = selectedPanelProvider.typeAheadSearch(term, insertCitationPanelState.selectedNode);
+      if (searchResult) {
+        updateState({
+          searchTerm: term,
+          citations: searchResult?.citations,
+          status: searchResult?.status,
+          statusMessage: searchResult?.statusMessage
+        });
       }
     },
     onExecuteSearch: (searchTerm: string) => {
-      updateState({ searchTerm, status: CitationSourceListStatus.inProgress });
-      selectedPanelProvider.search(searchTerm, insertCitationPanelState.selectedNode).then((value) => {
-        if (value) {
-          updateState({ searchTerm, citations: value, status: value.length === 0 ? CitationSourceListStatus.noResults : CitationSourceListStatus.default, selectedIndex: -1 });
-        } else {
-          updateState({ searchTerm, citations: [], status: CitationSourceListStatus.noResults, selectedIndex: -1 });
-        }
+      updateState({ searchTerm, status: CitationSourceListStatus.inProgress, statusMessage: selectedPanelProvider.progressMessage });
+      selectedPanelProvider.search(searchTerm, insertCitationPanelState.selectedNode).then((searchResult) => {
+        updateState({ searchTerm, citations: searchResult?.citations, status: searchResult?.status, statusMessage: searchResult?.statusMessage, selectedIndex: -1 });
       });
     },
     onAddCitation: (citation: CitationListEntry) => {
@@ -356,6 +388,7 @@ export const InsertCitationPanel: React.FC<InsertCitationPanelProps> = props => 
     },
     onConfirm: onOk,
     status: insertCitationPanelState.status,
+    statusMessage: insertCitationPanelState.statusMessage,
     ref: panelRef
   };
 
@@ -363,12 +396,21 @@ export const InsertCitationPanel: React.FC<InsertCitationPanelProps> = props => 
   // This implements the connection of the dialog (non-provider panel) events and data and the
   // core dialog state
   const onNodeSelected = (node: NavigationTreeNode) => {
-    const value = selectedPanelProvider.typeAheadSearch('', node);
     const suggestedPanel = panelForNode(insertCitationConfiguration.providers, node);
-    if (suggestedPanel && suggestedPanel?.key !== selectedPanelProvider?.key) {
-      setSelectedPanelProvider(suggestedPanel);
+    if (suggestedPanel) {
+      const searchResult = suggestedPanel.typeAheadSearch('', node);
+      updateState({
+        searchTerm: '',
+        citations: searchResult?.citations || [],
+        status: searchResult?.status || CitationSourceListStatus.default,
+        statusMessage: searchResult?.statusMessage || suggestedPanel.placeHolderMessage,
+        selectedNode: node
+      });
+
+      if (suggestedPanel?.key !== selectedPanelProvider?.key) {
+        setSelectedPanelProvider(suggestedPanel);
+      }
     }
-    updateState({ searchTerm: '', citations: value || [], selectedIndex: -1, selectedNode: node });
   };
 
   const deleteCitation = (id: string) => {
@@ -376,15 +418,23 @@ export const InsertCitationPanel: React.FC<InsertCitationPanelProps> = props => 
     updateState({ citationsToAdd: filteredCitations });
   };
 
-  const deleteTag = (tag: TagItem) => {
+  const onTagDeleted = (tag: TagItem) => {
     deleteCitation(tag.key);
   };
 
-  const tagEdited = (key: string, text: string) => {
+  const onTagChanged = (key: string, text: string) => {
     const targetSource = insertCitationPanelState.citationsToAdd.find(source => source.id === key);
     if (targetSource) {
       targetSource.id = text;
     }
+  };
+
+  const onTagValidate = (key: string, text: string) => {
+    const invalidChars = text.match(kInvalidCiteKeyChars);
+    if (invalidChars) {
+      return props.ui.context.translateText("The citekey includes invalid characters such as a space or a special character.");
+    }
+    return null;
   };
 
   const onBibliographyFileChanged = (biblographyFile: BibliographyFile) => {
@@ -438,10 +488,11 @@ export const InsertCitationPanel: React.FC<InsertCitationPanelProps> = props => 
             key: source.id,
             displayText: source.id,
             displayPrefix: '@',
-            isEditable: source.providerKey !== kLocalBiliographyProviderKey,
+            isEditable: source.isIdEditable
           }))}
-          tagDeleted={deleteTag}
-          tagChanged={tagEdited}
+          onTagDeleted={onTagDeleted}
+          onTagChanged={onTagChanged}
+          onTagValidate={onTagValidate}
           ui={props.ui}
           placeholder={props.ui.context.translateText('Selected Citation Keys')} />
       </div>

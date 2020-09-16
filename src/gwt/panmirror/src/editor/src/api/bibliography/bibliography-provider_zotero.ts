@@ -153,7 +153,6 @@ export class BibliographyDataProviderZotero implements BibliographyDataProvider 
 
   public async generateBibTeX(ui: EditorUI, id: string, csl: CSL): Promise<string | undefined> {
     if (csl.key && ui.prefs.zoteroUseBetterBibtex()) {
-      // TODO: Why is the libraryID no longer available here?
       const bibTeX = await this.server.betterBibtexExport([csl.key], kZoteroBibTeXTranslator, parseInt((csl as ZoteroCSL).libraryID, 10));
       if (bibTeX) {
         return Promise.resolve(bibTeX.message);

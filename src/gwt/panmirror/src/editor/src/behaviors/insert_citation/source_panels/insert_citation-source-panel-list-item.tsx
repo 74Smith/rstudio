@@ -18,13 +18,13 @@ import { ListChildComponentProps } from "react-window";
 
 import { OutlineButton } from "../../../api/widgets/button";
 
-import { CitationSourcePanelListData } from "./insert_citation-source-panel-list";
+import { CitationSourcePanelListItemData } from "./insert_citation-source-panel-list";
 
 import './insert_citation-source-panel-list-item.css';
 
 export const CitationSourcePanelListItem = (props: ListChildComponentProps) => {
 
-  const citationListData: CitationSourcePanelListData = props.data;
+  const citationListData: CitationSourcePanelListItemData = props.data;
 
   const citationEntry = citationListData.citations[props.index];
 
@@ -60,10 +60,8 @@ export const CitationSourcePanelListItem = (props: ListChildComponentProps) => {
     citationListData.onConfirm();
   };
 
-  // TODO: Localize +/- button
-
   return (
-    <div onClick={onItemClick} onDoubleClick={onDoubleClick} className='pm-insert-citation-source-panel-item' style={props.style}>
+    <div onMouseDown={onItemClick} onDoubleClick={onDoubleClick} className='pm-insert-citation-source-panel-item' style={props.style}>
       <div className={`pm-insert-citation-source-panel-item-border ${selected ? 'pm-list-item-selected' : ''}`}>
         <div className='pm-insert-citation-source-panel-item-container'>
           <div className='pm-insert-citation-source-panel-item-type'>
