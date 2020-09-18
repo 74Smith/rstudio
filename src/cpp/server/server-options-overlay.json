@@ -678,7 +678,7 @@
          {
             "name": {"constant": "kAuthPamSessionsEnabled", "value": "auth-pam-sessions-enabled"},
             "type": "bool",
-            "defaultValue": true,
+            "defaultValue": {"code": "kDefaultOptionValue", "description": "Disabled if using Launcher sessions. Enabled otherwise."},
             "description": "Enables or disables PAM sessions when new sessions are started."
          },
          {

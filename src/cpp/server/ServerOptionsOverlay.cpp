@@ -81,6 +81,13 @@ void resolveOptionsDefaults(std::map<std::string, std::string>& overlayOptions)
       overlayOptions[kAuditRSessions] = "0";
       s_defaultedOptions.insert({kAuditRSessions, true});
    }
+
+   if (getServerStringOption(kAuthPamSessionsEnabled) == kDefaultOptionValue)
+   {
+      bool launcherSessions = getServerBoolOption(kLauncherSessionsEnabled);
+      overlayOptions[kAuthPamSessionsEnabled] = launcherSessions ? "0" : "1";
+      s_defaultedOptions.insert({kAuthPamSessionsEnabled, true});
+   }
 }
 
 } // anonymous namespace
@@ -564,8 +571,10 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
            "The " << std::string(kAuthPamSessionsEnabled) << " option"
            " generally cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
            " option if using Launcher sessions, as they run as unprivileged (non-root) users"
-           " and can not use pam_rootok. If you are unsure about this, you should likely enable " <<
-           std::string(kAuthPamSessionsUsePassword) << std::endl;
+           " and can not use pam_rootok. If you need to run your PAM profile whenever new sessions are launched, you should enable " <<
+           std::string(kAuthPamSessionsUsePassword) <<
+           ". Otherwise, your current settings will only start PAM sessions when users visit the home page. If you do not need PAM " <<
+           " sessions at all, you should disable " << std::string(kAuthPamSessionsEnabled) << std::endl;
       }
 
       // disable PAM logins if SSL is not used with the launcher while password forwarding is in place
