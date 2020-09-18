@@ -93,7 +93,9 @@ Starting in Safari 13, if you are loading RStudio inside a browser frame on a co
 
 Embedding RStudio in a subdomain of the main site causes its cookies to be considered first-party, allowing RStudio work.
 
-Futurely, other browsers vendors may apply the same restrictions.
+Alternatively, you can place RStudio in the same domain as the main wrapping site but under a different URL path. This requires using a proxy in front of both the main site and RStudio. See [Running with a Proxy] below for more information.
+
+> Note: In a near future, most browsers vendors plan to apply the same restrictions to cookies in some degree.
 
 ## Additional Security Considerations
 
