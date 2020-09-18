@@ -78,11 +78,10 @@ To do this, create a secure cookie key file on one of the nodes like so:
 
 ```
 # generate secure-cookie-key as a simple UUID
-sudo uuid > /etc/rstudio/secure-cookie-key
+sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key" 
 
 # ensure that the cookie is only readable by root
-sudo chmod 700 /etc/rstudio/secure-cookie-key
-
+sudo chmod 0600 /etc/rstudio/secure-cookie-key
 ```
 
 Once this file has been created, copy it to the other node to the same location so that both services use the same key. Alternatively, you could accomplish this via a symlink to a location on a file share.
