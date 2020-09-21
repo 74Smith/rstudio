@@ -671,7 +671,7 @@
          },
          {
             "name": {"constant": "kAuthProxyRequireHmac", "value": "auth-proxy-require-hmac"},
-            "type": "bpp;",
+            "type": "bool",
             "defaultValue": true,
             "description": "Indicates whether or not to require HMAC signatures from the proxy to authenticate. This ensures that proxied requests are really from the proxy."
          },
