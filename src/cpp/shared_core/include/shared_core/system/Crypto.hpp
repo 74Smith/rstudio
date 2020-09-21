@@ -192,6 +192,9 @@ Error encryptAndBase64Encode(
  */
 Error random(uint32_t in_length, std::vector<unsigned char>& out_randomData);
 
+Error encryptPassword(const std::string& secureKey, std::string& password);
+Error decryptPassword(const std::string& secureKey, std::string& password);
+
 } // namespace crypto
 } // namespace system
 } // namespace core

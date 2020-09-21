@@ -399,6 +399,20 @@ $ sudo chmod 0600 /etc/rstudio/openid-client-secret
 
 Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth authentication.
 
+##### Client Secret Encryption
+
+An unencrypted value in the `client-secret` option of the `/etc/rstudio/openid-client-secret` file must only be used temporarily for testing purposes. A warning will be present in RStudio log output when an unencrypted secret is being used.
+
+We strongly recommend encrypting the client secret using the command `rstudio-server encrypt-password`. This way, if you have to backup your configuration, save it to a repository or share it with RStudio Support, your OpenID client secret will be protected.
+
+Use the following steps to encrypt the OpenID client secret:
+- Run the command `rstudio-server encrypt-password` (you may need `sudo`), and enter the client secret.
+- Copy the resulting encrypted secret printed in the terminal.
+- Add or replace the `client-secret` option in the `openid-client-secret` file using the encrypted secret copied above.
+- Restart RStudio. Confirm it operates normally. You should no longer see a warning about unencrypted secret in RStudio logs.
+
+> **Note:** Alternatively, you can also "pipe" your secret to the `rstudio-server encrypt-password` command to skip the prompt.
+
 #### OpenID Issuer and Well-Known configuration
 
 RStudio Server also needs to be configured to be able to authenticate the authorization codes returned by the OP. In order to do that, RStudio needs to know the location of the OP with its "issuer" URL. This can be done by adding the option `auth-openid-issuer`. This must be an HTTPS URL and the location of the `/.well-known/openid-configuration` metadata discovery. For example, if your OpenID issuer is `https://op.example.com/` the discovery endpoint should be `https://op.example.com/.well-known/openid-configuration`.

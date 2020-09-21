@@ -356,40 +356,6 @@ public:
       return Success();
    }
 
-   Error decryptPassword(const std::string& secureKey, std::string& password) const
-   {
-      std::string encrypted;
-      Error error = core::system::crypto::base64Decode(password, encrypted);
-      if (error)
-         return error;
-
-      // encrypted data is 32 bytes of iv + encrypted password
-      const std::size_t ivLen = 32;
-      if (encrypted.length() <= ivLen)
-         return unknownError("The encrypted password is too short", ERROR_LOCATION);
-
-      std::vector<unsigned char> iv;
-      std::copy_n(encrypted.begin(), ivLen, std::back_inserter(iv));
-
-      std::vector<unsigned char> data;
-      std::string::iterator it = encrypted.begin();
-      std::advance(it, ivLen);
-      std::copy(it, encrypted.end(), std::back_inserter(data));
-
-      // decrypt and set the password
-      std::vector<unsigned char> key;
-      std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
-
-      std::vector<unsigned char> decrypted;
-      error = system::crypto::aesDecrypt(data, key, iv, decrypted);
-      if (error)
-         return error;
-
-      password.clear();
-      std::copy(decrypted.begin(), decrypted.end(), std::back_inserter(password));
-      return Success();
-   }
-
    Error addPassword(const PostgresqlConnectionOptions& options, std::string* pConnectionStr) const
    {
       // if not using password authentication (or perhaps it is hardcoded into the connection uri), bail
@@ -398,7 +364,7 @@ public:
 
       std::string password = options.password;
 
-      Error error = decryptPassword(options.secureKey, password);
+      Error error = core::system::crypto::decryptPassword(options.secureKey, password);
       if (error)
       {
          static bool warnOnce = false;

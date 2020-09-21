@@ -25,7 +25,7 @@
 #include <core/system/System.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
-#include <server_core/ServerDatabaseKeyObfuscation.hpp>
+#include <server_core/ServerKeyObfuscation.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -56,15 +56,15 @@ int main(int argc, char* const argv[])
       }
 
       // when running interactively, prompt for a password
-      std::string input;
+      std::string password;
       if (isatty(fileno(stdin)))
       {
          for (;;)
          {
             char* pass = getpass("Enter the password to be encrypted: ");
-            input = pass;
+            password = pass;
             pass = getpass("Enter the password again: ");
-            if (pass == input)
+            if (pass == password)
                break;
 
             printf("The passwords do not match, try it again...\n");
@@ -78,49 +78,20 @@ int main(int argc, char* const argv[])
          {
             if (ch == '\n')
                break;
-            input.push_back(ch);
+            password.push_back(ch);
          }
       }
 
       std::string secureKey = core::http::secure_cookie::getKey();
       OBFUSCATE_KEY(secureKey);
 
-      std::vector<unsigned char> key;
-      std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
-
-      std::vector<unsigned char> data;
-      std::copy(input.begin(), input.end(), std::back_inserter(data));
-
-      // generate iv and encrypt the input
-      std::vector<unsigned char> iv;
-      error = core::system::crypto::random(32, iv);
+      Error error = core::system::crypto::encryptPassword(secureKey, password);
       if (error)
       {
          LOG_ERROR(error);
          return EXIT_FAILURE;
       }
-      std::vector<unsigned char> encrypted;
-      error = core::system::crypto::aesEncrypt(data, key, iv, encrypted);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return EXIT_FAILURE;
-      }
-
-      // binary result is 32 bytes of iv + encrypted data
-      std::vector<unsigned char> result;
-      std::copy(iv.begin(), iv.end(), std::back_inserter(result));
-      std::copy(encrypted.begin(), encrypted.end(), std::back_inserter(result));
-
-      // encode and print output
-      std::string output;
-      error = core::system::crypto::base64Encode(result.data(), result.size(), output);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return EXIT_FAILURE;
-      }
-      printf("%s\n", output.c_str());
+      printf("%s\n", password.c_str());
 
       return EXIT_SUCCESS;
    }
