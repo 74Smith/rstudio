@@ -26,6 +26,7 @@
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Xdg.hpp>
+#include <core/Thread.hpp>
 
 namespace rstudio {
 namespace core {
@@ -41,18 +42,29 @@ std::string getHostname()
    // Use a static string to store the hostname so we don't have to look it up
    // multiple times
    static std::string hostname;
-   if (hostname.empty())
+   static boost::mutex mutex;
+   std::string result;
+
+   // Lock to ensure that we don't try to read/write the hostname from two
+   // threads
+   LOCK_MUTEX(mutex)
    {
-      char buffer[256];
-      int status = ::gethostname(buffer, 255);
-      if (status == 0)
+      if (hostname.empty())
       {
-         // If successful, store the hostname for later; swallow errors here
-         // since they are not actionable
-         hostname = std::string(buffer);
+         char buffer[256];
+         int status = ::gethostname(buffer, 255);
+         if (status == 0)
+         {
+            // If successful, store the hostname for later; swallow errors here
+            // since they are not actionable
+            hostname = std::string(buffer);
+         }
       }
+      result = hostname;
    }
-   return hostname;
+   END_LOCK_MUTEX
+
+   return result;
 }
 
 /**
