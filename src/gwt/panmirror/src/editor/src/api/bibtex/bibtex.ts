@@ -122,7 +122,7 @@ export function bibDbToBibTeX(bibDB: BibDB, config: Config = {}) {
             outputFields[bibtexKey] = bibtexValue.map((text: NodeArray) => formatText(text)).join(' and ');
             break;
           case 'l_name':
-            outputFields[bibtexKey] = formatNames(bibtexValue, config.traditionalNames || false);
+            outputFields[bibtexKey] = formatNames(bibtexValue);
             break;
           case 'l_tag':
             outputFields[bibtexKey] = escapeNonAscii(bibtexValue.join(', '));
@@ -218,19 +218,34 @@ const sortedKeys = (fields: { [key: string]: string }) => {
 // Converts any non asciii characters to their LaTeX representations
 const escapeNonAscii = (value: string): string => {
   let result = '';
-  for (let i = 0; i < value.length; i++) {
-    const char = value.charCodeAt(i);
 
+  // Split the string in a way that will maintain unicode characters
+  const chars = Array.from(value);
+  chars.forEach(c => {
+    const char = c.codePointAt(0);
     // Look for a LaTeX replace in the character mapping
-    const characterMap = characters[char];
-    if (characterMap) {
-      // Found one, emit the LaTeX
-      result = result + characterMap.latex;
+    if (char) {
+      const characterMap = characters[char];
+      if (characterMap) {
+        // Found one, emit the LaTeX
+        // Use the braces to group the expression, unless the character replacement explicitly
+        // doesn't want to be grouped
+        result = result + (characterMap.ungrouped ? characterMap.latex : `{${characterMap.latex}}`);
+      } else {
+        // No LaTeX replacement, just emit the character
+        if (char < 255) {
+          result = result + String.fromCodePoint(char);
+        } else {
+          // A unicode character for which we have no valid LaTeX replacement
+          // emit a question mark
+          result = result + '?';
+        }
+      }
     } else {
-      // No LaTeX replacement, just emit the character
-      result = result + String.fromCharCode(char);
+      // A position which has no codepoint. what on earth is this?
+      result = result + '?';
     }
-  }
+  });
   return result;
 };
 
@@ -356,63 +371,36 @@ const formatText = (nodes: NodeArray): string => {
 
 // Formats ranges
 const formatRange = (value: RangeArray[]): string => {
+  // The correct symbol for a range of numbers is an en-dash, which in LaTeX is usually input as --. 
   return value.map(range => range.map(text => formatText(text)).join('--')).join(',');
 };
 
 // Formats author values
-const formatNames = (names: NameDictObject[], traditionalNames: boolean): string => {
-  const quoteIfNecessary = (namePart: string) => {
-    if (namePart.includes(',')) {
-      return `"${namePart}"`;
-    } else {
-      return namePart;
-    }
-  };
-
+const formatNames = (names: NameDictObject[]): string => {
   const formattedNames: string[] = [];
   names.forEach((name) => {
-
-
     if (name.literal) {
-      // If there is a literal name
+      // Use the literal
       const literal = formatText(name.literal);
       if (literal.length) {
         formattedNames.push(`{${literal}}`);
       }
     } else {
-      // No literal name, compose the name from the parts
+      // Compose the name
+      // http://www.texfaq.org/FAQ-manyauthor
       const family = name.family ? formatText(name.family) : '';
       const given = name.given ? formatText(name.given) : '';
       const suffix = name.suffix ? formatText(name.suffix) : false;
       const prefix = name.prefix ? formatText(name.prefix) : false;
-      const useprefix = name.useprefix ? name.useprefix : false;
 
-      if (traditionalNames) {
-        if (suffix && prefix) {
-          formattedNames.push(`{${prefix} ${family}}, {${suffix}}, {${given}}`);
-        } else if (suffix) {
-          formattedNames.push(`{${family}}, {${suffix}}, {${given}}`);
-        } else if (prefix) {
-          formattedNames.push(`{${prefix} ${family}}, {${given}}`);
-        } else {
-          formattedNames.push(`{${family}}, {${given}}`);
-        }
+      if (suffix && prefix) {
+        formattedNames.push(`{${prefix} ${family}}, {${suffix}}, {${given}}`);
+      } else if (suffix) {
+        formattedNames.push(`{${family}}, {${suffix}}, {${given}}`);
+      } else if (prefix) {
+        formattedNames.push(`{${prefix} ${family}}, {${given}}`);
       } else {
-        const nameParts: string[] = [];
-        if (given.length) {
-          nameParts.push(quoteIfNecessary(`given={${given}}`));
-        }
-        if (family.length) {
-          nameParts.push(quoteIfNecessary(`family={${family}}`));
-        }
-        if (suffix) {
-          nameParts.push(quoteIfNecessary(`suffix={${suffix}}`));
-        }
-        if (prefix) {
-          nameParts.push(quoteIfNecessary(`prefix={${prefix}}`));
-          nameParts.push(`useprefix=${String(useprefix)}`);
-        }
-        formattedNames.push(nameParts.join(', '));
+        formattedNames.push(`{${family}}, {${given}}`);
       }
     }
   });
