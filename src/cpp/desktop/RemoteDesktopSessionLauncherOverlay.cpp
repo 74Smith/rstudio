@@ -334,7 +334,7 @@ void RemoteDesktopSessionLauncher::showUserSignInPage(const http::Response& resp
 
    // remove the model part of the redirect - if the user ever attempts to navigate back
    // then we'd prefer them to see the workspaces page instead of the scary looking JSON model
-   boost::replace_all(signInUrl, "model", "");
+   boost::replace_last(signInUrl, "/model", "/");
 
    // indicate that this request is coming from RDP
    signInUrl = http::util::addQueryParam(signInUrl, "isRdp=1");
