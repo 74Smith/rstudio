@@ -16,6 +16,9 @@
 #include <core/system/Xdg.hpp>
 
 #include <shared_core/Error.hpp>
+#include <shared_core/system/Crypto.hpp>
+#include <server_core/http/SecureCookie.hpp>
+#include <server_core/ServerKeyObfuscation.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerLicense.hpp>
@@ -69,6 +72,15 @@ ClientSecret& clientSecret()
 
       instance.id = settings.get("client-id");
       instance.secret = settings.get("client-secret");
+
+      std::string secureKey = core::http::secure_cookie::getKey();
+      OBFUSCATE_KEY(secureKey);
+      error = core::system::crypto::decryptPassword(secureKey, instance.secret);
+      if (error)
+      {
+         LOG_DEBUG_MESSAGE(error.asString());
+         LOG_WARNING_MESSAGE("An unencrypted value is potentially being used for the OpenID client secret. The RStudio Server documentation for OpenID shows how to encrypt this value.");
+      }
 
       if (instance.id.empty())
       {
