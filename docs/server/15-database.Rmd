@@ -90,7 +90,11 @@ Use the following steps to encrypt the PostgreSQL password:
 - Add or replace the `password` option in the `database.conf` file using the encrypted password copied above.
 - Restart RStudio. Confirm it operates normally. You should no longer see a warning about plain-text password in RStudio logs.
 
-> **Note:** Alternatively, you can also "pipe" your password to the `rstudio-server encrypt-password` command to skip the prompt.
+> **Note:** Alternatively, you can also "pipe" your password to the `rstudio-server encrypt-password` command to skip the prompt. Useful when the password is already stored elsewhere. For example:
+
+```bash
+cat passwordfile | rstudio-server encrypt-password
+```
 
 ## Migration
 
