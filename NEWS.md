@@ -47,6 +47,7 @@
 * The 'Preview' command for R documentation files now passes along RdMacros declared from the package DESCRIPTION file. (#6871)
 * Some panes didn't have commands for making them visible, now they do (#5775)
 * Show correct symbol for Return key in Mac menus (#6524)
+* Added command and button for clearing Build pane output (#6636)
 
 ### RStudio Server
 
@@ -112,4 +113,5 @@
 * Fixed issue where `rstudioapi::askForPassword()` did not mask user input in some cases.
 * Fixed issue where Job Launcher admin users would have `gid=0` in Slurm Launcher Sessions (Pro #1935)
 * Fixed issue causing script errors when reloading Shiny applications from the editor toolbar (#7762)
+* Fixed issue causing C++ diagnostics to fail when Xcode developer tools were active (#7824)
 

@@ -17,8 +17,8 @@ import React from "react";
 import { EditorUI } from "../../../api/ui";
 
 import { BibliographyManager } from "../../../api/bibliography/bibliography";
-import { suggestCiteId, formatAuthors, formatIssuedDate, imageForType } from "../../../api/cite";
-import { CSL } from "../../../api/csl";
+import { suggestCiteId, formatAuthors, formatIssuedDate } from "../../../api/cite";
+import { CSL, imageForType } from "../../../api/csl";
 import { DOIServer } from "../../../api/doi";
 import { logException } from "../../../api/log";
 import { NavigationTreeNode } from "../../../api/widgets/navigation-tree";
@@ -27,7 +27,6 @@ import { CitationSourcePanelProps, CitationSourcePanelProvider, CitationListEntr
 import { CitationSourceLatentSearchPanel } from "./insert_citation-source-panel-latent-search";
 
 import './insert_citation-source-panel-doi.css';
-import { kCrossrefTotalResults } from "../../../api/crossref";
 
 
 const kDOIType = 'DOI Search';
@@ -46,18 +45,18 @@ export function doiSourcePanel(ui: EditorUI, bibliographyManager: BibliographyMa
         expanded: true
       };
     },
-    typeAheadSearch: (_searchTerm: string, _selectedNode: NavigationTreeNode) => {
+    typeAheadSearch: (_searchTerm: string, _selectedNode: NavigationTreeNode, _existingCitationIds: string[]) => {
       return null;
     },
     progressMessage: ui.context.translateText('Looking up DOI....'),
     placeHolderMessage: ui.context.translateText('Paste or enter a DOI to find citation data.'),
-    search: async (searchTerm: string, _selectedNode: NavigationTreeNode) => {
+    search: async (searchTerm: string, _selectedNode: NavigationTreeNode, existingCitationIds: string[]) => {
       try {
         const result = await server.fetchCSL(searchTerm, 1000);
         if (result.status === 'ok') {
           // Form the entry
           const csl = result.message;
-          const citation = toCitationListEntry(csl, bibliographyManager, ui);
+          const citation = toCitationListEntry(csl, existingCitationIds, ui);
 
           return Promise.resolve({
             citations: citation ? [citation] : [],
@@ -126,9 +125,9 @@ export const DOISourcePanel = React.forwardRef<HTMLDivElement, CitationSourcePan
 });
 
 
-function toCitationListEntry(csl: CSL | undefined, bibliographyManager: BibliographyManager, ui: EditorUI): CitationListEntry | undefined {
+function toCitationListEntry(csl: CSL | undefined, existingCitationIds: string[], ui: EditorUI): CitationListEntry | undefined {
   if (csl) {
-    const suggestedId = suggestCiteId(bibliographyManager.localSources().map(source => source.id), csl);
+    const suggestedId = suggestCiteId(existingCitationIds, csl);
     const providerKey = 'doi';
     return {
       id: suggestedId,
@@ -138,7 +137,7 @@ function toCitationListEntry(csl: CSL | undefined, bibliographyManager: Bibliogr
       date: formatIssuedDate(csl.issued),
       journal: csl["container-title"] || csl["short-container-title"] || csl.publisher,
       doi: csl.DOI,
-      image: imageForType(ui, csl.type)[0],
+      image: imageForType(ui.images, csl.type)[0],
       authors: (length: number) => {
         return formatAuthors(csl.author, length);
       },

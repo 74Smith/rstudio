@@ -671,14 +671,14 @@
          },
          {
             "name": {"constant": "kAuthProxyRequireHmac", "value": "auth-proxy-require-hmac"},
-            "type": "bpp;",
+            "type": "bool",
             "defaultValue": true,
             "description": "Indicates whether or not to require HMAC signatures from the proxy to authenticate. This ensures that proxied requests are really from the proxy."
          },
          {
             "name": {"constant": "kAuthPamSessionsEnabled", "value": "auth-pam-sessions-enabled"},
             "type": "bool",
-            "defaultValue": true,
+            "defaultValue": {"code": "kDefaultOptionValue", "description": "Disabled if using Launcher sessions. Enabled otherwise."},
             "description": "Enables or disables PAM sessions when new sessions are started."
          },
          {

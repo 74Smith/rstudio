@@ -358,10 +358,10 @@ void Options::addOverlayOptions(
       value<std::string>(&overlayOptions_[kAuthProxyUserHeaderRewrite])->default_value(""),
       "Specifies the re-write rule for the auth-proxy-user-header. The format of a re-write rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.")
       (kAuthProxyRequireHmac,
-      value<std::string>(&overlayOptions_[kAuthProxyRequireHmac])->default_value("TRUE"),
+      value<std::string>(&overlayOptions_[kAuthProxyRequireHmac])->default_value("1"),
       "Indicates whether or not to require HMAC signatures from the proxy to authenticate. This ensures that proxied requests are really from the proxy.")
       (kAuthPamSessionsEnabled,
-      value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])->default_value("1"),
+      value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])->default_value(kDefaultOptionValue),
       "Enables or disables PAM sessions when new sessions are started.")
       (kAuthPamSessionsProfile,
       value<std::string>(&overlayOptions_[kAuthPamSessionsProfile])->default_value("su"),

@@ -29,6 +29,8 @@
 #define kDocPath   "doc_path"
 #define kContextId "context_id"
 #define kChunkId   "chunk_id"
+#define kChunkLabel "chunk_label"
+#define kChunkCode "chunk_code"
 
 using namespace rstudio::core;
 
@@ -40,6 +42,7 @@ namespace notebook {
 namespace {
 
 void onChunkExecCompleted(const std::string& docId, const std::string& chunkId,
+      const std::string& chunkCode, const std::string& chunkLabel,
       const std::string& contextId)
 {
    // only broadcast our own executions
@@ -58,6 +61,8 @@ void onChunkExecCompleted(const std::string& docId, const std::string& chunkId,
    evt[kDocPath]   = path.getAbsolutePath();
    evt[kContextId] = contextId;
    evt[kChunkId]   = chunkId;
+   evt[kChunkCode] = chunkCode;
+   evt[kChunkLabel] = chunkLabel;
 
    emitDistributedProjectEvent(DistributedEvent(DistEvtNotebookChunkOutput,
                                                 evt,
@@ -69,11 +74,13 @@ void onDistributedEvent(const DistributedEvent& event)
    Error error;
    if (event.type() == DistEvtNotebookChunkOutput)
    {
-      std::string docId, docPath, contextId, chunkId;
+      std::string docId, docPath, contextId, chunkId, chunkCode, chunkLabel;
       error = json::readObject(event.data(),
                                kDocPath,   docPath,
                                kContextId, contextId,
-                               kChunkId,   chunkId);
+                               kChunkId,   chunkId,
+                               kChunkCode,    chunkCode,
+                               kChunkLabel,   chunkLabel);
       if (error)
       {
          LOG_ERROR(error);
@@ -83,7 +90,7 @@ void onDistributedEvent(const DistributedEvent& event)
       if (!error)
       {
          rmarkdown::notebook::events().onChunkExecCompleted(
-               docId, chunkId, contextId);
+               docId, chunkId, chunkCode, chunkLabel, contextId);
       }
    }
 }

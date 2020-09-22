@@ -40,7 +40,7 @@ import { EditorEvents } from '../../api/events';
 import { kPlatformMac } from '../../api/platform';
 import { rmdChunk, previousExecutableRmdChunks, mergeRmdChunks } from '../../api/rmd';
 import { ExtensionContext } from '../../api/extension';
-import { DispatchEvent, ResizeEvent } from '../../api/event-types';
+import { DispatchEvent, ResizeEvent, ScrollEvent } from '../../api/event-types';
 import { verticalArrowCanAdvanceWithinTextBlock } from '../../api/basekeys';
 import { handleArrowToAdjacentNode } from '../../api/cursor';
 
@@ -63,7 +63,7 @@ export function acePlugins(
 ): Plugin[] {
 
   // shared services
-  const aceRenderQueue = new AceRenderQueue();
+  const aceRenderQueue = new AceRenderQueue(context.events);
   const aceNodeViews = new AceNodeViews();
 
   // build nodeViews
@@ -128,6 +128,7 @@ export class AceNodeView implements NodeView {
 
   private updating: boolean;
   private escaping: boolean;
+  private gapCursorPending: boolean;
   private mode: string;
   private findMarkers: number[];
   private selectionMarker: number | null;
@@ -162,6 +163,7 @@ export class AceNodeView implements NodeView {
     // Initialize values
     this.mode = "";
     this.escaping = false;
+    this.gapCursorPending = false;
     this.findMarkers = [];
     this.selectionMarker = null;
     this.renderQueue = renderQueue;
@@ -303,7 +305,7 @@ export class AceNodeView implements NodeView {
       this.queuedSelection = new QueuedSelection(anchor, head);
       return;
     }
-    if (!this.escaping) {
+    if (!this.escaping && !this.gapCursorPending) {
       this.aceEditor.focus();
     }
     this.updating = true;
@@ -313,6 +315,10 @@ export class AceNodeView implements NodeView {
       doc.indexToPosition(head, 0));
     this.editSession.getSelection().setSelectionRange(range);
     this.updating = false;
+  }
+
+  public setGapCursorPending(pending: boolean) {
+    this.gapCursorPending = pending;
   }
 
   public selectNode() {
@@ -452,7 +458,8 @@ export class AceNodeView implements NodeView {
     this.chunk = this.ui.chunks.createChunkEditor('ace',
       this.node.attrs.md_index, {
       getPos: () => this.getPos(),
-      scrollIntoView: (ele) => this.scrollIntoView(ele)
+      scrollIntoView: (ele) => this.scrollIntoView(ele),
+      scrollCursorIntoView: () => this.scrollCursorIntoView()
     });
 
     // populate initial contents
@@ -685,6 +692,13 @@ export class AceNodeView implements NodeView {
     // new width
     this.subscriptions.push(this.events.subscribe(ResizeEvent, () => {
       this.debounceResize();
+    }));
+
+    // Subscribe to scroll event; invalidates the row we're scrolled to so
+    // scrollback will be triggered if necessary (after e.g., typing after
+    // scrolling offscreen)
+    this.subscriptions.push(this.events.subscribe(ScrollEvent, () => {
+      this.scrollRow = -1;
     }));
   }
 
