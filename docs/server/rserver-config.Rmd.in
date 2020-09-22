@@ -942,7 +942,7 @@ Default: `1  `
 Enables or disables PAM sessions when new sessions are started.  
   
 Type: bool  
-Default: `1  `
+Default: `Disabled if using Launcher sessions. Enabled otherwise.  `
   
 #### **auth-pam-sessions-profile** {.pro-header}  
 Specifies the profile to use for PAM sessions.  
