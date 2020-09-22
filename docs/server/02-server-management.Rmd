@@ -78,6 +78,15 @@ Because RStudio Server runs as a system service, you must use your system's serv
 Environment="XDG_CONFIG_DIRS=/mnt/config"
 ```
 
+If you wish to set RStudio's configuration folder directly, use the `RSTUDIO_CONFIG_DIR` environment variable instead. For example, to use `/mnt/config/rstudio` as the configuration folder:
+
+```ini
+[Service]
+Environment="RSTUDIO_CONFIG_DIR=/mnt/config/rstudio"
+```
+
+`RSTUDIO_CONFIG_DIR` is also useful if you do not wish other XDG-compliant applications to be affected by the environment variable. If set, it takes precedence over `XDG_CONFIG_DIRS`. 
+
 If your Linux distribution does not use the `systemd` init system, consult the documentation for your Linux distribution to learn which init system it uses and the appropriate method for setting environment variables for the `rstudio-server` service.
 
 #### Change and Restart
