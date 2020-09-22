@@ -85,7 +85,7 @@ int main(int argc, char* const argv[])
       std::string secureKey = core::http::secure_cookie::getKey();
       OBFUSCATE_KEY(secureKey);
 
-      Error error = core::system::crypto::encryptPassword(secureKey, password);
+      error = core::system::crypto::encryptPassword(secureKey, password);
       if (error)
       {
          LOG_ERROR(error);
