@@ -41,6 +41,8 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
          suspended = true;
       }
 
+      const renderOpenInRDPLink = session.workbench === "RStudio";
+
       // pass the sessionURL within the query string by encoding it
       const sessionUrl = encodeURIComponent(session.url);
 
@@ -91,9 +93,11 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
                <td>{session.last_used_formatted}</td>
             </tr>
             }
+            { renderOpenInRDPLink &&
             <tr>
               <th><span className="infoIcon glyphicon glyphicon-modal-window"/><a href={"download_session/" + session.display_name_formatted + ".rdprsp?sessionUrl=" + sessionUrl} download={session.display_name_formatted + "_session.rdprsp"}>Open session in RStudio Desktop Pro</a></th>
             </tr>
+            }
          </table>
       );
    }
