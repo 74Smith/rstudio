@@ -28,7 +28,7 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
 
 def sentry_upload(os) {
   withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]){
-    sh "cd package/linux/build-Session-${os}/src/cpp && /usr/local/bin/sentry-cli --auth-token ${SENTRY_API_KEY} upload-dif --org rstudio --project ide-backend -t elf ."
+    sh "cd package/linux/build-Session-${os}/src/cpp && ../../../../../docker/jenkins/sentry-upload.sh ${SENTRY_API_KEY}"
   }
 }
 
