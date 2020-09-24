@@ -45,6 +45,8 @@ tar zxvf vs-code-server.tar.gz --strip 1
 rm vs-code-server.tar.gz
 ```
 
+> Note: at the time of writing, only code-server versions 3.2.0 and 2.x have been confirmed to work with RSP.
+
 ### Installing Language Extensions
 
 `code-server` does not provide access to the official Visual Studio Marketplace. There are three ways in which you can add extensions to `code-server`:
