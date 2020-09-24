@@ -27,8 +27,6 @@ namespace session {
 namespace modules { 
 namespace project_users {
 
-core::Error resetUserFile();
-
 std::string computeUserColor();
 
 core::Error initialize();

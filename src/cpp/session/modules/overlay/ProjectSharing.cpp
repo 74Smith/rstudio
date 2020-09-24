@@ -371,14 +371,6 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
             LOG_ERROR(error);
             return error;
          }
-
-         // reset the user file to inherit the new default ACL
-         error = project_users::resetUserFile();
-         if (error)
-         {
-            LOG_ERROR(error);
-            return error;
-         }
       }
    }
 
