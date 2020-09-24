@@ -920,11 +920,6 @@ Error jobToSlurmCommand(
 
    // Build the run command for echoing the job metadata. Request a very small amount of resources so it should always
    // be able to find a viable compute node.
-   SlurmCommand runJobMetadata = SlurmCommands::Run();
-   runJobMetadata.args().push_back(BatchOptions::CpuCount().toString("1"));
-   runJobMetadata.args().push_back(BatchOptions::Memory().toString("1M"));
-   runJobMetadata.args().emplace_back("echo");
-   runJobMetadata.args().emplace_back("-E");
 
    std::string cmdArgs;
    for (const std::string& arg : pJob->args)
@@ -951,7 +946,10 @@ Error jobToSlurmCommand(
       (pJob->stdin.empty() ? "" : kStdInStart + escapeValue(pJob->stdin) + ";") +
       (pJob->tags.empty() ? "" : kTagsStart + cmdTags + ";");
 
+   // Set up the srun commands for each of the three steps
+   SlurmCommand runJobMetadata = SlurmCommands::Run();
    SlurmCommand runJob = SlurmCommands::Run();
+   SlurmCommand runJobEnd = SlurmCommands::Run();
 
    if (!pJob->resourceLimits.empty())
    {
@@ -971,13 +969,17 @@ Error jobToSlurmCommand(
          {
             std::string cpuCount = BatchOptions::CpuCount().toString(value);
             pSlurmJob->args().push_back(cpuCount);
+            runJobMetadata.args().push_back(BatchOptions::CpuCount().toString("1"));
             runJob.args().push_back(cpuCount);
+            runJobEnd.args().push_back(BatchOptions::CpuCount().toString("1"));
          }
          else if (limit.type == ResourceLimit::Type::Memory)
          {
             std::string memory = BatchOptions::Memory().toString(value).append("M");
             pSlurmJob->args().push_back(memory);
+            runJobMetadata.args().push_back(BatchOptions::Memory().toString("1M"));
             runJob.args().push_back(memory);
+            runJobEnd.args().push_back(BatchOptions::Memory().toString("1M"));
          }
       }
    }
@@ -988,6 +990,9 @@ Error jobToSlurmCommand(
    std::copy(jobMetadata.begin(), jobMetadata.end(), std::back_inserter(data));
    system::crypto::base64Encode(data, encodedMetadata);
 
+   // Srun arguments have been added, so add the actual command for the job metadata output.
+   runJobMetadata.args().emplace_back("echo");
+   runJobMetadata.args().emplace_back("-E");
    runJobMetadata.args().push_back(encodedMetadata);
 
    // Arguments are set, so add the actual command.
@@ -995,9 +1000,6 @@ Error jobToSlurmCommand(
    runJob.args().insert(runJob.args().end(), pJob->args.begin(), pJob->args.end());
 
    // Set up a job step to echo a stream end notification.
-   SlurmCommand runJobEnd = SlurmCommands::Run();
-   runJobEnd.args().push_back(BatchOptions::CpuCount().toString("1"));
-   runJobEnd.args().push_back(BatchOptions::Memory().toString("1M"));
    runJobEnd.args().emplace_back("/bin/sh");
    runJobEnd.args().emplace_back("-c");
    runJobEnd.args().emplace_back(kMagicCommand);
