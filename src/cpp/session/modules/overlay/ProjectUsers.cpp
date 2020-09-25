@@ -701,26 +701,6 @@ int numCollaborators()
    return s_userData.size();
 }
 
-// delete the user file and re-create it with the same contents; we do this after sharing the
-// project so that our user file will inherit the new default ACL mask from the /shared/ directory.
-Error resetUserFile()
-{
-   if (!s_userFile.exists())
-      // no work to do since we don't have a user file
-      return Success();
-      
-   std::string contents;
-   Error error = core::readStringFromFile(s_userFile, &contents);
-   if (error)
-      return error;
-
-   error = s_userFile.remove();
-   if (error)
-      return error;
-
-   return core::writeStringToFile(s_userFile, contents);
-}
-
 Error initialize()
 {
    using namespace rstudio::core;
