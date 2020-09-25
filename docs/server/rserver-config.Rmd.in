@@ -936,7 +936,7 @@ Default: `<empty string>  `
 Indicates whether or not to require HMAC signatures from the proxy to authenticate. This ensures that proxied requests are really from the proxy.  
   
 Type: bool  
-Default: `1  `
+Default: `0  `
   
 #### **auth-pam-sessions-enabled** {.pro-header}  
 Enables or disables PAM sessions when new sessions are started.  
