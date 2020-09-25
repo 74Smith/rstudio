@@ -128,7 +128,7 @@ public class RStudio implements EntryPoint
       maybeSetWindowName("rstudio-" + StringUtil.makeRandomId(16));
       maybeDelayLoadApplication(this);
    }
-   
+
    private Command showProgress(Widget progressAction)
    {
       final Label background = new Label();
@@ -174,13 +174,13 @@ public class RStudio implements EntryPoint
          statusPanel.add(progressAction);
          statusPanel.setCellHorizontalAlignment(progressAction, VerticalPanel.ALIGN_CENTER);
       }
-      
+
       if (ApplicationAction.isLauncherSession())
       {
          sessionStatus_ = new LauncherSessionStatus();
          sessionStatus_.setVisible(false);
          statusPanel.add(sessionStatus_);
-         
+
          // Wait a bit to keep things uncluttered for typical load,
          // then show message so they know things are happening, including
          // a link back to the home page
@@ -209,7 +209,7 @@ public class RStudio implements EntryPoint
       }
 
       rootPanel.add(statusPanel);
-      
+
       return () ->
       {
          try
@@ -228,12 +228,12 @@ public class RStudio implements EntryPoint
          }
       };
    }
-   
+
    private static final native void maybeSetWindowName(String name)
    /*-{
       $wnd.name = $wnd.name || name;
    }-*/;
-   
+
    private static final native void maybeDelayLoadApplication(RStudio rstudio)
    /*-{
       if ($wnd.qt)
@@ -252,17 +252,17 @@ public class RStudio implements EntryPoint
             $wnd.rstudioDelayLoadApplication = $entry(function() {
                rstudio.@org.rstudio.studio.client.RStudio::delayLoadApplication()();
             });
-            
+
             // set a timeout and attempt load just in case something goes wrong with
             // Qt initialization (we don't want to just leave the user with a blank
             // window)
             setTimeout(function() {
                if (typeof $wnd.rstudioDelayLoadApplication == "function") {
-                  
+
                   // let the user know things might go wrong
                   var msg = "WARNING: RStudio launched before desktop initialization known to be complete!";
                   @org.rstudio.core.client.Debug::log(Ljava/lang/String;)(msg);
-                  
+
                   // begin load
                   $wnd.rstudioDelayLoadApplication();
                   $wnd.rstudioDelayLoadApplication = null;
@@ -275,12 +275,12 @@ public class RStudio implements EntryPoint
          // server and satellites can load as usual
          rstudio.@org.rstudio.studio.client.RStudio::delayLoadApplication()();
       }
-      
+
    }-*/;
-   
+
    private void delayLoadApplication()
    {
-      // if we are loading the main window, and we're not a launcher session, 
+      // if we are loading the main window, and we're not a launcher session,
       // add buttons for bailing out
       String view = getSatelliteView();
       if (StringUtil.isNullOrEmpty(view) && !ApplicationAction.isLauncherSession())
@@ -311,10 +311,10 @@ public class RStudio implements EntryPoint
 
       // ensure Ace is loaded up front
       queue.addCommand(continuation -> AceEditor.load(continuation));
-      
+
       // load the requested page
       queue.addCommand(continuation -> onDelayLoadApplication());
-      
+
       GWT.runAsync(new RunAsyncCallback()
       {
          @Override
@@ -322,7 +322,7 @@ public class RStudio implements EntryPoint
          {
             queue.run();
          }
-         
+
          @Override
          public void onFailure(Throwable reason)
          {
@@ -331,7 +331,7 @@ public class RStudio implements EntryPoint
          }
       });
    }
-   
+
    private void onDelayLoadApplication()
    {
       ensureStylesInjected();
@@ -352,28 +352,28 @@ public class RStudio implements EntryPoint
       else if (view != null && view.startsWith(
             ShinyApplicationSatellite.NAME_PREFIX))
       {
-         ShinyApplicationSatellite satellite = 
+         ShinyApplicationSatellite satellite =
                new ShinyApplicationSatellite(view);
          satellite.go(RootLayoutPanel.get(), dismissProgressAnimation_);
       }
       else if (RmdOutputSatellite.NAME.equals(view))
       {
          RStudioGinjector.INSTANCE.getRmdOutputSatellite().go(
-               RootLayoutPanel.get(), 
+               RootLayoutPanel.get(),
                dismissProgressAnimation_);
       }
-      else if (view != null && 
+      else if (view != null &&
             view.startsWith(SourceSatellite.NAME_PREFIX))
       {
          SourceSatellite satellite = new SourceSatellite(view);
-         satellite.go(RootLayoutPanel.get(), 
+         satellite.go(RootLayoutPanel.get(),
                dismissProgressAnimation_);
       }
-      else if (view != null && 
+      else if (view != null &&
             view.startsWith(ChunkSatellite.NAME_PREFIX))
       {
          ChunkSatellite satellite = new ChunkSatellite(view);
-         satellite.go(RootLayoutPanel.get(), 
+         satellite.go(RootLayoutPanel.get(),
                dismissProgressAnimation_);
       }
       else if (PlumberAPISatellite.NAME.equals(view))
@@ -407,7 +407,7 @@ public class RStudio implements EntryPoint
                connectionStatusCallback);
       }
    }
-   
+
    private void ensureStylesInjected()
    {
       ThemeResources.INSTANCE.themeStyles().ensureInjected();
@@ -423,7 +423,7 @@ public class RStudio implements EntryPoint
       SourceMarkerListResources.INSTANCE.styles().ensureInjected();
       BuildPaneResources.INSTANCE.styles().ensureInjected();
       PanmirrorToolbarResources.INSTANCE.styles().ensureInjected();
-      
+
       ProgressDialog.ensureStylesInjected();
       SlideLabel.ensureStylesInjected();
       ThemedButton.ensureStylesInjected();
@@ -481,7 +481,7 @@ public class RStudio implements EntryPoint
       StyleInjector.inject(
             "button::-moz-focus-inner {border:0}");
    }
-   
+
    /**
     * Make an element visually hidden (aka screen reader only). Don't use our shared
     * function A11y.setVisuallyHidden during boot screen because it relies on styles
