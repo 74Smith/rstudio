@@ -24,8 +24,8 @@ import SessionLauncher from './SessionLauncher'
 export interface IModalProps {
    remote: Model;
    display: DisplayModel;
-   hideCancel?: boolean;
-   forceNav?: boolean;
+   hideCancel: boolean;
+   forceNav: boolean;
 }
 
 interface IModalState {
@@ -41,14 +41,6 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
    private session: ISession | null;
 
    constructor(props: any) {
-      if (props.hideCancel === undefined) {
-         props.hideCancel = false;
-      }
-
-      if (props.forceNav === undefined) {
-         props.forceNav = false;
-      }
-
       super(props);
       this.state = {
          ok: "",
