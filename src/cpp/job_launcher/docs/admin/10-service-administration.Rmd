@@ -2,9 +2,9 @@
 knit: bookdown::preview_chapter
 ---
 
-# Service Administration
+# Service Administration {#service-admin}
 
-## Running the Service
+## Running the Service {#run-service}
 
 Once configured, you can run the Job Launcher via service by executing the command `sudo rstudio-launcher start`. The Launcher service needs root privilege for performing authentication and authorization, as well as providing any child plugin processes with root privilege (as needed). After initial setup, the Job Launcher lowers its privilege to the server user (see [Configuration Options] for more information).
 
@@ -24,7 +24,7 @@ systemctl enable rstudio-launcher.service
 chkconfig --add rstudio-launcher
 ```
 
-## Service Account Permissions
+## Service Account Permissions {#account-perm}
 
 The Job Launcher runs as the system root user during startup and then drops this privilege and runs as a more restricted user.
 
@@ -57,7 +57,7 @@ Finally, restart the Job Launcher to begin running under the new user:
 sudo rstudio-launcher restart
 ```
 
-## Logging and Troubleshooting
+## Logging and Troubleshooting {#troubleshooting}
 
 By default, the Job Launcher and its plugins write logs to the system logger. If the service fails to start, check the system log to see if there are any errors, which should help you determine what is going wrong. In general, errors are usually a result of misconfiguration of the Job Launcher or one of its plugins. When initially setting up the Launcher, it is sometimes helpful to run it directly from the command line, as opposed to running it via the service. See [Running the Service] for more information.
 

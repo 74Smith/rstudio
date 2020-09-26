@@ -2,11 +2,11 @@
 knit: bookdown::preview_chapter
 ---
 
-# Local Plugin
+# Local Plugin {#local}
 
 The Local Job Launcher Plugin provides the capability to launch executables on the local machine (same machine that the Launcher is running on). It also provides the capability of running arbitrary PAM profiles. All of the sandboxing capability is provided via `rsandbox`.
 
-## Configuration
+## Configuration {#local-config}
 
 The local plugin does not require configuration, and it is recommended you do not change any of the defaults. 
 
@@ -24,7 +24,7 @@ The local plugin does not require configuration, and it is recommended you do no
 | verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to other Launcher instances. Only applicable if connecting over HTTPS and load balancing is in use. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N** | 1 |
 | unprivileged | Runs the Launcher in unprivileged mode. Child processes will not require root permissions. If the plugin cannot acquire root permissions it will run without root and will not change users or perform any impersonation. | **N** | 0 | 
 
-## Load Balancing Considerations
+## Load Balancing Considerations {#local-lb}
 
 In order to effectively load balance the local plugin, the following must be true across each instance of the plugin that you intend to balance:
 

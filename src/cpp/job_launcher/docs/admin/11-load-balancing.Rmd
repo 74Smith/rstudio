@@ -2,7 +2,7 @@
 knit: bookdown::preview_chapter
 ---
 
-# Load Balancing and Monitoring
+# Load Balancing and Monitoring {#lb-and-monitoring}
 
 The Job Launcher can be load balanced. It is recommended that you use an active/active setup for maximum throughput and scalability. This means that you should have multiple Job Launcher nodes pointed to your specific cluster back-ends, and have a load balancer configured to round-robin traffic between them.
 
