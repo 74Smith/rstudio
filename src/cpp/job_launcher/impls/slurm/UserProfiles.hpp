@@ -40,6 +40,10 @@ public:
 
    double defaultMemory(const core::system::User& user) const;
 
+   bool disableCpuLimit(const core::system::User& user) const;
+
+   bool disableMemLimit(const core::system::User& user) const;
+
    double cpuLimit(const core::system::User& user) const;
 
    double memoryLimit(const core::system::User& user) const;
