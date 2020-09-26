@@ -65,12 +65,12 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 
 **/etc/rstudio/launcher.slurm.profiles.conf** 
 
-| Config Option     | Description                                                                                                                  | Required (Y/N) | Default Value                     |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------------------------- |
-| default-cpus      | Number of CPUs available to a job by default if not specified by the job.                                                    | **N**          | 0.0 (infinite - managed by Slurm) |
-| default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                               | **N**          | 0.0 (infinite - managed by Slurm) |
-| max-cpus          | Maximum number of CPUs available to a job.                                                                                   | **N**          | 0.0 (infinite - managed by Slurm) |
-| max-mem-mb        | Maximum number of MB of RAM available to a job.                                                                              | **N**          | 0.0 (infinite - managed by Slurm) |
+| Config Option     | Description                                                                                                                                                                       | Required (Y/N) | Default Value                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------------------------- |
+| default-cpus      | Number of CPUs available to a job by default if not specified by the job.                                                                                                         | **N**          | 0.0 (infinite - managed by Slurm) |
+| default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                                                                                    | **N**          | 0.0 (infinite - managed by Slurm) |
+| max-cpus          | Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of `default-cpus` will always be used.          | **N**          | 0.0 (infinite - managed by Slurm) |
+| max-mem-mb        | Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of `default-mem-mb` will always be used. | **N**          | 0.0 (infinite - managed by Slurm) |
 
 ## Slurm Cluster Requirements {#slurm-requirements}
 
