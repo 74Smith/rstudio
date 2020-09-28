@@ -200,7 +200,7 @@ Normally, when users sign in to RStudio for the first time, they are automatical
 $ sudo rstudio-server add-user <username> --is-admin 1
 ```
 
-> Note that users set as administrators in this way will be `Admin Superusers`. See [Administrator Superusers].
+> **Note:** Users set as administrators in this way will be `Admin Superusers`. See [Administrator Superusers].
 
 You can also add users without making them administrators by setting `--is-admin` to `0`.
 

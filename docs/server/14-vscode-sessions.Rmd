@@ -45,7 +45,7 @@ tar zxvf vs-code-server.tar.gz --strip 1
 rm vs-code-server.tar.gz
 ```
 
-> Note: at the time of writing, only code-server versions 3.2.0 and 2.x have been confirmed to work with RSP.
+> **Note:** At the time of writing, only code-server versions 3.2.0 and 2.x have been confirmed to work with RSP.
 
 ### Installing Language Extensions
 

@@ -6,7 +6,7 @@ knit: bookdown::preview_chapter
 
 R users require local system accounts regardless of what RStudio authentication method you use. You should set up local system accounts manually or programmatically and then map authenticating users to these accounts. If you are using PAM authentication to connect to an external authentication provider, you can use a PAM module like [`pam_mkhomedir`](https://linux.die.net/man/8/pam_mkhomedir) to automatically create user accounts on login. Finally, you can also use PAM Sessions to mount your user home directory to the server.
 
-*Note: Not all RStudio products require local system accounts. Shiny Server and RStudio Connect serve end users, not R developers, so these products can be configured without local system accounts.*
+> **Note:** *Not all RStudio products require local system accounts. Shiny Server and RStudio Connect serve end users, not R developers, so these products can be configured without local system accounts.*
 
 ## PAM Authentication
 
@@ -405,7 +405,7 @@ The `/etc/rstudio/openid-client-secret` file should have user read/write file pe
 $ sudo chmod 0600 /etc/rstudio/openid-client-secret
 ```
 
-Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth authentication.
+> **Important:** The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth authentication.
 
 ##### Client Secret Encryption
 
@@ -540,7 +540,7 @@ The `/etc/rstudio/google-client-secret` file should have user read/write file pe
 $ sudo chmod 0600 /etc/rstudio/google-client-secret
 ```
 
-Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
+> **Important:** The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
 
 ### Translating to Local Accounts
 
@@ -556,7 +556,7 @@ One problem with creating local accounts that match Google email addresses is th
 $ sudo adduser --force-badname <username>
 ```
 
-Note that the `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS or SLES systems.
+> **Important:** The `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS or SLES systems.
 
 If the users you are creating will only be accessing the server via RStudio, you may also want to disable their ability to login as a normal interactive user and to specify that they have no password. For example:
 
@@ -789,7 +789,7 @@ AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.125 Safari/537.36" "jsmi
 
 Note that the very last item in the log file entry is `"jsmith"`. This is the username that RStudio Server read from the header passed by the proxy server. If this shows up as blank (`"-"`) then your proxy server isn't forwarding the header or using the correct header name in forwarding.
 
-**Important Note**: Once you've concluded troubleshooting it's important that you remove the `server-access-log=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
+> **Important**: Once you've concluded troubleshooting it's important that you remove the `server-access-log=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
 
 ## Authorization Timeout
 
@@ -826,7 +826,7 @@ auth-stay-signed-in-days=7
 
 > **Warning:** This setting is deprecated in favor of the `auth-timeout-minutes` setting for additional security. See [Inactivity Timeout] above for more information.
 
-Do note that for this setting to take effect, `auth-timeout-minutes` must be set to 0.
+Note that for this setting to take effect, `auth-timeout-minutes` must be set to 0.
 
 If you want to prevent users from being able to stay signed in, you can prevent the "Stay Signed In" option from being shown to them by using the `auth-stay-signed-in` setting. For example:
 

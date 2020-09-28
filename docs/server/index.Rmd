@@ -163,7 +163,9 @@ If your question is related to RStudio Server Pro, you can open a support ticket
    ```
    sudo rstudio-server run-diagnostics
    ```
-   **Note:** If you have not been able to download the software, skip this step.
+
+   > **Note:** If you have not been able to download the software, skip this step.
+
 1. Email <support@rstudio.com> with:
  - Your name and company
  - What you are trying to do

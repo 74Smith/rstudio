@@ -41,7 +41,7 @@ To enable the Tutorial API example page to host RStudio Server on a **non-produc
 www-frame-origin=http://localhost:8080
 ```
 
-Note: if the `www-frame-origin` option is set to `same` or `any` instead of a URI, you must add the following setting with the actual URI:
+> **Note:** if the `www-frame-origin` option is set to `same` or `any` instead of a URI, you must add the following setting with the actual URI:
 
 */etc/rstudio/rsession.conf*
 
