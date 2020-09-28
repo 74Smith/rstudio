@@ -445,6 +445,9 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
       Error error = parseJobName(fullName, &job);
       if (error)
       {
+         // Clear the ID from the job so it will be ignored correctly.
+         pJob->clear();
+
          LOG_DEBUG_MESSAGE("Ignoring job " + job[JobField::Id] + " - it is not an RStudio launcher job.");
          jobsToSkip().insert(job[JobField::Id]);
          return Success();
