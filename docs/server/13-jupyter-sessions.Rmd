@@ -7,7 +7,7 @@ knit: bookdown::preview_chapter
 
 RStudio Server Pro allows you to launch Jupyter sessions from the home page via the Job Launcher, if configured. Users have the option of starting either JupyterLab or Jupyter Notebook sessions that allow them to work with Jupyter while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc. 
 
-> Before Jupyter sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section. 
+> **Note:** Before Jupyter sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section. 
 
 ## Configuration
 
@@ -55,7 +55,7 @@ When creating containerized Jupyter sessions via the Job Launcher, you will need
 
 For more information, see [Launcher Mounts]. Note that you can specify the `Workbench` with either `JupyterLab` or `Jupyter Notebook` to configure mount entries that should only be mounted for JupyterLab and Jupyter Notebook sessions, respectively.
 
-> NOTE: If you are using NFSv3 for the shared storage for user home directories, you will need to set the `local_lock=all` NFS setting in /etc/fstab in order for Jupyter sessions to work properly. Failure to do this will cause Jupyter sessions to hang. For this reason, we strongly recommend the use of NFSv4 for Jupyter sessions. See the [NFS documentation](https://linux.die.net/man/5/nfs) for information on NFS settings.
+> **Note:** If you are using NFSv3 for the shared storage for user home directories, you will need to set the `local_lock=all` NFS setting in /etc/fstab in order for Jupyter sessions to work properly. Failure to do this will cause Jupyter sessions to hang. For this reason, we strongly recommend the use of NFSv4 for Jupyter sessions. See the [NFS documentation](https://linux.die.net/man/5/nfs) for information on NFS settings.
 
 ### Container Configuration
 

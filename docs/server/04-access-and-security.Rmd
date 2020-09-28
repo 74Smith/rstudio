@@ -75,7 +75,7 @@ For example, the value `SameSite=None` is required by certain browsers (i.e. Chr
 www-same-site=none
 ```
 
-> Important: `SameSite=None` is insufficient without SSL enabled and may still prevent RStudio from working over non-SSL connections.
+> **Important:** `SameSite=None` is insufficient without SSL enabled and may still prevent RStudio from working over non-SSL connections.
 
 Some browsers will not behave as expected in the presence of the `SameSite=None`; Safari 12 on MacOS 10.14 and iOS 12.x or older notably will not work. To workaround these limitations, RStudio will emit a pair of cookies, one with `SameSite=None` for standard-conforming browsers and a "legacy" cookie without `SameSite` for non-conforming browsers.
 
@@ -95,7 +95,7 @@ Embedding RStudio in a subdomain of the main site causes its cookies to be consi
 
 Alternatively, you can place RStudio in the same domain as the main wrapping site but under a different URL path. This requires using a proxy in front of both the main site and RStudio. See [Running with a Proxy] below for more information.
 
-> Note: In a near future, most browsers vendors plan to apply the same restrictions to cookies in some degree.
+> **Note:** In a near future, most browsers vendors plan to apply the same restrictions to cookies in some degree.
 
 ## Additional Security Considerations
 
@@ -367,7 +367,8 @@ http {
       proxy_set_header Forwarded "host=$host:$server_port;proto=$scheme;";
     }
 ```
-> Note: The header `X-RStudio-Root-Path` and the configuration option `www-root-path` server the same purpose. If either is set RStudio will always return cookies and redirects for the correct path, without requiring rewrite assistance from the proxy. The header value has precedence over the configuration value.
+
+> **Note:** The header `X-RStudio-Root-Path` and the configuration option `www-root-path` server the same purpose. If either is set RStudio will always return cookies and redirects for the correct path, without requiring rewrite assistance from the proxy. The header value has precedence over the configuration value.
 
 */etc/rstudio/rserver.conf*
 
@@ -463,7 +464,8 @@ ProxyPassReverse /rstudio/ http://localhost:8787/
 ProxyPassReverseCookiePath  "/"  "/rstudio"
 ProxyRequests Off
 ```
-> Note: The header `X-RStudio-Root-Path` and the configuration option `www-root-path` server the same purpose. If either is set RStudio will always return cookies and redirects for the correct path, without requiring rewrite assistance from the proxy. The header value has precedence over the configuration value.
+
+> **Note:** The header `X-RStudio-Root-Path` and the configuration option `www-root-path` server the same purpose. If either is set RStudio will always return cookies and redirects for the correct path, without requiring rewrite assistance from the proxy. The header value has precedence over the configuration value.
 
 */etc/rstudio/rserver.conf*
 
@@ -493,6 +495,7 @@ exist.
 In the examples above we have configurations where RStudio is served by the proxy under a custom `/rstudio` path. This is called a path-rewriting proxy setup.
 
 RStudio can use different combinations of HTTP headers and/or options to determine its location when path-rewriting in is use:
+
 - Use `X-RStudio-Request` if possible. This way RStudio knows exacly the address presented in the user's browser.
   - Otherwise, you must use `X-Forwarded-*` family of headers or the `Forwarded` header.
 - Use `X-RStudio-Root-Path` if possible. This way RStudio knows which portion of the path was added by the proxy.
