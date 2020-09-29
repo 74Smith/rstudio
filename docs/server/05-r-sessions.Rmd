@@ -469,7 +469,7 @@ In some situations however passwords are important for more than just authentica
 auth-pam-sessions-use-password=1
 ```
 
-> This setting is only available when using [PAM authentication].
+> **Note:** This setting is only available when using [PAM authentication].
 
 In this scenario you should remove the `auth sufficient pam_rootok.so` directive and replace it with whatever authentication directives apply in your environment. You can then employ the `use_first_pass` directive to forward the password as necessary to other modules. 
 
@@ -569,11 +569,11 @@ You can use PAM sessions to arrange for [Kerberos](https://en.wikipedia.org/wiki
 
 ### Configuration
 
-**NOTE**: You should be sure to understand the previous section on [PAM Sessions] before attempting to modify your configuration to support Kerberos.
+> **Note:** You should be sure to understand the previous section on [PAM Sessions] before attempting to modify your configuration to support Kerberos.
 
 The following are simple examples of the `pam_sss` and `sssd.conf` configuration directives you would need to add to use Kerberos with RStudio. Note that the sssd Kerberos backend supports a large number of options, some of which may be required to get Kerberos working correctly in your environment. You should consult the [documentation](https://linux.die.net/man/5/sssd-krb5) before proceeding to ensure you've specified all options correctly.
 
-> If you are migrating your Kerberos settings from the now deprecated `pam_krb5` to `pam_sss`, consult the [pam_krb5 migration documentation](https://sssd.io/docs/users/pam_krb5_migration.html) for additional information.
+> **Important:** If you are migrating your Kerberos settings from the now deprecated `pam_krb5` to `pam_sss`, consult the [pam_krb5 migration documentation](https://sssd.io/docs/users/pam_krb5_migration.html) for additional information.
 
 The main PAM profile for RStudio should be modified to include the following `pam_sss` directives:
 
@@ -749,7 +749,7 @@ session-timeout-minutes=360
 
 The default value if none is explicitly specified is 120 minutes.
 
-*Important note*: this setting and a few others discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
+> **Important:** this setting and a few others discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 
 There are some conditions where an R session will not be suspended, these include:
 
@@ -1096,7 +1096,7 @@ server-project-sharing=0
 
 You can customize the location of user packages installed from CRAN as well as the default CRAN repository. You can also configure the user-interface of the RStudio IDE to discourage end-user package installation in the case where packages are deployed centrally to a site library.
 
-*Important note:* The settings discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
+> **Important:** The settings discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
  
 ### User Library 
 

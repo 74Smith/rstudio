@@ -2,11 +2,11 @@
 knit: bookdown::preview_chapter
 ---
 
-# Slurm Plugin
+# Slurm Plugin {#slurm}
 
 The Slurm Job Launcher Plugin provides the capability to launch executables on a Slurm cluster. 
 
-## Configuration
+## Configuration {#slurm-config}
 
 **/etc/rstudio/launcher.slurm.conf**
 
@@ -26,7 +26,7 @@ The Slurm Job Launcher Plugin provides the capability to launch executables on a
 | rsandbox-path             | Location of the `rsandbox` executable.                                                                                                                                                                                                                         | **N**          | /usr/lib/rstudio-server/bin/rsandbox      |
 | unprivileged              | Runs the Launcher in unprivileged mode. Child processes will not require root permissions. If the plugin cannot acquire root permissions it will run without root and will not change users or perform any impersonation.                                      | **N**          | 0                                         |
 
-### User and Group Profiles
+### User and Group Profiles {#slurm-profiles}
 
 The Slurm plugin also allows you to specify user and group configuration profiles, similar to RStudio Server Pro's profiles, in the configuration file `/etc/rstudio/launcher.slurm.profiles.conf` (or an arbitrary file as specified in `profile-config` within the main configuration; see above). These are entirely optional. 
 
@@ -65,14 +65,14 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 
 **/etc/rstudio/launcher.slurm.profiles.conf** 
 
-| Config Option     | Description                                                                                                                  | Required (Y/N) | Default Value                     |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------------------------- |
-| default-cpus      | Number of CPUs available to a job by default if not specified by the job.                                                    | **N**          | 0.0 (infinite - managed by Slurm) |
-| default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                               | **N**          | 0.0 (infinite - managed by Slurm) |
-| max-cpus          | Maximum number of CPUs available to a job.                                                                                   | **N**          | 0.0 (infinite - managed by Slurm) |
-| max-mem-mb        | Maximum number of MB of RAM available to a job.                                                                              | **N**          | 0.0 (infinite - managed by Slurm) |
+| Config Option     | Description                                                                                                                                                                       | Required (Y/N) | Default Value                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------------------------- |
+| default-cpus      | Number of CPUs available to a job by default if not specified by the job.                                                                                                         | **N**          | 0.0 (infinite - managed by Slurm) |
+| default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                                                                                    | **N**          | 0.0 (infinite - managed by Slurm) |
+| max-cpus          | Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of `default-cpus` will always be used.          | **N**          | 0.0 (infinite - managed by Slurm) |
+| max-mem-mb        | Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of `default-mem-mb` will always be used. | **N**          | 0.0 (infinite - managed by Slurm) |
 
-## Slurm Cluster Requirements
+## Slurm Cluster Requirements {#slurm-requirements}
 
 In order for the Slurm plugin to run correctly, the following assumptions about the Slurm cluster must be true:
 
@@ -114,7 +114,7 @@ max-output-stream-seconds=15
 slurm-bin-path=/slurm/bin
 ```
 
-## Using the Slurm Launcher Plugin with RSP
+## Using the Slurm Launcher Plugin with RSP {#slurm-rsp}
 
 To support launching RSP R Sessions via the Slurm Launcher plugin, the following must be true in addition to the requirments listed in the [Slurm Cluster Requirements] section:
 
@@ -122,7 +122,7 @@ To support launching RSP R Sessions via the Slurm Launcher plugin, the following
 * Slurm nodes must have network access to the RSP host via the `launcher-sessions-callback-address` in order to support launcher jobs via the session, as described in the [RSP Launcher Configuration documentation](https://docs.rstudio.com/ide/server-pro/latest/job-launcher.html#configuration-2)
 * To encorporate R Session configurations, `rsession.conf` must be accessible by all Slurm nodes that may run R Sessions. The default expected location can be changed by adding `rsession-config-file=<path/to/rsession.conf>` to `/etc/rstudio/rserver.conf`
 
-## Multiple Versions of R and Module Loading
+## Multiple Versions of R and Module Loading {#slurm-rsp-multi-r}
 
 As described in the [R Versions section of the RSP administrator guide](https://docs.rstudio.com/ide/server-pro/r-versions.html), it is possible to use multiple versions of R and load enviornment modules per R Version with R sessions launched via the Slurm Launcher Plugin by configuring the `/etc/rstudio/r-versions` file. In order to properly support this feature the following must be true:
 
@@ -130,11 +130,11 @@ As described in the [R Versions section of the RSP administrator guide](https://
 * The modules in question must be installed on all Slurm nodes.
 * The file `/var/lib/rstudio-server/r-versions` must be reachable by all Slurm nodes. Note that this file is generated by RSP, and that its location may be changed by setting `r-versions-path=<shared directory>/r-versions` in `rserver.conf`.
 
-## Load Balancing Considerations
+## Load Balancing Considerations {#slurm-lb}
 
 When using the Slurm Launcher Plugin with a load balanced RSP, it is recommended to configure the Slurm cluster and Slurm Launcher Plugins so that the values for `job-expiry-hours` are the same in all copies of `launcher.slurm.conf` and the value for `MinJobAge` in `slurm.conf` is at least as long as the configured `job-expiry-hours` value. Note that `MinJobAge` is set in seconds, rather than hours. 
 
-## Additional Considerations
+## Additional Considerations {#slurm-considerations}
 
 This section lists notable considerations related to the use of the Slurm Plugin.
 

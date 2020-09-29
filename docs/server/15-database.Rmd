@@ -84,6 +84,7 @@ A plain-text password in the `password` or `connection-uri` options of the `/etc
 We strongly recommend encrypting the password using the command `rstudio-server encrypt-password`. This way, if you have to backup your configuration, save it to a repository or share it with RStudio Support, your PostgreSQL password will be protected.
 
 Use the following steps to encrypt the PostgreSQL password:
+
 - Remove the password from the `connection-uri` option if defined in the `database.conf` file.
 - Run the command `rstudio-server encrypt-password` (you may need `sudo`), and enter the PostgreSQL password.
 - Copy the resulting encrypted password printed in the terminal.

@@ -2,15 +2,15 @@
 knit: bookdown::preview_chapter
 ---
 
-# Creating Plugins
+# Creating Plugins {#create-plugins}
 
-## Plugin Architecture
+## Plugin Architecture {#plugin-arch}
 
 As you may have seen from configuring the Job Launcher, plugins are simply executables that are started by the main Job Launcher executable, `rstudio-launcher`. Once your plugin is configured as an available plugin and the `rstudio-launcher` process starts, it will execute your plugin process as a child of itself, and communicate with it via stdin/stdout. 
 
 As requests come in to the Job Launcher from RStudio products, the Job Launcher creates simple JSON-based requests and sends them to your plugin through stdin. Your plugin should respond to each request as appropriate, and send responses back to the main `rstudio-launcher` process via stdout. 
 
-## Plugin Configuration
+## Plugin Configuration {#plugin-config}
 
 Each plugin is passed a set of configuration values as arguments to the plugin when it is started. These configuration options contain default values determined by the `rstudio-launcher` binary, and include configuration options set in the `/etc/rstudio/launcher.conf` config file. 
 
@@ -28,11 +28,11 @@ launcher-config-file | Path to the Job Launcher's configuration file. This is no
 
 Each plugin should also allow for configuration overrides of these values and any additional necessary configuration via file, located at `/etc/rstudio/launcher.<plugin name>.conf`. Note that this should be overrideable, as specified in the `config-file` argument mentioned above.
 
-## Plugin Messages
+## Plugin Messages {#plugin-messages}
 
 The following sections outline the various requests and responses that can be sent and received to and from the `rstudio-launcher` process. 
 
-### General message structure
+### General message structure {#plugin-message-struct}
 
 Each message has a 4-byte **big-endian** message length indicating the length of the message to be read, followed by the message payload. While not strictly necessary for communication over stdin/stdout, the message length makes it easy to delineate message boundaries. Big-endian is chosen in order to make any potential future transition to over-network communication with plugins fairly pain free.
 
@@ -67,7 +67,7 @@ errorMessage | The error message. More details can be found in the [Errors] sect
 
 `ErrorResponse`s can be sent in response to all requests. For more information, see [Errors].
 
-### Heartbeats
+### Heartbeats {#pm-heartbeats}
 
 As mentioned in the configuration option `heartbeat-interval-seconds`, heartbeats should be sent to the plugin once every `heartbeat-interval-seconds` seconds, and the plugin should respond back with a heartbeat message.
 
@@ -107,7 +107,7 @@ Sample payload:
 
 Note that for heartbeats, the request and response IDs are always 0.
 
-### Bootstrap
+### Bootstrap {#pm-bootstrap}
 
 `BootstrapRequest`s are sent as the first message to the plugin, and the plugin should respond with a `BootstrapResponse` message when it is ready to start servicing requests.
 
@@ -155,7 +155,7 @@ major | The major version number. | Integer Number
 minor | The minor version number. | Integer Number
 patch | The patch version number. | Integer Number
 
-### Cluster Info
+### Cluster Info {#pm-cluster}
 
 Cluster info requests allow for the retrieval of information about a particular cluster targeted by a plugin.
 
@@ -235,7 +235,7 @@ value      | A string representing a possible value for the given constraint. | 
 
 `PlacementConstraints` specify a grouping of name/value pairs that represent the available constraint name and its possible values. The value can be left empty if it is a free-entry field and not an enumeration of specifically allowed values. In the example above, we are advertising that placement can be constrained by both region and disk type, with `us` and `eu` being valid regions and `nvme` and `ssd` being valid disk types.
 
-#### Submit Job
+#### Submit Job {#pm-submit-job}
 
 Submit job requests allow new jobs to be submitted to the cluster, which handles the scheduling of the job.
 
@@ -251,7 +251,7 @@ job | The job object. | Object (see Swagger documentation for definition).
 A `JobStateResponse` is returned in response to a `SubmitJobRequest`. This will be described in the next section.
 
 
-### Job State
+### Job State {#pm-job-state}
 
 Job state requests allow users to get the current state of a specific job, or all of their jobs that match specific criteria. 
 
@@ -279,7 +279,7 @@ jobs | Array of jobs that meet the criteria. | Job Array
 Even if only one Job should be returned, `jobs` should be an array containing only one job.
 
 
-### Job Status Stream
+### Job Status Stream {#pm-job-stream}
 
 A job status stream allows users to stream the status of a particular job or all jobs. 
 
@@ -317,7 +317,7 @@ requestId | The `requestId` of a stream request that matches this update. | Int
 seqId | The monotonically increasing sequence number for the update for this particular `requestId`. Begins at 1. | Int
 
 
-#### Stream example
+#### Stream example {#pm-job-stream-ex}
 
 As an example, say we receive two job status stream requests, one for all of user bob's jobs, and one for a specific job of user bob. 
 
@@ -410,7 +410,7 @@ Now, let's say once more the job `AFA2532XSAZ` changes its status. Now that one 
 }
 ```
 
-### Job Control
+### Job Control {#pm-control-job}
 
 The job control request allows users to modify their jobs to suspend, resume, stop (SIGTERM), or kill (SIGKILL) them.
 
@@ -443,7 +443,7 @@ statusMessage | Human-friendly status message indicating the result of the opera
 operationComplete | Whether or not the operation has already fully completed successfully. Should be false if the request was merely submitted to the cluster and it must be processed asynchronously. | Boolean
 
 
-### Job Output Stream
+### Job Output Stream {#pm-job-output}
 
 Job output streams allow users to stream the stdout/stderr of their jobs in real-time. 
 
@@ -480,7 +480,7 @@ complete | Flag indicating whether or not the output stream is complete. Set to 
 Streaming should commence similarly to job status streaming (described above), except output streams are only ever associated with one request and as such do not have multiple sequences per response.
 
 
-### Job Resource Utilization Stream
+### Job Resource Utilization Stream {#pm-job-stats}
 
 Job resource utilization streams allow users to stream the most up-to-date resource utilization of their jobs in real-time. This is similar in concept to commands like `top`. 
 
@@ -520,7 +520,7 @@ seqId | The monotonically increasing sequence number for the update for this par
 For an example stream flow, see the section [Stream Example].
 
 
-### Job Network Request
+### Job Network Request {#pm-job-network}
 
 The job network request allows users to fetch the network information about the host that is running a job. 
 
@@ -543,7 +543,7 @@ host | The hostname or IP address of the host that is running the job. | String
 ipAddresses | A list of IP addresses of the host. | String Array
 
 
-### Errors
+### Errors {#pm-errors}
 
 An error may be sent in response to a request if an error has occurred. For example, if a request comes in for a job that does not exist, a `JobNotFound` error can be returned. The various `ErrorResponse` error codes that can be sent in case of an error are detailed below.
 

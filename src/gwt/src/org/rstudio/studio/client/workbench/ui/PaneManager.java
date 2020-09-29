@@ -14,10 +14,11 @@
  */
 package org.rstudio.studio.client.workbench.ui;
 
-import com.google.gwt.animation.client.Animation;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.dom.client.Element;
+import com.google.gwt.layout.client.Layout.AnimationCallback;
+import com.google.gwt.layout.client.Layout.Layer;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
@@ -59,7 +60,6 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.events.ZoomPaneEvent;
 import org.rstudio.studio.client.workbench.model.ClientState;
 import org.rstudio.studio.client.workbench.model.Session;
-import org.rstudio.studio.client.workbench.model.WorkbenchServerOperations;
 import org.rstudio.studio.client.workbench.model.helper.IntStateValue;
 import org.rstudio.studio.client.workbench.model.helper.JSObjectStateValue;
 import org.rstudio.studio.client.workbench.prefs.events.UserPrefsChangedEvent;
@@ -91,7 +91,7 @@ public class PaneManager
 
    public enum Tab {
       History, Files, Plots, Packages, Help, VCS, Tutorial, Build, Connections,
-      Presentation, Environment, Viewer, Source, Console
+      Presentation, Environment, Viewer, Source, Console, SourceColumn
    }
 
    public static final String LEFT_COLUMN = "left";
@@ -209,7 +209,6 @@ public class PaneManager
 
    @Inject
    public PaneManager(Provider<MainSplitPanel> pSplitPanel,
-                      WorkbenchServerOperations server,
                       EventBus eventBus,
                       Session session,
                       Binder binder,
@@ -426,18 +425,12 @@ public class PaneManager
          ArrayList<Double> sizes = getValidColumnWidths(columns, false);
          final Command afterAnimation = () -> window.getNormal().onResize();
 
-         double rightStart = panel_.getWidgetSize(right_);
          double rightEnd = sizes.get(0);
-         ArrayList<Double> leftStart = panel_.getLeftWidgetSizes();
-         ArrayList<Double> leftEnd = new ArrayList<>();
+         ArrayList<Double> leftTargets = new ArrayList<>();
          if (sizes.size() > 2)
-            leftEnd.addAll(sizes.subList(2, sizes.size()));
+            leftTargets.addAll(sizes.subList(2, sizes.size()));
 
-         resizeHorizontally(rightStart,
-                            rightEnd,
-                            leftStart,
-                            leftEnd,
-                            afterAnimation);
+         resizeHorizontally(rightEnd, leftTargets, afterAnimation);
       });
 
       eventBus_.addHandler(
@@ -667,7 +660,7 @@ public class PaneManager
       if (currentFocus == null)
          return;
 
-      focusWindow(getAdjacentWindow(currentFocus, false /* before */));
+      focusAdjacentWindow(currentFocus, false /* before */);
    }
 
    @Handler
@@ -676,7 +669,8 @@ public class PaneManager
       LogicalWindow currentFocus = getActiveLogicalWindow();
       if (currentFocus == null)
          return;
-      focusWindow(getAdjacentWindow(currentFocus, true /* before */));
+
+      focusAdjacentWindow(currentFocus, true /* before */);
    }
 
    @Handler
@@ -757,7 +751,19 @@ public class PaneManager
       {
          WorkbenchTab selected;
          if (StringUtil.equals("Console", name))
-            selected = consoleTabPanel_.getSelectedTab();
+         {
+            selected = consoleTabPanel_.getSelectedIndex() >= 0 ?
+               consoleTabPanel_.getSelectedTab() :
+               null;
+            
+            // Special handling for Console; Console does not have a WorkbenchTab when there are 
+            // no other Console tabs open on start up and none have been added.
+            if (selected == null || StringUtil.equals(selected.getTitle(), "Console"))
+            {
+               commands_.activateConsole().execute();
+               return;
+            }
+         }
          else
          {
             if (StringUtil.equals("TabSet1", name))
@@ -766,14 +772,24 @@ public class PaneManager
                selected = tabSet2TabPanel_.getSelectedTab();
             activateTab(wbTabToTab_.get(selected));
          }
-         if (StringUtil.equals(selected.getTitle(), "Console"))
-            commands_.activateConsole().execute();
-         else if (selected instanceof DelayLoadWorkbenchTab)
+         if (selected instanceof DelayLoadWorkbenchTab)
             ((DelayLoadWorkbenchTab)selected).ensureVisible(true);
          selected.setFocus();
       }
    }
 
+   private void focusAdjacentWindow(LogicalWindow window, boolean before)
+   {
+      String adjacent = getAdjacentWindow(window, before);
+   
+      // TabSet1 and TabSet2 could be empty, if so skip to the next pane
+      while ((StringUtil.equals("TabSet1", adjacent) && tabSet1TabPanel_.isEmpty()) ||
+             (StringUtil.equals("TabSet2", adjacent) && tabSet2TabPanel_.isEmpty()))
+         adjacent = getAdjacentWindow(panesByName_.get(adjacent), before);
+      
+      focusWindow(adjacent);
+   }
+   
    private void swapConsolePane(PaneConfig paneConfig, int consoleTargetIndex)
    {
       int consoleCurrentIndex = paneConfig.getConsoleIndex();
@@ -819,20 +835,22 @@ public class PaneManager
       {
          if (equals(window, maximizedWindow_))
          {
+            // If we're trying to maximize the same pane that is currently maximized, interpret 
+            // as a toggle off. There is only one tab per source column so always assume toggle off.
+            if (tab == Tab.SourceColumn ||
+                equals(tab, maximizedTab_))
+            {
+               restoreLayout();
+               return;
+            }
+
             // If we're zooming a different tab in the same window,
             // just activate that tab.
-            if (!equals(tab, maximizedTab_))
+            else
             {
                maximizedTab_ = tab;
                manageLayoutCommands();
                activateTab(tab);
-            }
-
-            // Otherwise, we're trying to maximize the same tab
-            // and the same window. Interpret this as a toggle off.
-            else
-            {
-               restoreLayout();
             }
          }
          else
@@ -855,6 +873,8 @@ public class PaneManager
          maximizedTab_ = Tab.Source;
       else if (window.equals(getConsoleLogicalWindow()))
          maximizedTab_ = Tab.Console;
+      else if (sourceLogicalWindows_.contains(window))
+         maximizedTab_ = Tab.SourceColumn;
       else
          maximizedTab_ = tab;
       maximizedWindow_ = window;
@@ -870,30 +890,36 @@ public class PaneManager
       // transfers don't always propagate as expected)
       for (LogicalWindow pane : panes_)
          pane.onWindowStateChange(new WindowStateChangeEvent(WindowState.NORMAL));
+      for (LogicalWindow pane : sourceLogicalWindows_)
+         pane.onWindowStateChange(new WindowStateChangeEvent(WindowState.NORMAL));
 
-      boolean isLeftWidget =
+      boolean isRightWidget = 
+            DomUtils.contains(right_.getElement(), window.getActiveWidget().getElement());
+      boolean isCenterWidget =
             DomUtils.contains(center_.getElement(), window.getActiveWidget().getElement());
 
       window.onWindowStateChange(new WindowStateChangeEvent(WindowState.EXCLUSIVE));
 
-      ArrayList<Double> leftStart = panel_.getLeftWidgetSizes();
-      ArrayList<Double> leftEnd = new ArrayList<>();
+      ArrayList<Double> leftTargets = new ArrayList<>();
       {
          if (leftWidgetSizePriorToZoom_.size() != leftList_.size())
             leftWidgetSizePriorToZoom_.clear();
          for (Widget column : leftList_)
          {
-            if (leftWidgetSizePriorToZoom_.size() != leftList_.size())
-               leftWidgetSizePriorToZoom_.add(panel_.getWidgetSize(column));
-            leftEnd.add(0.0);
+            leftWidgetSizePriorToZoom_.add(panel_.getWidgetSize(column));
+            if (!isRightWidget &&
+                !isCenterWidget &&
+                DomUtils.contains(column.getElement(), window.getActiveWidget().getElement()))
+               leftTargets.add((double) panel_.getOffsetWidth());
+            else
+               leftTargets.add(0.0);
          }
       }
-      final double initialSize = panel_.getWidgetSize(right_);
 
-      double targetSize = isLeftWidget ? 0 : panel_.getOffsetWidth();
+      double rightTargetSize = isRightWidget ? panel_.getOffsetWidth() : 0;
 
-      if (targetSize < 0)
-         targetSize = 0;
+      if (rightTargetSize < 0)
+         rightTargetSize = 0;
 
       // Ensure focus is sent to Help iframe on activation.
       Command onActivation = null;
@@ -902,128 +928,37 @@ public class PaneManager
          onActivation = () -> commands_.activateHelp().execute();
       }
 
-      resizeHorizontally(initialSize, targetSize, leftStart, leftEnd, onActivation);
+      resizeHorizontally(rightTargetSize, leftTargets, onActivation);
    }
 
-   private void resizeHorizontally(final double rightStart,
-                                   final double rightEnd,
-                                   final ArrayList<Double> leftStart,
-                                   final ArrayList<Double> leftEnd)
+   private void resizeHorizontally(final double rightTarget,
+                                   final ArrayList<Double> leftTargets)
    {
-      resizeHorizontally(rightStart, rightEnd, leftStart, leftEnd, null);
+      resizeHorizontally(rightTarget, leftTargets, null);
    }
-
-   private void resizeHorizontally(final double rightStart,
-                                   final double rightEnd,
-                                   final ArrayList<Double> leftStart,
-                                   final ArrayList<Double> leftEnd,
+   
+   private void resizeHorizontally(final double rightTarget,
+                                   final ArrayList<Double> leftTargets,
                                    final Command afterComplete)
    {
+      panel_.setWidgetSize(right_, rightTarget);
+      for (int i = 0; i < leftList_.size(); i++)
+         panel_.setWidgetSize(leftList_.get(i), leftTargets.get(i));
+
       int duration = (userPrefs_.reducedMotion().getValue() ? 0 : 300);
-      horizontalResizeAnimation(rightStart, rightEnd, leftStart, leftEnd,
-         afterComplete).run(duration);
-   }
-
-   // If we allow multiple right columns, the first two variables will need to become lists
-   private Animation horizontalResizeAnimation(final double rightStart,
-                                               final double rightEnd,
-                                               final ArrayList<Double> leftStart,
-                                               final ArrayList<Double> leftEnd,
-                                               final Command afterComplete)
-   {
-      final double leftStartSum = leftStart.stream().mapToDouble(Double::doubleValue).sum();
-      final double leftEndSum = leftEnd.stream().mapToDouble(Double::doubleValue).sum();
-      return new Animation()
+      panel_.animate(duration, new AnimationCallback()
       {
-         @Override
-         protected void onUpdate(double progress)
+         public void onAnimationComplete()
          {
-            double size = (1 - progress) * rightStart +
-               progress * rightEnd;
-            panel_.setWidgetSize(right_, size);
-
-            // If the user isn't using additional columns, we're done.
-            if (leftStartSum == 0 &&
-                leftEndSum == 0)
-               return;
-
-            // The logic here is more complex than for the right panel because there may be
-            // multiple widgets and the animation needs to occur across all the widgets rather
-            // than in each specified widget.
-            size = (1 - progress) * leftStartSum +
-               progress * leftEndSum;
-
-            final double currentSize = panel_.getLeftSize();
-            if (currentSize > size) // we are shrinking
-            {
-               double difference = currentSize - size;
-               for (int i = 0; i < leftStart.size(); i++)
-               {
-                  double widgetSize = panel_.getWidgetSize(leftList_.get(i));
-                  if (widgetSize > 0)
-                  {
-                     if (widgetSize > difference)
-                     {
-                        panel_.setWidgetSize(leftList_.get(i), widgetSize - difference);
-                        break;
-                     }
-                     else
-                     {
-                        panel_.setWidgetSize(leftList_.get(i), 0.0);
-                        difference -= widgetSize;
-                        if (difference <= 0.0)
-                           break;
-                     }
-                  }
-               }
-            }
-            else if (currentSize < size)// we are growing
-            {
-               // iterate backwards so the left most widget is shown first
-               for (int i = leftStart.size() - 1; i >= 0; i--)
-               {
-                  final double widgetSize = panel_.getWidgetSize(leftList_.get(i));
-                  // If the widget is bigger than the size, calculate the size of the display
-                  if (widgetSize < leftEnd.get(i))
-                  {
-                     if (size > leftEnd.get(i))
-                     {
-                        panel_.setWidgetSize(leftList_.get(i), leftEnd.get(i));
-                        size -= leftEnd.get(i);
-                     }
-                     else
-                     {
-                        panel_.setWidgetSize(leftList_.get(i), size);
-                        break;
-                     }
-                  }
-                  else
-                  {
-                     size -= widgetSize;
-                     if (size <= 0.0)
-                        break;
-                  }
-               }
-            }
-         }
-
-         @Override
-         protected void onStart()
-         {
-            isAnimating_ = true;
-            super.onStart();
-         }
-
-         @Override
-         protected void onComplete()
-         {
-            isAnimating_ = false;
             panel_.onSplitterResized(new SplitterResizedEvent());
-            super.onComplete();
             if (afterComplete != null)
                afterComplete.execute();
          }
-      };
+         
+         public void onLayout(Layer layer, double progress)
+         {
+         }
+      });
    }
 
    private void restoreLayout()
@@ -1144,20 +1079,16 @@ public class PaneManager
 
       maximizedWindow_.onWindowStateChange(new WindowStateChangeEvent(WindowState.NORMAL, true));
 
-      ArrayList<Double> leftStart = new ArrayList<>();
-      ArrayList<Double> leftEnd = new ArrayList<>();
+      ArrayList<Double> leftTargets = new ArrayList<>();
       if (leftList_.size() > 0)
       {
-         for (int i = 0; i < leftList_.size(); i++)
-            leftStart.add(0.0);
-
          if (leftWidgetSizePriorToZoom_.size() != leftList_.size())
-            leftEnd = getValidColumnWidths(leftList_, leftWidgetSizePriorToZoom_, false);
+            leftTargets = getValidColumnWidths(leftList_, leftWidgetSizePriorToZoom_, false);
          else
-            leftEnd.addAll(leftWidgetSizePriorToZoom_);
+            leftTargets.addAll(leftWidgetSizePriorToZoom_);
       }
 
-      resizeHorizontally(panel_.getWidgetSize(right_), widgetSizePriorToZoom_, leftStart, leftEnd);
+      resizeHorizontally(widgetSizePriorToZoom_, leftTargets);
       invalidateSavedLayoutState(true);
    }
 
@@ -1423,8 +1354,11 @@ public class PaneManager
       if (MathUtil.isEqual(currentColumnSize, 0.0, 0.0001))
          return LEFT_COLUMN;
 
+      // If MainSplitPanel.enforceBoundaries has been called then the rightZoomPosition is the 
+      // offsetWidth - 3
       double rightZoomPosition = panel_.getOffsetWidth();
-      if (MathUtil.isEqual(currentColumnSize, rightZoomPosition, 0.0001))
+      if (MathUtil.isEqual(currentColumnSize, rightZoomPosition, 0.0001) ||
+          MathUtil.isEqual(currentColumnSize, rightZoomPosition - 3, 0.0001))
          return RIGHT_COLUMN;
 
       return null;
@@ -1437,9 +1371,6 @@ public class PaneManager
     */
    public void zoomColumn(String columnId)
    {
-      final double rightInitialSize = panel_.getWidgetSize(right_);
-      final ArrayList<Double> leftInitialSize = panel_.getLeftWidgetSizes();
-
       double rightTargetSize;
       ArrayList<Double> leftTargetSize = new ArrayList<>();
 
@@ -1504,8 +1435,7 @@ public class PaneManager
          }
       }
 
-      resizeHorizontally(rightInitialSize, rightTargetSize, leftInitialSize, leftTargetSize,
-         () -> manageLayoutCommands());
+      resizeHorizontally(rightTargetSize, leftTargetSize, () -> manageLayoutCommands());
    }
 
    public LogicalWindow getZoomedWindow()
@@ -1829,6 +1759,8 @@ public class PaneManager
          return Tab.Source;
       if (name.equalsIgnoreCase("console"))
          return Tab.Console;
+      if (name.equalsIgnoreCase("sourcecolumn"))
+         return Tab.SourceColumn;
 
       return null;
    }
@@ -1849,6 +1781,7 @@ public class PaneManager
       case Packages:     return commands_.layoutZoomPackages();
       case Plots:        return commands_.layoutZoomPlots();
       case Source:       return commands_.layoutZoomSource();
+      case SourceColumn: return commands_.layoutZoomSource();
       case VCS:          return commands_.layoutZoomVcs();
       case Tutorial:     return commands_.layoutZoomTutorial();
       case Viewer:       return commands_.layoutZoomViewer();

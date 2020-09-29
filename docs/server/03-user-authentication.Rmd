@@ -6,7 +6,7 @@ knit: bookdown::preview_chapter
 
 R users require local system accounts regardless of what RStudio authentication method you use. You should set up local system accounts manually or programmatically and then map authenticating users to these accounts. If you are using PAM authentication to connect to an external authentication provider, you can use a PAM module like [`pam_mkhomedir`](https://linux.die.net/man/8/pam_mkhomedir) to automatically create user accounts on login. Finally, you can also use PAM Sessions to mount your user home directory to the server.
 
-*Note: Not all RStudio products require local system accounts. Shiny Server and RStudio Connect serve end users, not R developers, so these products can be configured without local system accounts.*
+> **Note:** *Not all RStudio products require local system accounts. Shiny Server and RStudio Connect serve end users, not R developers, so these products can be configured without local system accounts.*
 
 ## PAM Authentication
 
@@ -179,7 +179,8 @@ Your IdP may ask for the metadata URL or the metadata file. For the latter, you 
 #### Manual Setups
 
 If your IdP requires a manual configuration, the basic information about your server is in the SAML metadata.
-> Note: The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
+
+> **Note:** The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
 
 ### Configuring RStudio as a Service Provider
 
@@ -187,7 +188,7 @@ RStudio Server also needs to be configured in order to trust the SAML assertions
 
 #### SAML Metadata Setups
 
-> Note: RStudio Server expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
+> **Note:** RStudio Server expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
 
 The easiest way to configure RStudio Server is to point it to the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
 
@@ -211,6 +212,7 @@ auth-saml-metadata-url=/path/to/saml/metadata.xml
 
 If your IdP does not provide metadata or if the metadata has any problems, you should use a manual setup.
 The following required options must be added to your server configuration:
+
 - `auth-saml-idp-entity-id` - An URL to an HTTP(S) endpoint on the IdP, in general the location of its metadata. In very exceptional cases this may not be an URL.
 - `auth-saml-idp-sso-url` - An URL to an HTTP(S) endpoint on the IdP to where your server will send authentication requests.
 - `auth-saml-idp-sign-cert-path` - The path to a PEM file containing the public trust certificate for verifying the assertions' signatures.
@@ -232,6 +234,7 @@ If you are running RStudio behind a proxy, you will need to configure your proxy
 The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
 
 If your proxy does not add path prefixes, RStudio is also compatible with two options using commonly available HTTP proxy headers:
+
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host` and `proto` values.
 
@@ -256,6 +259,7 @@ auth-saml-sp-base-uri=http://testdomain.com/rstudio/
 ### Advanced Options
 
 Depending on your IdP capabilities you may need to add a few more options to your server:
+
 - `auth-saml-idp-post-binding` - By default RStudio Server will redirect to your IdP for authentication requests. With the value `1`, this option makes it use an HTTP POST instead. This option can also be used with a metadata file or URL if your IdP supports both redirect and POST.
 - `auth-saml-sso-initiation` - By default RStudio Server will be able to initiate an authentication with SAML (SP-initiated) or to acceept an ad-hoc assertion (IdP-initiated). If you prefer just one of these flows, use this options with either `sp` or `idp` values. When set to `idp` users will be sent to the configured IdP SSO URL if a SP-initiated flow is attempted.
 - `auth-saml-sp-name-id-format` - By default RStudio Server will accept any NameID Format. Add this options with the values `persistent`, `transient`, `emailaddress`, or `unspecified` to make RStudio Server request and expect a particular format from the IdP.
@@ -287,6 +291,7 @@ auth-saml-sp-name-id-format=persistent
 To enable support for encrypted SAML assertions, you will need a key pair in the form of a public certificate file and a private RSA key, both in PEM format.
 
 The following options should be added to your server:
+
 - `auth-saml-sp-encryption-key-path` - The path to a PEM file containing the private RSA key for decrypting the assertion.
 - `auth-saml-sp-encryption-cert-path` - The path to a PEM file containing the public certificate for encrypting the assertion. The contents of this file will be present in your server metadata after configured. You may also be asked to upload this certificate to the IdP instead.
 
@@ -317,13 +322,14 @@ To enable support for signed SAML authentication requests, you need to set a sig
 auth-saml-sp-request-signing-method=sha256
 ```
 
-> **Note:** > By using one of the signing methods listed above the RStudio Connect metadata will contain a `"signing"` certificate and will have the attribute `AuthnRequestsSigned` with the `true` value.
+> **Note:** By using one of the signing methods listed above the RStudio Connect metadata will contain a `"signing"` certificate and will have the attribute `AuthnRequestsSigned` with the `true` value.
 
 You will also need a key pair in the form of a public certificate file and a private RSA key, both in PEM format. If you are using [SAML Encryption], the already configured encryption key pair will also be used for request signing.
 
-> **IMPORTANT:** RStudio only accepts a single key pair. You can use a key pair for **both** encryption and signing requests or one just for signing. Different key pairs for signing and encryption are not currently supported.
+> **Important:** RStudio only accepts a single key pair. You can use a key pair for **both** encryption and signing requests or one just for signing. Different key pairs for signing and encryption are not currently supported.
 
 If you are not currently using SAML encryption, the following options should be added to your server:
+
 - `auth-saml-sp-signing-key-path` - The path to a PEM file containing the private RSA key for decrypting the assertion.
 - `auth-saml-sp-signing-cert-path` - The path to a PEM file containing the public certificate for encrypting the assertion. The contents of this file will be present in your server metadata after configured. You may also be asked to upload this certificate to the IdP instead.
 
@@ -346,6 +352,7 @@ openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -no
 
 RStudio Server supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
 Notably, certain functionalities are currently absent:
+
 - Single Logout
 - Certificate chain validation
 - RelayState URL handling (not part of the SAML standard)
@@ -374,7 +381,8 @@ auth-openid=1
 ### Configuring your OpenID Provider
 
 In order to use OpenID with RStudio Server you need to register your server on your OP first.
-> Note: RStudio Server supports the OAuth2 "Authorization Code" flow with OpenID.
+
+> **Note:** RStudio Server supports the OAuth2 "Authorization Code" flow with OpenID.
 
 #### OpenID URLs
 
@@ -397,7 +405,7 @@ The `/etc/rstudio/openid-client-secret` file should have user read/write file pe
 $ sudo chmod 0600 /etc/rstudio/openid-client-secret
 ```
 
-Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth authentication.
+> **Important:** The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth authentication.
 
 ##### Client Secret Encryption
 
@@ -406,6 +414,7 @@ An unencrypted value in the `client-secret` option of the `/etc/rstudio/openid-c
 We strongly recommend encrypting the client secret using the command `rstudio-server encrypt-password`. This way, if you have to backup your configuration, save it to a repository or share it with RStudio Support, your OpenID client secret will be protected.
 
 Use the following steps to encrypt the OpenID client secret:
+
 - Run the command `rstudio-server encrypt-password` (you may need `sudo`), and enter the client secret.
 - Copy the resulting encrypted secret printed in the terminal.
 - Add or replace the `client-secret` option in the `openid-client-secret` file using the encrypted secret copied above.
@@ -444,6 +453,7 @@ If you are running RStudio behind a proxy, you will need to configure your proxy
 The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
 
 If your proxy does not add path prefixes, RStudio is also compatible with two options using commonly available HTTP proxy headers:
+
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host` and `proto` values.
 
@@ -530,7 +540,7 @@ The `/etc/rstudio/google-client-secret` file should have user read/write file pe
 $ sudo chmod 0600 /etc/rstudio/google-client-secret
 ```
 
-Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
+> **Important:** The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
 
 ### Translating to Local Accounts
 
@@ -546,7 +556,7 @@ One problem with creating local accounts that match Google email addresses is th
 $ sudo adduser --force-badname <username>
 ```
 
-Note that the `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS or SLES systems.
+> **Important:** The `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS or SLES systems.
 
 If the users you are creating will only be accessing the server via RStudio, you may also want to disable their ability to login as a normal interactive user and to specify that they have no password. For example:
 
@@ -575,6 +585,7 @@ If you are running RStudio behind a proxy, you will need to configure your proxy
 The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
 
 If your proxy does not add path prefixes, RStudio is also compatible with two options using commonly available HTTP proxy headers:
+
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host` and `proto` values.
 
@@ -778,7 +789,7 @@ AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.125 Safari/537.36" "jsmi
 
 Note that the very last item in the log file entry is `"jsmith"`. This is the username that RStudio Server read from the header passed by the proxy server. If this shows up as blank (`"-"`) then your proxy server isn't forwarding the header or using the correct header name in forwarding.
 
-**Important Note**: Once you've concluded troubleshooting it's important that you remove the `server-access-log=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
+> **Important**: Once you've concluded troubleshooting it's important that you remove the `server-access-log=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
 
 ## Authorization Timeout
 
@@ -813,9 +824,9 @@ Users have an option to stay signed in across browser sessions when using PAM or
 auth-stay-signed-in-days=7
 ```
 
-> This setting is deprecated in favor of the `auth-timeout-minutes` setting for additional security. See [Inactivity Timeout] above for more information.
+> **Warning:** This setting is deprecated in favor of the `auth-timeout-minutes` setting for additional security. See [Inactivity Timeout] above for more information.
 
-Do note that for this setting to take effect, `auth-timeout-minutes` must be set to 0.
+Note that for this setting to take effect, `auth-timeout-minutes` must be set to 0.
 
 If you want to prevent users from being able to stay signed in, you can prevent the "Stay Signed In" option from being shown to them by using the `auth-stay-signed-in` setting. For example:
 

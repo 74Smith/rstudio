@@ -101,6 +101,16 @@ double UserProfiles::defaultMemory(const core::system::User& user) const
    return defaultMemory;
 }
 
+bool UserProfiles::disableCpuLimit(const core::system::User& user) const
+{
+   return cpuLimit(user) < 0.0;
+}
+
+bool UserProfiles::disableMemLimit(const core::system::User& user) const
+{
+   return memoryLimit(user) < 0.0;
+}
+
 double UserProfiles::cpuLimit(const core::system::User& user) const
 {
    std::vector<std::string> groups = getUserGroups(profile_, user);
