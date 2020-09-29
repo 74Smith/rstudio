@@ -388,7 +388,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     if (this.props.resumeSession && !this.sessionShown) {
        const session = this.props.display.model.sessions.find(s => s.id === this.props.resumeSession);
        if (typeof session !== 'undefined') {
-         const sessionCapture: ISession = session;
+         const sessionCapture = session;
          setTimeout(() => this.navigateSession(sessionCapture), 500);
        } else {
           // no such session exists (it is not suspended or killed), but we were told to resume the session
@@ -452,7 +452,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         </div>
 
         {footer}
-        <LaunchModal remote={this.props.remote} display={this.props.display} ref={this.launchModal} />
+        <LaunchModal remote={this.props.remote} display={this.props.display} ref={this.launchModal} hideCancel={false} forceNav={false}/>
       </div>
     );
   }
@@ -639,7 +639,23 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     return !session.workbench || session.workbench === "RStudio";
   }
 
-  private navigateSession(session: ISession): void {
+  private navigateSession(session: ISessionFormatted): void {
+    // workaround - VS Code (code-server) cannot handle two session requests sent back-to-back, where
+    // one of them is cancelled - this causes a 500 error to be returned in the majority of cases
+    // for the second (non-cancelled) request - we check here to see if the session is already linked to
+    // this is determined by reusing logic from Session.tsx, where we constantly update the session link 
+    // if applicable
+    //
+    // if we know the session has a link, we do not attempt to also navigate here, as the browser will
+    // already be navigating the user to the session (as a result of clicking the session card)
+    // this lets us avoid the aforementioned race condition
+    if (session.workbench === "VS Code") {
+      const status = Session.sessionStatus(this.props.display.model.launcher_sessions, session, false);
+      if (status === "idle") {
+         return;
+      }
+    }
+
     if (this.props.display.model.launcher_sessions) {
       // Check to see if 
       this.props.remote.isSessionJobActive(session, (result: boolean) => {
