@@ -2,11 +2,11 @@
 knit: bookdown::preview_chapter
 ---
 
-# Kubernetes Plugin
+# Kubernetes Plugin {#kube}
 
 The Kubernetes Job Launcher Plugin provides the capability to launch executables on a Kubernetes cluster.
 
-## Configuration 
+## Configuration {#kube-config}
 
 It is recommended not to change any of the default values and only configure required fields as outlined below.
 
@@ -35,7 +35,7 @@ KUBERNETES_AUTH_SECRET=$(kubectl get serviceaccount job-launcher --namespace=rst
 kubectl get secret $KUBERNETES_AUTH_SECRET --namespace=rstudio -o jsonpath='{.data.token}' | base64 -d
 ```
 
-### User and Group Profiles
+### User and Group Profiles {#kube-profiles}
 
 The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to RStudio Server Pro's profiles, in the configuration file `/etc/rstudio/launcher.kubernetes.profiles.conf` (or any arbitrary file as specified in `profile-config` within the main configuration file; see above). These are entirely optional.
 
@@ -105,7 +105,7 @@ Note that resource limits correspond to the Kubernetes container resource limits
 
 In order to provide GPUs as a schedulable resource, you must first enable the feature in Kubernetes by installing the necessary GPU drivers and device plugins supplied by your desired vendor (AMD or NVIDIA). Once available in Kubernetes, simply set the desired default and max values for the GPU type you intend to use. If not using GPUs, no GPU configuration in the profiles is necessary. For information on adding support for GPUs in Kubernetes, see the [Kubernetes documentation](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/).
 
-### Modifying Jobs
+### Modifying Jobs {#kube-json}
 
 Whenever a job is submitted to the Kubernetes Launcher plugin, a JSON job object is generated and sent to Kubernetes. In some cases, it may be desireable to add or modify fields within this automatically generated JSON blob.
 
@@ -141,7 +141,7 @@ Because the pod itself is nested within the Kubernetes Job object, it is located
 
 Any `job-json-overrides`-specified fields will overwrite already existing fields in the auto-generated job spec. Note that the Kubernetes Launcher plugin requires certain fields to be set in order to properly parse saved job data. It is **strongly** recommended you use the `job-json-overrides` feature sparingly, and only use it to *add* additional fields to the automatically generated job object when necessary. 
 
-## Kubernetes Cluster Requirements
+## Kubernetes Cluster Requirements {#kube-requirements}
 
 In order for the Kubernetes plugin to run correctly, the following assumptions about the Kubernetes cluster must be true:
 

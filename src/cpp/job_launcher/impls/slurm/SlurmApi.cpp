@@ -759,6 +759,7 @@ Error SlurmApi::submitJob(
             return onResult(jobSummaryError);
 
          for (const auto job: jobList)
+         {
             if (job.second.find(JobField::Name)->second == *fullJobName)
             {
                pJob->id = job.first;
@@ -767,6 +768,7 @@ Error SlurmApi::submitJob(
                   username,
                   onGetJob);
             }
+         }
 
          // The job really didn't get submitted. Return the original error.
          return onResult(error);
