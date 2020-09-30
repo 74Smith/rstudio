@@ -414,7 +414,7 @@ This section explains how to configure and customize PAM sessions with RStudio S
 
 ### Session PAM Profile
 
-For PAM authentication RStudio Server uses the either the `/etc/pam.d/other` profile (Debian/Ubuntu) or `/etc/pam.d/rstudio` profile (RedHat/CentOS). However, for launching R sessions a different PAM profile is used. This is because the launching of R sessions may not coincide with authentication (e.g. returning to the site with login credentials cached in a cookie or resuming a suspended session). Therefore, the PAM directive that enables authentication with `root` privilege only (`auth sufficient pam_rootok.so`) needs to be present in the PAM profile.
+For PAM authentication RStudio Server uses the either the `/etc/pam.d/other` profile (Debian/Ubuntu) or `/etc/pam.d/rstudio` profile (RedHat/CentOS). However, for launching R sessions a different PAM profile is used. This is because the launching of R sessions may not coincide with authentication (e.g. returning to the site with login credentials cached in a cookie or resuming a suspended session). Therefore, the PAM directive that enables authentication with `root` privilege only (`auth sufficient pam_rootok.so`) needs to be present in the PAM profile. Some `sssd` configuration additionally require PAM account verification as `root` to be present in the PAM profile (`account sufficient pam_rootok.so`).
 
 The behavior that RStudio Server requires is essentially same as that of the `su` command (impersonation of a user without a password). Therefore by default RStudio Server uses the `/etc/pam.d/su` profile for running R sessions. 
 
@@ -562,6 +562,9 @@ If you don't want RStudio Server to utilize PAM sessions you can disable this fe
 auth-pam-sessions-enabled=0
 ```
 
+> **Warning:** When using [`sssd`](https://sssd.io/) to automatically provision local system accounts, RStudio relies on PAM sessions to create the home directories of a user that has never logged in on the server. Disabling PAM sessions in this scenario may cause permission errors when starting session unless other methods for creating users' home directories are used.
+
+> **Important:** PAM sessions are initially disabled by default when using RSutdio Launcher to simplify its initial setup in a clustered environment but it should be enabled is many configurations.
 
 ## Kerberos {.pro-header}
 
