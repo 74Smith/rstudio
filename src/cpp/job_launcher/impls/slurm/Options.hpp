@@ -18,6 +18,8 @@
 
 #include <impls/OptionsBase.hpp>
 
+#include <set>
+
 #include <shared_core/FilePath.hpp>
 
 #include "Constants.hpp"
@@ -45,6 +47,9 @@ public:
    bool unprivileged() const { return unprivileged_; }
    const std::string& rsandboxPath() const { return rsandboxPath_; }
 
+   bool enableGpus() const { return enableGpus_; };
+   std::set<std::string> gpuTypes() { return gpuTypes_; };
+
 protected:
    core::ProgramStatus readImpl(
       int argc,
@@ -67,6 +72,10 @@ private:
    std::string slurmBinPath_;
    bool unprivileged_;
    std::string rsandboxPath_;
+
+   // Job Submission Options
+   bool enableGpus_;
+   std::set<std::string> gpuTypes_;
 };
 
 } // namespace slurm

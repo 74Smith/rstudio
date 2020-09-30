@@ -78,9 +78,15 @@ core::ProgramStatus Options::readImpl(
       ("unprivileged",
        value<bool>(&unprivileged_)->default_value(false),
        "unprivileged mode - may not change user, may attempt to run without root, no root required for child processes")
-        ("rsandbox-path",
-         value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
-         "path to rsandbox executable");
+      ("rsandbox-path",
+       value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
+       "path to rsandbox executable")
+      ("enable-gpus",
+       value<bool>(&enableGpus_)->default_value(false),
+       "whether to allow users to request GPU resources when launching a job")
+      ("gpu-types",
+       value<std::set<std::string> >(&gpuTypes_)->default_value({}),
+       "the types of GPUs available when requesting jobs - each type must match one of the GPU types available in Slurm exactly");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 
