@@ -16,6 +16,7 @@
 #ifndef CORE_PROGRAM_OPTIONS_HPP
 #define CORE_PROGRAM_OPTIONS_HPP
 
+#include <set>
 #include <string>
 #include <vector>
 
@@ -26,15 +27,80 @@
 
 namespace std
 {
-   // needed for boost to compile std::vector<std::string> default value for option
-   inline std::ostream& operator<<(std::ostream &os, const std::vector<std::string>& vec)
+   struct CommaSeparatorFacet : std::ctype<char>
+   {
+      CommaSeparatorFacet() : std::ctype<char>(getTable()) {};
+
+      // Make streams using this facet treat ',' like ' '.
+      static mask const* getTable()
+      {
+         static mask table[table_size];
+         table[','] = std::ctype_base::space;
+         return &table[0];
+      }
+   };
+
+   // needed for boost to compile std::vector<T> default value for option
+   template<typename T>
+   inline std::ostream& operator<<(std::ostream &os, const std::vector<T>& vec)
    {
       for (auto item : vec)
       {
-         os << item << " ";
+         os << item << ",";
       }
 
       return os;
+   }
+
+   template<typename T>
+   inline std::ostream& operator<<(std::ostream &os, const std::set<T, std::less<T>, std::allocator<T>>& set)
+   {
+      for (auto item : set)
+      {
+         os << item << ",";
+      }
+
+      return os;
+   }
+
+   template <typename T>
+   inline std::istream& operator>>(std::istream& is, std::vector<T>& vec)
+   {
+      // Save the original locale.
+      std::locale origLocale = is.getloc();
+
+      // Facets are reference counted pointers. We must pass a raw pointer here.
+      is.imbue(locale(origLocale, new CommaSeparatorFacet()));
+
+      T value;
+      while (is >> value)
+      {
+         vec.push_back(value);
+      }
+
+      // Restore the original locale.
+      is.imbue(origLocale);
+      return is;
+   }
+
+   template <typename T>
+   inline std::istream& operator>>(std::istream& is, std::set<T, std::less<T>, std::allocator<T>>& set)
+   {
+      // Save the original locale.
+      std::locale origLocale = is.getloc();
+
+      // Facets are reference counted pointers. We must pass a raw pointer here.
+      is.imbue(locale(origLocale, new CommaSeparatorFacet()));
+
+      T value;
+      while (is >> value)
+      {
+         set.insert(value);
+      }
+
+      // Restore the original locale.
+      is.imbue(origLocale);
+      return is;
    }
 }
 
