@@ -15,6 +15,9 @@
 
 #include "Options.hpp"
 
+#include <boost/algorithm/string.hpp>
+#include <boost/regex.hpp>
+
 #include <core/ProgramOptions.hpp>
 
 #include <core/system/Xdg.hpp>
@@ -27,6 +30,91 @@
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
+
+namespace std {
+
+using namespace rstudio::job_launcher::impls::slurm;
+
+bool operator<(const GresType& lhs, const GresType& rhs)
+{
+   return lhs.Name < rhs.Name;
+}
+
+std::ostream& operator<<(std::ostream& outStream, const GresType& gresType)
+{
+   outStream << gresType.Name;
+
+   switch (gresType.Type)
+   {
+      case GresCType::STRING:
+      {
+         outStream << ":STRING";
+         break;
+      }
+      case GresCType::INTEGER:
+      {
+         outStream << ":INTEGER";
+         break;
+      }
+      case GresCType::NUMBER:
+      {
+         outStream << ":NUMBER";
+         break;
+      }
+      case GresCType::BOOL:
+      {
+         outStream << ":BOOL";
+         break;
+      }
+      case GresCType::NONE:
+      default:
+      {
+         break;
+      }
+   }
+
+   return outStream;
+}
+
+std::istream& operator>>(std::istream& inpStream, GresType& outGresType)
+{
+   static const boost::regex strRegex("s(?:t(?:r(?:i(?:n(?:g)?)?)?)?)?", boost::regex::icase);
+   static const boost::regex intRegex("i(?:n(?:t(?:e(?:g(?:e(?:r)?)?)?)?)?)?", boost::regex::icase);
+   static const boost::regex numRegex("n(?:u(?:m(?:b(?:e(?:r)?)?)?)?)?", boost::regex::icase);
+   static const boost::regex boolRegex("b(?:o(?:o(?:l(?:e(?:a(?:n)?)?)?)?)?)?", boost::regex::icase);
+
+   std::string gresTypeStr;
+   inpStream >> gresTypeStr;
+
+   std::vector<std::string> splitStr;
+   boost::split(splitStr, gresTypeStr, boost::is_any_of(":"));
+   if ((splitStr.size() < 1) || (splitStr.size() > 2))
+   {
+      outGresType.Name = gresTypeStr;
+      outGresType.Type = GresCType::NONE;
+      return inpStream;
+   }
+   
+   outGresType.Name = boost::trim_copy(splitStr[0]);
+
+   std::string typeStr;
+   if (splitStr.size() > 1)
+      typeStr = boost::trim_copy(splitStr[1]);
+
+
+   if (typeStr.empty() || boost::regex_match(typeStr, strRegex))
+      outGresType.Type = GresCType::STRING;
+   else if (boost::regex_match(typeStr.begin(), typeStr.end(), intRegex))
+      outGresType.Type = GresCType::INTEGER;
+   else if (boost::regex_match(typeStr.begin(), typeStr.end(), numRegex))
+      outGresType.Type = GresCType::NUMBER;
+   else if (boost::regex_match(typeStr.begin(), typeStr.end(), boolRegex))
+      outGresType.Type = GresCType::BOOL;
+
+   return inpStream;
+}
+
+} // namespace std
 
 namespace rstudio {
 namespace job_launcher {
@@ -86,7 +174,13 @@ core::ProgramStatus Options::readImpl(
        "whether to allow users to request GPU resources when launching a job")
       ("gpu-types",
        value<std::set<std::string> >(&gpuTypes_)->default_value({}),
-       "the types of GPUs available when requesting jobs - each type must match one of the GPU types available in Slurm exactly");
+       "the types of GPUs available when requesting jobs - each type must match one of the GPU types available in the Slurm cluster exactly")
+      ("enable-gres",
+       value<bool>(&enableGres_)->default_value(false),
+       "whether to allow users to request custom GRES resources when launching a job")
+      ("gres-types",
+       value<std::set<GresType> >(&gresTypes_)->default_value({}),
+       "they types of custom GRES resources available when requesting jobs - each type must mach one of the GRES types available in the Slurm cluster exactly");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 

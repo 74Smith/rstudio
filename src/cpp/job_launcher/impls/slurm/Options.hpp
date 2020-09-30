@@ -33,6 +33,22 @@ class Options;
 
 Options &options();
 
+enum class GresCType
+{
+   NONE,
+   STRING,
+   INTEGER,
+   NUMBER,
+   BOOL
+};
+
+struct GresType
+{
+   std::string Name;
+   GresCType Type;
+};
+
+
 class Options : public OptionsBase
 {
 public:
@@ -76,6 +92,8 @@ private:
    // Job Submission Options
    bool enableGpus_;
    std::set<std::string> gpuTypes_;
+   bool enableGres_;
+   std::set<GresType> gresTypes_;
 };
 
 } // namespace slurm
