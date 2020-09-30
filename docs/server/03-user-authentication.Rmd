@@ -12,12 +12,12 @@ RStudio relies heavily on Linux [Pluggable Authentication Module (PAM)](http://e
 
 Here are the various authentication mechanisms supported by RStudio:
 
-| Authentication | RStudio Configuration | 
-|----------------|-----------------------|
+| Authentication                                   | RStudio Configuration                                                         |
+|--------------------------------------------------|-------------------------------------------------------------------------------|
 | Local Accounts | [PAM Authentication] (via `pam_unix`) |
 | LDAP or Active Directory | [PAM Authentication] (via `pam_sss` or `pam_ldap` in older systems) |
 | Kerberos | [PAM Authentication] (via `pam_sss` or `pam_krb5` in older systems) |
-| Single Sign-On | [SAML Single Sign-On Authentication] or [OpenID Connect Authentication] |
+| Web Single Sign-On | [SAML Single Sign-On Authentication] or [OpenID Connect Authentication] |
 | Others (client-server, i.e. RADIUS) | As supported by various [PAM modules](http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html) |
 | Others (browser-based, i.e. Kerberos SPNEGO SSO) | [Proxied Authentication] |
 
