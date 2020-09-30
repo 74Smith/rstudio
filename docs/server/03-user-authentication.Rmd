@@ -21,7 +21,7 @@ Here are the various authentication mechanisms supported by RStudio:
 | Others (client-server, i.e. RADIUS) | As supported by various [PAM modules](http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html) |
 | Others (browser-based, i.e. Kerberos SPNEGO SSO) | [Proxied Authentication] |
 
-> **Note:** SAML, OpenID and Proxied authentication still require [PAM Configuration] to automatically provision local system accounts. Without them, local system accounts have to be created manually one-by-one.
+> **Note:** SAML, OpenID and Proxied authentication still require [PAM Sessions] to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 
 ## User Provisioning
 
@@ -55,7 +55,7 @@ PAM recommendations for user provisioning:
 
 By default, RStudio Server authenticates users via the Linux standard PAM API. PAM itself is typically configured by default to authenticate against the system user database (`/etc/passwd`) however it can also be configured to authenticate against a wide variety of other systems including Active Directory, LDAP, and Kerberos.
 
-> **Note:** PAM can be used for both authentication as well as to tailor the environment for user sessions [PAM sessions]. This section describes only PAM for the purposes of authentication.
+> **Note:** PAM can be used for both authentication as well as to tailor the environment for users with [PAM sessions]. This section describes only PAM for the purposes of authentication.
 
 ### Default PAM Configuration
 
