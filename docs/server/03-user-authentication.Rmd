@@ -19,7 +19,7 @@ Here are the various authentication mechanisms supported by RStudio:
 | Kerberos | [PAM Authentication] (via `pam_sss` or `pam_krb5` in older systems) |
 | Web Single Sign-On (SSO) | [SAML Single Sign-On Authentication] or [OpenID Connect Authentication] |
 | Others (client-server, i.e. RADIUS) | As supported by various [PAM modules](http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html) |
-| Others (browser-based, i.e. Kerberos SPNEGO SSO) | [Proxied Authentication] |
+| Others (browser-based, i.e. Kerberos [SPNEGO](https://en.wikipedia.org/wiki/SPNEGO) SSO) | [Proxied Authentication] |
 
 > **Note:** SAML, OpenID and Proxied authentication still require [PAM Sessions] to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 
