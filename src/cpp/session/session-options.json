@@ -69,6 +69,7 @@
             "name": "docs-url",
             "type": "string",
             "memberName": "docsURL_",
+            "isHidden": true,
             "description": "If specified, overrides the URL to navigate to when a user clicks on the RStudio help link."
          }
       ],
@@ -78,6 +79,7 @@
             "type": "string",
             "defaultValue": "www",
             "memberName": "wwwLocalPath_",
+            "isHidden": true,
             "description": "The relative path from the RStudio installation directory, or absolute path where web assets are stored."
          },
          {
@@ -85,6 +87,7 @@
             "memberName": "wwwSymbolMapsPath_",
             "type": "core::FilePath",
             "defaultValue": "www-symbolmaps",
+            "isHidden": true,
             "description": "The relative path from the RStudio installation directory, or absolute path, where symbol maps are stored."
          },
          {
@@ -140,12 +143,14 @@
             "type": "int",
             "memberName": "disconnectedTimeoutMinutes_",
             "defaultValue": 0,
+            "isHidden": true,
             "description": "If set, causes the session to time out after not receiving any new connections within the specified minutes. This behavior is generally not needed, and you should instead use session-timeout-minutes"
          },
          {
             "name": "session-preflight-script",
             "type": "core::FilePath",
             "memberName": "preflightScriptPath_",
+            "isHidden": true,
             "description": "Sets a script to be run on startup before any R initialization has occurred."
          },
          {
@@ -153,6 +158,7 @@
             "type": "bool",
             "memberName": "createPublicFolder_",
             "defaultValue": false,
+            "isHidden": true,
             "description": "Indicates whether or not to create a `Public` folder for the user whenever the session starts. This folder will have global read permissions, and can be used as a simple means for users to share files. It is recommended you do not use this feature, and instead use the more advanced Project Sharing features."
          },
          {
@@ -160,6 +166,7 @@
             "type": "bool",
             "memberName": "createProfile_",
             "defaultValue": false,
+            "isHidden": true,
             "description": "Indicates whether or not to create a default empty .Rprofile script within the user's home directory, which can be altered to perform any desired common startup tasks."
          },
          {
@@ -196,6 +203,7 @@
             "type": "bool",
             "memberName": "showHelpHome_",
             "defaultValue": false,
+            "isHidden": true,
             "description": "Indicates whether or not to show the help home page on startup."
          },
          {
@@ -203,6 +211,7 @@
             "type": "string",
             "memberName": "defaultConsoleTerm_",
             "defaultValue": "xterm-256color",
+            "isHidden": true,
             "description": "Specifies the default TERM setting for the R console."
          },
          {
@@ -210,6 +219,7 @@
             "type": "bool",
             "memberName": "defaultCliColorForce_",
             "defaultValue": true,
+            "isHidden": true,
             "description": "Specifies the default CLICOLOR_FORCE setting for the R console."
          },
          {
@@ -273,6 +283,7 @@
             "memberName": "packageOutputToPackageFolder_",
             "accessorName": "packageOutputInPackageFolder",
             "defaultValue": false,
+            "isHidden": true,
             "description": "Specifies whether or not package builds output to the package project folder."
          },
          {
@@ -318,6 +329,7 @@
             "name": {"constant": "kSessionEnvVarSaveBlacklist", "value": "session-env-var-save-blacklist"},
             "type": "string",
             "memberName": "envVarSaveBlacklist_",
+            "isHidden": true,
             "description": "Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:)."
          }
       ],
@@ -383,6 +395,7 @@
             "type": "bool",
             "memberName": "allowRemovePublicFolder_",
             "defaultValue": true,
+            "isHidden": true,
             "description": "Indicates whether or not to allow removal of the user public folder."
          },
          {
@@ -390,6 +403,7 @@
             "type": "bool",
             "memberName": "allowRpubsPublish_",
             "defaultValue": true,
+            "isHidden": true,
             "description": "Indicates whether or not to allow publishing of content to external services."
          },
          {
@@ -411,6 +425,7 @@
             "type": "bool",
             "memberName": "allowPresentationCommands_",
             "defaultValue": false,
+            "isHidden": true,
             "description": "Indicates whether or not to allow presentation commands."
          },
          {
@@ -418,6 +433,7 @@
             "type": "bool",
             "memberName": "allowFullUI_",
             "defaultValue": true,
+            "isHidden": true,
             "description": "Indicates whether or not to allow full standalone UI mode."
          },
          {
@@ -434,6 +450,7 @@
             "type": "core::FilePath",
             "memberName": "coreRSourcePath_",
             "defaultValue": "R",
+            "isHidden": true,
             "description": "Specifies the Core R source path."
          },
          {
@@ -441,6 +458,7 @@
             "type": "core::FilePath",
             "memberName": "modulesRSourcePath_",
             "defaultValue": "R/modules",
+            "isHidden": true,
             "description": "Specifies the Modules R source path."
          },
          {
@@ -448,6 +466,7 @@
             "type": "core::FilePath",
             "memberName": "sessionLibraryPath_",
             "defaultValue": "R/library",
+            "isHidden": true,
             "description": "Specifies the R library path.",
             "isDeprecated": true
          },
@@ -456,6 +475,7 @@
             "type": "core::FilePath",
             "memberName": "sessionPackageArchivesPath_",
             "defaultValue": "R/packages",
+            "isHidden": true,
             "description": "Specifies the R package archives path."
          },
          {
@@ -491,6 +511,7 @@
             "type": "bool",
             "memberName": "autoReloadSource_",
             "defaultValue": false,
+            "isHidden": true,
             "description": "Indicates whether or not to automatically reload R source if it changes during the session."
          },
          {
@@ -498,6 +519,7 @@
             "type": "int",
             "memberName": "rCompatibleGraphicsEngineVersion_",
             "defaultValue": 13,
+            "isHidden": true,
             "description": "Specifies the maximum graphics engine version that this version of RStudio is compatible with."
          },
          {
@@ -505,6 +527,7 @@
             "type": "core::FilePath",
             "memberName": "rResourcesPath_",
             "defaultValue": "resources",
+            "isHidden": true,
             "description": "Specifies the directory containing external resources."
          },
          {
@@ -513,6 +536,7 @@
             "memberName": "deprecatedRShellEscape_",
             "isDeprecated": true,
             "defaultValue": false,
+            "isHidden": true,
             "description": "Indicates whether or not to support shell escape."
          },
          {
@@ -528,6 +552,7 @@
             "type": "string",
             "memberName": "rDocDirOverride_",
             "defaultValue": "",
+            "isHidden": true,
             "description": "Specifies the override for R_DOC_DIR (used for debug configurations)."
          },
          {
@@ -535,6 +560,7 @@
             "type": "int",
             "memberName": "rRestoreWorkspace_",
             "defaultValue": {"code": "kRestoreWorkspaceDefault", "description": "2 (Default)."},
+            "isHidden": true,
             "description": "If set, overrides the user/project restore workspace setting. Can be 0 (No), 1 (Yes), or 2 (Default)."
          },
          {
@@ -542,6 +568,7 @@
             "type": "int",
             "memberName": "rRunRprofile_",
             "defaultValue": {"code": "kRunRprofileDefault", "description": "2 (Default)."},
+            "isHidden": true,
             "description": "If set, overrides the user/project .Rprofile run setting. Can be 0 (No), 1 (Yes), or 2 (Default)."
          }
       ],
@@ -574,6 +601,7 @@
             "type": "core::FilePath",
             "memberName": "rpostbackPath_",
             "defaultValue": {"code": "kDefaultPostbackPath", "description": "bin/postback/rpostback"},
+            "isHidden": true,
             "description": "Specifies the path to the rpostback executable."
          },
          {
@@ -581,6 +609,7 @@
             "type": "core::FilePath",
             "memberName": "consoleIoPath_",
             "defaultValue": "bin/consoleio.exe",
+            "isHidden": true,
             "description": "Specifies the path to the consoleio executable."
          },
          {
@@ -588,6 +617,7 @@
             "type": "core::FilePath",
             "memberName": "gnudiffPath_",
             "defaultValue": "bin/gnudiff",
+            "isHidden": true,
             "description": "Specifies the path to gnudiff utilities (Windows-only)."
          },
          {
@@ -595,6 +625,7 @@
             "type": "core::FilePath",
             "memberName": "gnugrepPath_",
             "defaultValue": "bin/gnugrep",
+            "isHidden": true,
             "description": "Specifies the path to gnugrep utilities (Windows-only)."
          },
          {
@@ -602,6 +633,7 @@
             "type": "core::FilePath",
             "memberName": "msysSshPath_",
             "defaultValue": "bin/msys-ssh-1000-18",
+            "isHidden": true,
             "description": "Specifies the path to msys_ssh utilities (Windows-only)."
          },
          {
@@ -609,6 +641,7 @@
             "type": "core::FilePath",
             "memberName": "sumatraPath_",
             "defaultValue": "bin/sumatra",
+            "isHidden": true,
             "description": "Specifies the path to SumatraPDF (Windows-only)."
          },
          {
@@ -616,6 +649,7 @@
             "type": "core::FilePath",
             "memberName": "winutilsPath_",
             "defaultValue": "bin/winutils",
+            "isHidden": true,
             "description": "Specifies the path to Hadoop Winutils (Windows-only)."
          },
          {
@@ -623,6 +657,7 @@
             "type": "core::FilePath",
             "memberName": "hunspellDictionariesPath_",
             "defaultValue": "resources/dictionaries",
+            "isHidden": true,
             "description": "Specifies the path to hunspell dictionaries."
          },
          {
@@ -630,6 +665,7 @@
             "type": "core::FilePath",
             "memberName": "mathjaxPath_",
             "defaultValue": "resources/mathjax-27",
+            "isHidden": true,
             "description": "Specifies the path to the mathjax library."
          },
          {
@@ -637,6 +673,7 @@
             "type": "core::FilePath",
             "memberName": "pandocPath_",
             "defaultValue": {"code": "kDefaultPandocPath", "description": "bin/pandoc"},
+            "isHidden": true,
             "description": "Specifies the path to pandoc binaries."
          },
          {
@@ -644,6 +681,7 @@
             "type": "core::FilePath",
             "memberName": "libclangPath_",
             "defaultValue": {"code": "kDefaultRsclangPath", "description": "bin/rsclang"},
+            "isHidden": true,
             "description": "Specifies the path to the libclang shared library"
          },
          {
@@ -651,6 +689,7 @@
             "type": "core::FilePath",
             "memberName": "libclangHeadersPath_",
             "defaultValue": "resources/libclang/builtin-headers",
+            "isHidden": true,
             "description": "Specifies the path to the libclang builtin headers."
          },
          {
@@ -658,6 +697,7 @@
             "type": "core::FilePath",
             "memberName": "winptyPath_",
             "defaultValue": "bin",
+            "isHidden": true,
             "description": "Specifies the path to winpty binaries."
          }
       ],
@@ -667,6 +707,7 @@
             "type": "int",
             "memberName": "gitCommitLargeFileSize_",
             "defaultValue": 5242880,
+            "isHidden": true,
             "description": "Warns when attempting to commit files larger than this size (in bytes; set 0 to disable)."
          }
       ],
@@ -685,6 +726,7 @@
             "type": "bool",
             "memberName": "showUserIdentity_",
             "defaultValue": true,
+            "isHidden": true,
             "description": "Indicates whether or not to show the user identity in the session UI."
          },
          {
