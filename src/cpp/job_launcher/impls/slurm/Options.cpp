@@ -48,22 +48,22 @@ std::ostream& operator<<(std::ostream& outStream, const GresType& gresType)
    {
       case GresCType::STRING:
       {
-         outStream << ":STRING";
+         outStream << ";STRING";
          break;
       }
       case GresCType::INTEGER:
       {
-         outStream << ":INTEGER";
+         outStream << ";INTEGER";
          break;
       }
       case GresCType::NUMBER:
       {
-         outStream << ":NUMBER";
+         outStream << ";NUMBER";
          break;
       }
       case GresCType::BOOL:
       {
-         outStream << ":BOOL";
+         outStream << ";BOOL";
          break;
       }
       case GresCType::NONE:
@@ -87,7 +87,7 @@ std::istream& operator>>(std::istream& inpStream, GresType& outGresType)
    inpStream >> gresTypeStr;
 
    std::vector<std::string> splitStr;
-   boost::split(splitStr, gresTypeStr, boost::is_any_of(":"));
+   boost::split(splitStr, gresTypeStr, boost::is_any_of(";"));
    if ((splitStr.size() < 1) || (splitStr.size() > 2))
    {
       outGresType.Name = gresTypeStr;
