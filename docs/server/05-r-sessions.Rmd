@@ -405,10 +405,10 @@ server-multiple-sessions=0
 
 RStudio Server Professional uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the environment and resources available for R sessions. This is accomplished using the PAM session API. PAM sessions are used for a variety of purposes:
 
-1. To initialize environment variables 
-2. To automatically create local users after authentication or authorization against a directory server.
-3. To mount remote drives
-4. To initialize and destroy Kerberos tickets
+- To initialize environment variables 
+- To automatically create local users after authentication or authorization against a directory server.
+- To mount remote drives
+- To initialize and destroy Kerberos tickets
 
 This section explains how to configure and customize PAM sessions with RStudio Server. 
 
@@ -508,9 +508,9 @@ By default, RStudio Server does not close PAM sessions when their associated R p
 
 It is however possible to manually close the PAM session associated with an R session by force suspending it. This can be accomplished in one of two ways:
 
-1. By pressing the **Suspend** button on the *Sessions* page of the [Administrative Dashboard].
+- By pressing the **Suspend** button on the *Sessions* page of the [Administrative Dashboard].
 
-2. By executing a `force-suspend` or `force-suspend-all` command as described in [Suspending Sessions].
+- By executing a `force-suspend` or `force-suspend-all` command as described in [Suspending Sessions].
 
 If you prefer that PAM sessions be closed whenever their associated R session exits you can use the `auth-pam-sessions-close` setting. For example:
 
@@ -566,7 +566,7 @@ auth-pam-sessions-enabled=0
 
 > **Warning:** When using [`sssd`](https://sssd.io/) to automatically provision local system accounts using LDAP or Active Directory, RStudio relies on PAM sessions configured with [`pam_mkhomedir`](https://linux.die.net/man/8/pam_mkhomedir) (or equivalent) to create the home directories of a user that has never logged into the server. Disabling PAM sessions in this scenario may cause permission errors when starting session unless other methods for creating users' home directories are used.
 
-> **Important:** PAM sessions are initially disabled by default when using RStudio Launcher to simplify its initial setup in a multi-node environment but it must be explicitly enabled in the configuration in many configurations.
+> **Important:** PAM sessions are initially disabled by default when using RStudio Launcher to simplify its initial setup in a multi-node environment. However, many environments still require PAM sesssions and in those cases that needs to be explicitly enabled with Launcher.
 
 ## Kerberos {.pro-header}
 
@@ -701,10 +701,10 @@ restrict-directory-view=1
 
 When enabled, RStudio Server users will only have access to open files from the following in the IDE:
 
-1. Home directories
-2. R and R library directories
-3. RStudio Server-specific directories
-4. User/session specific temporary directories
+- Home directories
+- R and R library directories
+- RStudio Server-specific directories
+- User/session specific temporary directories
 
 If you wish to allow users to open and view files in a directory that RStudio would ordinarily forbid access to, you can change the `directory-view-whitelist` setting. This setting accepts a list of directories to enable access to, separated by `:`. For example, if you wish to allow users to open files from `/var/run` and `/usr/share/examples`:
 
@@ -994,11 +994,11 @@ server-project-sharing-root-dir=/projects
 
 If you plan to use Project Sharing with NFS-mounted volumes, there are several caveats you should be aware of.
 
-1. We recommend mounting NFS with the `noac` mount option. Without this option, NFS caches file attributes, so it may not be possible for users working simultaneously in a project to know whether they're seeing each others' latest changes. The `noac` option does reduce performance, however, so we recommend testing to choose the right trade off for your environment.
+- We recommend mounting NFS with the `noac` mount option. Without this option, NFS caches file attributes, so it may not be possible for users working simultaneously in a project to know whether they're seeing each others' latest changes. The `noac` option does reduce performance, however, so we recommend testing to choose the right trade off for your environment.
 
-2. Some features which automatically update when directory contents change will not update on NFS. For instance, users may need to manually refresh the Files pane to see new files added by collaborators.
+- Some features which automatically update when directory contents change will not update on NFS. For instance, users may need to manually refresh the Files pane to see new files added by collaborators.
 
-3. ACL support on NFS is more complicated than ACL support on local file systems. Read [ACLs on Linux NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs) for a discussion of the issues; guidance for configuring specific NFS versions is provided below.
+- ACL support on NFS is more complicated than ACL support on local file systems. Read [ACLs on Linux NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs) for a discussion of the issues; guidance for configuring specific NFS versions is provided below.
 
 ##### Determining NFS Version
 

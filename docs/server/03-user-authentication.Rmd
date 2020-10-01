@@ -6,9 +6,9 @@ knit: bookdown::preview_chapter
 
 **R users require local system accounts regardless of what RStudio authentication method you use.** You must set up local system accounts manually or programmatically and then map authenticating users to these accounts.
 
-> **Note:** *Not all RStudio products require local system accounts. For example, RStudio Connect and Shiny Server rely on a single account for doing their work in most cases, not requiring individualized development environments as the ones offered by RStudio Server Pro.*
+For user identification, authentication, and authorization using local system accounts, RStudio relies heavily on Linux [Pluggable Authentication Module (PAM)](http://en.wikipedia.org/wiki/Pluggable_authentication_module). PAM can be used by itself to authenticate users or along with other external authentication mechanisms (e.g., Web Single Sign-On) to authorize existing local system accounts.
 
-RStudio relies heavily on Linux [Pluggable Authentication Module (PAM)](http://en.wikipedia.org/wiki/Pluggable_authentication_module) for user identification, authentication and authorization. PAM can be used by itself to authenticate users or along with other external authentication mechanisms (i.e. Web Single Sign-On) to authorize existing local system accounts.
+> **Note:** *Not all RStudio products require local system accounts or PAM. For example, RStudio Connect and Shiny Server rely on their own authentication engines and on a single system account for doing their work in most cases, not requiring individualized development environments like the ones offered by RStudio Server Pro.*
 
 Here are the various authentication mechanisms supported by RStudio:
 
@@ -18,8 +18,8 @@ Here are the various authentication mechanisms supported by RStudio:
 | LDAP or Active Directory | [PAM Authentication] (via `pam_sss` or `pam_ldap` in older systems) |
 | Kerberos | [PAM Authentication] (via `pam_sss` or `pam_krb5` in older systems) |
 | Web Single Sign-On (SSO) | [SAML Single Sign-On Authentication] or [OpenID Connect Authentication] |
-| Others (client-server, i.e. RADIUS) | As supported by various [PAM modules](http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html) |
-| Others (browser-based, i.e. Kerberos [SPNEGO](https://en.wikipedia.org/wiki/SPNEGO) SSO) | [Proxied Authentication] |
+| Others (client-server, e.g., RADIUS) | As supported by various [PAM modules](http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html) |
+| Others (browser-based, e.g., Kerberos [SPNEGO](https://en.wikipedia.org/wiki/SPNEGO) SSO) | [Proxied Authentication] |
 
 > **Note:** SAML, OpenID and Proxied authentication still require [PAM Sessions] to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 
@@ -94,7 +94,7 @@ $ sudo cp /etc/pam.d/login /etc/pam.d/rstudio
 
 ### Diagnosing PAM Authentication Problems
 
-If you are unable to login to RStudio Server there may be an underlying problem with the PAM configuration. The best way to diagnose PAM configuration problems is to use the `pamtester` utility (which is bundled with RStudio Server). Using `pamtester` enables you to test authentication in an isolated environment as well as to see much more detailed diagnostics.
+If you are unable to log into RStudio Server there may be an underlying problem with the PAM configuration. The best way to diagnose PAM configuration problems is to use the `pamtester` utility (which is bundled with RStudio Server). Using `pamtester` enables you to test authentication in an isolated environment as well as to see much more detailed diagnostics.
 
 The `pamtester` utility is located at `/usr/lib/rstudio-server/bin/pamtester`. To invoke it you pass several arguments indicating the PAM profile to test, the user to test for, and whether you want verbose output. For example:
 
@@ -166,7 +166,7 @@ Note that it's critical that you include the `-a` flag as that indicates that th
 
 ## SAML Single Sign-On Authentication {.pro-header}
 
-RStudio Server can be configured to authenticate users via SAML. This enables users to login with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Identity Provider (IdP) account.
+RStudio Server can be configured to authenticate users via SAML. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Identity Provider (IdP) account.
 
 ### Enabling SAML SSO
 
@@ -266,8 +266,8 @@ The use of the `X-RStudio-Request` header in your proxy is recommended and the o
 
 If your proxy does not add path prefixes, RStudio is also compatible with two options using commonly available HTTP proxy headers:
 
-- The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
-- Or the header `Forwarded` with `host` and `proto` values.
+- The headers `X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-Port`.
+- Or the header `Forwarded` with `host`, and `proto` values.
 
 When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
@@ -395,7 +395,7 @@ Be sure to configure `rserver` logs to output `info` level messages in `/etc/rst
 
 ## OpenID Connect Authentication {.pro-header}
 
-RStudio Server can be configured to authenticate users via OpenID Connect. This enables users to login with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their OpenID Provider (OP) account.
+RStudio Server can be configured to authenticate users via OpenID Connect. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their OpenID Provider (OP) account.
 
 ### Enabling OpenID Connect
 
@@ -432,13 +432,13 @@ client-id=lllllllllllll-xxxxxxxxxxxxxxxxxxxxxx
 client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
 ```
 
-The `/etc/rstudio/openid-client-secret` file should have user read/write file permissions (i.e. 0600) to protect its contents from other users. You can ensure this as follows:
+The `/etc/rstudio/openid-client-secret` file should have user read/write file permissions (i.e., 0600) to protect its contents from other users. You can ensure this as follows:
 
 ```bash
 $ sudo chmod 0600 /etc/rstudio/openid-client-secret
 ```
 
-> **Important:** The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth authentication.
+> **Important:** The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth 2.0 authentication.
 
 ##### Client Secret Encryption
 
@@ -487,8 +487,8 @@ The use of the `X-RStudio-Request` header in your proxy is recommended and the o
 
 If your proxy does not add path prefixes, RStudio is also compatible with two options using commonly available HTTP proxy headers:
 
-- The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
-- Or the header `Forwarded` with `host` and `proto` values.
+- The headers `X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-Port`.
+- Or the header `Forwarded` with `host`, and `proto` values.
 
 When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
@@ -554,9 +554,9 @@ The sign in URL should host a page where the user specifies their credentials (t
 
 RStudio will redirect to the sign in URL under the following conditions:
 
-1. Whenever an HTTP request that lacks the username header is received by the server; and
+- Whenever an HTTP request that lacks the username header is received by the server; and
 
-2. When the user clicks the "Sign out" button in the RStudio IDE user interface and there is no Sign Out URL available.
+- When the user clicks the "Sign out" button in the RStudio IDE user interface and there is no Sign Out URL available.
 
 The sign out URL should host a page responsible for finishing the user session in the authentication proxy. If such a URL is URL available in your proxy, the absolute URL should be configured in RStudio using the setting `auth-proxy-sign-out-url`. When the user clicks the "Sign out" button in the RStudio IDE user interface the browser will be taken to the configured sign out URL.
 
@@ -598,7 +598,7 @@ The format of a re-write rule is a regular expression followed by a space and th
 
 #### Keeping the Header Name Secret
 
-Using the the default header name `X-RStudio-Username` creates a security problem: code running behind the proxy (i.e. code within R sessions) could form requests back to the server which impersonate other users (by simply inserting the header in their request).
+Using the the default header name `X-RStudio-Username` creates a security problem: code running behind the proxy (e.g., code within R sessions) could form requests back to the server which impersonate other users (by simply inserting the header in their request).
 
 To prevent this issue you can specify a custom header name which is kept secret from end users. This is done by creating a special configuration file (`/etc/rstudio/secure-proxy-user-header`) that contains the name of the header, and then setting it's file permissions so that it's not readable by normal users. For example:
 
@@ -690,9 +690,9 @@ Note that the very last item in the log file entry is `"jsmith"`. This is the us
 
 ## Google Accounts (deprecated) {.pro-header}
 
-> **Note:** While is still possible to configure this authentication method, have in mind that in future releases of RStudio this authentication may be migrated to use OpenID Connect instead. Google itself uses OpenID as an underlying authentication mechanism.
+> **Note:** While it is still possible to configure this authentication method, note that in future releases of RStudio, this authentication method will migrate to use OpenID Connect instead. Google itself uses OpenID as an underlying authentication mechanism.
 
-RStudio Server can be configured to authenticate users via Google Accounts. This enables users to login with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Google account.
+RStudio Server can be configured to authenticate users via Google Accounts. This enables users to log in with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Google account.
 
 ### Registering with Google
 
@@ -734,7 +734,7 @@ client-id=lllllllllllll-xxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
 client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
 ```
 
-The `/etc/rstudio/google-client-secret` file should have user read/write file permissions (i.e. 0600) to protect it's contents from other users. You can ensure this as follows:
+The `/etc/rstudio/google-client-secret` file should have user read/write file permissions (i.e., 0600) to protect it's contents from other users. You can ensure this as follows:
 
 ```bash
 $ sudo chmod 0600 /etc/rstudio/google-client-secret
@@ -748,7 +748,7 @@ $ sudo chmod 0600 /etc/rstudio/google-client-secret
 
 Once a user is authenticated via Google Accounts it's necessary to map their Google Accounts identity to a local system account. The default and most straightforward way to do this is to create a local account with a username identical to their Google email address.
 
-If you choose to create local accounts that match Google email addresses be sure to use only lowercase characters in the account name, since Google email addresses are transformed to lower-case prior to matching them to local account names.
+If you choose to create local accounts that match Google email addresses, be sure to use only lowercase characters in the account name since Google email addresses are transformed to lower-case prior to matching them to local account names.
 
 One problem with creating local accounts that match Google email addresses is that they often contain characters that are invalid by default within Linux usernames (e.g. @ or .). On Debian/Ubuntu systems it's possible to force the system to create a user with these characters. Here's an example of creating a user with a username that contains typically invalid characters:
 
@@ -758,7 +758,7 @@ $ sudo adduser --force-badname <username>
 
 > **Important:** The `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS or SLES systems.
 
-If the users you are creating will only be accessing the server via RStudio, you may also want to disable their ability to login as a normal interactive user and to specify that they have no password. For example:
+If the users you are creating will only be accessing the server via RStudio, you may also want to disable their ability to log in as a normal interactive user and to specify that they have no password. For example:
 
 ```bash
 $ sudo adduser --force-badname --disabled-login --disabled-password <username>
@@ -786,8 +786,8 @@ The use of the `X-RStudio-Request` header in your proxy is recommended and the o
 
 If your proxy does not add path prefixes, RStudio is also compatible with two options using commonly available HTTP proxy headers:
 
-- The headers `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
-- Or the header `Forwarded` with `host` and `proto` values.
+- The headers `X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-Port`.
+- Or the header `Forwarded` with `host`, and `proto` values.
 
 When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
@@ -811,9 +811,9 @@ auth-google-accounts-redirect-base-uri=http://testdomain.com/rstudio/
 
 You can customize the content and appearance of the RStudio Server sign-in page by including custom HTML within the page. This is accomplished by either:
 
-1. Providing a file at `/etc/rstudio/login.html` that includes additional HTML to include within the login page; or
+- Providing a file at `/etc/rstudio/login.html` that includes additional HTML to include within the login page; or
 
-2. Specifying the `auth-login-page-html` option within the `rserver.conf` config file which points to an alternate location for the login HTML file. For example, the following specifies that the file located at `/opt/config/rstudio-login.html` should be included within the login page:
+- Specifying the `auth-login-page-html` option within the `rserver.conf` config file which points to an alternate location for the login HTML file. For example, the following specifies that the file located at `/opt/config/rstudio-login.html` should be included within the login page:
 
     */etc/rstudio/rserver.conf*
 
@@ -821,7 +821,7 @@ You can customize the content and appearance of the RStudio Server sign-in page 
     auth-login-page-html=/opt/config/rstudio-login.html
     ```
 
-The contents of the specified HTML file will be included after the standard login header and login username/password form. If you want to modify the appearance of the header and/or add content above the username/password form you can use CSS and JavaScript within your login.html file to modify the page after it loads.
+The contents of the specified HTML file will be included after the standard login header and login username/password form. If you want to modify the appearance of the header and/or add content above the username/password form, you can use CSS and JavaScript within your login.html file to modify the page after it loads.
 
 The same can be done to tweak the display of the sign in page for remote RDP sessions as well, with either the `/etc/rstudio/rdplogin.html` file, or the `auth-rdp-login-page-html` setting within `rserver.conf`.
 
@@ -870,4 +870,4 @@ If you want to prevent users from being able to stay signed in, you can prevent 
 auth-stay-signed-in=0
 ```
 
-Setting this option to `0` will result in users being prompted to log in each time they start a new browser session (i.e. logins will only be valid as long as the browser process in which they originated in remains running).
+Setting this option to `0` will result in users being prompted to log in each time they start a new browser session (i.e., logins will only be valid as long as the browser process in which they originated in remains running).
