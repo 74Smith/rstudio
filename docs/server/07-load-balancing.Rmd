@@ -22,7 +22,7 @@ Key characteristics of the RStudio Server load balancer include:
 
 4. Works standalone or can be integrated with other front-end load balancing environments.
 
-> **Note:** The standalone load balance and higher availability characteristics of RStudio Server are an exception among RStudio products. RStudio Connect and Shiny Server will require a front-end load balancing under the same scenarios. The use of an external load balancer can still be benefitial in a failover setup. See [External Load Balancers] below for details.
+> **Note:** The standalone load balance and higher availability characteristics of RStudio Server are an exception among RStudio products. RStudio Connect and Shiny Server will require a front-end load balancing under the same scenarios. The use of an external load balancer can still be beneficial in a failover setup. See [External Load Balancers] below for details.
 
 ## Load Balancing vs. Job Launcher
 
@@ -51,7 +51,7 @@ There are several requirements for nodes within RStudio clusters:
    
 6. An explicit server-wide shared storage path also must be defined. See the [Shared Storage] section for additional details. 
 
-7. A PostgreSQL database server must be defined in `/etc/rstudio/database.conf`, and an empty database named `rstudio` must be present for RStudio Server to write important cross-node state. If you have previously run RSP with a SQLite database, it is strongly advised that you port the data over to the PostgreSQL database. For more information, see [Database].
+7. RStudio must be configured to use a [PostgreSQL] database, and an empty database must be present for RStudio Server to write important cross-node state. If you have previously run RSP with a [SQLite] database, it is strongly advised that you execute the database [Migration] to the PostgreSQL database first. For more information, see [Database].
 
 ### Defining Nodes
 
@@ -62,7 +62,7 @@ To define a cluster node, two configuration files need to be provided:
 /etc/rstudio/secure-cookie-key
 ```
 
-The first of these defines the available nodes and load balancing strategy. The second defines a shared key used for signing cookies (in single node configurations this key is generated automatically, however with multiple nodes explicit coordination is required).
+The first of these defines the available nodes and load balancing strategy. The second defines a shared key used for signing cookies (in single node configurations this key is generated automatically, however with multiple nodes explicit coordination is required. The same secure-cookie-key value **must** be used on each node).
 
 For example, to define a cluster with two nodes that load balances based the number of actively running R sessions you could use the following configuration:
 
@@ -195,7 +195,7 @@ sudo rstudio-server restart
 
 #### Current Status
 
-Once the cluster is running you can inspect it's state (which sessions are running where) using the load balancing status HTTP endpoint. For example, when running the server on the default port (8787):
+Once the cluster is running you can inspect its state (which sessions are running where) using the load balancing status HTTP endpoint. For example, when running the server on the default port (8787):
 
 ```bash
 curl http://localhost:8787/load-balancer/status
@@ -212,7 +212,7 @@ To temporarily remove a node from the cluster you can simply stop it:
 sudo rstudio-server stop
 ```
 
-R sessions running on that node will be automatically moved to another active node. To restore the node you can simply start it back up again:
+R sessions running on that node will be automatically moved to another active node. Note that only the session state is moved not the running processes. To restore the node you can simply start it back up again:
 
 ```bash
 sudo rstudio-server start
@@ -220,7 +220,7 @@ sudo rstudio-server start
 
 Note that removing nodes does not require changing the list of defined nodes in `/etc/rstudio/load-balancer` (traffic is automatically routed around nodes not currently running).
 
-To add new nodes, simply add the nodes to the `/etc/rstudio/load-balancer` configuration file and send the `SIGHUP` signal to the `rserver` process. It is recommended that this should be done to all nodes in the cluster, but depending of your routing configuration, at a minimum the node selected as the "main" node MUST be updated and signaled to start routing traffic to the new node(s).
+To add new nodes, simply add the nodes to the `/etc/rstudio/load-balancer` configuration file and send the `SIGHUP` signal to the `rserver` process. It is recommended that this should be done to all nodes in the cluster, on your routing configuration, at a minimum the node selected as the "main" node MUST be updated and signaled to start routing traffic to the new node(s).
 
 When removing nodes from the configuration file via the `SIGHUP` signal, you must ensure that any removed nodes have their processes stopped by running `sudo rstudio-server stop` on that node. Alternatively, you can suspend any actively running sessions by running `sudo rstudio-server suspend-all` on the node to be removed. Failure to do this will cause existing sessions running on the removed node to be stuck in an inaccessible state, and users will not be able to connect to those sessions.
 
@@ -339,9 +339,14 @@ This is merely one example as there are many ways to route traffic to multiple s
 
 ### External Load Balancers
 
-When using an external load balancer with a Multiple Node Routing configuration, the external balancer should be configured only in an active/passive way (not round-robin). This means that all requests should be routed by the external load balancer to a single RStudio Server node, until that node becomes unavailable or unresponsive, at which point the external load balancer should select a different RStudio Server node.
+When using an external load balancer with a Multiple Node Routing configuration, the external load balancer may be configured as active/active or active/passive.
 
-RStudio Server itself **always** operates in an active-active way, deciding where new sessions will be started, and routing requests to existing sessions, regardless of which node requests arrive on. Consequently, having the external balancer select different nodes per request will not actually help balance the R session load, and has been known to lead to session connectivity issues.
+RStudio Server load balances all requests internally in an active/active way, deciding where new sessions will be started, and routing requests to existing sessions, regardless which RStudio Server node received the initial request from the external load balancer. The RStudio Server node that receives the request will re-route the request appropriately. Therefore, the external load balancer does not determine which RStudio Server node will respond to the request.
+
+- External load balancer configured as active/passive: All requests are routed by the external load balancer to a single RStudio Server node. If that node becomes unavailable or unresponsive, the external load balancer will select a different RStudio Server node. The RStudio Server node may route the request to another node to handle the request. The external load balancer provides failover / high availability, while RStudio Server’s load balancer provides scalability across nodes.
+
+- External load balancer configured as active/active: Per above, the RStudio Server’s internal load balancer may re-route the request to another node. Consequently, having the external load balancer select different nodes per request will not actually help balance the session load. Again, the external load balancer provides high availability, while scalability is still provided by the internal load balancer.
+
 
 ### Using SSL
 
