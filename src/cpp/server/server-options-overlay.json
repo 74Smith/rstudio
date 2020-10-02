@@ -125,7 +125,6 @@
             "name": {"constant": "kServerBalancerPath", "value": "server-balancer-path"},
             "type": "string",
             "defaultValue": "bin/rserver-balancer",
-            "isHidden": true,
             "description": "The relative path from the RStudio installation directory, or absolute path where the custom load balancing script is located."
          },
          {
