@@ -34,7 +34,6 @@
             "memberName": "serverWorkingDir_",
             "type": "string",
             "defaultValue": "/",
-            "isHidden": true,
             "description": "The default working directory of the rserver process."
          },
          {
@@ -49,7 +48,6 @@
             "memberName": "serverDaemonize_",
             "type": "bool",
             "defaultValue": {"code": "core::system::effectiveUserIsRoot()", "description": "1 (true) if rserver was run with root privilege, otherwise 0 (false)."},
-            "isHidden": true,
             "description": "Indicates whether or not the rserver process should run as a daemon."
          },
          {
@@ -57,7 +55,6 @@
             "memberName": "serverPidFile_",
             "type": "string",
             "defaultValue": "/var/run/rstudio-server.pid",
-            "isHidden": true,
             "description": "The path to a file where the rserver daemon's pid is written."
          },
          {
@@ -152,7 +149,6 @@
             "memberName": "wwwThreadPoolSize_",
             "type": "int",
             "defaultValue": 2,
-            "isHidden": true,
             "description": "The size of the threadpool from which requests will be serviced. This may be increased to enable more concurrency, but should only be done if the underlying hardware has more than 2 cores. It is recommended to use a value that is <= to the number of hardware cores, or <= to two times the number of hardware cores if the hardware utilizes hyperthreading."
          },
          {
@@ -160,7 +156,6 @@
             "memberName": "wwwProxyLocalhost_",
             "type": "bool",
             "defaultValue": true,
-            "isHidden": true,
             "description": "Indicates whether or not to proxy requests to localhost ports over the main server port. This should generally be enabled, and is used to proxy HTTP traffic within a session that belongs to code running within the session (e.g. Shiny or Plumber APIs)"
          },
          {
@@ -168,7 +163,6 @@
             "memberName": "wwwVerifyUserAgent_",
             "type": "bool",
             "defaultValue": true,
-            "isHidden": true,
             "description": "Indicates whether or not to verify connecting browser user agents to ensure they are compatible with RStudio Server."
          },
          {
@@ -218,7 +212,6 @@
             "memberName": "rsessionPath_",
             "type": "string",
             "defaultValue": "rsession",
-            "isHidden": true,
             "description": "The relative path from the RStudio installation directory, or absolute path to the rsession executable."
          },
          {
@@ -226,7 +219,6 @@
             "memberName": "rldpathPath_",
             "type": "string",
             "defaultValue": "r-ldpath",
-            "isHidden": true,
             "description": "The path to the r-ldpath script which specifies extra library paths for R versions."
          },
          {
@@ -241,7 +233,6 @@
             "memberName": "rsessionConfigFile_",
             "type": "string",
             "defaultValue": "",
-            "isHidden": true,
             "description": "If set, overrides the path to the /etc/rstudio/rsession.conf configuration file. The specified path may be a relative path from the RStudio installation directory, or an absolute path."
          },
          {
@@ -249,7 +240,6 @@
             "memberName": "rsessionProxyMaxWaitSeconds_",
             "type": "int",
             "defaultValue": 10,
-            "isHidden": true,
             "description": "The maximum time to wait in seconds for a successful response when proxying requests to rsession."
          },
          {
@@ -289,7 +279,6 @@
             "memberName": "databaseConfigFile_",
             "type": "string",
             "defaultValue": "",
-            "isHidden": true,
             "description": "If set, overrides the path to the /etc/rstudio/database.conf configuration file."
          }
       ],
@@ -299,16 +288,14 @@
             "memberName": "authNone_",
             "type": "bool",
             "defaultValue": {"code": "!core::system::effectiveUserIsRoot()", "description": "1 (true) if rserver was run without root privilege, otherwise 0 (false)."},
-            "isHidden": true,
-            "description": "If set, disables multi-user authentication."
+            "description": "If set, disables multi-user authentication. Pro features may not work in this mode."
          },
          {
             "name": "auth-validate-users",
             "memberName": "authValidateUsers_",
             "type": "bool",
             "defaultValue": {"code": "core::system::effectiveUserIsRoot()", "description": "1 (true) if rserver was run with root privilege, otherwise 0 (false)."},
-            "isHidden": true,
-            "description": "Indicates whether or not to validate that authenticated users exist on the target system."
+            "description": "Indicates whether or not to validate that authenticated users exist on the target system. Disabling this option may cause issues to start or to run a session."
          },
          {
             "name": "auth-stay-signed-in-days",
@@ -329,7 +316,6 @@
             "memberName": "authEncryptPassword_",
             "type": "bool",
             "defaultValue": true,
-            "isHidden": true,
             "description": "Indicates whether or not to encrypt the password sent from the login form. For security purposes, we strongly recommend you leave this enabled."
          },
          {
@@ -387,7 +373,6 @@
             "isDeprecated": true,
             "type": "bool",
             "defaultValue": true,
-            "isHidden": true,
             "skipAccessorGeneration": true,
             "description": "Deprecated - will always be true."
          },
@@ -420,10 +405,8 @@
             "memberName": "monitorIntervalSeconds_",
             "type": "int",
             "defaultValue": 60,
-            "isHidden": true,
             "description": "The interval in seconds at which the monitor is probed for new data."
          }
       ]
    }
 }
-
