@@ -212,7 +212,7 @@ To temporarily remove a node from the cluster you can simply stop it:
 sudo rstudio-server stop
 ```
 
-R sessions running on that node will be automatically moved to another active node. Note that only the session state is moved not the running processes. To restore the node you can simply start it back up again:
+R sessions running on that node will be automatically moved to another active node. Note that only the session state is moved, not the running processes. To restore the node you can simply start it back up again:
 
 ```bash
 sudo rstudio-server start
