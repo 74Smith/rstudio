@@ -40,7 +40,7 @@ namespace slurm {
 #define kMemoryDefault                "default-mem-mb"
 #define kCpuLimit                     "max-cpus"
 #define kMemoryLimit                  "max-mem-mb"
-#define kDefaultOutputDir             "default-output-dir"
+
 
 UserProfiles::UserProfiles()
 {
@@ -55,8 +55,7 @@ UserProfiles::UserProfiles()
    profile_.addParams(kCpuDefault, 0.0,
                       kMemoryDefault, 0.0,
                       kCpuLimit, 0.0,
-                      kMemoryLimit, 0.0,
-                      kDefaultOutputDir, empty);
+                      kMemoryLimit, 0.0);
 }
 
 Error UserProfiles::load(const std::string& file)
