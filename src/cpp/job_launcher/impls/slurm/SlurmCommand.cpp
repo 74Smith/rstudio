@@ -87,6 +87,12 @@ const SlurmOption& BatchOptions::Error()
    return error;
 }
 
+const SlurmOption& BatchOptions::Gres()
+{
+   static const SlurmOption gres = SlurmOption("--gres");
+   return gres;
+}
+
 const SlurmOption& BatchOptions::Group()
 {
    static const SlurmOption group = SlurmOption("--gid");

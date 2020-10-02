@@ -110,7 +110,7 @@ struct BatchOptions
    static const SlurmOption& Comment();
    static const SlurmOption& CpuCount();
    static const SlurmOption& Error();
-   static const SlurmOption& Exclusive();
+   static const SlurmOption& Gres();
    static const SlurmOption& GpuCount();
    static const SlurmOption& Group();
    static const SlurmOption& JobName();
