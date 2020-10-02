@@ -19,7 +19,9 @@
 #include <set>
 #include <string>
 #include <vector>
+#include <sstream>
 
+#include <boost/algorithm/string.hpp>
 #include <boost/utility.hpp>
 #include <boost/program_options.hpp>
 
@@ -27,19 +29,6 @@
 
 namespace std
 {
-   struct CommaSeparatorFacet : std::ctype<char>
-   {
-      CommaSeparatorFacet() : std::ctype<char>(getTable()) {};
-
-      // Make streams using this facet treat ',' like ' '.
-      static mask const* getTable()
-      {
-         static mask table[table_size];
-         table[','] = std::ctype_base::space;
-         return &table[0];
-      }
-   };
-
    // needed for boost to compile std::vector<T> default value for option
    template<typename T>
    inline std::ostream& operator<<(std::ostream &os, const std::vector<T>& vec)
@@ -66,40 +55,50 @@ namespace std
    template <typename T>
    inline std::istream& operator>>(std::istream& is, std::vector<T>& vec)
    {
-      // Save the original locale.
-      std::locale origLocale = is.getloc();
+      std::string list;
+      is >> list;
 
-      // Facets are reference counted pointers. We must pass a raw pointer here.
-      is.imbue(locale(origLocale, new CommaSeparatorFacet()));
+      std::vector<std::string> splitList;
+      boost::split(splitList, list, boost::is_any_of(","));
 
-      T value;
-      while (is >> value)
+      for (const auto& strVal : splitList)
       {
+         T value;
+         std::stringstream stream(strVal);
+         stream >> value;
+         if (stream.fail())
+         {
+            is.setstate(stream.rdstate());
+            return is;
+         }
          vec.push_back(value);
       }
 
-      // Restore the original locale.
-      is.imbue(origLocale);
       return is;
    }
 
    template <typename T>
    inline std::istream& operator>>(std::istream& is, std::set<T, std::less<T>, std::allocator<T>>& set)
    {
-      // Save the original locale.
-      std::locale origLocale = is.getloc();
+      std::string list;
+      is >> list;
 
-      // Facets are reference counted pointers. We must pass a raw pointer here.
-      is.imbue(locale(origLocale, new CommaSeparatorFacet()));
+      std::vector<std::string> splitList;
+      boost::split(splitList, list, boost::is_any_of(","));
 
-      T value;
-      while (is >> value)
+      for (const auto& strVal : splitList)
       {
+         T value;
+         std::stringstream stream(strVal);
+         stream >> value;
+         if (stream.fail())
+         {
+            is.setstate(stream.rdstate());
+            return is;
+         }
          set.insert(value);
       }
 
-      // Restore the original locale.
-      is.imbue(origLocale);
       return is;
    }
 }
