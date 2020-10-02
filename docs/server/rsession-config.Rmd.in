@@ -12,6 +12,15 @@ Type: bool
 Default: `0  `
   
 
+### *docs* Settings
+
+#### **docs-url**   
+If specified, overrides the URL to navigate to when a user clicks on the RStudio help link.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+
 ### *session* Settings
 
 #### **session-timeout-minutes**   
@@ -25,6 +34,30 @@ Indicates whether or not to suspend the session after the timeout has elapsed. S
   
 Type: bool  
 Default: `1  `
+  
+#### **session-disconnected-timeout-minutes**   
+If set, causes the session to time out after not receiving any new connections within the specified minutes. This behavior is generally not needed, and you should instead use session-timeout-minutes  
+  
+Type: int  
+Default: `0  `
+  
+#### **session-preflight-script**   
+Sets a script to be run on startup before any R initialization has occurred.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-create-public-folder**   
+Indicates whether or not to create a `Public` folder for the user whenever the session starts. This folder will have global read permissions, and can be used as a simple means for users to share files. It is recommended you do not use this feature, and instead use the more advanced Project Sharing features.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **session-create-profile**   
+Indicates whether or not to create a default empty .Rprofile script within the user's home directory, which can be altered to perform any desired common startup tasks.  
+  
+Type: bool  
+Default: `0  `
   
 #### **session-rprofile-on-resume-default**   
 Specifies the default user setting for running the Rprofile when sessions are resumed.  
@@ -50,6 +83,24 @@ Specifies the default directory to use for new projects.
   
 Type: string  
 Default: `~  `
+  
+#### **show-help-home**   
+Indicates whether or not to show the help home page on startup.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **session-default-console-term**   
+Specifies the default TERM setting for the R console.  
+  
+Type: string  
+Default: `xterm-256color  `
+  
+#### **session-default-clicolor-force**   
+Specifies the default CLICOLOR_FORCE setting for the R console.  
+  
+Type: bool  
+Default: `1  `
   
 #### **session-quit-child-processes-on-exit**   
 Indicates whether or not to quit child processes of the session on exit. If unset, child processes created by forking or parallel processing may continue to run in the background after the session is terminated.  
@@ -93,6 +144,12 @@ Specifies the WebSocket protocol handshake timeout for session terminals in mill
 Type: int  
 Default: `5000  `
   
+#### **package-output-to-package-folder**   
+Specifies whether or not package builds output to the package project folder.  
+  
+Type: bool  
+Default: `0  `
+  
 #### **restrict-directory-view**   
 Indicates whether or not to restrict the directories that can be viewed within the IDE.  
   
@@ -101,6 +158,12 @@ Default: `0  `
   
 #### **directory-view-whitelist**   
 Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:).  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-env-var-save-blacklist**   
+Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:).  
   
 Type: string  
 Default: `<empty string>  `
@@ -156,6 +219,18 @@ Indicates whether or not to allow file uploads from the files pane.
 Type: bool  
 Default: `1  `
   
+#### **allow-remove-public-folder**   
+Indicates whether or not to allow removal of the user public folder.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **allow-rpubs-publish**   
+Indicates whether or not to allow publishing of content to external services.  
+  
+Type: bool  
+Default: `1  `
+  
 #### **allow-external-publish**   
 Indicates whether or not to allow publishing of content to external services.  
   
@@ -164,6 +239,18 @@ Default: `1  `
   
 #### **allow-publish**   
 Indicates whether or not to allow publishing of content.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **allow-presentation-commands**   
+Indicates whether or not to allow presentation commands.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **allow-full-ui**   
+Indicates whether or not to allow full standalone UI mode.  
   
 Type: bool  
 Default: `1  `
@@ -177,6 +264,31 @@ Default: `1  `
 
 ### *r* Settings
 
+#### **r-core-source**   
+Specifies the Core R source path.  
+  
+Type: string  
+Default: `R  `
+  
+#### **r-modules-source**   
+Specifies the Modules R source path.  
+  
+Type: string  
+Default: `R/modules  `
+  
+#### **r-session-library**   
+Specifies the R library path.  
+**This option is deprecated and should not be used.**  
+  
+Type: string  
+Default: `R/library  `
+  
+#### **r-session-package-archives**   
+Specifies the R package archives path.  
+  
+Type: string  
+Default: `R/packages  `
+  
 #### **r-libs-user**   
 Specifies the R user library path.  
   
@@ -201,6 +313,49 @@ Specifies the URL to a configuration file which contains optional CRAN repositor
 Type: string  
 Default: `<empty string>  `
   
+#### **r-auto-reload-source**   
+Indicates whether or not to automatically reload R source if it changes during the session.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **r-compatible-graphics-engine-version**   
+Specifies the maximum graphics engine version that this version of RStudio is compatible with.  
+  
+Type: int  
+Default: `13  `
+  
+#### **r-resources-path**   
+Specifies the directory containing external resources.  
+  
+Type: string  
+Default: `resources  `
+  
+#### **r-shell-escape**   
+Indicates whether or not to support shell escape.  
+**This option is deprecated and should not be used.**  
+  
+Type: bool  
+Default: `0  `
+  
+#### **r-doc-dir-override**   
+Specifies the override for R_DOC_DIR (used for debug configurations).  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **r-restore-workspace**   
+If set, overrides the user/project restore workspace setting. Can be 0 (No), 1 (Yes), or 2 (Default).  
+  
+Type: int  
+Default: `2 (Default).  `
+  
+#### **r-run-rprofile**   
+If set, overrides the user/project .Rprofile run setting. Can be 0 (No), 1 (Yes), or 2 (Default).  
+  
+Type: int  
+Default: `2 (Default).  `
+  
 
 ### *limits* Settings
 
@@ -221,6 +376,99 @@ Indicates whether or not XFS quotas should be enforced when performing file oper
   
 Type: bool  
 Default: `0  `
+  
+
+### *external* Settings
+
+#### **external-consoleio-path**   
+Specifies the path to the consoleio executable (Windows-only).  
+  
+Type: string  
+Default: `bin/consoleio.exe  `
+  
+#### **external-gnudiff-path**   
+Specifies the path to gnudiff utilities (Windows-only).  
+  
+Type: string  
+Default: `bin/gnudiff  `
+  
+#### **external-gnugrep-path**   
+Specifies the path to gnugrep utilities (Windows-only).  
+  
+Type: string  
+Default: `bin/gnugrep  `
+  
+#### **external-msysssh-path**   
+Specifies the path to msys_ssh utilities (Windows-only).  
+  
+Type: string  
+Default: `bin/msys-ssh-1000-18  `
+  
+#### **external-sumatra-path**   
+Specifies the path to SumatraPDF (Windows-only).  
+  
+Type: string  
+Default: `bin/sumatra  `
+  
+#### **external-winutils-path**   
+Specifies the path to Hadoop Winutils (Windows-only).  
+  
+Type: string  
+Default: `bin/winutils  `
+  
+#### **external-hunspell-dictionaries-path**   
+Specifies the path to hunspell dictionaries.  
+  
+Type: string  
+Default: `resources/dictionaries  `
+  
+#### **external-mathjax-path**   
+Specifies the path to the mathjax library.  
+  
+Type: string  
+Default: `resources/mathjax-27  `
+  
+#### **external-pandoc-path**   
+Specifies the path to pandoc binaries.  
+  
+Type: string  
+Default: `bin/pandoc  `
+  
+#### **external-libclang-path**   
+Specifies the path to the libclang shared library  
+  
+Type: string  
+Default: `bin/rsclang  `
+  
+#### **external-libclang-headers-path**   
+Specifies the path to the libclang builtin headers.  
+  
+Type: string  
+Default: `resources/libclang/builtin-headers  `
+  
+#### **external-winpty-path**   
+Specifies the path to winpty binaries.  
+  
+Type: string  
+Default: `bin  `
+  
+
+### *git* Settings
+
+#### **git-commit-large-file-size**   
+Warns when attempting to commit files larger than this size (in bytes; set 0 to disable).  
+  
+Type: int  
+Default: `5242880  `
+  
+
+### *user* Settings
+
+#### **show-user-identity**   
+Indicates whether or not to show the user identity in the session UI.  
+  
+Type: bool  
+Default: `1  `
   
 
 ### *misc* Settings
