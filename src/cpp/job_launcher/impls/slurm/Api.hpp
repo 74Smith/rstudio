@@ -34,13 +34,23 @@
 
 namespace rstudio {
 namespace core {
+
+namespace json {
+
+class Array;
+
+} // namespace json
+
 namespace system {
+
 class AsioAsyncChildProcess;
 class AsioProcessSupervisor;
 class ProcessCallbacks;
-}
-}
-}
+class User;
+
+} // namespace system
+} // namespace core
+} // namespace rstudio
 
 namespace rstudio {
 namespace job_launcher {
@@ -83,6 +93,8 @@ protected:
    void getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request, const JobPtr& pJob) override;
 
 private:
+   core::json::Array getResourceLimits(const core::system::User& user);
+
    core::system::AsioProcessSupervisor& supervisor_;
    boost::shared_ptr<UserProfiles> userProfiles_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;

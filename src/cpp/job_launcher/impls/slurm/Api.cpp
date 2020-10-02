@@ -42,6 +42,13 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
+namespace {
+
+static constexpr char const* kGpuResource    = "GPUs";
+static constexpr char const* kGresResource   = "GRES";
+
+} // anonymous namespace
+
 Api::Api(AsioProcessSupervisor& supervisor,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,
@@ -151,31 +158,11 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
       if (!instance->getUser(requestId, username, &userObj))
          return;
 
-      json::Array resourceLimits;
-      if (!instance->userProfiles_->disableCpuLimit(userObj))
+      json::Array constraints;
+      if (options().enableGres())
       {
-         std::string cpuLimitStr, cpuDefaultStr;
-         double cpuLimit = instance->userProfiles_->cpuLimit(userObj);
-         double defaultCpu = instance->userProfiles_->defaultCpu(userObj);
-         if (cpuLimit != 0.0)
-            cpuLimitStr = safe_convert::numberToString(cpuLimit);
-         if (defaultCpu != 0.0)
-            cpuDefaultStr = safe_convert::numberToString(defaultCpu);
-         ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount, cpuLimitStr, cpuDefaultStr);
-         resourceLimits.push_back(cpuResourceLimit.toJson());
-      }
-
-      if (!instance->userProfiles_->disableMemLimit(userObj))
-      {
-         std::string memoryLimitStr, memoryDefaultStr;
-         double memoryLimit = instance->userProfiles_->memoryLimit(userObj);
-         double defaultMemory = instance->userProfiles_->defaultMemory(userObj);
-         if (memoryLimit != 0.0)
-            memoryLimitStr = safe_convert::numberToString(memoryLimit);
-         if (defaultMemory != 0.0)
-            memoryDefaultStr = safe_convert::numberToString(defaultMemory);
-         ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
-         resourceLimits.push_back(memoryResourceLimit.toJson());
+         PlacementConstraint gresConstraint(kGresResource);
+         constraints.push_back(gresConstraint.toJson());
       }
 
       instance->comms_->sendResponse(ClusterInfoResponse(
@@ -184,7 +171,8 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
          false,
          queues,
          json::Array(),
-         resourceLimits));
+         instance->getResourceLimits(userObj),
+         constraints));
    });
 
    if (error)
@@ -526,6 +514,81 @@ Error Api::bootstrap()
    jobPruner_->pruneExpiredJobs();
 
    return Success();
+}
+
+json::Array Api::getResourceLimits(const system::User& user)
+{
+   json::Array limits;
+   if (!userProfiles_->disableCpuLimit(user))
+   {
+      std::string cpuLimitStr, cpuDefaultStr;
+      double cpuLimit = userProfiles_->cpuLimit(user);
+      double defaultCpu = userProfiles_->defaultCpu(user);
+
+      if (cpuLimit != 0.0)
+         cpuLimitStr = safe_convert::numberToString(cpuLimit);
+      if (defaultCpu != 0.0)
+         cpuDefaultStr = safe_convert::numberToString(defaultCpu);
+
+      ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount, cpuLimitStr, cpuDefaultStr);
+      limits.push_back(cpuResourceLimit.toJson());
+   }
+
+   if (!userProfiles_->disableMemLimit(user))
+   {
+      std::string memoryLimitStr, memoryDefaultStr;
+      double memoryLimit = userProfiles_->memoryLimit(user);
+      double defaultMemory = userProfiles_->defaultMemory(user);
+
+      if (memoryLimit != 0.0)
+         memoryLimitStr = safe_convert::numberToString(memoryLimit);
+      if (defaultMemory != 0.0)
+         memoryDefaultStr = safe_convert::numberToString(defaultMemory);
+
+      ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
+      limits.push_back(memoryResourceLimit.toJson());
+   }
+
+   if (options().enableGpus())
+   {
+      const std::set<std::string>& gpuTypes = options().gpuTypes();
+      
+      if (gpuTypes.empty())
+      {
+         std::string gpuLimitStr, gpuDefaultStr;
+         double gpuLimit = userProfiles_->gpuLimit(user);
+         double gpuDefault = userProfiles_->defaultGpu(user);
+
+         if (gpuLimit != 0.0)
+            gpuLimitStr = safe_convert::numberToString(gpuLimit);
+         if (gpuDefault != 0.0)
+            gpuDefaultStr = safe_convert::numberToString(gpuDefault);
+
+         ResourceLimit gpuResourceLimit(kGpuResource, gpuLimitStr, gpuDefaultStr);
+         limits.push_back(gpuResourceLimit.toJson());
+      }
+
+      for (const auto& type: gpuTypes)
+      {
+         std::string resourceName = kGpuResource;
+         if (!type.empty())
+            resourceName.append(" (").append(type).append(")");
+
+         std::string gpuLimitStr, gpuDefaultStr;
+         double gpuLimit = userProfiles_->gpuLimit(user, type);
+         double gpuDefault = userProfiles_->defaultGpu(user, type);
+
+         if (gpuLimit != 0.0)
+            gpuLimitStr = safe_convert::numberToString(gpuLimit);
+         if (gpuDefault != 0.0)
+            gpuDefaultStr = safe_convert::numberToString(gpuDefault);
+
+         ResourceLimit gpuResourceLimit(resourceName, gpuLimitStr, gpuDefaultStr);
+         limits.push_back(gpuResourceLimit.toJson());
+      }
+   }
+
+   return limits;
 }
 
 } // namespace slurm
