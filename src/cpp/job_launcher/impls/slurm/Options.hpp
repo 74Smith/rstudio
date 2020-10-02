@@ -33,22 +33,6 @@ class Options;
 
 Options &options();
 
-enum class GresCType
-{
-   NONE,
-   STRING,
-   INTEGER,
-   NUMBER,
-   BOOL
-};
-
-struct GresType
-{
-   std::string Name;
-   GresCType Type;
-};
-
-
 class Options : public OptionsBase
 {
 public:
@@ -66,7 +50,6 @@ public:
    bool enableGpus() const { return enableGpus_; };
    const std::set<std::string>& gpuTypes() { return gpuTypes_; };
    bool enableGres() const { return enableGres_; };
-   const std::set<GresType>& gresTypes()  const { return gresTypes_; };
 
 protected:
    core::ProgramStatus readImpl(
@@ -95,7 +78,6 @@ private:
    bool enableGpus_;
    std::set<std::string> gpuTypes_;
    bool enableGres_;
-   std::set<GresType> gresTypes_;
 };
 
 } // namespace slurm
