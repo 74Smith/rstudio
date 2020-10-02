@@ -15,6 +15,8 @@
 
 #include "Options.hpp"
 
+#include <iostream>
+
 #include <boost/algorithm/string.hpp>
 #include <boost/regex.hpp>
 
@@ -90,8 +92,7 @@ std::istream& operator>>(std::istream& inpStream, GresType& outGresType)
    boost::split(splitStr, gresTypeStr, boost::is_any_of(";"));
    if ((splitStr.size() < 1) || (splitStr.size() > 2))
    {
-      outGresType.Name = gresTypeStr;
-      outGresType.Type = GresCType::NONE;
+      inpStream.setstate(std::ios_base::failbit);
       return inpStream;
    }
    
@@ -110,6 +111,8 @@ std::istream& operator>>(std::istream& inpStream, GresType& outGresType)
       outGresType.Type = GresCType::NUMBER;
    else if (boost::regex_match(typeStr.begin(), typeStr.end(), boolRegex))
       outGresType.Type = GresCType::BOOL;
+   else 
+      inpStream.setstate(std::ios_base::failbit);
 
    return inpStream;
 }
