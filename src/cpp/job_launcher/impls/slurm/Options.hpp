@@ -64,7 +64,9 @@ public:
    const std::string& rsandboxPath() const { return rsandboxPath_; }
 
    bool enableGpus() const { return enableGpus_; };
-   std::set<std::string> gpuTypes() { return gpuTypes_; };
+   const std::set<std::string>& gpuTypes() { return gpuTypes_; };
+   bool enableGres() const { return enableGres_; };
+   const std::set<GresType>& gresTypes()  const { return gresTypes_; };
 
 protected:
    core::ProgramStatus readImpl(
