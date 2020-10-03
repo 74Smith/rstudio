@@ -96,6 +96,7 @@ const std::string NodeField::Address      = "NodeAddr";
 const std::string JobField::Arguments     = "Arguments";
 const std::string JobField::Command       = "Command";
 const std::string JobField::Comment       = "Comment";
+const std::string JobField::Constraints   = "RStudioConstraints";
 const std::string JobField::EligibleTime  = "EligibleTime";
 const std::string JobField::ErrorFile     = "StdErr";
 const std::string JobField::EndTime       = "EndTime";

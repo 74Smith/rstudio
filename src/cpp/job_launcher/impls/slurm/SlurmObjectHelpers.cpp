@@ -64,6 +64,7 @@ const std::string kStdinEscapeStart = " <<\"" + kStdinEscape + "\"\n";
 const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 
 constexpr char const* kArgsStart = "args=";
+constexpr char const* kConStart = "con=";
 constexpr char const* kCmdStart = "cmd=";
 constexpr char const* kExeStart = "exe=";
 constexpr char const* kStdInStart = "stdin=";
@@ -76,10 +77,58 @@ constexpr char const* kMagicCommand = "(echo && echo " kStreamEndMagic ") | tee 
 
 constexpr char const* kGpusResource = "GPUs";
 
+// Forward decl of functions:
+std::string escapeValue(const std::string& value);
+
 thread::ThreadsafeSet<std::string>& jobsToSkip()
 {
    static thread::ThreadsafeSet<std::string> set;
    return set;
+}
+
+std::string buildJobMetadata(const JobPtr& job)
+{
+   std::string cmdArgs;
+   for (const std::string& arg : job->args)
+   {
+      if (!cmdArgs.empty())
+         cmdArgs += ",";
+
+      cmdArgs += escapeValue(arg);
+   }
+
+   std::string tags;
+   for (const std::string& tag: job->tags)
+   {
+      if (!tags.empty())
+         tags += ",";
+
+      tags += escapeValue(tag);
+   }
+
+   std::string constraints;
+   for (const auto& con: job->placementConstraints)
+   {
+      if (!constraints.empty())
+         constraints += ",";
+
+      constraints += escapeValue(escapeValue(con.name) + "=" + escapeValue(con.value));
+   }
+
+   std::string jobMetadata =
+      (job->args.empty() ? "" : kArgsStart + cmdArgs + ";") +
+      (job->command.empty() ? "" : kCmdStart + escapeValue(job->command) + ";") +
+      (job->exe.empty() ? "" : kExeStart + escapeValue(job->exe + ";")) +
+      (job->stdin.empty() ? "" : kStdInStart + escapeValue(job->stdin) + ";") +
+      (job->tags.empty() ? "" : kTagsStart + tags + ";") +
+      (job->placementConstraints.empty() ? "" : kConStart + constraints + ";");
+
+   std::string encodedMetadata;
+   std::vector<unsigned char> data;
+   std::copy(jobMetadata.begin(), jobMetadata.end(), std::back_inserter(data));
+   system::crypto::base64Encode(data, encodedMetadata);
+
+   return encodedMetadata;
 }
 
 bool containsField(const std::string& responseType,
@@ -237,6 +286,7 @@ Error populateJobMetadata(JobDesc* pJob)
    // Clear out any previously parsed resources as they aren't useful and ensure all fields which appear in the job desc.
    (*pJob)[JobField::Arguments] = "";
    (*pJob)[JobField::Command] = "";
+   (*pJob)[JobField::Constraints] = "";
    (*pJob)[JobField::Exe] = "";
    (*pJob)[JobField::Input] = "";
    (*pJob)[JobField::Resources] = "";
@@ -298,6 +348,8 @@ Error populateJobMetadata(JobDesc* pJob)
          (*pJob)[JobField::Tags] = boost::replace_all_copy(fieldValue, kTagsStart, "");
       else if (fieldName == kStdInStart)
          (*pJob)[JobField::Input] = boost::replace_all_copy(fieldValue, kStdInStart, "");
+      else if (fieldName == kConStart)
+         (*pJob)[JobField::Constraints] = boost::replace_all_copy(fieldValue, kConStart, "");
       else if (!fieldName.empty() && fieldValue.empty())
          log::logWarningMessage(
             "Unexpected field in job metadata with name \"" + fieldName + "\" and value \"" + fieldValue + "\".",
@@ -843,9 +895,24 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    pJob->id = slurmJob.find(JobField::Id)->second;
    pJob->name = slurmJob.find(JobField::Name)->second;
 
-   // Parse arguments & tags.
+   // Parse arguments, constraints, and tags.
+   std::vector<std::string> constraints;
    parseCommaList(slurmJob.find(JobField::Arguments)->second, &pJob->args);
    parseCommaList(slurmJob.find(JobField::Tags)->second, &pJob->tags);
+   parseCommaList(slurmJob.find(JobField::Constraints)->second, &constraints);
+
+   for (const auto& constraint: constraints)
+   {
+      std::vector<std::string> split;
+      boost::split(split, constraint, boost::is_any_of("="));
+      if (split.size() != 2)
+         return Error(
+            errc::ParseError,
+            "Unexpected format for \"constraint\" field in job metadata for job " + pJob->id + ": " + constraint,
+            ERROR_LOCATION);
+
+      pJob->placementConstraints.emplace_back(unescapeValue(split[0]), unescapeValue(split[1]));
+   }
 
    pJob->user = slurmJob.find(JobField::User)->second;
 
@@ -924,34 +991,6 @@ Error jobToSlurmCommand(
    assert(pSlurmJob);
    *pSlurmJob = SlurmCommands::Batch();
 
-   // Build the run command for echoing the job metadata. Request a very small amount of resources so it should always
-   // be able to find a viable compute node.
-
-   std::string cmdArgs;
-   for (const std::string& arg : pJob->args)
-   {
-      if (!cmdArgs.empty())
-         cmdArgs += ",";
-
-      cmdArgs += escapeValue(arg);
-   }
-
-   std::string cmdTags;
-   for (const std::string& tag: pJob->tags)
-   {
-      if (!cmdTags.empty())
-         cmdTags += ",";
-
-      cmdTags += escapeValue(tag);
-   }
-
-   std::string jobMetadata =
-      (pJob->args.empty() ? "" : kArgsStart + cmdArgs + ";") +
-      (pJob->command.empty() ? "" : kCmdStart + escapeValue(pJob->command) + ";") +
-      (pJob->exe.empty() ? "" : kExeStart + escapeValue(pJob->exe + ";")) +
-      (pJob->stdin.empty() ? "" : kStdInStart + escapeValue(pJob->stdin) + ";") +
-      (pJob->tags.empty() ? "" : kTagsStart + cmdTags + ";");
-
    // Set up the srun commands for each of the three steps
    SlurmCommand runJobMetadata = SlurmCommands::Run();
    SlurmCommand runJob = SlurmCommands::Run();
@@ -1006,20 +1045,13 @@ Error jobToSlurmCommand(
                }
             }
          }
-         
       }
    }
-
-   // We've recorded resource limits, so base64 encode it and add it to the srun command arguments.
-   std::string encodedMetadata;
-   std::vector<unsigned char> data;
-   std::copy(jobMetadata.begin(), jobMetadata.end(), std::back_inserter(data));
-   system::crypto::base64Encode(data, encodedMetadata);
 
    // Srun arguments have been added, so add the actual command for the job metadata output.
    runJobMetadata.args().emplace_back("echo");
    runJobMetadata.args().emplace_back("-E");
-   runJobMetadata.args().push_back(encodedMetadata);
+   runJobMetadata.args().push_back(buildJobMetadata(pJob));
 
    // Arguments are set, so add the actual command.
    runJob.args().push_back(pJob->exe.empty() ? pJob->command : pJob->exe);

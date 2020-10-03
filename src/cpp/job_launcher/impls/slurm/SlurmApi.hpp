@@ -199,6 +199,7 @@ struct JobField
    static const std::string Arguments; // This is not in the slurm job itself, but will be encoded in the job name.
    static const std::string Command; // This will be replaced by what is encoded in the job name (or empty string if an exe was encoded instead).
    static const std::string Comment;
+   static const std::string Constraints;
    static const std::string EligibleTime;
    static const std::string EndTime;
    static const std::string ErrorFile;
