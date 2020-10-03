@@ -199,7 +199,7 @@ std::string unescapeValue(const std::string& value)
       // This isn't a special character, just replace it with itself.
       else
          valueCopy.replace(pos, 2, std::string(1, valueCopy[pos + 1])); 
-         
+
       pos = valueCopy.find('%', pos + 1);
    }
 
@@ -927,7 +927,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    // Parse the resource limits.
    std::vector<std::string> resources;
    boost::split(resources, slurmJob.find(JobField::Resources)->second, boost::is_any_of(","));
-   for (std::string resource: resources)
+   for (const auto& resource: resources)
    {
       std::vector<std::string> split;
       boost::split(split, resource, boost::is_any_of("="));
@@ -945,6 +945,23 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
                   ResourceLimit::Type::Memory,
                   split[2]);
          }
+      }
+   }
+
+   // Parse the extra resource limits
+   std::vector<std::string> extraResources;
+   boost::split(extraResources, slurmJob.find(JobField::Resources)->second, boost::is_any_of(","));
+   for (const auto& resource: extraResources)
+   {
+      std::vector<std::string> split;
+      boost::split(split, resource, boost::is_any_of(":"));
+      // The format is either gpu:<num> or gpu:<type>:<num>, so there should be 2 or 3 values. Otherwise skip it.
+      if ((split.size() > 1) && (split.size() < 4) && (split[0] == "gpu"))
+      {
+         if (split.size() > 2)
+            pJob->resourceLimits.emplace_back(gpuResourceName(split[1]), split[2]);
+         else
+            pJob->resourceLimits.emplace_back(gpuResourceName(), split[1]);
       }
    }
 

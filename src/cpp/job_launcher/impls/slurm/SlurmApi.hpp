@@ -205,6 +205,7 @@ struct JobField
    static const std::string ErrorFile;
    static const std::string Exe; // This is not in the slurm job itself, but may be encoded in the job name.
    static const std::string ExitCode;
+   static const std::string ExtraResources;
    static const std::string Id;
    static const std::string Input;
    static const std::string LastCheckTime;
