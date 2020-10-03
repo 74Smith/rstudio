@@ -116,13 +116,16 @@ inline std::string formatFilePath(const std::string& defaultRootPath, const std:
 std::string escapeValue(const std::string& value)
 {
    // Escape '%' as '%%'.
-   std::string result = boost::replace_all_copy(value, "%", "%%");
+   std::string result = boost::replace_all_copy(value, "%", "%p");
 
    // Replace ',' with %c
    boost::replace_all(result, ",", "%c");
 
-   // Replace ';' with %c
-   boost::replace_all(result, ",", "%s");
+   // Replace ';' with %s
+   boost::replace_all(result, ";", "%s");
+
+   // Replace '=' with %e
+   boost::replace_all(result, "=", "%e");
 
    return result;
 }
@@ -136,31 +139,21 @@ std::string unescapeValue(const std::string& value)
    // If this % is the last character in the string, there's no point checking whether it escapse something.
    while ((pos != std::string::npos) && (pos < (valueCopy.size() - 1)))
    {
-      size_t currPos = pos - 1;
-
-      // Find the number of consecutive %'s. If there's an even number of %'s before this %, then this % isn't escaped,
-      // so the letter after it must be. If there's an odd number, this % must be escaped and the letter after it isn't.
-      while ((currPos >= 0) && (valueCopy[currPos--] == '%'));
-      bool isPercentEscaped = ((pos - (currPos + 1)) % 2) == 0;
-
-      if (!isPercentEscaped)
-      {
-         if (valueCopy[pos + 1] == 'c')
-            valueCopy.replace(pos, 2, ",");
-         else if (valueCopy[pos + 1] == 's')
-            valueCopy.replace(pos, 2, ";");
-         else
-            valueCopy.replace(pos, 2, std::string(1, valueCopy[pos + 1])); // This isn't a special character, just replace it with itself.
-
-         // We just turned 2 characters into 1, so go back one and start searching from there.
-         --pos;
-      }
-
+      if (valueCopy[pos + 1] == 'c')
+         valueCopy.replace(pos, 2, ",");
+      else if (valueCopy[pos + 1] == 's')
+         valueCopy.replace(pos, 2, ";");
+      else if (valueCopy[pos + 1] == 'e')
+         valueCopy.replace(pos, 2, "=");
+      else if ((valueCopy[pos + 1] == 'p') || (valueCopy[pos + 1] == '%'))
+         valueCopy.replace(pos, 2, "%");
+      // This isn't a special character, just replace it with itself.
+      else
+         valueCopy.replace(pos, 2, std::string(1, valueCopy[pos + 1])); 
+         
       pos = valueCopy.find('%', pos + 1);
    }
 
-   // Now any %'s should be escaped by %.
-   boost::replace_all(valueCopy, "%%", "%");
    return valueCopy;
 }
 
