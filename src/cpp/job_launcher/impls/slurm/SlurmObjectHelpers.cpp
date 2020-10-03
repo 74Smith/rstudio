@@ -74,6 +74,8 @@ constexpr char const* kNodeResp = "Node";
 
 constexpr char const* kMagicCommand = "(echo && echo " kStreamEndMagic ") | tee /dev/stderr" ;
 
+constexpr char const* kGpusResource = "GPUs";
+
 thread::ThreadsafeSet<std::string>& jobsToSkip()
 {
    static thread::ThreadsafeSet<std::string> set;
@@ -514,6 +516,14 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
 }
 
 } // anonymous namespace
+
+std::string gpuResourceName(const std::string& type)
+{
+   if (type.empty())
+      return kGpusResource;
+
+   return std::string(kGpusResource) + " (" + type + ")";
+}
 
 Error formatUserStoragePath(
    const std::string& user,
@@ -956,6 +966,7 @@ Error jobToSlurmCommand(
 
    if (!pJob->resourceLimits.empty())
    {
+      const std::set<std::string>& gpuTypes = options().gpuTypes();
       for (const ResourceLimit& limit: pJob->resourceLimits)
       {
          // Slurm does not accept fractional values - floor the value.
@@ -984,6 +995,25 @@ Error jobToSlurmCommand(
             runJob.args().push_back(memory);
             runJobEnd.args().push_back(BatchOptions::Memory().toString("1M"));
          }
+         else if (limit.type == gpuResourceName())
+         {
+            std::string gpu = BatchOptions::GpuCount().toString(value);
+            pSlurmJob->args().push_back(gpu);
+            runJob.args().push_back(gpu);
+         }
+         else
+         {
+            for (const auto& type: gpuTypes)
+            {
+               if (limit.type == gpuResourceName(type))
+               {
+                  std::string gpu = BatchOptions::GpuCount().toString(type + ":" + value);
+                  pSlurmJob->args().push_back(gpu);
+                  runJob.args().push_back(gpu);
+               }
+            }
+         }
+         
       }
    }
 

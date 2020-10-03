@@ -94,6 +94,7 @@ protected:
 
 private:
    core::json::Array getResourceLimits(const core::system::User& user);
+   bool adjustResourceLimits(uint64_t requestId, const core::system::User& user, std::vector<ResourceLimit>* pLimits);
 
    core::system::AsioProcessSupervisor& supervisor_;
    boost::shared_ptr<UserProfiles> userProfiles_;
