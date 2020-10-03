@@ -456,8 +456,8 @@ Error Api::bootstrap()
          // submitted by this pluign.
          util::debugLog([error, job]() { return "Skipping job " + job.first + ". An error occurred while parsing: " + log::errorAsLogEntry(error); });
       }
-
-      jobRepository_->insertJob(pJob);
+      else
+         jobRepository_->insertJob(pJob);
    }
 
    // prune any jobs that may have expired while the launcher wasn't running.
