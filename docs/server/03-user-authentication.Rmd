@@ -611,54 +611,14 @@ sudo chmod 0600 /etc/rstudio/secure-proxy-user-header
 
 When implementing the proxy it's important to remember that RStudio Server will always trust the username header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to allowing the header to be specified by a remote client).
 
-#### Proxy HMAC Signatures
+#### Preventing Internal Access
 
-You can force RStudio to verify an HMAC signature on requests in addition to the secret header, further ensuring the security of your system. Requiring verification of request signatures will force RStudio to only allow valid requests coming from the proxy to be authorized. 
+Your RStudio and proxy configuration should be done in a way where it is impossible for anything other than the proxy to make requests to RStudio. Be sure that:
 
-To require HMAC signatures, add the following to your `/etc/rstudio/rserver.conf` configuration file:
+- RStudio is configured to listen on a network interface not accessible internally by other processes by adjusting the option `www-address`.
+- The network interface where RStudio is running must have firewall settings to prevent any connection to RStudio other than from the proxy.
 
-*/etc/rstudio/rserver.conf*
-```ini
-auth-proxy-require-hmac=1
-```
-
-This will require RStudio to ensure that all incoming requests contain a valid HMAC Signature in the `X-Proxy-Signature` header. To properly sign requests, your proxy should compute the `HMAC SHA-256` of select fields of the request using RStudio's secure cookie key and store the result in the `X-Proxy-Signature` header. For more information on the secure cookie key, see the section on [Load Balancing].
-
-Additionally, you MUST specify the Date header on requests, which should be formatted per the HTTP standard (ex: Wed, 21 Oct 2017 07:28:00 GMT). Proper dates ALWAYS use the GMT time zone.
-
-The string that should be signed should be constructed like the following:
-
-```R
-X-Proxy-Signature=BASE64( SHA_256(Username + "\n" + Date Header + "\n" + Request Body) )
-```
-
-For example, assume we were proxying the following message at 11:50 AM on Tuesday, September 5th in the CDT (-5:00) time zone, and we determined that the request came from the user `bdylan` with a secure cookie key of `2cc4b7be-add3-11e9-bba3-068db31ff294`:
-
-```R
-GET / HTTP/1.1
-User-Agent: Mozilla/4.0 (compatible; MSIE5.01; Windows NT)
-Host: localhost:8787
-Accept-Language: en-us
-Accept-Encoding: gzip, deflate
-Connection: Keep-Alive
-
-This is a sample body!
-```
-
-The constructed signature would look like this:
-
-```R
-X-Proxy-Signature=BASE64( SHA_256("bdylan\nTue, 05 Sep 2017 16:50:00 GMT\nThis is a sample body!", "2cc4b7be-add3-11e9-bba3-068db31ff294") )
-X-Proxy-Signature=UR2+t9V/BlPNECOAvfRCQkDjZZfQB40dbD2/lmZvGWU=
-```
-
-The following Linux command can be used to produce the above result:
-
-```
-echo -e "bdylan\nTue, 05 Sep 2017 16:50:00 GMT\nThis is a sample body!" | openssl dgst -sha256 -binary -mac hmac -macopt key:2cc4b7be-add3-11e9-bba3-068db31ff294 | base64
-```
-
-Note that the above signature is merely an example. It will be different for every possible secure_cookie_key.
+> **Important:** This should not be consired an exhaustive list. Please consult with your security personnel or IT administrators for determine the exact measures to protect RStudio authentication via a proxy.
 
 ### Troubleshooting with Access Logs
 

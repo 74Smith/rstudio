@@ -673,7 +673,8 @@
             "name": {"constant": "kAuthProxyRequireHmac", "value": "auth-proxy-require-hmac"},
             "type": "bool",
             "defaultValue": false,
-            "description": "Indicates whether or not to require HMAC signatures from the proxy to authenticate. This ensures that proxied requests are really from the proxy."
+            "isDeprecated": true,
+            "description": "Used in previous releases to require HMAC signatures from the proxy to authenticate. The RStudio Server documentation for proxy authentication section offers a few steps on how to secure it."
          },
          {
             "name": {"constant": "kAuthPamSessionsEnabled", "value": "auth-pam-sessions-enabled"},

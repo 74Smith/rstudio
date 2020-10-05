@@ -933,7 +933,8 @@ Type: string
 Default: `<empty string>  `
   
 #### **auth-proxy-require-hmac** {.pro-header}  
-Indicates whether or not to require HMAC signatures from the proxy to authenticate. This ensures that proxied requests are really from the proxy.  
+Used in previous releases to require HMAC signatures from the proxy to authenticate. The RStudio Server documentation for proxy authentication section offers a few steps on how to secure it.  
+**This option is deprecated and should not be used.**  
   
 Type: bool  
 Default: `0  `
