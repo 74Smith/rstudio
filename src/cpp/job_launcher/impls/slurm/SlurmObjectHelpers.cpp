@@ -949,19 +949,22 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    }
 
    // Parse the extra resource limits
-   std::vector<std::string> extraResources;
-   boost::split(extraResources, slurmJob.find(JobField::Resources)->second, boost::is_any_of(","));
-   for (const auto& resource: extraResources)
+   if (slurmJob.find(JobField::ExtraResources) != slurmJob.end())
    {
-      std::vector<std::string> split;
-      boost::split(split, resource, boost::is_any_of(":"));
-      // The format is either gpu:<num> or gpu:<type>:<num>, so there should be 2 or 3 values. Otherwise skip it.
-      if ((split.size() > 1) && (split.size() < 4) && (split[0] == "gpu"))
+      std::vector<std::string> extraResources;
+      boost::split(extraResources, slurmJob.find(JobField::ExtraResources)->second, boost::is_any_of(","));
+      for (const auto& resource: extraResources)
       {
-         if (split.size() > 2)
-            pJob->resourceLimits.emplace_back(gpuResourceName(split[1]), split[2]);
-         else
-            pJob->resourceLimits.emplace_back(gpuResourceName(), split[1]);
+         std::vector<std::string> split;
+         boost::split(split, resource, boost::is_any_of(":"));
+         // The format is either gpu:<num> or gpu:<type>:<num>, so there should be 2 or 3 values. Otherwise skip it.
+         if ((split.size() > 1) && (split.size() < 4) && (split[0] == "gpu"))
+         {
+            if (split.size() > 2)
+               pJob->resourceLimits.emplace_back(gpuResourceName(split[1]), split[2]);
+            else
+               pJob->resourceLimits.emplace_back(gpuResourceName(), split[1]);
+         }
       }
    }
 
