@@ -41,6 +41,7 @@ namespace std
       return os;
    }
 
+   // needed for boost to compile std::set<T> default value for option
    template<typename T>
    inline std::ostream& operator<<(std::ostream &os, const std::set<T, std::less<T>, std::allocator<T>>& set)
    {
@@ -52,6 +53,8 @@ namespace std
       return os;
    }
 
+   // needed to parse comma-separated lists from options files directly into a vector
+   // There must be an operator>>(std::istream&, T&) in the std namespace to compile for type T
    template <typename T>
    inline std::istream& operator>>(std::istream& is, std::vector<T>& vec)
    {
@@ -77,6 +80,8 @@ namespace std
       return is;
    }
 
+   // needed to parse comma-separated lists from options files directly into a set
+   // There must be an operator>>(std::istream&, T&) in the std namespace to compile for type T
    template <typename T>
    inline std::istream& operator>>(std::istream& is, std::set<T, std::less<T>, std::allocator<T>>& set)
    {
