@@ -932,17 +932,19 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
       boost::split(split, resource, boost::is_any_of("="));
       if (split.size() == 2)
       {
-         if (split[0] == "cpu")
+         const std::string& key = split[0];
+         const std::string& value = split[1];
+         if (key == "cpu")
          {
             pJob->resourceLimits.emplace_back(
                   ResourceLimit::Type::CpuCount,
-                  split[1]);
+                  value);
          }
-         else if (split[1] == "mem")
+         else if (key == "mem")
          {
             pJob->resourceLimits.emplace_back(
                   ResourceLimit::Type::Memory,
-                  split[2]);
+                  value);
          }
       }
    }
