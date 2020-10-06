@@ -289,7 +289,6 @@ Error populateJobMetadata(JobDesc* pJob)
    (*pJob)[JobField::Constraints] = "";
    (*pJob)[JobField::Exe] = "";
    (*pJob)[JobField::Input] = "";
-   (*pJob)[JobField::Resources] = "";
    (*pJob)[JobField::Tags] = "";
 
    // Get the real username.
