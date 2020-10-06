@@ -264,7 +264,7 @@ Error initialize()
 
       if (server::getServerBoolOption(kAuthProxyRequireHmac))
       {
-         LOG_WARNING_MESSAGE("The option " kAuthProxyRequireHmac " has been deprecated. The RStudio Server documentation for proxy authentication offers a few steps on how to secure it.");
+         LOG_WARNING_MESSAGE("The option " kAuthProxyRequireHmac " has been deprecated. The RStudio Server documentation section for [Proxied Authentication] offers a few steps on how to secure it.");
       }
 
       // validate header rewrite rule if we have one

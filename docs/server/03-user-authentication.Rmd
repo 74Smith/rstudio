@@ -618,7 +618,7 @@ Your RStudio and proxy configuration should be done in a way where it is impossi
 - RStudio is configured to listen on a network interface not accessible internally by other processes by adjusting the option `www-address`.
 - The network interface where RStudio is running must have firewall settings to prevent any connection to RStudio other than from the proxy.
 
-> **Important:** This should not be consired an exhaustive list. Please consult with your security personnel or IT administrators for determine the exact measures to protect RStudio authentication via a proxy.
+> **Important:** This should not be considered an exhaustive list. Please consult with your security personnel or IT administrators to determine the exact measures to protect RStudio authentication via a proxy.
 
 ### Troubleshooting with Access Logs
 
