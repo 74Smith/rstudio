@@ -1056,15 +1056,20 @@ Error jobToSlurmCommand(
          }
          else
          {
+            std::string gpuRequest;
             for (const auto& type: gpuTypes)
             {
                if (limit.type == gpuResourceName(type))
                {
-                  std::string gpu = BatchOptions::GpuCount().toString(type + ":" + value);
-                  pSlurmJob->args().push_back(gpu);
-                  runJob.args().push_back(gpu);
+                  if (!gpuRequest.empty())
+                     gpuRequest.append(",");
+                  gpuRequest.append(type).append(":").append(limit.value);
                }
             }
+
+            std::string gpu = BatchOptions::GpuCount().toString(gpuRequest);
+            pSlurmJob->args().push_back(gpu);
+            runJob.args().push_back(gpu);
          }
       }
    }
