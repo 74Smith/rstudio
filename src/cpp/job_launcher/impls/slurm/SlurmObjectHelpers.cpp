@@ -1074,6 +1074,19 @@ Error jobToSlurmCommand(
       }
    }
 
+   if (!pJob->placementConstraints.empty())
+   {
+      for (const auto& con: pJob->placementConstraints)
+      {
+         if (con.name == kGresConstraint)
+         {
+            std::string gres = BatchOptions::Gres().toString(con.value);
+            pSlurmJob->args().push_back(gres);
+            runJob.args().push_back(gres);
+         }
+      }
+   }
+
    // Srun arguments have been added, so add the actual command for the job metadata output.
    runJobMetadata.args().emplace_back("echo");
    runJobMetadata.args().emplace_back("-E");
