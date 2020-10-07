@@ -36,7 +36,7 @@ This script will report the following conditions about each server or session op
 - `<server|session>: <option> -- MISSING IN DOCS, ADD IT TO DOCS, MAKE IT HIDDEN OR DEPRECATED`
 - `<server|session>: <option> -- isHidden BUT SHOWN IN <doc files>, MAKE IT VISIBLE OR REMOVE IT FROM DOCS`
 - `<server|session>: <option> -- isDeprecated BUT SHOWN IN <doc files>, MAKE IT HIDDEN OR REMOVE IT FROM DOCS`
-- `<server|session>: <option> -- NOT IN CODE`
+- `<server|session>: <option> -- NOT IN CODE, MAKE IT DEPRECATED AND HIDDEN`
 
 Based on the results of the command, you can take actions to correct the found conditions if necessary.
 
