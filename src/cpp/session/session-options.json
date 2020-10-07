@@ -451,6 +451,7 @@
             "memberName": "sessionLibraryPath_",
             "defaultValue": "R/library",
             "description": "Specifies the R library path.",
+            "isHidden": true,
             "isDeprecated": true
          },
          {
@@ -514,6 +515,7 @@
             "type": "bool",
             "memberName": "deprecatedRShellEscape_",
             "isDeprecated": true,
+            "isHidden": true,
             "defaultValue": false,
             "description": "Indicates whether or not to support shell escape."
          },

@@ -276,13 +276,6 @@ Specifies the Modules R source path.
 Type: string  
 Default: `R/modules  `
   
-#### **r-session-library**   
-Specifies the R library path.  
-**This option is deprecated and should not be used.**  
-  
-Type: string  
-Default: `R/library  `
-  
 #### **r-session-package-archives**   
 Specifies the R package archives path.  
   
@@ -330,13 +323,6 @@ Specifies the directory containing external resources.
   
 Type: string  
 Default: `resources  `
-  
-#### **r-shell-escape**   
-Indicates whether or not to support shell escape.  
-**This option is deprecated and should not be used.**  
-  
-Type: bool  
-Default: `0  `
   
 #### **r-doc-dir-override**   
 Specifies the override for R_DOC_DIR (used for debug configurations).  

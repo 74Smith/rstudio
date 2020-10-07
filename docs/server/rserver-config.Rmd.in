@@ -437,24 +437,6 @@ Indicates whether or not to include subdomains in HSTS protection.
 Type: bool  
 Default: `0  `
   
-#### **spdy-enabled** {.pro-header}  
-Enbles/disables SPDY.  
-  
-Type: bool  
-Default: `0  `
-  
-#### **spdy-headers-comp** {.pro-header}  
-Specifies the SPDY header compression level (0-9).  
-  
-Type: int  
-Default: `0  `
-  
-#### **spdy-chunk-size-kb** {.pro-header}  
-Specifies the SPDY max size in KB of chunks into which the response body is sliced.  
-  
-Type: int  
-Default: `8  `
-  
 
 ### *rsession* Settings
 
@@ -598,13 +580,6 @@ Default: `auto  `
   
 #### **auth-pam-require-password-prompt**   
 Indicates whether or not to require the "Password: " prompt before sending the password via PAM. In most cases, this should be enabled. If using a custom PAM password prompt, you may need to disable this setting if PAM logins do not work correctly.  
-  
-Type: bool  
-Default: `1  `
-  
-#### **auth-pam-requires-priv**   
-Deprecated - will always be true.  
-**This option is deprecated and should not be used.**  
   
 Type: bool  
 Default: `1  `

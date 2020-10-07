@@ -88,11 +88,11 @@ function scanSomeOptions() {
 
 function scanCodeOptions() {
 	FILE=$1
-	OPTIONS=$(cat ./$FILE/$FILE-options*.json | jq -r '.options | keys[] as $k | .[$k] | flatten |  .[] | if .memberName then .memberName|sub("_"; "") else (if .name|type=="object" then .name.constant else . end) end' | sort)
+	OPTIONS=$(cat ./$FILE/$FILE-options*.json | jq -r '.options | keys[] as $k | .[$k] | flatten |  .[] | if .accessorName then .accessorName else (if .memberName then .memberName|sub("_"; "") else (if .name|type=="object" then .name.constant else . end) end) end' | sort)
 	while IFS= read -r line; do
 		COUNT=$(find ./ -name *.cpp -o -name *.hpp | grep -v '.gen' | xargs grep -w $line | wc -l)
 		if [[ $COUNT -eq 0 ]]; then
-			echo "$FILE: $line -- NOT IN CODE"
+			echo "$FILE: $line -- NOT IN CODE, MAKE IT DEPRECATED AND HIDDEN"
 		fi
 	done <<< $OPTIONS
 }

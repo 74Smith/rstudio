@@ -410,18 +410,24 @@
             "name": {"constant": "kSpdyEnabled", "value": "spdy-enabled"},
             "type": "bool",
             "defaultValue": false,
+            "isDeprecated": true,
+            "isHidden": true,
             "description": "Enbles/disables SPDY."
          },
          {
             "name": {"constant": "kSpdyHeadersComp", "value": "spdy-headers-comp"},
             "type": "int",
             "defaultValue": "0",
+            "isDeprecated": true,
+            "isHidden": true,
             "description": "Specifies the SPDY header compression level (0-9)."
          },
          {
             "name": {"constant": "kSpdyChunkSizeKb", "value": "spdy-chunk-size-kb"},
             "type": "int",
             "defaultValue": "8",
+            "isDeprecated": true,
+            "isHidden": true,
             "description": "Specifies the SPDY max size in KB of chunks into which the response body is sliced."
          }
       ],

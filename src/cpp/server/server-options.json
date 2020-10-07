@@ -371,6 +371,7 @@
             "name": "auth-pam-requires-priv",
             "memberName": "deprecatedAuthPamRequiresPriv_",
             "isDeprecated": true,
+            "isHidden": true,
             "type": "bool",
             "defaultValue": true,
             "skipAccessorGeneration": true,
