@@ -21,21 +21,6 @@ Type: string
 Default: `<empty string>  `
   
 
-### *www* Settings
-
-#### **www-local-path**   
-The relative path from the RStudio installation directory, or absolute path where web assets are stored.  
-  
-Type: string  
-Default: `www  `
-  
-#### **www-symbol-maps-path**   
-The relative path from the RStudio installation directory, or absolute path, where symbol maps are stored.  
-  
-Type: string  
-Default: `www-symbolmaps  `
-  
-
 ### *session* Settings
 
 #### **session-timeout-minutes**   
@@ -291,13 +276,6 @@ Specifies the Modules R source path.
 Type: string  
 Default: `R/modules  `
   
-#### **r-session-library**   
-Specifies the R library path.  
-**This option is deprecated and should not be used.**  
-  
-Type: string  
-Default: `R/library  `
-  
 #### **r-session-package-archives**   
 Specifies the R package archives path.  
   
@@ -346,13 +324,6 @@ Specifies the directory containing external resources.
 Type: string  
 Default: `resources  `
   
-#### **r-shell-escape**   
-Indicates whether or not to support shell escape.  
-**This option is deprecated and should not be used.**  
-  
-Type: bool  
-Default: `0  `
-  
 #### **r-doc-dir-override**   
 Specifies the override for R_DOC_DIR (used for debug configurations).  
   
@@ -395,14 +366,8 @@ Default: `0  `
 
 ### *external* Settings
 
-#### **external-rpostback-path**   
-Specifies the path to the rpostback executable.  
-  
-Type: string  
-Default: `bin/postback/rpostback  `
-  
 #### **external-consoleio-path**   
-Specifies the path to the consoleio executable.  
+Specifies the path to the consoleio executable (Windows-only).  
   
 Type: string  
 Default: `bin/consoleio.exe  `
@@ -494,12 +459,6 @@ Default: `1  `
 
 ### *misc* Settings
 
-#### **filebase-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the filebase (collaborative server) binary resides.  
-  
-Type: string  
-Default: `bin/filebase  `
-  
 #### **tutorial-api-enabled** {.pro-header}  
 Enables/disables the tutorial API.  
   
@@ -534,18 +493,6 @@ Default: `0  `
 Specifies the amount of hours to wait before forcefully killing a running session after it has been idle.  
   
 Type: int  
-Default: `0  `
-  
-#### **rserver-verify-ssl-certs** {.pro-header}  
-Indicates whether or not to enforce SSL certificate verification for connections to rserver.  
-  
-Type: bool  
-Default: `1  `
-  
-#### **cloud-folder-enabled** {.pro-header}  
-Enables/disables the /cloud folder icon. This should only be used by RStudio Cloud.  
-  
-Type: bool  
 Default: `0  `
   
 
