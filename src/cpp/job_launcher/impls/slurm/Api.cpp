@@ -158,6 +158,13 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
          constraints.push_back(gresConstraint.toJson());
       }
 
+      const std::set<SlurmConstraint>& customConstraints = options().constraints();
+      for (const auto& con: customConstraints)
+      {
+         PlacementConstraint placeCons(con.Name);
+         constraints.push_back(placeCons.toJson());
+      }
+
       instance->comms_->sendResponse(ClusterInfoResponse(
          requestId,
          instance->nextResponseId(),
