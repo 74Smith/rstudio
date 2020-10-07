@@ -33,11 +33,45 @@
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 
+namespace std {
+   using rstudio::job_launcher::impls::slurm::SlurmConstraint;
+   std::ostream& operator<<(std::ostream& os, const SlurmConstraint& constraint)
+   {
+      return os << constraint.Name << "=" << constraint.Option;
+   }
+
+   std::istream& operator>>(std::istream& is, SlurmConstraint& constraint)
+   {
+      std::string val;
+      is >> val;
+
+      std::vector<std::string> keyPair;
+      boost::split(keyPair, val, boost::is_any_of("="));
+      if (keyPair.size() != 2)
+      {
+         is.setstate(ios_base::failbit);
+         return is;
+      }
+
+      constraint.Name = keyPair[0];
+      constraint.Option = keyPair[1];
+      return is;
+   }
+
+   bool operator<(const SlurmConstraint& lhs, const SlurmConstraint& rhs)
+   {
+      return lhs.Name < rhs.Name;
+   }
+} // namespace std
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
 namespace slurm {
 
+
+namespace {
+}
 
 Options& options()
 {
@@ -94,7 +128,10 @@ core::ProgramStatus Options::readImpl(
        "the types of GPUs available when requesting jobs - each type must match one of the GPU types available in the Slurm cluster exactly")
       ("enable-gres",
        value<bool>(&enableGres_)->default_value(false),
-       "whether to allow users to request custom GRES resources when launching a job");
+       "whether to allow users to request custom GRES resources when launching a job")
+      ("constraints",
+       value<std::set<SlurmConstraint> >(&constraints_)->default_value({}),
+       "custom slurm options to expose when submitting a job");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 
