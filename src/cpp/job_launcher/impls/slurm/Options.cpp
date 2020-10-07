@@ -57,11 +57,6 @@ namespace std {
       constraint.Option = keyPair[1];
       return is;
    }
-
-   bool operator<(const SlurmConstraint& lhs, const SlurmConstraint& rhs)
-   {
-      return lhs.Name < rhs.Name;
-   }
 } // namespace std
 
 namespace rstudio {

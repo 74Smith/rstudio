@@ -35,6 +35,11 @@ struct SlurmConstraint
 {
    std::string Name;
    std::string Option;
+
+   bool operator<(const SlurmConstraint& rhs) const
+   {
+      return Name < rhs.Name;
+   }
 };
 
 Options &options();
