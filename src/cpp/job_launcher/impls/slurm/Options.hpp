@@ -44,7 +44,7 @@ public:
    core::FilePath slurmBinPath() const { return core::FilePath(slurmBinPath_); }
    bool unprivileged() const { return unprivileged_; }
    const std::string& rsandboxPath() const { return rsandboxPath_; }
-   bool verboseDebugLogs() const { return verboseDebugLogs_; };
+   bool verboseDebugLogs() const { return verboseDebugLogs_; }
 
 protected:
    core::ProgramStatus readImpl(
