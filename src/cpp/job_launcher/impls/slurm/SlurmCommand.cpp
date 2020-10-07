@@ -29,7 +29,7 @@ namespace slurm {
 
 const SlurmCommand& SlurmCommands::Batch()
 {
-   static const SlurmCommand batch = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue" });
+   static const SlurmCommand batch = SlurmCommand("sbatch", { "--ntasks=1", "--parsable" });
    return batch;
 }
 
