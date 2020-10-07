@@ -45,7 +45,7 @@ runCommand(const std::string& command,
            const std::string& stderrFile, const std::string& workingDirectory,
            const std::string& pamProfile, const std::string& password,
            const std::vector<Mount>& mounts, core::system::ProcessResult* pResult,
-           bool logSpawn = false);
+           bool logSpawn = true);
 
 core::Error
 runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
