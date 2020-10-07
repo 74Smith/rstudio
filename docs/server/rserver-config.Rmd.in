@@ -932,13 +932,6 @@ Specifies the re-write rule for the auth-proxy-user-header. The format of a re-w
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-proxy-require-hmac** {.pro-header}  
-Used in previous releases to require HMAC signatures from the proxy to authenticate. The RStudio Server documentation for proxy authentication section offers a few steps on how to secure it.  
-**This option is deprecated and should not be used.**  
-  
-Type: bool  
-Default: `0  `
-  
 #### **auth-pam-sessions-enabled** {.pro-header}  
 Enables or disables PAM sessions when new sessions are started.  
   

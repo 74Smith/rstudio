@@ -91,9 +91,17 @@ bool parseHeaderRewriteRule(std::string rule,
 
 std::string getUsernameFromHeader(const core::http::Request& request)
 {
-      // get the header
-   std::string header = server::options().getOverlayOption(kAuthProxyUserHeader);
-   std::string usernameHeader = request.headerValue(header);
+   // get the username value from headers but ensure there's only one occurrence of the header
+   // HTTP allows sending the same header twice but the proxy should send it once, so there
+   // might be something fishy going on - returns no username and issue a warning in that case
+   std::string headerName = server::options().getOverlayOption(kAuthProxyUserHeader);
+   std::vector<std::string> usernameHeaders = http::headerValues(request.headers(), headerName);
+   if (usernameHeaders.size() != 1)
+   {
+      LOG_WARNING_MESSAGE("Rejected request due to multiple occurrences of the header defined by the option " kAuthProxyUserHeader ". Please see the server documentation section on [Proxy Security Considerations] for details.");
+      return std::string();
+   }
+   std::string usernameHeader = usernameHeaders[0];
 
    // apply re-write rule if we have one
    std::string rewriteRule = server::options().getOverlayOption(kAuthProxyUserHeaderRewrite);
@@ -264,7 +272,7 @@ Error initialize()
 
       if (server::getServerBoolOption(kAuthProxyRequireHmac))
       {
-         LOG_WARNING_MESSAGE("The option " kAuthProxyRequireHmac " has been deprecated. The RStudio Server documentation section for [Proxied Authentication] offers a few steps on how to secure it.");
+         return Error("Unsupported option", 1, "The option " kAuthProxyRequireHmac " is no longer supported. The RStudio Server documentation section for [Proxy Security Considerations] offers other recommendations to be used instead.", ERROR_LOCATION);
       }
 
       // validate header rewrite rule if we have one

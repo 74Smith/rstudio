@@ -674,7 +674,8 @@
             "type": "bool",
             "defaultValue": false,
             "isDeprecated": true,
-            "description": "Used in previous releases to require HMAC signatures from the proxy to authenticate. The RStudio Server documentation for proxy authentication section offers a few steps on how to secure it."
+            "isHidden": true,
+            "description": "Used in previous releases to require HMAC signatures from the proxy."
          },
          {
             "name": {"constant": "kAuthPamSessionsEnabled", "value": "auth-pam-sessions-enabled"},
