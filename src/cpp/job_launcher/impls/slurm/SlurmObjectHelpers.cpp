@@ -1074,15 +1074,24 @@ Error jobToSlurmCommand(
       }
    }
 
+   const std::set<SlurmConstraint>& custConstraints = options().constraints();
    if (!pJob->placementConstraints.empty())
    {
       for (const auto& con: pJob->placementConstraints)
       {
+         auto itr = custConstraints.find(con.name);
          if (con.name == kGresConstraint)
          {
             std::string gres = BatchOptions::Gres().toString(con.value);
             pSlurmJob->args().push_back(gres);
             runJob.args().push_back(gres);
+         }
+         else if (itr != custConstraints.end())
+         {
+            std::string arg = "--";
+            arg.append(itr->Option).append("=").append(con.value);
+            pSlurmJob->args().push_back(arg);
+            runJob.args().push_back(arg);
          }
       }
    }
