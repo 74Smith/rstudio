@@ -37,7 +37,7 @@ namespace std {
    using rstudio::job_launcher::impls::slurm::SlurmConstraint;
    std::ostream& operator<<(std::ostream& os, const SlurmConstraint& constraint)
    {
-      return os << constraint.Name << "=" << constraint.Option;
+      return os << boost::replace_all_copy(constraint.Name, " ", "-") << "=" << constraint.Option;
    }
 
    std::istream& operator>>(std::istream& is, SlurmConstraint& constraint)
@@ -53,7 +53,7 @@ namespace std {
          return is;
       }
 
-      constraint.Name = keyPair[0];
+      constraint.Name = boost::replace_all_copy(keyPair[0], "-", " ");
       constraint.Option = keyPair[1];
       return is;
    }
