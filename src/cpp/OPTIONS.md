@@ -25,9 +25,9 @@ The following conditions are accepted for options in the different states:
 - A deprecated option can also be hidden to not be listed by `generate-options.R` in the server docs _appendix_.
 - A deprecated option may no longer be used in the code but we keep the option around to not break existing customers.
 - A public option most likely needs to be in the server docs.
-- A public option which's obscure or rarely used can be only listed in the server docs _appendix_ and have no other mention in the server docs.
+- A public option which is obscure or rarely used can only be listed in the server docs _appendix_ and have no other mention in the server docs.
 - A hidden option **must not** be in the server docs. Also, `generate-options.R` does not list a hidden option in the server docs _appendix_.
-- A hidden or public options that's not deprecated must be used in the code. Otherwise, it's a dead option.
+- A hidden or public option that's not deprecated must be used in the code. Otherwise, it's a dead option.
 
 In order to make it easier to evaluate these conditions, you can run the `./report-options.sh` script.
 
