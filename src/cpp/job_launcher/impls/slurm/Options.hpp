@@ -36,6 +36,15 @@ struct SlurmConstraint
    std::string Name;
    std::string Option;
 
+   SlurmConstraint() = default;
+
+   // Intentionally not explicit to allow for finding on a string.
+   SlurmConstraint(const std::string& name, const std::string& option = "") :
+      Name(name),
+      Option(option)
+   {
+   }
+
    bool operator<(const SlurmConstraint& rhs) const
    {
       return Name < rhs.Name;
