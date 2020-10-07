@@ -126,7 +126,10 @@ core::ProgramStatus Options::readImpl(
        "whether to allow users to request custom GRES resources when launching a job")
       ("constraints",
        value<std::set<SlurmConstraint> >(&constraints_)->default_value({}),
-       "custom slurm options to expose when submitting a job");
+       "custom slurm options to expose when submitting a job")
+      ("allow-requeue",
+       value<bool>(&allowRequeue_)->default_value(false),
+       "whether to allow jobs to be requeued by Slurm");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 
