@@ -633,7 +633,8 @@ Error SlurmApi::streamJobs(const std::string& username,
                                                           cancelFlag,
                                                           flagMutex));
       }
-   });
+   },
+   options().verboseDebugLogs());
 
    // If there was an error updating the job status, try getting the jobs again in 5 seconds.
    if (error)
@@ -823,7 +824,7 @@ Error SlurmApi::readJobMetadata(const std::string& username,
 
    ProcessResult result;
 
-   command_utils::runCommand(command, username, args, &result);
+   command_utils::runCommand(command, username, args, &result, options().verboseDebugLogs());
 
    if (result.exitStatus != 0)
    {
@@ -891,7 +892,8 @@ Error SlurmApi::getJobSummary(const std::string& id,
 Error SlurmApi::getJobSummary(const std::string& id,
                               const std::string& username,
                               bool shortFormat,
-                              const GetJobsHandler& onResult)
+                              const GetJobsHandler& onResult,
+                              bool logSpawn)
 {
    SlurmCommand queueCmd = SlurmCommands::Queue();
    queueCmd.args().push_back(shortFormat ?
@@ -906,6 +908,7 @@ Error SlurmApi::getJobSummary(const std::string& id,
    return doExecCmd(
       queueCmd,
       username,
+      {},
       [shortFormat, onResult] (const std::string& jobSummStr, Error error)
       {
          JobList jobSummaries;
@@ -914,7 +917,8 @@ Error SlurmApi::getJobSummary(const std::string& id,
 
          error = parseSlurmJobSummaries(jobSummStr, shortFormat, &jobSummaries);
          onResult(jobSummaries, error);
-      });
+      },
+      logSpawn);
 }
 
 Error SlurmApi::getJobSummarySync(const std::string& username, JobList* pJobSummaries)
@@ -968,7 +972,8 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
 Error SlurmApi::doExecCmd(const SlurmCommand& command,
                           const std::string& username,
                           const std::vector<std::pair<std::string, std::string> >& environment,
-                          const CommandResultHandler& onResult)
+                          const CommandResultHandler& onResult,
+                          bool logSpawn)
 {
    boost::shared_ptr<std::string> cmdResult = boost::make_shared<std::string>();
    boost::shared_ptr<std::string> errorStr = boost::make_shared<std::string>();
@@ -1005,7 +1010,7 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
       onResult(*cmdResult, err);
    };
 
-   return command_utils::runCommandAsync(supervisor_, command, username, environment, callbacks);
+   return command_utils::runCommandAsync(supervisor_, command, username, environment, callbacks, nullptr, logSpawn);
 }
 void SlurmApi::onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
                           const boost::system::error_code& ec,

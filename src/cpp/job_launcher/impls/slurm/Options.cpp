@@ -78,9 +78,12 @@ core::ProgramStatus Options::readImpl(
       ("unprivileged",
        value<bool>(&unprivileged_)->default_value(false),
        "unprivileged mode - may not change user, may attempt to run without root, no root required for child processes")
-        ("rsandbox-path",
-         value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
-         "path to rsandbox executable");
+      ("rsandbox-path",
+       value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
+       "path to rsandbox executable")
+      ("verbose-debug-logs",
+       value<bool>(&verboseDebugLogs_)->default_value(false),
+       "whether to enable verbose debug logging or not");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 
