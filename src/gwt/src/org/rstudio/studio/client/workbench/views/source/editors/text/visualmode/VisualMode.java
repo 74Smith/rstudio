@@ -62,6 +62,7 @@ import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.source.Source;
+import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
 import org.rstudio.studio.client.workbench.views.source.editors.text.Scope;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ScopeList;
@@ -674,7 +675,10 @@ public class VisualMode implements VisualModeEditorSync,
       
       // initially disable code commands (they will be re-enabled later when an
       // editor has focus)
-      setCodeCommandsEnabled(false);
+      if (isActivated())
+      {
+         setCodeCommandsEnabled(false);
+      }
    }
    
    
@@ -1253,6 +1257,14 @@ public class VisualMode implements VisualModeEditorSync,
                   // exits a code chunk as well as when the entire widget loses
                   // focus.
                   setCodeCommandsEnabled(false);
+                  
+                  // Also clear the last focused Ace editor. This is normally
+                  // used by addins which need to target the 'active' editor,
+                  // with the 'active' state persisting after other UI elements
+                  // (e.g. the Addins toolbar) has been clicked. However, if
+                  // focus has been moved to a new editor context, then we instead
+                  // want to clear that state.
+                  AceEditor.clearLastFocusedEditor();
                }
             });
              

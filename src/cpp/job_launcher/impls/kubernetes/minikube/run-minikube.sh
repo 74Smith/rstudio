@@ -113,5 +113,6 @@ echo "Add the following to /etc/rstudio/launcher.kubernetes.conf:"
 echo "---"
 echo "auth-token=$KUBERNETES_AUTH_TOKEN"
 echo "api-url=https://$(minikube ip):8443"
+echo "verify-ssl-certs=0"
 
 
