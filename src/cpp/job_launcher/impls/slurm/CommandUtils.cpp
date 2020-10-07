@@ -71,9 +71,10 @@ Error
 runCommand(const std::string& command,
            const std::string& username,
            const std::vector<std::string>& arguments,
-           core::system::ProcessResult* pResult)
+           core::system::ProcessResult* pResult,
+           bool logSpawn)
 {
-   return process_spawning::runCommand(command, arguments, getRealUser(username), pResult);
+   return process_spawning::runCommand(command, arguments, getRealUser(username),  pResult, logSpawn);
 }
 
 Error
@@ -98,7 +99,8 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
                 const std::string& username,
                 const std::vector<std::pair<std::string, std::string> >& environment,
                 const ProcessCallbacks& callbacks,
-                boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+                boost::shared_ptr<AsioAsyncChildProcess>* pChild,
+                bool logSpawn)
 {
    const std::string empty;
    std::string processedCommand = slurmCommand.command();
@@ -143,7 +145,8 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       empty,
       std::vector<Mount>(),
       callbacks,
-      pChild);
+      pChild,
+      logSpawn);
 }
 
 } // namespace command_utils

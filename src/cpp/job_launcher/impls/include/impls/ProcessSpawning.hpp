@@ -35,7 +35,7 @@ runCommand(const std::string& command, const std::string& username,
 
 core::Error
 runCommand(const std::string& command, const std::vector<std::string>& args,
-           const std::string& user, core::system::ProcessResult* pResult);
+           const std::string& user, core::system::ProcessResult* pResult, bool logSpawn = true);
 
 core::Error
 runCommand(const std::string& command,
@@ -44,7 +44,8 @@ runCommand(const std::string& command,
            const std::string& username, const std::string& stdoutFile,
            const std::string& stderrFile, const std::string& workingDirectory,
            const std::string& pamProfile, const std::string& password,
-           const std::vector<Mount>& mounts, core::system::ProcessResult* pResult);
+           const std::vector<Mount>& mounts, core::system::ProcessResult* pResult,
+           bool logSpawn = false);
 
 core::Error
 runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
@@ -61,7 +62,8 @@ runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
                 const std::string& stderrFile, const std::string& workingDirectory,
                 const std::string& pamProfile, const std::string& password,
                 const std::vector<Mount>& mounts, const core::system::ProcessCallbacks& callbacks,
-                boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
+                boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr,
+                bool logSpawn = true);
 
 core::Error
 terminateAsyncChild(const boost::shared_ptr<core::system::AsioAsyncChildProcess>& child);
