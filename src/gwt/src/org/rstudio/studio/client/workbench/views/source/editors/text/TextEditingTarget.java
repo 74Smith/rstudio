@@ -85,6 +85,7 @@ import org.rstudio.studio.client.common.rnw.RnwWeave;
 import org.rstudio.studio.client.common.synctex.Synctex;
 import org.rstudio.studio.client.common.synctex.SynctexUtils;
 import org.rstudio.studio.client.common.synctex.model.SourceLocation;
+import org.rstudio.studio.client.events.GetEditorContextEvent;
 import org.rstudio.studio.client.htmlpreview.events.ShowHTMLPreviewEvent;
 import org.rstudio.studio.client.htmlpreview.model.HTMLPreviewParams;
 import org.rstudio.studio.client.notebook.CompileNotebookOptions;
@@ -127,6 +128,7 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
 import org.rstudio.studio.client.workbench.prefs.model.UserState;
 import org.rstudio.studio.client.workbench.ui.FontSizeManager;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
@@ -4793,8 +4795,7 @@ public class TextEditingTarget implements
       final WordWrapCursorTracker wwct = new WordWrapCursorTracker(
                                                 cursorRowIndex, cursorColIndex);
 
-      int maxLineLength =
-                        prefs_.marginColumn().getValue() - prefix.length();
+      int maxLineLength = prefs_.marginColumn().getValue() - prefix.length();
 
       WordWrap wordWrap = new WordWrap(maxLineLength, false)
       {
@@ -7561,6 +7562,11 @@ public class TextEditingTarget implements
    {
       return rContext_;
    }
+   
+   public RnwCompletionContext getRnwCompletionContext()
+   {
+      return compilePdfHelper_;
+   }
 
    public static void syncFontSize(
                               ArrayList<HandlerRegistration> releaseOnDismiss,
@@ -8132,14 +8138,42 @@ public class TextEditingTarget implements
    
    public void getEditorContext()
    {
-      ensureTextEditorActive(() ->
+      if (visualMode_.isActivated())
       {
-         SourceColumnManager.getEditorContext(
-               getId(),
-               getPath(),
-               getDocDisplay(),
-               server_);
-      });
+         ensureVisualModeActive(() ->
+         {
+            AceEditor activeEditor = AceEditor.getLastFocusedEditor();
+            if (activeEditor == null)
+            {
+               GetEditorContextEvent.SelectionData data =
+                     GetEditorContextEvent.SelectionData.create(
+                           StringUtil.notNull(getId()),
+                           StringUtil.notNull(getPath()),
+                           "",
+                           JavaScriptObject.createArray().cast());
+
+               server_.getEditorContextCompleted(data, new VoidServerRequestCallback());
+               return;
+            }
+            
+            SourceColumnManager.getEditorContext(
+                  getId(),
+                  getPath(),
+                  activeEditor,
+                  server_);
+         });
+      }
+      else
+      {
+         ensureTextEditorActive(() ->
+         {
+            SourceColumnManager.getEditorContext(
+                  getId(),
+                  getPath(),
+                  getDocDisplay(),
+                  server_);
+         });
+      }
    }
    
    public void withEditorSelection(final CommandWithArg<String> callback)

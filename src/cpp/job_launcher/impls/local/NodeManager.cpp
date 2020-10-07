@@ -594,6 +594,11 @@ void NodeManager::onGetJobResponse(const http::Response& response,
          std::string newStatus = pJob->status;
          pJob->status = "";
 
+         // note - we just downloaded this job for the first time from the owning node
+         // as such, it has its own lastUpdateTime relative to its own clock which may not be in sync with our own
+         // because of this, we need to ensure that the lastUpdateTime is not set so that the update is not discarded
+         pJob->lastUpdateTime = boost::posix_time::not_a_date_time;
+
          jobRepository_->insertJob(pJob);
          notifier_->updateJobStatus(jobLock, pJob, newStatus, std::string(), timestamp);
       }
