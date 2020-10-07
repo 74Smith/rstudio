@@ -746,9 +746,12 @@ Error SlurmApi::submitJob(
       onResult(jobError);
    };
 
+   // If this is an admin user, the job needs to be submitted as root _not_ as the slurm-service-user.
+   // The job will be submitted on behalf of the user specified in the request, and Slurm only allows the root user to 
+   // do that.
    return doExecCmd(
       submitJobCommand,
-      username,
+      username == "*" ? "root" : username,
       pJob->environment,
       [=](const std::string& cmdResult, Error error)
    {
