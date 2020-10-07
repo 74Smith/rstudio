@@ -35,7 +35,7 @@ namespace std
    {
       for (auto item : vec)
       {
-         os << item << ",";
+         os << item << " ";
       }
 
       return os;
@@ -52,34 +52,7 @@ namespace std
 
       return os;
    }
-
-   // needed to parse comma-separated lists from options files directly into a vector
-   // There must be an operator>>(std::istream&, T&) in the std namespace to compile for type T
-   template <typename T>
-   inline std::istream& operator>>(std::istream& is, std::vector<T>& vec)
-   {
-      std::string list;
-      is >> list;
-
-      std::vector<std::string> splitList;
-      boost::split(splitList, list, boost::is_any_of(","));
-
-      for (const auto& strVal : splitList)
-      {
-         T value;
-         std::stringstream stream(strVal);
-         stream >> value;
-         if (stream.fail())
-         {
-            is.setstate(stream.rdstate());
-            return is;
-         }
-         vec.push_back(value);
-      }
-
-      return is;
-   }
-
+   
    // needed to parse comma-separated lists from options files directly into a set
    // There must be an operator>>(std::istream&, T&) in the std namespace to compile for type T
    template <typename T>
