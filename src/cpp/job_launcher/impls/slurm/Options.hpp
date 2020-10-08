@@ -74,6 +74,8 @@ public:
 
    const std::set<SlurmConstraint>& constraints() { return constraints_; };
 
+   bool allowRequeue() const { return allowRequeue_; };
+
 protected:
    core::ProgramStatus readImpl(
       int argc,
@@ -104,6 +106,8 @@ private:
    bool enableGres_;
 
    std::set<SlurmConstraint> constraints_;
+
+   bool allowRequeue_;
 };
 
 } // namespace slurm

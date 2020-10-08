@@ -1011,6 +1011,9 @@ Error jobToSlurmCommand(
    assert(pSlurmJob);
    *pSlurmJob = SlurmCommands::Batch();
 
+   if (!options().allowRequeue())
+      pSlurmJob->args().push_back(BatchOptions::NoRequeue().toString());
+
    // Set up the srun commands for each of the three steps
    SlurmCommand runJobMetadata = SlurmCommands::Run();
    SlurmCommand runJob = SlurmCommands::Run();

@@ -115,6 +115,7 @@ struct BatchOptions
    static const SlurmOption& Group();
    static const SlurmOption& JobName();
    static const SlurmOption& Memory();
+   static const SlurmOption& NoRequeue();
    static const SlurmOption& Output();
    static const SlurmOption& Partitions();
    static const SlurmOption& User();

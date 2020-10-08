@@ -28,6 +28,7 @@ The Slurm Job Launcher Plugin provides the capability to launch executables on a
 | enable-gpus               | Whether to allow users to request GPU resources when submitting jobs. The types of GPUs available for request can be controlled via the `gpu-types` option.                                                                                                                               | **N**          | 0                                         |
 | enable-gres               | Whether to allow users to request arbitrary GRES resources when submitting jobs. The value of this field will be passed directly to the `--gres` option provided by `sbatch`.                                                                                                             | **N**          | 0                                         |
 | gpu-types                 | A comma-separated list of GPU types that are available. If GPUs are enabled and this field is empty, users will be able to request general GPUs (i.e. `sbatch --gpus=<n>`. Otherwise users will be able to request GPUs for each type (i.e. `sbatch --gpus=<type>:<n>[,<type>:<n>]`).     | **N**          |                                           |
+| allow-requeue             | Whether to allow jobs submitted through the Slurm Launcher Plugin to be requeued by Slurm. This option requires special consideration when using with RStudio Launcher Sessions. See [Using the Slurm Launcher Plugin with RSP](#slurm-rsp) for more details.                             | **N**          | 0                                         |
 
 ### User and Group Profiles {#slurm-profiles}
 
@@ -131,11 +132,13 @@ gpu-types=tesla,v100
 
 ## Using the Slurm Launcher Plugin with RSP {#slurm-rsp}
 
-To support launching RSP R Sessions via the Slurm Launcher plugin, the following must be true in addition to the requirments listed in the [Slurm Cluster Requirements] section:
+To support launching RSP R Sessions via the Slurm Launcher plugin, the following must be true in addition to the requirements listed in the [Slurm Cluster Requirements] section:
 
 * The RSP host must have network access to every Slurm node that may run an R Session via any TCP port
 * Slurm nodes must have network access to the RSP host via the `launcher-sessions-callback-address` in order to support launcher jobs via the session, as described in the [RSP Launcher Configuration documentation](https://docs.rstudio.com/ide/server-pro/latest/job-launcher.html#configuration-2)
-* To encorporate R Session configurations, `rsession.conf` must be accessible by all Slurm nodes that may run R Sessions. The default expected location can be changed by adding `rsession-config-file=<path/to/rsession.conf>` to `/etc/rstudio/rserver.conf`
+* To incorporate R Session configurations, `rsession.conf` must be accessible by all Slurm nodes that may run R Sessions. The default expected location can be changed by adding `rsession-config-file=<path/to/rsession.conf>` to `/etc/rstudio/rserver.conf`
+
+If the `allow-requeue` option in `launcher.slurm.conf` is enabled (i.e. `allow-requeue=1`) and RStudio R Sessions may be preempted by higher priority jobs, it is advisable to set the Slurm preemption mode to `SUSPEND` rather than `REQUEUE` to avoid any loss of data in the Session. For more details, please see the [Slurm Preemption Documentation](https://slurm.schedmd.com/preempt.html).
 
 ## Multiple Versions of R and Module Loading {#slurm-rsp-multi-r}
 
