@@ -15,6 +15,11 @@
 
 #include "Options.hpp"
 
+#include <iostream>
+
+#include <boost/algorithm/string.hpp>
+#include <boost/regex.hpp>
+
 #include <core/ProgramOptions.hpp>
 
 #include <core/system/Xdg.hpp>
@@ -67,7 +72,7 @@ core::ProgramStatus Options::readImpl(
        "the user to run slurm service commands as")
       ("profile-config",
        value<std::string>(&profileConfig_)->default_value(
-           core::system::xdg::systemConfigFile(kProfilesDefaultFile).getAbsolutePath()),
+          core::system::xdg::systemConfigFile(kProfilesDefaultFile).getAbsolutePath()),
        "the user to run slurm service commands as")
       ("user-storage-path",
        value<std::string>(&userStoragePath_)->default_value(kDefaultStoragePath),
@@ -83,7 +88,16 @@ core::ProgramStatus Options::readImpl(
        "path to rsandbox executable")
       ("verbose-debug-logs",
        value<bool>(&verboseDebugLogs_)->default_value(false),
-       "whether to enable verbose debug logging or not");
+       "whether to enable verbose debug logging or not")
+      ("enable-gpus",
+       value<bool>(&enableGpus_)->default_value(false),
+       "whether to allow users to request GPU resources when launching a job")
+      ("gpu-types",
+       value<std::set<std::string> >(&gpuTypes_)->default_value({}),
+       "the types of GPUs available when requesting jobs - each type must match one of the GPU types available in the Slurm cluster exactly")
+      ("enable-gres",
+       value<bool>(&enableGres_)->default_value(false),
+       "whether to allow users to request custom GRES resources when launching a job");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 

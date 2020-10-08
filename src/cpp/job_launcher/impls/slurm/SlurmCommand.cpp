@@ -87,6 +87,24 @@ const SlurmOption& BatchOptions::Error()
    return error;
 }
 
+const SlurmOption& BatchOptions::Gres()
+{
+   static const SlurmOption gres = SlurmOption("--gres");
+   return gres;
+}
+
+const SlurmOption& BatchOptions::Group()
+{
+   static const SlurmOption group = SlurmOption("--gid");
+   return group;
+}
+
+const SlurmOption& BatchOptions::GpuCount()
+{
+   static const SlurmOption gpus = SlurmOption("--gpus");
+   return gpus;
+}
+
 const SlurmOption& BatchOptions::JobName()
 {
    static const SlurmOption jobName = SlurmOption("--job-name");
@@ -115,12 +133,6 @@ const SlurmOption& BatchOptions::User()
 {
    static const SlurmOption user = SlurmOption("--uid");
    return user;
-}
-
-const SlurmOption& BatchOptions::Group()
-{
-   static const SlurmOption group = SlurmOption("--gid");
-   return group;
 }
 
 const SlurmOption& BatchOptions::WorkingDir()
