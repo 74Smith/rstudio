@@ -64,6 +64,7 @@ const std::string kStdinEscapeStart = " <<\"" + kStdinEscape + "\"\n";
 const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 
 constexpr char const* kArgsStart = "args=";
+constexpr char const* kConStart = "con=";
 constexpr char const* kCmdStart = "cmd=";
 constexpr char const* kExeStart = "exe=";
 constexpr char const* kStdInStart = "stdin=";
@@ -74,10 +75,60 @@ constexpr char const* kNodeResp = "Node";
 
 constexpr char const* kMagicCommand = "(echo && echo " kStreamEndMagic ") | tee /dev/stderr" ;
 
+constexpr char const* kGpusResource = "GPUs";
+
+// Forward decl of functions:
+std::string escapeValue(const std::string& value);
+
 thread::ThreadsafeSet<std::string>& jobsToSkip()
 {
    static thread::ThreadsafeSet<std::string> set;
    return set;
+}
+
+std::string buildJobMetadata(const JobPtr& job)
+{
+   std::string cmdArgs;
+   for (const std::string& arg : job->args)
+   {
+      if (!cmdArgs.empty())
+         cmdArgs += ",";
+
+      cmdArgs += escapeValue(arg);
+   }
+
+   std::string tags;
+   for (const std::string& tag: job->tags)
+   {
+      if (!tags.empty())
+         tags += ",";
+
+      tags += escapeValue(tag);
+   }
+
+   std::string constraints;
+   for (const auto& con: job->placementConstraints)
+   {
+      if (!constraints.empty())
+         constraints += ",";
+
+      constraints += escapeValue(escapeValue(con.name) + "=" + escapeValue(con.value));
+   }
+
+   std::string jobMetadata =
+      (job->args.empty() ? "" : kArgsStart + cmdArgs + ";") +
+      (job->command.empty() ? "" : kCmdStart + escapeValue(job->command) + ";") +
+      (job->exe.empty() ? "" : kExeStart + escapeValue(job->exe + ";")) +
+      (job->stdin.empty() ? "" : kStdInStart + escapeValue(job->stdin) + ";") +
+      (job->tags.empty() ? "" : kTagsStart + tags + ";") +
+      (job->placementConstraints.empty() ? "" : kConStart + constraints + ";");
+
+   std::string encodedMetadata;
+   std::vector<unsigned char> data;
+   std::copy(jobMetadata.begin(), jobMetadata.end(), std::back_inserter(data));
+   system::crypto::base64Encode(data, encodedMetadata);
+
+   return encodedMetadata;
 }
 
 bool containsField(const std::string& responseType,
@@ -114,13 +165,16 @@ inline std::string formatFilePath(const std::string& defaultRootPath, const std:
 std::string escapeValue(const std::string& value)
 {
    // Escape '%' as '%%'.
-   std::string result = boost::replace_all_copy(value, "%", "%%");
+   std::string result = boost::replace_all_copy(value, "%", "%p");
 
    // Replace ',' with %c
    boost::replace_all(result, ",", "%c");
 
-   // Replace ';' with %c
-   boost::replace_all(result, ",", "%s");
+   // Replace ';' with %s
+   boost::replace_all(result, ";", "%s");
+
+   // Replace '=' with %e
+   boost::replace_all(result, "=", "%e");
 
    return result;
 }
@@ -134,31 +188,21 @@ std::string unescapeValue(const std::string& value)
    // If this % is the last character in the string, there's no point checking whether it escapse something.
    while ((pos != std::string::npos) && (pos < (valueCopy.size() - 1)))
    {
-      size_t currPos = pos - 1;
-
-      // Find the number of consecutive %'s. If there's an even number of %'s before this %, then this % isn't escaped,
-      // so the letter after it must be. If there's an odd number, this % must be escaped and the letter after it isn't.
-      while ((currPos >= 0) && (valueCopy[currPos--] == '%'));
-      bool isPercentEscaped = ((pos - (currPos + 1)) % 2) == 0;
-
-      if (!isPercentEscaped)
-      {
-         if (valueCopy[pos + 1] == 'c')
-            valueCopy.replace(pos, 2, ",");
-         else if (valueCopy[pos + 1] == 's')
-            valueCopy.replace(pos, 2, ";");
-         else
-            valueCopy.replace(pos, 2, std::string(1, valueCopy[pos + 1])); // This isn't a special character, just replace it with itself.
-
-         // We just turned 2 characters into 1, so go back one and start searching from there.
-         --pos;
-      }
+      if (valueCopy[pos + 1] == 'c')
+         valueCopy.replace(pos, 2, ",");
+      else if (valueCopy[pos + 1] == 's')
+         valueCopy.replace(pos, 2, ";");
+      else if (valueCopy[pos + 1] == 'e')
+         valueCopy.replace(pos, 2, "=");
+      else if ((valueCopy[pos + 1] == 'p') || (valueCopy[pos + 1] == '%'))
+         valueCopy.replace(pos, 2, "%");
+      // This isn't a special character, just replace it with itself.
+      else
+         valueCopy.replace(pos, 2, std::string(1, valueCopy[pos + 1])); 
 
       pos = valueCopy.find('%', pos + 1);
    }
 
-   // Now any %'s should be escaped by %.
-   boost::replace_all(valueCopy, "%%", "%");
    return valueCopy;
 }
 
@@ -238,13 +282,12 @@ Error parseJobName(const std::string& jobName, JobDesc* pJob)
 
 Error populateJobMetadata(JobDesc* pJob)
 {
-
    // Clear out any previously parsed resources as they aren't useful and ensure all fields which appear in the job desc.
    (*pJob)[JobField::Arguments] = "";
    (*pJob)[JobField::Command] = "";
+   (*pJob)[JobField::Constraints] = "";
    (*pJob)[JobField::Exe] = "";
    (*pJob)[JobField::Input] = "";
-   (*pJob)[JobField::Resources] = "";
    (*pJob)[JobField::Tags] = "";
 
    // Get the real username.
@@ -303,6 +346,8 @@ Error populateJobMetadata(JobDesc* pJob)
          (*pJob)[JobField::Tags] = boost::replace_all_copy(fieldValue, kTagsStart, "");
       else if (fieldName == kStdInStart)
          (*pJob)[JobField::Input] = boost::replace_all_copy(fieldValue, kStdInStart, "");
+      else if (fieldName == kConStart)
+         (*pJob)[JobField::Constraints] = boost::replace_all_copy(fieldValue, kConStart, "");
       else if (!fieldName.empty() && fieldValue.empty())
          log::logWarningMessage(
             "Unexpected field in job metadata with name \"" + fieldName + "\" and value \"" + fieldValue + "\".",
@@ -514,6 +559,14 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
 }
 
 } // anonymous namespace
+
+std::string gpuResourceName(const std::string& type)
+{
+   if (type.empty())
+      return kGpusResource;
+
+   return std::string(kGpusResource) + " (" + type + ")";
+}
 
 Error formatUserStoragePath(
    const std::string& user,
@@ -840,9 +893,24 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    pJob->id = slurmJob.find(JobField::Id)->second;
    pJob->name = slurmJob.find(JobField::Name)->second;
 
-   // Parse arguments & tags.
+   // Parse arguments, constraints, and tags.
+   std::vector<std::string> constraints;
    parseCommaList(slurmJob.find(JobField::Arguments)->second, &pJob->args);
    parseCommaList(slurmJob.find(JobField::Tags)->second, &pJob->tags);
+   parseCommaList(slurmJob.find(JobField::Constraints)->second, &constraints);
+
+   for (const auto& constraint: constraints)
+   {
+      std::vector<std::string> split;
+      boost::split(split, constraint, boost::is_any_of("="));
+      if (split.size() != 2)
+         return Error(
+            errc::ParseError,
+            "Unexpected format for \"constraint\" field in job metadata for job " + pJob->id + ": " + constraint,
+            ERROR_LOCATION);
+
+      pJob->placementConstraints.emplace_back(unescapeValue(split[0]), unescapeValue(split[1]));
+   }
 
    pJob->user = slurmJob.find(JobField::User)->second;
 
@@ -857,23 +925,45 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    // Parse the resource limits.
    std::vector<std::string> resources;
    boost::split(resources, slurmJob.find(JobField::Resources)->second, boost::is_any_of(","));
-   for (std::string resource: resources)
+   for (const auto& resource: resources)
    {
       std::vector<std::string> split;
       boost::split(split, resource, boost::is_any_of("="));
       if (split.size() == 2)
       {
-         if (split[0] == "cpu")
+         const std::string& key = split[0];
+         const std::string& value = split[1];
+         if (key == "cpu")
          {
             pJob->resourceLimits.emplace_back(
                   ResourceLimit::Type::CpuCount,
-                  split[1]);
+                  value);
          }
-         else if (split[1] == "mem")
+         else if (key == "mem")
          {
             pJob->resourceLimits.emplace_back(
                   ResourceLimit::Type::Memory,
-                  split[2]);
+                  value);
+         }
+      }
+   }
+
+   // Parse the extra resource limits
+   if (slurmJob.find(JobField::ExtraResources) != slurmJob.end())
+   {
+      std::vector<std::string> extraResources;
+      boost::split(extraResources, slurmJob.find(JobField::ExtraResources)->second, boost::is_any_of(","));
+      for (const auto& resource: extraResources)
+      {
+         std::vector<std::string> split;
+         boost::split(split, resource, boost::is_any_of(":"));
+         // The format is either gpu:<num> or gpu:<type>:<num>, so there should be 2 or 3 values. Otherwise skip it.
+         if ((split.size() > 1) && (split.size() < 4) && (split[0] == "gpu"))
+         {
+            if (split.size() > 2)
+               pJob->resourceLimits.emplace_back(gpuResourceName(split[1]), split[2]);
+            else
+               pJob->resourceLimits.emplace_back(gpuResourceName(), split[1]);
          }
       }
    }
@@ -921,33 +1011,8 @@ Error jobToSlurmCommand(
    assert(pSlurmJob);
    *pSlurmJob = SlurmCommands::Batch();
 
-   // Build the run command for echoing the job metadata. Request a very small amount of resources so it should always
-   // be able to find a viable compute node.
-
-   std::string cmdArgs;
-   for (const std::string& arg : pJob->args)
-   {
-      if (!cmdArgs.empty())
-         cmdArgs += ",";
-
-      cmdArgs += escapeValue(arg);
-   }
-
-   std::string cmdTags;
-   for (const std::string& tag: pJob->tags)
-   {
-      if (!cmdTags.empty())
-         cmdTags += ",";
-
-      cmdTags += escapeValue(tag);
-   }
-
-   std::string jobMetadata =
-      (pJob->args.empty() ? "" : kArgsStart + cmdArgs + ";") +
-      (pJob->command.empty() ? "" : kCmdStart + escapeValue(pJob->command) + ";") +
-      (pJob->exe.empty() ? "" : kExeStart + escapeValue(pJob->exe + ";")) +
-      (pJob->stdin.empty() ? "" : kStdInStart + escapeValue(pJob->stdin) + ";") +
-      (pJob->tags.empty() ? "" : kTagsStart + cmdTags + ";");
+   if (!options().allowRequeue())
+      pSlurmJob->args().push_back(BatchOptions::NoRequeue().toString());
 
    // Set up the srun commands for each of the three steps
    SlurmCommand runJobMetadata = SlurmCommands::Run();
@@ -956,6 +1021,7 @@ Error jobToSlurmCommand(
 
    if (!pJob->resourceLimits.empty())
    {
+      const std::set<std::string>& gpuTypes = options().gpuTypes();
       for (const ResourceLimit& limit: pJob->resourceLimits)
       {
          // Slurm does not accept fractional values - floor the value.
@@ -984,19 +1050,58 @@ Error jobToSlurmCommand(
             runJob.args().push_back(memory);
             runJobEnd.args().push_back(BatchOptions::Memory().toString("1M"));
          }
+         else if (limit.type == gpuResourceName())
+         {
+            std::string gpu = BatchOptions::GpuCount().toString(value);
+            pSlurmJob->args().push_back(gpu);
+            runJob.args().push_back(gpu);
+         }
+         else
+         {
+            std::string gpuRequest;
+            for (const auto& type: gpuTypes)
+            {
+               if (limit.type == gpuResourceName(type))
+               {
+                  if (!gpuRequest.empty())
+                     gpuRequest.append(",");
+                  gpuRequest.append(type).append(":").append(limit.value);
+               }
+            }
+
+            std::string gpu = BatchOptions::GpuCount().toString(gpuRequest);
+            pSlurmJob->args().push_back(gpu);
+            runJob.args().push_back(gpu);
+         }
       }
    }
 
-   // We've recorded resource limits, so base64 encode it and add it to the srun command arguments.
-   std::string encodedMetadata;
-   std::vector<unsigned char> data;
-   std::copy(jobMetadata.begin(), jobMetadata.end(), std::back_inserter(data));
-   system::crypto::base64Encode(data, encodedMetadata);
+   const std::set<SlurmConstraint>& custConstraints = options().constraints();
+   if (!pJob->placementConstraints.empty())
+   {
+      for (const auto& con: pJob->placementConstraints)
+      {
+         auto itr = custConstraints.find(con.name);
+         if (con.name == kGresConstraint)
+         {
+            std::string gres = BatchOptions::Gres().toString(con.value);
+            pSlurmJob->args().push_back(gres);
+            runJob.args().push_back(gres);
+         }
+         else if (itr != custConstraints.end())
+         {
+            std::string arg = "--";
+            arg.append(itr->Option).append("=").append(con.value);
+            pSlurmJob->args().push_back(arg);
+            runJob.args().push_back(arg);
+         }
+      }
+   }
 
    // Srun arguments have been added, so add the actual command for the job metadata output.
    runJobMetadata.args().emplace_back("echo");
    runJobMetadata.args().emplace_back("-E");
-   runJobMetadata.args().push_back(encodedMetadata);
+   runJobMetadata.args().push_back(buildJobMetadata(pJob));
 
    // Arguments are set, so add the actual command.
    runJob.args().push_back(pJob->exe.empty() ? pJob->command : pJob->exe);

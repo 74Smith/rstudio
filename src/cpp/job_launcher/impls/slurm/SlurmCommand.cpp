@@ -29,7 +29,7 @@ namespace slurm {
 
 const SlurmCommand& SlurmCommands::Batch()
 {
-   static const SlurmCommand batch = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue" });
+   static const SlurmCommand batch = SlurmCommand("sbatch", { "--ntasks=1", "--parsable" });
    return batch;
 }
 
@@ -87,16 +87,41 @@ const SlurmOption& BatchOptions::Error()
    return error;
 }
 
+const SlurmOption& BatchOptions::Gres()
+{
+   static const SlurmOption gres = SlurmOption("--gres");
+   return gres;
+}
+
+const SlurmOption& BatchOptions::Group()
+{
+   static const SlurmOption group = SlurmOption("--gid");
+   return group;
+}
+
+const SlurmOption& BatchOptions::GpuCount()
+{
+   static const SlurmOption gpus = SlurmOption("--gpus");
+   return gpus;
+}
+
 const SlurmOption& BatchOptions::JobName()
 {
    static const SlurmOption jobName = SlurmOption("--job-name");
    return jobName;
 
 }
+
 const SlurmOption& BatchOptions::Memory()
 {
    static const SlurmOption memory = SlurmOption("--mem");
    return memory;
+}
+
+const SlurmOption& BatchOptions::NoRequeue()
+{
+   static const SlurmOption noRequeue = SlurmOption("--no-requeue");
+   return noRequeue;
 }
 
 const SlurmOption& BatchOptions::Output()
@@ -115,12 +140,6 @@ const SlurmOption& BatchOptions::User()
 {
    static const SlurmOption user = SlurmOption("--uid");
    return user;
-}
-
-const SlurmOption& BatchOptions::Group()
-{
-   static const SlurmOption group = SlurmOption("--gid");
-   return group;
 }
 
 const SlurmOption& BatchOptions::WorkingDir()

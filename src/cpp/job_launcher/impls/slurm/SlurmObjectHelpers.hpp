@@ -29,6 +29,8 @@ namespace slurm {
 
 struct SlurmCommand;
 
+std::string gpuResourceName(const std::string& type = "");
+
 core::Error formatUserStoragePath(
    const std::string& user,
    const std::string& userStoragePath,

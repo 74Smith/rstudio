@@ -110,13 +110,15 @@ struct BatchOptions
    static const SlurmOption& Comment();
    static const SlurmOption& CpuCount();
    static const SlurmOption& Error();
-   static const SlurmOption& Exclusive();
+   static const SlurmOption& Gres();
+   static const SlurmOption& GpuCount();
+   static const SlurmOption& Group();
    static const SlurmOption& JobName();
    static const SlurmOption& Memory();
+   static const SlurmOption& NoRequeue();
    static const SlurmOption& Output();
    static const SlurmOption& Partitions();
    static const SlurmOption& User();
-   static const SlurmOption& Group();
    static const SlurmOption& WorkingDir();
 };
 

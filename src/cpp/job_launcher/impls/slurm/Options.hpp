@@ -18,6 +18,8 @@
 
 #include <impls/OptionsBase.hpp>
 
+#include <set>
+
 #include <shared_core/FilePath.hpp>
 
 #include "Constants.hpp"
@@ -28,6 +30,26 @@ namespace impls {
 namespace slurm {
 
 class Options;
+
+struct SlurmConstraint
+{
+   std::string Name;
+   std::string Option;
+
+   SlurmConstraint() = default;
+
+   // Intentionally not explicit to allow for finding on a string.
+   SlurmConstraint(const std::string& name, const std::string& option = "") :
+      Name(name),
+      Option(option)
+   {
+   }
+
+   bool operator<(const SlurmConstraint& rhs) const
+   {
+      return Name < rhs.Name;
+   }
+};
 
 Options &options();
 
@@ -44,6 +66,15 @@ public:
    core::FilePath slurmBinPath() const { return core::FilePath(slurmBinPath_); }
    bool unprivileged() const { return unprivileged_; }
    const std::string& rsandboxPath() const { return rsandboxPath_; }
+   bool verboseDebugLogs() const { return verboseDebugLogs_; }
+
+   bool enableGpus() const { return enableGpus_; };
+   const std::set<std::string>& gpuTypes() { return gpuTypes_; };
+   bool enableGres() const { return enableGres_; };
+
+   const std::set<SlurmConstraint>& constraints() { return constraints_; };
+
+   bool allowRequeue() const { return allowRequeue_; };
 
 protected:
    core::ProgramStatus readImpl(
@@ -67,6 +98,16 @@ private:
    std::string slurmBinPath_;
    bool unprivileged_;
    std::string rsandboxPath_;
+   bool verboseDebugLogs_;
+
+   // Job Submission Options
+   bool enableGpus_;
+   std::set<std::string> gpuTypes_;
+   bool enableGres_;
+
+   std::set<SlurmConstraint> constraints_;
+
+   bool allowRequeue_;
 };
 
 } // namespace slurm

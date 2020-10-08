@@ -50,13 +50,6 @@ The path to a file where the rserver daemon's pid is written.
 Type: string  
 Default: `/var/run/rstudio-server.pid  `
   
-#### **server-app-armor-enabled**   
-Indicates whether or not to enable AppArmor profiles for the rserver process.  
-**This option is deprecated and should not be used.**  
-  
-Type: bool  
-Default: `0  `
-  
 #### **server-set-umask**   
 If enabled, sets the rserver process umask to 022 on startup, which causes new files to have rw-r-r permissions.  
   
@@ -135,12 +128,6 @@ Indicates whether or not to allow access to the server health check URL.
 Type: bool  
 Default: `0  `
   
-#### **server-license-manager-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the license manager binary is located.  
-  
-Type: string  
-Default: `bin/license-manager  `
-  
 #### **server-license-type** {.pro-header}  
 Specifies whether to use remote (floating) or local (activation) licensing.  
   
@@ -158,18 +145,6 @@ The relative path from the RStudio installation directory, or absolute path wher
   
 Type: string  
 Default: `bin/rserver-balancer  `
-  
-#### **server-workspaces-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the rworkspaces binary is located.  
-  
-Type: string  
-Default: `bin/rworkspaces  `
-  
-#### **workspaces-www-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the rworkspaces WWW files are located.  
-  
-Type: string  
-Default: `www-workspaces  `
   
 #### **server-multiple-sessions** {.pro-header}  
 Indicates whether or not to allow multiple sessions per user.  
@@ -219,12 +194,6 @@ Indicates whether or not to allow access to the administration dashboard.
 Type: bool  
 Default: `0  `
   
-#### **admin-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the rserver-admin binary is located.  
-  
-Type: string  
-Default: `bin/rserver-admin  `
-  
 #### **admin-group** {.pro-header}  
 Limits admin dashboard access to users belonging to the specified group.  
   
@@ -237,12 +206,6 @@ Limits admin superusers to those belonging to the specified group.
 Type: string  
 Default: `<empty string>  `
   
-#### **admin-www-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the WWW files for the admin binary reside.  
-  
-Type: string  
-Default: `www-admin  `
-  
 #### **admin-monitor-log-use-server-time-zone** {.pro-header}  
 Indicates whether or not to use the server time zone when displaying the monitor log. If disabled, uses UTC.  
   
@@ -254,24 +217,6 @@ Specifies the path to the file containing the list of available R Versions in JS
   
 Type: string  
 Default: `/var/lib/rstudio-server/r-versions  `
-  
-#### **server-acls-helper-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the rserver-acls helper binary resides.  
-  
-Type: string  
-Default: `bin/rserver-acls  `
-  
-#### **rserver-session-reaper** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the rserver-session-reaper binary resides.  
-  
-Type: string  
-Default: `bin/rserver-session-reaper  `
-  
-#### **launcher-www-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the launcher WWW files reside.  
-  
-Type: string  
-Default: `www-launcher  `
   
 #### **launcher-address** {.pro-header}  
 Specifies the address of the Launcher service (local unix domain socket file or IP address).  
@@ -402,24 +347,6 @@ The path prefix added by a proxy to the incoming RStudio URL. This setting is us
 Type: string  
 Default: `Assume the root path '/' if not defined.  `
   
-#### **www-local-path**   
-The relative path from the RStudio installation directory, or absolute path where web assets are stored.  
-  
-Type: string  
-Default: `www  `
-  
-#### **www-symbol-maps-path**   
-The relative path from the RStudio installation directory, or absolute path, where symbol maps are stored.  
-  
-Type: string  
-Default: `www-symbolmaps  `
-  
-#### **www-use-emulated-stack**   
-Indicates whether or not to use GWT's emulated stack.  
-  
-Type: bool  
-Default: `0  `
-  
 #### **www-thread-pool-size**   
 The size of the threadpool from which requests will be serviced. This may be increased to enable more concurrency, but should only be done if the underlying hardware has more than 2 cores. It is recommended to use a value that is <= to the number of hardware cores, or <= to two times the number of hardware cores if the hardware utilizes hyperthreading.  
   
@@ -510,24 +437,6 @@ Indicates whether or not to include subdomains in HSTS protection.
 Type: bool  
 Default: `0  `
   
-#### **spdy-enabled** {.pro-header}  
-Enbles/disables SPDY.  
-  
-Type: bool  
-Default: `0  `
-  
-#### **spdy-headers-comp** {.pro-header}  
-Specifies the SPDY header compression level (0-9).  
-  
-Type: int  
-Default: `0  `
-  
-#### **spdy-chunk-size-kb** {.pro-header}  
-Specifies the SPDY max size in KB of chunks into which the response body is sliced.  
-  
-Type: int  
-Default: `8  `
-  
 
 ### *rsession* Settings
 
@@ -566,33 +475,6 @@ The maximum time to wait in seconds for a successful response when proxying requ
   
 Type: int  
 Default: `10  `
-  
-#### **rsession-memory-limit-mb**   
-The limit in MB that an rsession process may consume.  
-**This option is deprecated and should not be used.**  
-  
-Type: int  
-Default: `0  `
-  
-#### **rsession-stack-limit-mb**   
-The limit in MB that an rsession process may consume for its stack.  
-**This option is deprecated and should not be used.**  
-  
-Type: int  
-Default: `0  `
-  
-#### **rsession-process-limit**   
-The maximum number of allowable rsession processes.  
-**This option is deprecated and should not be used.**  
-  
-Type: int  
-Default: `0  `
-  
-#### **filebase-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the filebase (collaborative server) binary resides.  
-  
-Type: string  
-Default: `bin/filebase  `
   
 #### **rsession-exec-command** {.pro-header}  
 Specifies the wrapper command used when executing the rsession binary.  
@@ -643,13 +525,13 @@ Default: `<empty string>  `
 ### *auth* Settings
 
 #### **auth-none**   
-If set, disables multi-user authentication.  
+If set, disables multi-user authentication. Pro features may not work in this mode.  
   
 Type: bool  
 Default: `1 (true) if rserver was run without root privilege, otherwise 0 (false).  `
   
 #### **auth-validate-users**   
-Indicates whether or not to validate that authenticated users exist on the target system.  
+Indicates whether or not to validate that authenticated users exist on the target system. Disabling this option may cause issues to start or to run a session.  
   
 Type: bool  
 Default: `1 (true) if rserver was run with root privilege, otherwise 0 (false).  `
@@ -696,21 +578,8 @@ Specifies a minimum user id value. Users with a uid lower than this value may no
 Type: string  
 Default: `auto  `
   
-#### **auth-pam-helper-path**   
-The relative path from the RStudio installation directory, or absolute path where the PAM helper binary resides.  
-  
-Type: string  
-Default: `rserver-pam  `
-  
 #### **auth-pam-require-password-prompt**   
 Indicates whether or not to require the "Password: " prompt before sending the password via PAM. In most cases, this should be enabled. If using a custom PAM password prompt, you may need to disable this setting if PAM logins do not work correctly.  
-  
-Type: bool  
-Default: `1  `
-  
-#### **auth-pam-requires-priv**   
-Deprecated - will always be true.  
-**This option is deprecated and should not be used.**  
   
 Type: bool  
 Default: `1  `
@@ -746,12 +615,6 @@ Enables/disables authentication via Google accounts.
 Type: bool  
 Default: `0  `
   
-#### **auth-google-accounts-force-login** {.pro-header}  
-Indicates whether or not to force login when authenticating with Google accounts.  
-  
-Type: bool  
-Default: `0  `
-  
 #### **auth-google-accounts-redirect-base-uri** {.pro-header}  
 Specifies an override URI to use instead of the redirect URI detected for Google accounts. This is needed if running behind a proxy without the X-RStudio-Request header.  
   
@@ -763,12 +626,6 @@ Enables/disables authentication via OpenID SSO.
   
 Type: bool  
 Default: `0  `
-  
-#### **auth-openid-bin-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the OpenID binary is located.  
-  
-Type: string  
-Default: `bin/rserver-openid  `
   
 #### **auth-openid-base-uri** {.pro-header}  
 Overrides the detected base URI for the server. This is needed if running behind a proxy without the X-RStudio-Request header.  
@@ -799,12 +656,6 @@ Enables/disables authentication via SAML SSO.
   
 Type: bool  
 Default: `0  `
-  
-#### **auth-saml-bin-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the SAML binary is located.  
-  
-Type: string  
-Default: `bin/rserver-saml  `
   
 #### **auth-saml-metadata-path** {.pro-header}  
 Specifies the path to the XML SAML metadata file. Overrides the metadata URL option if present.  
@@ -962,12 +813,6 @@ Indicates whether or not to close the PAM session when the R session exits.
 Type: bool  
 Default: `0  `
   
-#### **launcher-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the rserver-launcher binary is located.  
-  
-Type: string  
-Default: `bin/rserver-launcher  `
-  
 
 ### *monitor* Settings
 
@@ -976,12 +821,6 @@ The interval in seconds at which the monitor is probed for new data.
   
 Type: int  
 Default: `60  `
-  
-#### **monitor-path** {.pro-header}  
-The relative path from the RStudio installation directory, or absolute path where the rserver-monitor binary is located.  
-  
-Type: string  
-Default: `bin/rserver-monitor  `
   
 #### **monitor-stderr-enabled** {.pro-header}  
 Indicates whether or not to log metrics to stderr.  

@@ -38,6 +38,8 @@ public:
 
    double defaultCpu(const core::system::User& user) const;
 
+   double defaultGpu(const core::system::User& user, const std::string& type = "") const;
+
    double defaultMemory(const core::system::User& user) const;
 
    bool disableCpuLimit(const core::system::User& user) const;
@@ -45,6 +47,8 @@ public:
    bool disableMemLimit(const core::system::User& user) const;
 
    double cpuLimit(const core::system::User& user) const;
+
+   double gpuLimit(const core::system::User& user, const std::string& type = "") const;
 
    double memoryLimit(const core::system::User& user) const;
 

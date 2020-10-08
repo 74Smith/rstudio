@@ -150,7 +150,8 @@ private:
       const std::string& id,
       const std::string& username,
       bool shortFormat,
-      const GetJobsHandler& onResult);
+      const GetJobsHandler& onResult,
+      bool logSpawn = true);
 
    core::Error getJobSummarySync(
       const std::string& username,
@@ -174,7 +175,8 @@ private:
    core::Error doExecCmd(const SlurmCommand& command,
                          const std::string& username,
                          const std::vector<std::pair<std::string, std::string> >& environment,
-                         const CommandResultHandler& onResult);
+                         const CommandResultHandler& onResult,
+                         bool logSpawn = true);
 
    static void onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
                              const boost::system::error_code& ec,
@@ -199,11 +201,13 @@ struct JobField
    static const std::string Arguments; // This is not in the slurm job itself, but will be encoded in the job name.
    static const std::string Command; // This will be replaced by what is encoded in the job name (or empty string if an exe was encoded instead).
    static const std::string Comment;
+   static const std::string Constraints;
    static const std::string EligibleTime;
    static const std::string EndTime;
    static const std::string ErrorFile;
    static const std::string Exe; // This is not in the slurm job itself, but may be encoded in the job name.
    static const std::string ExitCode;
+   static const std::string ExtraResources;
    static const std::string Id;
    static const std::string Input;
    static const std::string LastCheckTime;
