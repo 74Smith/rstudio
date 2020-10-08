@@ -21,6 +21,7 @@
             "name": {"constant": "kFilebasePath", "value": "filebase-path"},
             "type": "string",
             "defaultValue": "bin/filebase",
+            "isHidden": true,
             "description": "The relative path from the RStudio installation directory, or absolute path where the filebase (collaborative server) binary resides."
          },
          {
@@ -91,12 +92,14 @@
             "name": {"constant": "kRServerVerifySslCerts", "value": "rserver-verify-ssl-certs"},
             "type": "bool",
             "defaultValue": true,
+            "isHidden": true,
             "description": "Indicates whether or not to enforce SSL certificate verification for connections to rserver."
          },
          {
             "name": {"constant": "kCloudFolderEnabled", "value": "cloud-folder-enabled"},
             "type": "bool",
             "defaultValue": false,
+            "isHidden": true,
             "description": "Enables/disables the /cloud folder icon. This should only be used by RStudio Cloud."
          },
          {

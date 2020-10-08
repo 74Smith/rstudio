@@ -282,7 +282,6 @@ Error parseJobName(const std::string& jobName, JobDesc* pJob)
 
 Error populateJobMetadata(JobDesc* pJob)
 {
-
    // Clear out any previously parsed resources as they aren't useful and ensure all fields which appear in the job desc.
    (*pJob)[JobField::Arguments] = "";
    (*pJob)[JobField::Command] = "";

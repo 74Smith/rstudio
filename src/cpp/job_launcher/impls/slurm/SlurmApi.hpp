@@ -150,7 +150,8 @@ private:
       const std::string& id,
       const std::string& username,
       bool shortFormat,
-      const GetJobsHandler& onResult);
+      const GetJobsHandler& onResult,
+      bool logSpawn = true);
 
    core::Error getJobSummarySync(
       const std::string& username,
@@ -174,7 +175,8 @@ private:
    core::Error doExecCmd(const SlurmCommand& command,
                          const std::string& username,
                          const std::vector<std::pair<std::string, std::string> >& environment,
-                         const CommandResultHandler& onResult);
+                         const CommandResultHandler& onResult,
+                         bool logSpawn = true);
 
    static void onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
                              const boost::system::error_code& ec,

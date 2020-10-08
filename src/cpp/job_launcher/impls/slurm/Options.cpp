@@ -86,6 +86,9 @@ core::ProgramStatus Options::readImpl(
       ("rsandbox-path",
        value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
        "path to rsandbox executable")
+      ("verbose-debug-logs",
+       value<bool>(&verboseDebugLogs_)->default_value(false),
+       "whether to enable verbose debug logging or not")
       ("enable-gpus",
        value<bool>(&enableGpus_)->default_value(false),
        "whether to allow users to request GPU resources when launching a job")

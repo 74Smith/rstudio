@@ -29,7 +29,9 @@ It is a common practice in Linux environments to configure [`sssd`](https://sssd
 
 In addition to user creation, `sssd` can also be configured to authenticate or authorize users via PAM using the `pam_sss` module.
 
-> **Note** [`nss`](https://en.wikipedia.org/wiki/Name_Service_Switch) is an older alternative to `sssd` that also has LDAP synchronization capabilities. However, differently from `sssd`, it offers no support for authentication.
+> **Note:** [`nss`](https://en.wikipedia.org/wiki/Name_Service_Switch) is an older alternative to `sssd` that also has LDAP synchronization capabilities. However, differently from `sssd`, it offers no support for authentication.
+
+> **Important:** When a user has an active session in RStudio, changes to his or her local account name (username) or `uid` are not supported and it can lead to unexpected behaviors in RStudio.
 
 ## PAM Basics
 
@@ -567,6 +569,16 @@ auth-proxy-sign-out-url=http://example.com/sign-out
 ```
 
 You should be sure in setting up the proxy server that traffic bound for the sign-in and sign-out URLs is excluded from forwarding to RStudio Server (otherwise it will end up in an infinite redirect loop).
+
+#### Sign-In Delay
+
+During proxied authentication in RStudio, there is a brief transition page that shows the username and some other information. By default this transition happens almost immediately. If you wish to present this page for a longer period of time, you can use the option `auth-proxy-sign-in-delay` to delay the transition for some seconds.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-proxy-sign-in-delay=4
+```
 
 #### Forwarding the Username
 

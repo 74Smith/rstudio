@@ -206,7 +206,8 @@ Error runCommand(const std::string& command,
                  const std::string& username, const std::string& stdoutFile,
                  const std::string& stderrFile, const std::string& workingDirectory,
                  const std::string& pamProfile, const std::string& password,
-                 const std::vector<Mount>& mounts, ProcessResult* pResult)
+                 const std::vector<Mount>& mounts, ProcessResult* pResult,
+                 bool logSpawn)
 {
    // format the command and arguments how rsandbox expects them
    std::vector<std::string> sandboxArgs = buildSandboxArgs(true, command, args,
@@ -223,7 +224,8 @@ Error runCommand(const std::string& command,
    core::system::SyncChildProcess child(s_sandboxPath, sandboxArgs, options);
 
    // run the child and write the launch profile to stdin
-   logProcessSpawn(sandboxArgs, launchProfile);
+   if (logSpawn)
+      logProcessSpawn(sandboxArgs, launchProfile);
    Error error = child.run(launchProfile, pResult);
    if (error)
       return error;
@@ -232,11 +234,11 @@ Error runCommand(const std::string& command,
 }
 
 Error runCommand(const std::string& command, const std::vector<std::string>& args,
-                 const std::string& username, ProcessResult* pResult)
+                 const std::string& username, ProcessResult* pResult, bool logSpawn)
 {
    return runCommand(command, args, std::string(), std::vector<std::pair<std::string, std::string>>(),
                      username, std::string(), std::string(), std::string(), std::string(), std::string(),
-                     std::vector<Mount>(), pResult);
+                     std::vector<Mount>(), pResult, logSpawn);
 }
 
 Error runCommand(const std::string& command, const std::string& username,
@@ -253,7 +255,8 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
                       const std::string& stderrFile, const std::string& workingDirectory,
                       const std::string& pamProfile, const std::string& password,
                       const std::vector<Mount>& mounts, const ProcessCallbacks& callbacks,
-                      boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+                      boost::shared_ptr<AsioAsyncChildProcess>* pChild,
+                      bool logSpawn)
 {
    // format the command and arguments how rsandbox expects them
    std::vector<std::string> sandboxArgs = buildSandboxArgs(isShellCommand, command, args,
@@ -294,7 +297,8 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
 
    // spawn an asynchronous rsandbox child process
    boost::shared_ptr<AsioAsyncChildProcess> child;
-   logProcessSpawn(sandboxArgs, launchProfile);
+   if (logSpawn)
+      logProcessSpawn(sandboxArgs, launchProfile);
    Error error = supervisor.runProgram(s_sandboxPath, sandboxArgs, options, callbacks, &child);
    if (error)
       return error;

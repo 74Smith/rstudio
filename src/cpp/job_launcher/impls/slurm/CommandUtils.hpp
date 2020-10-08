@@ -44,7 +44,8 @@ core::Error
 runCommand(const std::string& command,
            const std::string& username,
            const std::vector<std::string>& arguments,
-           core::system::ProcessResult* pResult);
+           core::system::ProcessResult* pResult,
+           bool logSpawn = true);
 
 core::Error
 runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
@@ -59,7 +60,8 @@ runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
                 const std::string& username,
                 const std::vector<std::pair<std::string, std::string> >& environment,
                 const core::system::ProcessCallbacks& callbacks,
-                boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
+                boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr,
+                bool logSpawn = true);
 
 } // namespace command_utils
 } // namespace slurm
