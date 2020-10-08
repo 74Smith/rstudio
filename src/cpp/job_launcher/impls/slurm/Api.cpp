@@ -187,10 +187,9 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
 void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr pJob)
 {
    uint64_t requestId = request->requestId;
-   std::string username = request->requestUsername;
 
    core::system::User userObj;
-   if (!getUser(requestId, username, &userObj))
+   if (!getUser(requestId,  request->requestUsername, &userObj))
       return;
 
    if (!adjustResourceLimits(requestId, userObj, &pJob->resourceLimits))
@@ -204,7 +203,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr p
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
    Error error = slurmApi_->submitJob(
       pJob,
-      request->username,
+      ((request->username == "*") && (request->requestUsername == pJob->user)) ? pJob->user : request->username,
       [instance, pJob, requestId](Error error)
    {
       if (error)
