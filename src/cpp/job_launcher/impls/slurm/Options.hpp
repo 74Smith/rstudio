@@ -31,6 +31,26 @@ namespace slurm {
 
 class Options;
 
+struct SlurmConstraint
+{
+   std::string Name;
+   std::string Option;
+
+   SlurmConstraint() = default;
+
+   // Intentionally not explicit to allow for finding on a string.
+   SlurmConstraint(const std::string& name, const std::string& option = "") :
+      Name(name),
+      Option(option)
+   {
+   }
+
+   bool operator<(const SlurmConstraint& rhs) const
+   {
+      return Name < rhs.Name;
+   }
+};
+
 Options &options();
 
 class Options : public OptionsBase
@@ -51,6 +71,8 @@ public:
    bool enableGpus() const { return enableGpus_; };
    const std::set<std::string>& gpuTypes() { return gpuTypes_; };
    bool enableGres() const { return enableGres_; };
+
+   const std::set<SlurmConstraint>& constraints() { return constraints_; };
 
 protected:
    core::ProgramStatus readImpl(
@@ -80,6 +102,8 @@ private:
    bool enableGpus_;
    std::set<std::string> gpuTypes_;
    bool enableGres_;
+
+   std::set<SlurmConstraint> constraints_;
 };
 
 } // namespace slurm
