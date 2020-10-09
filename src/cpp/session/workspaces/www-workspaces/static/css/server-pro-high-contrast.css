@@ -1539,7 +1539,7 @@ table.contentListing {
     background-image: url(./images/vsCode.svg); }
   .listItem .itemImage.projectVSCode {
     background-image: url(./images/projectVSCode.svg); }
-  .listeItem .itemImage.pubVSCode {
+  .listItem .itemImage.pubVSCode {
     background-image: url(./images/pubVSCode.svg); }
 
 .listItem .itemDetails .itemMeta .itemInfo {
