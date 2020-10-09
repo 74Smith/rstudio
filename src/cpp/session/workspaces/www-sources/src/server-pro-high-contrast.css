@@ -1536,7 +1536,11 @@ table.contentListing {
   .listItem .itemImage.pubJupyterNotebook {
     background-image: url(./images/pubJupyterNotebook.svg); }
   .listItem .itemImage.vsCode {
-    background-image: url(./images/vsCode.png); }
+    background-image: url(./images/vsCode.svg); }
+  .listItem .itemImage.projectVSCode {
+    background-image: url(./images/projectVSCode.svg); }
+  .listeItem .itemImage.pubVSCode {
+    background-image: url(./images/pubVSCode.svg); }
 
 .listItem .itemDetails .itemMeta .itemInfo {
   color: #fff;
