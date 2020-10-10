@@ -9,7 +9,7 @@ installKubectl()
 
 installMinikube()
 {
-   curl -Lo minikube https://storage.googleapis.com/minikube/releases/v0.34.1/minikube-linux-amd64 && \
+   curl -Lo minikube https://storage.googleapis.com/minikube/releases/v1.13.1/minikube-linux-amd64  && \
    chmod +x minikube && \
    sudo mv minikube /usr/local/bin/
 }
@@ -50,24 +50,13 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # copy the metrics-server addons folder to minikube
-cp -Rp metrics-server ~/.minikube/addons/
+# mkdir -p ~/.minikube/addons/
+# cp -Rp metrics-server ~/.minikube/addons/
 
 # start minikube
-minikube start --disk-size 40g --extra-config=apiserver.authorization-mode=RBAC --feature-gates=RunAsGroup=true
+minikube start --driver docker --cpus 3 --memory 6g
 
 echo "Started minikube"
-
-# mount docker subdir into the minikube VM
-echo "Mounting minikube directories..."
-minikube mount $(readlink -e $(pwd)/../docker):/docker &
-sleep 5
-
-# build docker images
-#echo "Building docker images..."
-#echo "cd /docker && /docker/build-images.sh && exit" | minikube ssh
-
-# stop the mount
-kill %1
 
 echo "Creating service account and permissions..."
 
