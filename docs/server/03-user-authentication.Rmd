@@ -598,7 +598,6 @@ The format of a re-write rule is a regular expression followed by a space and th
 
 When using proxied authentication, RStudio trusts that the proxy is the only element in the network capable of sending the special header with the username. Be sure to follow the recommendations below to decrease security risks in your implementation.
 
-> **Note:** In previous versions, RStudio offered the option `auth-proxy-require-hmac` to require trust signatures from the proxy, though most proxies have no straightforward means for providing this signature. Therefore, this option is no longer supported. Following all the recommendations below mitigates the same security risks previously covered by the option.
 
 #### Keeping the Header Name Secret
 
@@ -616,6 +615,8 @@ sudo chmod 0600 /etc/rstudio/secure-proxy-user-header
 When implementing the proxy it's important to remember that RStudio Server will always trust the username header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to allowing the header to be specified by a remote client). RStudio will reject requests containing multiple occurrences of the username header.
 
 #### Preventing Internal Access
+
+> **Note:** In previous versions, RStudio offered the option `auth-proxy-require-hmac` to require trust signatures from the proxy, though most proxies have no straightforward means for providing this signature. Therefore, this option has been retired. Following the recommendation below mitigates the same security risks previously covered by the option.
 
 Your RStudio and proxy configuration should be done in a way where it is impossible for anything other than the proxy to make requests to RStudio. Be sure that:
 
