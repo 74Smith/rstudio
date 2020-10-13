@@ -91,9 +91,17 @@ bool parseHeaderRewriteRule(std::string rule,
 
 std::string getUsernameFromHeader(const core::http::Request& request)
 {
-      // get the header
-   std::string header = server::options().getOverlayOption(kAuthProxyUserHeader);
-   std::string usernameHeader = request.headerValue(header);
+   // get the username value from headers but ensure there's only one occurrence of the header
+   // HTTP allows sending the same header twice but the proxy should send it once, so there
+   // might be something fishy going on - returns no username and issue a warning in that case
+   std::string headerName = server::options().getOverlayOption(kAuthProxyUserHeader);
+   std::vector<std::string> usernameHeaders = http::headerValues(request.headers(), headerName);
+   if (usernameHeaders.size() != 1)
+   {
+      LOG_WARNING_MESSAGE("Rejected request due to multiple occurrences of the header defined by the option " kAuthProxyUserHeader ". Please see the server documentation section on [Proxy Security Considerations] for details.");
+      return std::string();
+   }
+   std::string usernameHeader = usernameHeaders[0];
 
    // apply re-write rule if we have one
    std::string rewriteRule = server::options().getOverlayOption(kAuthProxyUserHeaderRewrite);
@@ -144,85 +152,6 @@ std::string getUserIdentifier(const core::http::Request& request)
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
    return userIdentifier;
-}
-
-bool isMessageSigned(const http::Request& request)
-{
-   // get the message signature from the header and fail out if it's not there
-   std::string messageSignature = request.headerValue("X-Proxy-Signature");
-   if (messageSignature.empty())
-      return false;
-
-   // get the date header and ensure that this request is not too old for us to accept
-   // dates are to be specified in the official HTTP format (ex: Wed, 21 Oct 2015 07:28:00 GMT)
-   std::string date = request.headerValue("Date");
-   if (date.empty())
-   {
-      std::string error = "Proxy request did not specify a date. A valid date must be present on all requests";
-      LOG_ERROR(systemError(boost::system::errc::permission_denied, error, ERROR_LOCATION));
-      return false;
-   }
-
-   // verify the date is in the correct format
-   // if not, we will fail out to ensure that an attacker can not supply
-   // invalid dates that can exploit the integrity of the system
-   if (!http::util::isValidDate(date))
-   {
-      std::string error = "Proxy request specified an invalid date: " + date +
-                          ". Only HTTP Dates are supported (see HTTP spec for more details)";
-      LOG_ERROR(systemError(boost::system::errc::permission_denied, error, ERROR_LOCATION));
-      return false;
-   }
-
-   boost::posix_time::ptime requestTime = http::util::parseHttpDate(date);
-
-   // check to ensure the request date is not more than 60 seconds apart from now
-   // 60 seconds provides good security while still allowing for a bit of clock skew
-   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-   boost::posix_time::time_duration timeDelta = now - requestTime;
-   if (abs(timeDelta.total_seconds()) > 60)
-   {
-      std::string error = std::string("Proxy request specified a date that was more than 60 seconds ") +
-                          "different from now. Please ensure the proxy clock is synchronized " +
-                          "with the local clock.";
-      LOG_ERROR(systemError(boost::system::errc::permission_denied, error, ERROR_LOCATION));
-      return false;
-   }
-
-   // compute hmac for the message
-   std::string username = request.headerValue(server::options().getOverlayOption(kAuthProxyUserHeader));
-   std::string signedPayload = username +
-                               "\n" +
-                               date +
-                               "\n" +
-                               request.body();
-   std::vector<unsigned char> hmac;
-   Error error = core::system::crypto::HMAC_SHA2(signedPayload, core::http::secure_cookie::getKey(), &hmac);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   // base 64 encode it
-   std::string signature;
-   error = core::system::crypto::base64Encode(hmac, signature);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   // ensure that the calculated signature matches that on the message
-   if (messageSignature != signature)
-   {
-      LOG_ERROR(systemError(boost::system::errc::permission_denied,
-                            "Proxy auth calculated signature does not match supplied signature",
-                            ERROR_LOCATION));
-      return false;
-   }
-
-   return true;
 }
 
 std::string userIdentityDisplay(const std::string& username,
@@ -288,16 +217,6 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
       return;
    }
 
-   // verify signature on the message - if it's invalid, redirect to the sign-in page - log a warning in this case
-   if (server::getServerBoolOption(kAuthProxyRequireHmac) && !isMessageSigned(request))
-   {
-      LOG_WARNING_MESSAGE("Request received for user " + proxyUsername +
-                           " contained proxy auth header but an invalid signature. Please ensure proxy " +
-                           " is correctly signing messages.");
-      redirectToLoginPage(request, pResponse, appUri, kErrorProxiedBadSignature);
-      return;
-   }
-
    // this request was presented without an auth cookie so we need to
    // generate a new one for the user - this auth cookie will be used
    // to ensure that we can periodically force the user to relogin
@@ -349,6 +268,11 @@ Error initialize()
            " server does not support SSO authentication. Falling back to"
            " standard authentication.");
          return Success();
+      }
+
+      if (server::getServerBoolOption(kAuthProxyRequireHmac))
+      {
+         return Error("Unsupported option", 1, "The option " kAuthProxyRequireHmac " is no longer supported. The RStudio Server documentation section for [Proxy Security Considerations] offers other recommendations to be used instead.", ERROR_LOCATION);
       }
 
       // validate header rewrite rule if we have one
