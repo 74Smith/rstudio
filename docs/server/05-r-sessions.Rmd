@@ -180,7 +180,7 @@ setHook("rstudio.sessionInit", function(newSession) {
 
 ## User and Group Profiles {.pro-header}
 
-User and Group Profiles enable you to tailor the behavior of R sessions on a per-user or per-group basis. The following attributes of a session can be configured within a profile:
+User and Group Profiles enable you to tailor the behavior of sessions on a per-user or per-group basis. The following attributes of a session can be configured within a profile:
 
 1) Version of R used
 2) CPU affinity (i.e. which set of cores the session should be bound to)
@@ -190,6 +190,10 @@ User and Group Profiles enable you to tailor the behavior of R sessions on a per
 6) R session kill timeouts (amount of idle time which triggers a session to be destroyed and cleaned up)
 
 Note that if launching sessions via the Job Launcher, scheduling priority and resource limits are not ignored, but these should generally be configured via the Job Launcher itself where applicable. For example, when running Kubernetes sessions, memory limits can be specified each time a session is launched, so memory limits should be configured by the Job Launcher in that case.
+
+It should be noted that any R settings, such as R version or session timeouts are not applicable to editors other than RStudio, such as Jupyter and VS Code.
+
+Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter configuration] for more details. There is currently no mechanism for timing out VS Code sessions.
 
 ### Creating Profiles
 
