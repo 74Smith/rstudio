@@ -49,12 +49,8 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# copy the metrics-server addons folder to minikube
-# mkdir -p ~/.minikube/addons/
-# cp -Rp metrics-server ~/.minikube/addons/
-
 # start minikube
-minikube start --driver docker --cpus 3 --memory 6g
+minikube start --driver docker --cpus 2 --memory 6g
 
 echo "Started minikube"
 
