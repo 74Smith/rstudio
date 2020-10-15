@@ -150,6 +150,7 @@ ENV LANGUAGE en_US:en
 ENV LC_ALL en_US.UTF-8
 
 # Install RStudio Server Pro session bits -------------------------------------#
+RUN yum install -y psmisc
 COPY $RSP_PACKAGE_PATH /rsp.rpm
 RUN rpm -Uvh /rsp.rpm
 
