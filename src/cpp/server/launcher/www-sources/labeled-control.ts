@@ -48,6 +48,7 @@ class LabeledFormControl {
          this.groupTable.setAttribute("role", "presentation");
          this.groupTable.style.setProperty("cellspacing", "0");
          this.groupTable.style.setProperty("cellpadding", "0");
+         this.groupTable.createTFoot();
          this.row = this.groupTable.createTBody().insertRow();
          this.controlParent = this.row.insertCell();
       }
