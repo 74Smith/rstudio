@@ -75,6 +75,7 @@ class ResourceControl extends LauncherControl {
          groupTable.setAttribute("role", "presentation");
          groupTable.style.setProperty("cellspacing", "0");
          groupTable.style.setProperty("cellpadding", "0");
+         groupTable.createTFoot();
          groupTableRow = groupTable.createTBody().insertRow();
          controlParent = groupTableRow.insertCell();
       }
