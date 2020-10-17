@@ -343,11 +343,11 @@ Error populateJobMetadata(JobDesc* pJob)
       else if (fieldName == kExeStart)
          (*pJob)[JobField::Exe] = fieldValue;
       else if (fieldName == kTagsStart)
-         (*pJob)[JobField::Tags] = boost::replace_all_copy(fieldValue, kTagsStart, "");
+         (*pJob)[JobField::Tags] = fieldValue;
       else if (fieldName == kStdInStart)
-         (*pJob)[JobField::Input] = boost::replace_all_copy(fieldValue, kStdInStart, "");
+         (*pJob)[JobField::Input] = fieldValue;
       else if (fieldName == kConStart)
-         (*pJob)[JobField::Constraints] = boost::replace_all_copy(fieldValue, kConStart, "");
+         (*pJob)[JobField::Constraints] = fieldValue;
       else if (!fieldName.empty() && fieldValue.empty())
          log::logWarningMessage(
             "Unexpected field in job metadata with name \"" + fieldName + "\" and value \"" + fieldValue + "\".",
