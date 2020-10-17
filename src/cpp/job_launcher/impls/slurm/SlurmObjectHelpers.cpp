@@ -118,7 +118,7 @@ std::string buildJobMetadata(const JobPtr& job)
    std::string jobMetadata =
       (job->args.empty() ? "" : kArgsStart + cmdArgs + ";") +
       (job->command.empty() ? "" : kCmdStart + escapeValue(job->command) + ";") +
-      (job->exe.empty() ? "" : kExeStart + escapeValue(job->exe + ";")) +
+      (job->exe.empty() ? "" : kExeStart + escapeValue(job->exe) + ";") +
       (job->stdin.empty() ? "" : kStdInStart + escapeValue(job->stdin) + ";") +
       (job->tags.empty() ? "" : kTagsStart + tags + ";") +
       (job->placementConstraints.empty() ? "" : kConStart + constraints + ";");
