@@ -887,17 +887,19 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
    return Success();
 }
 
-Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* ppJob)
+Error updateJobMetadata(const JobDesc& slurmJob, JobPtr pJob)
 {
-   JobPtr pJob = boost::make_shared<Job>();
-   pJob->id = slurmJob.find(JobField::Id)->second;
-   pJob->name = slurmJob.find(JobField::Name)->second;
-
    // Parse arguments, constraints, and tags.
    std::vector<std::string> constraints;
-   parseCommaList(slurmJob.find(JobField::Arguments)->second, &pJob->args);
-   parseCommaList(slurmJob.find(JobField::Tags)->second, &pJob->tags);
-   parseCommaList(slurmJob.find(JobField::Constraints)->second, &constraints);
+
+   // These values shouldn't change, but it's possible we don't have access to these values if the job metadata couldn't
+   // be retrieved so don't re-populate them if they've already been populated.
+   if (pJob->args.empty())
+      parseCommaList(slurmJob.find(JobField::Arguments)->second, &pJob->args);
+   if (pJob->tags.empty())
+      parseCommaList(slurmJob.find(JobField::Tags)->second, &pJob->tags);
+   if (pJob->placementConstraints.empty())
+      parseCommaList(slurmJob.find(JobField::Constraints)->second, &constraints);
 
    for (const auto& constraint: constraints)
    {
@@ -911,6 +913,29 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
 
       pJob->placementConstraints.emplace_back(unescapeValue(split[0]), unescapeValue(split[1]));
    }
+
+   const std::string& input = slurmJob.find(JobField::Input)->second;
+   if ((input != "/dev/null") && pJob->stdin.empty())
+      pJob->stdin = input;
+
+   if (pJob->command.empty() && pJob->exe.empty())
+   {
+      pJob->command = slurmJob.find(JobField::Command)->second;
+      pJob->exe = slurmJob.find(JobField::Exe)->second;
+   }
+
+   return Success();
+}
+
+Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* ppJob)
+{
+   JobPtr pJob = boost::make_shared<Job>();
+   pJob->id = slurmJob.find(JobField::Id)->second;
+   pJob->name = slurmJob.find(JobField::Name)->second;
+
+   Error error = updateJobMetadata(slurmJob, pJob);
+   if (error)
+      return error;
 
    pJob->user = slurmJob.find(JobField::User)->second;
 
@@ -978,13 +1003,6 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
       pJob->exitCode = (signal && (*signal != 0)) ? signal : exitCode;
    }
 
-   pJob->command = slurmJob.find(JobField::Command)->second;
-   pJob->exe = slurmJob.find(JobField::Exe)->second;
-
-   const std::string& input = slurmJob.find(JobField::Input)->second;
-   if (input != "/dev/null")
-      pJob->stdin = input;
-
    pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
    pJob->stderrFile = slurmJob.find(JobField::ErrorFile)->second;
 
@@ -993,7 +1011,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    pJob->submissionTime = time;
 
-   Error error = getLastUpdateTime(slurmJob, pJob->status, slurmTz, &pJob->lastUpdateTime);
+   error = getLastUpdateTime(slurmJob, pJob->status, slurmTz, &pJob->lastUpdateTime);
    if (error)
       return error;
 

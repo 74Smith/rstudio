@@ -57,6 +57,7 @@ core::Error getLastUpdateTime(const JobDesc& slurmJob,
                               SlurmTimeZonePtr slurmTz,
                               boost::posix_time::ptime* pLastUpdateTime);
 core::Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJob);
+core::Error updateJobMetadata(const JobDesc& slurmJob, JobPtr pJob);
 core::Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* ppJob);
 
 core::Error jobToSlurmCommand(JobPtr pJob, bool setUser, const std::string& defaultOutputDir,
