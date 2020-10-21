@@ -68,7 +68,11 @@ If you have further RStudio specific initialization logic (exporting environment
 /etc/rstudio/rsession-profile
 ```
 
-If it exists this script will be executed prior to the bash shell that launches the R session. 
+If it exists this script will be executed prior to the bash shell that launches the R session. This script must be executable by all RStudio users, so it is recommended that you set its file permissions to `755` via the following command:
+
+```bash
+chmod 755 /etc/rstudio/rsession-profile
+```
 
 In some situations, you will not want to run user shell profile scripts. This is also a good way to troubleshoot the inability for sessions to launch, as it could indicate a conflict is occurring due to environment variables being set in the shell profiles. To disable execution of the shell profiles, set the `rsession-no-profile` option to `1` in `/etc/rstudio/rserver.conf`. For example:
 
