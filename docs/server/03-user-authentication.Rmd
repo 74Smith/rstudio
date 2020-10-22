@@ -88,7 +88,7 @@ If [Migrating from PAM], you can follow the same recommendations listed above fo
 
 ### Migrating from Google accounts
 
-Migrating from Google accounts is similar to a [Migrating from PAM] to SSO or a [Migrating to PAM].
+Migrating from Google accounts is similar to [Migrating from PAM] to SSO or [Migrating to PAM].
 
 **Google accounts have been deprecated and we strongly recommend against migrating to this authentication.**
 
