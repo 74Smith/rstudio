@@ -225,6 +225,15 @@ std::string generateCallbackUrl(const core::http::Request& request,
       baseUri = request.proxiedUri();
       if (request.uri() != "/")
       {
+         std::string sessionContextHeader = request.headerValue("X-RStudio-SessionContext");
+         if (sessionContextHeader != "")
+         {
+            // remove the session context (e.g., /s/<sessionid>) from
+            // the URL. Login is always tied to RStudio's root URL
+            if (sessionContextHeader[sessionContextHeader.length() -1] == '/')
+               sessionContextHeader.pop_back();
+            boost::algorithm::replace_all(baseUri, sessionContextHeader, "");
+         }
          boost::algorithm::replace_all(baseUri, request.uri(), "");
       }
    }
