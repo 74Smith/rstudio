@@ -226,7 +226,7 @@ std::string generateCallbackUrl(const core::http::Request& request,
       if (request.uri() != "/")
       {
          std::string sessionContextHeader = request.headerValue("X-RStudio-SessionContext");
-         if (sessionContextHeader != "")
+         if (!sessionContextHeader.empty())
          {
             // remove the session context (e.g., /s/<sessionid>) from
             // the URL. Login is always tied to RStudio's root URL
