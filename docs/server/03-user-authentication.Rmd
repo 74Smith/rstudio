@@ -92,7 +92,7 @@ Migrating from Google accounts is similar to [Migrating from PAM] to SSO, or [Mi
 
 **Google accounts have been deprecated and we strongly recommend against migrating to this authentication.**
 
-> **Note:** If you are currently using Google accounts for authentication, the migration from Google accounts to OpenID using Google itself as the OpenID provider is not yet supported. We recommend to keep using Google accounts or migrating to some other non-Google authentication.
+> **Note:** If you are currently using Google accounts for authentication, the migration from Google accounts to OpenID using Google itself as the OpenID provider is not yet supported. We recommend to keep using Google accounts or migrating to some other **non-Google** SSO authentication.
 
 ## PAM Authentication
 
