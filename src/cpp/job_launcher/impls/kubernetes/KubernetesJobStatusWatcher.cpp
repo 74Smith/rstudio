@@ -112,17 +112,17 @@ void KubernetesJobStatusWatcher::initPodWatch()
    {
       if (!lastPodVersion_.empty())
          resourceVersion = lastPodVersion_;
+
+      podStreamHandle_ = api_->watchPods(timeout,
+                                         resourceVersion,
+                                         boost::bind(&KubernetesJobStatusWatcher::onPodUpdateCallback,
+                                                     boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                     _1),
+                                         boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
+                                                     boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                     _1, WatchType::PodWatch));
    }
    END_LOCK_MUTEX
-
-   podStreamHandle_ = api_->watchPods(timeout,
-                                      resourceVersion,
-                                      boost::bind(&KubernetesJobStatusWatcher::onPodUpdateCallback,
-                                                  boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
-                                                  _1),
-                                      boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
-                                                  boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
-                                                  _1, WatchType::PodWatch));
 }
 
 void KubernetesJobStatusWatcher::initEventWatch()
@@ -138,17 +138,17 @@ void KubernetesJobStatusWatcher::initEventWatch()
    {
       if (!lastEventVersion_.empty())
          resourceVersion = lastEventVersion_;
+
+      eventStreamHandle_ = api_->watchEvents(timeout,
+                                             resourceVersion,
+                                             boost::bind(&KubernetesJobStatusWatcher::onEventCallback,
+                                                         boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                         _1),
+                                             boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
+                                                         boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                         _1, WatchType::EventWatch));
    }
    END_LOCK_MUTEX
-
-   eventStreamHandle_ = api_->watchEvents(timeout,
-                                          resourceVersion,
-                                          boost::bind(&KubernetesJobStatusWatcher::onEventCallback,
-                                                      boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
-                                                      _1),
-                                          boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
-                                                      boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
-                                                      _1, WatchType::EventWatch));
 }
 
 void KubernetesJobStatusWatcher::initServiceWatch()
@@ -164,18 +164,17 @@ void KubernetesJobStatusWatcher::initServiceWatch()
    {
       if (!lastServiceVersion_.empty())
          resourceVersion = lastServiceVersion_;
+
+      serviceStreamHandle_ = api_->watchServices(timeout,
+                                                 resourceVersion,
+                                                 boost::bind(&KubernetesJobStatusWatcher::onServiceUpdateCallback,
+                                                             boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                             _1),
+                                                 boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
+                                                             boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                             _1, WatchType::ServiceWatch));
    }
    END_LOCK_MUTEX
-
-
-   serviceStreamHandle_ = api_->watchServices(timeout,
-                                              resourceVersion,
-                                              boost::bind(&KubernetesJobStatusWatcher::onServiceUpdateCallback,
-                                                          boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
-                                                          _1),
-                                              boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
-                                                          boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
-                                                          _1, WatchType::ServiceWatch));
 }
 
 void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
@@ -1083,17 +1082,35 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error,
    }
 
    // cap the retry time at 5 seconds
+   // also, immediately disconnect the stream to ensure that it is properly stopped before
+   // attempting to reconnect to it / avoid potential threading issues where multiple streams
+   // can be started at once, causing an eventual snowball effect
    unsigned int numFailures = 0;
    switch (type)
    {
       case WatchType::PodWatch:
          numFailures = podWatchFailures_;
+         LOCK_MUTEX(mutex_)
+         {
+            podStreamHandle_.reset();
+         }
+         END_LOCK_MUTEX
          break;
       case WatchType::EventWatch:
          numFailures = eventWatchFailures_;
+         LOCK_MUTEX(mutex_)
+         {
+            eventStreamHandle_.reset();
+         }
+         END_LOCK_MUTEX
          break;
       case WatchType::ServiceWatch:
          numFailures = serviceWatchFailures_;
+         LOCK_MUTEX(mutex_)
+         {
+            serviceStreamHandle_.reset();
+         }
+         END_LOCK_MUTEX
          break;
    }
    boost::posix_time::milliseconds retryTime((numFailures > 5) ? 5000 : static_cast<int>(::pow(2, numFailures)) * 100);
