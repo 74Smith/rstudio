@@ -33,7 +33,7 @@ launcher-sessions-enabled | Enables launching of rsession processes via the Job 
 launcher-address | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf` configuration value). If using the default launcher configuration that ships with RStudio, this should be `localhost` (assuming you run the launcher side-by-side with RStudio Server). | **Y** |
 launcher-port | Port that the launcher is listening on. Only required if not using unix domain sockets. If using the default launcher configuration that ships with RStudio, this should be `5559`. | **Y** |
 launcher-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **N** | 
-launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing and launcher features. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. See example config below for more details. | **Y** |
+launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing and launcher features. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. If RSP is configured to use SSL, you must also ensure that the callback address hostname matches the FQDN of the Common Name or one of the Subject Alternate Names on the HTTPS certificate. See example config below for more details. | **Y** |
 launcher-sessions-callback-verify-ssl-certs | Whether or not to verify SSL certificates when Launcher sessions are connecting to RStudio. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N** | 1 |
 launcher-use-ssl | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets. | **N** | 0
 launcher-verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to the launcher. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N** | 1 |
@@ -69,6 +69,18 @@ launcher-sessions-container-image=rstudio:R-3.5
 launcher-sessions-container-run-as-root=0
 launcher-sessions-create-container-user=1
 ```
+
+#### SSL Considerations
+
+Both RStudio Server Pro and the Job Launcher can be configured to use SSL. When the Launcher is configured to use SSL, the RSP node(s) that are connecting to the Launcher must ensure that the hostname configured in the `launcher-address` field matches the FQDN of the Common Name or Subject Alternate Name of the certificate that is presented by the Launcher. If the hostnames do not match exactly, SSL verification will fail, and RSP will be unable to connect to the Job Launcher.
+
+Similarly, if RSP is configured to use SSL, the hostname configured in the `launcher-sessions-callback-address` field must match the FQDN of the Common Name or Subject Alternate Name of the certificate that is presented by RSP. Failure to do so will cause certificate verification to fail when sessions attempt to connect to RSP, preventing you from using Job Launcher functionality such as starting Launcher jobs.
+
+Additionally, both the RSP and Job Launcher root certificates need to be imported into the trusted root certificate store on the systems that are accessing those addresses. For example, the RSP server nodes need to have the Job Launcher root certificate installed in their trusted certificate store to ensure that certificate verification works correctly. The exact steps for importing a certificate into the trusted root store are operating system specific and outside of the scope of this document.
+
+#### PAM Sessions
+
+PAM Sessions work slightly differently when used with Launcher sessions. See [PAM Sessions with the Job Launcher] for more information.
 
 #### Authentication
 
