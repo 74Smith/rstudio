@@ -64,7 +64,7 @@ Your local system accounts currently used with PAM can be used for Single Sing-O
 - The existing PAM configuration is configured for [PAM & Provisioning] as suggested above.
 - RStudio is configured with [PAM Sessions] if your local system accounts are maintained by `sssd`.
 - RStudio is configured with the appropriate SSO authentication mechanism.
-- The configured SAML attribute or OpenID claim for username from your Identity Management system match the names of your **existing** local system accounts.
+- The configured SAML attribute or OpenID claim for username from your Identity Management system matches the names of your **existing** local system accounts.
 
 > **Important:** If PAM was used with Kerberos, please note that the credential forwarding functionality offered by Kerberos is only possible with PAM and it cannot be leveraged directly by RStudio when using SSO.
 
@@ -82,7 +82,7 @@ Your local system accounts currently used with Proxied authentication can be use
 
 ### Migrating to Proxied authentication
 
-> **Note:** This migration is not recommended unless none of the other existing authentication mechanisms are sufficient for your organization needs.
+> **Note:** This migration is not recommended unless none of the other existing authentication mechanisms are sufficient for your organization's needs.
 
 If [Migrating from PAM], you can follow the same recommendations listed above for SSO, noting that the HTTP header for username must match existing accounts. If migrating from SAML or OpenID, the same observation on the HTTP header for username applies.
 
