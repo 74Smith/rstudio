@@ -396,7 +396,7 @@ To enable support for signed SAML authentication requests, you need to set a sig
 auth-saml-sp-request-signing-method=sha256
 ```
 
-> **Note:** By using one of the signing methods listed above the RStudio Connect metadata will contain a `"signing"` certificate and will have the attribute `AuthnRequestsSigned` with the `true` value.
+> **Note:** By using one of the signing methods listed above the RStudio metadata will contain a `"signing"` certificate and will have the attribute `AuthnRequestsSigned` with the `true` value.
 
 You will also need a key pair in the form of a public certificate file and a private RSA key, both in PEM format. If you are using [SAML Encryption], the already configured encryption key pair will also be used for request signing.
 
