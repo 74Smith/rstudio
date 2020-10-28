@@ -236,7 +236,7 @@ To use SAML authentication in RStudio you should configure the parts involved in
 
 RStudio Server needs to be configured in order to trust the SAML assertions sent by your IdP.
 
-#### Identity Provider Metadata Setups
+#### Identity Provider Metadata Setup
 
 > **Note:** RStudio Server expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
 
@@ -258,9 +258,9 @@ auth-saml-metadata-url=/path/to/saml/metadata.xml
 
 > **Warning:** The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
 
-If you Identity Provider requires information about RStudio in order to provide a metadata, see the [Manual Service Provider Setups] section below for a list of details you may need to provide about your RStudio server.
+If your Identity Provider requires information about RStudio in order to provide metadata, see the [Manual Service Provider Setup] section below for a list of details you may need to provide about your RStudio server.
 
-#### Manual Identity Provider Setups
+#### Manual Identity Provider Setup
 
 If your IdP does not provide metadata or if the metadata has any problems, you should use a manual setup.
 The following required options must be added to your server configuration:
@@ -281,7 +281,7 @@ auth-saml-idp-sign-cert-path=/path/to/saml.cert
 
 ### Configuring your Identity Provider with RStudio
 
-In order to use SAML with RStudio Server you also need to register your server on your IdP.
+In order to use SAML with RStudio Server you also need to register your server with your IdP.
 
 #### SAML Attributes
 
@@ -299,13 +299,13 @@ auth-saml-sp-attribute-username=NameID
 
 RStudio Server has preconfigured entries in Okta, OneLogin and Azure. In some cases, all you need to provide is the URL to your server. Please refer to the documentation on these vendors for more information.
 
-#### Service Provider Metadata Setups
+#### Service Provider Metadata Setup
 
 RStudio Server provides its own Service Provider (SP) SAML metadata at the `/saml/metadata` endpoint. For example, if your server is running at https://server.example.com, its metadata can be found at `https://server.example.com/saml/metadata`. 
 
 Your IdP may ask for the metadata URL or the metadata file. For the latter, you should download the metadata file and upload it to your IdP.
 
-#### Manual Service Provider Setups
+#### Manual Service Provider Setup
 
 If your IdP requires a manual configuration, the basic information about your server is in the SAML metadata.
 
@@ -313,12 +313,12 @@ If your IdP requires a manual configuration, the basic information about your se
 
 If you cannot start RStudio configured with SAML because your IdP must be configured first, you may be asked the following information:
 
-- RStudio Entity ID: This value is same URL as the metadata endpoint used for [Service Provider Metadata Setups]. For example, https://server.example.com/saml/metadata
+- RStudio Entity ID: This value is the same URL as the metadata endpoint used for [Service Provider Metadata Setup]. For example, https://server.example.com/saml/metadata
 - RStudio Assertion Consumer Service URL: RStudio expects SAML assertions at the `/saml/acs` endpoint. For example, https://server.example.com/saml/acs
 - If encryption is used, you will need to provide the encryption certificate used by RStudio, see [SAML Encryption] below. RStudio supports most common forms of encryption used with SAML.
-- If your Identity Provider expects signed requests from RStudio, you will need to provide the signing certificate used by RStudio, see [SAML Request Signing] below. Any signing algorith you choose in your IdP must match RStudio's configuration.
+- If your Identity Provider expects signed requests from RStudio, you will need to provide the signing certificate used by RStudio, see [SAML Request Signing] below. Any signing algorithm you choose in your IdP must match RStudio's configuration.
 - [SAML Attributes] as mentioned above.
-- Also, skips any information requests for [Unsupported SAML Options] in RStudio.
+- Also, information requested about [Unsupported SAML Options] in RStudio should be left blank.
 
 ### Advanced Options
 
