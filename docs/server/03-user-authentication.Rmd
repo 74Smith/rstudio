@@ -253,7 +253,7 @@ If you want to avoid direct connectivity between your server and the IdP or if t
 */etc/rstudio/rserver.conf*
 
 ```ini
-auth-saml-metadata-url=/path/to/saml/metadata.xml
+auth-saml-metadata-path=/path/to/saml/metadata.xml
 ```
 
 > **Warning:** The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
@@ -551,9 +551,9 @@ Depending on your choice for the username claim your OpenID Provider may require
 auth-openid-scopes="scope1 scope2"
 ```
 
-### Proxy Considerations ###
+### Proxy Considerations
 
-If you are running RStudio behind a proxy, you will need to configure your proxy in way that RStudio can tell the OP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
+If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the OP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
 
 The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
 
@@ -562,7 +562,7 @@ If your proxy does not add path prefixes, RStudio is also compatible with two op
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host`, and `proto` values.
 
-When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
+When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
 */etc/rstudio/rserver.conf*
 
@@ -815,9 +815,9 @@ sally.jones@gmail.com=sjones
 Note that changes to the `google-accounts` configuration file take effect immediately and do not require a server restart.
 
 
-### Proxy Considerations ###
+### Proxy Considerations
 
-If you are running RStudio behind a proxy, you will need to configure your proxy in way that RStudio can tell the Google Web Services to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
+If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the Google Web Services to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
 
 The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
 
@@ -826,7 +826,7 @@ If your proxy does not add path prefixes, RStudio is also compatible with two op
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host`, and `proto` values.
 
-When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
+When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
 */etc/rstudio/rserver.conf*
 
