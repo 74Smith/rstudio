@@ -68,6 +68,7 @@ public:
          boost::shared_ptr<Acl>* pAcl) const;
    core::Error resetAcl(const core::FilePath& path) const;
 private:
+   std::string principalType_;
    std::string domain_;
 };
 

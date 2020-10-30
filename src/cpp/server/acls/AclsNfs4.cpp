@@ -22,6 +22,7 @@
 #include <core/system/PosixUser.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include "libacl_nfs4.h"
 
@@ -94,6 +95,21 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
    // extract the user/principal name 
    std::string who(entry_->who);
 
+   if (principalType_ == kAclPrincipalTypeUid)
+   {
+      // if using raw UIDs, attempt a plain string conversion
+      auto result = core::safe_convert::stringTo<uid_t>(who);
+      if (result)
+      {
+         // the string conversion was successful, so return the result. if it
+         // failed, presumably this isn't a numerically formatted UID, so we'll
+         // fall through to attempting to evaluate it as a username@domain
+         // below.
+         *pUid = *result;
+         return Success();
+      }
+   }
+
    // if there's a domain specification, remove it so we can examine the
    // username itself
    size_t pos = who.find('@');
@@ -108,6 +124,7 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
 
    // return the user id
    *pUid = principal.getUserId();
+   
    return Success();
 }
 
@@ -155,16 +172,27 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
 {
    // CONSIDER: should we check for an existing entry to update?
    
-   // look up the user we're creating an entry for
-   core::system::User principal;
-   Error error = core::system::User::getUserFromIdentifier(uid, principal);
-   if (error)
-      return error;
+   std::string principalName;
 
-   // build up the principal string
-   std::string principalName = principal.getUsername();
-   if (!domain_.empty())
-      principalName += std::string("@") + domain_;
+   if (principalType_ == kAclPrincipalTypeUid)
+   {
+      // if the security principal type is UIDs, just write the raw user ID as
+      // the principal
+      principalName = core::safe_convert::numberToString(uid);
+   }
+   else
+   {
+      // look up the user we're creating an entry for
+      core::system::User principal;
+      Error error = core::system::User::getUserFromIdentifier(uid, principal);
+      if (error)
+         return error;
+
+      // build up the principal string
+      std::string principalName = principal.getUsername();
+      if (!domain_.empty())
+         principalName += std::string("@") + domain_;
+   }
    
    // create a blank entry
    nfs4_ace* pAce = ::nfs4_new_ace(path_.isDirectory() ? 1 : 0, 
@@ -211,9 +239,11 @@ Error Nfs4Acl::apply()
 // Nfs4AclProvider: NFSv4 ACL provider
 // -----------------------------------------------------------------------------
 
-Nfs4AclProvider::Nfs4AclProvider(const std::string& domain)
+Nfs4AclProvider::Nfs4AclProvider(const std::string& principalType,
+   const std::string& domain): 
+      principalType_(principalType),
+      domain_(domain)
 {
-   domain_ = domain;
 }
 
 Error Nfs4AclProvider::getAcl(const core::FilePath &path, 

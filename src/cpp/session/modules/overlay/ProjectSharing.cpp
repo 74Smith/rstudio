@@ -586,10 +586,12 @@ void onPermissionsChanged(const core::FilePath file)
    objects.push_back(entry);
 
    json::Object aclSpec; 
-   aclSpec[kAclOperation]  = kAclOpResetMask;
-   aclSpec[kAclRequestUid] = static_cast<int>(::geteuid());
-   aclSpec[kAclDomain]     = options().getOverlayOption(kNfs4Domain);
-   aclSpec[kAclObjects]    = objects;
+   aclSpec[kAclOperation]     = kAclOpResetMask;
+   aclSpec[kAclRequestUid]    = static_cast<int>(::geteuid());
+   aclSpec[kAclVersion]       = options().getOverlayOption(kNfsAclVersion);
+   aclSpec[kAclPrincipalType] = options().getOverlayOption(kNfs4PrincipalType);
+   aclSpec[kAclDomain]        = options().getOverlayOption(kNfs4Domain);
+   aclSpec[kAclObjects]       = objects;
 
    // invoke the RPC
    json::Value aclResult;

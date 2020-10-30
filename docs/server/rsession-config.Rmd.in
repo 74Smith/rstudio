@@ -477,8 +477,20 @@ Specifies the tutorial API client origin.
 Type: string  
 Default: `<empty string>  `
   
+#### **nfs-acl-version** {.pro-header}  
+Specifies the type of NFS Access Control List to use with Project Sharing: 3 for NFSv3, 4 for NFSv4, 0 for unspecified.  
+  
+Type: int  
+Default: `0  `
+  
+#### **nfs4-principal-type** {.pro-header}  
+Specifies the type of security principal to use with NFSv4 Access Control Lists ('username' or 'uid').  
+  
+Type: string  
+Default: `username  `
+  
 #### **nfs4-domain** {.pro-header}  
-Specifies the domain for NFSv4 Access Control Lists. Needed when using Project Sharing on an NFSv4 share.  
+Specifies the domain for NFSv4 Access Control Lists. Needed when using Project Sharing on an NFSv4 share with username-style security principals.  
   
 Type: string  
 Default: `<empty string>  `
