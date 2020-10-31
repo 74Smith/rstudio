@@ -173,9 +173,17 @@ std::string generateLoginPath(const core::http::Request& request,
                               const std::string& appUri,
                               ErrorType error /*= kErrorNone*/)
 {
+   // the original request points to a session, be sure to return to it after signin
+   std::string path = appUri;
+   std::string sessionContextHeader = request.headerValue("X-RStudio-SessionContext");
+   if (!sessionContextHeader.empty() && path.find(sessionContextHeader) == std::string::npos)
+   {
+      path = core::http::URL::complete(sessionContextHeader, "." + path);
+   }
+
    // build fields
    core::http::Fields fields;
-   fields.push_back(std::make_pair(kAppUri, appUri));
+   fields.push_back(std::make_pair(kAppUri, path));
    if (error != kErrorNone)
      fields.push_back(std::make_pair(kErrorParam, core::safe_convert::numberToString(error)));
 
