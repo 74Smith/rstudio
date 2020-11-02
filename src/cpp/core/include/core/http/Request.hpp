@@ -52,6 +52,7 @@ public:
       emptyFile_ = request.emptyFile_;
       parsedQueryParams_ = request.parsedQueryParams_;
       queryParams_ = request.queryParams_;
+      virtualPath_ = request.virtualPath_;
    }
 
 public:
@@ -73,15 +74,20 @@ public:
 
    // The base URI will return:
    // - The internal URI when the root path is the default ("/")
-   //   empty is returned when `use = BaseUriUse::External`
+   //   Empty is returned when `use = BaseUriUse::External`
    // - The proxied URI when the root path is defined as something else
    std::string baseUri(BaseUriUse use = BaseUriUse::Internal) const;
 
    // The path of the server as seen by the browsers, by default "/"
-   // This is path to be used for cookies or along with other path
+   // This is the path to be used for cookies or along with other path
    std::string rootPath() const;
-   void setRootPath(const std::string& rootPath) { rootPath_ = rootPath; }
+   void setRootPath(const std::string& path) { rootPath_ = path; }
    
+   // Virtual path of the request as seen by the browsers, by default emtpy
+   // This path can be used for separating distinct contexts under a sub path
+   std::string virtualPath() const { return virtualPath_; }
+   void setVirtualPath(const std::string& path) { virtualPath_ = path; }
+
    bool acceptsContentType(const std::string& contentType) const;
 
    std::string acceptEncoding() const { return headerValue("Accept-Encoding"); }
@@ -181,6 +187,7 @@ private:
    File emptyFile_;
    mutable bool parsedQueryParams_;
    mutable Fields queryParams_;
+   mutable std::string virtualPath_;
 
    friend class RequestParser;
    friend class LocalStreamAsyncServer;
