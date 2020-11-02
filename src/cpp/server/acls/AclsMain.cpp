@@ -203,7 +203,8 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
       return Success();
    }
 
-   // walk up the hierarchy; we'll end at the home directory
+   // walk up the hierarchy; we'll end at the "top" directory
+   FilePath topDir = projectInRootDir ? sharingRootDir : homeDir;
    FilePath currentDir = projectPath;
    do
    {
@@ -232,8 +233,8 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
       for (tree<FileInfo>::iterator it = subDirs.begin();
            it != subDirs.end(); it++)
       {
-         // skip home directory itself, and the directory we're walking
-         if (it->absolutePath() == homeDir.getAbsolutePath() ||
+         // skip "top" directory itself, and the directory we're walking
+         if (it->absolutePath() == topDir.getAbsolutePath() ||
              it->absolutePath() == currentDir.getAbsolutePath())
             continue;
 
@@ -330,7 +331,7 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
          return error;
       }
    }
-   while (!currentDir.isEmpty() && currentDir != homeDir);
+   while (!currentDir.isEmpty() && currentDir != topDir);
 
    return Success();
 }
