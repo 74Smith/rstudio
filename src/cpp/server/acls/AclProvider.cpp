@@ -17,6 +17,8 @@
 #include "AclsPosix.hpp"
 #include "AclsNfs4.hpp"
 
+#include <acls/AclsConstants.hpp>
+
 namespace rstudio {
 namespace server {
 namespace acls {

@@ -664,15 +664,16 @@ Error executeAclJob(uid_t requestUid,
       return error;
    }
 
-   // read the NFSv4 domain so we know what kind of ACL provider to use for
-   // this job
-   std::string domain;
-   error = json::readObject(spec, kAclDomain, domain);
+   // Read metadata for ACL provider
+   std::string version, principalType, domain;
+   error = json::readObject(spec, kAclVersion, version, 
+      kAclPrincipalType, principalType, 
+      kAclDomain, domain);
    if (error)
       return error;
 
    boost::shared_ptr<AclProvider> pProvider;
-   error = createProvider(domain, &pProvider);
+   error = createProvider(version, principalType, domain, &pProvider);
    if (error)
       return error;
 

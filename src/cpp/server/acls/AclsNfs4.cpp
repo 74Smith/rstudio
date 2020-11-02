@@ -24,6 +24,8 @@
 #include <shared_core/FilePath.hpp>
 #include <shared_core/SafeConvert.hpp>
 
+#include <acls/AclsConstants.hpp>
+
 #include "libacl_nfs4.h"
 
 using namespace rstudio::core;
@@ -63,9 +65,11 @@ int Nfs4AclPermission(AclPermission permission)
 // Nfs4AclEntry: NFSv4 ACL entry
 // -----------------------------------------------------------------------------
 
-Nfs4AclEntry::Nfs4AclEntry(nfs4_ace* source)
+Nfs4AclEntry::Nfs4AclEntry(const std::string& principalType,
+   nfs4_ace* source):
+   principalType_(principalType),
+   entry_(source)
 {
-   entry_ = source;
 }
 
 Nfs4AclEntry::~Nfs4AclEntry()
@@ -137,12 +141,15 @@ nfs4_ace* Nfs4AclEntry::ace() const
 // Nfs4Acl: NFSv4 ACL 
 // -----------------------------------------------------------------------------
 
-Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, const std::string& domain, 
-      const core::FilePath& path)
+Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, 
+      const std::string& principalType,
+      const std::string& domain, 
+      const core::FilePath& path):
+      principalType_(principalType),
+      domain_(domain),
+      path_(path),
+      acl_(pSource)
 {
-   acl_ = pSource;
-   domain_ = domain;
-   path_ = path;
 }
 
 Nfs4Acl::~Nfs4Acl()
@@ -160,7 +167,7 @@ Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
       if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
           pAce->whotype == NFS4_ACL_WHO_NAMED)
       {
-         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(pAce));
+         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(principalType_, pAce));
       }
 
       pAce = ::nfs4_get_next_ace(&pAce);
@@ -210,7 +217,7 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
       return systemError(errno, ERROR_LOCATION);
 
    // return the entry
-   pEntry->reset(new Nfs4AclEntry(pAce));
+   pEntry->reset(new Nfs4AclEntry(principalType_, pAce));
    return Success();
 }
 
@@ -252,7 +259,7 @@ Error Nfs4AclProvider::getAcl(const core::FilePath &path,
    nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.getAbsolutePath().c_str());
    if (pPathAcl == NULL)
       return systemError(errno, ERROR_LOCATION);
-   pAcl->reset(new Nfs4Acl(pPathAcl, domain_, path));
+   pAcl->reset(new Nfs4Acl(pPathAcl, principalType_, domain_, path));
    return Success();
 }
 
