@@ -58,6 +58,10 @@ public:
 public:
    const std::string& method() const { return method_; }
    void setMethod(const std::string& method) { method_ = method; }
+
+   // Use this URI to obtain the internally visited path
+   // The path of this URI does not contain other components
+   // defined during processing such as virtual or root paths
    const std::string& uri() const { return uri_; }
    void setUri(const std::string& uri) { uri_ = uri; }
 
@@ -85,6 +89,7 @@ public:
    
    // Virtual path of the request as seen by the browsers, by default emtpy
    // This path can be used for separating distinct contexts under a sub path
+   // Note: Affects the proxied URI or the base URI (when root path is set)
    std::string virtualPath() const { return virtualPath_; }
    void setVirtualPath(const std::string& path) { virtualPath_ = path; }
 
@@ -123,7 +128,6 @@ public:
       return http::util::fieldValue(queryParams(), name, validator, pValue);
    }
    
-
    std::string cookieValue(const std::string& name) const;
    std::string cookieValueFromHeader(const std::string& headerName) const;
    void addCookie(const std::string& name, const std::string& value);
