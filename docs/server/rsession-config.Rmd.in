@@ -478,10 +478,10 @@ Type: string
 Default: `<empty string>  `
   
 #### **nfs-acl-version** {.pro-header}  
-Specifies the type of NFS Access Control List to use with Project Sharing: 3 for NFSv3, 4 for NFSv4, 0 for unspecified.  
+Specifies the protocol version for the NFS Access Control List to use with Project Sharing (nfsv3 or nfsv4).  
   
-Type: int  
-Default: `0  `
+Type: string  
+Default: `<empty string>  `
   
 #### **nfs4-principal-type** {.pro-header}  
 Specifies the type of security principal to use with NFSv4 Access Control Lists ('username' or 'uid').  

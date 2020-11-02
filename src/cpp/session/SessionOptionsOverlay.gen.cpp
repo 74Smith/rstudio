@@ -42,8 +42,8 @@ void Options::addOverlayOptions(
       value<std::string>(&overlayOptions_[kTutorialApiClientOrigin])->default_value(""),
       "Specifies the tutorial API client origin.")
       (kNfsAclVersion,
-      value<std::string>(&overlayOptions_[kNfsAclVersion])->default_value("0"),
-      "Specifies the type of NFS Access Control List to use with Project Sharing: 3 for NFSv3, 4 for NFSv4, 0 for unspecified.")
+      value<std::string>(&overlayOptions_[kNfsAclVersion])->default_value(""),
+      "Specifies the protocol version for the NFS Access Control List to use with Project Sharing (nfsv3 or nfsv4).")
       (kNfs4PrincipalType,
       value<std::string>(&overlayOptions_[kNfs4PrincipalType])->default_value("username"),
       "Specifies the type of security principal to use with NFSv4 Access Control Lists ('username' or 'uid').")
