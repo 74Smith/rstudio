@@ -21,6 +21,7 @@
 #include "Cookie.hpp"
 
 #define kRequestDefaultRootPath "/"
+#define kVirtualPathHeader "X-RStudio-Virtual-Path"
 
 namespace rstudio {
 namespace core {
@@ -52,7 +53,6 @@ public:
       emptyFile_ = request.emptyFile_;
       parsedQueryParams_ = request.parsedQueryParams_;
       queryParams_ = request.queryParams_;
-      virtualPath_ = request.virtualPath_;
    }
 
 public:
@@ -90,8 +90,9 @@ public:
    // Virtual path of the request as seen by the browsers, by default emtpy
    // This path can be used for separating distinct contexts under a sub path
    // Note: Affects the proxied URI or the base URI (when root path is set)
-   std::string virtualPath() const { return virtualPath_; }
-   void setVirtualPath(const std::string& path) { virtualPath_ = path; }
+   // Implemented as a header so it carries over when proxied downstream
+   std::string virtualPath() const { return headerValue(kVirtualPathHeader); }
+   void setVirtualPath(const std::string& path) { setHeader(kVirtualPathHeader, path); }
 
    bool acceptsContentType(const std::string& contentType) const;
 
@@ -191,7 +192,6 @@ private:
    File emptyFile_;
    mutable bool parsedQueryParams_;
    mutable Fields queryParams_;
-   mutable std::string virtualPath_;
 
    friend class RequestParser;
    friend class LocalStreamAsyncServer;
