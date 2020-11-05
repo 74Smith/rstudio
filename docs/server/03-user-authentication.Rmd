@@ -551,7 +551,7 @@ Depending on your choice for the username claim your OpenID Provider may require
 auth-openid-scopes=scope1 scope2
 ```
 
-> **Important:** Single quotes or double quotes are not accepted around the scope values.
+> **Important:** Quotation marks are not accepted around the scope values.
 
 ### Proxy Considerations
 
