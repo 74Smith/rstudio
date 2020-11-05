@@ -510,7 +510,7 @@ We strongly recommend encrypting the client secret using the command `rstudio-se
 
 Use the following steps to encrypt the OpenID client secret:
 
-- Run the command `sudo rstudio-server encrypt-password` (you may need `sudo`), and enter the client secret.
+- Run the command `sudo rstudio-server encrypt-password` and enter the client secret.
 - Copy the resulting encrypted secret printed in the terminal.
 - Add or replace the `client-secret` option in the `openid-client-secret` file using the encrypted secret copied above.
 - Restart RStudio. Confirm it operates normally. You should no longer see a warning about unencrypted secret in RStudio logs.
