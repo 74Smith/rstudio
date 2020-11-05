@@ -192,6 +192,8 @@ void NodeManager::pollForNodeChanges(const boost::system::error_code& ec)
    // check for any nodes that no longer have matching addrs files
    // these represent nodes that have gone offline which we should stop
    // attempting to contact
+   // note if our own ip file has been removed, we need to repopulate it
+   bool repopulateIpAddresses = false;
    UNIQUE_LOCK_MUTEX(mutex_, lock)
    {
       for (auto iter = ipAddresses_.begin(); iter != ipAddresses_.end();)
@@ -199,12 +201,23 @@ void NodeManager::pollForNodeChanges(const boost::system::error_code& ec)
          const std::string& host = iter->first;
          if (hosts.count(host) == 0)
          {
-            // host was previously recorded, but no longer has an addrs file
-            // this host needs to be removed
-            iter = ipAddresses_.erase(iter);
+            if (host == hostname_)
+            {
+               // some external process (such as another local launcher process on this machine)
+               // has cleaned up our addrs file (such as if it exited for some reason) - we need to
+               // ensure that this file is rewritten, or other nodes will stop connecting to us
+               repopulateIpAddresses = true;
+               ++iter;
+            }
+            else
+            {
+               // host was previously recorded, but no longer has an addrs file
+               // this host needs to be removed
+               iter = ipAddresses_.erase(iter);
 
-            // stop streaming connection to the node if we have one
-            stopNodeStream(lock, host);
+               // stop streaming connection to the node if we have one
+               stopNodeStream(lock, host);
+            }
          }
          else
          {
@@ -213,6 +226,9 @@ void NodeManager::pollForNodeChanges(const boost::system::error_code& ec)
       }
    }
    END_LOCK_MUTEX
+
+   if (repopulateIpAddresses)
+      onNetworkStateChanged();
 
    // restart node timer to continuously perform the check operation
    nodeCheckTimer_.reset(new boost::asio::deadline_timer(ioService_));
@@ -829,10 +845,7 @@ void NodeManager::onNetworkStateChanged()
    // update IP addresses
    Error error = populateIpAddresses();
    if (error)
-   {
       LOG_ERROR(error);
-      return;
-   }
 }
 
 void NodeManager::connectToNode(const std::string& node,
