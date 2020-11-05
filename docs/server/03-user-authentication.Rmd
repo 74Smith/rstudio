@@ -548,8 +548,10 @@ Depending on your choice for the username claim your OpenID Provider may require
 */etc/rstudio/rserver.conf*
 
 ```ini
-auth-openid-scopes="scope1 scope2"
+auth-openid-scopes=scope1 scope2
 ```
+
+> **Important:** Quotation marks are not accepted around the scope values.
 
 ### Proxy Considerations
 
