@@ -116,6 +116,8 @@ bool deleteStaleSessions()
    env.push_back(std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
    env.push_back(std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().getAbsolutePath()));
 
+   core::system::xdg::forwardXdgEnvVars(&env);
+
    system::ProcessOptions processOptions;
    processOptions.environment = env;
 
