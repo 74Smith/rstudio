@@ -186,7 +186,6 @@ void registerMonitorProcess()
    core::system::Options environment;
    setSharedSecret(&environment);
 
-   // forward XDG env vars
    core::system::xdg::forwardXdgEnvVars(&environment);
 
    // register the monitor executable with the process monitor

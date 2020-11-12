@@ -116,7 +116,6 @@ bool deleteStaleSessions()
    env.push_back(std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
    env.push_back(std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().getAbsolutePath()));
 
-   // forward XDG env vars
    core::system::xdg::forwardXdgEnvVars(&env);
 
    system::ProcessOptions processOptions;
