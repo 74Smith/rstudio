@@ -203,6 +203,24 @@ curl http://localhost:8787/load-balancer/status
 
 Note that the status endpoint is accessed using localhost rather than an external IP address. This is because this endpoint is IP restricted to only be accessible within the cluster, so needs to be accessed directly from one of the nodes.
 
+The `status` endpoint will return output similar to the following:
+
+```bash
+192.168.55.101:8787  Load: 0.45, 0.66, 0.32
+   12108 - jdoe
+   12202 - kmccurdy
+
+192.168.55.102:8787  Load: 1, 0.75, 0.31
+   3404 - bdylan
+
+192.168.55.103:8787 (unreachable)  Load: 0, 0, 0
+
+192.168.55.104:8787 (offline)  Load: 0.033, 0.38, 0.24
+```
+
+This output will show all of the nodes in the cluster. Each node is indicated by its address and an optional status indicating whether the node is unreachable or offline. If the node does not indicate a status, then it is healthy and servicing requests. Following the node address is its CPU `Load`, indicated by three decimal values indicating the last known 1-minute, 5-minute, and 15-minute load averages, represented as a fraction of total CPU load. On subsequent output lines, each RStudio IDE session that is running on that particular node is listed along with its process ID and running user.
+
+An unreachable node indicates an issue connecting to it via the network. In most cases, this indicates that the `rstudio-server` service is not running on the node and should be troubleshooted by viewing any startup issues in the system logs for that particular node (see [Diagnostics] if the service is running and healthy). An offline node is one that was specifically put into offline mode via the command `sudo rstudio-server offline`, which causes it to stop servicing new sessions.
 
 #### Adding and Removing Nodes
 

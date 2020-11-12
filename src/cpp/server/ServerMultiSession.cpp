@@ -43,8 +43,6 @@
 
 using namespace rstudio::core;
 
-#define kSessionContextHeader "X-RStudio-SessionContext"
-
 namespace rstudio {
 namespace server {
 namespace multi_session {
@@ -306,8 +304,8 @@ void sessionContextRequestFilter(
             pRequest->setUri(context.uriWithoutContext);
          }
 
-         // write the context id as a special header
-         pRequest->addHeader(kSessionContextHeader, context.uriPrefix);
+         // write the context id as a virtual path
+         pRequest->setVirtualPath(context.uriPrefix);
       }
 
       // call the continuation
@@ -430,11 +428,11 @@ bool sessionContextForRequest(
       const std::string& username,
       r_util::SessionContext* pSessionContext)
 {
-   // check for the speical header
-   std::string header = ptrConnection->request().headerValue(kSessionContextHeader);
-   if (!header.empty())
+   // check for the virtual path
+   std::string virtualPath = ptrConnection->request().virtualPath();
+   if (!virtualPath.empty())
    {
-      Context context = contextForUri(header);
+      Context context = contextForUri(virtualPath);
       *pSessionContext = r_util::SessionContext(username, context.scope);
       return true;
    }

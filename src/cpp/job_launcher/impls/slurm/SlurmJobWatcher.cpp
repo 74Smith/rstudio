@@ -147,6 +147,14 @@ bool SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
          return false;
       }
 
+      // Don't fail for job metadata, just make a note and move on.
+      error = updateJobMetadata(job, pExistingJob);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Failed to parse metadata for job " + pExistingJob->id);
+         LOG_ERROR(error);
+      }
+
       boost::posix_time::ptime lastUpdateTime;
       error = getLastUpdateTime(job, status, slurmTz_, &lastUpdateTime);
       if (error)

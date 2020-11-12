@@ -218,15 +218,11 @@ std::string generateCallbackUrl(const core::http::Request& request,
    }
    else
    {
-      // base uri is the proxied uri without the path
+      // base uri is the proxied uri on the root path
       // **Always use proxied URI**: This address will be
       // sent as data over to the authentication mechanism
       // and it must never refer to an internal address.
-      baseUri = request.proxiedUri();
-      if (request.uri() != "/")
-      {
-         boost::algorithm::replace_all(baseUri, request.uri(), "");
-      }
+      baseUri = core::http::URL::complete(request.proxiedUri(), request.rootPath());
    }
    // preserve base uri path (i.e. proxy) and join it with 
    // the passed path, retuning the sanitized resulting uri
@@ -259,7 +255,15 @@ LoginState getLoginState(const core::http::Request& request, const std::string& 
 
    // fix up the redirect uri to be the original uri 
    // replaced with the redirect uri
-   std::string resultUri = request.uri();
+   // **Always use proxied URI**: This address will be
+   // sent as data over to the authentication mechanism
+   // and it must never refer to an internal address.
+   std::string uri = request.proxiedUri();
+   std::string resultUri = core::http::URL(uri).path();
+   // no need to include the root path, it would be 
+   // duplicated on the later redirect otherwise
+   if (request.rootPath() != kRequestDefaultRootPath)
+      boost::replace_all(resultUri, request.rootPath(), "");
    boost::replace_all(resultUri, sourceUri, loginState.appUri);
    loginState.appUri = resultUri;
 

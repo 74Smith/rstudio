@@ -136,6 +136,9 @@ export interface EditorSetMarkdownResult {
 
   // unparsed meta
   unparsed_meta: { [key: string]: any };
+
+  // updated outline 
+  location: EditingOutlineLocation;
 }
 
 export interface EditorContext {
@@ -167,7 +170,7 @@ export interface EditorFindReplace {
   selectNext: () => boolean;
   selectPrevious: () => boolean;
   replace: (text: string) => boolean;
-  replaceAll: (text: string) => boolean;
+  replaceAll: (text: string) => number;
   clear: () => boolean;
 }
 
@@ -529,6 +532,7 @@ export class Editor {
     // current 'view' of the doc as markdown looks like
     const getMarkdownTr = this.state.tr;
     const canonical = await this.getMarkdownCode(getMarkdownTr, options);
+    const location = getEditingOutlineLocation(this.state);
 
     // return
     return {
@@ -536,6 +540,7 @@ export class Editor {
       line_wrapping,
       unrecognized,
       unparsed_meta,
+      location
     };
   }
 
@@ -557,6 +562,10 @@ export class Editor {
       selection_only: this.lastTrSelectionOnly,
       location: getEditingOutlineLocation(this.state),
     };
+  }
+
+  public getEditingOutlineLocation(): EditingOutlineLocation {
+    return getEditingOutlineLocation(this.state);
   }
 
   public getHTML(): string {

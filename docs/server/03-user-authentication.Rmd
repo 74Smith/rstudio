@@ -53,6 +53,47 @@ PAM recommendations for user provisioning:
 - User provisioning requires PAM sessions to be used is most cases. See the [PAM Sessions] section for details on how RStudio Server can be configured to use those.
 - If you are using SAML, OpenID or Proxied authentication and local system accounts are automatically created by `sssd`, a PAM configuration with the module [`pam_rootok`](https://linux.die.net/man/8/pam_rootok) must be used, since PAM sessions will be started by RStudio using `root` in the behalf of the actual user.
 
+## Authentication Migration
+
+It is possible to migrate between the supported authentication mechanisms.
+
+### Migrating from PAM
+
+Your local system accounts currently used with PAM can be used for Single Sing-On (SSO) authentication with SAML or OpenID. Ensure that:
+
+- The existing PAM configuration is configured for [PAM & Provisioning], as suggested above.
+- RStudio is configured with [PAM Sessions] if your local system accounts are maintained by `sssd`.
+- RStudio is configured with the appropriate SSO authentication mechanism.
+- The configured SAML attribute or OpenID claim for username from your Identity Management system matches the names of your **existing** local system accounts.
+
+> **Important:** If PAM was used with Kerberos, please note that the credential forwarding functionality offered by Kerberos is only possible with PAM and it cannot be leveraged directly by RStudio when using SSO.
+
+### Migrating to PAM
+
+Since all other authentication methods already leverage PAM in some degree, there's no actual migration to PAM. You should only make sure PAM is configured for authenticating the existing users and configure RStudio to use PAM.
+
+### Migrating from Proxied authentication
+
+Your local system accounts currently used with Proxied authentication can be used for Single Sing-On (SSO) authentication with SAML or OpenID. Ensure that:
+
+- If RStudio is placed under a different path by the proxy (e.g., `example.com/rstudio`), be sure to check the "Proxy Considerations" sections under [SAML Single Sign-On Authentication] or [OpenID Connect Authentication] for additional options your proxy or RStudio configuration may need.
+- RStudio is configured with the appropriate SSO authentication mechanism.
+- The configured SAML attribute or OpenID claim for username match the names of your **existing** local system accounts as they were sent by the proxy in the HTTP header for username.
+
+### Migrating to Proxied authentication
+
+> **Note:** This migration is not recommended unless none of the other existing authentication mechanisms are sufficient for your organization's needs.
+
+If [Migrating from PAM], you can follow the same recommendations listed above for SSO, noting that the HTTP header for username must match existing accounts. If migrating from SAML or OpenID, the same observation on the HTTP header for username applies.
+
+### Migrating from Google accounts
+
+Migrating from Google accounts is similar to [Migrating from PAM] to SSO, or [Migrating to PAM].
+
+**Google accounts have been deprecated and we strongly recommend against migrating to this authentication.**
+
+> **Note:** If you are currently using Google accounts for authentication, the migration from Google accounts to OpenID using Google itself as the OpenID provider is not yet supported. We recommend to keep using Google accounts or migrating to some other **non-Google** SSO authentication.
+
 ## PAM Authentication
 
 By default, RStudio Server authenticates users via the Linux standard PAM API. PAM itself is typically configured by default to authenticate against the system user database (`/etc/passwd`) however it can also be configured to authenticate against a wide variety of other systems including Active Directory, LDAP, and Kerberos.
@@ -184,42 +225,18 @@ auth-saml=1
 
 > **Note:** SAML stil requires [PAM Sessions] for automatic user creation when the system is configured with `sssd`.
 
-### Configuring your Identity Provider
+### Configuring SAML
 
-In order to use SAML with RStudio Server you need to register your server on your IdP first.
+To use SAML authentication in RStudio you should configure the parts involved in this order:
 
-#### SAML Attributes
-
-Your IdP must return in the assertion at least one attribute (or `NameID`) matching the user's Linux account username (lowercase).
-By default, RStudio Server will look for an attribute called `Username` (case-sensitive). If you wish to use a different attribute or the assertion's `NameID` value, add the option `auth-saml-sp-attribute-username` with the appropriate value.
-
-*/etc/rstudio/rserver.conf*
-
-```ini
-auth-saml-sp-attribute-username=NameID
-```
-
-#### Preconfigured Setups
-
-RStudio Server has preconfigured entries in Okta, OneLogin and Azure. In some cases, all you need to provide is the URL to your server. Please refer to the documentation on these vendors for more information.
-
-#### SAML Metadata Setups
-
-RStudio Server provides its own Service Provider (SP) SAML metadata at the `/saml/metadata` path. For example, if your server is running at https://server.example.com, its metadata can be found at `https://server.example.com/saml/metadata`. 
-
-Your IdP may ask for the metadata URL or the metadata file. For the latter, you should download the metadata file and upload it to your IdP.
-
-#### Manual Setups
-
-If your IdP requires a manual configuration, the basic information about your server is in the SAML metadata.
-
-> **Note:** The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
+- [Configuring RStudio as a Service Provider]
+- [Configuring your Identity Provider with RStudio]
 
 ### Configuring RStudio as a Service Provider
 
-RStudio Server also needs to be configured in order to trust the SAML assertions sent by your IdP.
+RStudio Server needs to be configured in order to trust the SAML assertions sent by your IdP.
 
-#### SAML Metadata Setups
+#### Identity Provider Metadata Setup
 
 > **Note:** RStudio Server expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
 
@@ -236,12 +253,14 @@ If you want to avoid direct connectivity between your server and the IdP or if t
 */etc/rstudio/rserver.conf*
 
 ```ini
-auth-saml-metadata-url=/path/to/saml/metadata.xml
+auth-saml-metadata-path=/path/to/saml/metadata.xml
 ```
 
 > **Warning:** The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
 
-#### Manual Setups
+If your Identity Provider requires information about RStudio in order to provide metadata, see the [Manual Service Provider Setup] section below for a list of details you may need to provide about your RStudio server.
+
+#### Manual Identity Provider Setup
 
 If your IdP does not provide metadata or if the metadata has any problems, you should use a manual setup.
 The following required options must be added to your server configuration:
@@ -260,34 +279,46 @@ auth-saml-idp-sign-cert-path=/path/to/saml.cert
 
 > **Warning:** The metadata URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
 
-### Proxy Considerations ###
+### Configuring your Identity Provider with RStudio
 
-If you are running RStudio behind a proxy, you will need to configure your proxy in way that RStudio can tell the SAML IdP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
+In order to use SAML with RStudio Server you also need to register your server with your IdP.
 
-The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
+#### SAML Attributes
 
-If your proxy does not add path prefixes, RStudio is also compatible with two options using commonly available HTTP proxy headers:
+> **Important:** Your IdP must return in the assertion at least one attribute (or `NameID`) matching the user's local account username (lowercase).
 
-- The headers `X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-Port`.
-- Or the header `Forwarded` with `host`, and `proto` values.
-
-When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
+By default, RStudio Server will look for an attribute called `Username` (case-sensitive). If you wish to use a different attribute or the assertion's `NameID` value, add the option `auth-saml-sp-attribute-username` with the appropriate value.
 
 */etc/rstudio/rserver.conf*
 
 ```ini
-www-root-path=/rstudio
+auth-saml-sp-attribute-username=NameID
 ```
 
-If none of the headers above are set by the proxy, RStudio will attempt to redirect back to the address present in the `Host` header and it will determine the protocol (`http` or `https`) based on its current configuration.
+#### Preconfigured Setups
 
-If you are running behind a proxy but cannot set headers for whatever reason, and `www-root-path` is not the right choice, you can use the `auth-sp-saml-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
+RStudio Server has preconfigured entries in Okta, OneLogin and Azure. In some cases, all you need to provide is the URL to your server. Please refer to the documentation on these vendors for more information.
 
-*/etc/rstudio/rserver.conf*
+#### Service Provider Metadata Setup
 
-```ini
-auth-saml-sp-base-uri=http://testdomain.com/rstudio/
-```
+RStudio Server provides its own Service Provider (SP) SAML metadata at the `/saml/metadata` endpoint. For example, if your server is running at https://server.example.com, its metadata can be found at `https://server.example.com/saml/metadata`. 
+
+Your IdP may ask for the metadata URL or the metadata file. For the latter, you should download the metadata file and upload it to your IdP.
+
+#### Manual Service Provider Setup
+
+If your IdP requires a manual configuration, the basic information about your server is in the SAML metadata.
+
+> **Note:** The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
+
+If you cannot start RStudio configured with SAML because your IdP must be configured first, you may be asked the following information:
+
+- RStudio Entity ID: This value is the same URL as the metadata endpoint used for [Service Provider Metadata Setup]. For example, https://server.example.com/saml/metadata
+- RStudio Assertion Consumer Service URL: RStudio expects SAML assertions at the `/saml/acs` endpoint. For example, https://server.example.com/saml/acs
+- If encryption is used, you will need to provide the encryption certificate used by RStudio, see [SAML Encryption] below. RStudio supports most common forms of encryption used with SAML.
+- If your Identity Provider expects signed requests from RStudio, you will need to provide the signing certificate used by RStudio, see [SAML Request Signing] below. Any signing algorithm you choose in your IdP must match RStudio's configuration.
+- [SAML Attributes] as mentioned above.
+- Also, information requested about [Unsupported SAML Options] in RStudio should be left blank.
 
 ### Advanced Options
 
@@ -319,7 +350,7 @@ auth-saml-idp-sso-url=https://idp.example.com/login
 auth-saml-sp-name-id-format=persistent
 ```
 
-#### SAML Encryption
+### SAML Encryption
 
 To enable support for encrypted SAML assertions, you will need a key pair in the form of a public certificate file and a private RSA key, both in PEM format.
 
@@ -343,7 +374,7 @@ This example allows the creation of a simple self-signed public certificate and 
 openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"
 ```
 
-#### SAML Request Signing
+### SAML Request Signing
 
 > **Note:** In most situations, SAML authentication request signing is not required or even supported. Be sure your IdP requires signing before using this functionality.
 
@@ -355,7 +386,7 @@ To enable support for signed SAML authentication requests, you need to set a sig
 auth-saml-sp-request-signing-method=sha256
 ```
 
-> **Note:** By using one of the signing methods listed above the RStudio Connect metadata will contain a `"signing"` certificate and will have the attribute `AuthnRequestsSigned` with the `true` value.
+> **Note:** By using one of the signing methods listed above the RStudio metadata will contain a `"signing"` certificate and will have the attribute `AuthnRequestsSigned` with the `true` value.
 
 You will also need a key pair in the form of a public certificate file and a private RSA key, both in PEM format. If you are using [SAML Encryption], the already configured encryption key pair will also be used for request signing.
 
@@ -381,7 +412,7 @@ This example allows the creation of a simple self-signed public certificate and 
 openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"
 ```
 
-#### Unsupported SAML Options
+### Unsupported SAML Options
 
 RStudio Server supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
 Notably, certain functionalities are currently absent:
@@ -390,7 +421,36 @@ Notably, certain functionalities are currently absent:
 - Certificate chain validation
 - RelayState URL handling (not part of the SAML standard)
 
-#### Troubleshooting
+### Proxy Considerations
+
+If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the SAML IdP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
+
+The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
+
+If your proxy does not add path prefixes, RStudio is also compatible with two options using commonly available HTTP proxy headers:
+
+- The headers `X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-Port`.
+- Or the header `Forwarded` with `host`, and `proto` values.
+
+When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-root-path=/rstudio
+```
+
+If none of the headers above are set by the proxy, RStudio will attempt to redirect back to the address present in the `Host` header and it will determine the protocol (`http` or `https`) based on its current configuration.
+
+If you are running behind a proxy but cannot set headers for whatever reason, and `www-root-path` is not the right choice, you can use the `auth-sp-saml-base-uri` option in the RStudio Server configuration file to accomplish the same purpose:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-saml-sp-base-uri=http://testdomain.com/rstudio/
+```
+
+### Troubleshooting
 
 Additional information about the SAML flow and the received assertion may be written to the logs.
 Be sure to configure `rserver` logs to output `info` level messages in `/etc/rstudio/logging.conf` to see these entries.
@@ -450,7 +510,7 @@ We strongly recommend encrypting the client secret using the command `rstudio-se
 
 Use the following steps to encrypt the OpenID client secret:
 
-- Run the command `rstudio-server encrypt-password` (you may need `sudo`), and enter the client secret.
+- Run the command `sudo rstudio-server encrypt-password` and enter the client secret.
 - Copy the resulting encrypted secret printed in the terminal.
 - Add or replace the `client-secret` option in the `openid-client-secret` file using the encrypted secret copied above.
 - Restart RStudio. Confirm it operates normally. You should no longer see a warning about unencrypted secret in RStudio logs.
@@ -458,7 +518,7 @@ Use the following steps to encrypt the OpenID client secret:
 > **Note:** Alternatively, you can also "pipe" your secret to the `rstudio-server encrypt-password` command to skip the prompt. Useful when the secret is already stored elsewhere. For example:
 
 ```bash
-cat secretfile | rstudio-server encrypt-password
+cat secretfile | sudo rstudio-server encrypt-password
 ```
 
 #### OpenID Issuer and Well-Known configuration
@@ -481,9 +541,21 @@ Your OP must return at least one claim matching the user's Linux account usernam
 auth-openid-username-claim=other
 ```
 
-### Proxy Considerations ###
+### Advanced Options
 
-If you are running RStudio behind a proxy, you will need to configure your proxy in way that RStudio can tell the OP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
+Depending on your choice for the username claim your OpenID Provider may require the initial request to contain a certain "scope". RStudio Server automatically includes the scopes `openid`, `email` and `profiles` as part of the authentication. If you wish to include additional scopes, use the option `auth-openid-scopes` with a space-separated list of values.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-openid-scopes=scope1 scope2
+```
+
+> **Important:** Quotation marks are not accepted around the scope values.
+
+### Proxy Considerations
+
+If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the OP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
 
 The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
 
@@ -492,7 +564,7 @@ If your proxy does not add path prefixes, RStudio is also compatible with two op
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host`, and `proto` values.
 
-When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
+When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
 */etc/rstudio/rserver.conf*
 
@@ -510,17 +582,7 @@ If you are running behind a proxy but cannot set headers for whatever reason, an
 auth-openid-base-uri=http://testdomain.com/rstudio/
 ```
 
-### Advanced Options
-
-Depending on your choice for the username claim your OpenID Provider may require the initial request to contain a certain "scope". RStudio Server automatically includes the scopes `openid`, `email` and `profiles` as part of the authentication. If you wish to include additional scopes, use the option `auth-openid-scopes` with a space-separated list of values.
-
-*/etc/rstudio/rserver.conf*
-
-```ini
-auth-openid-scopes="scope1 scope2"
-```
-
-#### Troubleshooting
+### Troubleshooting
 
 Additional information about the OpenID flow and the received claims may be written to the logs.
 Be sure to configure `rserver` logs to output `info` level messages in `/etc/rstudio/logging.conf` to see these entries.
@@ -755,9 +817,9 @@ sally.jones@gmail.com=sjones
 Note that changes to the `google-accounts` configuration file take effect immediately and do not require a server restart.
 
 
-### Proxy Considerations ###
+### Proxy Considerations
 
-If you are running RStudio behind a proxy, you will need to configure your proxy in way that RStudio can tell the Google Web Services to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
+If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the Google Web Services to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy].
 
 The use of the `X-RStudio-Request` header in your proxy is recommended and the only method which works behind a path-rewriting proxy. In this case, the proxy must set the `X-RStudio-Request` header to the exact complete URL as requested by the browser. For example if your proxy was set up to serve RStudio requests at `https://testdomain.com/rstudio/` and an incoming request for `/home` came in, your proxy should set `X-RStudio-Request: https://testdomain.com/rstudio/home` which would allow RStudio to know about the added path prefix `/rstudio`.
 
@@ -766,7 +828,7 @@ If your proxy does not add path prefixes, RStudio is also compatible with two op
 - The headers `X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-Port`.
 - Or the header `Forwarded` with `host`, and `proto` values.
 
-When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate what is the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
+When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
 */etc/rstudio/rserver.conf*
 

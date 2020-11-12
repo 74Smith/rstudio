@@ -374,6 +374,8 @@ Error initialize()
                                  kSessionTmpDirEnvVar,
                                  sessionTmpDir().getAbsolutePath()));
 
+      core::system::xdg::forwardXdgEnvVars(&environment);
+
       // register
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,

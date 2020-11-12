@@ -186,6 +186,8 @@ void registerMonitorProcess()
    core::system::Options environment;
    setSharedSecret(&environment);
 
+   core::system::xdg::forwardXdgEnvVars(&environment);
+
    // register the monitor executable with the process monitor
    FilePath monitorPath = getServerPathOption(kMonitorPath);
    processMonitor().registerProcess(monitorPath,
