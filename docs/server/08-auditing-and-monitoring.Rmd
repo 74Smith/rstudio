@@ -102,6 +102,8 @@ audit-r-sessions=1
 
 Note that this is enabled by default if you are using named user licenses.
 
+> **Note:** Session auditing is only supported for RStudio IDE R Sessions and is not currently supported for Jupyter or VS Code sessions.
+
 #### Data Format
 
 The R session event log is written by default to the file at `/var/lib/rstudio-server/audit/r-sessions/r-sessions.csv`. The following fields are included:
