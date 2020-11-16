@@ -69,6 +69,19 @@ std::string s_aclSharedSecret;
 
 static bool s_accessRevoked = false;
 
+/**
+ * Creates a spec for an ACL change operation; returns a JSON object with
+ * common (provider) fields filled out.
+ */
+json::Object createAclSpec()
+{
+   json::Object aclSpec;
+   aclSpec[kAclVersion]       = options().getOverlayOption(kNfsAclVersion);
+   aclSpec[kAclPrincipalType] = options().getOverlayOption(kNfs4PrincipalType);
+   aclSpec[kAclDomain]        = options().getOverlayOption(kNfs4Domain);
+   return aclSpec;
+}
+
 void getUidsFromNames(const std::vector<std::string>& users,
                       std::vector<uid_t> *pUids)
 {
@@ -317,10 +330,9 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    // add UIDs and objects to request (include project owner) 
    std::vector<int> intUids (userIds.begin(), userIds.end());
    intUids.push_back(static_cast<int>(ownerUid));
-   json::Object aclSpec; 
+   json::Object aclSpec = createAclSpec(); 
    aclSpec[kAclOperation]  = kAclOpApplyAcl;
    aclSpec[kAclRequestUid] = static_cast<int>(::geteuid());
-   aclSpec[kAclDomain]     = options().getOverlayOption(kNfs4Domain);
    aclSpec[kAclUids]       = json::toJsonArray<int>(intUids);
    aclSpec[kAclObjects]    = objects;
 
@@ -585,12 +597,9 @@ void onPermissionsChanged(const core::FilePath file)
    json::Array objects;
    objects.push_back(entry);
 
-   json::Object aclSpec; 
+   json::Object aclSpec = createAclSpec(); 
    aclSpec[kAclOperation]     = kAclOpResetMask;
    aclSpec[kAclRequestUid]    = static_cast<int>(::geteuid());
-   aclSpec[kAclVersion]       = options().getOverlayOption(kNfsAclVersion);
-   aclSpec[kAclPrincipalType] = options().getOverlayOption(kNfs4PrincipalType);
-   aclSpec[kAclDomain]        = options().getOverlayOption(kNfs4Domain);
    aclSpec[kAclObjects]       = objects;
 
    // invoke the RPC
