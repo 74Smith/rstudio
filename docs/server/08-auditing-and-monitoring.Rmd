@@ -102,7 +102,7 @@ audit-r-sessions=1
 
 Note that this is enabled by default if you are using named user licenses.
 
-> **Note:** Session auditing is supported for RStudio IDE R Sessions.  Auditing is not currently supported for Jupyter or VS Code sessions.
+> **Note:** Session auditing is only supported for RStudio IDE R Sessions and is not currently supported for Jupyter or VS Code sessions.
 
 #### Data Format
 
