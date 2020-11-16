@@ -248,6 +248,14 @@ You only need to run the `license-server` command once; RStudio Server saves the
 
 Depending on your system configuration, it is possible that the RStudio Server service will be started before the service which allows hostname resolution (this is known to be the case for example on some Amazon EC2 systems). If this is the case, you'll want to specify the license server using a private IP address rather than a hostname, so that RStudio Server can acquire a license immediately when starting up.
 
+>**Note:** If you are renewing your floating license offline or if you want to move your floating license for RStudio Pro to another system, then you should first perform license deactivation offline.
+
+To renew your floating license offline or to move your floating license, run the following to perform license deactivation offline:
+    
+```bash
+$ sudo rstudio-server deactivate-offline-request <product-key>
+```
+
 ### Specifying a License Server 
 
 RStudio supports three methods for connecting to a license server. You can select the method by specifying the license server as follows:

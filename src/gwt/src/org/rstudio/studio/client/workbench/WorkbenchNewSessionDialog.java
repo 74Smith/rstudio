@@ -180,8 +180,11 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          // get the current value of the default working dir setting
          // if we cannot fetch the settings (perhaps from network failure)
          // simply use the old behavior (current working directory of this session)
-         if (userPrefs_ != null)
+         if (userPrefs_ != null) {
             defaultWorkingDir_ = userPrefs_.initialWorkingDirectory().getValue();
+            if (StringUtil.isNullOrEmpty(defaultWorkingDir_))
+               defaultWorkingDir_ = RStudioGinjector.INSTANCE.getSession().getSessionInfo().getInitialWorkingDir();
+         }
          else
             defaultWorkingDir_ = workbenchContext_.getCurrentWorkingDir().getPath();
          

@@ -358,13 +358,6 @@ Error applyAcl(const AclProvider& provider,
    if (!(S_ISREG(st.st_mode) || S_ISDIR(st.st_mode)))
       return Success();
 
-   // In the past we used to not apply ACLs when a file or directory was
-   // already accessible by others with same permission bits as the user
-   // (i.e. 0707, 646). That seemed to be an optimization but ultimately
-   // it led to problems under NFS systems that were slow to propagate 
-   // ACL changes. Unless we prove that applying ACLs in these situations
-   // is a real concern, we should NOT skip anything based on the above.
-
    // we can modify this ACL if we own the file
    if (st.st_uid == requestUid)
       canModify = true;
@@ -380,10 +373,24 @@ Error applyAcl(const AclProvider& provider,
 
    // pull the file's existing ACL for modification
    boost::shared_ptr<Acl> pAcl;
-   Error  error = provider.getAcl(path, &pAcl);
+   Error error = provider.getAcl(path, &pAcl);
    if (error)
+   {
+      if (isDirectory)
+      {
+         // we still prefer to have have ACLs in directories but we don't bother
+         // with the ACL errors for directories if every user already has the same
+         // POSIX style permissions as the owner. we test this by shifting the other
+         // permissions up by 6 bits (2 x 3 bits per octal place -- 0000x -> 0x00)
+         // to compare with the owner bits.
+         bool othersWithAccess = (((st.st_mode & S_IRWXO) << 6) == (st.st_mode & S_IRWXU));
+         if (!pAcl && othersWithAccess)
+         {
+            return Success();
+         }
+      }
       return error;
-
+   }
    // clean out all the existing entries
    AclEntryList aclEntries;
    error = pAcl->getEntries(&aclEntries);
