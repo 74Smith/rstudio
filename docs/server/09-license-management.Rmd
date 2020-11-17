@@ -183,7 +183,7 @@ The RStudio Pro License server supplies licenses to RStudio Server Pro. It is av
 The [RStudio License Server site](https://www.rstudio.com/floating-license-servers/) contains Linux license server downloads for all RStudio products. Download and install the license server for RStudio Server Pro. You then activate your license key with the command:
 
 ```bash
-$ sudo dpkg -i rsp-license-server-1.0.3-x86_64.deb
+$ sudo dpkg -i rsp-license-server-1.1.2-x86_64.deb
 $ sudo rsp-license-server activate <product-key>
 $ sudo rsp-license-server start
 ```
@@ -223,6 +223,14 @@ Executing this command will print an offline activation request to the terminal 
 ```bash
 $ sudo rsp-license-server activate-offline <activation-file>
 $ sudo rsp-license-server restart
+```
+
+### License Server Deactivation
+
+If you are permanently decommissioning your license server, or need to transfer its license to a different license server, you should deactivate (remove) its license as follows:
+
+```bash
+sudo rsp-license-server deactivate
 ```
 
 ### Using Floating Licensing
