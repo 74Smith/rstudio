@@ -344,7 +344,8 @@ Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnec
 
 Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                                const core::http::Request& request,
-                               bool fromSelf = false)
+                               bool fromSelf = false,
+                               bool* launcherHandled = nullptr)
 {
    boost::asio::io_service& ioService = pConnection->ioService();
 
@@ -403,7 +404,11 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    // as the mechanism of communication is completely different
    // than for regular sessions
    if (job_launcher::launcherSessionsEnabled())
+   {
+      if (launcherHandled)
+         *launcherHandled = true;
       return proxyLauncherSessionEvent(pConnection, request, target, targetType, originSessionId);
+   }
 
    // enumerate all the local session streams
    FilePath sessionsDir(core::system::getenv(kSessionTmpDirEnvVar));
@@ -508,7 +513,8 @@ void eventRequestHandler(
    req.setBody(request.body());
 
    // broadcast to other sessions on this node
-   Error error = proxySessionEventRequest(pConnection, req, true);
+   bool launcherHandled = false;
+   Error error = proxySessionEventRequest(pConnection, req, true, &launcherHandled);
    if (error)
    {
       LOG_ERROR(error);
@@ -521,7 +527,7 @@ void eventRequestHandler(
    // we will directly handle all sessions through the launcher, and so
    // there is no need to involve other rserver nodes
    if (load_balancer::isLoadBalanced() &&
-       !job_launcher::launcherSessionsEnabled())
+       !launcherHandled)
    {
       // create timestamp and secure checksum for the request
       std::string eventChecksum;

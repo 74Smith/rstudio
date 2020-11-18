@@ -1532,8 +1532,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          }
          else
          {
-            LOG_DEBUG_MESSAGE("Storing security key for user " + profile.context.username + " session " + profile.context.scope.id());
-
             std::string passwordId = profile.context.username + profile.context.scope.id();
 
             // load balancing - make use password available for all nodes

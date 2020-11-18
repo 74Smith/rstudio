@@ -169,6 +169,8 @@ Error addCredentials(r_util::SessionLaunchProfile* pProfile)
          return Success();
       }
 
+      LOG_DEBUG_MESSAGE("Retrieving password for " + pProfile->context.username);
+
       // do we have a password?
       const char * pw = passwordManager().get(pProfile->context.username);
       if (pw == NULL)
