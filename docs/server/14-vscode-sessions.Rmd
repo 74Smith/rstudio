@@ -141,4 +141,4 @@ For ease of use, it is recommended that you use the `r-session-complete` Docker 
 
 ## Troubleshooting
 
-If you experience issues related to running VS Code sessions, you can use the Launcher verification tool which will attempt to launch VS Code sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](#troubleshooting-1) section for the Job Launcher integration documentation.
+If you experience issues related to running VS Code sessions, you can use the Launcher verification tool which will attempt to launch VS Code sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](#launcher-troubleshooting) section for the Job Launcher integration documentation.

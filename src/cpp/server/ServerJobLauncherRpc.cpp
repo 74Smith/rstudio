@@ -1882,17 +1882,26 @@ void getSessionPassword(const std::string& username, boost::shared_ptr<core::htt
          onLauncherRpcError(pConnection, error);
          return;
       }
-      LOG_DEBUG_MESSAGE("Retrieving password for user " + username + " session " + sessionId);
+      LOG_DEBUG_MESSAGE("Retrieving password for " + username + sessionId);
 
       std::string passwordId = username + sessionId;
-      std::string password = passwordManager().get(passwordId);
+      const char* pw = passwordManager().get(passwordId);
+      if (pw != NULL)
+      {
+         std::string password = pw;
 
-      // load balancing - make use password unavailable in all nodes
-      // each individual session has one key, so the username is not
-      // sufficient to find the key. Also the username by itself is
-      // reserved for the actual user password
-      pam_auth::overlay::onUserPasswordUnavailable(passwordId);
-      response.setField("password", password);
+         // load balancing - make use password unavailable in all nodes
+         // each individual session has one key, so the username is not
+         // sufficient to find the key. Also the username by itself is
+         // reserved for the actual user password
+         pam_auth::overlay::onUserPasswordUnavailable(passwordId, true);
+         response.setField("password", password);
+      }
+      else
+      {
+         LOG_WARNING_MESSAGE("Password not found for " + username + " session " + sessionId);
+         response.setResult(false);
+      }
    }
    else
    {

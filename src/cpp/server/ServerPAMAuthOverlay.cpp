@@ -47,8 +47,10 @@ void onUserPasswordAvailable(const std::string& username,
                              const std::string& password)
 {
    if (passwordManager().isActive())
+   {
+      LOG_DEBUG_MESSAGE("Storing password for " + username);
       passwordManager().set(username, password);
-
+   }
    if (s_loadBalancedPamPasswordForwarding)
    {
       // encrypt user's password using secure cookie key
@@ -71,6 +73,12 @@ void onUserPasswordAvailable(const std::string& username,
                                                                           event);
       if (error)
          LOG_ERROR(error);
+
+      LOG_DEBUG_MESSAGE("Event: sent store for " + username);
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("No Event: store for " + username);
    }
 }
 
@@ -78,8 +86,10 @@ void onUserPasswordUnavailable(const std::string& username,
                                bool signedOut)
 {
    if (passwordManager().isActive())
+   {
+      LOG_DEBUG_MESSAGE("Removing password for " + username);
       passwordManager().remove(username);
-
+   }
    if (signedOut && s_loadBalancedPamPasswordForwarding)
    {
       // create and send password removed distributed event
@@ -92,6 +102,12 @@ void onUserPasswordUnavailable(const std::string& username,
                                                                           event);
       if (error)
          LOG_ERROR(error);
+
+      LOG_DEBUG_MESSAGE("Event: sent removal for " + username);
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("No Event: removal for " + username);
    }
 }
 
@@ -124,6 +140,7 @@ void handleDistributedEvent(const DistributedEvent& event)
          return;
       }
 
+      LOG_DEBUG_MESSAGE("Event: Storing password for " + username);
       passwordManager().set(username, password);
    }
    else if (event.type() == DistEvtPamPasswordRemoved)
@@ -139,6 +156,7 @@ void handleDistributedEvent(const DistributedEvent& event)
          return;
       }
 
+      LOG_DEBUG_MESSAGE("Event: Removing password for " + username);
       passwordManager().remove(username);
    }
 }
@@ -150,6 +168,11 @@ core::Error initialize()
    {
       s_loadBalancedPamPasswordForwarding = true;
       distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
+      LOG_DEBUG_MESSAGE("Password events enabled");
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Password events disabled");
    }
 
    return Success();
