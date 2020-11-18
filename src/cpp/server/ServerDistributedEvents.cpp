@@ -523,8 +523,6 @@ void eventRequestHandler(
    }
 
    // if load balanced, broadcast to sessions on other nodes, too
-   // only do this if we are not using job launcher sessions - if we are,
-   // if load balanced, broadcast to session on other nodes, too -
    // note that if the event was intended for a launcher session
    // it has already been handled in the call above and thus does
    // not need to be forwarded to other server nodes  
