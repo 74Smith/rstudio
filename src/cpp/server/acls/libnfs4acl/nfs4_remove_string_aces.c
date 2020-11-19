@@ -44,7 +44,7 @@ int nfs4_remove_string_aces(struct nfs4_acl *acl, char *acl_spec)
 	if ((anti_acl = nfs4_new_acl(acl->is_directory)) == NULL)
 		goto out;
 	
-	if (nfs4_insert_string_aces(anti_acl, acl_spec, 0))
+	if (nfs4_insert_string_aces(anti_acl, acl_spec, 0, 0))
 		goto out;
 
 	for (anti_ace = nfs4_get_first_ace(anti_acl); anti_ace != NULL; anti_ace = nfs4_get_next_ace(&anti_ace))

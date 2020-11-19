@@ -172,3 +172,28 @@ int nfs4_ace_cmp(struct nfs4_ace *lhs, struct nfs4_ace *rhs)
 		return 0;
 	return 1;
 }
+
+/*
+ * returns 0 if acl contains ace
+ * returns -2 (-ENOENT) if ace not found in acl
+ */
+
+int nfs4_ace_is_in_acl(struct nfs4_acl *acl, struct nfs4_ace *ace) 
+{
+	struct nfs4_ace *existing_ace;
+	int err = -2;
+
+	if (acl == NULL || acl->naces == 0)
+		goto out;
+	if (ace == NULL ) 
+		goto out;
+
+	for (existing_ace = nfs4_get_first_ace(acl); existing_ace != NULL; existing_ace = nfs4_get_next_ace(&existing_ace))
+		if (!nfs4_ace_cmp(existing_ace, ace)) {
+			err = 0;
+			break;
+		}
+out:
+	return err;
+}
+
