@@ -213,7 +213,7 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
       return systemError(errno, ERROR_LOCATION);
 
    // append to this ACL
-   if (::nfs4_append_ace(acl_, pAce) != 0)
+   if (::nfs4_insert_ace_at(acl_, pAce, 1) != 0)
       return systemError(errno, ERROR_LOCATION);
 
    // return the entry
@@ -322,7 +322,7 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
             mask,
             NFS4_ACL_WHO_NAMED,
             const_cast<char*>(principal.c_str()));
-      ::nfs4_append_ace(pAcl, pNewAce);
+      ::nfs4_insert_ace_at(pAcl, pNewAce, 1);
    }
 
    // apply the new ACL
