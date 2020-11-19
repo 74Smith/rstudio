@@ -16,11 +16,13 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/SocketProxy.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
+#include <core/system/Environment.hpp>
 
 #include <server_core/http/LocalhostAsyncClient.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
+#include <session/SessionPersistentState.hpp>
 #include <session/http/SessionProxy.hpp>
 
 #include "SessionHttpConnectionImpl.hpp"
@@ -44,7 +46,17 @@ public:
       pServer_->setRequestFilter(boost::bind(&SessionProxy::rootPathRequestFilter, this, _1, _2, _3));
       pServer_->setDefaultHandler(boost::bind(&SessionProxy::handleConnection, this, _1));
 
-      Error error = pServer_->init("0.0.0.0", options().getOverlayOption(kSessionProxyPort));
+      // reuse the port we were bound to before restart if specified - this is done
+      // to enable smooth session restarts for launcher sessions
+      std::string bindPort = options().getOverlayOption(kSessionProxyPort);
+      if (bindPort == "0" && options().wwwReusePorts())
+      {
+         std::string reusedPort = persistentState().reusedSessionProxyPort();
+         if (!reusedPort.empty())
+            bindPort = reusedPort;
+      }
+
+      Error error = pServer_->init("0.0.0.0", bindPort);
       if (error)
          return error;
 
@@ -52,8 +64,12 @@ public:
       if (error)
          return error;
 
-      unsigned int boundPort = pServer_->localEndpoint().port();
+      std::string boundPort = safe_convert::numberToString(pServer_->localEndpoint().port());
       std::cout << "Session proxy listening on " << boundPort << std::endl;
+
+      // save the bound port for possible session relaunches - launcher sessions
+      // need to rebind to the same port
+      persistentState().setReusedSessionProxyPort(boundPort);
 
       return Success();
    }

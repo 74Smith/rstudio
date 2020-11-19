@@ -168,11 +168,24 @@ emitDiagnostic "$(printenv)"
 emitDiagnostic "---- strace ----"
 emitDiagnostic "$(getDiagnosticSessionStraceEnabled)"
 
-# run the session
-/bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionLdd) $(getDiagnosticSessionOptions) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionStrace) $(dirname $${EMPTY}{BASH_SOURCE[0]})/rsession $RSESSION_ARGS" $(getDiagnosticSessionRedirection)
+WWW_REUSE_PORTS="--www-reuse-ports 0"
+
+while true
+do
+   # run the session
+  /bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionLdd) $(getDiagnosticSessionOptions) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionStrace) $(dirname $${EMPTY}{BASH_SOURCE[0]})/rsession $RSESSION_ARGS $WWW_REUSE_PORTS" $(getDiagnosticSessionRedirection)
+
+  # keep running the session if we are told to continue for suspend and restart
+  RSESSION_EXIT_CODE=$?
+  if [ "$RSESSION_EXIT_CODE" -ne "102" ]; then
+     break
+  fi
+
+  # make sure when the session restarts it grabs the same bound ports
+  WWW_REUSE_PORTS="--www-reuse-ports 1"
+done
 
 # dump the session return code and end time
-RSESSION_EXIT_CODE=$?
 emitDiagnostic "---- exit code ----"
 emitDiagnostic "$${EMPTY}{RSESSION_EXIT_CODE}"
 
