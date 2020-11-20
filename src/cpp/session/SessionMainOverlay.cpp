@@ -229,6 +229,11 @@ Error initialize()
    return error;
 }
 
+Error initializeSessionProxy()
+{
+   return Success();
+}
+
 } // namespace overlay
 } // namespace session
 } // namespace rstudio
