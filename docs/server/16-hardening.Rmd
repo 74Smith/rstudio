@@ -26,7 +26,15 @@ Ensure that communication with the Job Launcher is encrypted by setting `launche
 launcher-use-ssl=1
 ```
 
-Note that additional configuration for the Job Launcher is required to make it possible to connect to it over SSL. See [Job Launcher Configuration] for details.
+Note that additional configuration for the Job Launcher is required to make it possible to connect to it over SSL. See [Job Launcher Configuration] for details. Example Launcher configuration:
+
+*/etc/rstudio/launcher.conf*
+
+```ini
+enable-ssl=1
+certificate-file=/var/certs/your_domain_name.crt
+certificate-key-file=/var/certs/your_domain_name.key  
+```
 
 ### Restrict TLS Versions
 
@@ -213,6 +221,14 @@ www-frame-origin=none
 
 # Use HTTPS when connecting to the Job Launcher
 launcher-use-ssl=1
+```
+
+*/etc/rstudio/launcher.conf*
+
+```ini
+enable-ssl=1
+certificate-file=/var/certs/your_domain_name.crt
+certificate-key-file=/var/certs/your_domain_name.key  
 ```
 
 */etc/rstudio/database.conf*
