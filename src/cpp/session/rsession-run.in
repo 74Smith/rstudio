@@ -181,6 +181,8 @@ do
      break
   fi
 
+  emitDiagnostic "---- Launcher session exited with code 102 - restarting ----"
+
   # make sure when the session restarts it grabs the same bound ports
   WWW_REUSE_PORTS="--www-reuse-ports 1"
 done
