@@ -75,9 +75,10 @@ To help mitigate against CSRF attacks, RStudio Server can automatically reject a
 
 ```ini
 www-enable-origin-check=1
+www-allow-origin=mysubdomain.mydomain.com
 ```
 
-See [Additional Security Considerations] for details.
+The `www-allow-origin` setting is optional, but is helpful when RStudio is running behind a proxy. See [Additional Security Considerations] for details.
 
 ### Disable Frame Embedding
 
@@ -212,6 +213,9 @@ ssl-hsts-include-subdomains=1
 
 # Enable origin checks on all HTTP requests (CSRF defense)
 www-enable-origin-check=1
+
+# Ensure that the domain on which RSP is hosted is permitted as an origin
+www-allow-origin=mysubdomain.mydomain.com
 
 # Ensure the SameSite attribute is set on all cookies
 www-same-site=lax
