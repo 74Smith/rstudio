@@ -316,20 +316,6 @@ public class SessionOpenerPro extends SessionOpener
          ).showModal();
       });
    }
-   
-   @Override
-   protected void waitForSessionJobExit(final String afterRestartCommand, Command onClosed, Command onFailed)
-   {
-      if (!isLauncherSession())
-      {
-         super.waitForSessionJobExit(afterRestartCommand, onClosed, onFailed);
-         return;
-      }
-      
-      new NotifyNoSessionJob(currentSessionId(),
-            () -> waitForSessionRestart(afterRestartCommand, onClosed), onFailed);
-      
-   }
 
    @Override
    public void getJobConnectionStatus(final ServerRequestCallback<String> connectionStatusCallback)

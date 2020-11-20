@@ -202,11 +202,6 @@ Error initialize()
    // connect to destroyed event
    module_context::events().onDestroyed.connect(onDestroyed);
 
-   // start session proxy to route traffic to localhost-listening applications (like Shiny)
-   Error error = session_proxy::initialize();
-   if (error)
-      return error;
-
    // don't proceed if there is no session route
    if (sessionRoute().empty())
       return Success();
@@ -216,7 +211,7 @@ Error initialize()
                                        options().sessionScope());
 
    // acquire the session lock
-   error = routeLock.acquire();
+   Error error = routeLock.acquire();
    if (error)
       return error;
 
@@ -231,7 +226,7 @@ Error initialize()
 
 Error initializeSessionProxy()
 {
-   return Success();
+   return session_proxy::initialize();
 }
 
 } // namespace overlay
