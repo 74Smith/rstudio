@@ -2,235 +2,255 @@
 
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>RStudio Tutorial API Demo</title>
+   <meta charset="utf-8">
+   <title>RStudio Tutorial API Demo</title>
 
-<!-- 
+   <!--
 
-RStudio Tutorial API Demo 
+   RStudio Tutorial API Demo
 
-Copyright (C) 2020 by RStudio, PBC
+   Copyright (C) 2020 by RStudio, PBC
 
-This file demonstrates using the RStudio Tutorial API to drive an
-instance of the RStudio IDE hosted inside an iframe. This demo
-assumes that RStudio is hosted locally at http://localhost:8787
-(if it's not you need to change this value in a couple of places
-below). 
+   This file demonstrates using the RStudio Tutorial API to drive an
+   instance of the RStudio IDE hosted inside an iframe. This demo
+   assumes that RStudio is hosted locally at http://localhost:8787
+   (if it's not you need to change this value in a couple of places
+   below).
 
-Configuration and usage instructions for this demo, and for the 
-Tutorial API are in the RStudio Server Professional Administration Guide:
+   Configuration and usage instructions for this demo, and for the
+   Tutorial API are in the RStudio Server Professional Administration Guide:
 
-https://www.rstudio.org/links/rsp_tutorial_api
+   https://www.rstudio.org/links/rsp_tutorial_api
 
--->
-<style type="text/css">
-   body {
-      padding: 0px;
-   }
-   
-   p {
-      margin-top: 6px;
-      margin-bottom: 5px;
-   }
+   -->
+   <style>
+       body {
+           padding: 0;
+       }
 
-   #header {
-      padding-left: 10px;
-      position: absolute;
-      top: 0px;
-      left: 0px;
-      right: 0px;
-      bottom: 100px;
-   }
-   
-   #status {
-      color: blue;
-      margin-right: 10px;
-   }
-   
-   #header input, #header button {
-      margin-right: 10px;
-   }
-   
-   #header #openFile {
-      margin-right: 2px;
-   }
-   
-   #openFileLocation {
-      width: 80px;
-   }
-   
-   #content {
-      position: absolute;
-      top: 240px;
-      left: 0px;
-      right: 0px;
-      bottom: 3px;
-   }
-   
-   #rstudio {
-      width: 100%;
-      height: 100%;
-      border: none;
-   }
-</style>
+       p {
+           margin-top: 6px;
+           margin-bottom: 5px;
+       }
 
-<!-- Include the RStudio API -->
-<script src="rstudio.js"></script>
+       #header {
+           padding-left: 10px;
+           position: absolute;
+           top: 0;
+           left: 0;
+           right: 0;
+           bottom: 100px;
+       }
+
+       #status {
+           color: blue;
+           margin-right: 10px;
+       }
+
+       #header input, #header button {
+           margin-right: 10px;
+       }
+
+       #header #openFile {
+           margin-right: 2px;
+       }
+
+       #openFileLocation {
+           width: 80px;
+       }
+
+       #content {
+           position: absolute;
+           top: 240px;
+           left: 0;
+           right: 0;
+           bottom: 3px;
+       }
+
+       #rstudio {
+           width: 100%;
+           height: 100%;
+           border: none;
+       }
+
+       .nodisplay {
+           display: none;
+       }
+   </style>
+
+   <!-- Include the RStudio API -->
+   <script src="rstudio.js"></script>
 
 </head>
 
 <body>
 
 <div id="header">
-   
+
    <p>
-      
-   <span id="status">
+      <button onclick="loadIDE();">Load IDE</button>
+
+      <span id="status">
       Not Ready
    </span>
-      
-   Console Input: <input type="text" 
-      onkeydown="execOnEnter(event,this,rstudio.consoleInput);"/>
-   
-   <button onclick="rstudio.consoleClear();">Clear Console</button>  
-   
-   <button onclick="rstudio.consoleMaximize();">Maximize Console</button>
-   
-   Execute R: <input type="text" 
-      onkeydown="execOnEnter(event,this,rstudio.executeR);"/>
+
+      <label for="consoleInput">Console Input: </label><input id="consoleInput" type="text"
+                                                              onkeydown="execOnEnter(event,this,rstudio.consoleInput);"/>
+
+      <button onclick="rstudio.consoleClear();">Clear Console</button>
+
+      <button onclick="rstudio.consoleMaximize();">Maximize Console</button>
+
+      <label for="executeRInput">Execute R: </label><input id="executeRInput" type="text"
+                                                           onkeydown="execOnEnter(event,this,rstudio.executeR);"/>
    </p>
-   
+
    <p>
-      
-   Open File: <input id="openFile" type="text"
-      onkeydown="execOnEnter(event,this,openFile);"/>
-   @ <input id="openFileLocation" type="text"
-      onkeydown="execOnEnter(event,this,openFile);"/>   
-   Help Topic: <input type="text" 
-      onkeydown="execOnEnter(event,this,rstudio.helpTopic);"/>
-      
-   Help Doc: <input type="text" 
-      onkeydown="execOnEnter(event,this,rstudio.helpDoc);"/>
+
+      <label for="openFile">Open File: </label><input id="openFile" type="text"
+                                                      onkeydown="execOnEnter(event,this,openFile);"/>
+      @ <input aria-label="location" id="openFileLocation" type="text"
+               onkeydown="execOnEnter(event,this,openFile);"/>
+      <label for="helpTopic">Help Topic: </label><input id="helpTopic" type="text"
+                                                        onkeydown="execOnEnter(event,this,rstudio.helpTopic);"/>
+
+      <label for="helpDoc">Help Doc: </label><input id="helpDoc" type="text"
+                                                    onkeydown="execOnEnter(event,this,rstudio.helpDoc);"/>
    </p>
-   
+
    <p>
-   <button onclick="rstudio.saveAllSourceDocs();">Save All Documents</button>
-   <button onclick="rstudio.quitSession();">Quit Session</button>
-   <button onclick="getState();">Get State</button>
-   Include CallerID: <input id="includeCallerID" type="checkbox"/>
-   CallerID: <input id="callerID" type="text"/>
-   Last Callback: <span id="callback">[none]</span>
+      <button onclick="rstudio.saveAllSourceDocs();">Save All Documents</button>
+      <button onclick="rstudio.quitSession();">Quit Session</button>
+      <button onclick="getState();">Get State</button>
+      <label for="includeCallerID">Include CallerID: </label><input id="includeCallerID" type="checkbox"/>
+      <label for="callerID">CallerID: </label><input id="callerID" type="text"/>
+      Last Callback: <span id="callback">[none]</span>
    </p>
-   
+
    <p>
-   Proj Dir: <input id="projDir" type="text"/>
-   Parent Dir: <input id="parentDir" type="text"/>
-   </p>
-   <p>
-   Repo Url: <input id="gitUrl" type="text"/>
-   <button onclick="createProjFromGit();">Create Project from Repo</button>
+      <label for="projDir">Proj Dir: </label><input id="projDir" type="text"/>
+      <label for="parentDir">Parent Dir: </label><input id="parentDir" type="text"/>
+      <label for="hideFrame">Hide Frame: </label><input id="hideFrame" type="checkbox"
+                                                        onchange="toggleFrameDisplay()"/>
    </p>
    <p>
-   Create Git Repo: <input id="createRepo" type="checkbox"/>
-   <button onclick="createNewProj();">Create New Project</button>
+      <label for="gitUrl">Repo Url: </label><input id="gitUrl" type="text"/>
+      <button onclick="createProjFromGit();">Create Project from Repo</button>
    </p>
    <p>
-   Open Project: <input id="openProj" type="text"
-      onkeydown="execOnEnter(event,this,openProj);"/>
+      <label for="createRepo">Create Git Repo: </label><input id="createRepo" type="checkbox"/>
+      <button onclick="createNewProj();">Create New Project</button>
+   </p>
+   <p>
+      <label for="openProj">Open Project: </label><input id="openProj" type="text"
+                                                         onkeydown="execOnEnter(event,this,openProj);"/>
    </p>
 </div>
 
 <div id="content">
-   <iframe id="rstudio" src="http://localhost:8787"></iframe>
+   <iframe class="nodisplay" id="rstudio"></iframe>
 </div>
 
 <!-- Create the RStudio API object and define some helpers -->
-<script type="text/javascript">
+<script>
 
-// Create an instance of the RStudio API.
-// The RStudio constructor takes as parameters the iframe where 
-// the IDE is hosted as well as the origin from which it is server.
-// You can also pass an optional onReady callback which will be 
-// called once the IDE is loaded and the API is available. Note
-// that this object should be created *before* the RStudio iframe
-// is loaded so that don't miss the callback. As an alternative
-// to this you can just poll the isReady function of the API
-// A second optional function can be passed to receive callbacks 
-// from the IDE for specific events.
-var callBackCounter = 0;
+    // Create an instance of the RStudio API.
+    // The RStudio constructor takes as parameters the iframe where
+    // the IDE is hosted as well as the origin from which it is server.
+    // You can also pass an optional onReady callback which will be
+    // called once the IDE is loaded and the API is available. Note
+    // that this object should be created *before* the RStudio iframe
+    // is loaded so that don't miss the callback. As an alternative
+    // to this you can just poll the isReady function of the API
+    // A second optional function can be passed to receive callbacks
+    // from the IDE for specific events.
+    var callBackCounter = 0;
 
-window.rstudio = new RStudio(document.getElementById("rstudio"), 
-                             "http://localhost:8787",
-                             function() {
-                                var status = document.getElementById("status");
-                                status.innerHTML = "Ready";
-                             },
-                             function(message) {
-                                var callback = document.getElementById("callback");
-                                callback.innerHTML = ++callBackCounter + ": " + message;
-                             });
+    function loadIDE() {
+        var ideframe = document.getElementById("rstudio");
+        toggleFrameDisplay();
+        ideframe.src = "http://localhost:8787";
+        window.rstudio = new RStudio(document.getElementById("rstudio"),
+            "http://localhost:8787",
+            function () {
+                var status = document.getElementById("status");
+                status.innerHTML = "Ready";
+            },
+            function (message) {
+                var callback = document.getElementById("callback");
+                callback.innerHTML = ++callBackCounter + ": " + message;
+            });
+    }
 
-// Convenience onkeydown handler for text inputs that will 
-// pass their value to function when enter is pressed. We
-// use this with the text inputs below to exercise various
-// functions within the RStudio API
-function execOnEnter(event, element, func) {
-   if (event.keyCode == 13) {
-      func(element.value);
-   }
-}
+    // Convenience onkeydown handler for text inputs that will
+    // pass their value to function when enter is pressed. We
+    // use this with the text inputs below to exercise various
+    // functions within the RStudio API
+    function execOnEnter(event, element, func) {
+        if (event.keyCode == 13) {
+            func(element.value);
+        }
+    }
 
-// Utility function to open a file (collects both the file
-// and an optional location field)
-function openFile() {
-   var file = document.getElementById("openFile");
-   var location = document.getElementById("openFileLocation");
-   rstudio.openFile(file.value, location.value);
-}
+    // Utility function to open a file (collects both the file
+    // and an optional location field)
+    function openFile() {
+        var file = document.getElementById("openFile");
+        var location = document.getElementById("openFileLocation");
+        rstudio.openFile(file.value, location.value);
+    }
 
-// Utility function to create a project from Git repo
-function createProjFromGit() {
-   var repoUrl = document.getElementById("gitUrl");
-   var projDir = document.getElementById("projDir");
-   var parentDir = document.getElementById("parentDir");
-   var includeCallerID = document.getElementById("includeCallerID");
-   var callerID = document.getElementById("callerID");
-   if (includeCallerID.checked)
-      rstudio.createProjFromGit(repoUrl.value, projDir.value, parentDir.value, callerID.value);
-   else
-      rstudio.createProjFromGit(repoUrl.value, projDir.value, parentDir.value);
-}
+    // Utility function to create a project from Git repo
+    function createProjFromGit() {
+        var repoUrl = document.getElementById("gitUrl");
+        var projDir = document.getElementById("projDir");
+        var parentDir = document.getElementById("parentDir");
+        var includeCallerID = document.getElementById("includeCallerID");
+        var callerID = document.getElementById("callerID");
+        if (includeCallerID.checked)
+            rstudio.createProjFromGit(repoUrl.value, projDir.value, parentDir.value, callerID.value);
+        else
+            rstudio.createProjFromGit(repoUrl.value, projDir.value, parentDir.value);
+    }
 
-function createNewProj() {
-   var projDir = document.getElementById("projDir");
-   var parentDir = document.getElementById("parentDir");
-   var createRepo = document.getElementById("createRepo");
-   var includeCallerID = document.getElementById("includeCallerID");
-   var callerID = document.getElementById("callerID");
-   if (includeCallerID.checked)
-      rstudio.createNewProj(projDir.value, parentDir.value, createRepo.checked, callerID.value);
-   else
-      rstudio.createNewProj(projDir.value, parentDir.value, createRepo.checked);
-}
+    function createNewProj() {
+        var projDir = document.getElementById("projDir");
+        var parentDir = document.getElementById("parentDir");
+        var createRepo = document.getElementById("createRepo");
+        var includeCallerID = document.getElementById("includeCallerID");
+        var callerID = document.getElementById("callerID");
+        if (includeCallerID.checked)
+            rstudio.createNewProj(projDir.value, parentDir.value, createRepo.checked, callerID.value);
+        else
+            rstudio.createNewProj(projDir.value, parentDir.value, createRepo.checked);
+    }
 
-function openProj() {
-   var projFile = document.getElementById("openProj");
-   var includeCallerID = document.getElementById("includeCallerID");
-   var callerID = document.getElementById("callerID");
-   if (includeCallerID.checked)
-      rstudio.openProj(projFile.value, callerID.value);
-   else
-      rstudio.openProj(projFile.value);
-}
+    function openProj() {
+        var projFile = document.getElementById("openProj");
+        var includeCallerID = document.getElementById("includeCallerID");
+        var callerID = document.getElementById("callerID");
+        if (includeCallerID.checked)
+            rstudio.openProj(projFile.value, callerID.value);
+        else
+            rstudio.openProj(projFile.value);
+    }
 
-function getState() {
-   var includeCallerID = document.getElementById("includeCallerID");
-   var callerID = document.getElementById("callerID");
-   if (includeCallerID.checked)
-      rstudio.getState(callerID.value);
-   else
-      rstudio.getState();
-}
+    function getState() {
+        var includeCallerID = document.getElementById("includeCallerID");
+        var callerID = document.getElementById("callerID");
+        if (includeCallerID.checked)
+            rstudio.getState(callerID.value);
+        else
+            rstudio.getState();
+    }
+
+    function toggleFrameDisplay() {
+        if (document.getElementById("hideFrame").checked) {
+            document.getElementById("rstudio").classList.add("nodisplay");
+        } else {
+            document.getElementById("rstudio").classList.remove("nodisplay");
+        }
+    }
 
 </script>
 
