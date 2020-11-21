@@ -799,6 +799,20 @@ void ApiBase::sendJobOutputNotFoundError(uint64_t requestId)
                                       "The job output could not be found"));
 }
 
+
+bool ApiBase::validateLimit(uint64_t requestId,
+                            double limit,
+                            const std::string& requestedLimit,
+                            const std::string& limitName)
+{
+   double requestedValue = safe_convert::stringTo(requestedLimit, 0.0);
+   if (requestedValue == 0.0)
+      return true;
+
+   return validateNonZeroLimit(requestId, limit, requestedLimit, limitName);
+}
+
+
 bool ApiBase::validateNonZeroLimit(uint64_t requestId,
                                    double limit,
                                    const std::string& requestedLimit,
