@@ -14,7 +14,7 @@ A secure installation of RStudio encrypts network traffic using SSL. SSL doesn't
 
 ### Use SSL for Web Users
 
-If your configuration of RStudio is accessed directly by end users, see the [SSL Configuration] section, which describes how you can ensure that HTTPS is used when RStudio is accessed via a web browser. Note that this does not apply if you are terminating SSL upstream. 
+If your configuration of RStudio is accessed directly by end users, see the [SSL Configuration] section, which describes how you can ensure that HTTPS is used when RStudio is accessed via a web browser. Note that this does not apply if you are terminating SSL upstream, for example when you are using nginx or Apache in front of RStudio Server as described in [Running with a Proxy] and handling SSL there.
 
 ### Use SSL for the Job Launcher
 
