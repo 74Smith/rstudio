@@ -53,6 +53,7 @@ SlurmResourceUtilizationStream::SlurmResourceUtilizationStream(
 Error SlurmResourceUtilizationStream::init()
 {
    getMetrics();
+   startTimer(boost::posix_time::seconds(1));
    return Success();
 }
 
@@ -75,9 +76,13 @@ void SlurmResourceUtilizationStream::onTimerCallback(
 {
    if (ec == boost::asio::error::operation_aborted)
       return;
+      
 
    if (SharedThis lockedInstance = instance.lock())
+   {
       lockedInstance->getMetrics();
+      lockedInstance->startTimer(boost::posix_time::seconds(1));
+   }
 }
 
 void SlurmResourceUtilizationStream::onError(const Error& error)
