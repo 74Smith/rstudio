@@ -576,9 +576,7 @@ bool Api::adjustResourceLimits(uint64_t requestId, const system::User& user, std
       }
       else if (limit.type == gpuResourceName())
       {
-         
-
-         if (!validateNonZeroLimit(requestId, genGpuLimit, limit.value, limit.type))
+         if (!validateLimit(requestId, genGpuLimit, limit.value, limit.type))
             return false;
 
         genGpuLimitSpecified = true;
@@ -591,7 +589,7 @@ bool Api::adjustResourceLimits(uint64_t requestId, const system::User& user, std
             if (limit.type == gpuResourceName(type))
             {
                double gpuLimit = userProfiles_->gpuLimit(user, type);
-               if (!validateNonZeroLimit(requestId, gpuLimit, limit.value, limit.type))
+               if (!validateLimit(requestId, gpuLimit, limit.value, limit.type))
                   return false;
                
                gpuTypes.erase(type);
