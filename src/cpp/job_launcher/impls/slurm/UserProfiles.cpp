@@ -101,16 +101,16 @@ double UserProfiles::defaultCpu(const core::system::User& user) const
 double UserProfiles::defaultGpu(const core::system::User& user, const std::string& type) const
 {
    if (!options().enableGpus())
-      return 0.0;
+      return -1.0;
 
    const std::set<std::string>& gpuTypes = options().gpuTypes();
    if (!type.empty() && (gpuTypes.find(type) == gpuTypes.end()))
    {
       log::logDebugMessage("Unexpected GPU Type (" + type + ") requested for user " + user.getUsername());
-      return 0.0;
+      return -1.0;
    }
 
-   double defaultGpus = 0.0;
+   double defaultGpus = -1.0;
    std::vector<std::string> groups = getUserGroups(profile_, user);
    if (!type.empty())
    {
