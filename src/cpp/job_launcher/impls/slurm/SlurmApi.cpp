@@ -758,17 +758,17 @@ Error SlurmApi::submitJob(
       pJob->environment,
       [=](const std::string& cmdResult, Error error)
    {
-
       GetJobsHandler onGetJobSummaries = [=](const JobList& jobList, Error jobSummaryError)
       {
          if (jobSummaryError)
             return onResult(jobSummaryError);
 
-         for (const auto job: jobList)
+         // Reverse iterterate to get the most recent job with this name.
+         for (auto itr = jobList.rbegin(); itr != jobList.rend(); ++itr)
          {
-            if (job.second.find(JobField::Name)->second == *fullJobName)
+            if (itr->second.find(JobField::Name)->second == *fullJobName)
             {
-               pJob->id = job.first;
+               pJob->id = itr->first;
                instance->getJob(
                   pJob->id,
                   username,
