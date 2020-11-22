@@ -773,6 +773,7 @@ Error SlurmApi::submitJob(
                   pJob->id,
                   username,
                   onGetJob);
+               return;
             }
          }
 
