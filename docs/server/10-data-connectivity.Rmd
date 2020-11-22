@@ -43,12 +43,12 @@ data <- read_csv(readr_example("mtcars.csv"))
 data[data$mpg == ${0:Miles per Gallon=21.4} | data$cyl == ${1:Cylinders=6}, ]
 ```
 
-In order to craete a `;` separated list of values, one can use the syntax `${Position:Label=Default:Key}`. Semicolon-separated list are common in database connections and therefore, natevely supported in snippet files, for instance:
+In order to create a `;` separated list of values, one can use the syntax `${Position:Label=Default:Key}`. Semicolon-separated list are common in database connections and therefore, natively supported in snippet files, for instance:
 
 ```r
 "${2:Letters=ABC:LettersKey}${3:Numbers=123:NumbersKey}"
 ```
 
-There are a couple escape characters supported: `$colon$` to escape `:` and `$equal` to escape `=`.
+There are a couple of escape characters supported: `$colon$` to escape `:` and `$equal` to escape `=`.
 
 Additional resources are available under [RStudio Extensions - Connections](https://rstudio.github.io/rstudio-extensions/rstudio-connections.html ).
