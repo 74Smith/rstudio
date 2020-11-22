@@ -261,7 +261,7 @@ Error parseJobName(const std::string& jobName, JobDesc* pJob)
    {
       util::debugLog([jobId]()
                      {
-                        return "Failed to parse job comment for job \"" +
+                        return "Failed to parse job metadata for job \"" +
                                jobId +
                                "\" - no command or exe found";
                      });
