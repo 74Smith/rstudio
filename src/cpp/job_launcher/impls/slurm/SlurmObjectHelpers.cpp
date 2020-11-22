@@ -1070,13 +1070,9 @@ Error jobToSlurmCommand(
          }
          else if (limit.type == gpuResourceName())
          {
-            double val = safe_convert::stringTo<double>(limit.value, 0.0);
-            if (val > 0.0)
-            {
-               std::string gpu = BatchOptions::GpuCount().toString(value);
-               pSlurmJob->args().push_back(gpu);
-               runJob.args().push_back(gpu);
-            }
+            std::string gpu = BatchOptions::GpuCount().toString(value);
+            pSlurmJob->args().push_back(gpu);
+            runJob.args().push_back(gpu);
          }
          else
          {
@@ -1085,13 +1081,9 @@ Error jobToSlurmCommand(
             {
                if (limit.type == gpuResourceName(type))
                {
-                  double val = safe_convert::stringTo<double>(limit.value, 0.0);
-                  if (val > 0.0)
-                  {
-                     if (!gpuRequest.empty())
-                        gpuRequest.append(",");
-                     gpuRequest.append(type).append(":").append(limit.value);
-                  }
+                  if (!gpuRequest.empty())
+                     gpuRequest.append(",");
+                  gpuRequest.append(type).append(":").append(limit.value);
                }
             }
 
