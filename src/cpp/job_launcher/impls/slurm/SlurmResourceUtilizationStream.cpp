@@ -53,7 +53,7 @@ SlurmResourceUtilizationStream::SlurmResourceUtilizationStream(
 Error SlurmResourceUtilizationStream::init()
 {
    getMetrics();
-   startTimer(boost::posix_time::seconds(1));
+   startTimer(boost::posix_time::seconds(3));
    return Success();
 }
 
@@ -81,7 +81,7 @@ void SlurmResourceUtilizationStream::onTimerCallback(
    if (SharedThis lockedInstance = instance.lock())
    {
       lockedInstance->getMetrics();
-      lockedInstance->startTimer(boost::posix_time::seconds(1));
+      lockedInstance->startTimer(boost::posix_time::seconds(3));
    }
 }
 
