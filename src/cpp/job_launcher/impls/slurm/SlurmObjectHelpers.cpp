@@ -1037,6 +1037,7 @@ Error jobToSlurmCommand(
    SlurmCommand runJob = SlurmCommands::Run();
    SlurmCommand runJobEnd = SlurmCommands::Run();
 
+   std::string gpuRequest;
    if (!pJob->resourceLimits.empty())
    {
       const std::set<std::string>& gpuTypes = options().gpuTypes();
@@ -1076,7 +1077,6 @@ Error jobToSlurmCommand(
          }
          else
          {
-            std::string gpuRequest;
             for (const auto& type: gpuTypes)
             {
                if (limit.type == gpuResourceName(type))
@@ -1086,12 +1086,15 @@ Error jobToSlurmCommand(
                   gpuRequest.append(type).append(":").append(limit.value);
                }
             }
-
-            std::string gpu = BatchOptions::GpuCount().toString(gpuRequest);
-            pSlurmJob->args().push_back(gpu);
-            runJob.args().push_back(gpu);
          }
       }
+   }
+
+   if (!gpuRequest.empty())
+   {
+      std::string gpu = BatchOptions::GpuCount().toString(gpuRequest);
+      pSlurmJob->args().push_back(gpu);
+      runJob.args().push_back(gpu);
    }
 
    const std::set<SlurmConstraint>& custConstraints = options().constraints();
