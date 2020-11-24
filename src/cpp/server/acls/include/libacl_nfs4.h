@@ -165,6 +165,10 @@ struct ace_container {
 
 TAILQ_HEAD(ace_container_list_head, ace_container);
 
+#ifdef __cplusplus
+extern "C"{
+#endif
+
 /**** Public functions ****/
 
 /** Manipulation functions **/
@@ -219,4 +223,8 @@ extern char*			nfs4_get_ace_access(struct nfs4_ace*, char*, int);
 /** misc **/
 extern int 			nfs4_ace_cmp(struct nfs4_ace *lhs, struct nfs4_ace *rhs);
 extern unsigned long		strtoul_reals(char *s, int base);
+#endif
+
+#ifdef __cplusplus
+}
 #endif
