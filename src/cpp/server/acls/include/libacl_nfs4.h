@@ -150,13 +150,16 @@
 
 #define NFS4_XDR_MOD				4
 
+/* Ensure ENOATTR is defined (equal to ENODATA for Fedora 29+) */
+#ifndef ENOATTR
+#define ENOATTR ENODATA
+#endif
+
 typedef u_int32_t u32;
 
 enum {	ACL_NFS4_NOT_USED = 0,
 		ACL_NFS4_USED
 };
-
-enum { ACE_NOT_UNIQUE, ACE_UNIQUE } add_condition;
 
 struct ace_container {
 	struct nfs4_ace *ace;
@@ -167,7 +170,7 @@ TAILQ_HEAD(ace_container_list_head, ace_container);
 
 #ifdef __cplusplus
 extern "C"{
-#endif
+#endif 
 
 /**** Public functions ****/
 
@@ -188,8 +191,8 @@ extern int			nfs4_insert_ace_at(struct nfs4_acl *acl, struct nfs4_ace *ace, unsi
 extern struct nfs4_ace *	nfs4_new_ace(int is_directory, u32 type, u32 flag, u32 access_mask, int whotype, char* who);
 extern struct nfs4_acl *	nfs4_new_acl(u32);
 
-extern int 			nfs4_insert_file_aces(struct nfs4_acl *acl, FILE* fd, unsigned int index, int add_condition);
-extern int 			nfs4_insert_string_aces(struct nfs4_acl *acl, const char *acl_spec, unsigned int index, int add_condition);
+extern int 			nfs4_insert_file_aces(struct nfs4_acl *acl, FILE* fd, unsigned int index);
+extern int 			nfs4_insert_string_aces(struct nfs4_acl *acl, const char *acl_spec, unsigned int index);
 extern int			nfs4_replace_ace(struct nfs4_acl *acl, struct nfs4_ace *old_ace, struct nfs4_ace *new_ace);
 extern int			nfs4_replace_ace_spec(struct nfs4_acl *acl, char *from_ace_spec, char *to_ace_spec);
 extern int			nfs4_remove_file_aces(struct nfs4_acl *acl, FILE *fd);
@@ -200,7 +203,7 @@ extern int			nfs4_remove_string_aces(struct nfs4_acl *acl, char *string);
 extern struct nfs4_ace * 	nfs4_ace_from_string(char *ace_spec, int is_dir);
 extern struct nfs4_acl * 	nfs4_acl_for_path(const char *path);
 extern char *			nfs4_acl_spec_from_file(FILE *f);
-extern int   			nfs4_ace_is_in_acl(struct nfs4_acl *acl, struct nfs4_ace *ace);
+
 
 /** Access Functions **/
 extern int			acl_nfs4_get_who(struct nfs4_ace*, int*, char**);
@@ -223,8 +226,9 @@ extern char*			nfs4_get_ace_access(struct nfs4_ace*, char*, int);
 /** misc **/
 extern int 			nfs4_ace_cmp(struct nfs4_ace *lhs, struct nfs4_ace *rhs);
 extern unsigned long		strtoul_reals(char *s, int base);
-#endif
 
 #ifdef __cplusplus
 }
+#endif
+
 #endif

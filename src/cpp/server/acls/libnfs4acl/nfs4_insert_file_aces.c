@@ -44,11 +44,11 @@
  * output
  *	0 on success OR -1 on error.
  */
-int nfs4_insert_file_aces(struct nfs4_acl *acl, FILE* fp, unsigned int index, int add_condition)
+int nfs4_insert_file_aces(struct nfs4_acl *acl, FILE* fp, unsigned int index)
 {
 	char *acl_spec;
 
 	if ((acl_spec = nfs4_acl_spec_from_file(fp)) == NULL)
 		return -1;
-	return nfs4_insert_string_aces(acl, acl_spec, index, add_condition);
+	return nfs4_insert_string_aces(acl, acl_spec, index);
 }

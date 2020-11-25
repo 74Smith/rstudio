@@ -36,7 +36,7 @@
  * nfs4_insert_string_aces - read ACE entries from spec string into struct nfs4_acl
  */
 
-int nfs4_insert_string_aces(struct nfs4_acl *acl, const char *acl_spec, unsigned int index, int add_condition)
+int nfs4_insert_string_aces(struct nfs4_acl *acl, const char *acl_spec, unsigned int index)
 {
 	char *s, *sp, *ssp;
 	struct nfs4_ace *ace;
@@ -45,25 +45,17 @@ int nfs4_insert_string_aces(struct nfs4_acl *acl, const char *acl_spec, unsigned
 	if ((s = sp = strdup(acl_spec)) == NULL)
 		goto out_failed;
 
-	while ((ssp = strsep(&sp, ",\t\n\r")) != NULL) {
+	while ((ssp = strsep(&sp, " ,\t\n\r")) != NULL) {
 		if (!strlen(ssp))
 			continue;
 
 		if ((ace = nfs4_ace_from_string(ssp, acl->is_directory)) == NULL)
 			goto out_failed;
-		/* ace is added wether it is already present or not */
-		if ( add_condition == ACE_NOT_UNIQUE ) 
-			if (nfs4_insert_ace_at(acl, ace, index++)) {
-				free(ace);
-				goto out_failed;
-			}
-		/* ace is only added if it is not already present */
-		if ( add_condition == ACE_UNIQUE && nfs4_ace_is_in_acl(acl, ace) == -2 ) 
-                        if (nfs4_insert_ace_at(acl, ace, index++)) {
-                                free(ace);
-                                goto out_failed;
-                        }
 
+		if (nfs4_insert_ace_at(acl, ace, index++)) {
+			free(ace);
+			goto out_failed;
+		}
 	}
 	if (acl->naces == 0)
 		goto out_failed;
