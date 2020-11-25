@@ -236,6 +236,25 @@ nfs4_acl* Nfs4Acl::acl() const
 
 Error Nfs4Acl::apply()
 {
+   // If this ACL is for a directory, prepend an entry for the owner giving them full permissions.
+   // This is necessary because on many NFSv4 implementations, adding any entries with
+   // NFS4_ACE_FILE_INHERIT_ACE or NFS4_ACE_DIRECTORY_INHERIT_ACE flags for other users results in a
+   // Deny ACL with those same flags being generated for the owner (under the presumption that the
+   // intent is to give those rights *only* to the other users, to the exclusion of the owner).
+   if (path_.isDirectory())
+   {
+      std::string owner("OWNER@");
+      nfs4_ace* pNewAce = ::nfs4_new_ace(1, // 1 = directory
+            NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
+            NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE,
+            NFS4_ACL_WHO_OWNER,
+            Nfs4AclPermission(AclRead) |
+               Nfs4AclPermission(AclWrite) |
+               Nfs4AclPermission(AclExecute),
+            const_cast<char*>(owner.c_str()));
+      ::nfs4_insert_ace_at(acl_, pNewAce, 1);
+   }
+
    if (::nfs4_set_acl(acl_, path_.getAbsolutePath().c_str()) != 0)
       return systemError(errno, ERROR_LOCATION);
    return Success();
