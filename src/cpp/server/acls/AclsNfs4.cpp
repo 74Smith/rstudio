@@ -41,21 +41,12 @@ int Nfs4AclPermission(AclPermission permission)
    switch(permission)
    {
       case AclRead:
-         return NFS4_ACE_READ_DATA | 
-                NFS4_ACE_READ_ACL | 
-                NFS4_ACE_READ_ATTRIBUTES |
-                NFS4_ACE_READ_NAMED_ATTRS |
-                NFS4_ACE_SYNCHRONIZE;
+         return NFS4_ACE_GENERIC_READ;
       case AclWrite:
-         return NFS4_ACE_WRITE_DATA | 
-                NFS4_ACE_APPEND_DATA |
-                NFS4_ACE_DELETE_CHILD |
-                NFS4_ACE_WRITE_ACL | 
-                NFS4_ACE_WRITE_ATTRIBUTES |
-                NFS4_ACE_WRITE_NAMED_ATTRS;
+         return NFS4_ACE_GENERIC_WRITE;
       default:
       case AclExecute:
-         return NFS4_EXECUTE_MODE;
+         return NFS4_ACE_GENERIC_EXECUTE;
    }
 }
 
@@ -243,15 +234,12 @@ Error Nfs4Acl::apply()
    // intent is to give those rights *only* to the other users, to the exclusion of the owner).
    if (path_.isDirectory())
    {
-      std::string owner("OWNER@");
       nfs4_ace* pNewAce = ::nfs4_new_ace(1, // 1 = directory
             NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
             NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE,
             NFS4_ACL_WHO_OWNER,
-            Nfs4AclPermission(AclRead) |
-               Nfs4AclPermission(AclWrite) |
-               Nfs4AclPermission(AclExecute),
-            const_cast<char*>(owner.c_str()));
+            NFS4_ACE_MASK_ALL,
+            nullptr /* principal will be filled in as OWNER@ by acl_nfs4_set_who */);
       ::nfs4_insert_ace_at(acl_, pNewAce, 1);
    }
 
