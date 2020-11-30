@@ -675,7 +675,7 @@ When using proxied authentication, RStudio trusts that the proxy is the only ele
 
 #### Keeping the Header Name Secret
 
-Using the the default header name `X-RStudio-Username` creates a security problem: code running behind the proxy (e.g., code within R sessions) could form requests back to the server which impersonate other users (by simply inserting the header in their request).
+Using the default header name `X-RStudio-Username` creates a security problem: code running behind the proxy (e.g., code within R sessions) could form requests back to the server which impersonate other users (by simply inserting the header in their request).
 
 To prevent this issue you can specify a custom header name which is kept secret from end users. This is done by creating a special configuration file (`/etc/rstudio/secure-proxy-user-header`) that contains the name of the header, and then setting it's file permissions so that it's not readable by normal users. For example:
 
@@ -878,14 +878,7 @@ auth-timeout-minutes=20
 
 This setting supersedes the `auth-stay-signed-in-days` setting discussed below in [Stay Signed In], as it provides additional security by ensuring that users that are not actively using the system do not stay signed in. However, if you wish to allow users to stay signed in for many days at a time and disable the authorization timeout completely, set `auth-timeout-minutes` to 0, which will cause the `auth-stay-signed-in-days` setting's behavior to be used instead.
 
-Whenever a user is signed out, a revocation file of recently logged out/invalidated cookies is kept. The directory that houses this file can be changed, though it is strongly recommended that you do not modify the defaults. However, if you need to change the path, it can be done like so:
-
-*/etc/rstudio/rserver.conf*
-```
-auth-revocation-list-dir=/var/run/rstudio-server
-```
-
-In RStudio Server Open Source, this defaults to `/var/run/rstudio-server`, but in RStudio Server Pro it defaults to your `shared-storage-path` setting. The revocation list file **must** be available to all rserver instances when used in a load balanced scenario, which is why the default is the `shared-storage-path` in RSP. Additionally, the server-user **must** have write access to this directory. If the directory does not exist, it will be created on startup.
+Whenever a user is signed out, the database will be updated to store recently logged out/invalidated cookies, preventing the use of credential replay attacks.
 
 ### Stay Signed In
 

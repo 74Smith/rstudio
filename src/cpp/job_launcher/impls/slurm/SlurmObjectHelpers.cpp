@@ -261,7 +261,7 @@ Error parseJobName(const std::string& jobName, JobDesc* pJob)
    {
       util::debugLog([jobId]()
                      {
-                        return "Failed to parse job comment for job \"" +
+                        return "Failed to parse job metadata for job \"" +
                                jobId +
                                "\" - no command or exe found";
                      });
@@ -1037,6 +1037,7 @@ Error jobToSlurmCommand(
    SlurmCommand runJob = SlurmCommands::Run();
    SlurmCommand runJobEnd = SlurmCommands::Run();
 
+   std::string gpuRequest;
    if (!pJob->resourceLimits.empty())
    {
       const std::set<std::string>& gpuTypes = options().gpuTypes();
@@ -1076,7 +1077,6 @@ Error jobToSlurmCommand(
          }
          else
          {
-            std::string gpuRequest;
             for (const auto& type: gpuTypes)
             {
                if (limit.type == gpuResourceName(type))
@@ -1086,12 +1086,15 @@ Error jobToSlurmCommand(
                   gpuRequest.append(type).append(":").append(limit.value);
                }
             }
-
-            std::string gpu = BatchOptions::GpuCount().toString(gpuRequest);
-            pSlurmJob->args().push_back(gpu);
-            runJob.args().push_back(gpu);
          }
       }
+   }
+
+   if (!gpuRequest.empty())
+   {
+      std::string gpu = BatchOptions::GpuCount().toString(gpuRequest);
+      pSlurmJob->args().push_back(gpu);
+      runJob.args().push_back(gpu);
    }
 
    const std::set<SlurmConstraint>& custConstraints = options().constraints();
@@ -1139,25 +1142,28 @@ Error jobToSlurmCommand(
       runJobEnd.command() + " " +boost::replace_all_copy( runJobEnd.escapedArgs(), "\\\n", "\\n");
 
    // We give the name a prefix, a unique portion and compress it.
-   Error error = makeJobName(pJob, pFullName);
+   std::string jobName;
+   Error error = makeJobName(pJob, &jobName);
    if (error)
       return error;
 
    // The limit for job name length is 1025.
-   if (pFullName->size() <= 1025)
-      pSlurmJob->args().push_back(BatchOptions::JobName().toString(*pFullName));
+   if (jobName.size() <= 1025)
+      pSlurmJob->args().push_back(BatchOptions::JobName().toString(jobName));
    else if (pFullName->size() <= 2050) // The limit for comment is 1025.
    {
-      pSlurmJob->args().push_back(BatchOptions::JobName().toString(pFullName->substr(0, 1024)));
-      pSlurmJob->args().push_back(BatchOptions::Comment().toString(pFullName->substr(1024)));
+      pSlurmJob->args().push_back(BatchOptions::JobName().toString(jobName.substr(0, 1024)));
+      pSlurmJob->args().push_back(BatchOptions::Comment().toString(jobName.substr(1024)));
    }
    else
    {
       LOG_ERROR_MESSAGE(
          "Job cannot be submitted. Job name is longer than 2050 characters: "
-         + safe_convert::numberToString(pFullName->size()));
+         + safe_convert::numberToString(jobName.size()));
       return Error(errc::InvalidRequest, ERROR_LOCATION);
    }
+
+   *pFullName = jobName.substr(strlen(kSlurmJobNamePrefix));
 
    if (setUser)
    {

@@ -863,8 +863,12 @@ void stopAllStreaming()
 
 void onSuspend(const r::session::RSuspendOptions& options, core::Settings*)
 {
-   if (options.status != EX_CONTINUE && launcherJobsFeatureConfirmedAvailable())
+   if (options.status != EX_CONTINUE &&
+       options.status != EX_SUSPEND_RESTART_LAUNCHER_SESSION &&
+       launcherJobsFeatureConfirmedAvailable())
+   {
       stopAllStreaming();
+   }
 }
 
 void onResume(const Settings& settings)

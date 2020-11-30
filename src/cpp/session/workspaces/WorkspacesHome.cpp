@@ -1010,8 +1010,8 @@ void shutdownSessionsRequestHandler(
       json::Object data;
       data["sessionIds"] = sessionIds;
       data["username"] = username;
-      DistributedEvent event(DistEvtShutdownSessions, data, "workspaces");
-      distributed_events::emitDistributedEvent("workspaces", "workspaces", event);
+      DistributedEvent event(DistEvtShutdownSessions, data, kDistEvtTargetWorkspaces);
+      distributed_events::emitDistributedEvent(kDistEvtTargetWorkspaces, kDistEvtTargetWorkspaces, event);
    }
 
    // build a vector of session ids to shutdown
@@ -1056,8 +1056,8 @@ void killSessionsRequestHandler(boost::shared_ptr<http::AsyncConnection> pConnec
       json::Object data;
       data["sessionIds"] = sessionIds;
       data["username"] = username;
-      DistributedEvent event(DistEvtKillSessions, data, "workspaces");
-      distributed_events::emitDistributedEvent("workspaces", "workspaces", event);
+      DistributedEvent event(DistEvtKillSessions, data, kDistEvtTargetWorkspaces);
+      distributed_events::emitDistributedEvent(kDistEvtTargetWorkspaces, kDistEvtTargetWorkspaces, event);
    }
 
    // build a vector of session ids to kill
@@ -1105,8 +1105,8 @@ void suspendSessionsRequestHandler(boost::shared_ptr<http::AsyncConnection> pCon
       json::Object data;
       data["sessionIds"] = sessionIds;
       data["username"] = username;
-      DistributedEvent event(DistEvtSuspendSessions, data, "workspaces");
-      distributed_events::emitDistributedEvent("workspaces", "workspaces", event);
+      DistributedEvent event(DistEvtSuspendSessions, data, kDistEvtTargetWorkspaces);
+      distributed_events::emitDistributedEvent(kDistEvtTargetWorkspaces, kDistEvtTargetWorkspaces, event);
    }
 
    // build a vector of session ids to suspend

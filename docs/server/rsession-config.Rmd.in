@@ -316,7 +316,7 @@ Default: `0  `
 Specifies the maximum graphics engine version that this version of RStudio is compatible with.  
   
 Type: int  
-Default: `13  `
+Default: `14  `
   
 #### **r-resources-path**   
 Specifies the directory containing external resources.  

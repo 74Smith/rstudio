@@ -94,6 +94,11 @@ gather_info () {
   rstudio-server status
   rstudio-server verify-installation
 
+  echo ""
+  echo "rstudio-launcher version and status"
+  rstudio-launcher version
+  rstudio-launcher status
+
   add_label "RStudio Server config files"
   RSP_CONFIG_DIR="/etc/rstudio"
   cat_config "$RSP_CONFIG_DIR"

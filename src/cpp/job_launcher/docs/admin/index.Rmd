@@ -34,8 +34,8 @@ There should be one [server] section in the configuration file (see sample confi
 | address                 | IPv4 or IPv6 address, or path to Unix domain socket                                                                                   | **Y**          |               |
 | port                    | Port number (0-65535)                                                                                                                 | **Y** (when using IP Address) | |
 | enable-ssl              | Toggle usage of SSL encryption for connections                                                                                        | **N**          | 0             |   
-| certificate-file        | Certificate chain file of public certificates to present to incoming connections                                                      | **Y**          | (Only required when SSL is enabled) |
-| certificate-key-file    | Certificate private key file used for encryption                                                                                      | **Y**          | (Only required when SSL is enabled) |
+| certificate-file        | Certificate chain file of public certificates to present to incoming connections. Must be readable by the `server-user` user.         | **Y**          | (Only required when SSL is enabled) |
+| certificate-key-file    | Certificate private key file used for encryption. Must be readable by the `server-user` user.                                         | **Y**          | (Only required when SSL is enabled) |
 | server-user             | User to run the executable as. The Launcher should be started as root, and will lower its privilege to this user for normal execution. | **N**          | rstudio-server|
 | authorization-enabled   | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled)                        | **N**          | 1             |
 | admin-group             | Group name of users that are able to see/control all jobs in the system of other users. If using with RStudio Pro, this must match the `rserver.conf`'s `server-user`'s group value. | **N**  | Empty |
@@ -79,6 +79,28 @@ type=Local
 exe=/usr/lib/rstudio-server/bin/rstudio-local-launcher
 allowed-groups=devs,admins
 ```
+
+### SSL Considerations {#general-ssl-considerations}
+
+The Job Launcher can be configured to use SSL via the use of the `certificate-file` and `certificate-key-file` options above. When the Launcher is configured to use SSL, any node(s) connecting to the Launcher must ensure that the hostname configured in their address field matches the FQDN of the Common Name or Subject Alternate Name of the certificate that is presented by the Launcher. If the hostnames do not match exactly, SSL verification will fail, preventing connections to the Job Launcher.
+
+The certificate files must be readable by the `server-user` user account, and it is recommended that the permissions be very restrictive to prevent leaking of the private key. This can be accomplished by setting the permissions to `600` and changing the owner to the `server-user` account. For example, if the `server-user` is set to the default `rstudio-server` account:
+
+**/etc/rstudio/launcher.conf**
+
+```
+certificate-file=/etc/rstudio/launcher.crt
+certificate-key-file=/etc/rstudio/launcher.key
+```
+
+```
+sudo chmod 0600 /etc/rstudio/launcher.crt
+sudo chmod 0600 /etc/rstudio/launcher.key
+sudo chown rstudio-server /etc/rstudio/launcher.crt
+sudo chown rstudio-server /etc/rstudio/launcher.key
+```
+
+Additionally, both the Job Launcher root certificates need to be imported into the trusted root certificate store on the systems that are accessing those addresses. For example, RSP server nodes connecting to the Launcher need to have the Job Launcher root certificate installed in their trusted certificate store to ensure that certificate verification works correctly. The exact steps for importing a certificate into the trusted root store are operating system specific and outside of the scope of this document.
 
 ### Job Launcher Plugin Configuration {#general-config-plugins}
 
