@@ -304,7 +304,7 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
 
 void SlurmApi::checkVersion()
 {
-   static const std::string kSupportedVersion = "slurm 19.05.0";
+   static const std::string kSupportedVersion = "slurm 20.02";
    static const std::string kSupportedVersionMsg = "Supported version: " + kSupportedVersion + ". Using another version of Slurm may result in unexpected behaviour.";
 
    SlurmCommand verCommand = SlurmCommands::Control();
@@ -333,7 +333,7 @@ void SlurmApi::checkVersion()
    {
       LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
    }
-   else if (trimmedVerStr != kSupportedVersion)
+   else if (!boost::regex_search(trimmedVerStr, boost::regex(kSupportedVersion)))
    {
       LOG_WARNING_MESSAGE("The current version of Slurm (" + trimmedVerStr + ") is unsupported. " + kSupportedVersionMsg);
    }
