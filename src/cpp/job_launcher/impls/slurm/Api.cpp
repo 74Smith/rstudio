@@ -515,9 +515,9 @@ json::Array Api::getResourceLimits(const system::User& user)
          double gpuLimit = userProfiles_->gpuLimit(user);
          double gpuDefault = userProfiles_->defaultGpu(user);
 
-         if (gpuLimit != 0.0)
+         if (gpuLimit > 0.0)
             gpuLimitStr = safe_convert::numberToString(gpuLimit);
-         if (gpuDefault != 0.0)
+         if (gpuDefault >= 0.0)
             gpuDefaultStr = safe_convert::numberToString(gpuDefault);
 
          ResourceLimit gpuResourceLimit(gpuResourceName(), gpuLimitStr, gpuDefaultStr);
@@ -530,9 +530,9 @@ json::Array Api::getResourceLimits(const system::User& user)
          double gpuLimit = userProfiles_->gpuLimit(user, type);
          double gpuDefault = userProfiles_->defaultGpu(user, type);
 
-         if (gpuLimit != 0.0)
+         if (gpuLimit > 0.0)
             gpuLimitStr = safe_convert::numberToString(gpuLimit);
-         if (gpuDefault != 0.0)
+         if (gpuDefault >= 0.0)
             gpuDefaultStr = safe_convert::numberToString(gpuDefault);
 
          ResourceLimit gpuResourceLimit(gpuResourceName(type), gpuLimitStr, gpuDefaultStr);
@@ -576,7 +576,7 @@ bool Api::adjustResourceLimits(uint64_t requestId, const system::User& user, std
       }
       else if (limit.type == gpuResourceName())
       {
-         if (!validateLimit(requestId, genGpuLimit, limit.value, limit.type))
+         if (!validateLimit(requestId, genGpuLimit, limit.value, limit.type, true /** allow zero **/))
             return false;
 
         genGpuLimitSpecified = true;
@@ -589,7 +589,7 @@ bool Api::adjustResourceLimits(uint64_t requestId, const system::User& user, std
             if (limit.type == gpuResourceName(type))
             {
                double gpuLimit = userProfiles_->gpuLimit(user, type);
-               if (!validateLimit(requestId, gpuLimit, limit.value, limit.type))
+               if (!validateLimit(requestId, gpuLimit, limit.value, limit.type, true /** allow zero **/))
                   return false;
                
                gpuTypes.erase(type);
