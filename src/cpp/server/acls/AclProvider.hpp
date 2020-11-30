@@ -83,7 +83,9 @@ public:
 
 // Creates an ACL provider; always creates an NFSv4 provider if given a
 // non-empty domain
-core::Error createProvider(const std::string& domain, 
+core::Error createProvider(const std::string& version,
+      const std::string& principalType,
+      const std::string& domain, 
       boost::shared_ptr<AclProvider>* pProvider);
 
 } // namespace acls

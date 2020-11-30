@@ -17,6 +17,8 @@
 #include "AclsPosix.hpp"
 #include "AclsNfs4.hpp"
 
+#include <acls/AclsConstants.hpp>
+
 namespace rstudio {
 namespace server {
 namespace acls {
@@ -31,17 +33,22 @@ Acl::~Acl()
 }
 
 // instantiate an ACL provider of the correct type
-core::Error createProvider(const std::string& domain, 
+core::Error createProvider(const std::string& version,
+      const std::string& principalType,
+      const std::string& domain, 
       boost::shared_ptr<AclProvider>* pProvider)
 {
-   if (domain.empty())
+   // Use NFSv3 (POSIX-compatible) ACLs in the following circumstances:
+   // 1. The caller has explicitly requested them (by setting nfs-acl-version=nfsv3), or
+   // 2. No domain was supplied for username-style NFSv4 security principals
+   if (version == kAclVersionNfsV3 || 
+       (principalType == kAclPrincipalTypeUsername && domain.empty()))
    {
-      // use POSIX if no domain specified
       pProvider->reset(new PosixAclProvider());
    }
    else
    {
-      pProvider->reset(new Nfs4AclProvider(domain));
+      pProvider->reset(new Nfs4AclProvider(principalType, domain));
    }
    return core::Success();
 }

@@ -22,6 +22,9 @@
 #include <core/system/PosixUser.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
+
+#include <acls/AclsConstants.hpp>
 
 #include "libacl_nfs4.h"
 
@@ -38,21 +41,12 @@ int Nfs4AclPermission(AclPermission permission)
    switch(permission)
    {
       case AclRead:
-         return NFS4_ACE_READ_DATA | 
-                NFS4_ACE_READ_ACL | 
-                NFS4_ACE_READ_ATTRIBUTES |
-                NFS4_ACE_READ_NAMED_ATTRS |
-                NFS4_ACE_SYNCHRONIZE;
+         return NFS4_ACE_GENERIC_READ;
       case AclWrite:
-         return NFS4_ACE_WRITE_DATA | 
-                NFS4_ACE_APPEND_DATA |
-                NFS4_ACE_DELETE_CHILD |
-                NFS4_ACE_WRITE_ACL | 
-                NFS4_ACE_WRITE_ATTRIBUTES |
-                NFS4_ACE_WRITE_NAMED_ATTRS;
+         return NFS4_ACE_GENERIC_WRITE;
       default:
       case AclExecute:
-         return NFS4_EXECUTE_MODE;
+         return NFS4_ACE_GENERIC_EXECUTE;
    }
 }
 
@@ -62,9 +56,11 @@ int Nfs4AclPermission(AclPermission permission)
 // Nfs4AclEntry: NFSv4 ACL entry
 // -----------------------------------------------------------------------------
 
-Nfs4AclEntry::Nfs4AclEntry(nfs4_ace* source)
+Nfs4AclEntry::Nfs4AclEntry(const std::string& principalType,
+   nfs4_ace* source):
+   principalType_(principalType),
+   entry_(source)
 {
-   entry_ = source;
 }
 
 Nfs4AclEntry::~Nfs4AclEntry()
@@ -94,6 +90,21 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
    // extract the user/principal name 
    std::string who(entry_->who);
 
+   if (principalType_ == kAclPrincipalTypeUid)
+   {
+      // if using raw UIDs, attempt a plain string conversion
+      auto result = core::safe_convert::stringTo<uid_t>(who);
+      if (result)
+      {
+         // the string conversion was successful, so return the result. if it
+         // failed, presumably this isn't a numerically formatted UID, so we'll
+         // fall through to attempting to evaluate it as a username@domain
+         // below.
+         *pUid = *result;
+         return Success();
+      }
+   }
+
    // if there's a domain specification, remove it so we can examine the
    // username itself
    size_t pos = who.find('@');
@@ -108,6 +119,7 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
 
    // return the user id
    *pUid = principal.getUserId();
+   
    return Success();
 }
 
@@ -120,12 +132,15 @@ nfs4_ace* Nfs4AclEntry::ace() const
 // Nfs4Acl: NFSv4 ACL 
 // -----------------------------------------------------------------------------
 
-Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, const std::string& domain, 
-      const core::FilePath& path)
+Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, 
+      const std::string& principalType,
+      const std::string& domain, 
+      const core::FilePath& path):
+      principalType_(principalType),
+      domain_(domain),
+      path_(path),
+      acl_(pSource)
 {
-   acl_ = pSource;
-   domain_ = domain;
-   path_ = path;
 }
 
 Nfs4Acl::~Nfs4Acl()
@@ -143,7 +158,7 @@ Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
       if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
           pAce->whotype == NFS4_ACL_WHO_NAMED)
       {
-         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(pAce));
+         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(principalType_, pAce));
       }
 
       pAce = ::nfs4_get_next_ace(&pAce);
@@ -155,16 +170,27 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
 {
    // CONSIDER: should we check for an existing entry to update?
    
-   // look up the user we're creating an entry for
-   core::system::User principal;
-   Error error = core::system::User::getUserFromIdentifier(uid, principal);
-   if (error)
-      return error;
+   std::string principalName;
 
-   // build up the principal string
-   std::string principalName = principal.getUsername();
-   if (!domain_.empty())
-      principalName += std::string("@") + domain_;
+   if (principalType_ == kAclPrincipalTypeUid)
+   {
+      // if the security principal type is UIDs, just write the raw user ID as
+      // the principal
+      principalName = core::safe_convert::numberToString(uid);
+   }
+   else
+   {
+      // look up the user we're creating an entry for
+      core::system::User principal;
+      Error error = core::system::User::getUserFromIdentifier(uid, principal);
+      if (error)
+         return error;
+
+      // build up the principal string
+      std::string principalName = principal.getUsername();
+      if (!domain_.empty())
+         principalName += std::string("@") + domain_;
+   }
    
    // create a blank entry
    nfs4_ace* pAce = ::nfs4_new_ace(path_.isDirectory() ? 1 : 0, 
@@ -178,11 +204,11 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
       return systemError(errno, ERROR_LOCATION);
 
    // append to this ACL
-   if (::nfs4_append_ace(acl_, pAce) != 0)
+   if (::nfs4_insert_ace_at(acl_, pAce, 1) != 0)
       return systemError(errno, ERROR_LOCATION);
 
    // return the entry
-   pEntry->reset(new Nfs4AclEntry(pAce));
+   pEntry->reset(new Nfs4AclEntry(principalType_, pAce));
    return Success();
 }
 
@@ -201,6 +227,22 @@ nfs4_acl* Nfs4Acl::acl() const
 
 Error Nfs4Acl::apply()
 {
+   // If this ACL is for a directory, prepend an entry for the owner giving them full permissions.
+   // This is necessary because on many NFSv4 implementations, adding any entries with
+   // NFS4_ACE_FILE_INHERIT_ACE or NFS4_ACE_DIRECTORY_INHERIT_ACE flags for other users results in a
+   // Deny ACL with those same flags being generated for the owner (under the presumption that the
+   // intent is to give those rights *only* to the other users, to the exclusion of the owner).
+   if (path_.isDirectory())
+   {
+      nfs4_ace* pNewAce = ::nfs4_new_ace(1, // 1 = directory
+            NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
+            NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE,
+            NFS4_ACL_WHO_OWNER,
+            NFS4_ACE_MASK_ALL,
+            nullptr /* principal will be filled in as OWNER@ by acl_nfs4_set_who */);
+      ::nfs4_insert_ace_at(acl_, pNewAce, 1);
+   }
+
    if (::nfs4_set_acl(acl_, path_.getAbsolutePath().c_str()) != 0)
       return systemError(errno, ERROR_LOCATION);
    return Success();
@@ -211,9 +253,11 @@ Error Nfs4Acl::apply()
 // Nfs4AclProvider: NFSv4 ACL provider
 // -----------------------------------------------------------------------------
 
-Nfs4AclProvider::Nfs4AclProvider(const std::string& domain)
+Nfs4AclProvider::Nfs4AclProvider(const std::string& principalType,
+   const std::string& domain): 
+      principalType_(principalType),
+      domain_(domain)
 {
-   domain_ = domain;
 }
 
 Error Nfs4AclProvider::getAcl(const core::FilePath &path, 
@@ -222,7 +266,7 @@ Error Nfs4AclProvider::getAcl(const core::FilePath &path,
    nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.getAbsolutePath().c_str());
    if (pPathAcl == NULL)
       return systemError(errno, ERROR_LOCATION);
-   pAcl->reset(new Nfs4Acl(pPathAcl, domain_, path));
+   pAcl->reset(new Nfs4Acl(pPathAcl, principalType_, domain_, path));
    return Success();
 }
 
@@ -285,7 +329,7 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
             mask,
             NFS4_ACL_WHO_NAMED,
             const_cast<char*>(principal.c_str()));
-      ::nfs4_append_ace(pAcl, pNewAce);
+      ::nfs4_insert_ace_at(pAcl, pNewAce, 1);
    }
 
    // apply the new ACL

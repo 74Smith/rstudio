@@ -22,6 +22,8 @@
 // operation           -- type of operation to perform
 // request_uid  int    -- requesting user
 // uids         int[]  -- UIDs to be given access (only for apply_acl)
+// version             -- specific nfs acl version to use (nfsv3 or nfsv4)
+// principal_type      -- nfsv4 security principal type to set; username or uid
 // domain              -- nfsv4 domain of uids (only if NFSv4 ACLs are in use)
 // objects      []     -- objects to give access to
 // + object_type       -- type of object (see object types)
@@ -31,17 +33,27 @@
 #define kAclOpResetMask "reset_mask"
 #define kAclOpApplyAcl  "apply_acl"
 
-#define kAclRequestUid "request_uid"
-#define kAclUids       "uids"
-#define kAclDomain     "domain"
-#define kAclObjects    "objects"
-#define kAclObjectType "object_type"
-#define kAclObjectPath "object_path"
-#define kAclUsernames  "usernames"
+#define kAclRequestUid    "request_uid"
+#define kAclUids          "uids"
+#define kAclDomain        "domain"
+#define kAclVersion       "version"
+#define kAclPrincipalType "principal_type"
+#define kAclObjects       "objects"
+#define kAclObjectType    "object_type"
+#define kAclObjectPath    "object_path"
+#define kAclUsernames     "usernames"
 
 // objects on which we might set ACLs
 #define kAclObjectTypeFile    "object_type_file"
 #define kAclObjectTypeProject "object_type_project"
+
+// ACL protocol version
+#define kAclVersionNfsV3 "nfsv3"
+#define kAclVersionNfsV4 "nfsv4"
+
+// principal types for nfsv4
+#define kAclPrincipalTypeUsername "username"
+#define kAclPrincipalTypeUid      "uid"
 
 // result fields
 #define kAclResultSucceeded   "succeeded"
