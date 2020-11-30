@@ -1081,7 +1081,7 @@ nfs4-domain=mydomain.com
 
 **Using user ID security principals**
 
-In some environments, it may not be possible to resolve fully qualified `user@domain` security principals on all of the nodes running RStudio Server. In this case, it's possible to use raw User ID (UID) values as security principals in the access control list. You can tell RStudio Server to write raw UIDs as security principals in NFSv4 access control lists as follows:
+In some environments, it may not be possible to resolve fully qualified `user@domain` security principals on all of the nodes running RStudio Server. This is common on e.g., Kubernetes nodes which are not domain-joined. In this case, it's possible to use raw User ID (UID) values as security principals in the access control list. You can tell RStudio Server to write raw UIDs as security principals in NFSv4 access control lists as follows:
 
 ```ini
 nfs-acl-version=nfsv4
