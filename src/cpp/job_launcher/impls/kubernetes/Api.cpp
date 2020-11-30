@@ -627,28 +627,36 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    {
       if (limit.type == ResourceLimit::Type::CpuCount)
       {
-         if (!validateNonZeroLimit(requestId, cpuLimit, limit.value, "CPU"))
+         if (!validateLimit(requestId, cpuLimit, limit.value, "CPU"))
             return;
 
          cpuLimitSpecified = true;
       }
       else if (limit.type == ResourceLimit::Type::Memory)
       {
-         if (!validateNonZeroLimit(requestId, memoryLimit, limit.value, "Memory"))
+         if (!validateLimit(requestId, memoryLimit, limit.value, "Memory"))
             return;
 
          memoryLimitSpecified = true;
       }
       else if (limit.type == kNvidiaGpuResourceType)
       {
-         if (!checkGpuLimit(limit, nvidiaGpuLimit))
+         if (!validateLimit(requestId,
+                            nvidiaGpuLimit,
+                            limit.value,
+                            kNvidiaGpuResourceType,
+                            true /** allow zero **/))
             return;
 
          nvidiaGpuLimitSpecified = true;
       }
       else if (limit.type == kAmdGpuResourceType)
       {
-         if (!checkGpuLimit(limit, amdGpuLimit))
+         if (!validateLimit(requestId,
+                            amdGpuLimit,
+                            limit.value,
+                            kAmdGpuResourceType,
+                            true /** allow zero **/))
             return;
 
          amdGpuLimitSpecified = true;
