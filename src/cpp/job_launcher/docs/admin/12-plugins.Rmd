@@ -226,7 +226,7 @@ limitType | A string representing the limit type. | Can be one of "cpuCount", "c
 defaultValue | A string representing the default value that will be used for jobs that do not specify a limit. | String
 maxValue | A string representing the maximum value that a job may use. Jobs submitted with a higher value will be denied. | String
 
-** PlacementConstraint**
+**PlacementConstraint**
 
 Field name | Description                                                     | Value
 ---------- | --------------------------------------------------------------  | ---------
@@ -245,7 +245,7 @@ Field name | Description | Value
 ------------------ | ---------------------------------------- | --------------------------------------
 messageType | | 2
 username | The name of the user submitting the job. | String
-job | The job object. | Object (see Swagger documentation for definition).
+job | The job object. | Object (see [Swagger documentation](https://docs.rstudio.com/job-launcher/`r params$version`/swagger-docs.html#_job) for definition).
 
 
 A `JobStateResponse` is returned in response to a `SubmitJobRequest`. This will be described in the next section.

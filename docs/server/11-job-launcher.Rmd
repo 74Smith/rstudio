@@ -376,7 +376,7 @@ It should be noted that in most cases, load balancing is not needed for performa
 
 Plugins allow communication with specific batch cluster / container orchestration systems like Slurm and Kubernetes. However, you may be using a system that RStudio does not natively support. Fortunately, the Job Launcher provides a fairly simple means of creating custom plugins that can allow you to spawn jobs on any cluster software you desire. 
 
-Documentation for creating plugins can be found [here](https://docs.rstudio.com/job-launcher/`r params$version`/creating-plugins.html).
+Documentation for creating plugins can be found [here](https://docs.rstudio.com/job-launcher/`r params$version`/create-plugins.html).
 
 ## Troubleshooting {#launcher-troubleshooting}
 
