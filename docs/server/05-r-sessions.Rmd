@@ -431,6 +431,12 @@ RStudio Server Professional uses PAM (Pluggable Authentication Modules) for both
 
 This section explains how to configure and customize PAM sessions with RStudio Server. 
 
+### Using RStudio Launcher
+
+When using Launcher with PAM sessions, you must also configure PAM on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes). That's because PAM sessions are needed at the point where the R session is run, which for Launcher means some machine/container other than the one where RStudio Server is running. The PAM configuration is stil required at the Server machine for authentication purposes.
+
+> **Note:** When Kerberos or LDAP/Active Diretory are required for PAM sessions, individual Launcher nodes or Kubernetes containers will have to either join the Kerberos domain or be configured to use `sssd` for obtaining LDAP/AD users and groups.
+
 ### Session PAM Profile
 
 For PAM authentication RStudio Server uses the either the `/etc/pam.d/other` profile (Debian/Ubuntu) or `/etc/pam.d/rstudio` profile (RedHat/CentOS). However, for launching R sessions a different PAM profile is used. This is because the launching of R sessions may not coincide with authentication (e.g. returning to the site with login credentials cached in a cookie or resuming a suspended session). Therefore, the PAM directive that enables authentication with `root` privilege only (`auth sufficient pam_rootok.so`) needs to be present in the PAM profile.
@@ -510,7 +516,9 @@ session  required   pam_env.so readenv=1 envfile=/etc/default/locale
 session  required   pam_limits.so
 ```
 
-Note that this configuration requires that RStudio Server retain user passwords in memory. This retention is done using industry best-practices for securing sensitive in-memory data including disabling ptrace and core dumps, using mlock to prevent paging into the swap area, and overwriting the contents of memory prior to freeing it.
+Note that this configuration requires that RStudio Server retain user passwords in memory. This retention is done using industry best-practices for securing sensitive in-memory data including disabling ptrace and core dumps, using mlock to prevent paging into the swap area, and overwriting the contents of memory prior to freeing it. When using Launcher, the passwords are securely transmitted in encrypted form to different nodes or containers running the R sessions.
+
+> **Note:** Launcher will require TLS to be configured in order to allow PAM profiles with passwords to be used.
 
 #### More Resources
 
