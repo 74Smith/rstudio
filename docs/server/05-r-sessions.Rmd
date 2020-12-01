@@ -545,7 +545,7 @@ Note that if you specify this setting be aware that depending upon what resource
 
 ### PAM Sessions with the Job Launcher
 
-When launching sessions via the [Job Launcher], you must also configure PAM on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes). That's because PAM sessions are needed at the point where the R session is run, which for Launcher means some machine/container other than the one where RStudio Server is running. The PAM configuration is stil required at the Server machine for authentication purposes.
+When launching sessions via the [Job Launcher], you must also configure PAM on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes). That's because PAM sessions are needed at the point where the R session is run, which for Launcher means some machine/container other than the one where RStudio Server is running. The PAM configuration is still required at the Server machine for authentication purposes.
 
 Launcher session PAM profiles run with different permissions at different stages of the session launch pipeline. When a user visits the RStudio home page  for the first time,                    their PAM session is initiated with root privilege, allowing the session to rely on `pam_rootok.so`, as discussed in the previous sections, and it is opened on the RStudio Server Pro instance itself. However, Job Launcher sessions themselves *never* have true root privilege (unlike traditional session launches which have `root` privileges during early initialization), and thus cannot rely on `pam_rootok.so`. Their PAM sessions are opened on the actual instance where the session is running (e.g. a Kubernetes or Slurm node).
 
