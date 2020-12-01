@@ -50,10 +50,22 @@
             "description": "Specifies the tutorial API client origin."
          },
          {
+            "name": {"constant": "kNfsAclVersion", "value": "nfs-acl-version"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the protocol version for the NFS Access Control List to use with Project Sharing (nfsv3 or nfsv4)."
+         },
+         {
+            "name": {"constant": "kNfs4PrincipalType", "value": "nfs4-principal-type"},
+            "type": "string",
+            "defaultValue": "username",
+            "description": "Specifies the type of security principal to use with NFSv4 Access Control Lists ('username' or 'uid')."
+         },
+         {
             "name": {"constant": "kNfs4Domain", "value": "nfs4-domain"},
             "type": "string",
             "defaultValue": "",
-            "description": "Specifies the domain for NFSv4 Access Control Lists. Needed when using Project Sharing on an NFSv4 share."
+            "description": "Specifies the domain for NFSv4 Access Control Lists. Needed when using Project Sharing on an NFSv4 share with username-style security principals."
          },
          {
             "name": {"constant": "kProjectSharingEnumerateServerUsers", "value": "project-sharing-enumerate-server-users"},

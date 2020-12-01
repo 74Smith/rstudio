@@ -802,9 +802,13 @@ void ApiBase::sendJobOutputNotFoundError(uint64_t requestId)
 bool ApiBase::validateLimit(uint64_t requestId,
                             double limit,
                             const std::string& requestedLimit,
-                            const std::string& limitName)
+                            const std::string& limitName,
+                            bool allowZero)
 {
    double requestedValue = safe_convert::stringTo(requestedLimit, 0.0);
+   if ((requestedValue == 0.0) && allowZero)
+      return true;
+
    if (requestedValue <= 0.0)
    {
       comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),

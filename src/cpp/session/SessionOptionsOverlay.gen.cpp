@@ -41,9 +41,15 @@ void Options::addOverlayOptions(
       (kTutorialApiClientOrigin,
       value<std::string>(&overlayOptions_[kTutorialApiClientOrigin])->default_value(""),
       "Specifies the tutorial API client origin.")
+      (kNfsAclVersion,
+      value<std::string>(&overlayOptions_[kNfsAclVersion])->default_value(""),
+      "Specifies the protocol version for the NFS Access Control List to use with Project Sharing (nfsv3 or nfsv4).")
+      (kNfs4PrincipalType,
+      value<std::string>(&overlayOptions_[kNfs4PrincipalType])->default_value("username"),
+      "Specifies the type of security principal to use with NFSv4 Access Control Lists ('username' or 'uid').")
       (kNfs4Domain,
       value<std::string>(&overlayOptions_[kNfs4Domain])->default_value(""),
-      "Specifies the domain for NFSv4 Access Control Lists. Needed when using Project Sharing on an NFSv4 share.")
+      "Specifies the domain for NFSv4 Access Control Lists. Needed when using Project Sharing on an NFSv4 share with username-style security principals.")
       (kProjectSharingEnumerateServerUsers,
       value<std::string>(&overlayOptions_[kProjectSharingEnumerateServerUsers])->default_value("0"),
       "Indicates whether or not to enumerate the server's user groups when determining the users available for Project Sharing. If disabled, enumerates the users that are present in the RStudio user database instead.")

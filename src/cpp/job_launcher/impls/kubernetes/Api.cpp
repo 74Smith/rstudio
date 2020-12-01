@@ -598,30 +598,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    double memoryLimit = userProfiles_->memoryLimit(userObj);
    int nvidiaGpuLimit = userProfiles_->nvidiaGpuLimit(userObj);
    int amdGpuLimit = userProfiles_->amdGpuLimit(userObj);
-
-   auto checkGpuLimit = [&](const ResourceLimit& limit, int maxValue)
-   {
-      boost::optional<int> limitVal = safe_convert::stringTo<int>(limit.value);
-      if (!limitVal.has_value())
-      {
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                            ResponseError::InvalidRequest,
-                                            "Specified " + limit.type + " must be a positive whole number"));
-         return false;
-      }
-      else if (limitVal.get() > maxValue)
-      {
-         comms_->sendResponse(
-                  ErrorResponse(requestId, nextResponseId(),
-                                ResponseError::InvalidRequest,
-                                "Specified " + limit.type + " must be a positive whole number which is less than or equal to " +
-                                   safe_convert::numberToString(maxValue)));
-         return false;
-      }
-
-      return true;
-   };
-
+   
    // check to ensure requested limits are within permissable range
    for (const ResourceLimit& limit : pJob->resourceLimits)
    {
@@ -641,14 +618,22 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
       }
       else if (limit.type == kNvidiaGpuResourceType)
       {
-         if (!checkGpuLimit(limit, nvidiaGpuLimit))
+         if (!validateLimit(requestId,
+                            nvidiaGpuLimit,
+                            limit.value,
+                            kNvidiaGpuResourceType,
+                            true /** allow zero **/))
             return;
 
          nvidiaGpuLimitSpecified = true;
       }
       else if (limit.type == kAmdGpuResourceType)
       {
-         if (!checkGpuLimit(limit, amdGpuLimit))
+         if (!validateLimit(requestId,
+                            amdGpuLimit,
+                            limit.value,
+                            kAmdGpuResourceType,
+                            true /** allow zero **/))
             return;
 
          amdGpuLimitSpecified = true;

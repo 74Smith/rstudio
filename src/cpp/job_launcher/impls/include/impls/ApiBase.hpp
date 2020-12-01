@@ -157,7 +157,8 @@ protected:
    bool validateLimit(uint64_t requestId,
                       double limit,
                       const std::string& requestedLimit,
-                      const std::string& limitName);
+                      const std::string& limitName,
+                      bool allowZero = false);
 
    WEAK_CALLBACK_DECL(ApiBase,
                       onResourceData,

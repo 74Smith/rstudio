@@ -31,6 +31,8 @@
 #define kTutorialApiEnabled                 "tutorial-api-enabled"
 #define kTutorialApiParentNotifyEnabled     "tutorial-api-parent-notify-enabled"
 #define kTutorialApiClientOrigin            "tutorial-api-client-origin"
+#define kNfsAclVersion                      "nfs-acl-version"
+#define kNfs4PrincipalType                  "nfs4-principal-type"
 #define kNfs4Domain                         "nfs4-domain"
 #define kProjectSharingEnumerateServerUsers "project-sharing-enumerate-server-users"
 #define kTimeoutSessionKillOption           "session-timeout-kill-hours"
