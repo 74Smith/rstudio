@@ -237,8 +237,8 @@ Error Nfs4Acl::apply()
       nfs4_ace* pNewAce = ::nfs4_new_ace(1, // 1 = directory
             NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
             NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE,
-            NFS4_ACL_WHO_OWNER,
             NFS4_ACE_MASK_ALL,
+            NFS4_ACL_WHO_OWNER,
             nullptr /* principal will be filled in as OWNER@ by acl_nfs4_set_who */);
       ::nfs4_insert_ace_at(acl_, pNewAce, 1);
    }
