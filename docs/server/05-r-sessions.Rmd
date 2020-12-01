@@ -431,12 +431,6 @@ RStudio Server Professional uses PAM (Pluggable Authentication Modules) for both
 
 This section explains how to configure and customize PAM sessions with RStudio Server. 
 
-### Using RStudio Launcher
-
-When using Launcher with PAM sessions, you must also configure PAM on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes). That's because PAM sessions are needed at the point where the R session is run, which for Launcher means some machine/container other than the one where RStudio Server is running. The PAM configuration is stil required at the Server machine for authentication purposes.
-
-> **Note:** When Kerberos or LDAP/Active Diretory are required for PAM sessions, individual Launcher nodes or Kubernetes containers will have to either join the Kerberos domain or be configured to use `sssd` for obtaining LDAP/AD users and groups.
-
 ### Session PAM Profile
 
 For PAM authentication RStudio Server uses the either the `/etc/pam.d/other` profile (Debian/Ubuntu) or `/etc/pam.d/rstudio` profile (RedHat/CentOS). However, for launching R sessions a different PAM profile is used. This is because the launching of R sessions may not coincide with authentication (e.g. returning to the site with login credentials cached in a cookie or resuming a suspended session). Therefore, the PAM directive that enables authentication with `root` privilege only (`auth sufficient pam_rootok.so`) needs to be present in the PAM profile.
@@ -551,11 +545,15 @@ Note that if you specify this setting be aware that depending upon what resource
 
 ### PAM Sessions with the Job Launcher
 
-When launching sessions via the [Job Launcher], PAM sessions work a bit differently. As discussed in the previous sections, unless your PAM profiles use `pam_rootok.so`, you may need to enable password forwarding via `auth-pam-sessions-use-password=1` to forward the password to perform a successful PAM login. 
+When launching sessions via the [Job Launcher], you must also configure PAM on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes). That's because PAM sessions are needed at the point where the R session is run, which for Launcher means some machine/container other than the one where RStudio Server is running. The PAM configuration is stil required at the Server machine for authentication purposes.
 
-Launcher session PAM profiles run with different permissions at different stages of the session launch pipeline. When a user visits the RStudio home page, their PAM session is initiated with root privilege, allowing the session to rely on `pam_rootok.so`, and it is opened on the RStudio Server Pro instance itself. However, Job Launcher sessions themselves *never* have true root privilege (unlike traditional session launches which have root during early initialization), and thus cannot rely on `pam_rootok.so`. Their PAM sessions are opened on the actual instance where the session is running (e.g. a Kubernetes or Slurm node).
+#### Concepts & Configuration
 
-It is generally sufficient to simply do all your necessary setup, such as user directory creation, whenever the user accesses the home page. This means that you can rely on `pam_rootok.so` and do not need password forwarding. However, if you need to also ensure that PAM sessions are created when actual sessions are started, you will need to enable `auth-pam-sessions-use-password` to forward the user's PAM credentials to the session.
+Launcher session PAM profiles run with different permissions at different stages of the session launch pipeline. When a user visits the RStudio home page, their PAM session is initiated with root privilege, allowing the session to rely on `pam_rootok.so`, as discussed in the previous sections, and it is opened on the RStudio Server Pro instance itself. However, Job Launcher sessions themselves *never* have true root privilege (unlike traditional session launches which have `root` privileges during early initialization), and thus cannot rely on `pam_rootok.so`. Their PAM sessions are opened on the actual instance where the session is running (e.g. a Kubernetes or Slurm node).
+
+It is generally sufficient to simply do all your necessary setup, such as user directory creation, whenever the user accesses the home page. This means that you can rely on `pam_rootok.so` and do not need password forwarding. However, if you need to also ensure that PAM sessions are created when actual sessions are started (e.g., for Kerberos or `pam_mount`), you will need to enable `auth-pam-sessions-use-password` to forward the user's PAM credentials to the session.
+
+> **Note:** When Kerberos or LDAP/Active Diretory are required for PAM sessions, individual Launcher nodes or Kubernetes containers will have to either join the Kerberos domain or be configured to use `sssd` for obtaining LDAP/AD users and groups.
 
 When forwarding credentials over a TCP connection, we require that Job Launcher connections be secured with SSL to prevent leaking of the credentials. Therefore, if `auth-pam-sessions-use-password` is set for Launcher sessions, you will also need to set `launcher-use-ssl`.
 
