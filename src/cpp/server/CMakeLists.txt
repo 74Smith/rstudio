@@ -241,12 +241,12 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/extras/${RSERVER_FONT_README}"
        DESTINATION "extras/fonts")
 
 # install db migration scripts
-file(GLOB DB_MIGRATION_FILES_SQL "db/migrate.sh")
 file(GLOB DB_MIGRATION_FILES_SQL "db/*.sql")
 file(GLOB DB_MIGRATION_FILES_SQLITE "db/*.sqlite")
 file(GLOB DB_MIGRATION_FILES_POSTGRESQL "db/*.postgresql")
 install(FILES ${DB_MIGRATION_FILES_SQL} ${DB_MIGRATION_FILES_SQLITE} ${DB_MIGRATION_FILES_POSTGRESQL}
         DESTINATION "db")
+install(FILES "db/migrate.sh" DESTINATION ${RSTUDIO_INSTALL_BIN})
 
 # install default database.conf file
 set(RSERVER_CONF_DIR "extras/conf")
