@@ -132,14 +132,18 @@ public:
 
    Error operator()(const SqliteConnectionOptions& options) const
    {
+      std::string readonly = options.readonly ? " readonly=true" : "";
+      std::string connectionStr = "shared_cache=true" + readonly + " dbname=\"" + options.file + "\"";
+      if (pConnectionStr_)
+         *pConnectionStr_ = connectionStr;
+
       // no validation for sqlite as it is not configurable
       if (validateOnly_)
          return Success();
 
       try
       {
-         std::string readonly = options.readonly ? " readonly=true" : "";
-         boost::shared_ptr<IConnection> pConnection(new Connection(soci::sqlite3, "shared_cache=true" + readonly + " dbname=\"" + options.file + "\""));
+         boost::shared_ptr<IConnection> pConnection(new Connection(soci::sqlite3, connectionStr));
 
          // foreign keys must explicitly be enabled for sqlite
          Error error = pConnection->executeStr("PRAGMA foreign_keys = ON;");

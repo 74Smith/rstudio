@@ -58,6 +58,10 @@ encryptPass() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-encrypt "$secureCookieKey"
 }
 
+migrateDb() {
+  ${CMAKE_INSTALL_PREFIX}/bin/migrate.sh
+}
+
 installVSCode() {
   ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-vs-code $1
 }
@@ -350,6 +354,10 @@ case "$1" in
 
     encrypt-password)
         encryptPass
+        ;;
+
+    migrate-db)
+        migrate-db
         ;;
 
     install-vs-code)
