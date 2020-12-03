@@ -61,9 +61,9 @@ default-mem-mb=4096
 max-cpus=20
 max-mem-mb=20480
 max-gpus-tesla=10
-def-gpus-tesla=2
+default-gpus-tesla=2
 max-gpus-v100=8
-def-gpus-v100=0
+default-gpus-v100=0
 
 [jsmith]
 max-cpus=3
