@@ -55,6 +55,7 @@
 * Markdown-style sub-sections are now rendered as nested sections in the document outline for R documents (#4124)
 * Update to Pandoc 2.11 (#7696)
 * `Ctrl + D` can now be used to send EOF when reading user input via `readLines()` (#3448)
+* RStudio is no longer supported on CentOS 6, as it has reached End of Life (EOL) and is no longer supported by RedHat (Pro #2203)
 
 ### RStudio Server
 
