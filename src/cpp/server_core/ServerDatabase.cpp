@@ -287,6 +287,7 @@ Error execute(const std::string& databaseConfigFile,
       command += " " + connectionString;
    }
 
+   // purposely using a direct system call to KISS and get stdin/stdout/stderr piping for free
    return systemError(::system(command.c_str()), ERROR_LOCATION);
 }
 
