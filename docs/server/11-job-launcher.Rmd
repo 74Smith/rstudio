@@ -122,18 +122,18 @@ Once the files are created, simply copy them to each RSP node in your cluster.
 
 #### Containerized sessions
 
-In order to run your R sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. RStudio provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session-base). 
+In order to run your R sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. RStudio provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete). 
 
 For example, to get the RHEL6 image, you would run:
 
 ```
-docker pull rstudio/r-session-base:centos6-latest
+docker pull rstudio/r-session-complete:centos7
 ```
 
-After pulling the desired image, you will need to create your own Dockerfile that extends from the r-session-base image and adds whatever versions of R you want to be available to your users, as well as adding any R packages that they will need. For example, your Dockerfile should look similar to the following:
+After pulling the desired image, you will need to create your own Dockerfile that extends from the r-session-complete image and adds whatever versions of R you want to be available to your users, as well as adding any R packages that they will need. For example, your Dockerfile should look similar to the following:
 
 ```
-FROM rstudio/r-session-base:centos6-latest
+FROM rstudio/r-session-complete:centos7
 
 # install desired versions of R
 RUN yum install -y R
@@ -142,7 +142,7 @@ RUN yum install -y R
 ...
 ```
 
-If you want to use a more complete image provided by RStudio which contains a version of R and select R packages, simply use the `rstudio/r-session-complete` image. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
+See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
 
 ##### Launcher Mounts
 
