@@ -660,6 +660,7 @@ int main(int argc, char * const argv[])
 
          return EXIT_SUCCESS;
       }
+
       // initialize database connectivity
       error = server_core::database::initialize(options.databaseConfigFile(), true, serverUser);
       if (error)
