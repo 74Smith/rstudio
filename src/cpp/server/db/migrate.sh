@@ -63,7 +63,7 @@ if [[ $? -ne 0 ]]; then
     echo "Failed to obtain PostgreSQL version, stopping"
     exit 1
 fi
-UNSUPPORTED=$(echo "$PGVER < 9.5" |bc -l)
+UNSUPPORTED=$(awk -v a="$PGVER" -v b="9.5" 'BEGIN { printf "%s", a<b }' </dev/null)
 if [[ $UNSUPPORTED -eq 1 ]]; then
     echo "Unsupported PostgreSQL version $PGVER. Minimum supported version is 9.5, stopping"
     exit 1
