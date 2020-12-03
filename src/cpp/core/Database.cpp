@@ -921,7 +921,7 @@ Error SchemaUpdater::updateToVersion(const std::string& maxVersion)
 
 Error validateOptions(const ConnectionOptions& options,
                       std::string* pConnectionStr,
-                      std::string* pPassword)
+                      std::string* pPassword /*= nullptr*/)
 {
    return boost::apply_visitor(ConnectVisitor(true, nullptr, pConnectionStr, pPassword), options);
 }
