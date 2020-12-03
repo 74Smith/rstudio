@@ -171,7 +171,7 @@ protected:
       "If set, overrides the path to the /etc/rstudio/database.conf configuration file.")
       ("db-command",
       value<std::string>(&dbCommand_)->default_value(std::string()),
-      "Executes the database command specified using the current database configuration in the '{}' placeholder.");
+      "Executes the shell command specified injecting the current database configuration in the command.");
 
    pAuth->add_options()
       ("auth-none",

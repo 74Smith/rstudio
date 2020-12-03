@@ -123,10 +123,12 @@ class ConnectVisitor : public boost::static_visitor<Error>
 public:
    ConnectVisitor(bool validateOnly,
                   boost::shared_ptr<IConnection>* pPtrConnection,
-                  std::string* pConnectionStr = nullptr) :
+                  std::string* pConnectionStr = nullptr,
+                  std::string* pPassword = nullptr) :
       validateOnly_(validateOnly),
       pPtrConnection_(pPtrConnection),
-      pConnectionStr_(pConnectionStr)
+      pConnectionStr_(pConnectionStr),
+      pPassword_(pPassword)
    {
    }
 
@@ -184,9 +186,20 @@ public:
                              safe_convert::numberToString(options.connectionTimeoutSeconds, "0"));
          }
 
-         Error error = addPassword(options, &connectionStr);
+         std::string password;
+         Error error = getPassword(options, password);
          if (error)
             return error;
+
+         // Make the password part of the connection string
+         // unless requested to be returned as-is separately
+         if (!pPassword_)
+         {
+            password = pgEncode(password, false);
+            connectionStr += " password='" + password + "'";
+         }
+         else
+            *pPassword_ = password;
 
          if (pConnectionStr_)
             *pConnectionStr_ = connectionStr;
@@ -360,13 +373,13 @@ public:
       return Success();
    }
 
-   Error addPassword(const PostgresqlConnectionOptions& options, std::string* pConnectionStr) const
+   Error getPassword(const PostgresqlConnectionOptions& options, std::string& password) const
    {
       // if not using password authentication (or perhaps it is hardcoded into the connection uri), bail
       if (options.password.empty())
          return Success();
 
-      std::string password = options.password;
+      password = options.password;
 
       Error error = core::system::crypto::decryptPassword(options.secureKey, password);
       if (error)
@@ -379,10 +392,6 @@ public:
             LOG_WARNING_MESSAGE("A plain text value is potentially being used for the PostgreSQL password. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
          }
       }
-
-      password = pgEncode(password, false);
-
-      *pConnectionStr += " password='" + password + "'";
       return Success();
    }
 
@@ -403,6 +412,7 @@ private:
    bool validateOnly_;
    boost::shared_ptr<IConnection>* pPtrConnection_;
    std::string* pConnectionStr_;
+   std::string* pPassword_;
 };
 
 Query::Query(const std::string& sqlStatement,
@@ -910,9 +920,10 @@ Error SchemaUpdater::updateToVersion(const std::string& maxVersion)
 }
 
 Error validateOptions(const ConnectionOptions& options,
-                      std::string* pConnectionStr)
+                      std::string* pConnectionStr,
+                      std::string* pPassword)
 {
-   return boost::apply_visitor(ConnectVisitor(true, nullptr, pConnectionStr), options);
+   return boost::apply_visitor(ConnectVisitor(true, nullptr, pConnectionStr, pPassword), options);
 }
 
 Error connect(const ConnectionOptions& options,

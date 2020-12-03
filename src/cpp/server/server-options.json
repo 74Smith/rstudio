@@ -286,7 +286,7 @@
             "type": "string",
             "isHidden": true,
             "memberName": "dbCommand_",
-            "description": "Executes the database command specified using the current database configuration in the '{}' placeholder."
+            "description": "Executes the shell command specified injecting the current database configuration in the command."
          }
       ],
       "auth": [

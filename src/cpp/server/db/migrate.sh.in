@@ -17,13 +17,18 @@ fi
 LOGFILE=$PWD/migrate.log
 echo "" > $LOGFILE # clean log
 
-function execute()
+function executePsql()
 {
-    ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "$1" 2> /dev/null
+    ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "psql $(printf "%q " "$@")" 2> /dev/null
+}
+
+function getSqlitePath()
+{
+    ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "echo" 2> /dev/null | sed -e 's/shared_cache=true dbname=//'
 }
 
 # Do not migrate if PostgreSQL version < 9.5
-PGVER=$(execute "psql -A -t \"{}\" -c \"SHOW server_version;\"" | cut -d' ' -f 1)
+PGVER=$(executePsql -A -t -c "SHOW server_version;" | cut -d' ' -f 1)
 if [[ $? -ne 0 ]]; then
     echo "Failed to obtain PostgreSQL version, stopping"
     exit 1
@@ -37,7 +42,7 @@ fi
 
 SQLITE_DUMP_FILE=/tmp/sqlite_data.sql
 
-SQLITE_DB_PATH=$(execute "echo {} | sed -e 's/shared_cache=true dbname=//'")
+SQLITE_DB_PATH=$(getSqlitePath)
 echo "Dumping SQLite database from $SQLITE_DB_PATH"
 TABLES=$(sqlite3 -list $SQLITE_DB_PATH -cmd "SELECT name FROM sqlite_master WHERE type ='table'" ".exit")
 if [[ $? -ne 0 ]]; then
@@ -58,7 +63,7 @@ sed -i 's/boolean/smallint/ig' $SQLITE_DUMP_FILE # postgres has booleans but the
 
 # check if there are users in the database and if so ask for confirmation
 function confirm {
-    USERCOUNT=$(execute "psql -t -A \"{}\" -c \"SELECT COUNT(*) FROM licensed_users;\"")
+    USERCOUNT=$(executePsql -t -A -c "SELECT COUNT(*) FROM licensed_users;")
     if [[ $? -eq 0 && $USERCOUNT != "0" ]]; then
         read -p "Your database already has user data. This will drop the database '$PG_DB_NAME'. Are you sure? " -n 1 -r
         echo    # (optional) move to a new line
@@ -73,21 +78,21 @@ function confirm {
     fi
 }
 
-PG_DB_INFO=$(execute "psql -t -A \"{}\" -c \"\\conninfo\"")
-PG_DB_NAME=$(execute "psql -t -A \"{}\" -c \"SELECT current_database();\"")
+PG_DB_INFO=$(executePsql -t -A -c "\\conninfo")
+PG_DB_NAME=$(executePsql -t -A -c "SELECT current_database();")
 echo "$PG_DB_INFO"
 # Keep an existing database unless requested to drop it and create a new one (for testing)
 if [[ ! -z $NEWDB ]]; then
     confirm
     echo "Dropping the '$PG_DB_NAME' database"
-    execute "psql \"{}\" -c \"DROP DATABASE $PG_DB_NAME;\" 2>&1 >> $LOGFILE"
+    executePsql -c "DROP DATABASE $PG_DB_NAME;" 2>&1 >> $LOGFILE
     if [[ $? -ne 0 ]]; then
         echo "Failed to drop the database, stopping"
         rm $SQLITE_DUMP_FILE
         exit 1
     fi
     echo "Creating the '$PG_DB_NAME' database"
-    execute "psql \"{}\" -c \"CREATE DATABASE $PG_DB_NAME;\" 2>&1 >> $LOGFILE"
+    executePsql -c "CREATE DATABASE $PG_DB_NAME;" 2>&1 >> $LOGFILE
     if [[ $? -ne 0 ]]; then
         echo "Failed to create the database, stopping"
         rm $SQLITE_DUMP_FILE
@@ -98,7 +103,7 @@ else
     echo "Dropping all RStudio tables from the '$PG_DB_NAME' database"
     echo "$TABLES" |
     while read table_name; do
-        execute "psql \"{}\" -c \"DROP TABLE $table_name;\" 2>&1 >> $LOGFILE"
+        executePsql -c "DROP TABLE $table_name;" 2>&1 >> $LOGFILE
         if [[ $? -ne 0 ]]; then
             echo "Failed to drop the table '$table_name', stopping"
             rm $SQLITE_DUMP_FILE
@@ -108,7 +113,7 @@ else
 fi
 
 echo "Importing RStudio tables into the '$PG_DB_NAME' database"
-execute "psql \"{}\" < $SQLITE_DUMP_FILE 2>&1 >> $LOGFILE"
+executePsql < $SQLITE_DUMP_FILE 2>&1 >> $LOGFILE
 if [[ $? -ne 0 ]]; then
     echo "Failed to load database from '$(realpath $SQLITE_DUMP_FILE)', stopping"
     echo "DUMP FILE:" >> $LOGFILE
@@ -122,31 +127,41 @@ rm $SQLITE_DUMP_FILE
 echo "Adjust RStudio tables type for the '$PG_DB_NAME' database"
 # Use Postgres booleans - first generate the SQL for:
 # - Dropping the default 0 from columns
-DROP_DEFAULT_SQL=$(execute "psql -A -t \"{}\" -c \"select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' DROP DEFAULT;' from information_schema.columns where data_type='smallint' and table_schema='public' and column_default='0';\"")
+DROP_DEFAULT_SQL=$(executePsql -A -t -c "select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' DROP DEFAULT;' from information_schema.columns where data_type='smallint' and table_schema='public' and column_default='0';")
 # - Then alter the type (columns with or without defaults)
-ALTER_TYPE_SQL=$(execute "psql -A -t \"{}\" -c \"select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' TYPE boolean USING CASE WHEN '||column_name||'=0 THEN FALSE ELSE TRUE END;' from information_schema.columns where data_type='smallint' and table_schema='public';\"")
+ALTER_TYPE_SQL=$(executePsql -A -t -c "select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' TYPE boolean USING CASE WHEN '||column_name||'=0 THEN FALSE ELSE TRUE END;' from information_schema.columns where data_type='smallint' and table_schema='public';")
 # - Then set back the default to false
-ADD_DEFAULT_SQL=$(execute "psql -A -t \"{}\" -c \"select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' SET DEFAULT FALSE;' from information_schema.columns where data_type='smallint' and table_schema='public' and column_default='0';\"")
+ADD_DEFAULT_SQL=$(executePsql -A -t -c "select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' SET DEFAULT FALSE;' from information_schema.columns where data_type='smallint' and table_schema='public' and column_default='0';")
 
-# Now execute the SQL in the proper order
-execute "psql \"{}\" -c \"$DROP_DEFAULT_SQL\" 2>&1 >> $LOGFILE"
-if [[ $? -ne 0 ]]; then
-    echo "Failed to adjust table types (#1), stopping"
-    exit 1
-fi
+# Now execute the SQL in the proper order (one table at a time)
+echo "$DROP_DEFAULT_SQL" |
+while read DROP_DEFAULT_STM; do
+    executePsql -c "$DROP_DEFAULT_STM" 2>&1 >> $LOGFILE
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to adjust table types (#1), stopping"
+        exit 1
+    fi
+done
 
-execute "psql \"{}\" -c \"$ALTER_TYPE_SQL\" 2>&1 >> $LOGFILE"
-if [[ $? -ne 0 ]]; then
-    echo "Failed to adjust table types (#2), stopping"
-    exit 1
-fi
+echo "$ALTER_TYPE_SQL" |
+while read ALTER_TYPE_STM; do
+    executePsql -c "$ALTER_TYPE_STM" 2>&1 >> $LOGFILE
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to adjust table types (#2), stopping"
+        exit 1
+    fi
+done
 
-execute "psql \"{}\" -c \"$ADD_DEFAULT_SQL\" 2>&1 >> $LOGFILE"
-if [[ $? -ne 0 ]]; then
-    echo "Failed to adjust table types (#3), stopping"
-    exit 1
-fi
+echo "$ADD_DEFAULT_SQL" |
+while read ADD_DEFAULT_STM; do
+    executePsql -c "$ADD_DEFAULT_STM" 2>&1 >> $LOGFILE
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to adjust table types (#3), stopping"
+        exit 1
+    fi
+done
 
+# Final sanity check
 VERIFIED=1
 echo "Verifying data..."
 echo "$TABLES" |
@@ -156,7 +171,7 @@ while read table_name; do
         echo "Failed to query table '$table_name' in SQLite, stopping"
         exit 1
     fi
-    PSQLCOUNT=$(execute "psql -A -t \"{}\" -c \"SELECT COUNT(*) FROM $table_name;\"")
+    PSQLCOUNT=$(executePsql -A -t -c "SELECT COUNT(*) FROM $table_name;")
     if [[ $? -ne 0 ]]; then
         echo "Failed to query table '$table_name' in PostgreSQL, stopping"
         exit 1

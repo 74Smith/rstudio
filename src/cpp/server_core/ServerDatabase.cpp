@@ -269,11 +269,24 @@ Error execute(const std::string& databaseConfigFile,
       return error;
 
    std::string connectionString;
-   error = validateOptions(options, &connectionString);
+   std::string pgPassword;
+   error = validateOptions(options, &connectionString, &pgPassword);
    if (error)
       return error;
 
-   boost::replace_all(command, "{}", connectionString);
+   // For Postgres, have the decrypted password as an environment variable
+   // and the quoted connection string as the first argument to the command.
+   if (databaseProvider == kDatabaseProviderPostgresql)
+   {
+      command = "PGPASSWORD=" + pgPassword + " " + command;
+      boost::replace_first(command, "psql", "psql \"" + connectionString + "\" ");
+   }
+   // For SQLite just append the connection string to the command.
+   else
+   {
+      command += " " + connectionString;
+   }
+
    return systemError(::system(command.c_str()), ERROR_LOCATION);
 }
 
