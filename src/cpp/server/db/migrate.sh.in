@@ -17,11 +17,13 @@ fi
 LOGFILE=$PWD/migrate.log
 echo "" > $LOGFILE # clean log
 
+# Execute the psql command through rserver to obtain the connection details as configured
 function executePsql()
 {
     ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "psql $(printf "%q " "$@")" 2> /dev/null
 }
 
+# Execute "echo" through rserver to return the location of SQLite database as configured
 function getSqlitePath()
 {
     ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "echo" 2> /dev/null | sed -e 's/shared_cache=true dbname=//'

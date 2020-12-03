@@ -247,10 +247,11 @@ Error initialize(const std::string& databaseConfigFile,
    return Success();
 }
 
-// This function will shell out the command string passed in replacing the
-// placeholder '{}' with the connection string obtained from the current
-// database configuration. This is necessary to deal with encrypted passwords
-// and URI-based connection strings when doing a SQLite-to-Postgres migration.
+// This function will shell out the command passed in adding the database
+// connection string obtained from the current database configuration as the
+// first argument after the command. This is necessary to deal with encrypted
+// passwords and URI-based connection strings when doing a SQLite-to-Postgres
+// migration.
 // This call will override the configured database provider assuming it to be
 // sqlite for all commands except `psql`. This prevents naive ways to obtain
 // the decrypted password (e.g., echo) and makes the migration easier to use, 
@@ -279,7 +280,7 @@ Error execute(const std::string& databaseConfigFile,
    if (databaseProvider == kDatabaseProviderPostgresql)
    {
       command = "PGPASSWORD=" + pgPassword + " " + command;
-      boost::replace_first(command, "psql", "psql \"" + connectionString + "\" ");
+      boost::replace_first(command, "psql ", "psql \"" + connectionString + "\" ");
    }
    // For SQLite just append the connection string to the command.
    else
