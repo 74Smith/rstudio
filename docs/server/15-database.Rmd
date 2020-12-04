@@ -58,7 +58,7 @@ username=postgres
 password=postgres
 ```
 
-PostgreSQL connection URIs are also supported if preferred. If specifying additional options than the ones provided above, such as `sslmode`, the use of a URI is required.
+PostgreSQL connection URIs are also supported if preferred. If specifying additional options other than the ones provided above, such as `sslmode`, the use of a URI is required.
 
 For example:
 
@@ -74,6 +74,8 @@ provider=postgresql
 # always replace any password specified in the URI.
 connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=public
 ```
+
+Available PostgreSQL connection string parameters are documented in the [official PostgreSQL documentation](https://www.postgresql.org/docs/10/libpq-connect.html#LIBPQ-PARAMKEYWORDS).
 
 > **Note:** The password in `connection-uri` may contain characters that may need to be URL-encoded to work properly. Avoid encoding the password by using the separate `password` field in the configuration.
 
