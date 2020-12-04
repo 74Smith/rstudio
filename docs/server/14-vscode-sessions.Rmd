@@ -61,7 +61,7 @@ rm vs-code-server.tar.gz
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension <extension name>
 ```
 
-2. Download an extension in VSIX format from an online marketplace such as [Open VSX](https://open-vsx.org). Then, install it using the `--install-extension` command like the example above, passing the VSIX file path as the extension name.
+2. Download an extension in VSIX format from an online marketplace such as [Open VSX](https://open-vsx.org). Then, install it using the `--install-extension` command like the example above, passing the VSIX file path as the extension name. Note that if the latest version of the extension is incompatible with the version of code-server, it will fail to install. You can try using an older version of the extension in this case.
 
 > **Note:** It is against VS Code's Terms of Service to use [the official Marketplace](https://marketplace.visualstudio.com/vscode) extensions with third party tools like `code-server`. We strongly recommend using a free and open source alternative like Open VSX.
 
@@ -71,22 +71,22 @@ rm vs-code-server.tar.gz
 
 We recommend installing support for both R and Python. If you installed `code-server` via the `rstudio-server install-vs-code` command (noted above), the R and Python extensions were also installed. However, if you wish to install them manually, follow the instructions below.
 
-To install the Python extension, you can use the `code-server` binary to install the package into a common location, like so:
+To install the Python extension, download and extract the VSIX file into the correct format:
 
 ```R
-# install the Python extension through code-server, since it is available by default
-/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension ms-python.python
+curl -L https://rstd.io/vs-code-python-ext -o ms-python.python-2020.5.86806.vsix.gz && gunzip ms-python.python-2020.5.86806.vsix.gz
 ```
 
-To install the R extension, simply download and extract the file into the correct format:
+Then, install the extension:
+
+```R
+/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension /path/to/ms-python.python-2020.5.86806.vsix
+```
+
+Similarly, to download and install the R extension:
 
 ```R
 curl -L https://rstd.io/vs-code-r-ext -o Ikuyadeu.r-1.1.0.vsix.gz && gunzip Ikuyadeu.r-1.1.0.vsix.gz
-```
-
-Then, simply install the extension:
-
-```R
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension /path/to/Ikuyadeu.r-1.1.0.vsix 
 ```
 
