@@ -223,7 +223,7 @@ auth-saml=1
 
 **Once you enable authentication with SAML that becomes the exclusive means of authentication (you can't concurrently use both PAM and SAML authentication).**
 
-> **Important:** Note: SAML authentication still require [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+> **Important:** Note: SAML authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 
 ### Configuring SAML
 
