@@ -29,7 +29,7 @@ directory=/var/lib/rstudio-server
 
 ### PostgreSQL
 
-If you wish to use PostgreSQL, you must create an empty database for RStudio Server to connect to. You must not share this database with other products or services. The minimum supported PostgreSQL version is 9.5.
+If you wish to use PostgreSQL, you must create an empty database for RStudio Server to connect to. You must not share this database with other products or services. If running an HA setup, it is strongly recommended to run the database on a separate server than the RSP services to ensure maximum availability. The minimum supported PostgreSQL version is 9.5.
 
 Sample configuration:
 
@@ -77,7 +77,37 @@ connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&option
 
 > **Note:** The password in `connection-uri` may contain characters that may need to be URL-encoded to work properly. Avoid encoding the password by using the separate `password` field in the configuration.
 
-#### PostgreSQL password encryption
+#### SSL
+
+SSL for the PostgreSQL database can be used with RSP by specifying `sslmode=allow` within the `connection-uri` parameter. The `connection-uri` mode of configuration must be used to specify additional database connection options such as these, beyond the simple name/value pairs that are supported.
+
+For example:
+
+*/etc/rstudio/database.conf*
+
+```ini
+provider=postgresql
+connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow
+```
+
+#### Schemas
+
+If you need to, you can tell RSP to restrict itself to keeping its tables within a specific schema. You control this by giving PostgreSQL a search path as part of the URL by adding `options=-csearch_path=<schema-name>` to the `connection-uri`. If it's the only item you're adding, separate it from the rest of the URL with ? (just like the sslmode item above). Otherwise, separate it from other items with '&'.
+
+For example:
+
+```ini
+provider=postgresql
+connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=rstudio_schema
+```
+
+RSP will refuse to start when given a schema that does not already exist. The schema must be owned by the connecting user or by a group that contains the connecting user.
+
+#### PostgreSQL Account
+
+When setting up your PostgreSQL database for use with RSP, ensure that you do not use the default `postgres` user account that comes with a standard installation. This is to ensure that your database is secure. Always ensure that whichever account that is used to access the database contains a strong password - do **not** use an account that has no password! You should also ensure that only one PostgreSQL user has access to the RStudio database for maximum security.
+
+#### PostgreSQL Password Encryption
 
 A plain-text password in the `password` or `connection-uri` options of the `/etc/rstudio/database.conf` file must only be used temporarily for testing purposes. A warning will be present in RStudio log output when a plain-text password is being used.
 
