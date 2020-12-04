@@ -78,7 +78,7 @@ Similarly, if RSP is configured to use SSL, the hostname configured in the `laun
 
 Additionally, both the RSP and Job Launcher root certificates need to be imported into the trusted root certificate store on the systems that are accessing those addresses. For example, the RSP server nodes need to have the Job Launcher root certificate installed in their trusted certificate store to ensure that certificate verification works correctly. The exact steps for importing a certificate into the trusted root store are operating system specific and outside of the scope of this document.
 
-#### PAM Sessions
+#### Job Launcher and PAM Sessions
 
 PAM Sessions work slightly differently when used with Launcher sessions. See [PAM Sessions with the Job Launcher] for more information.
 
