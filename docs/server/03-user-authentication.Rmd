@@ -471,7 +471,7 @@ auth-openid=1
 
 **Once you enable authentication with OpenID that becomes the exclusive means of authentication (you can't concurrently use both PAM and OpenID authentication).**
 
-> **Important:** OpenID authentication still require [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+> **Important:** OpenID authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 
 ### Configuring your OpenID Provider
 
@@ -608,7 +608,7 @@ auth-proxy-sign-in-url=http://example.com/sign-in
 
 **Once you enable authentication with a proxy that becomes the exclusive means of authentication (you can't concurrently use both PAM and proxied authentication).**
 
-> **Important:** Proxied authentication still require [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+> **Important:** Proxied authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 
 ### Implementing the Proxy
 
