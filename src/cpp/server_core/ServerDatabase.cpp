@@ -64,7 +64,8 @@ boost::shared_ptr<ConnectionPool> s_connectionPool;
 
 Error readOptions(const std::string& databaseConfigFile,
                   const boost::optional<system::User>& databaseFileUser,
-                  ConnectionOptions* pOptions)
+                  ConnectionOptions* pOptions,
+                  const std::string forceDatabaseProvider = "")
 {
    // read the options from the specified configuration file
    // if not specified, fall back to system configuration
@@ -78,6 +79,9 @@ Error readOptions(const std::string& databaseConfigFile,
       return error;
 
    std::string databaseProvider = settings.get(kDatabaseProvider, kDatabaseProviderSqlite);
+   if (!forceDatabaseProvider.empty())
+      databaseProvider = forceDatabaseProvider;
+
    bool checkConfFilePermissions = false;
 
    if (boost::iequals(databaseProvider, kDatabaseProviderSqlite))
@@ -241,6 +245,51 @@ Error initialize(const std::string& databaseConfigFile,
    }
 
    return Success();
+}
+
+// This function will shell out the command passed in adding the database
+// connection string obtained from the current database configuration as the
+// first argument after the command. This is necessary to deal with encrypted
+// passwords and URI-based connection strings when doing a SQLite-to-Postgres
+// migration.
+// This call will override the configured database provider assuming it to be
+// sqlite for all commands except `psql`. This prevents naive ways to obtain
+// the decrypted password (e.g., echo) and makes the migration easier to use, 
+// since it no longer depends on the currently configured database provider.
+Error execute(const std::string& databaseConfigFile,
+              const boost::optional<system::User>& databaseFileUser,
+              std::string command)
+{
+   std::string databaseProvider = boost::starts_with(command, "psql")
+      ? kDatabaseProviderPostgresql
+      : kDatabaseProviderSqlite;
+
+   ConnectionOptions options;
+   Error error = readOptions(databaseConfigFile, databaseFileUser, &options, databaseProvider);
+   if (error)
+      return error;
+
+   std::string connectionString;
+   std::string pgPassword;
+   error = validateOptions(options, &connectionString, &pgPassword);
+   if (error)
+      return error;
+
+   // For Postgres, have the decrypted password as an environment variable
+   // and the quoted connection string as the first argument to the command.
+   if (databaseProvider == kDatabaseProviderPostgresql)
+   {
+      command = "PGPASSWORD=" + pgPassword + " " + command;
+      boost::replace_first(command, "psql ", "psql \"" + connectionString + "\" ");
+   }
+   // For SQLite just append the connection string to the command.
+   else
+   {
+      command += " " + connectionString;
+   }
+
+   // purposely using a direct system call to KISS and get stdin/stdout/stderr piping for free
+   return systemError(::system(command.c_str()), ERROR_LOCATION);
 }
 
 boost::shared_ptr<IConnection> getConnection()

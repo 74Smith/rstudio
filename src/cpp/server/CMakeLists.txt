@@ -246,7 +246,13 @@ file(GLOB DB_MIGRATION_FILES_SQLITE "db/*.sqlite")
 file(GLOB DB_MIGRATION_FILES_POSTGRESQL "db/*.postgresql")
 install(FILES ${DB_MIGRATION_FILES_SQL} ${DB_MIGRATION_FILES_SQLITE} ${DB_MIGRATION_FILES_POSTGRESQL}
         DESTINATION "db")
-install(FILES "db/migrate.sh" DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+# install db migration utility
+set(DB_MIGRATE_SCRIPT "db/migrate.sh")
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/${DB_MIGRATE_SCRIPT}.in
+               ${CMAKE_CURRENT_BINARY_DIR}/${DB_MIGRATE_SCRIPT})
+install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${DB_MIGRATE_SCRIPT}
+                  DESTINATION ${RSTUDIO_INSTALL_BIN})
 
 # install default database.conf file
 set(RSERVER_CONF_DIR "extras/conf")
