@@ -56,8 +56,8 @@ rm /tmp/vs-code-server.tar.gz
 echo "code-server installed at $installDirectory/code-server"
 
 # install code-server R and Python extensions
-./code-server --extensions-dir ./extensions --install-extension ms-python.python
-echo "Python extension successfully installed"
+curl -L https://rstd.io/vs-code-python-ext -o ms-python.python-2020.5.86806.vsix.gz && gunzip ms-python.python-2020.5.86806.vsix.gz
+./code-server --extensions-dir ./extensions --install-extension ./ms-python.python-2020.5.86806.vsix
 
 curl -L https://rstd.io/vs-code-r-ext -o Ikuyadeu.r-1.1.0.vsix.gz && gunzip Ikuyadeu.r-1.1.0.vsix.gz
 ./code-server --extensions-dir ./extensions --install-extension ./Ikuyadeu.r-1.1.0.vsix
