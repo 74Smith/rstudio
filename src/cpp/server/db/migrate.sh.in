@@ -48,13 +48,13 @@ SQLITE_DB_PATH=$(getSqlitePath)
 echo "Dumping SQLite database from $SQLITE_DB_PATH"
 TABLES=$(sqlite3 -list $SQLITE_DB_PATH -cmd "SELECT name FROM sqlite_master WHERE type ='table'" ".exit")
 if [[ $? -ne 0 ]]; then
-    echo "Failed to list database tables, stopping"
+    echo "Failed to list tables in the SQLite database, stopping"
     exit 1
 fi
 
 sqlite3 $SQLITE_DB_PATH .dump > $SQLITE_DUMP_FILE
 if [[ $? -ne 0 ]]; then
-    echo "Failed to dump the database, stopping"
+    echo "Failed to dump the SQLite database, stopping"
     exit 1
 fi
 
