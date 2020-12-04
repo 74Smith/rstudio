@@ -21,7 +21,7 @@ Here are the various authentication mechanisms supported by RStudio:
 | Others (client-server, e.g., RADIUS) | As supported by various [PAM modules](http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html) |
 | Others (browser-based, e.g., Kerberos [SPNEGO](https://en.wikipedia.org/wiki/SPNEGO) SSO) | [Proxied Authentication] |
 
-> **Note:** SAML, OpenID and Proxied authentication still require [PAM Sessions] to automatically create local system accounts. Without it, local system accounts have to be provisioned manually one-by-one.
+> **Note:** SAML, OpenID, and Proxied authentication still require [PAM Sessions] to automatically create local system accounts. Without it, local system accounts have to be provisioned manually one-by-one.
 
 ## User Provisioning
 
@@ -223,7 +223,7 @@ auth-saml=1
 
 **Once you enable authentication with SAML that becomes the exclusive means of authentication (you can't concurrently use both PAM and SAML authentication).**
 
-> **Important:** Note: SAML authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+> **Important:** SAML authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 
 ### Configuring SAML
 
@@ -606,7 +606,7 @@ auth-proxy=1
 auth-proxy-sign-in-url=http://example.com/sign-in
 ```
 
-**Once you enable authentication with a proxy that becomes the exclusive means of authentication (you can't concurrently use both PAM and proxied authentication).**
+**Once you enable authentication with a proxy, that becomes the exclusive means of authentication (you can't concurrently use both PAM and proxied authentication).**
 
 > **Important:** Proxied authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 
