@@ -67,7 +67,7 @@ sed -i 's/boolean/smallint/ig' $SQLITE_DUMP_FILE # postgres has booleans but the
 function confirm {
     USERCOUNT=$(executePsql -t -A -c "SELECT COUNT(*) FROM licensed_users;")
     if [[ $? -eq 0 && $USERCOUNT != "0" ]]; then
-        read -p "Your database already has user data. This will drop the database '$PG_DB_NAME'. Are you sure? " -n 1 -r
+        read -p "Your PostreSQL database already has user data. This will drop the database '$PG_DB_NAME'. Are you sure? " -n 1 -r
         echo    # (optional) move to a new line
         if [[ $REPLY =~ ^[Yy]$ ]]
         then
@@ -82,7 +82,7 @@ function confirm {
 
 # Report the database name, user, host and port
 PG_DB_INFO=$(executePsql -t -A -c "\\conninfo")
-echo "$PG_DB_INFO"
+echo "PostgreSQL: $PG_DB_INFO"
 
 # Keep an existing database unless requested to drop it and create a new one (for testing)
 PG_DB_NAME=$(executePsql -t -A -c "SELECT current_database();")
@@ -116,10 +116,10 @@ else
     done
 fi
 
-echo "Importing RStudio tables into the '$PG_DB_NAME' database"
+echo "Importing RStudio tables from SQLite into the PostreSQL database '$PG_DB_NAME'"
 executePsql < $SQLITE_DUMP_FILE 2>&1 >> $LOGFILE
 if [[ $? -ne 0 ]]; then
-    echo "Failed to load database from '$(realpath $SQLITE_DUMP_FILE)', stopping"
+    echo "Failed to load SQLite database from '$(realpath $SQLITE_DUMP_FILE)', stopping"
     echo "DUMP FILE:" >> $LOGFILE
     echo "----------" >> $LOGFILE
     cat $SQLITE_DUMP_FILE >> $LOGFILE
