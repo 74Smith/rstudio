@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# This script will migrate schema and data from a SQLite3 database to PostgreSQL.
+# Some column types are not handled (e.g blobs).
+echo "Starting RStudio database migration from SQLite to PostgreSQL"
+
+LITECMD=$(command -v sqlite3)
+if [[ -z $LITECMD ]]; then
+    echo "RStudio database migration requires the command 'sqlite3' to export its database, please install this command and try again"
+    exit 1
+fi
+PSQLCMD=$(command -v psql)
+if [[ -z $PSQLCMD ]]; then
+    echo "RStudio database migration requires the command 'psql' to import its database, please install this command and try again"
+    exit 1
+fi
+
+LOGFILE=$PWD/migrate.log
+echo "" > $LOGFILE # clean log
+
+# Execute the psql command through rserver to obtain the connection details as configured
+function executePsql()
+{
+    ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "psql $(printf "%q " "$@")" 2> /dev/null
+}
+
+# Execute "echo" through rserver to return the location of SQLite database as configured
+function getSqlitePath()
+{
+    ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "echo" 2> /dev/null | sed -e 's/shared_cache=true dbname=//'
+}
+
+# Do not migrate if PostgreSQL version < 9.5
+PGVER=$(executePsql -A -t -c "SHOW server_version;" | cut -d' ' -f 1)
+if [[ $? -ne 0 ]]; then
+    echo "Failed to obtain PostgreSQL version, stopping"
+    exit 1
+fi
+
+UNSUPPORTED=$(awk -v a="$PGVER" -v b="9.5" 'BEGIN { printf "%s", a<b }' </dev/null)
+if [[ $UNSUPPORTED -eq 1 ]]; then
+    echo "Unsupported PostgreSQL version $PGVER. Minimum supported version is 9.5, stopping"
+    exit 1
+fi
+
+SQLITE_DUMP_FILE=/tmp/sqlite_data.sql
+
+SQLITE_DB_PATH=$(getSqlitePath)
+echo "Dumping SQLite database from $SQLITE_DB_PATH"
+TABLES=$(sqlite3 -list $SQLITE_DB_PATH -cmd "SELECT name FROM sqlite_master WHERE type ='table'" ".exit")
+if [[ $? -ne 0 ]]; then
+    echo "Failed to list tables in the SQLite database, stopping"
+    exit 1
+fi
+
+sqlite3 $SQLITE_DB_PATH .dump > $SQLITE_DUMP_FILE
+if [[ $? -ne 0 ]]; then
+    echo "Failed to dump the SQLite database, stopping"
+    exit 1
+fi
+
+# PRAGMAs are specific to SQLite3.
+sed -i '/PRAGMA/d' $SQLITE_DUMP_FILE
+# Convert column types.
+sed -i 's/boolean/smallint/ig' $SQLITE_DUMP_FILE # postgres has booleans but the default is FALSE not zero.
+
+# check if there are users in the database and if so ask for confirmation
+function confirm {
+    USERCOUNT=$(executePsql -t -A -c "SELECT COUNT(*) FROM licensed_users;")
+    if [[ $? -eq 0 && $USERCOUNT != "0" ]]; then
+        read -p "Your PostreSQL database already has user data. This will drop the database '$PG_DB_NAME'. Are you sure? " -n 1 -r
+        echo    # (optional) move to a new line
+        if [[ $REPLY =~ ^[Yy]$ ]]
+        then
+            echo "Proceeding..."
+        else
+            echo "Aborting migration"
+            exit 0
+            rm $SQLITE_DUMP_FILE
+        fi
+    fi
+}
+
+# Report the database name, user, host and port
+PG_DB_INFO=$(executePsql -t -A -c "\\conninfo")
+echo "PostgreSQL: $PG_DB_INFO"
+
+# Keep an existing database unless requested to drop it and create a new one (for testing)
+PG_DB_NAME=$(executePsql -t -A -c "SELECT current_database();")
+if [[ ! -z $NEWDB ]]; then
+    confirm
+    echo "Dropping the '$PG_DB_NAME' database"
+    executePsql -c "DROP DATABASE $PG_DB_NAME;" 2>&1 >> $LOGFILE
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to drop the database, stopping"
+        rm $SQLITE_DUMP_FILE
+        exit 1
+    fi
+    echo "Creating the '$PG_DB_NAME' database"
+    executePsql -c "CREATE DATABASE $PG_DB_NAME;" 2>&1 >> $LOGFILE
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to create the database, stopping"
+        rm $SQLITE_DUMP_FILE
+        exit 1
+    fi
+else
+    confirm
+    echo "Dropping all RStudio tables from the '$PG_DB_NAME' database"
+    echo "$TABLES" |
+    while read table_name; do
+        executePsql -c "DROP TABLE $table_name;" 2>&1 >> $LOGFILE
+        if [[ $? -ne 0 ]]; then
+            echo "Failed to drop the table '$table_name', stopping"
+            rm $SQLITE_DUMP_FILE
+            exit 1
+        fi
+    done
+fi
+
+echo "Importing RStudio tables from SQLite into the PostreSQL database '$PG_DB_NAME'"
+executePsql < $SQLITE_DUMP_FILE 2>&1 >> $LOGFILE
+if [[ $? -ne 0 ]]; then
+    echo "Failed to load SQLite database from '$(realpath $SQLITE_DUMP_FILE)', stopping"
+    echo "DUMP FILE:" >> $LOGFILE
+    echo "----------" >> $LOGFILE
+    cat $SQLITE_DUMP_FILE >> $LOGFILE
+    rm $SQLITE_DUMP_FILE
+    exit 1
+fi
+rm $SQLITE_DUMP_FILE
+
+echo "Adjust RStudio tables type for the '$PG_DB_NAME' database"
+# Use Postgres booleans - first generate the SQL for:
+# - Dropping the default 0 from columns
+DROP_DEFAULT_SQL=$(executePsql -A -t -c "select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' DROP DEFAULT;' from information_schema.columns where data_type='smallint' and table_schema='public' and column_default='0';")
+# - Then alter the type (columns with or without defaults)
+ALTER_TYPE_SQL=$(executePsql -A -t -c "select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' TYPE boolean USING CASE WHEN '||column_name||'=0 THEN FALSE ELSE TRUE END;' from information_schema.columns where data_type='smallint' and table_schema='public';")
+# - Then set back the default to false
+ADD_DEFAULT_SQL=$(executePsql -A -t -c "select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' SET DEFAULT FALSE;' from information_schema.columns where data_type='smallint' and table_schema='public' and column_default='0';")
+
+# Now execute the SQL in the proper order (one table at a time)
+echo "$DROP_DEFAULT_SQL" |
+while read DROP_DEFAULT_STM; do
+    executePsql -c "$DROP_DEFAULT_STM" 2>&1 >> $LOGFILE
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to adjust table types (#1), stopping"
+        exit 1
+    fi
+done
+
+echo "$ALTER_TYPE_SQL" |
+while read ALTER_TYPE_STM; do
+    executePsql -c "$ALTER_TYPE_STM" 2>&1 >> $LOGFILE
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to adjust table types (#2), stopping"
+        exit 1
+    fi
+done
+
+echo "$ADD_DEFAULT_SQL" |
+while read ADD_DEFAULT_STM; do
+    executePsql -c "$ADD_DEFAULT_STM" 2>&1 >> $LOGFILE
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to adjust table types (#3), stopping"
+        exit 1
+    fi
+done
+
+# Final sanity check
+VERIFIED=1
+echo "Verifying data..."
+echo "$TABLES" |
+while read table_name; do
+    LITECOUNT=$(sqlite3 -list $SQLITE_DB_PATH -cmd "SELECT COUNT(*) FROM $table_name;" ".exit")
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to query table '$table_name' in SQLite, stopping"
+        exit 1
+    fi
+    PSQLCOUNT=$(executePsql -A -t -c "SELECT COUNT(*) FROM $table_name;")
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to query table '$table_name' in PostgreSQL, stopping"
+        exit 1
+    fi
+
+    if [[ "$LITECOUNT" != "$PSQLCOUNT" ]]; then
+        VERIFIED=0
+        echo "There are missing rows at the '$table_name': SQLite=$LITECOUNT vs. PostgreSQL=$PSQLCOUNT"
+    fi
+done
+if [[ $VERIFIED -ne 0 ]]; then
+    echo "RStudio database migration completed, further details on $(realpath $LOGFILE)"
+else
+    echo "RStudio database verification failed, further details on $(realpath $LOGFILE). Do not attempt to use this database!"
+fi
