@@ -7,8 +7,10 @@ set +e
 useradd -r -U rstudio-server
 
 # create softlink to admin script in /usr/sbin
-ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server /usr/sbin/rstudio-server
-ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher.sh /usr/bin/rstudio-launcher
+RSERVER_ADMIN_SCRIPT=/usr/sbin/rstudio-server
+LAUNCHER_ADMIN_SCRIPT=/usr/bin/rstudio-launcher
+ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server $RSERVER_ADMIN_SCRIPT
+ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher.sh $LAUNCHER_ADMIN_SCRIPT
 
 # create config directory and default config files
 mkdir -p /etc/rstudio
@@ -132,8 +134,8 @@ then
 
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
    then
-      systemctl start rstudio-server.service
-      systemctl start rstudio-launcher.service
+      $RSERVER_ADMIN_SCRIPT start
+      $LAUNCHER_ADMIN_SCRIPT start
 
       sleep 1
       systemctl --no-pager status rstudio-server.service
@@ -149,8 +151,8 @@ then
 
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
    then
-      initctl start rstudio-server
-      initctl start rstudio-launcher
+      $RSERVER_ADMIN_SCRIPT start
+      $LAUNCHER_ADMIN_SCRIPT start
    fi
 else
    cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/debian/rstudio-server /etc/init.d/
@@ -166,8 +168,8 @@ else
 
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
    then   
-      /etc/init.d/rstudio-server start
-      /etc/init.d/rstudio-launcher start
+      $RSERVER_ADMIN_SCRIPT start
+      $LAUNCHER_ADMIN_SCRIPT start
    fi
 fi
 
