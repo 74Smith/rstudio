@@ -400,7 +400,11 @@ SessionServerSettings::SessionServerSettings() :
                 return;
             }
          }
-         return;
+         else
+         {
+            // no conf file, old or new - bail early
+            return;
+         }
       }
    }
 
