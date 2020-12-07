@@ -34,6 +34,8 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
+#include <server_core/ServerDatabase.hpp>
+
 #include <session/SessionOptionsOverlay.hpp>
 
 #include <monitor/audit/AuditConstants.hpp>
@@ -617,6 +619,26 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       LOG_WARNING_MESSAGE("Multi session support is required for project sharing "
                            "so it has automatically been disabled.");
       overlayOptions_[kServerProjectSharing] = "0";
+   }
+
+   // currently, there is no way to cleanly propagate errors after daemonization through
+   // init systems, such that failure to initialize the process reports the error cleanly
+   // through status commands (such as systemctl status rstudio-server.service)
+   //
+   // because of this, and the fact that we now require PostgreSQL database connections
+   // for load balanced configurations in 1.4, we specifically check for this before
+   // daemonizing here so the user can get a clearer error message if that occurs, without
+   // having to look at journalctl or syslog messages
+   //
+   // see https://github.com/rstudio/rstudio-pro/issues/2214
+   if (load_balancer::isLoadBalanced() &&
+       server_core::database::getConfiguredDriver(server::options().databaseConfigFile()) != database::Driver::Postgresql)
+   {
+      *pErrMsg = "Load balancing is configured but no PostgreSQL "
+                 "database specified. You must configure a PostgreSQL "
+                 "database when using load balancing - see "
+                 "https://docs.rstudio.com/rsp/upgrade/#database for more information.";
+      return false;
    }
 
    return true;
