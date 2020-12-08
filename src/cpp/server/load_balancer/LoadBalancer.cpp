@@ -239,7 +239,8 @@ Error initialize()
          return systemError(
            boost::system::errc::not_supported,
            "Load balancer configuration error: You must connect to a PostgreSQL "
-           "database when load balancing is enabled",
+           "database when load balancing is enabled. See https://www.rstudio.org/links/rsp_upgrade_database "
+           "for more information.",
            ERROR_LOCATION);
       }
 
