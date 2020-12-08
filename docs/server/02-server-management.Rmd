@@ -197,19 +197,19 @@ sudo rstudio-server list-users
 Normally, when users sign in to RStudio for the first time, they are automatically added to the RStudio user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
 
 ```bash
-$ sudo rstudio-server add-user <username> --is-admin 1
+$ sudo rstudio-server add-user <username> <0 or 1>
 ```
 
-> **Note:** Users set as administrators in this way will be `Admin Superusers`. See [Administrator Superusers].
+Specifying a 0 in the above command will add the user without admin privilege; specify a 1 to grant admin privilege.
 
-You can also add users without making them administrators by setting `--is-admin` to `0`.
+> **Note:** Users set as administrators in this way will be `Admin Superusers`. See [Administrator Superusers].
 
 ### Changing the admin status of a user {.pro-header}
 
 You can also change the admin status of a particular existing user:
 
 ```bash
-$ sudo rstudio-server set-admin <username> --is-admin <0 or 1>
+$ sudo rstudio-server set-admin <username> <0 or 1>
 ```
 
 ### Locking and unlocking users {.pro-header}
