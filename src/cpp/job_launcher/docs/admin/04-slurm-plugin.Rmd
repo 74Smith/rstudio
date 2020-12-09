@@ -30,6 +30,12 @@ The Slurm Job Launcher Plugin provides the capability to launch executables on a
 | gpu-types                 | A comma-separated list of GPU types that are available. If GPUs are enabled and this field is empty, users will be able to request general GPUs (i.e. `sbatch --gpus=<n>`. Otherwise users will be able to request GPUs for each type (i.e. `sbatch --gpus=<type>:<n>[,<type>:<n>]`).     | **N**          |                                           |
 | allow-requeue             | Whether to allow jobs submitted through the Slurm Launcher Plugin to be requeued by Slurm. This option requires special consideration when using with RStudio Launcher Sessions. See [Using the Slurm Launcher Plugin with RSP](#slurm-rsp) for more details.                             | **N**          | 0                                         |
 
+### User Storage Directory {#slurm-storage-dir}
+
+If the `user-storage-path` is left as the default value (`~/slurm-data`) or the `{HOME}` variable is used in the definition, the `server-user` must have read access to each user's home directory in order to look up the real value. 
+The Slurm Launcher Plugin will then attempt to automatically create the configured `user-storage-path`. 
+This action will be taken as the user starting the Job, so the `server-user` does not need write access to the user's home directory.
+
 ### User and Group Profiles {#slurm-profiles}
 
 The Slurm plugin also allows you to specify user and group configuration profiles, similar to RStudio Server Pro's profiles, in the configuration file `/etc/rstudio/launcher.slurm.profiles.conf` (or an arbitrary file as specified in `profile-config` within the main configuration; see above). These are entirely optional. 
