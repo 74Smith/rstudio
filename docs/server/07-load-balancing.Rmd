@@ -30,7 +30,7 @@ The [Job Launcher] is another method supported by RStudio Server to achieve **in
 
 > **Note:** The Job Launcher itself can have its own load balancing strategy in place. See the loading balancing section in the [Job Launcher] documentation for more details.
 
-## Configuration
+## Configuration {#lb-configuration}
 
 ### Requirements
 
