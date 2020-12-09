@@ -120,7 +120,13 @@ You must ensure that the above private key (.pem) file is owned by root and has 
 
 Once the files are created, simply copy them to each RSP node in your cluster.
 
-#### Containerized sessions
+#### Launcher Sessions
+
+It is recommended that you configure the Shared Storage path (see [Shared Storage] for configuration) in a location that will be reachable both by the RStudio Server Pro instance and each Launcher Session in order to support various RSP features. Failure to do so could cause subtle, unintended issues.
+
+See the [Launcher Mounts] section for more details about how to configure this correctly with [Containerized Sessions].
+
+#### Containerized Sessions
 
 In order to run your R sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. RStudio provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete). 
 
@@ -255,7 +261,7 @@ MountPath: /root
 ReadOnly: false
 ```
 
-It is recommended that you also mount the Shared Storage path (see [Shared Storage] for configuration) into the session container to support various RSP features. Failure to do so could cause subtle, unintended issues. When mounting the shared storage path, ensure that the folder is mounted to the same path within the container to ensure that the `rsession` executable will correctly find it. For example:
+As noted in the [Launcher Sessions] section, it is recommended that you also mount the Shared Storage path (see [Shared Storage] for configuration) into the session container to support various RSP features. When mounting the shared storage path, ensure that the folder is mounted to the same path within the container to ensure that the `rsession` executable will correctly find it. For example:
 
 */etc/rstudio/launcher-mounts*
 
