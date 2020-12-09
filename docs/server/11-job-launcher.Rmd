@@ -9,7 +9,7 @@ The RStudio Job Launcher provides the ability for RStudio Server Pro to start pr
 
 > **Note** Integration with the Job Launcher is not enabled in all editions of RStudio Server Pro. You can run `rstudio-server license-manager status` to see if the Launcher is enabled. If it isn't, contact <sales@rstudio.com> to purchase a license with the Job Launcher enabled.
 
-## Configuration
+## Configuration {#launcher-configuration}
 
 ### Job Launcher Configuration
 
