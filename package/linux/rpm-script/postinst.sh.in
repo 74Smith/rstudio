@@ -183,6 +183,7 @@ then
    initctl stop rstudio-launcher 2>/dev/null
 
    if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
+   then
       $RSERVER_ADMIN_SCRIPT start
       $LAUNCHER_ADMIN_SCRIPT start
    fi
