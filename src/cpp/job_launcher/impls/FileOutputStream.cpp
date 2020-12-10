@@ -35,13 +35,18 @@ Error fileExistsForUser(const FilePath& file, const std::string& user, bool* pWa
 {
    ProcessResult result;
    Error error = process_spawning::runCommand(
-      "ls", { file.getAbsolutePath() }, user, &result);
+      "/bin/ls", { file.getAbsolutePath() }, user, &result);
    if (error)
       return error;
 
    *pWasFound = result.exitStatus == 0;
 
-   if (!*pWasFound)
+   if (result.exitStatus == 127)
+   {
+      LOG_DEBUG_MESSAGE(
+         "The 'ls' executable could not be found. Please verify that '/bin/ls' exists and has appropriate permissions.");
+   }
+   else if (!*pWasFound)
    {
       LOG_DEBUG_MESSAGE(
          "'ls " +
