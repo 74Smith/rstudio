@@ -51,6 +51,10 @@ if [[ $? -ne 0 ]]; then
     echo "Failed to list tables in the SQLite database, stopping"
     exit 1
 fi
+if [[ -z $TABLES ]]; then
+    echo "Empty SQLite database, nothing to migrate, done"
+    exit 0
+fi
 
 sqlite3 $SQLITE_DB_PATH .dump > $SQLITE_DUMP_FILE
 if [[ $? -ne 0 ]]; then
