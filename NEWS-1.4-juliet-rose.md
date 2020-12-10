@@ -11,6 +11,7 @@
 * Rename File added to document tab context menu (#8374)
 * Compilation of Sweave documents now uses tinytex when requested (#2788)
 * Preliminary compatibility with UCRT builds of R-devel (#8461)
+* Update Windows Desktop to openSSL 1.1.1i (#8574)
 
 ### RStudio Server
 
@@ -27,4 +28,6 @@
 * Fixed issue where warnings + messages were mis-encoded in chunk outputs on Windows (#8565)
 * Fixed issue where C++ compilation database was not invalidated when compiler was updated (#8588)
 * Improved checks for non-writable R library paths on startup (Pro #2184)
+* Code chunks in the visual editor now respect the "Tab Key Always Moves Focus" accessibility setting (#8584)
+
 
