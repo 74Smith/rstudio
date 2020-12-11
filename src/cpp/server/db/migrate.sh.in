@@ -168,7 +168,6 @@ done <<< "$ADD_DEFAULT_SQL"
 # Final sanity check
 VERIFIED=1
 echo "Verifying data..."
-echo "$TABLES" |
 while read table_name; do
     LITECOUNT=$(sqlite3 -list $SQLITE_DB_PATH -cmd "SELECT COUNT(*) FROM $table_name;" ".exit")
     if [[ $? -ne 0 ]]; then
@@ -185,7 +184,7 @@ while read table_name; do
         VERIFIED=0
         echo "There are missing rows at the '$table_name': SQLite=$LITECOUNT vs. PostgreSQL=$PSQLCOUNT"
     fi
-done
+done <<< "$TABLES"
 if [[ $VERIFIED -ne 0 ]]; then
     echo "RStudio database migration completed, further details on $(realpath $LOGFILE)"
 else
