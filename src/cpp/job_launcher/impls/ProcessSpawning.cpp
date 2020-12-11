@@ -217,11 +217,25 @@ Error runCommand(const std::string& command,
    // create a launch profile, which is required by rsandbox to supply various options
    std::string launchProfile = createSandboxLaunchProfile(username, password, stdin);
 
+   auto envCopy = environment;
+   bool pathSet = false;
+   for (const std::pair<std::string, std::string>& pair : environment)
+   {
+      if (boost::iequals(pair.first, "PATH"))
+      {
+         pathSet = true;
+         break;
+      }
+   }
+
+   if (!pathSet)
+      envCopy.push_back(std::make_pair("PATH", core::system::getenv("PATH").append(":/bin")));
+
    // spawn a synchronous rsandbox child process
    ProcessOptions options;
    options.threadSafe = true;
    options.terminateChildren = true;
-   options.environment = environment;
+   options.environment = std::move(envCopy);
    core::system::SyncChildProcess child(s_sandboxPath, sandboxArgs, options);
 
    // run the child and write the launch profile to stdin
@@ -288,7 +302,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
    if (!pathSet)
    {
       std::vector<std::pair<std::string, std::string> > envCopy = environment;
-      envCopy.push_back(std::make_pair("PATH", core::system::getenv("PATH")));
+      envCopy.push_back(std::make_pair("PATH", core::system::getenv("PATH").append(":/bin")));
       options.environment = envCopy;
    }
    else
