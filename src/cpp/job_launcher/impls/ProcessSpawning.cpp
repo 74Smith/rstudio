@@ -221,6 +221,7 @@ Error runCommand(const std::string& command,
    ProcessOptions options;
    options.threadSafe = true;
    options.terminateChildren = true;
+   options.environment = environment;
    core::system::SyncChildProcess child(s_sandboxPath, sandboxArgs, options);
 
    // run the child and write the launch profile to stdin
