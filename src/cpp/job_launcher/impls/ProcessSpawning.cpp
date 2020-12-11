@@ -278,7 +278,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
    bool pathSet = false;
    for (const std::pair<std::string, std::string>& pair : environment)
    {
-      if (pair.first == "PATH")
+      if (boost::iequals(pair.first, "PATH"))
       {
          pathSet = true;
          break;
