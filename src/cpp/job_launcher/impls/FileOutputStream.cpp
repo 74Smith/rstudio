@@ -33,9 +33,13 @@ namespace {
 
 Error fileExistsForUser(const FilePath& file, const std::string& user, bool* pWasFound)
 {
+   static const std::string PATH = "PATH";
+   std::string path = system::posix::getEnvironmentVariable(PATH).append(":/bin");
+
    ProcessResult result;
    Error error = process_spawning::runCommand(
-      "/bin/ls", { file.getAbsolutePath() }, user, &result);
+      "ls", { file.getAbsolutePath() }, "", { { PATH, path } },
+      user, "", "", "", "", "", {}, &result);
    if (error)
       return error;
 
@@ -44,7 +48,8 @@ Error fileExistsForUser(const FilePath& file, const std::string& user, bool* pWa
    if (result.exitStatus == 127)
    {
       LOG_DEBUG_MESSAGE(
-         "The 'ls' executable could not be found. Please verify that '/bin/ls' exists and has appropriate permissions.");
+         "The 'ls' executable could not be found. Please verify that the 'ls' executable "
+         "exists and has appropriate permissions on the PATH: \"" + path + "\"");
    }
    else if (!*pWasFound)
    {
