@@ -23,9 +23,9 @@ labs-enabled | Enables launching of JupyterLab sessions. | 0 (disabled)
 notebooks-enabled | Enabled launching of Jupyter Notebook sessions. | 0 (disabled)
 jupyter-exe | Path to the Jupyter executable. | /usr/local/bin/jupyter
 lab-command | The Jupyter command to run when starting a Lab session. | lab
-lab-args | Arguments to be passed to the Jupyter Lab command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | --no-browser --allow-root --ip=0.0.0.0 
+lab-args | Arguments to be passed to the Jupyter Lab command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | \--no-browser \--allow-root \--ip=0.0.0.0 
 notebook-command | The Jupyter comman to run when starting a Notebook session. | notebook
-notebook-args | Arguments to be passed to the Jupyter Notebook command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | --no-browser --allow-root --ip=0.0.0.0
+notebook-args | Arguments to be passed to the Jupyter Notebook command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | \--no-browser \--allow-root \--ip=0.0.0.0
 session-clusters | List of available Job Launcher clusters for launching Jupyter sessions. Leave blank to specify all clusters. |
 default-session-cluster | The default Job Launcher cluster to use when launching a Jupyter session. |
 default-session-container-image | The default container image to use when launching a containerized Jupyter session. |

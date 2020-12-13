@@ -357,7 +357,7 @@ case "$1" in
         ;;
 
     migrate-db)
-        migrate-db
+        migrateDb
         ;;
 
     install-vs-code)
