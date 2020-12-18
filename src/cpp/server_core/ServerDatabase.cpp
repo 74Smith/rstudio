@@ -26,7 +26,6 @@
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Xdg.hpp>
-#include <core/http/URL.hpp>
 
 namespace rstudio {
 namespace server_core {
