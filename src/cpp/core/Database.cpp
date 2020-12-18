@@ -168,9 +168,10 @@ public:
          std::string connectionStr;
 
          // prefer connection-uri
+         std::string password = options.password;
          if (!options.connectionUri.empty())
          {
-            Error error = parseConnectionUri(options.connectionUri, !options.password.empty(), &connectionStr);
+            Error error = parseConnectionUri(options.connectionUri, password, &connectionStr);
             if (error)
                return error;
          }
@@ -186,7 +187,6 @@ public:
                              safe_convert::numberToString(options.connectionTimeoutSeconds, "0"));
          }
 
-         std::string password;
          Error error = getPassword(options, password);
          if (error)
             return error;
@@ -218,7 +218,7 @@ public:
    }
 
    Error parseConnectionUri(const std::string& uri,
-                            bool skipPassword,
+                            std::string& password,
                             std::string* pConnectionStr) const
    {
       boost::regex re("(postgres|postgresql)://([^/#?]+)(.*)", boost::regex::icase);
@@ -238,7 +238,7 @@ public:
       }
 
       // extract user and password information
-      std::string user, password;
+      std::string user;
       std::vector<std::string> hostParts;
       boost::split(hostParts, host, boost::is_any_of("@"));
 
@@ -251,7 +251,8 @@ public:
          if (userParts.size() == 2)
          {
             user = userParts.at(0);
-            password = userParts.at(1);
+            if (password.empty())
+               password = userParts.at(1);
          }
          else if (userParts.size() == 1)
          {
@@ -347,8 +348,6 @@ public:
          *pConnectionStr += " port='" + pgEncode(port) + "'";
       if (!user.empty())
          *pConnectionStr += " user='" + pgEncode(user) + "'";
-      if (!password.empty() && !skipPassword)
-         *pConnectionStr += " password='" + pgEncode(password) + "'";
       if (!database.empty())
          *pConnectionStr += " dbname='" + pgEncode(database) + "'";
 
