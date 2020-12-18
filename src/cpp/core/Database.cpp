@@ -168,7 +168,7 @@ public:
          std::string connectionStr;
 
          // prefer connection-uri
-         std::string password = options.password;
+         std::string password;
          if (!options.connectionUri.empty())
          {
             Error error = parseConnectionUri(options.connectionUri, password, &connectionStr);
@@ -251,8 +251,7 @@ public:
          if (userParts.size() == 2)
          {
             user = userParts.at(0);
-            if (password.empty())
-               password = userParts.at(1);
+            password = userParts.at(1);
          }
          else if (userParts.size() == 1)
          {
@@ -374,11 +373,9 @@ public:
 
    Error getPassword(const PostgresqlConnectionOptions& options, std::string& password) const
    {
-      // if not using password authentication (or perhaps it is hardcoded into the connection uri), bail
-      if (options.password.empty())
-         return Success();
-
-      password = options.password;
+      // override password from the input with the one from options if any
+      if (!options.password.empty())
+         password = options.password;
 
       Error error = core::system::crypto::decryptPassword(options.secureKey, password);
       if (error)
