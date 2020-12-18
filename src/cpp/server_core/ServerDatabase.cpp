@@ -160,7 +160,7 @@ Error readOptions(const std::string& databaseConfigFile,
          LOG_INFO_MESSAGE("Connecting to Postgres database " + options.username + "@" + options.host + ":" + options.port + "/" + options.database);
       else
       {
-         // matches the up to the password, the password itself, and rest of it
+         // matches up to the password, the password itself, and rest of it
          // replaces the password with a mask (***) leaving the rest untouched
          // no replacements if not a match (no password in the URI)
          boost::regex matchPassword(R"((.*:\/\/[^:]*:)([^@]*)(@.*$))");
