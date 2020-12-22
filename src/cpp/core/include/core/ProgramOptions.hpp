@@ -151,10 +151,12 @@ inline ProgramStatus read(const OptionsDescription& optionsDescription,
 }
 
 void reportError(const Error& error,
-                 const ErrorLocation& location);
+                 const ErrorLocation& location,
+                 bool forceStdErr = false);
 
 void reportError(const std::string& errorMessage,
-                 const ErrorLocation& location);
+                 const ErrorLocation& location,
+                 bool forceStdErr = false);
 
 void reportWarnings(const std::string& warningMessages,
                     const ErrorLocation& location);
