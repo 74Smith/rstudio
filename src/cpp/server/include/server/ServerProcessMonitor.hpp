@@ -1,7 +1,7 @@
 /*
  * ServerProcessMonitor.hpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  */
 
