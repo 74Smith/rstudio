@@ -318,7 +318,7 @@ Error switchUser(const std::string& username)
 
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
 {
-   FilePath scratchPath = core::system::xdg::userDataDir();
+   FilePath scratchPath = core::system::xdg::userDataDir(s_userInfo.getUsername(), s_userInfo.getHomePath());
    *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(scratchPath));
 }
 
