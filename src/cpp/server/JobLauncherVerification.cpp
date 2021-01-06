@@ -906,7 +906,7 @@ Error verifyJupyterSession(const std::string& cluster,
    }
 
    std::string errMsg;
-   error = hasJobOutput(pJob, "The Jupyter Notebook is running", &errMsg);
+   error = hasJobOutput(pJob, "is running", &errMsg);
    if (error)
    {
       std::cout << "Jupyter session failed to run. Job output: " << std::endl <<
