@@ -189,7 +189,8 @@ int main(int argc, char** argv)
                                                boost::posix_time::hours(1),
                                                comms,
                                                supervisor,
-                                               options.nodeConnectionTimeout()));
+                                               options.nodeConnectionTimeout(),
+                                               options.streamIdleTimeout()));
 
    // initialize process spawning operations
    impls::process_spawning::setRsandboxPath(options.rsandboxPath());

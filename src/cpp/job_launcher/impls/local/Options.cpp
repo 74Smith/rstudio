@@ -80,7 +80,10 @@ core::ProgramStatus Options::readImpl(
        "or 0 to use the system default")
       ("verify-ssl-certs",
        value<bool>(&verifySslCerts_)->default_value(true),
-       "whether or not to enforce validation of ssl certificates when connecting to the api-url");
+       "whether or not to enforce validation of ssl certificates when connecting to the api-url")
+      ("stream-idle-timeout-seconds",
+       value<int>(&streamIdleTimeoutSeconds_)->default_value(300),
+       "amount of seconds of idle time allowed for streams before they are reconnected");
 
    program_options::OptionsDescription optionsDesc("rstudio-local-launcher", configFile);
 
@@ -123,6 +126,14 @@ boost::posix_time::time_duration Options::nodeConnectionTimeout() const
       return boost::posix_time::pos_infin;
 
    return boost::posix_time::seconds(nodeConnectionTimeoutSeconds_);
+}
+
+boost::posix_time::time_duration Options::streamIdleTimeout() const
+{
+   if (streamIdleTimeoutSeconds_ <= 0)
+      return boost::posix_time::pos_infin;
+
+   return boost::posix_time::seconds(streamIdleTimeoutSeconds_);
 }
 
 } // namespace local
