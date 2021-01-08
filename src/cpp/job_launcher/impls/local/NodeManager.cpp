@@ -316,7 +316,6 @@ void NodeManager::fetchNodeJobState(const boost::unique_lock<boost::mutex>& lock
       if (boost::shared_ptr<ConnectionState> state = weak.lock())
       {
          // already streaming - do not continue
-         LOG_DEBUG_MESSAGE("Node stream in progress - cancelling full node download");
          return;
       }
       else
