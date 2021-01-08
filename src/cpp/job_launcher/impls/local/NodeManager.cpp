@@ -316,7 +316,12 @@ void NodeManager::fetchNodeJobState(const boost::unique_lock<boost::mutex>& lock
       if (boost::shared_ptr<ConnectionState> state = weak.lock())
       {
          // already streaming - do not continue
+         LOG_DEBUG_MESSAGE("Node stream in progress - cancelling full node download");
          return;
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Node stream exists but weak pointer could not be upgraded");
       }
    }
 
@@ -381,6 +386,7 @@ void NodeManager::stopNodeStream(const boost::unique_lock<boost::mutex>& lock,
       }
 
       nodeStreams_.erase(node);
+      LOG_DEBUG_MESSAGE("Erased node stream connection info");
    }
 }
 
@@ -638,6 +644,8 @@ void NodeManager::startJobStatusStream(const std::string& node)
 
    LOCK_MUTEX(mutex_)
    {
+      LOG_DEBUG_MESSAGE("Acquired stream mutex");
+
       // only start the stream if we actually have addresses to attempt to connect to
       auto iter = ipAddresses_.find(node);
       if (iter == ipAddresses_.end())
@@ -656,7 +664,12 @@ void NodeManager::startJobStatusStream(const std::string& node)
          if (state = weak.lock())
          {
             // already streaming - do not continue
+            LOG_DEBUG_MESSAGE("Stream already in progress - returning");
             return;
+         }
+         else
+         {
+            LOG_DEBUG_MESSAGE("Node stream exists but weak pointer could not be upgraded");
          }
       }
 
@@ -682,6 +695,7 @@ void NodeManager::startJobStatusStream(const std::string& node)
       // save connection state to indicate that we are attempting a stream connection with this node
       // this ensures that other processes that trigger will not attempt to again connect to the node
       nodeStreams_[node] = boost::weak_ptr<ConnectionState>(state);
+      LOG_DEBUG_MESSAGE("Saved node stream connection info");
    }
    END_LOCK_MUTEX
 
