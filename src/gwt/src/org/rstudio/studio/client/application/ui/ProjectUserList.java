@@ -204,8 +204,7 @@ public class ProjectUserList extends Composite
       }
    }
 
-   HashMap<String, ProjectUserWidget> userWidgets_ = 
-         new HashMap<String, ProjectUserWidget>();
+   HashMap<String, ProjectUserWidget> userWidgets_ = new HashMap<>();
    private FlowPanel panel_;
    private ProjectUser followingUser_;
 }

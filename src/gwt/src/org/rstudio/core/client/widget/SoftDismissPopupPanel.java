@@ -94,7 +94,7 @@ public class SoftDismissPopupPanel extends PopupPanel
          timer_.cancel();
       if (animation_ != null)
          animation_.cancel();
-      ArrayList<Widget> widgets = new ArrayList<Widget>();
+      ArrayList<Widget> widgets = new ArrayList<>();
       widgets.add(this);
       animation_ = new FadeOutAnimation(widgets, new Command()
       {
