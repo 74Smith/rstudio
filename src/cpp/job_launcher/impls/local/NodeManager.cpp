@@ -884,6 +884,14 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
 void NodeManager::maybeRestartJobStatusStream(const std::string& node,
                                               const boost::shared_ptr<std::atomic_bool>& streamRestarted)
 {
+   // in some cases, the idle timer (established above) can cause the stream chunk callback
+   // to execute when forcefully closing the connection, due to an inconsistency in the way
+   // the error code is reported from boost (operation aborted versus a remote close error)
+   //
+   // this can cause both the callback and the idle timer to restart the job status stream
+   // in quick succession, ending in two streams being opened and one being orphaned, leading
+   // to an eventual connection pileup - this method prevents that from happening by ensuring
+   // that only one code path can actually restart the stream
    bool alreadyRestarted = streamRestarted->exchange(true);
    if (alreadyRestarted)
    {
