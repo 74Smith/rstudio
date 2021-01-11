@@ -686,7 +686,8 @@ void NodeManager::startJobStatusStream(const std::string& node)
                                  _1, node);
       auto onChunk = boost::bind(&NodeManager::onJobStatusStreamChunkCallback,
                                  boost::weak_ptr<NodeManager>(shared_from_this()),
-                                 _1, _2, node, boost::make_shared<boost::asio::deadline_timer>(ioService_));
+                                 _1, _2, node, boost::make_shared<boost::asio::deadline_timer>(ioService_),
+                                 boost::make_shared<std::atomic_bool>(false));
 
       state.reset(new ConnectionState{ addresses, node, uri, config().serverUser(), json::Object(),
                                        onResponse, onError, onChunk });
@@ -742,11 +743,12 @@ bool NodeManager::onJobStatusStreamChunkCallback(const boost::weak_ptr<NodeManag
                                                  const http::Response& response,
                                                  const std::string& chunk,
                                                  const std::string& node,
-                                                 const boost::shared_ptr<boost::asio::deadline_timer>& idleTimer)
+                                                 const boost::shared_ptr<boost::asio::deadline_timer>& idleTimer,
+                                                 const boost::shared_ptr<std::atomic_bool>& streamRestarted)
 {
    if (boost::shared_ptr<NodeManager> instance = weak.lock())
    {
-      return instance->onJobStatusStreamChunk(response, chunk, node, idleTimer);
+      return instance->onJobStatusStreamChunk(response, chunk, node, idleTimer, streamRestarted);
    }
 
    return false;
@@ -755,21 +757,16 @@ bool NodeManager::onJobStatusStreamChunkCallback(const boost::weak_ptr<NodeManag
 bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
                                          const std::string& chunk,
                                          const std::string& node,
-                                         const boost::shared_ptr<boost::asio::deadline_timer>& idleTimer)
+                                         const boost::shared_ptr<boost::asio::deadline_timer>& idleTimer,
+                                         const boost::shared_ptr<std::atomic_bool>& streamRestarted)
 {
    if (chunk.empty())
    {
       LOG_DEBUG_MESSAGE("Received empty stream chunk from node " + node + " - resetting connection");
 
       // the job status stream should never stop, so we need to reconnect to it
-      UNIQUE_LOCK_MUTEX(mutex_, lock)
-      {
-         // remove stream connection so we can reconnect
-         stopNodeStream(lock, node);
-      }
-      END_LOCK_MUTEX
+      maybeRestartJobStatusStream(node, streamRestarted);
 
-      startJobStatusStream(node);
       return false;
    }
 
@@ -788,7 +785,7 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
          idleTimer->expires_from_now(streamIdleTimeout_);
          idleTimer->async_wait(boost::bind(&NodeManager::onStreamIdleTimerCallback,
                                            boost::weak_ptr<NodeManager>(shared_from_this()),
-                                           _1, node));
+                                           _1, node, streamRestarted));
       }
    }
    END_LOCK_MUTEX
@@ -884,9 +881,30 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
    return true;
 }
 
+void NodeManager::maybeRestartJobStatusStream(const std::string& node,
+                                              const boost::shared_ptr<std::atomic_bool>& streamRestarted)
+{
+   bool alreadyRestarted = streamRestarted->exchange(true);
+   if (alreadyRestarted)
+   {
+      LOG_DEBUG_MESSAGE("The job status stream was already restarted - bailing");
+      return;
+   }
+
+   UNIQUE_LOCK_MUTEX(mutex_, lock)
+   {
+      // remove stream connection so we can reconnect
+      stopNodeStream(lock, node);
+   }
+   END_LOCK_MUTEX
+
+   startJobStatusStream(node);
+}
+
 void NodeManager::onStreamIdleTimerCallback(const boost::weak_ptr<NodeManager>& weak,
                                             const boost::system::error_code& ec,
-                                            const std::string& node)
+                                            const std::string& node,
+                                            const boost::shared_ptr<std::atomic_bool>& streamRestarted)
 {
    if (ec == boost::asio::error::operation_aborted)
       return;
@@ -896,13 +914,7 @@ void NodeManager::onStreamIdleTimerCallback(const boost::weak_ptr<NodeManager>& 
       LOG_DEBUG_MESSAGE("Stream for node " + node + " timed out. Restarting.");
 
       // reconnect the stream
-      UNIQUE_LOCK_MUTEX(instance->mutex_, lock)
-      {
-         instance->stopNodeStream(lock, node);
-      }
-      END_LOCK_MUTEX
-
-      instance->startJobStatusStream(node);
+      instance->maybeRestartJobStatusStream(node, streamRestarted);
    }
 }
 
