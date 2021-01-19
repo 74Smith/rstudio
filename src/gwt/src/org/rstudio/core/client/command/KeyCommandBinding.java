@@ -1,5 +1,5 @@
 /*
- * OpenDataFileHandler.java
+ * KeyCommandBinding.java
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -12,11 +12,29 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.common.filetypes.events;
+package org.rstudio.core.client.command;
 
-import com.google.gwt.event.shared.EventHandler;
-
-public interface OpenDataFileHandler extends EventHandler
+/**
+ * Represents a key sequence associated with a command binding
+ */
+public class KeyCommandBinding
 {
-   void onOpenDataFile(OpenDataFileEvent event);
+   public KeyCommandBinding(KeyMap.CommandBinding binding, KeySequence keys)
+   {
+      binding_ = binding;
+      keys_ = keys;
+   }
+
+   public KeyMap.CommandBinding getBinding()
+   {
+      return binding_;
+   }
+
+   public KeySequence getKeys()
+   {
+      return keys_;
+   }
+
+   private final KeyMap.CommandBinding binding_;
+   private final KeySequence keys_;
 }

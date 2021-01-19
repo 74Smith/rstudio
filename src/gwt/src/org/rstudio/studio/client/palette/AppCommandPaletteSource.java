@@ -15,43 +15,86 @@
 package org.rstudio.studio.client.palette;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
+import org.rstudio.core.client.command.AppCommandBinding;
+import org.rstudio.core.client.command.KeyCommandBinding;
 import org.rstudio.core.client.command.KeyMap;
-import org.rstudio.core.client.command.KeyMap.KeyMapType;
 import org.rstudio.core.client.command.KeySequence;
 import org.rstudio.core.client.command.ShortcutManager;
-import org.rstudio.studio.client.palette.model.CommandPaletteEntrySource;
+import org.rstudio.studio.client.palette.model.CommandPaletteEntryProvider;
 import org.rstudio.studio.client.palette.model.CommandPaletteItem;
+import org.rstudio.studio.client.palette.ui.CommandPalette;
 import org.rstudio.studio.client.workbench.commands.Commands;
 
-public class AppCommandPaletteSource implements CommandPaletteEntrySource
+public class AppCommandPaletteSource implements CommandPaletteEntryProvider
 {
    public AppCommandPaletteSource(ShortcutManager shortcuts, Commands commands)
    {
       commands_ = commands;
-      map_ = shortcuts.getKeyMap(KeyMapType.APPLICATION);
+      map_ = shortcuts.getKeyMap(KeyMap.KeyMapType.APPLICATION);
    }
 
    @Override
    public List<CommandPaletteItem> getCommandPaletteItems()
    {
-      List<CommandPaletteItem> items = new ArrayList<CommandPaletteItem>();
-      for (AppCommand command: commands_.getCommands().values())
-      {
-         String id = command.getId();
+      List<CommandPaletteItem> items = new ArrayList<>();
+      List<String> sorted = new ArrayList<>();
+      Set<String> unsorted = new HashSet<>();
+      unsorted.addAll(commands_.getCommands().keySet());
 
-         if (StringUtil.isNullOrEmpty(id))
+      // Front-load the first page of results with some useful commands; we don't attempt to sort
+      // the whole list by popularity, but we want the first page of results to be familiar,
+      // high-usage commands.
+      sorted.add(commands_.newSourceDoc().getId());
+      sorted.add(commands_.newRMarkdownDoc().getId());
+      sorted.add(commands_.newRNotebook().getId());
+      sorted.add(commands_.newRShinyApp().getId());
+      sorted.add(commands_.newTerminal().getId());
+      sorted.add(commands_.newProject().getId());
+      sorted.add(commands_.openSourceDoc().getId());
+      sorted.add(commands_.openProject().getId());
+      sorted.add(commands_.goToFileFunction().getId());
+      sorted.add(commands_.sourceActiveDocument().getId());
+      sorted.add(commands_.knitDocument().getId());
+      sorted.add(commands_.importDatasetFromCsvUsingReadr().getId());
+      sorted.add(commands_.clearWorkspace().getId());
+      sorted.add(commands_.restartR().getId());
+      sorted.add(commands_.installPackage().getId());
+      sorted.add(commands_.helpHome().getId());
+      sorted.add(commands_.showOptions().getId());
+
+      // Remove the front-loaded commands from the unsorted list
+      for (String id: sorted)
+      {
+         unsorted.remove(id);
+      }
+
+      // Add the remainder of the unsorted commands to the sorted list
+      // (in no particular order)
+      sorted.addAll(unsorted);
+
+      // Add each command from the sorted list to the palette
+      for (String id: sorted)
+      {
+         if ((id.contains("Mru") || id.startsWith("mru") || id.contains("Dummy")) &&
+              !id.contains("Palette"))
          {
-            // Only commands with IDs should be displayed in the palette
+            // MRU entries and dummy commands should not appear in the palette
+            // (unless they pertain to the palette itself)
             continue;
          }
 
-         if (id.contains("Mru") || id.startsWith("mru") || id.contains("Dummy"))
+         // Retrieve the command in question
+         AppCommand command = commands_.getCommandById(id);
+         if (command == null)
          {
-            // MRU entries and dummy commands should not appear in the palette
+            Debug.logWarning("ID '" + id + "' has no matching command.");
             continue;
          }
          
@@ -64,14 +107,72 @@ public class AppCommandPaletteSource implements CommandPaletteEntrySource
             continue;
          }
 
-         // Look up the key binding for this command
-         List<KeySequence> keys = map_.getBindings(command.getId());
-         
          // Create an application command entry
-         items.add(new AppCommandPaletteItem(command, keys));
+         items.add(new AppCommandPaletteItem(command, getKeyBindings(command)));
       }
-      
+
       return items;
+   }
+
+   @Override
+   public CommandPaletteItem getCommandPaletteItem(String id)
+   {
+      if (StringUtil.isNullOrEmpty(id))
+      {
+         return null;
+      }
+
+      AppCommand command = commands_.getCommandById(id);
+      if (command == null)
+      {
+         Debug.logWarning("Unknown command ID requested by command palette: '" + id + "'");
+         return null;
+      }
+
+      return new AppCommandPaletteItem(command, getKeyBindings(command));
+   }
+
+   /**
+    * Look up the active key bindings for a given command
+    *
+    * @param command The app command to find key bindings for
+    * @return A list of key sequences bound to the command
+    */
+   private List<KeySequence> getKeyBindings(AppCommand command)
+   {
+      List<KeySequence> keys = new ArrayList<>();
+
+      // Look up the bindings for this command and iterate over each
+      List<KeyCommandBinding> bindings = map_.getKeyCommandBindings(command.getId());
+      for (KeyCommandBinding binding: bindings)
+      {
+         // Check if this binding is for an app command for sanity; we would not
+         // expect another kind of binding since this is an AppCommand
+         KeyMap.CommandBinding commandBinding = binding.getBinding();
+         if (!(commandBinding instanceof AppCommandBinding))
+         {
+            continue;
+         }
+
+         // Check to see whether this binding is enabled in the current mode; some
+         // command bindings are specific to (or exclusive of) Vim/Emacs mode
+         AppCommandBinding appBinding = (AppCommandBinding) commandBinding;
+         if (!appBinding.isEnabledInCurrentMode())
+         {
+            continue;
+         }
+
+         // This binding is active
+         keys.add(binding.getKeys());
+      }
+
+      return keys;
+   }
+
+   @Override
+   public String getProviderScope()
+   {
+      return CommandPalette.SCOPE_APP_COMMAND;
    }
 
    private final KeyMap map_;

@@ -160,6 +160,10 @@ SEXP rs_enqueClientEvent(SEXP nameSEXP, SEXP dataSEXP)
 {
    try
    {
+      // ignore forked sessions
+      if (main_process::wasForked())
+         return R_NilValue;
+      
       // extract name
       std::string name = r::sexp::asString(nameSEXP);
       
@@ -1402,8 +1406,10 @@ bool isMinimumRoxygenInstalled()
 std::string packageVersion(const std::string& packageName)
 {
    std::string version;
-   Error error = r::exec::RFunction(".rs.packageVersionString", packageName)
-                                                               .call(&version);
+   Error error = r::exec::RFunction(".rs.packageVersionString")
+         .addParam(packageName)
+         .call(&version);
+   
    if (error)
    {
       LOG_ERROR(error);
@@ -1415,7 +1421,22 @@ std::string packageVersion(const std::string& packageName)
    }
 }
 
-bool hasMinimumRVersion(const std::string &version)
+Error packageVersion(const std::string& packageName,
+                     core::Version* pVersion)
+{
+   std::string version;
+   Error error = r::exec::RFunction(".rs.packageVersionString")
+         .addParam(packageName)
+         .call(&version);
+   
+   if (error)
+      return error;
+   
+   *pVersion = Version(version);
+   return Success();
+}
+
+bool hasMinimumRVersion(const std::string& version)
 {
    bool hasVersion = false;
    boost::format fmt("getRversion() >= '%1%'");
