@@ -189,7 +189,7 @@ std::string sessionNode()
    return sessionRoute().node;
 }
 
-// NOTE: When adding new overlay methods for RStudio Server Pro, be sure
+// NOTE: When adding new overlay methods for RStudio Workbench, be sure
 // to also provide appropriate implementations in SessionDesktopOverlay.cpp
 // or Desktop Pro won't link.
 

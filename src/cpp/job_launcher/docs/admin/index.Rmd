@@ -19,7 +19,7 @@ params:
 
 ## Overview {#overview}
 
-The RStudio Job Launcher provides an extensible and reusable mechanism for RStudio applications, such as RStudio Server Pro, to start processes within various batch processing systems (e.g. SLURM) and container orchestration platforms (e.g. Kubernetes). RStudio products integrate with the Job Launcher to allow you to utilize your existing cluster hardware for maximum process isolation and operations efficiency.
+The RStudio Job Launcher provides an extensible and reusable mechanism for RStudio applications, such as RStudio Workbench, to start processes within various batch processing systems (e.g. SLURM) and container orchestration platforms (e.g. Kubernetes). RStudio products integrate with the Job Launcher to allow you to utilize your existing cluster hardware for maximum process isolation and operations efficiency.
 
 ## Configuration Options {#general-config}
 
@@ -38,7 +38,7 @@ There should be one [server] section in the configuration file (see sample confi
 | certificate-key-file    | Certificate private key file used for encryption. Must be readable by the `server-user` user.                                         | **Y**          | (Only required when SSL is enabled) |
 | server-user             | User to run the executable as. The Launcher should be started as root, and will lower its privilege to this user for normal execution. | **N**          | rstudio-server|
 | authorization-enabled   | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled)                        | **N**          | 1             |
-| admin-group             | Group name of users that are able to see/control all jobs in the system of other users. If using with RStudio Pro, this must match the `rserver.conf`'s `server-user`'s group value. | **N**  | Empty |
+| admin-group             | Group name of users that are able to see/control all jobs in the system of other users. If using with RStudio Workbench, this must match the `rserver.conf`'s `server-user`'s group value. | **N**  | Empty |
 | thread-pool-size        | Size of the thread pools used by the launcher                                                                                          | **N**          | Number of CPUs * 2 |
 | request-timeout-seconds | Number of seconds a plugin has to process a request before it is considered timed out                                                 | **N**          | 120           |
 | bootstrap-timeout-seconds | Number of seconds a plugin has to bootstrap before it is considered a failure                                                       | **N**          | 120           |

@@ -26,7 +26,7 @@ Note that changes to the configuration will not take effect until the server is 
 
 ## IP Access Rules {.pro-header}
 
-RStudio Server can be configured to deny access to specific IP addresses or ranges of addresses.  Access rules are defined in the configuration file `/etc/rstudio/ip-rules` 
+RStudio Workbench can be configured to deny access to specific IP addresses or ranges of addresses.  Access rules are defined in the configuration file `/etc/rstudio/ip-rules` 
 
 Access rules are established using the `allow` and `deny` directives and are processed in order, with the first matching rule governing whether a given address is allowed or denied. For example, to allow only clients within the `192.168.1.0/24` subnet but also deny access to `192.168.1.10` you would use these rules:
 
@@ -44,7 +44,7 @@ Note that changes to the configuration will not take effect until the server is 
 
 ## Frame Origin
 
-For security reasons, RStudio Server will not load inside a browser frame (such as a frameset or IFrame) by default. You can modify this behavior by using the `www-frame-origin` option. For example, if you would like to host RStudio inside a browser frame at `example.com`, you can tell RStudio to allow this as follows:
+For security reasons, RStudio will not load inside a browser frame (such as a frameset or IFrame) by default. You can modify this behavior by using the `www-frame-origin` option. For example, if you would like to host RStudio inside a browser frame at `example.com`, you can tell RStudio to allow this as follows:
 
 */etc/rstudio/rserver.conf*
 
@@ -61,7 +61,7 @@ There are several special values available for the `www-frame-origin` option:
 | `any`                | Allow RStudio to load in a frame from any origin (not recommended) |
 | *my-domain.com*      | Allow RStudio to load in a frame at *my-domain.com* |
 
-To interact programmatically with RStudio Server in an IFrame, see the [Tutorial API].
+To interact programmatically with RStudio in an IFrame, see the [Tutorial API].
 
 ## Same Site cookies
 
@@ -99,7 +99,7 @@ Alternatively, you can place RStudio in the same domain as the main wrapping sit
 
 ## Additional Security Considerations
 
-To help mitigate against CSRF attacks, RStudio Server can automatically reject any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, `Forwarded: host` or `X-RStudio-Request` headers. To enable this check, add the following configuration:
+To help mitigate against CSRF attacks, RStudio can automatically reject any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, `Forwarded: host` or `X-RStudio-Request` headers. To enable this check, add the following configuration:
 
 */etc/rstudio/rserver.conf*
 
@@ -107,7 +107,7 @@ To help mitigate against CSRF attacks, RStudio Server can automatically reject a
 www-enable-origin-check=1
 ```
 
-In some cases, such as if running behind a proxy that you cannot modify, this check may be too strict, and can prevent access to RStudio Server, causing requests to return a 400 status. In such cases, it is recommended that you disable the check. Origin checking is currently disabled by default, but will likely be enabled by default in a future version of RStudio Server Pro. 
+In some cases, such as if running behind a proxy that you cannot modify, this check may be too strict, and can prevent access to RStudio, causing requests to return a 400 status. In such cases, it is recommended that you disable the check. Origin checking is currently disabled by default, but will likely be enabled by default in a future version of RStudio. 
 
 You may wish to consider some origins to be safe in all cases, causing RStudio to consider such `Origin` or `Referer` values to be allowed instead of being rejected, even if they do not match a Host header. To specify such origins, add each of them as a `www-allow-origin` setting in `rserver.conf`. For example:
 
@@ -122,7 +122,7 @@ Note that wildcards (`*`) are accepted and will match any character, including h
 
 ## Additional Headers
 
-In some cases, you may need to have RStudio Server set additional headers on client responses. To do this, simply specify `server-add-header` for each header that you need to add, in the form `Header Name:Header Value`. For example, to have the server set a few extra custom headers:
+In some cases, you may need to have RStudio set additional headers on client responses. To do this, simply specify `server-add-header` for each header that you need to add, in the form `Header Name:Header Value`. For example, to have the server set a few extra custom headers:
 
 */etc/rstudio/rserver.conf*
 
@@ -135,7 +135,7 @@ server-add-header=X-Header-2:Value 2
 
 ### SSL Configuration
 
-If your RStudio Server is running on a public network then configuring it to use SSL (Secure Sockets Layer) encryption is strongly recommended. You can do this via the `ssl-enabled` setting along with related settings that specify the location of your SSL certificate and key. For example:
+If your RStudio Workbench is running on a public network then configuring it to use SSL (Secure Sockets Layer) encryption is strongly recommended. You can do this via the `ssl-enabled` setting along with related settings that specify the location of your SSL certificate and key. For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -167,7 +167,7 @@ $ sudo chmod 600 /var/certs/your_domain_name.key
 
 ### SSL Protocols
 
-By default RStudio Server supports the TLSv1, TLSv1.1, TLSv1.2, and TLSv1.3 protocols for SSL. The list of supported protocols can configured via the `ssl-protocols` option. For example, to use only the TLSv1.1 and TLSv1.2 protocols you would use:
+By default RStudio Workbench supports the TLSv1, TLSv1.1, TLSv1.2, and TLSv1.3 protocols for SSL. The list of supported protocols can configured via the `ssl-protocols` option. For example, to use only the TLSv1.1 and TLSv1.2 protocols you would use:
 
 */etc/rstudio/rserver.conf*
 
@@ -181,7 +181,7 @@ Note that not all protocols may be available on your system; TLS 1.1 and 1.2 req
 
 ## SSL Ports {.pro-header}
 
-When RStudio Server is configured to use SSL the default behavior with respect to ports is:
+When RStudio Workbench is configured to use SSL the default behavior with respect to ports is:
 
 1) SSL is bound to port 443 (enabling access using the standard https protocol within the browser)
 2) The server also listens on port 80 and redirects all requests to port 443 (allowing users to specify the domain without the https protocol and be automatically redirected to the secure port)
@@ -198,9 +198,9 @@ Note that changes to the configuration will not take effect until the server is 
 
 ### Strict Transport Security
 
-When SSL is enabled, RStudio Server sends an HTTP Strict Transport Security (HSTS) header, `Strict-Transport-Security`, by default on outbound responses. This header tells the browser to forbid all HTTP connections to the domain for a period of time.
+When SSL is enabled, RStudio Workbench sends an HTTP Strict Transport Security (HSTS) header, `Strict-Transport-Security`, by default on outbound responses. This header tells the browser to forbid all HTTP connections to the domain for a period of time.
 
-RStudio Server sets this period of time to 1 day (84600 seconds) by default, because if HTTPS issues arise it can be difficult to address them when the browser is locked to HTTPS because of HSTS. Once you are confident that your HTTPS setup is correct, you can increase the period by specifying the desired number of seconds in the `ssl-hsts-max-age` option. For example, to lock browsers to HTTPS for one year:
+RStudio Workbench sets this period of time to 1 day (84600 seconds) by default, because if HTTPS issues arise it can be difficult to address them when the browser is locked to HTTPS because of HSTS. Once you are confident that your HTTPS setup is correct, you can increase the period by specifying the desired number of seconds in the `ssl-hsts-max-age` option. For example, to lock browsers to HTTPS for one year:
 
 */etc/rstudio/rserver.conf*
 
@@ -208,7 +208,7 @@ RStudio Server sets this period of time to 1 day (84600 seconds) by default, bec
 ssl-hsts-max-age=31536000
 ```
 
-If all subdomains of the server on which RStudio Server is hosted support HSTS, you can extend HSTS protection to them as well with the `ssl-hsts-include-subdomains` option. This doesn't happen by default since RStudio Server does not know what other services it's sharing a domain with, but it's a recommended security best practice, so you should turn it on if you can.
+If all subdomains of the server on which RStudio Workbench is hosted support HSTS, you can extend HSTS protection to them as well with the `ssl-hsts-include-subdomains` option. This doesn't happen by default since RStudio Workbench does not know what other services it's sharing a domain with, but it's a recommended security best practice, so you should turn it on if you can.
 
 */etc/rstudio/rserver.conf*
 
@@ -220,7 +220,7 @@ Finally, we do not recommend disabling HSTS, but if you need to, you can do so b
 
 ## Cookies
 
-By default, when RStudio Server is configured with SSL, all authorization cookies are marked with the `secure` cookie attribute. If you wish to use your own SSL termination but force RStudio Server to mark cookies as `secure`, you can add the following configuration option:
+By default, when RStudio Workbench is configured with SSL, all authorization cookies are marked with the `secure` cookie attribute. If you wish to use your own SSL termination but force RStudio to mark cookies as `secure`, you can add the following configuration option:
 
 */etc/rstudio/rserver.conf*
 
@@ -232,17 +232,17 @@ auth-cookies-force-secure=1
 
 ### Server Account
 
-RStudio Server runs as the system root user during startup and then drops this privilege and runs as a more restricted user. RStudio Server then re-assumes root privilege for a brief instant when creating R sessions on behalf of users (the server needs to call `setresuid` when creating the R session, and this call requires root privilege). 
+RStudio runs as the system root user during startup and then drops this privilege and runs as a more restricted user. RStudio then re-assumes root privilege for a brief instant when creating R sessions on behalf of users (the server needs to call `setresuid` when creating the R session, and this call requires root privilege). 
 
-The user account that RStudio Server runs under in the normal course of operations is `rstudio-server`. This account is automatically added to the system during installation and is created as a system rather than end user account (i.e. the `--system` flag is passed to `useradd`).
+The user account that RStudio runs under in the normal course of operations is `rstudio-server`. This account is automatically added to the system during installation and is created as a system rather than end user account (i.e. the `--system` flag is passed to `useradd`).
 
 #### Alternate Server Account
 
-You can configure RStudio Server so that it will run from an alternate account with the following steps:
+You can configure RStudio so that it will run from an alternate account with the following steps:
 
 1. Create a new system user (if the one you want to use doesn't already exist)
 2. Assign this user to the `server-user` option in the `/etc/rstudio/rserver.conf` configuration file (see example below)
-3. Restart RStudio Server
+3. Restart RStudio
 
 For example, to shutdown the server and create a new system user named `rs-user` you'd use the following commands:
 
@@ -259,7 +259,7 @@ Then edit the `/etc/rstudio/rserver.conf` configuration file as follows:
 server-user=rs-user
 ```
 
-Finally, restart RStudio Server to begin running under the new user:
+Finally, restart RStudio to begin running under the new user:
 
 ```bash
 sudo rstudio-server start
@@ -267,7 +267,7 @@ sudo rstudio-server start
 
 ### umask 
 
-By default, RStudio Server sets its umask to `022` on startup. If you don't want this behavior, for instance because you'd prefer the server process to use the default umask set in init, it can be disabled as follows:
+By default, RStudio sets its umask to `022` on startup. If you don't want this behavior, for instance because you'd prefer the server process to use the default umask set in init, it can be disabled as follows:
 
 */etc/rstudio/rserver.conf*
 
@@ -279,11 +279,11 @@ server-set-umask=0
 
 ### Overview
 
-If you are running RStudio Server behind a proxy server you need be sure to configure the proxy server so that it correctly handles all traffic to and from RStudio Server.   
+If you are running RStudio behind a proxy server you need be sure to configure the proxy server so that it correctly handles all traffic to and from RStudio.   
 
-Beyond the normal reverse proxy configuration you'd apply for any HTTP server application, you also need to ensure that websockets are forwarded correctly between the proxy server and RStudio Server to ensure that all RStudio functions work correctly. In particular, they're needed to ensure that Shiny applications run from within the IDE work properly - if not, you may find that Shiny applications "gray out" and close without you being able to interact with them.  
+Beyond the normal reverse proxy configuration you'd apply for any HTTP server application, you also need to ensure that websockets are forwarded correctly between the proxy server and RStudio to ensure that all RStudio functions work correctly. In particular, they're needed to ensure that Shiny applications run from within the IDE work properly - if not, you may find that Shiny applications "gray out" and close without you being able to interact with them.  
 
-It's also important to ensure that your reverse proxy uses a relatively lenient connection timeout; we recommend 60 seconds. Several components of RStudio Server use [HTTP Long Polling](https://en.wikipedia.org/wiki/Push_technology#Long_polling) to push information to the browser; a connection timeout of 30 seconds or fewer will result in HTTP 504 (gateway timeout) errors from the reverse proxy.
+It's also important to ensure that your reverse proxy uses a relatively lenient connection timeout; we recommend 60 seconds. Several components of RStudio use [HTTP Long Polling](https://en.wikipedia.org/wiki/Push_technology#Long_polling) to push information to the browser; a connection timeout of 30 seconds or fewer will result in HTTP 504 (gateway timeout) errors from the reverse proxy.
 
 This section describes how to correctly configure a reverse proxy with [Nginx](http://nginx.org/en/) and [Apache](http://httpd.apache.org/).
 
@@ -301,7 +301,7 @@ On CentOS or Red Hat you can install Nginx using the following command:
 sudo yum install nginx
 ```
 
-To enable an instance of Nginx running on the same server to act as a front-end proxy to RStudio Server you would add commands like the following to your `nginx.conf` file. Note that you must add code to proxy websockets in order to correctly display Shiny apps and R Markdown Shiny documents in RStudio Server. Also note that if you are proxying to a server on a different machine you need to replace references to `localhost` with the correct address of the server where you are hosting RStudio.
+To enable an instance of Nginx running on the same server to act as a front-end proxy to RStudio you would add commands like the following to your `nginx.conf` file. Note that you must add code to proxy websockets in order to correctly display Shiny apps and R Markdown Shiny documents in RStudio. Also note that if you are proxying to a server on a different machine you need to replace references to `localhost` with the correct address of the server where you are hosting RStudio.
 
 ```r
 http {
@@ -334,7 +334,7 @@ http {
 }
 ```
 
-If you want to serve RStudio Server from a custom path (e.g. /rstudio) you would edit your `nginx.conf` file as shown below:
+If you want to serve RStudio from a custom path (e.g. /rstudio) you would edit your `nginx.conf` file as shown below:
 
 ```r
 http {
@@ -395,7 +395,7 @@ server {
 
 ### Apache Configuration
 
-To enable an instance of Apache running on the same server to act as a front-end proxy to RStudio Server you need to use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details. Apache as reverse proxy already includes `X-Forwarded-Host` (with port) and `X-Forwarded-Proto` by default.
+To enable an instance of Apache running on the same server to act as a front-end proxy to RStudio you need to use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details. Apache as reverse proxy already includes `X-Forwarded-Host` (with port) and `X-Forwarded-Proto` by default.
 
 On Debian and Ubuntu systems Apache can be installed with `mod_proxy` using the following commands:
 
@@ -424,7 +424,7 @@ LoadModule proxy_module modules/mod_proxy.so
 LoadModule proxy_wstunnel_module modules/mod_proxy_wstunnel.so
 ```
 
-Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache installation you need to add the required proxy commands to your `VirtualHost` definition. Note that you will also need to include code to correctly proxy websockets in order to correctly proxy Shiny apps and R Markdown documents within RStudio Server. Also note that if you are proxying to a server on a different machine you need to replace references to `localhost` with the correct address of the server where you are hosting RStudio.
+Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache installation you need to add the required proxy commands to your `VirtualHost` definition. Note that you will also need to include code to correctly proxy websockets in order to correctly proxy Shiny apps and R Markdown documents within RStudio. Also note that if you are proxying to a server on a different machine you need to replace references to `localhost` with the correct address of the server where you are hosting RStudio.
 
 ```apache
 <VirtualHost *:80>
@@ -481,7 +481,7 @@ sudo /etc/init.d/apache2 restart
 
 ### RStudio Configuration {.pro-header}
 
-If your RStudio Server and proxy server are running on the same machine you can also change the port RStudio Server listens on from 0.0.0.0 (all remote clients) to 127.0.0.1 (only the localhost). This ensures that the only way to connect to RStudio Server is through the proxy server. You can do this by adding the `www-address` entry to the **`/etc/rstudio/rserver.conf`** file as follows:
+If your RStudio Workbench and proxy server are running on the same machine you can also change the port RStudio Workbench listens on from 0.0.0.0 (all remote clients) to 127.0.0.1 (only the localhost). This ensures that the only way to connect to RStudio is through the proxy server. You can do this by adding the `www-address` entry to the **`/etc/rstudio/rserver.conf`** file as follows:
 
 ```ini
 www-address=127.0.0.1
@@ -508,9 +508,9 @@ If you have little experience with proxies but still want to use a custom path, 
 
 Finally, if you want the proxy to have total control of custom path then define the rewrite rules yourself directly in the proxy configuration based on the alternatives suggested in the example above. In this case, do not use the option `www-root-path` or the header `X-RStudio-Root-Path`.
 
-### Customizing Default Proxy
+### Customizing Default Proxy {.pro-header}
 
-RStudio Server Pro exposes itself over TCP by means of an nginx proxy instance that runs as the `rserver-http` process on the local machine. In some cases, this proxy instance may need to be customized.
+RStudio Workbench exposes itself over TCP by means of an nginx proxy instance that runs as the `rserver-http` process on the local machine. In some cases, this proxy instance may need to be customized.
 
 In order to customize it, you can create any of the following three files. Each file modifies the nginx configuration at `/var/lib/rstudio-server/conf/rserver-http.conf` in the following way:
 

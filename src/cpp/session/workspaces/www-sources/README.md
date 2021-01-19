@@ -1,7 +1,7 @@
 
-## RStudio Server Homepage Sources
+## RStudio Workbench Homepage Sources
 
-This folder contains the sources for the RStudio Server Homepage. These sources are used to produce the production HTML, Javascript, and CSS assets in the adjacent `www-workspaces` folder.
+This folder contains the sources for the RStudio Workbench Homepage. These sources are used to produce the production HTML, Javascript, and CSS assets in the adjacent `www-workspaces` folder.
 
 We check the final (compiled) production scripts into git, so when making changes to files in this folder, you'll want to make sure you're making an accompanying change to the compiled code in `www-workspaces`.
 
@@ -27,19 +27,19 @@ Once you've made your changes, run the following command to compile them:
 
 This command will do an `npm run build` for you to produce the production sources, and then copy the built sources into the `www-workspaces` tree.
 
-For quick, iterative development, you can follow up a local UI compilation by copying the `www-workspaces` tree to `/usr/lib/rstudio-server/www-workspaces` on an existing RStudio Server Pro installation. This saves the trouble of re-building and re-installing the package.
+For quick, iterative development, you can follow up a local UI compilation by copying the `www-workspaces` tree to `/usr/lib/rstudio-server/www-workspaces` on an existing RStudio Workbench installation. This saves the trouble of re-building and re-installing the package.
 
 ### Debugging
 
 When debugging, you'll want to use a debug build with development sources so that you can have access to un-minified sources and source maps. Here's how to get that set up:
 
-1. Create a debug build of RStudio Server Pro by specifying `CMAKE_BUILD_TYPE=Debug` in the environment when running `make-package`.
+1. Create a debug build of RStudio Workbench by specifying `CMAKE_BUILD_TYPE=Debug` in the environment when running `make-package`.
 2. Install the resulting package and start the server (the `iterate-pro.sh` script in `vagrant/` makes this convenient).
 3. Start the NPM development server: run `npm start` from inside this directory (`www-sources`). This will start the NPM development server on port 3000.
-4. Open a web browser and go to the RStudio Server Pro home page. 
+4. Open a web browser and go to the RStudio Workbench home page. 
 5. Append `debug.htm` to the URL to go to the debug version of the home page; for example, if your URL is `http://localhost:8787/s/57ea13c286bd33c286bd3/workspaces/`, go to `http://localhost:8787/s/57ea13c286bd33c286bd3/workspaces/debug.htm`. 
 
-You're now looking at a version of the server homepage which load content from both the RStudio server and the NPM development server. To set breakpoints in the TypeScript sources:
+You're now looking at a version of the Workbench homepage which loads content from both the RStudio Workbench server and the NPM development server. To set breakpoints in the TypeScript sources:
 
 1. Open the browser's Developer Tools (e.g. via Inspect Element)
 2. Click the Sources tab

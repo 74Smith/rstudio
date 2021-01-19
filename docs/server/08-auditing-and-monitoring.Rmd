@@ -8,7 +8,7 @@ knit: bookdown::preview_chapter
 
 ### R Console Auditing
 
-RStudio Server can be optionally configured to audit all R console activity by writing console input and output to a central location (the `/var/lib/rstudio-server/audit/r-console` directory by default). This feature can be enabled using the `audit-r-console` setting. For example:
+RStudio Workbench can be optionally configured to audit all R console activity by writing console input and output to a central location (the `/var/lib/rstudio-server/audit/r-console` directory by default). This feature can be enabled using the `audit-r-console` setting. For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -92,7 +92,7 @@ Note that if the month limit is not set, then log files will not be rolled autom
 
 ### R Session Auditing
 
-RStudio Server can be optionally configured to write an audit log of session related events (e.g. login/logout, session start/suspend/exit) to a central location (the `/var/lib/rstudio-server/audit/r-sessions` directory by default). This feature can be enabled using the `audit-r-sessions` setting. For example:
+RStudio Workbench can be optionally configured to write an audit log of session related events (e.g. login/logout, session start/suspend/exit) to a central location (the `/var/lib/rstudio-server/audit/r-sessions` directory by default). This feature can be enabled using the `audit-r-sessions` setting. For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -120,11 +120,11 @@ The following values are valid for the event `type` field:
 
 |       |      | 
 |:--------------------|:--------------------------------------------------|
-| auth_login    | User logged in to RStudio Server |
+| auth_login    | User logged in to RStudio Workbench |
 | auth_throttled | User temporarily blocked due to multiple login attempts (as defined by the option `auth-sign-in-throttle-seconds`) |
 | auth_unlicensed | User is locked or there is no license available |
 | auth_license_failed | User blocked due to a failure in obtaining a license |
-| auth_logout    | User logged out of RStudio Server |
+| auth_logout    | User logged out of RStudio Workbench |
 | auth_login_failed | User login attempt failed because a local account may not exist |
 | session_start    |  R session started   |
 | session_suicide    | R session exiting due to suicide (internal error)    |
@@ -188,7 +188,7 @@ In any case, the amount of data written to the R session event log file is not l
 
 ### System and Per-User Resources
 
-RStudio Server monitors the use of resources (CPU, memory, etc.) on both a per-user and system wide basis. By default, monitoring data is written to a set of RRD ([http://oss.oetiker.ch/rrdtool/](http://oss.oetiker.ch/rrdtool/)) files and can be viewed using the [Administrative Dashboard]. 
+RStudio Workbench monitors the use of resources (CPU, memory, etc.) on both a per-user and system wide basis. By default, monitoring data is written to a set of RRD ([http://oss.oetiker.ch/rrdtool/](http://oss.oetiker.ch/rrdtool/)) files and can be viewed using the [Administrative Dashboard]. 
 
 The storage of system monitoring data requires about 20MB of disk space and the storage of user monitoring data requires about 3.5MB per user. This data is stored by default at `/var/lib/rstudio-server/monitor`. If you have a large number of users you may wish to specify an alternate volume for monitoring data. You can do this using the `monitor-data-path` setting. For example:
 
@@ -254,7 +254,7 @@ Note that changes to the configuration will not take effect until the server is 
 
 ### Enabling Health Checks
 
-You may wish to periodically poll RStudio Server to ensure that it's still responding to requests as well as to examine various indicators of server load. You can enable a health check endpoint using the `server-health-check-enabled` setting. For example:
+You may wish to periodically poll RStudio Workbench to ensure that it's still responding to requests as well as to examine various indicators of server load. You can enable a health check endpoint using the `server-health-check-enabled` setting. For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -335,7 +335,7 @@ load_average #load-average#
 
 ### Changing the URL
 
-It's also possible to customize the URL used for health checks. RStudio Server will use the first file whose name begins with `health-check` in the `/etc/rstudio` directory as the template, and require that the full file name be specified in the URL. For example, a health check template located at the following path:
+It's also possible to customize the URL used for health checks. RStudio Workbench will use the first file whose name begins with `health-check` in the `/etc/rstudio` directory as the template, and require that the full file name be specified in the URL. For example, a health check template located at the following path:
 
 ```bash
 /etc/rstudio/health-check-B64C900E

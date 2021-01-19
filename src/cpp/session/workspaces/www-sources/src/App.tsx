@@ -52,7 +52,7 @@ class App extends React.Component <IAppProps, IAppState> {
    }
 
    /**
-    * Top-level render method for the server homepage
+    * Top-level render method for the RStudio Workbench homepage
     */
    public render() {
       const onTransition = (sessionIds: string[]) => {
