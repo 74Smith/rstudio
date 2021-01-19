@@ -228,7 +228,7 @@ Error writeNginxConfigFile()
       vars["ssl-directives"] = ostr.str();
 
       // Set a header indicating that we originated as HTTPS (for http downstream)
-      headers << "proxy_set_header X-Forwarded-Proto https;" << std::endl;
+      headers << "proxy_set_header X-RStudio-Proto https;" << std::endl;
 
       // Turn on HSTS if desired (ensures no HTTP access)
       if (getServerBoolOption(kSslHsts))

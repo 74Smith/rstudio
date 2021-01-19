@@ -52,5 +52,5 @@ public class FollowProjectUserEvent
    
    private final ProjectUser user_;
    
-   public static final Type<Handler> TYPE = new Type<Handler>();
+   public static final Type<Handler> TYPE = new Type<>();
 }
