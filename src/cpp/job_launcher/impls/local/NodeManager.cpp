@@ -643,8 +643,6 @@ void NodeManager::startJobStatusStream(const std::string& node)
 
    LOCK_MUTEX(mutex_)
    {
-      LOG_DEBUG_MESSAGE("Acquired stream mutex");
-
       // only start the stream if we actually have addresses to attempt to connect to
       auto iter = ipAddresses_.find(node);
       if (iter == ipAddresses_.end())
@@ -663,12 +661,12 @@ void NodeManager::startJobStatusStream(const std::string& node)
          if (state = weak.lock())
          {
             // already streaming - do not continue
-            LOG_DEBUG_MESSAGE("Stream already in progress - returning");
+            LOG_DEBUG_MESSAGE("Stream already in progress for node " + node + " - returning");
             return;
          }
          else
          {
-            LOG_DEBUG_MESSAGE("Node stream exists but weak pointer could not be upgraded");
+            LOG_DEBUG_MESSAGE("Node stream for node " + node + " exists but weak pointer could not be upgraded");
          }
       }
 
@@ -895,7 +893,7 @@ void NodeManager::maybeRestartJobStatusStream(const std::string& node,
    bool alreadyRestarted = streamRestarted->exchange(true);
    if (alreadyRestarted)
    {
-      LOG_DEBUG_MESSAGE("The job status stream was already restarted - bailing");
+      LOG_DEBUG_MESSAGE("The job status stream was already restarted for node " + node + " - cancelling duplicate stream start");
       return;
    }
 
