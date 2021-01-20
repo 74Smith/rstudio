@@ -1870,7 +1870,7 @@ core::Error UserPrefValues::setJobsTabVisibility(std::string val)
 }
 
 /**
- * Whether to show the Launcher jobs tab in RStudio Workbench.
+ * Whether to show the Launcher jobs tab in RStudio Pro and RStudio Workbench.
  */
 bool UserPrefValues::showLauncherJobsTab()
 {
@@ -1883,7 +1883,7 @@ core::Error UserPrefValues::setShowLauncherJobsTab(bool val)
 }
 
 /**
- * How to sort jobs in the Launcher tab in RStudio Workbench.
+ * How to sort jobs in the Launcher tab in RStudio Pro and RStudio Workbench.
  */
 std::string UserPrefValues::launcherJobsSort()
 {
@@ -2286,7 +2286,7 @@ core::Error UserPrefValues::setLatexShellEscape(bool val)
 }
 
 /**
- * Whether to restore the last version of R used by the project in RStudio Workbench.
+ * Whether to restore the last version of R used by the project in RStudio Pro and RStudio Workbench.
  */
 bool UserPrefValues::restoreProjectRVersion()
 {

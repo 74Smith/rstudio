@@ -2016,26 +2016,26 @@ public class UserPrefsAccessor extends Prefs
    public final static String JOBS_TAB_VISIBILITY_DEFAULT = "default";
 
    /**
-    * Whether to show the Launcher jobs tab in RStudio Workbench.
+    * Whether to show the Launcher jobs tab in RStudio Pro and RStudio Workbench.
     */
    public PrefValue<Boolean> showLauncherJobsTab()
    {
       return bool(
          "show_launcher_jobs_tab",
          "", 
-         "Whether to show the Launcher jobs tab in RStudio Workbench.", 
+         "Whether to show the Launcher jobs tab in RStudio Pro and RStudio Workbench.", 
          true);
    }
 
    /**
-    * How to sort jobs in the Launcher tab in RStudio Workbench.
+    * How to sort jobs in the Launcher tab in RStudio Pro and RStudio Workbench.
     */
    public PrefValue<String> launcherJobsSort()
    {
       return enumeration(
          "launcher_jobs_sort",
          "", 
-         "How to sort jobs in the Launcher tab in RStudio Workbench.", 
+         "How to sort jobs in the Launcher tab in RStudio Pro and RStudio Workbench.", 
          new String[] {
             LAUNCHER_JOBS_SORT_RECORDED,
             LAUNCHER_JOBS_SORT_STATE
@@ -2461,14 +2461,14 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
-    * Whether to restore the last version of R used by the project in RStudio Workbench.
+    * Whether to restore the last version of R used by the project in RStudio Pro and RStudio Workbench.
     */
    public PrefValue<Boolean> restoreProjectRVersion()
    {
       return bool(
          "restore_project_r_version",
-         "Restore project R version in RStudio Workbench", 
-         "Whether to restore the last version of R used by the project in RStudio Workbench.", 
+         "Restore project R version in RStudio Pro and RStudio Workbench", 
+         "Whether to restore the last version of R used by the project in RStudio Pro and RStudio Workbench.", 
          true);
    }
 
