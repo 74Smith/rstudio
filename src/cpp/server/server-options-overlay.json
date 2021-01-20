@@ -453,7 +453,7 @@
             "description": "Specifies the wrapper command used when executing the rsession binary."
          },
          {
-            "name": {"constant": "kRSessionNoProfile", "value": "session-no-profile"},
+            "name": {"constant": "kRSessionNoProfile", "value": "rsession-no-profile"},
             "type": "bool",
             "defaultValue": false,
             "description": "Indicates whether or not to disable user profiles from executing on session start."

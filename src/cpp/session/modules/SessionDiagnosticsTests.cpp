@@ -25,10 +25,12 @@
 #include <core/FileUtils.hpp>
 
 #include <boost/algorithm/string.hpp>
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 
 #include <session/SessionOptions.hpp>
 #include "SessionRParser.hpp"
+
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace session {
@@ -283,6 +285,10 @@ test_context("Diagnostics")
       EXPECT_ERRORS("local({ if (TRUE) })");
 
       EXPECT_NO_ERRORS("phi = function(`arg 1`) 1 + 1\nph(`arg 1` = 1)");
+      EXPECT_NO_ERRORS("'a\nb' <- 1");
+      EXPECT_NO_ERRORS("`a\nb` <- 1");
+      
+      EXPECT_NO_ERRORS("mtcars |> data => lm(mpg ~ cyl, data = data)");
    }
    
    lintRStudioRFiles();

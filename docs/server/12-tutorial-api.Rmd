@@ -82,6 +82,8 @@ The Tutorial API cannot be used to manipulate the RStudio Workbench Home Page. T
 server-user-home-page=0
 ```
 
+> **Note:** The `server-user-home-page` setting is automatically forced on if Job Launcher sessions are enabled via `launcher-sessions-enabled=true` in `/etc/rstudio/rserver.conf`.
+
 ### Disable Multiple Session Support
 Even with the Home Page disabled, a user can still open new sessions via Session / New Session which will open a new IDE instance outside of the host page. To prevent this:
 
@@ -92,6 +94,8 @@ server-multiple-sessions=0
 ```
 
 If multiple sessions are disabled, the Home Page is automatically turned off, so not necessary to include both settings.
+
+> **Note:** The `server-multiple-sessions` setting is automatically forced on when Job Launcher sessions are enabled via `launcher-sessions-enabled=true` in `/etc/rstudio/rserver.conf`.
 
 ### Serve the Example Page
 Serve the folder `/usr/lib/rstudio-server/extras/tutorial` with a web server. For example, change to that directory in a terminal and run this command:

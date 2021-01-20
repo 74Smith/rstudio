@@ -35,7 +35,6 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../../CMakeGlobals.txt")
 
 # global directives
 add_definitions(-DBOOST_ENABLE_ASSERT_HANDLER)
-add_definitions(-DBOOST_BIND_GLOBAL_PLACEHOLDERS)
 
 # explicitly do not use new c++ 11 features for websocketpp
 # they currently do not work with our source
@@ -188,6 +187,34 @@ endif()
 if(RSTUDIO_PACKAGE_BUILD)
    add_definitions(-DRSTUDIO_PACKAGE_BUILD)
 endif()
+
+# yaml-cpp
+if(WIN32)
+
+   if(RSTUDIO_SESSION_WIN32)
+      set(YAML_CPP_ARCH "x86")
+   else()
+      set(YAML_CPP_ARCH "x64")
+   endif()
+
+   set(YAML_CPP_ROOT "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/yaml-cpp-0.6.3")
+   set(YAML_CPP_INCLUDE_DIR "${YAML_CPP_ROOT}/include")
+
+   if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+      set(YAML_CPP_LIBRARIES "${YAML_CPP_ROOT}/lib/${YAML_CPP_ARCH}/libyaml-cppmdd.lib")
+  else()
+      set(YAML_CPP_LIBRARIES "${YAML_CPP_ROOT}/lib/${YAML_CPP_ARCH}/libyaml-cppmd.lib")
+  endif()
+
+else()
+
+   set(YAML_CPP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../dependencies/common")
+   set(YAML_CPP_INCLUDE_DIR "${YAML_CPP_ROOT}/yaml-cpp/0.6.3/include")
+   set(YAML_CPP_LIBRARIES "${YAML_CPP_ROOT}/yaml-cpp/0.6.3/build/libyaml-cpp.a")
+
+endif()
+
+include_directories(SYSTEM "${YAML_CPP_INCLUDE_DIR}")
 
 # determine whether we should statically link boost. we always do this
 # unless we are building a non-packaged build on linux (in which case
@@ -481,7 +508,7 @@ if(WIN32)
         set(OPENSSL_BITNESS "64")
      endif()
 
-     set(OPENSSL_NAME "openssl-1.1.1d")
+     set(OPENSSL_NAME "openssl-1.1.1i")
      set(OPENSSL_ROOT_DIR "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/${OPENSSL_NAME}/${OPENSSL_NAME}-${OPENSSL_BUILD_TYPE}-${OPENSSL_BITNESS}")
      set(OPENSSL_INCLUDE_DIR "${OPENSSL_ROOT_DIR}/include")
      set(OPENSSL_LIBRARY_DIR "${OPENSSL_ROOT_DIR}/lib")
@@ -578,7 +605,7 @@ else()
              COMMAND "${LIBR_EXECUTABLE}" "--vanilla" "--slave" "-e" "cat(as.character(getRversion()))"
              OUTPUT_VARIABLE LIBR_VERSION)
          if (LIBR_VERSION VERSION_LESS "3.0.1")
-            message(FATAL_ERROR "Minimum R version (${RSTUDIO_R_MAJOR_VERSION_REQUIRED}.${RSTUDIO_R_MINOR_VERSION_REQUIRED}.${RSTUDIO_R_PATCH_VERSION_REQUIRED}) not found.")
+            message(FATAL_ERROR "Minimum R version (${RSTUDIO_R_MAJOR_VERSION_REQUIRED}.${RSTUDIO_R_MINOR_VERSION_REQUIRED}.${RSTUDIO_R_PATCH_VERSION_REQUIRED}) not found; detected version is ${LIBR_VERSION}")
          endif()
       endif()
 

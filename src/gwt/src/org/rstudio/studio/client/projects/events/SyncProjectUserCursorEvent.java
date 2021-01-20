@@ -59,5 +59,5 @@ public class SyncProjectUserCursorEvent
    private final ProjectUser user_;
    private final String path_;
    
-   public static final Type<Handler> TYPE = new Type<Handler>();
+   public static final Type<Handler> TYPE = new Type<>();
 }

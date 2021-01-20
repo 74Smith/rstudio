@@ -99,7 +99,7 @@
 #define kFilebasePath                                "filebase-path"
 #define kRSessionCollabServer                        "rsession-collab-server"
 #define kRSessionExecCommand                         "rsession-exec-command"
-#define kRSessionNoProfile                           "session-no-profile"
+#define kRSessionNoProfile                           "rsession-no-profile"
 #define kRSessionDiagnosticsEnabled                  "rsession-diagnostics-enabled"
 #define kRSessionDiagnosticsDir                      "rsession-diagnostics-dir"
 #define kRSessionDiagnosticsStraceEnabled            "rsession-diagnostics-strace-enabled"

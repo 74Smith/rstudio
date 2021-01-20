@@ -80,5 +80,5 @@ public class AppStateTutorialEventPro extends CrossWindowEvent<Handler>
   
    private final Data data_;
 
-   public static final Type<Handler> TYPE = new Type<Handler>(); 
+   public static final Type<Handler> TYPE = new Type<>(); 
 }

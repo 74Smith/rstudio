@@ -689,8 +689,7 @@ public class CollabEditorPro extends CollabEditor
          final FilebaseNative filebase, final boolean follow)
    {
       final String path = "/users/" + user.getClientId() + "/cursor";
-      final ArrayList<FilebaseValueCallback> callbacks = 
-            new ArrayList<FilebaseValueCallback>();
+      final ArrayList<FilebaseValueCallback> callbacks = new ArrayList<>();
       callbacks.add(new FilebaseValueCallback()
       {
          @Override

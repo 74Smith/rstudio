@@ -482,7 +482,7 @@ Specifies the wrapper command used when executing the rsession binary.
 Type: string  
 Default: `<empty string>  `
   
-#### **session-no-profile** {.pro-header}  
+#### **rsession-no-profile** {.pro-header}  
 Indicates whether or not to disable user profiles from executing on session start.  
   
 Type: bool  

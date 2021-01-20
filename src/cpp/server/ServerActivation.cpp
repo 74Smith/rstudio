@@ -19,7 +19,6 @@
 #include <boost/bind.hpp>
 
 #include <shared_core/Error.hpp>
-#include <core/Thread.hpp>
 #include <core/DateTime.hpp>
 #include <core/PeriodicCommand.hpp>
 
@@ -31,13 +30,8 @@
 #include <core/system/ShellUtils.hpp>
 
 #include <server/ServerScheduler.hpp>
-#include <server/ServerUriHandlers.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/ServerProcessSupervisor.hpp>
-
-#include "monitor/audit/AuditConstants.hpp"
-#include "ServerMonitor.hpp"
 
 using namespace rstudio::core;
 
@@ -62,21 +56,6 @@ void ensureLauncherPermitted()
    }
 }
 
-void warnSessionAuditingEnabled()
-{
-   // only spit out a warning if R Session Auditing has not been explicitly disabled
-   // (we assume the user knows what they are doing if this is explicitly disabled)
-   if (core::activation::users() > 0 &&
-       !getServerBoolOption(kAuditRSessions) &&
-       isOptionDefault(kAuditRSessions))
-   {
-      LOG_WARNING_MESSAGE("Your license is configured for named user licensing, but"
-                          " session auditing is not enabled via the " kAuditRSessions
-                          " setting in rserver.conf. You should enable it to continue"
-                          " using the product.");
-   }
-}
-
 bool updateLicenseState()
 {
    core::activation::LicenseManager lmInfo;
@@ -96,7 +75,6 @@ bool updateLicenseState()
 void onLicenseAcquired()
 {
    ensureLauncherPermitted();
-   warnSessionAuditingEnabled();
 }
 
 void acquireLicense()

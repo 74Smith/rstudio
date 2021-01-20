@@ -55,5 +55,5 @@ public class LauncherJobStopEvent extends GwtEvent<LauncherJobStopEvent.Handler>
    private final String jobId_;
    private final int state_;
 
-   public static final Type<Handler> TYPE = new Type<Handler>();
+   public static final Type<Handler> TYPE = new Type<>();
 }

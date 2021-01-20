@@ -163,7 +163,7 @@ public class ApplicationQuit implements SaveActionChangedEvent.Handler,
          {
             pSource_.get().closeAllSourceDocs(caption,
                   () -> handleUnfinishedWork(caption, allowCancel, forceSaveAll, quitContext),
-                  false);
+                  null);
          }
          else
          {
@@ -304,8 +304,7 @@ public class ApplicationQuit implements SaveActionChangedEvent.Handler,
       // multiple save targets
       else
       {
-         ArrayList<UnsavedChangesTarget> unsaved = 
-                                      new ArrayList<UnsavedChangesTarget>();
+         ArrayList<UnsavedChangesTarget> unsaved = new ArrayList<>();
          if (saveAction == SaveAction.SAVEASK && globalEnvTarget != null)
             unsaved.add(globalEnvTarget);
          unsaved.addAll(unsavedSourceDocs);

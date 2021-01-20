@@ -52,7 +52,8 @@ public:
        const boost::posix_time::time_duration& jobPruneCheckTime,
        const boost::shared_ptr<IFrameworkCommunicator>& comms,
        core::system::AsioProcessSupervisor& supervisor,
-       const boost::posix_time::time_duration& nodeConnectionTimeout = boost::posix_time::pos_infin);
+       const boost::posix_time::time_duration& nodeConnectionTimeout = boost::posix_time::pos_infin,
+       const boost::posix_time::time_duration& streamIdleTimeout = boost::posix_time::pos_infin);
 
    virtual ~Api();
    virtual core::Error init();

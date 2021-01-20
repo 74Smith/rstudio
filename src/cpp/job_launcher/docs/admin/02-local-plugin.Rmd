@@ -23,6 +23,8 @@ The local plugin does not require configuration, and it is recommended you do no
 | rsandbox-path | Location of `rsandbox` executable. | **N** | /usr/lib/rstudio-server/bin/rsandbox |
 | verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to other Launcher instances. Only applicable if connecting over HTTPS and load balancing is in use. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N** | 1 |
 | unprivileged | Runs the Launcher in unprivileged mode. Child processes will not require root permissions. If the plugin cannot acquire root permissions it will run without root and will not change users or perform any impersonation. | **N** | 0 | 
+| node-connection-timeout-seconds | The amount of seconds to allow for the process to connect to load balanced nodes before giving up on the connection. | **N** | 3 |
+| stream-idle-timeout-seconds | The amount of seconds to allow a stream to a load balanced node to be idle before it is timed out and reconnected. This is important to keep somewhat low, as network middleware and node crashes can cause these streams to become stale. | **N** | 300 (5 minutes)
 
 ## Load Balancing Considerations {#local-lb}
 

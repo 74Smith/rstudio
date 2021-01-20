@@ -229,7 +229,7 @@ public class Application implements ApplicationEventHandlers
                // error is informing us that we should redirect
                // redirect to the specified URL (as a sub URL of the site's root)
                String redirectUrl = ApplicationUtils.getHostPageBaseURLWithoutContext(false) +
-            		   error.getRedirectUrl();
+                    error.getRedirectUrl();
                navigateWindowWithDelay(redirectUrl);
             }
             else if (error.getCode() != ServerError.LICENSE_USAGE_LIMIT)
@@ -245,22 +245,19 @@ public class Application implements ApplicationEventHandlers
 
                buttonLabels.add("Retry");
                elementIds.add(ElementIds.DIALOG_RETRY_BUTTON);
-               buttonOperations.add(new Operation() {
-                  @Override
-                  public void execute()
-                  {
-                     // reload the browser to re-send the request to load the session
-                	 Window.Location.reload();
-                  }
-                });
+               buttonOperations.add(() ->
+               {
+                  // reload the browser to re-send the request to load the session
+                 Window.Location.reload();
+               });
 
                // we display a special dialog for license limit issues
                // to allow the user to attempt to re-launch the session
-               globalDisplay_.showGenericDialog(GlobalDisplay.MSG_ERROR, 
-                                              "Licensing Limit Reached", 
+               globalDisplay_.showGenericDialog(GlobalDisplay.MSG_ERROR,
+                                              "Licensing Limit Reached",
                                               error.getUserMessage() + "\n\n" +
                                                  "Please quit any unused running sessions and try again, " +
-                                                 "or contact your administrator to update your license.", 
+                                                 "or contact your administrator to update your license.",
                                               buttonLabels, elementIds, buttonOperations, 0);
             }
          }

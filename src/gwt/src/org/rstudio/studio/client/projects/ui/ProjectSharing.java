@@ -17,7 +17,6 @@ package org.rstudio.studio.client.projects.ui;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.google.gwt.user.client.ui.Label;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.AutocompleteComboBox;
