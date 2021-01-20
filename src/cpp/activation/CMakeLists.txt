@@ -61,7 +61,7 @@ endif()
 # configuration
 if("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
   if(RSTUDIO_SERVER)
-    # RStudio Server Pro
+    # RStudio Workbench
     set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
   else()
     # RStudio Desktop Pro

@@ -12,12 +12,12 @@ The API supports a variety of interactions with the IDE including typing console
 
 This document describes the basic workings of the Tutorial API, and related settings. A simple example page is provided to demonstrate invoking the APIs.
 
-The Tutorial API files are installed with RStudio Server in:
+The Tutorial API files are installed with RStudio Workbench in:
 
 */usr/lib/rstudio-server/extras/tutorial*
 
 - **demo.htm** is an example host page
-- **rstudio.js** is used by a hosting page to interact with the Tutorial API; always use the version of rstudio.js that came with the installed version of RStudio Server Pro and ensure it is cache-busted to prevent web browsers from using an older cached version (one option would be to rename it and reference it via that new name, e.g. rstudio001.js)
+- **rstudio.js** is used by a hosting page to interact with the Tutorial API; always use the version of rstudio.js that came with the installed version of RStudio Workbench and ensure it is cache-busted to prevent web browsers from using an older cached version (one option would be to rename it and reference it via that new name, e.g. rstudio001.js)
 
 > **Important**: These instructions, and the example page itself, assume the following regarding the domains utilized:
 >
@@ -28,14 +28,14 @@ The Tutorial API files are installed with RStudio Server in:
 
 ## Configuration
 
-This section describes how to configure the example page, shown below. The upper-region has controls for experimenting with the Tutorial API calls, and the lower region is an `<iframe>` hosting RStudio Server Pro.
+This section describes how to configure the example page, shown below. The upper-region has controls for experimenting with the Tutorial API calls, and the lower region is an `<iframe>` hosting RStudio Workbench.
 
 ![Example Page](images/TutorialAPIDemo.png)
 
 ### Allow IFrame
-For security reasons, RStudio Server will not load inside a browser frame (such as an IFrame) by default. You can modify this behavior by using the `www-frame-origin` option. See [Frame Origin] for full details.
+For security reasons, RStudio will not load inside a browser frame (such as an IFrame) by default. You can modify this behavior by using the `www-frame-origin` option. See [Frame Origin] for full details.
 
-To enable the Tutorial API example page to host RStudio Server on a **non-production localhost server**, do the following:
+To enable the Tutorial API example page to host RStudio Workbench on a **non-production localhost server**, do the following:
 
 */etc/rstudio/rserver.conf*
 
@@ -73,8 +73,8 @@ To enable callbacks:
 tutorial-api-parent-notify-enabled=1
 ```
 
-### Disable RStudio Server Pro Home Page
-The Tutorial API cannot be used to manipulate the RStudio Server Pro Home Page. To disable the home page:
+### Disable RStudio Workbench Home Page
+The Tutorial API cannot be used to manipulate the RStudio Workbench Home Page. To disable the home page:
 
 */etc/rstudio/rserver.conf*
 

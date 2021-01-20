@@ -525,7 +525,7 @@ Default: `<empty string>  `
 ### *auth* Settings
 
 #### **auth-none**   
-If set, disables multi-user authentication. Pro features may not work in this mode.  
+If set, disables multi-user authentication. Workbench/Pro features may not work in this mode.  
   
 Type: bool  
 Default: `1 (true) if rserver was run without root privilege, otherwise 0 (false).  `

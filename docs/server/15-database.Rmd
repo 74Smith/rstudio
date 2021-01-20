@@ -4,7 +4,7 @@ knit: bookdown::preview_chapter
 
 # Database
 
-RStudio Server and RStudio Server Pro support multiple database options. Currently, the supported databases are SQLite and PostgreSQL. When running RStudio Server Pro in a load balanced configuration, you *must* use a PostgreSQL database, as SQLite is insufficient for managing state between multiple nodes.
+RStudio supports multiple database options. Currently, the supported databases are SQLite and PostgreSQL. When running RStudio Workbench in a load balanced configuration, you *must* use a PostgreSQL database, as SQLite is insufficient for managing state between multiple nodes.
 
 ## Configuration
 
@@ -29,7 +29,7 @@ directory=/var/lib/rstudio-server
 
 ### PostgreSQL
 
-If you wish to use PostgreSQL, you must create an empty database for RStudio Server to connect to. You must not share this database with other products or services. If running an HA setup, it is strongly recommended to run the database on a separate server than the RSP services to ensure maximum availability. The minimum supported PostgreSQL version is 9.5.
+If you wish to use PostgreSQL, you must create an empty database for RStudio to connect to. You must not share this database with other products or services. If running an HA setup, it is strongly recommended to run the database on a separate server than the RStudio services to ensure maximum availability. The minimum supported PostgreSQL version is 9.5.
 
 Sample configuration:
 
@@ -81,7 +81,7 @@ Available PostgreSQL connection string parameters are documented in the [officia
 
 #### SSL
 
-SSL for the PostgreSQL database can be used with RSP by specifying `sslmode=allow` within the `connection-uri` parameter. The `connection-uri` mode of configuration must be used to specify additional database connection options such as these, beyond the simple name/value pairs that are supported.
+SSL for the PostgreSQL database can be used with RStudio by specifying `sslmode=allow` within the `connection-uri` parameter. The `connection-uri` mode of configuration must be used to specify additional database connection options such as these, beyond the simple name/value pairs that are supported.
 
 For example:
 
@@ -94,7 +94,7 @@ connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow
 
 #### Schemas
 
-If you need to, you can tell RSP to restrict itself to keeping its tables within a specific schema. You control this by giving PostgreSQL a search path as part of the URL by adding `options=-csearch_path=<schema-name>` to the `connection-uri`. If it's the only item you're adding, separate it from the rest of the URL with ? (just like the sslmode item above). Otherwise, separate it from other items with '&'.
+If you need to, you can tell RStudio to restrict itself to keeping its tables within a specific schema. You control this by giving PostgreSQL a search path as part of the URL by adding `options=-csearch_path=<schema-name>` to the `connection-uri`. If it's the only item you're adding, separate it from the rest of the URL with ? (just like the sslmode item above). Otherwise, separate it from other items with '&'.
 
 For example:
 
@@ -103,11 +103,11 @@ provider=postgresql
 connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=rstudio_schema
 ```
 
-RSP will refuse to start when given a schema that does not already exist. The schema must be owned by the connecting user or by a group that contains the connecting user.
+RStudio will refuse to start when given a schema that does not already exist. The schema must be owned by the connecting user or by a group that contains the connecting user.
 
 #### PostgreSQL Account
 
-When setting up your PostgreSQL database for use with RSP, ensure that you do not use the default `postgres` user account that comes with a standard installation. This is to ensure that your database is secure. Always ensure that whichever account that is used to access the database contains a strong password - do **not** use an account that has no password! You should also ensure that only one PostgreSQL user has access to the RStudio database for maximum security.
+When setting up your PostgreSQL database for use with RStudio, ensure that you do not use the default `postgres` user account that comes with a standard installation. This is to ensure that your database is secure. Always ensure that whichever account that is used to access the database contains a strong password - do **not** use an account that has no password! You should also ensure that only one PostgreSQL user has access to the RStudio database for maximum security.
 
 #### PostgreSQL Password Encryption
 
@@ -136,9 +136,9 @@ When changing database providers, you **must** migrate your existing database da
 The following steps should be taken to perform a successful migration from SQLite to PostgreSQL:
 
 1. Create an empty database called `rstudio` in PostgreSQL (or any custom name according to your RStudio configuration below). Ensure the connection credentials work for the new database.
-2. Stop RStudio Server
+2. Stop RStudio.
 3. Switch to PostgreSQL by modifying the *`/etc/rstudio/database.conf`* file. If you are storing the SQLite database in a different location be sure to keep the `directory` option in the file during the migration.
 4. Run the command `sudo rstudio-server migrate-db`. Watch for the output and confirm that the migration was successful.
-5. Once the data has been imported to the new database, restart RStudio Server.
+5. Once the data has been imported to the new database, restart RStudio.
 
 > **Note:** The migration from PostgreSQL to SQLite is not currently supported.

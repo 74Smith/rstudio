@@ -5,9 +5,9 @@ knit: bookdown::preview_chapter
  
 ## Overview
 
-RStudio Server Pro allows you to launch Jupyter sessions from the home page via the Job Launcher, if configured. Users have the option of starting either JupyterLab or Jupyter Notebook sessions that allow them to work with Jupyter while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc. 
+RStudio Workbench allows you to launch Jupyter sessions from the home page via the Job Launcher, if configured. Users have the option of starting either JupyterLab or Jupyter Notebook sessions that allow them to work with Jupyter while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc. 
 
-> **Note:** Before Jupyter sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section. Additionally, JupyterLab 3.0 was recently released and has not been fully certified as compatible with RSP; we recommend using a 2.x version to ensure compatibility.
+> **Note:** Before Jupyter sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section. Additionally, JupyterLab 3.0 was recently released and has not been fully certified as compatible with RStudio Workbench; we recommend using a 2.x version to ensure compatibility.
 
 ## Configuration
 
@@ -63,16 +63,16 @@ When running Jupyter sessions in containers, such as by using the Kubernetes Job
 
 1) Python 2.7 or Python 3.x
 2) JupyterLab and/or Jupyter Notebook installation
-3) RSP session binaries
+3) RStudio session binaries
 4) If creating container users (see [Server Configuration]), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools. 
 
 For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any Jupyter session images you intend to create. This will allow you to use that one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add/modify Jupyter versions or add additional versions of Python if desired. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
 
 ### Installing the Jupyter Notebook Plugin
 
-RStudio Server Pro can further integrate with Jupyter Notebooks by utilizing the `rsp-jupyter` Jupyter Notebook plugin. This plugin will automatically track and write recently opened notebooks to the RSP homepage under the *Recent Projects* section, and also provides an easy way for users to leave their notebooks and return to the homepage.
+RStudio Workbench can further integrate with Jupyter Notebooks by utilizing the `rsp-jupyter` Jupyter Notebook plugin. This plugin will automatically track and write recently opened notebooks to the Workbench homepage under the *Recent Projects* section, and also provides an easy way for users to leave their notebooks and return to the homepage.
 
-If running RSP in containers via the `r-session-complete` Docker image, you do not need to install the Notebook plugin, as it comes with the container. Otherwise, to install and enable the plugin, run the following commands:
+If running Workbench in containers via the `r-session-complete` Docker image, you do not need to install the Notebook plugin, as it comes with the container. Otherwise, to install and enable the plugin, run the following commands:
 
 ```
 pip install rsp_jupyter

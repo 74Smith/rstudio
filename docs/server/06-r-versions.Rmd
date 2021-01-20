@@ -6,7 +6,7 @@ knit: bookdown::preview_chapter
 
 ## Overview
 
-RStudio Server enables users and administrators to have very fine-grained control over which versions of R are used in various contexts. Capabilities include:
+RStudio Workbench enables users and administrators to have very fine-grained control over which versions of R are used in various contexts. Capabilities include:
 
 -  Administrators can install several versions of R and specify a global default version as well as per-user or per-group default versions.
 
@@ -26,7 +26,7 @@ Install R using the directions at <https://docs.rstudio.com/resources/install-r/
 
 ### Recommended Installation Directories
 
-RStudio Server automatically scans for versions of R at the following locations:
+RStudio Workbench automatically scans for versions of R at the following locations:
 
 ```bash
 /usr/lib/R
@@ -37,14 +37,14 @@ RStudio Server automatically scans for versions of R at the following locations:
 /opt/local/lib64/R
 ```
 
-In addition, RStudio Server scans all subdirectories of the following directories within `/opt`:
+In addition, RStudio Workbench scans all subdirectories of the following directories within `/opt`:
 
 ```bash
 /opt/R
 /opt/local/R
 ```
 
-For example, any of the following installed versions of R will be automatically detected by RStudio Server:
+For example, any of the following installed versions of R will be automatically detected by RStudio Workbench:
 
 ```bash
 /opt/R/3.1.0
@@ -53,10 +53,7 @@ For example, any of the following installed versions of R will be automatically 
 /opt/local/R/3.2.0
 ```
 
-If you have versions of R located at other places in the file system, the
-RStudio Server can still utilize them. However, you'll need to explicitly specify
-their location in a configuration file (this is covered in more detail in the
-[Using Multiple Versions] section).
+If you have versions of R located at other places in the file system, RStudio Workbench can still utilize them.  However, you'll need to explicitly specify their location in a configuration file (this is covered in more detail in the [Using Multiple Versions] section).
 
 ## Configuring the Default Version of R
 
@@ -67,7 +64,7 @@ is required.
 
 ### Single Default Version of R
 
-RStudio Server uses the version of R pointed to by the output of the following command:
+RStudio uses the version of R pointed to by the output of the following command:
 
 ```bash
 $ which R
@@ -116,7 +113,7 @@ See the [Disabling Use of Multiple Versions] section for details on how to disab
 
 ### Determining Available Versions
 
-RStudio Server scans for and automatically discovers versions of R in the following locations:
+RStudio Workbench scans for and automatically discovers versions of R in the following locations:
 
 ```bash
 /usr/lib/R
@@ -144,7 +141,7 @@ In order to be usable, the R home path must be readable by the RStudio server ac
 
 #### Version Scan Report
 
-At startup, RStudio Server collects information about each available R version as described above, and writes a report to the following file in JSON format:
+At startup, RStudio Workbench collects information about each available R version as described above, and writes a report to the following file in JSON format:
 
 ```
 /var/lib/rstudio-server/r-versions
@@ -214,7 +211,7 @@ Each R entry must be separated by one full blank line (two new-line `\n` charact
 
 By setting the name of a module in an environment definition, that version of R will be loaded entirely by module. When a module is defined and the `Path` is not specified, the default `R` binary on the path will be used once the module is loaded. Otherwise, if `Path` is specified, that specific binary will be used.
 
-If you do not specify a `Path` to the R installation, you must ensure that RStudio Server can load the module by specifying the location of the module shell initialization script for `sh`. For example:
+If you do not specify a `Path` to the R installation, you must ensure that RStudio Workbench can load the module by specifying the location of the module shell initialization script for `sh`. For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -222,11 +219,11 @@ If you do not specify a `Path` to the R installation, you must ensure that RStud
 modules-bin-path=/usr/local/Modules/3.2.9/init/sh
 ```
 
-Failure to do so will result in RStudio Server being unable to verify the version, which will cause it to be unavailable for use.
+Failure to do so will result in RStudio Workbench being unable to verify the version, which will cause it to be unavailable for use.
 
 #### Reloading Configuration
 
-In order for the changes to the `/etc/rstudio/r-versions` file to be detected, you must either restart RStudio Server (via `sudo rstudio-server restart`) or send the `SIGHUP` message to the `rserver` process.
+In order for the changes to the `/etc/rstudio/r-versions` file to be detected, you must either restart RStudio (via `sudo rstudio-server restart`) or send the `SIGHUP` message to the `rserver` process.
 
 For example, to send the `SIGHUP` signal to the `rserver` process after changing the configuration file:
 

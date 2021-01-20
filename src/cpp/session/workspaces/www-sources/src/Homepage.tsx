@@ -371,7 +371,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       <div id="rStudioFooter" className="band" role="contentinfo">
         <div className="bandContent verticalPadding">
           <div id="versionInfo">
-            RStudio Server Pro {model.version}, "{model.release_name}" ({model.short_commit})
+            RStudio Workbench {model.version}, "{model.release_name}" ({model.short_commit})
             { model.debug_build && <span> - DEBUG</span> }
           </div>
           <div id="logos">
@@ -410,7 +410,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         <div className="bandContent mainPage dontPadExtra">
         {modelJobsErrors}
         <div className="splitColumns withMobileMargins" role="main">
-           <div className="visuallyHidden" role="heading" aria-level={1}>RStudio Server Home</div>
+           <div className="visuallyHidden" role="heading" aria-level={1}>RStudio Workbench Home</div>
           {/* Left column */}
           <div className="column50">
             {/* Sessions  */}
