@@ -45,8 +45,6 @@ public Q_SLOTS:
    void deleteLicenseFile();
    void activate();
    void deactivate();
-   void editServer();
-   void clearServer();
    void refreshLicenseActivation();
    void editProxy();
    void deactivateOffline();

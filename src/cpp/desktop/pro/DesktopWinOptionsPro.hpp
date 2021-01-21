@@ -22,7 +22,7 @@
 namespace rstudio {
 namespace desktop {
 
-void readLicenseRegistry(std::string* pLicenseProxy, std::string* pLicenseServer);
+void readLicenseRegistry(std::string* pLicenseProxy);
 
 } // namespace desktop
 } // namespace rstudio

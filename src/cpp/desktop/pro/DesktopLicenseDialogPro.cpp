@@ -21,7 +21,6 @@
 #include "pro/DesktopActivateDialogPro.hpp"
 #include "pro/DesktopActivateTrialDialogPro.hpp"
 #include "pro/DesktopExtendTrialDialogPro.hpp"
-#include "pro/DesktopLicenseServerDialogPro.hpp"
 #include "pro/DesktopUtilsPro.hpp"
 #include "pro/DesktopProxyDialogPro.hpp"
 #include "pro/DesktopOfflineDeactivationDialogPro.hpp"
@@ -59,26 +58,14 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::activate);
    connect(ui->offlineDeactivateButton, &QPushButton::clicked,
            this, &LicenseDialog::deactivateOffline);
-   connect(ui->serverButton, &QPushButton::clicked,
-           this, &LicenseDialog::editServer);
    connect(ui->deactivateButton, &QPushButton::clicked,
            this, &LicenseDialog::deactivate);
-   connect(ui->editServerButton, &QPushButton::clicked,
-           this, &LicenseDialog::editServer);
-   connect(ui->clearServerButton, &QPushButton::clicked,
-           this, &LicenseDialog::clearServer);
    connect(ui->refreshLicenseButton, &QPushButton::clicked,
            this, &LicenseDialog::refreshLicenseActivation);
    connect(ui->editProxyButton, &QPushButton::clicked,
            this, &LicenseDialog::editProxy);
    connect(ui->activateTrialButton, &QPushButton::clicked,
            this, &LicenseDialog::activateTrial);
-   connect(ui->retryLicenseServerButton, &QPushButton::clicked,
-           [this]()
-   {
-      accept();
-      desktop::activation().emitDetectLicense();
-   });
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &LicenseDialog::currentTabChanged);
@@ -126,43 +113,6 @@ void LicenseDialog::updateDisplay()
          ui->licenseFileKeysLabel->setVisible(true);
          ui->licenseFileKeyLineEdit->setVisible(true);
          ui->licenseFileKeyLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseKey());
-      }
-      break;
-
-   case core::activation::LICENSE_REMOTE:
-   case core::activation::LICENSE_REMOTE_AUTO:
-   case core::activation::LICENSE_REMOTE_ENV:
-      subtabName = QStringLiteral("serverPage");
-      ui->licenseServerLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseServer());
-
-      // if license dialog was launched without an active lease, provide a button to retry
-      // obtaining a lease, otherwise user would have to quit and restart, or make an edit
-      // to the license-server value, in order to retry getting a lease
-      ui->retryLicenseServerButton->setVisible(showQuitButton_);
-
-      if (mode == core::activation::LICENSE_REMOTE)
-      {
-         ui->editServerButton->setVisible(true);
-         ui->editServerButton->setEnabled(true);
-         ui->clearServerButton->setVisible(true);
-         ui->clearServerButton->setEnabled(true);
-         ui->serverMsgLabel->setText(QString());
-      }
-      else if (mode == core::activation::LICENSE_REMOTE_ENV)
-      {
-         ui->editServerButton->setEnabled(false);
-         ui->editServerButton->setVisible(false);
-         ui->clearServerButton->setEnabled(false);
-         ui->clearServerButton->setVisible(false);
-         ui->serverMsgLabel->setText(tr("The license server was configured by your administrator and cannot be modified here."));
-      }
-      else if (mode == core::activation::LICENSE_REMOTE_AUTO)
-      {
-         ui->editServerButton->setEnabled(false);
-         ui->editServerButton->setVisible(false);
-         ui->clearServerButton->setEnabled(false);
-         ui->clearServerButton->setVisible(false);
-         ui->serverMsgLabel->setText(tr("The license server was autodetected and cannot be modified here."));
       }
       break;
 
@@ -214,50 +164,22 @@ void LicenseDialog::currentTabChanged(int index)
 
    if (currentTabName == "diagnosticsTab")
    {
-      auto mode = desktop::activation().getLicenseEngine().getLicenseMode();
-      switch (mode)
+      core::Error error = licenseInvoker_.runLicenseCommand(
+         this,
+         QStringLiteral("status"),
+         QStringList(),
+         desktop::activation().editionName(),
+         tr("Loading license diagnostics."),
+         [this] (const std::string& result) {
+            ui->diagnosticsText->setPlainText(QString::fromStdString(result));
+         },
+         [this] {
+            ui->diagnosticsText->setPlainText(tr("Cancelled"));
+         });
+      if (error)
       {
-      // for floating license modes, don't use "status" command as it will acquire an
-      // additional lease
-      case core::activation::LICENSE_REMOTE:
-      case core::activation::LICENSE_REMOTE_AUTO:
-      case core::activation::LICENSE_REMOTE_ENV:
-         {
-            QString licenseServer =
-                  QString::fromStdString(desktop::activation().getLicenseEngine().getLicenseManager().licenseServer);
-            if (desktop::activation().allowProductUsage())
-            {
-               ui->diagnosticsText->setPlainText(tr("Floating license lease from [%1]").arg(licenseServer));
-            }
-            else
-            {
-               ui->diagnosticsText->setPlainText(tr("Unable to obtain floating license lease from [%1]")
-                                                 .arg(licenseServer));
-            }
-         }
-         break;
-
-      default:
-         {
-            core::Error error = licenseInvoker_.runLicenseCommand(
-               this,
-               QStringLiteral("status"),
-               QStringList(),
-               desktop::activation().editionName(),
-               tr("Loading license diagnostics."),
-               [this] (const std::string& result) {
-                  ui->diagnosticsText->setPlainText(QString::fromStdString(result));
-               },
-               [this] {
-                  ui->diagnosticsText->setPlainText(tr("Cancelled"));
-               });
-            if (error)
-            {
-               LOG_ERROR(error);
-               licenseInvoker_.abort();
-            }
-         }
-         break;
+         LOG_ERROR(error);
+         licenseInvoker_.abort();
       }
    }
    else if (currentTabName == "proxyTab")
@@ -304,9 +226,10 @@ void LicenseDialog::activate()
 
 void LicenseDialog::selectLicenseFile()
 {
+   QStringList downloadLocations = QStandardPaths::standardLocations(QStandardPaths::DownloadLocation);
    QString fileName = QFileDialog::getOpenFileName(
             this, tr("Select RStudio Pro License File"),
-            (QStandardPaths::standardLocations(QStandardPaths::DownloadLocation).last()),
+            downloadLocations.last(),
             tr("License (*.lic)"));
 
    if (fileName.length() == 0)
@@ -373,55 +296,6 @@ void LicenseDialog::deactivate()
          this,
          [this]() { // onDeactivated
             showInfo(this, tr("Request Completed"), tr("License key was deactivated."), QString());
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         [this]() { // onError
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         []() { // onCancel
-         });
-      if (error)
-      {
-         LOG_ERROR(error);
-      }
-   }
-}
-
-void LicenseDialog::editServer()
-{
-   LicenseServerDialog dialog(
-         this,
-         [this]() { // onSet
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         [this]() { // onError
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         []() { // onCancel
-         });
-
-   dialog.exec();
-}
-
-void LicenseDialog::clearServer()
-{
-   if (showYesNoDialog(
-          QMessageBox::Question,
-          this,
-          tr("Clear RStudio License Server"),
-          tr("Are you sure you want to clear your license server setting?"),
-          tr("You may need to reconfigure a license server or enter a license key to "
-             "continue using %1.").arg(desktop::activation().editionName()),
-          false))
-   {
-      core::Error error = desktop::activation().getLicenseEngine().clearLicenseServer(
-         this,
-         [this]() { // onCleared
-            showInfo(this, tr("Request Completed"), tr("License Server was cleared."), QString());
             accept();
             desktop::activation().emitDetectLicense();
          },

@@ -62,12 +62,6 @@ public:
    std::string getLicenseProxy() const;
    bool adminLicenseProxy() const; // did value come from admin config file?
 
-   // not persisted, no default: only returns a value if specified in conf file or command-line
-   boost::optional<std::string> getLicenseServer() const;
-
-   // not persisted, default true: only changed with conf file or command-line
-   bool getAutodetectLicenseServer() const;
-
    // not persisted: only changed with conf file or command-line
    std::string getSessionServer() const;
    std::string getSessionUrl() const;
@@ -95,8 +89,6 @@ private:
 
    // Settings from conf file (if present, overrides the QSettings)
    boost::optional<std::string> licenseProxy_;
-   boost::optional<std::string> licenseServer_;
-   bool autoDetectLicenseServer_ = true;
    std::string sessionServer_;
    std::string sessionUrl_;
    int launcherServerAuthRefreshSeconds_;

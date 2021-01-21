@@ -70,7 +70,8 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
 
    const std::string kNoString = "set by user";
 
-   std::string licenseServer = kNoString;
+   std::string licenseServer = kNoString; // deprecated with v1.4-juliet-rose
+   bool autoDetectLicenseServer = true; // deprecated with v1.4-juliet-rose
    std::string licenseProxy = kNoString;
 
    options_description license("license");
@@ -80,10 +81,10 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
          "proxy server for license activation")
       ("license-server",
          value<std::string>(&licenseServer)->default_value(kNoString),
-         "floating license server hostname")
+         "deprecated")
       ("license-auto",
-         value<bool>(&autoDetectLicenseServer_)->default_value(true),
-         "auto detect floating license server");
+         value<bool>(&autoDetectLicenseServer)->default_value(true),
+         "deprecated");
 
    options_description launcher("launcher");
    launcher.add_options()
@@ -151,7 +152,7 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
       return ProgramStatus::exitSuccess();
 
 #ifdef _WIN32
-   readLicenseRegistry(&licenseProxy, &licenseServer);
+   readLicenseRegistry(&licenseProxy);
 #endif
 
    // transfer licensing values to the optional members
@@ -159,12 +160,6 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
    if (!licenseProxy.empty() && licenseProxy != kNoString)
    {
       licenseProxy_ = licenseProxy;
-   }
-
-   boost::algorithm::trim(licenseServer);
-   if (!licenseServer.empty() && licenseServer != kNoString)
-   {
-      licenseServer_ = licenseServer;
    }
 
    return status;
@@ -186,16 +181,6 @@ std::string OptionsPro::getLicenseProxy() const
 bool OptionsPro::adminLicenseProxy() const
 {
    return !!licenseProxy_;
-}
-
-boost::optional<std::string> OptionsPro::getLicenseServer() const
-{
-   return licenseServer_;
-}
-
-bool OptionsPro::getAutodetectLicenseServer() const
-{
-   return autoDetectLicenseServer_;
 }
 
 std::string OptionsPro::getSessionServer() const

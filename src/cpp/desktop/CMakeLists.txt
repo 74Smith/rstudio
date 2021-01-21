@@ -286,18 +286,15 @@ set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopExtendOfflineTrialDialogPro.cpp
    pro/DesktopExtendOfflineUnverifiedTrialDialogPro.cpp
    pro/DesktopExtendTrialDialogPro.cpp
-   pro/DesktopLeaseDialogPro.cpp
    pro/DesktopLicensePro.cpp
    pro/DesktopLicenseCommandPro.cpp
    pro/DesktopLicenseDialogPro.cpp
    pro/DesktopLicenseEnginePro.cpp
-   pro/DesktopLicenseServerDialogPro.cpp
    pro/DesktopLocalLicensePro.cpp
    pro/DesktopOfflineActivationDialogPro.cpp
    pro/DesktopOfflineDeactivationDialogPro.cpp
    pro/DesktopOptionsPro.cpp
    pro/DesktopProxyDialogPro.cpp
-   pro/DesktopRemoteLicensePro.cpp
    pro/DesktopUtilsPro.cpp
    pro/DesktopSessionServerSettingsDialogPro.cpp
    pro/DesktopSessionServerSettingsAddServerDialogPro.cpp
@@ -333,9 +330,7 @@ qt5_wrap_ui(DESKTOP_UI_SOURCES
    pro/DesktopExtendOfflineTrialDialogPro.ui
    pro/DesktopExtendOfflineUnverifiedTrialDialogPro.ui
    pro/DesktopExtendTrialDialogPro.ui
-   pro/DesktopLeaseDialogPro.ui
    pro/DesktopLicenseDialogPro.ui
-   pro/DesktopLicenseServerDialogPro.ui
    pro/DesktopOfflineActivationDialogPro.ui
    pro/DesktopOfflineDeactivationDialogPro.ui
    pro/DesktopProxyDialogPro.ui

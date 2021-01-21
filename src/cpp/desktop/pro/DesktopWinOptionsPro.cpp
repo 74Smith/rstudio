@@ -23,7 +23,7 @@
 namespace rstudio {
 namespace desktop {
 
-void readLicenseRegistry(std::string* pLicenseProxy, std::string* pLicenseServer)
+void readLicenseRegistry(std::string* pLicenseProxy)
 {
    core::system::RegistryKey regKey;
    core::Error error = regKey.open(HKEY_LOCAL_MACHINE,
@@ -39,12 +39,9 @@ void readLicenseRegistry(std::string* pLicenseProxy, std::string* pLicenseServer
    }
 
    std::string licenseProxy = regKey.getStringValue("license-proxy", "");
-   std::string licenseServer = regKey.getStringValue("license-server", "");
 
    if (!licenseProxy.empty())
       *pLicenseProxy = licenseProxy;
-   if (!licenseServer.empty())
-      *pLicenseServer = licenseServer;
 }
 
 } // namespace desktop

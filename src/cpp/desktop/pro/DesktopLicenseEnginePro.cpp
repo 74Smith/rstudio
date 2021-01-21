@@ -252,7 +252,7 @@ void LicenseEngine::checkForLicenseKey()
                      {
                         // hmm, having a license-file without a licensee is suspicious;
                         // let's skip on to look for a different license type
-                        checkServerAdminConfig();
+                        determineTrialType();
                         return;
                      }
                      licenseFile_ = QString::fromStdString(licenseFile);
@@ -273,7 +273,7 @@ void LicenseEngine::checkForLicenseKey()
                      checkLicenseStatus();
                      return;
                   }
-                  checkServerAdminConfig();
+                  determineTrialType();
                }
                break;
 
@@ -296,82 +296,11 @@ void LicenseEngine::checkForLicenseKey()
    }
 }
 
-void LicenseEngine::checkServerAdminConfig()
+void LicenseEngine::determineTrialType()
 {
-   // Get currently saved license-server, if any
-   Error error = getSavedLicenseServer(getMainWindow(),
-         [this](const std::string& savedServer) {
-
-            boost::optional<std::string> optLicenseServer = desktop::optionsPro().getLicenseServer();
-            if (optLicenseServer && licenseManager_.userspace_)
-            {
-               std::string licenseServer = *optLicenseServer;
-               QString errMsg = tr("Unable to save license server set by administrator.");
-
-               // License-server set via conf file or command-line overrides manual setting
-               // and prevents auto-detect.
-               licenseManager_.mode = core::activation::LICENSE_REMOTE_ENV;
-               licenseManager_.licenseServer = licenseServer;
-               if (licenseServer != savedServer)
-               {
-                  Error error = setLicenseServer(getMainWindow(), licenseServer,
-                        []() { // onSet
-                        },
-                        [this, errMsg]() { // onError
-                           emitLaunchError(errMsg);
-                           return;
-                        },
-                        [this]() { // onCancel
-                           emitLaunchError();
-                           return;
-                        });
-                  if (error)
-                  {
-                     LOG_ERROR(error);
-                     emitLaunchError(errMsg);
-                     return;
-                  }
-               }
-               checkLicenseStatus();
-            }
-            else
-            {
-               licenseManager_.licenseServer = savedServer;
-               autodetectServer();
-            }
-         },
-      [this]() { // onError
-         emitLaunchError(tr("Error while checking if there is a saved license server"));
-      },
-      [this]() { // onCancel
-         emitLaunchError();
-      });
-   if (error)
-   {
-      LOG_ERROR(error);
-      emitLaunchError(tr("Unable to determine currently saved license server."));
-   }
-}
-
-void LicenseEngine::autodetectServer()
-{
-   if (licenseManager_.licenseServer.empty())
-   {
-      if (desktop::optionsPro().getAutodetectLicenseServer())
-      {
-         // TODO (gary) -- perform autodetect of floating license server
-         // TODO (gary) -- if autodetect successful, persist and set type to LICENSE_REMOTE_AUTO
-         // TODO (gary) -- do autodetect if previously auto-detected server has expired
-      }
-
-      // Different UI handling if trial is based on a license file versus LimeLM
-      licenseManager_.mode = (getTrialType() == TrialType::FILE) ?
-               core::activation::LICENSE_LOCAL_FILE : core::activation::LICENSE_TRIAL;
-   }
-   else
-   {
-      licenseManager_.mode = core::activation::LICENSE_REMOTE;
-   }
+   // Different UI handling if trial is based on a license file versus LimeLM
+   licenseManager_.mode = (getTrialType() == TrialType::FILE) ?
+            core::activation::LICENSE_LOCAL_FILE : core::activation::LICENSE_TRIAL;
    checkLicenseStatus();
 }
 
@@ -383,12 +312,6 @@ void LicenseEngine::checkLicenseStatus()
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
       pLicense_.reset(new LocalLicense());
-      break;
-
-   case core::activation::LICENSE_REMOTE:
-   case core::activation::LICENSE_REMOTE_ENV:
-   case core::activation::LICENSE_REMOTE_AUTO:
-      pLicense_.reset(new RemoteLicense());
       break;
 
    case core::activation::LICENSE_UNKNOWN:
@@ -426,11 +349,6 @@ std::string LicenseEngine::licenseStatus()
 {
    switch (licenseManager_.mode)
    {
-   case core::activation::LICENSE_REMOTE:
-   case core::activation::LICENSE_REMOTE_ENV:
-   case core::activation::LICENSE_REMOTE_AUTO:
-      return std::string("Floating License Server (") + licenseManager_.licenseServer + ")";
-
    case core::activation::LICENSE_LOCAL_FILE:
       {
       QString msg = tr("Licensee: %1\n%2")
@@ -439,6 +357,11 @@ std::string LicenseEngine::licenseStatus()
                     kGracePeriodDays, kWarningWindowDays, true /*includeNonAlert*/)));
       return msg.toStdString();
       }
+
+   case core::activation::LICENSE_REMOTE:
+   case core::activation::LICENSE_REMOTE_ENV:
+   case core::activation::LICENSE_REMOTE_AUTO:
+      return std::string("Error: Floating License Server no longer supported.");
 
    default:
       break;
@@ -462,11 +385,6 @@ core::activation::LicenseMode LicenseEngine::getLicenseMode() const
    return licenseManager_.mode;
 }
 
-QString LicenseEngine::getLicenseServer() const
-{
-   return QString::fromStdString(licenseManager_.licenseServer);
-}
-
 QString LicenseEngine::getLicensee() const
 {
    return licensee_;
@@ -480,90 +398,6 @@ QString LicenseEngine::getLicenseFile() const
 QString LicenseEngine::getLicenseKey() const
 {
    return licenseKey_;
-}
-
-Error LicenseEngine::getSavedLicenseServer(
-      QWidget* pParentWidget,
-      std::function<void(const std::string& server)> onGotServer,
-      std::function<void()> onError,
-      std::function<void()> onCancel)
-{
-   QString title = desktop::activation().editionName();
-   QStringList args;
-   QString msg = tr("Loading current license-server setting.");
-   Error error = pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("status-remote"), args, title, msg,
-         [this, title, msg, onGotServer, onError, onCancel](
-                     const json::Object& json, core::activation::LicError code) {
-            std::string server;
-            switch (code)
-            {
-            case core::activation::LicError::OK:
-               {
-                  json::readObject(json, "license-server", server);
-                  boost::algorithm::trim(server);
-                  if (server == "<unknown>")
-                  {
-                     server.clear();
-                  }
-                  onGotServer(server);
-               }
-               break;
-
-            default:
-               LicenseCommand::showDetailedErrorMsgBox(getMainWindow(), json, title, msg);
-               onGotServer(server);
-               break;
-            }
-         },
-         [onError]() { // onError
-            onError();
-         },
-         [onCancel]() { // onCancel
-            onCancel();
-         });
-   if (error)
-   {
-      LOG_ERROR(error);
-      return error;
-   }
-   return Success();
-}
-
-Error LicenseEngine::setLicenseServer(
-      QWidget* pParentWidget,
-      const std::string& licenseServer,
-      std::function<void()> onSet,
-      std::function<void()> onError,
-      std::function<void()> onCancel)
-{
-   QString title = desktop::activation().editionName();
-   QString msg = tr("Saving license server setting.");
-   QStringList args;
-
-   args.push_back(QString::fromStdString(licenseServer));
-   return pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("license-server"), args, title, msg,
-         [onSet, onError, onCancel, title, msg, pParentWidget](
-            const json::Object& json, core::activation::LicError code) {
-
-            switch (code)
-            {
-            case core::activation::LicError::OK:
-               onSet();
-               break;
-            default:
-               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
-               onError();
-               break;
-            }
-         },
-         [onError]() { // onError
-            onError();
-         },
-         [onCancel]() { // onCancel
-            onCancel();
-         });
 }
 
 Error LicenseEngine::activateLicenseKey(
@@ -669,39 +503,6 @@ Error LicenseEngine::deactivateLicenseKey(
             {
             case core::activation::LicError::OK:
                onDeactivated();
-               break;
-            default:
-               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
-               break;
-            }
-         },
-         [onError]() {
-            onError();
-         },
-         [onCancel]() {
-            onCancel();
-         });
-}
-
-Error LicenseEngine::clearLicenseServer(
-      QWidget* pParentWidget,
-      std::function<void()> onServerCleared,
-      std::function<void()> onError,
-      std::function<void()> onCancel)
-{
-   QString title = desktop::activation().editionName();
-   QString msg = tr("Clearing license server");
-
-   QStringList args;
-
-   return pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("clear-license-server"), args, title, msg,
-         [pParentWidget, onServerCleared, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code) {
-            switch (code)
-            {
-            case core::activation::LicError::OK:
-               onServerCleared();
                break;
             default:
                LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);

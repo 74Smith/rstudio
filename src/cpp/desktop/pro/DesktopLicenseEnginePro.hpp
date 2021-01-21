@@ -22,7 +22,6 @@
 
 #include "pro/DesktopLicenseCommandPro.hpp"
 #include "pro/DesktopLocalLicensePro.hpp"
-#include "pro/DesktopRemoteLicensePro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -74,7 +73,6 @@ public:
 
    core::activation::LicenseMode getLicenseMode() const;
    QString getLicenseKey() const;
-   QString getLicenseServer() const;
    QString getLicensee() const;
    QString getLicenseFile() const;
 
@@ -89,22 +87,6 @@ public:
 
    void releaseLicense();
 
-   // Query license-manager for the saved license server. Returns an empty string if no
-   // license server is set.
-   core::Error getSavedLicenseServer(
-         QWidget* pParentWidget,
-         std::function<void(const std::string& server)> onGotServer,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Set the server used to get a floating-license.
-   core::Error setLicenseServer(
-         QWidget* pParentWidget,
-         const std::string& licenseServer,
-         std::function<void()> onSet,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
    // Activate with a license key
    core::Error activateLicenseKey(
          QWidget* pParentWidget,
@@ -117,13 +99,6 @@ public:
    core::Error deactivateLicenseKey(
          QWidget* pParentWidget,
          std::function<void()> onDeactivated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Clear license server
-   core::Error clearLicenseServer(
-         QWidget* pParentWidget,
-         std::function<void()> onServerCleared,
          std::function<void()> onError,
          std::function<void()> onCancel);
 
@@ -226,11 +201,8 @@ private:
    // look for a license key
    void checkForLicenseKey();
 
-   // look for license-server configured by administrator
-   void checkServerAdminConfig();
-
-   // auto-detect a license-server
-   void autodetectServer();
+   // determine trial type, if any
+   void determineTrialType();
 
    // finally, see if we have a valid license based on detected configuration
    void checkLicenseStatus();
