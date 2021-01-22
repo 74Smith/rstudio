@@ -45,7 +45,6 @@ public Q_SLOTS:
    void activate();
    void deactivate();
    void refreshLicenseActivation();
-   void editProxy();
    void deactivateOffline();
 
 Q_SIGNALS:

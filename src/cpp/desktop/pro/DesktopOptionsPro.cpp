@@ -22,7 +22,6 @@
 #include <boost/algorithm/string/trim.hpp>
 
 #include "DesktopOptions.hpp"
-#include "DesktopWinOptionsPro.hpp"
 
 #define kDesktopConf "rdesktop.conf"
 
@@ -70,8 +69,10 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
 
    const std::string kNoString = "set by user";
 
-   std::string licenseServer = kNoString; // deprecated with v1.4-juliet-rose
-   bool autoDetectLicenseServer = true; // deprecated with v1.4-juliet-rose
+   // these settings are deprecated starting with v1.4-juliet-rose; leaving here
+   // to allow loading older settings files
+   std::string licenseServer = kNoString;
+   bool autoDetectLicenseServer = true;
    std::string licenseProxy = kNoString;
 
    options_description license("license");
@@ -151,36 +152,7 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
    if (help)
       return ProgramStatus::exitSuccess();
 
-#ifdef _WIN32
-   readLicenseRegistry(&licenseProxy);
-#endif
-
-   // transfer licensing values to the optional members
-   boost::algorithm::trim(licenseProxy);
-   if (!licenseProxy.empty() && licenseProxy != kNoString)
-   {
-      licenseProxy_ = licenseProxy;
-   }
-
    return status;
-}
-
-void OptionsPro::setLicenseProxy(const std::string& proxy)
-{
-   settings_.setValue(QLatin1Literal(kProxy), QString::fromStdString(proxy));
-}
-
-std::string OptionsPro::getLicenseProxy() const
-{
-   if (licenseProxy_)
-      return *licenseProxy_;
-   else
-      return settings_.value(QLatin1String(kProxy)).toString().toUtf8().constData();
-}
-
-bool OptionsPro::adminLicenseProxy() const
-{
-   return !!licenseProxy_;
 }
 
 std::string OptionsPro::getSessionServer() const

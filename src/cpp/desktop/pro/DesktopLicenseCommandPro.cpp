@@ -124,14 +124,6 @@ core::Error LicenseCommand::runLicenseCommand(
    QStringList argList = args;
    argList.push_front(command);
 
-   std::string proxy = desktop::optionsPro().getLicenseProxy();
-   if (!proxy.empty())
-   {
-      std::string proxyOpt = "--proxy=";
-      proxyOpt += proxy;
-      argList.push_back(QString::fromStdString(proxyOpt));
-   }
-
    FilePath licenseManagerPath = desktop::activation().getLicenseEngine().licenseManagerPath();
    licenseManagerProcess_.setWorkingDirectory(
             QString::fromStdString(licenseManagerPath.getParent().getAbsolutePath()));

@@ -62,22 +62,6 @@ FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
    return activationPath;
 }
 
-void configureProxy(core::activation::LicenseManager* pLicenseManager, bool* pSetByAdmin)
-{
-   // proxy set via config file or command-line overrides user setting
-   if (desktop::optionsPro().adminLicenseProxy())
-   {
-      std::string proxy = desktop::optionsPro().getLicenseProxy();
-      *pSetByAdmin = true;
-      desktop::optionsPro().setLicenseProxy(proxy);
-   }
-   else
-   {
-      *pSetByAdmin = false;
-   }
-   pLicenseManager->proxy = desktop::optionsPro().getLicenseProxy();
-}
-
 void preventAppQuitOnLastWindowClosed()
 {
    if (!activation().getLicenseEngine().getMainWindow())

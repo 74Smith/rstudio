@@ -20,7 +20,6 @@
 #include "DesktopUtils.hpp"
 #include "pro/DesktopActivateDialogPro.hpp"
 #include "pro/DesktopUtilsPro.hpp"
-#include "pro/DesktopProxyDialogPro.hpp"
 #include "pro/DesktopOfflineDeactivationDialogPro.hpp"
 
 #include <QStandardPaths>
@@ -58,8 +57,6 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::deactivate);
    connect(ui->refreshLicenseButton, &QPushButton::clicked,
            this, &LicenseDialog::refreshLicenseActivation);
-   connect(ui->editProxyButton, &QPushButton::clicked,
-           this, &LicenseDialog::editProxy);
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &LicenseDialog::currentTabChanged);
@@ -129,9 +126,6 @@ void LicenseDialog::updateDisplay()
          break;
       }
    }
-
-   ui->proxyAdminLabel->setVisible(activation().getLicenseEngine().proxySetByAdmin());
-   ui->editProxyButton->setVisible(!activation().getLicenseEngine().proxySetByAdmin());
 }
 
 void LicenseDialog::currentTabChanged(int index)
@@ -173,10 +167,6 @@ void LicenseDialog::currentTabChanged(int index)
          LOG_ERROR(error);
          licenseInvoker_.abort();
       }
-   }
-   else if (currentTabName == "proxyTab")
-   {
-      ui->proxyLineEdit->setText(QString::fromStdString(desktop::optionsPro().getLicenseProxy()));
    }
 }
 
@@ -339,24 +329,6 @@ void LicenseDialog::refreshLicenseActivation()
             });
       }
    }
-}
-
-void LicenseDialog::editProxy()
-{
-   ProxyDialog dialog(
-         this,
-         [this]() { // onSet
-            ui->proxyLineEdit->setText(QString::fromStdString(desktop::optionsPro().getLicenseProxy()));
-            // proxy edits take effect immediately (i.e. used on next license-manager command),
-            // so no need to dismiss license dialog and redetect license state
-         },
-         []() { // on Error
-         },
-         []() { // onCancel
-         });
-
-   dialog.exec();
-
 }
 
 void LicenseDialog::deactivateOffline()

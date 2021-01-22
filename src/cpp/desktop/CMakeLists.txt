@@ -276,7 +276,6 @@ endif()
 list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopOptionsPro.hpp
   ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopUtilsPro.hpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopWinOptionsPro.hpp
 )
 
 # Pro source files
@@ -290,18 +289,12 @@ set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopOfflineActivationDialogPro.cpp
    pro/DesktopOfflineDeactivationDialogPro.cpp
    pro/DesktopOptionsPro.cpp
-   pro/DesktopProxyDialogPro.cpp
    pro/DesktopUtilsPro.cpp
    pro/DesktopSessionServerSettingsDialogPro.cpp
    pro/DesktopSessionServerSettingsAddServerDialogPro.cpp
    pro/DesktopSessionServerSettingsAddPathMappingDialogPro.cpp
    pro/DesktopSessionLaunchLocationDialogPro.cpp
 )
-if(WIN32)
-   set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
-      pro/DesktopWinOptionsPro.cpp
-   )
-endif()
 
 # include directories
 include_directories(
@@ -325,7 +318,6 @@ qt5_wrap_ui(DESKTOP_UI_SOURCES
    pro/DesktopLicenseDialogPro.ui
    pro/DesktopOfflineActivationDialogPro.ui
    pro/DesktopOfflineDeactivationDialogPro.ui
-   pro/DesktopProxyDialogPro.ui
    pro/DesktopSessionServerSettingsDialogPro.ui
    pro/DesktopSessionServerSettingsAddServerDialogPro.ui
    pro/DesktopSessionServerSettingsAddPathMappingDialogPro.ui

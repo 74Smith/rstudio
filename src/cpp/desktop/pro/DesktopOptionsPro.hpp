@@ -58,10 +58,6 @@ class OptionsPro : boost::noncopyable
 public:
    core::ProgramStatus read(const QStringList& arguments);
 
-   void setLicenseProxy(const std::string& proxy);
-   std::string getLicenseProxy() const;
-   bool adminLicenseProxy() const; // did value come from admin config file?
-
    // not persisted: only changed with conf file or command-line
    std::string getSessionServer() const;
    std::string getSessionUrl() const;
@@ -88,7 +84,6 @@ private:
    bool runDiagnostics_ = false;
 
    // Settings from conf file (if present, overrides the QSettings)
-   boost::optional<std::string> licenseProxy_;
    std::string sessionServer_;
    std::string sessionUrl_;
    int launcherServerAuthRefreshSeconds_;

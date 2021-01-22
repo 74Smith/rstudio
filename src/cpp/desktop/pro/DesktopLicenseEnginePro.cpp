@@ -78,12 +78,10 @@ void LicenseEngine::detectLicense()
 {
    pLicenseInvoker_->abort();
    pLicense_.reset(nullptr);
-   desktop::configureProxy(&licenseManager_, &proxySetByAdmin_);
    licenseKey_.clear();
    licenseFile_.clear();
    licensee_.clear();
    hasNoTrial_ = false;
-   proxySetByAdmin_ = false;
    daysLeft_ = 0;
    trialType_ = TrialType::NONE;
 
@@ -769,22 +767,6 @@ void LicenseEngine::showLicenseDialog(bool showQuitButton)
 const core::activation::LicenseManager& LicenseEngine::getLicenseManager()
 {
    return licenseManager_;
-}
-
-bool LicenseEngine::proxySetByAdmin() const
-{
-   return proxySetByAdmin_;
-}
-
-QString LicenseEngine::getProxy() const
-{
-   return QString::fromStdString(licenseManager_.proxy);
-}
-
-void LicenseEngine::setProxy(const QString& proxy)
-{
-   licenseManager_.proxy = proxy.toUtf8().constData();
-   desktop::optionsPro().setLicenseProxy(licenseManager_.proxy);
 }
 
 int LicenseEngine::getDaysLeft() const

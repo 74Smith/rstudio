@@ -45,7 +45,6 @@ struct LicenseManager
    }
 
    FilePath licenseManagerPath;
-   std::string proxy;
    LicenseMode mode = LICENSE_UNKNOWN;
    bool userspace_ = false;
 };

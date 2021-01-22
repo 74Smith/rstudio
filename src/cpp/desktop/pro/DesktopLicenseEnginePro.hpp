@@ -190,7 +190,6 @@ private:
    QString licenseFile_;
    QString licensee_;
    QWidget* pMainWindow_ = nullptr;
-   bool proxySetByAdmin_ = false;
    int daysLeft_ = 0;
 
    // if true, there is no trial (expired or otherwise)
