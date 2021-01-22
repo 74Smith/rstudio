@@ -19,8 +19,6 @@
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
 #include "pro/DesktopActivateDialogPro.hpp"
-#include "pro/DesktopActivateTrialDialogPro.hpp"
-#include "pro/DesktopExtendTrialDialogPro.hpp"
 #include "pro/DesktopUtilsPro.hpp"
 #include "pro/DesktopProxyDialogPro.hpp"
 #include "pro/DesktopOfflineDeactivationDialogPro.hpp"
@@ -52,8 +50,6 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::selectLicenseFile);
    connect(ui->deleteLicenseFileButton, &QPushButton::clicked,
            this, &LicenseDialog::deleteLicenseFile);
-   connect(ui->extendTrialButton, &QPushButton::clicked,
-           this, &LicenseDialog::extendTrial);
    connect(ui->activateButton, &QPushButton::clicked,
            this, &LicenseDialog::activate);
    connect(ui->offlineDeactivateButton, &QPushButton::clicked,
@@ -64,8 +60,6 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::refreshLicenseActivation);
    connect(ui->editProxyButton, &QPushButton::clicked,
            this, &LicenseDialog::editProxy);
-   connect(ui->activateTrialButton, &QPushButton::clicked,
-           this, &LicenseDialog::activateTrial);
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &LicenseDialog::currentTabChanged);
@@ -119,8 +113,6 @@ void LicenseDialog::updateDisplay()
    case core::activation::LICENSE_TRIAL:
       ui->trialStatusLabel->setText(
                QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
-      ui->extendTrialButton->setVisible(!desktop::activation().getLicenseEngine().getHasNoTrial());
-      ui->activateTrialButton->setVisible(desktop::activation().getLicenseEngine().getHasNoTrial());
       subtabName = QStringLiteral("trialPage");
       break;
 
@@ -186,24 +178,6 @@ void LicenseDialog::currentTabChanged(int index)
    {
       ui->proxyLineEdit->setText(QString::fromStdString(desktop::optionsPro().getLicenseProxy()));
    }
-}
-
-void LicenseDialog::extendTrial()
-{
-   ExtendTrialDialog dialog(
-         this,
-         [this](){ // onSet
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         [this](){ // onError
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         [](){ // onCancel
-         });
-
-   dialog.exec();
 }
 
 void LicenseDialog::activate()
@@ -404,27 +378,6 @@ void LicenseDialog::deactivateOffline()
          []() { // onCancel
          });
 
-   dialog.exec();
-}
-
-void LicenseDialog::activateTrial()
-{
-   ActivateTrialDialog dialog(
-         this,
-         [this]() { // onActivated
-            showInfo(this, desktop::activation().editionName(),
-                     tr("%1 evaluation successfully "
-                        "activated (offline).").arg(desktop::activation().editionName()),
-                     QString());
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         [this]() { // onError
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         []() { // onCancel
-         });
    dialog.exec();
 }
 

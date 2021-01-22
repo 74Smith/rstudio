@@ -125,14 +125,6 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
-   // Perform trial extension
-   core::Error extendTrial(
-         QWidget* pParentWidget,
-         const std::string& key,
-         std::function<void()> onExtended,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
    // Generate an offline trial activation request
    core::Error activateOfflineTrialRequest(
          QWidget* pParentWidget,
@@ -144,29 +136,6 @@ public:
    core::Error activateOfflineTrial(
          QWidget* pParentWidget,
          const std::string& activationFile,
-         std::function<void()> onActivated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Generate an offline trial extension request
-   core::Error extendOfflineTrialRequest(
-         QWidget* pParentWidget,
-         std::function<void(const QString& requestText)> onGenerated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Perform offline extension
-   core::Error extendOfflineTrialFile(
-         QWidget* pParentWidget,
-         const std::string& activationFile,
-         std::function<void()> onActivated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Perform offline extension of an unverified trial
-   core::Error extendOfflineTrialKey(
-         QWidget* pParentWidget,
-         const std::string& key,
          std::function<void()> onActivated,
          std::function<void()> onError,
          std::function<void()> onCancel);

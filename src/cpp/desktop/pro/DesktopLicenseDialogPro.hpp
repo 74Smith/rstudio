@@ -40,7 +40,6 @@ public:
 
 public Q_SLOTS:
    void currentTabChanged(int index);
-   void extendTrial();
    void selectLicenseFile();
    void deleteLicenseFile();
    void activate();
@@ -48,7 +47,6 @@ public Q_SLOTS:
    void refreshLicenseActivation();
    void editProxy();
    void deactivateOffline();
-   void activateTrial();
 
 Q_SIGNALS:
 
