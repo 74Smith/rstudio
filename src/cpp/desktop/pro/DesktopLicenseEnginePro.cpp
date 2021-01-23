@@ -318,9 +318,18 @@ void LicenseEngine::checkLicenseStatus()
       return;
    }
 
-   // obtain initial license; if successful will trigger first session, if needed; otherwise
-   // shows the license dialog (or exits if there's a critical error)
-   pLicense_->acquireLicense();
+   if (licenseManager_.mode == core::activation::LICENSE_LOCAL)
+   {
+      // no longer support license-key based activation
+      core::activation::setLicenseExpired();
+      activation().showLicenseDialog(true/*showQuitButton*/);
+   }
+   else
+   {
+      // obtain initial license; if successful will trigger first session, if needed; otherwise
+      // shows the license dialog (or exits if there's a critical error)
+      pLicense_->acquireLicense();
+   }
 }
 
 void LicenseEngine::emitLaunchError(QString message)

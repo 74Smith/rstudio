@@ -18,9 +18,7 @@
 #include "ui_DesktopLicenseDialogPro.h"
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
-#include "pro/DesktopActivateDialogPro.hpp"
 #include "pro/DesktopUtilsPro.hpp"
-#include "pro/DesktopOfflineDeactivationDialogPro.hpp"
 
 #include <QStandardPaths>
 
@@ -49,14 +47,6 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::selectLicenseFile);
    connect(ui->deleteLicenseFileButton, &QPushButton::clicked,
            this, &LicenseDialog::deleteLicenseFile);
-   connect(ui->activateButton, &QPushButton::clicked,
-           this, &LicenseDialog::activate);
-   connect(ui->offlineDeactivateButton, &QPushButton::clicked,
-           this, &LicenseDialog::deactivateOffline);
-   connect(ui->deactivateButton, &QPushButton::clicked,
-           this, &LicenseDialog::deactivate);
-   connect(ui->refreshLicenseButton, &QPushButton::clicked,
-           this, &LicenseDialog::refreshLicenseActivation);
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &LicenseDialog::currentTabChanged);
@@ -80,13 +70,6 @@ void LicenseDialog::updateDisplay()
    auto mode = desktop::activation().getLicenseEngine().getLicenseMode();
    switch (mode)
    {
-   case core::activation::LICENSE_LOCAL:
-      subtabName = QStringLiteral("keyPage");
-      ui->licenseKeyStatusLabel->setText(
-               QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
-      ui->licenseKeyLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseKey());
-      break;
-
    case core::activation::LICENSE_LOCAL_FILE:
       subtabName = QStringLiteral("filePage");
       ui->licenseFileKeyStatusLabel->setText(QString::fromStdString(
@@ -107,6 +90,7 @@ void LicenseDialog::updateDisplay()
       }
       break;
 
+   case core::activation::LICENSE_LOCAL: // i.e. system with a valid license key from older version
    case core::activation::LICENSE_TRIAL:
       ui->trialStatusLabel->setText(
                QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
@@ -170,24 +154,6 @@ void LicenseDialog::currentTabChanged(int index)
    }
 }
 
-void LicenseDialog::activate()
-{
-   ActivateDialog dialog(
-         this,
-         [this]() { // onSet
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         [this]() { // onError
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         []() { // onCancel
-         });
-
-   dialog.exec();
-}
-
 void LicenseDialog::selectLicenseFile()
 {
    QStringList downloadLocations = QStandardPaths::standardLocations(QStandardPaths::DownloadLocation);
@@ -246,36 +212,6 @@ void LicenseDialog::deleteLicenseFile()
    }
 }
 
-void LicenseDialog::deactivate()
-{
-   if (showYesNoDialog(
-          QMessageBox::Question,
-          this,
-          tr("Deactivate RStudio License Key"),
-          tr("Are you sure you want to deactivate your license key?"),
-          desktop::activation().getLicenseEngine().getLicenseKey(),
-          false))
-   {
-      core::Error error = desktop::activation().getLicenseEngine().deactivateLicenseKey(
-         this,
-         [this]() { // onDeactivated
-            showInfo(this, tr("Request Completed"), tr("License key was deactivated."), QString());
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         [this]() { // onError
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         []() { // onCancel
-         });
-      if (error)
-      {
-         LOG_ERROR(error);
-      }
-   }
-}
-
 void LicenseDialog::accept()
 {
    QDialog::accept();
@@ -286,72 +222,6 @@ void LicenseDialog::reject()
    QDialog::reject();
 }
 
-void LicenseDialog::refreshLicenseActivation()
-{
-   if (showYesNoDialog(
-          QMessageBox::Question,
-          this,
-          tr("Refresh License"),
-          tr("This will deactivate and then reactivate the existing license key. "
-            "Use to refresh the expiration date of your license after renewing with RStudio."),
-          tr("Are you sure you want to refresh your license?"),
-          true /*yesDefault*/))
-   {
-      QString key = desktop::activation().getLicenseEngine().getLicenseKey().trimmed();
-      if (key.length() > 0)
-      {
-         core::Error error = desktop::activation().getLicenseEngine().deactivateLicenseKey(
-            this,
-            [this, key]() { // onDeactivated
-               core::Error error = desktop::activation().getLicenseEngine().activateLicenseKey(
-                  this,
-                  key.toUtf8().constData(),
-                  [this] () { // onSet
-                     showInfo(this,
-                              tr("Request Completed"),
-                              tr("%1 successfully reactivated.").arg(desktop::activation().editionName()),
-                              QString());
-                     accept();
-                     desktop::activation().emitDetectLicense();
-                  },
-                  [this] () { // onError
-                     accept();
-                     desktop::activation().emitDetectLicense();
-                  },
-                  [] () { // onCancel
-                  });
-            },
-            [this]() { // onError
-               accept();
-               desktop::activation().emitDetectLicense();
-            },
-            []() { // onCancel
-            });
-      }
-   }
-}
-
-void LicenseDialog::deactivateOffline()
-{
-   OfflineDeactivationDialog dialog(
-         this,
-         [this](const core::FilePath& saveFile) { // onDeactivated
-            showInfo(this,
-                     desktop::activation().editionName(),
-                     tr("%1 deactivated offline: make sure to submit the contents of the "
-                        "generated file via RStudio deactivation tool to free the license "
-                        "for reuse.").arg(desktop::activation().editionName()),
-                     QString::fromStdString(saveFile.getAbsolutePathNative()));
-            accept();
-            desktop::activation().emitDetectLicense();
-         },
-         []() { // onError
-         },
-         []() { // onCancel
-         });
-
-   dialog.exec();
-}
 
 } // desktop
 } // rstudio

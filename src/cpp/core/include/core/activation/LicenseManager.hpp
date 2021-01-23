@@ -25,6 +25,8 @@ namespace activation {
 enum LicenseMode
 {
    LICENSE_UNKNOWN = 0, // licensing mode not known
+
+   // LICENSE_LOCAL deprecated for RDP in v1.4-juliet-rose
    LICENSE_LOCAL, // activated with license key, may be expired
    LICENSE_LOCAL_FILE, // license-file
 
