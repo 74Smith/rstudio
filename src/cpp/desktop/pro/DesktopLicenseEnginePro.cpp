@@ -320,8 +320,16 @@ void LicenseEngine::checkLicenseStatus()
 
    if (licenseManager_.mode == core::activation::LICENSE_LOCAL)
    {
-      // no longer support license-key based activation
       core::activation::setLicenseExpired();
+
+      std::string message("This version of RStudio Desktop Professional requires activation with a license file.");
+      message += "\n\nPlease contact RStudio Support to obtain a license file.";
+      std::string licenseMessage = activation().currentLicenseStateMessage();
+      showMessageBox(QMessageBox::Critical,
+                     pMainWindow_,
+                     desktop::activation().editionName(),
+                     QString::fromUtf8("Legacy license key detected."),
+                     QString::fromUtf8(message.c_str()));
       activation().showLicenseDialog(true/*showQuitButton*/);
    }
    else
