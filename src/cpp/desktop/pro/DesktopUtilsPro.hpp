@@ -39,11 +39,6 @@ int timerValueMS(int hours, int minutes, int seconds);
 
 core::FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
 
-
-// Configure the LicenseManager with the current proxy setting. If the setting was made
-// by the administrator (e.g. via an environment variable) sets pSetByAdmin to true.
-void configureProxy(core::activation::LicenseManager* pLicenseManager, bool* pSetByAdmin);
-
 // Qt will quit the application after the last window is closed; normally, we want that
 // to only apply to the main window.
 //

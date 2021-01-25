@@ -276,39 +276,22 @@ endif()
 list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopOptionsPro.hpp
   ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopUtilsPro.hpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopWinOptionsPro.hpp
 )
 
 # Pro source files
 set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
-   pro/DesktopActivateDialogPro.cpp
-   pro/DesktopActivateTrialDialogPro.cpp
-   pro/DesktopExtendOfflineTrialDialogPro.cpp
-   pro/DesktopExtendOfflineUnverifiedTrialDialogPro.cpp
-   pro/DesktopExtendTrialDialogPro.cpp
-   pro/DesktopLeaseDialogPro.cpp
    pro/DesktopLicensePro.cpp
    pro/DesktopLicenseCommandPro.cpp
    pro/DesktopLicenseDialogPro.cpp
    pro/DesktopLicenseEnginePro.cpp
-   pro/DesktopLicenseServerDialogPro.cpp
    pro/DesktopLocalLicensePro.cpp
-   pro/DesktopOfflineActivationDialogPro.cpp
-   pro/DesktopOfflineDeactivationDialogPro.cpp
    pro/DesktopOptionsPro.cpp
-   pro/DesktopProxyDialogPro.cpp
-   pro/DesktopRemoteLicensePro.cpp
    pro/DesktopUtilsPro.cpp
    pro/DesktopSessionServerSettingsDialogPro.cpp
    pro/DesktopSessionServerSettingsAddServerDialogPro.cpp
    pro/DesktopSessionServerSettingsAddPathMappingDialogPro.cpp
    pro/DesktopSessionLaunchLocationDialogPro.cpp
 )
-if(WIN32)
-   set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
-      pro/DesktopWinOptionsPro.cpp
-   )
-endif()
 
 # include directories
 include_directories(
@@ -328,17 +311,7 @@ qt5_wrap_cpp(MOC_DESKTOP_SOURCE_FILES ${MOC_DESKTOP_HEADER_FILES})
 qt5_wrap_ui(DESKTOP_UI_SOURCES
    DesktopChooseRHome.ui
    DesktopInputDialog.ui
-   pro/DesktopActivateDialogPro.ui
-   pro/DesktopActivateTrialDialogPro.ui
-   pro/DesktopExtendOfflineTrialDialogPro.ui
-   pro/DesktopExtendOfflineUnverifiedTrialDialogPro.ui
-   pro/DesktopExtendTrialDialogPro.ui
-   pro/DesktopLeaseDialogPro.ui
    pro/DesktopLicenseDialogPro.ui
-   pro/DesktopLicenseServerDialogPro.ui
-   pro/DesktopOfflineActivationDialogPro.ui
-   pro/DesktopOfflineDeactivationDialogPro.ui
-   pro/DesktopProxyDialogPro.ui
    pro/DesktopSessionServerSettingsDialogPro.ui
    pro/DesktopSessionServerSettingsAddServerDialogPro.ui
    pro/DesktopSessionServerSettingsAddPathMappingDialogPro.ui

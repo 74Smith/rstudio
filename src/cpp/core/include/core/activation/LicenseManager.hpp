@@ -25,11 +25,16 @@ namespace activation {
 enum LicenseMode
 {
    LICENSE_UNKNOWN = 0, // licensing mode not known
+
+   // LICENSE_LOCAL deprecated for RDP in v1.4-juliet-rose
    LICENSE_LOCAL, // activated with license key, may be expired
    LICENSE_LOCAL_FILE, // license-file
+
+   // LICENSE_REMOTE_* are deprecated for RDP in v1.4-juliet-rose
    LICENSE_REMOTE, // manually configured license-server
    LICENSE_REMOTE_ENV, // license-server configured via environment variable
    LICENSE_REMOTE_AUTO, // auto-detected license-server
+
    LICENSE_TRIAL, // free trial, may be expired
    LICENSE_MAX
 };
@@ -42,8 +47,6 @@ struct LicenseManager
    }
 
    FilePath licenseManagerPath;
-   std::string licenseServer;
-   std::string proxy;
    LicenseMode mode = LICENSE_UNKNOWN;
    bool userspace_ = false;
 };
