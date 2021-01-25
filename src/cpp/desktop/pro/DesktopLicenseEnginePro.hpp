@@ -76,69 +76,9 @@ public:
    QString getLicensee() const;
    QString getLicenseFile() const;
 
-   bool proxySetByAdmin() const;
-   QString getProxy() const;
-   void setProxy(const QString& proxy);
-
-   int getDaysLeft() const;
-   bool getHasNoTrial() const;
-   bool getUnverifiedTrial() const;
    TrialType getTrialType() const;
 
    void releaseLicense();
-
-   // Activate with a license key
-   core::Error activateLicenseKey(
-         QWidget* pParentWidget,
-         const std::string& licenseKey,
-         std::function<void()> onSet,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Deactivate current license key
-   core::Error deactivateLicenseKey(
-         QWidget* pParentWidget,
-         std::function<void()> onDeactivated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Generate an offline activation request
-   core::Error activateOfflineRequest(
-         QWidget* pParentWidget,
-         const QString& key,
-         std::function<void(const QString& requestText)> onGenerated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Perform offline activation
-   core::Error activateOffline(
-         QWidget* pParentWidget,
-         const std::string& activationFile,
-         std::function<void()> onActivated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Perform offline deactivation
-   core::Error deactivateOffline(
-         QWidget* pParentWidget,
-         std::function<void(const QString& requestText)> onDeactivated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Generate an offline trial activation request
-   core::Error activateOfflineTrialRequest(
-         QWidget* pParentWidget,
-         std::function<void(const QString& requestText)> onGenerated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
-
-   // Perform offline activation
-   core::Error activateOfflineTrial(
-         QWidget* pParentWidget,
-         const std::string& activationFile,
-         std::function<void()> onActivated,
-         std::function<void()> onError,
-         std::function<void()> onCancel);
 
    // Install a license file
    core::Error installLicenseFile(
