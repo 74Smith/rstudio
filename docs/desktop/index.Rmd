@@ -28,11 +28,12 @@ This manual describes *RStudio Desktop Professional Edition* which adds the foll
 
 - A commercial license for organizations not able to use AGPL software
 - Access to priority RStudio support
+- Ability to connect to remote sessions running on an RStudio Server Pro server
 - Tools for license activation and management
 - RStudio Professional Database Drivers for connecting to many of the most popular databases
 
 ## Prerequisites
-RStudio Desktop requires a previous installation of R version 3.0.1 or higher. If you don't already have R, download it from [https://cran.rstudio.com/](https://cran.rstudio.com/). A 64-bit version of R is required.
+RStudio Desktop requires a previous installation of R version 3.0.1 or higher. If you don't already have R, download it from [https://cran.rstudio.com/](https://cran.rstudio.com/). A 64-bit version of R is required on macOS and Linux; RStudio Desktop Pro for Microsoft Windows supports both 32-bit and 64-bit R sessions.
 
 ## Installation
 
@@ -92,6 +93,6 @@ The license status can also be viewed from the *About* dialog.
 
 ### License Activation
 
-After purchasing a license you will either receive a license file (.lic) or a license key. Use the *Manage License* dialog and use "Select license file..." or "Activate with license key..." and follow the instructions.
+After purchasing a license you will receive a license file (.lic). Use the *Manage License* dialog and use "Select license file..." and follow the instructions.
 
-Additional details on license management (including discussions of offline activation, floating licenses, and activating through a proxy server) can be found in the [License Management] section.
+Additional details on license management can be found in the [License Management] section.
