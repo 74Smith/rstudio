@@ -34,7 +34,6 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --install-crashpad-sudo)
       INSTALL_CRASHPAD_SUDO="sudo"
-      echo Installing crashpad via sudo
       shift
       ;;
     --help|-h)
@@ -61,7 +60,7 @@ done
 if [[ "$OSTYPE" == "darwin"* ]]; then
   # use pre-built binaries on macos as compilation environment is difficult
   # to configure there
-  echo Using pre-built osx binaries
+  echo Using pre-built crashpad osx binaries
   $INSTALL_CRASHPAD_SUDO ./install-crashpad osx
 else
   $INSTALL_CRASHPAD_SUDO ./install-crashpad
