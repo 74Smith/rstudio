@@ -5,7 +5,10 @@ if(RSTUDIO_SERVER)
   set(RSTUDIO_RPM_DEPENDS "rrdtool, ${RSTUDIO_RPM_DEPENDS}")
 endif()
 
-# set professional suffix
-set(RSTUDIO_PACKAGE_SUFFIX "${RSTUDIO_PACKAGE_SUFFIX}pro-")
-
+if(RSTUDIO_SERVER)
+  set(RSTUDIO_PACKAGE_FILE_NAME_OVERRIDE "rstudio-workbench")
+else()
+  # set professional suffix
+  set(RSTUDIO_PACKAGE_SUFFIX "${RSTUDIO_PACKAGE_SUFFIX}pro-")
+endif()
 
