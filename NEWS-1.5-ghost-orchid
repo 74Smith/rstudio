@@ -9,3 +9,6 @@
 
 * Placeholder
 
+### RStudio Desktop Pro (RDP)
+
+* **BREAKING:** remove support for license keys and floating licenses (Pro #2300)

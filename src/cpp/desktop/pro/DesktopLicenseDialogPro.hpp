@@ -40,17 +40,8 @@ public:
 
 public Q_SLOTS:
    void currentTabChanged(int index);
-   void extendTrial();
    void selectLicenseFile();
    void deleteLicenseFile();
-   void activate();
-   void deactivate();
-   void editServer();
-   void clearServer();
-   void refreshLicenseActivation();
-   void editProxy();
-   void deactivateOffline();
-   void activateTrial();
 
 Q_SIGNALS:
 

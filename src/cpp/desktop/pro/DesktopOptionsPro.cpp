@@ -22,7 +22,6 @@
 #include <boost/algorithm/string/trim.hpp>
 
 #include "DesktopOptions.hpp"
-#include "DesktopWinOptionsPro.hpp"
 
 #define kDesktopConf "rdesktop.conf"
 
@@ -70,7 +69,10 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
 
    const std::string kNoString = "set by user";
 
+   // these settings are deprecated starting with v1.4-juliet-rose; leaving here
+   // to allow loading older settings files
    std::string licenseServer = kNoString;
+   bool autoDetectLicenseServer = true;
    std::string licenseProxy = kNoString;
 
    options_description license("license");
@@ -80,10 +82,10 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
          "proxy server for license activation")
       ("license-server",
          value<std::string>(&licenseServer)->default_value(kNoString),
-         "floating license server hostname")
+         "deprecated")
       ("license-auto",
-         value<bool>(&autoDetectLicenseServer_)->default_value(true),
-         "auto detect floating license server");
+         value<bool>(&autoDetectLicenseServer)->default_value(true),
+         "deprecated");
 
    options_description launcher("launcher");
    launcher.add_options()
@@ -150,52 +152,7 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
    if (help)
       return ProgramStatus::exitSuccess();
 
-#ifdef _WIN32
-   readLicenseRegistry(&licenseProxy, &licenseServer);
-#endif
-
-   // transfer licensing values to the optional members
-   boost::algorithm::trim(licenseProxy);
-   if (!licenseProxy.empty() && licenseProxy != kNoString)
-   {
-      licenseProxy_ = licenseProxy;
-   }
-
-   boost::algorithm::trim(licenseServer);
-   if (!licenseServer.empty() && licenseServer != kNoString)
-   {
-      licenseServer_ = licenseServer;
-   }
-
    return status;
-}
-
-void OptionsPro::setLicenseProxy(const std::string& proxy)
-{
-   settings_.setValue(QLatin1Literal(kProxy), QString::fromStdString(proxy));
-}
-
-std::string OptionsPro::getLicenseProxy() const
-{
-   if (licenseProxy_)
-      return *licenseProxy_;
-   else
-      return settings_.value(QLatin1String(kProxy)).toString().toUtf8().constData();
-}
-
-bool OptionsPro::adminLicenseProxy() const
-{
-   return !!licenseProxy_;
-}
-
-boost::optional<std::string> OptionsPro::getLicenseServer() const
-{
-   return licenseServer_;
-}
-
-bool OptionsPro::getAutodetectLicenseServer() const
-{
-   return autoDetectLicenseServer_;
 }
 
 std::string OptionsPro::getSessionServer() const
