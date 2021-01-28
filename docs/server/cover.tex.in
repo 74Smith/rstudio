@@ -5,13 +5,13 @@
 
 \includegraphics[width=0.6\textwidth]{images/rstudio.pdf}~\\[3cm]
 
-{ \fontsize{35}{35}\selectfont \bfseries{RStudio Server Pro Administrator's Guide} \\[2cm] }
+{ \fontsize{35}{35}\selectfont \bfseries{RStudio Workbench Administrator's Guide} \\[2cm] }
 
-{ \large \emph{RStudio Server Professional v${CPACK_PACKAGE_VERSION}} \\[1.5cm] }
+{ \large \emph{RStudio Workbench v${CPACK_PACKAGE_VERSION}} \\[1.5cm] }
 
 \vfill
 
-{ \small Copyright \textcopyright \enspace 2020 RStudio, PBC }
+{ \small Copyright \textcopyright \enspace 2021 RStudio, PBC }
 
 \end{center}
 \end{titlepage}
