@@ -51,6 +51,10 @@ RUN bash /tmp/install-boost || bash /tmp/install-boost
 COPY dependencies/common/install-soci /tmp/
 RUN bash /tmp/install-soci 
 
+# install yaml-cpp
+COPY dependencies/common/install-yaml-cpp /tmp/
+RUN bash /tmp/install-yaml-cpp
+
 # remove any previous users with conflicting IDs
 ARG JENKINS_GID=999
 ARG JENKINS_UID=999

@@ -35,6 +35,10 @@ RUN bash /tmp/install-boost || bash /tmp/install-boost
 COPY dependencies/common/install-soci /tmp/
 RUN bash /tmp/install-soci
 
+# install yaml-cpp
+COPY dependencies/common/install-yaml-cpp /tmp/
+RUN bash /tmp/install-yaml-cpp
+
 # get libuser header files (libuser-devel not currently available on centos8)
 RUN wget https://pagure.io/libuser/archive/libuser-0.62/libuser-libuser-0.62.tar.gz
 RUN tar zxvf libuser-libuser-0.62.tar.gz
