@@ -18,6 +18,7 @@ RUN apt-get update && \
     bzip2 \
     curl \
     g++ \
+    git \
     make \
     libpam-dev \
     libpq-dev \
@@ -44,6 +45,10 @@ RUN bash /tmp/install-boost || bash /tmp/install-boost
 # install SOCI
 COPY dependencies/common/install-soci /tmp/
 RUN bash /tmp/install-soci
+
+# install yaml-cpp
+COPY dependencies/common/install-yaml-cpp /tmp/
+RUN bash /tmp/install-yaml-cpp
 
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999
