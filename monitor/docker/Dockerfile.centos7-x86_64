@@ -8,6 +8,7 @@ RUN yum install -y \
     bzip2-devel \
     gcc \
     gcc-c++ \
+    git \
     libuuid-devel \
     make \
     openssl-devel \

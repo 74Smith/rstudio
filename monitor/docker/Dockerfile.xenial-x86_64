@@ -16,6 +16,7 @@ RUN apt-get update && \
     bzip2 \
     curl \
     g++ \
+    git \
     make \
     libpam-dev \
     libpq-dev \

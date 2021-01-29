@@ -10,6 +10,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     fakeroot \
     gcc \
     gcc-c++ \
+    git \
     libattr-devel \
     libuser-devel \
     libuuid-devel \

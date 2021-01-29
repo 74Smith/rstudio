@@ -10,6 +10,7 @@ RUN yum install -y \
     bzip2 \
     gcc \
     gcc-c++ \
+    git \
     glib2-devel \
     libpq-devel \
     libuuid-devel \
