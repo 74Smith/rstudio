@@ -206,6 +206,7 @@ include_directories(
    ${JOB_LAUNCHER_SOURCE_DIR}/include
    ${JOB_LAUNCHER_IMPLS_SOURCE_DIR}/include
    ${JOB_LAUNCHER_CLIENT_SOURCE_DIR}/include
+   ${TESTS_INCLUDE_DIR}
 )
 
 # define executable
@@ -369,3 +370,33 @@ endif()
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CMakeOverlay.txt")
    include(CMakeOverlay.txt)
 endif()
+
+# test files
+if (RSTUDIO_UNIT_TESTS_ENABLED)
+
+  set(SERVER_TEST_FILES
+     jupyter/JupyterTests.cpp
+     TestMain.cpp)
+
+  list(APPEND SERVER_SOURCE_FILES ${SERVER_TEST_FILES})
+
+  add_executable(rstudio-server-tests
+     TestMain.cpp
+     ${SERVER_TEST_FILES}
+     ${CORE_HEADER_FILES}
+     ${SERVER_HEADER_FILES}
+  )
+
+  target_link_libraries(rstudio-server-tests
+     rstudio-core
+     rstudio-server-core
+     rstudio-monitor
+     rstudio-launcher-impls-lib
+     rstudio-launcher-client-lib
+     ${CRASHPAD_LIBRARIES}
+     ${SOCI_LIBRARIES}
+     ${SERVER_SYSTEM_LIBRARIES}
+  )
+
+endif()
+
