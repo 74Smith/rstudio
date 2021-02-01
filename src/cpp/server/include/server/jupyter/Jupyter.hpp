@@ -42,7 +42,6 @@ struct JupyterVersionInfo
 {
    std::string version;
    std::string defaultVersion;
-   std::string versionCommand;
    std::string jupyterExe;
    std::string jupyterCommand;
    std::string friendlyName;

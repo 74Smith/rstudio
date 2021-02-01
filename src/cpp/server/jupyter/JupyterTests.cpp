@@ -13,6 +13,8 @@
  *
  */
 
+#include <server/jupyter/Jupyter.hpp>
+
 #include <tests/TestThat.hpp>
 
 
@@ -22,9 +24,19 @@ namespace jupyter {
 
 test_context("Jupyter")
 {
-   test_that("a")
+   test_that("Invalid version detection defaults")
    {
-      CHECK(true);
+      JupyterVersionInfo labInfo;
+      labInfo.defaultVersion = "1.2.3";
+      labInfo.friendlyName = "Lab";
+      labInfo.jupyterCommand = "lab";
+      labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+      labInfo.version = "auto";
+
+      JupyterVersion labVersion(labInfo);
+      CHECK(labVersion.majorVersion == 1);
+      CHECK(labVersion.minorVersion == 2);
+      CHECK(labVersion.patchVersion == 3);
    }
 }
 

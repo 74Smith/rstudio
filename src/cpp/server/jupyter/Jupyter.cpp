@@ -186,7 +186,7 @@ void JupyterVersion::initialize(const JupyterVersionInfo& info)
 
       if (result.exitStatus != 0)
       {
-         LOG_ERROR_MESSAGE("Could not automatically determine Jupyter " + info.friendlyName + " version. Command " + info.versionCommand +
+         LOG_ERROR_MESSAGE("Could not automatically determine Jupyter " + info.friendlyName + " version. Command " + versionCommand +
                            " failed with exit code " + safe_convert::numberToString(result.exitStatus) +
                            "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr);
 

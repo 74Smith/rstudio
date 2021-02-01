@@ -28,7 +28,6 @@ set(SERVER_SOURCE_FILES
    ServerEval.cpp
    ServerInitLocalStream.cpp
    ServerLoginPages.cpp
-   ServerMain.cpp
    ServerMainOverlay.cpp
    ServerMeta.cpp
    ServerOffline.cpp
@@ -210,7 +209,7 @@ include_directories(
 )
 
 # define executable
-add_stripped_executable(rserver ${SERVER_SOURCE_FILES} ${SERVER_HEADER_FILES})
+add_stripped_executable(rserver ServerMain.cpp ${SERVER_SOURCE_FILES} ${SERVER_HEADER_FILES})
 
 # set link dependencies
 target_link_libraries(rserver
@@ -383,6 +382,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
   add_executable(rstudio-server-tests
      TestMain.cpp
      ${SERVER_TEST_FILES}
+     ${SERVER_SOURCE_FILES}
      ${CORE_HEADER_FILES}
      ${SERVER_HEADER_FILES}
   )
