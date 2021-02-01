@@ -52,12 +52,18 @@ ProgramStatus Options::read()
      ("lab-command",
       value<std::string>(&labCommand_)->default_value("lab"),
       "Jupyter subcommand used to launcher Jupyter Lab server")
+     ("lab-version",
+      value<std::string>(&labVersion_)->default_value("auto"),
+      "the version of JupyterLab in use")
      ("lab-args",
       value<std::string>(&labArgs_)->default_value("--no-browser --allow-root --ip=0.0.0.0"),
       "additional arguments passed to Jupyter lab command")
      ("notebook-command",
       value<std::string>(&notebookCommand_)->default_value("notebook"),
       "Jupyter subcommand used to launch Jupyter Notebook server")
+     ("notebook-version",
+      value<std::string>(&notebookVersion_)->default_value("auto"),
+      "the version of Jupyter Notebook in use")
      ("notebook-args",
       value<std::string>(&notebookArgs_)->default_value("--no-browser --allow-root --ip=0.0.0.0"),
       "additional arguments passed to Jupyter notebook command")
@@ -93,10 +99,7 @@ ProgramStatus Options::read()
       "amount of minutes of idle time before a Jupyter session is quit after kernels and terminals have been culled")
      ("session-cull-connected",
       value<bool>(&sessionCullConnected_)->default_value(true),
-      "whether or not to cull sessions when a browser is connected")
-     ("lab-version",
-      value<std::string>(&labVersion_)->default_value("auto"),
-      "the version of Jupyter lab in use");
+      "whether or not to cull sessions when a browser is connected");
 
    // define program options
    FilePath defaultConfigPath = core::system::xdg::systemConfigFile("jupyter.conf");

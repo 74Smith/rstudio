@@ -32,19 +32,43 @@ namespace rstudio {
 namespace server {
 namespace jupyter {
 
-struct LabVersion
+enum class JupyterSessionType
+{
+   LAB,
+   NOTEBOOK
+};
+
+struct JupyterVersionInfo
+{
+   std::string version;
+   std::string defaultVersion;
+   std::string versionCommand;
+   std::string jupyterExe;
+   std::string jupyterCommand;
+   std::string friendlyName;
+};
+
+class JupyterVersion
 {
 public:
-   LabVersion();
+   JupyterVersion(JupyterSessionType sessionType);
+
+   // test constructor
+   JupyterVersion(const JupyterVersionInfo& info);
 
    std::string toStr() const;
+
+   static const std::string DEFAULT_LAB_VERSION;
+   static const std::string DEFAULT_NOTEBOOK_VERSION;
 
    int majorVersion;
    int minorVersion;
    int patchVersion;
 
 private:
-   void parseVersion(const std::string& versionStr);
+   void initialize(const JupyterVersionInfo& info);
+   void parseVersion(const std::string& versionStr,
+                     const std::string& defaultVersion = std::string());
 };
 
 core::system::Options labOptions();
@@ -56,7 +80,8 @@ std::vector<std::string> adhocClusters();
 std::set<std::string> sessionContainerImages();
 std::set<std::string> adhocJobContainerImages();
 
-LabVersion labVersion();
+JupyterVersion labVersion();
+JupyterVersion notebookVersion();
 
 core::Error initialize();
 

@@ -41,6 +41,9 @@ namespace rstudio {
 namespace server {
 namespace jupyter {
 
+const std::string JupyterVersion::DEFAULT_LAB_VERSION = "3.0.0";
+const std::string JupyterVersion::DEFAULT_NOTEBOOK_VERSION = "6.2.0";
+
 namespace {
 
 core::system::Options s_labOptions;
@@ -51,8 +54,6 @@ std::vector<std::string> s_adhocClusters;
 
 std::set<std::string> s_sessionContainerImages;
 std::set<std::string> s_adhocJobContainerImages;
-
-const std::string DEFAULT_LAB_VERSION_STR("3.0.0");
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
 {
@@ -127,14 +128,15 @@ void handleInvalidAuth(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
 } // anonymous namespace
 
-std::string LabVersion::toStr() const
+std::string JupyterVersion::toStr() const
 {
    return safe_convert::numberToString(majorVersion) + "." +
           safe_convert::numberToString(minorVersion) + "." +
           safe_convert::numberToString(patchVersion);
 }
 
-void LabVersion::parseVersion(const std::string& versionStr)
+void JupyterVersion::parseVersion(const std::string& versionStr,
+                                  const std::string& defaultVersion)
 {
    boost::smatch match;
    boost::regex versionRegex("^([\\d])+(?:.([\\d]+))?(?:.([\\d]+))?");
@@ -146,19 +148,26 @@ void LabVersion::parseVersion(const std::string& versionStr)
    }
    else
    {
-      LOG_ERROR_MESSAGE("Invalid Jupyter Lab version specified: " + versionStr +
-                        " - assuming version " + DEFAULT_LAB_VERSION_STR);
-      parseVersion(DEFAULT_LAB_VERSION_STR);
+      if (defaultVersion.empty())
+      {
+         // this should never execute (as it means that we could not parse the hardcoded default value string)
+         // as that would mean our regex matching would be entirely broken
+         LOG_ERROR_MESSAGE("Fatal error parsing Jupyter version. Aborting");
+         return;
+      }
+
+      LOG_ERROR_MESSAGE("Invalid Jupyter version specified: " + versionStr +
+                        " - assuming version " + defaultVersion);
+      parseVersion(defaultVersion);
    }
 }
 
-LabVersion::LabVersion()
+void JupyterVersion::initialize(const JupyterVersionInfo& info)
 {
-   std::string version = jupyter::options().labVersion();
-   if (version == "auto")
+   if (info.version == "auto")
    {
       // attempt to run jupyter version command to determine the version
-      std::string versionCommand = jupyter::options().jupyterExe() + " " + jupyter::options().labCommand() + " --version";
+      std::string versionCommand = info.jupyterExe + " " + info.jupyterCommand + " --version";
       core::system::ProcessOptions options;
       options.threadSafe = true;
       core::system::SyncChildProcess child(versionCommand, options);
@@ -168,35 +177,63 @@ LabVersion::LabVersion()
       if (error)
       {
          error.addProperty("description",
-                           "Could not automatically determine Jupyter Lab version. "
-                              "Assuming version " + DEFAULT_LAB_VERSION_STR);
+                           "Could not automatically determine Jupyter " + info.friendlyName + " version. "
+                              "Assuming version " + info.defaultVersion);
          LOG_ERROR(error);
-         parseVersion(DEFAULT_LAB_VERSION_STR);
+         parseVersion(info.defaultVersion);
          return;
       }
 
       if (result.exitStatus != 0)
       {
-         LOG_ERROR_MESSAGE("Could not automatically determine Jupyter Lab version. Command " + versionCommand +
+         LOG_ERROR_MESSAGE("Could not automatically determine Jupyter " + info.friendlyName + " version. Command " + info.versionCommand +
                            " failed with exit code " + safe_convert::numberToString(result.exitStatus) +
                            "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr);
 
-         LOG_ERROR_MESSAGE("Assuming Jupyter Lab version " + DEFAULT_LAB_VERSION_STR);
-         parseVersion(DEFAULT_LAB_VERSION_STR);
+         LOG_ERROR_MESSAGE("Assuming Jupyter " + info.friendlyName + " version " + info.defaultVersion);
+         parseVersion(info.defaultVersion);
          return;
       }
 
       if (!result.stdErr.empty())
       {
-         LOG_WARNING_MESSAGE("Jupyter Lab version command " + versionCommand +
+         LOG_WARNING_MESSAGE("Jupyter " + info.friendlyName + " version command " + versionCommand +
                              " returned error output: "  + result.stdErr);
       }
 
-      parseVersion(result.stdOut);
+      parseVersion(result.stdOut, info.defaultVersion);
       return;
    }
 
-   parseVersion(version);
+   parseVersion(info.version, info.defaultVersion);
+}
+
+JupyterVersion::JupyterVersion(const JupyterVersionInfo& info)
+{
+   initialize(info);
+}
+
+JupyterVersion::JupyterVersion(JupyterSessionType sessionType)
+{
+   JupyterVersionInfo info;
+   info.jupyterExe = jupyter::options().jupyterExe();
+
+   if (sessionType == JupyterSessionType::LAB)
+   {
+      info.version = jupyter::options().labVersion();
+      info.jupyterCommand = jupyter::options().labCommand();
+      info.defaultVersion = DEFAULT_LAB_VERSION;
+      info.friendlyName = "Lab";
+   }
+   else
+   {
+      info.version = jupyter::options().notebookVersion();
+      info.jupyterCommand = jupyter::options().notebookCommand();
+      info.defaultVersion = DEFAULT_NOTEBOOK_VERSION;
+      info.friendlyName = "Notebook";
+   }
+
+   initialize(info);
 }
 
 core::system::Options labOptions()
@@ -229,9 +266,15 @@ std::set<std::string> adhocJobContainerImages()
    return s_adhocJobContainerImages;
 }
 
-LabVersion labVersion()
+JupyterVersion labVersion()
 {
-   static LabVersion version;
+   static JupyterVersion version(JupyterSessionType::LAB);
+   return version;
+}
+
+JupyterVersion notebookVersion()
+{
+   static JupyterVersion version(JupyterSessionType::NOTEBOOK);
    return version;
 }
 
@@ -248,6 +291,18 @@ Error initialize()
    parseSessionsContainerImages();
    parseAdhocJobsContainerImages();
 
+   if (jupyter::options().labsEnabled())
+   {
+      JupyterVersion version = labVersion();
+      LOG_INFO_MESSAGE("Detected JupyterLab version " + version.toStr());
+   }
+
+   if (jupyter::options().notebooksEnabled())
+   {
+      JupyterVersion version = notebookVersion();
+      LOG_INFO_MESSAGE("Detected Jupyter Notebook version " + version.toStr());
+   }
+
    if (jupyter::options().labsEnabled() ||
        jupyter::options().notebooksEnabled())
    {
@@ -257,9 +312,6 @@ Error initialize()
                                                                              true,
                                                                              true));
    }
-
-   LabVersion version = labVersion();
-   LOG_INFO_MESSAGE("Detected JupyterLab version " + version.toStr());
 
    return Success();
 }
