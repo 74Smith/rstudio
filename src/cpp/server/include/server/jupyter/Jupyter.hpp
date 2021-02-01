@@ -32,6 +32,21 @@ namespace rstudio {
 namespace server {
 namespace jupyter {
 
+struct LabVersion
+{
+public:
+   LabVersion();
+
+   std::string toStr() const;
+
+   int majorVersion;
+   int minorVersion;
+   int patchVersion;
+
+private:
+   void parseVersion(const std::string& versionStr);
+};
+
 core::system::Options labOptions();
 core::system::Options notebookOptions();
 
@@ -40,6 +55,8 @@ std::vector<std::string> adhocClusters();
 
 std::set<std::string> sessionContainerImages();
 std::set<std::string> adhocJobContainerImages();
+
+LabVersion labVersion();
 
 core::Error initialize();
 

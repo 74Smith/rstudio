@@ -93,7 +93,10 @@ ProgramStatus Options::read()
       "amount of minutes of idle time before a Jupyter session is quit after kernels and terminals have been culled")
      ("session-cull-connected",
       value<bool>(&sessionCullConnected_)->default_value(true),
-      "whether or not to cull sessions when a browser is connected");
+      "whether or not to cull sessions when a browser is connected")
+     ("lab-version",
+      value<std::string>(&labVersion_)->default_value("auto"),
+      "the version of Jupyter lab in use");
 
    // define program options
    FilePath defaultConfigPath = core::system::xdg::systemConfigFile("jupyter.conf");

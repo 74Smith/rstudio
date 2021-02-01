@@ -40,6 +40,7 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/jupyter/Jupyter.hpp>
 
 using namespace rstudio::core;
 
@@ -286,7 +287,19 @@ void sessionContextRequestFilter(
             std::string trimmedPrefix = boost::trim_right_copy_if(context.uriPrefix, boost::is_any_of("/"));
 
             if (context.scope.isJupyter())
-               pRequest->setUri("/jupyter" + baseAddress + trimmedPrefix + context.uriWithoutContext);
+            {
+               std::string uri;
+
+               // if this is a JupyterLab 3.x base URL, we need to go to /lab in order to end up at the right page
+               if (context.scope.isJupyterLab() &&
+                   (context.uriWithoutContext.empty() || context.uriWithoutContext == "/") &&
+                   jupyter::labVersion().majorVersion > 2)
+                  uri = "/lab";
+               else
+                  uri = context.uriWithoutContext;
+
+               pRequest->setUri("/jupyter" + baseAddress + trimmedPrefix + uri);
+            }
             else
                pRequest->setUri("/vscode" + context.uriWithoutContext);
 

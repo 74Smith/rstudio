@@ -52,6 +52,7 @@ public:
    const std::string& notebookCommand() const { return notebookCommand_; }
    const std::string& notebookArgs() const { return notebookArgs_; }
    const std::string& jupyterSessionPath() const { return jupyterSessionPath_; }
+   const std::string& labVersion() const { return labVersion_; }
 
    bool sessionNoProfile() const { return sessionNoProfile_; }
    int sessionCullMinutes() const { return sessionCullMinutes_; }
@@ -75,6 +76,7 @@ private:
    std::string notebookCommand_;
    std::string notebookArgs_;
    std::string jupyterSessionPath_;
+   std::string labVersion_;
 
    bool sessionNoProfile_;
    int sessionCullMinutes_;
