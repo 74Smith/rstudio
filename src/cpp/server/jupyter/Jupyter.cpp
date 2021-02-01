@@ -137,27 +137,12 @@ std::string LabVersion::toStr() const
 void LabVersion::parseVersion(const std::string& versionStr)
 {
    boost::smatch match;
-   boost::regex versionRegex("^([\\d])+(.[\\d]+)?(.[\\d]+)?$");
+   boost::regex versionRegex("^([\\d])+(?:.([\\d]+))?(?:.([\\d]+))?");
    if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
    {
-      if (match.size() == 1)
-      {
-         majorVersion = safe_convert::stringTo(match[1], 0);
-         minorVersion = 0;
-         patchVersion = 0;
-      }
-      else if (match.size() == 2)
-      {
-         majorVersion = safe_convert::stringTo(match[1], 0);
-         minorVersion = safe_convert::stringTo(match[2], 0);
-         patchVersion = 0;
-      }
-      else
-      {
-         majorVersion = safe_convert::stringTo(match[1], 0);
-         minorVersion = safe_convert::stringTo(match[2], 0);
-         patchVersion = safe_convert::stringTo(match[3], 0);
-      }
+      majorVersion = safe_convert::stringTo(match[1], 0);
+      minorVersion = safe_convert::stringTo(match[2], 0);
+      patchVersion = safe_convert::stringTo(match[3], 0);
    }
    else
    {
