@@ -379,7 +379,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
   list(APPEND SERVER_SOURCE_FILES ${SERVER_TEST_FILES})
 
-  add_executable(rstudio-server-tests
+  add_executable(rserver-tests
      TestMain.cpp
      ${SERVER_TEST_FILES}
      ${SERVER_SOURCE_FILES}
@@ -387,7 +387,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ${SERVER_HEADER_FILES}
   )
 
-  target_link_libraries(rstudio-server-tests
+  target_link_libraries(rserver-tests
      rstudio-core
      rstudio-server-core
      rstudio-monitor

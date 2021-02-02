@@ -88,7 +88,7 @@ findLibSegFault
 TEST_SCOPE=
 if [ "$1" == "--scope" ]; then
    if [ "$#" == 1 ]; then
-      printf "Specify scope (core, rsession, r, or (pro-only) filebase or launcher).\n"
+      printf "Specify scope (core, rserver, rsession, r, or (pro-only) filebase or launcher).\n"
       exit 1
    fi
 
@@ -151,6 +151,16 @@ if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "core" ]; then
     then
         echo Running 'server_core' tests...
         runWatchdogProcess 5m false "${CMAKE_CURRENT_BINARY_DIR}/server_core/rstudio-server-core-tests"
+    fi
+fi
+
+# Run server tests
+if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "rserver" ]; then
+    echo Running 'rserver' tests...
+    if [ -e ${CMAKE_CURRENT_BINARY_DIR}/server/rserver-tests ]
+    then
+        echo Running 'rserver' tests...
+        runWatchdogProcess 5m false "${CMAKE_CURRENT_BINARY_DIR}/server/rserver-tests" -s
     fi
 fi
 
