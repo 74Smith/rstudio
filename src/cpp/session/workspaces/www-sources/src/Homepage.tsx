@@ -640,7 +640,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   }
 
   private navigateSession(session: ISessionFormatted): void {
-    // workaround - VS Code (code-server) cannot handle two session requests sent back-to-back, where
+    // workaround - Non-RStudio sessions cannot handle two requests sent back-to-back, where
     // one of them is cancelled - this causes a 500 error to be returned in the majority of cases
     // for the second (non-cancelled) request - we check here to see if the session is already linked to
     // this is determined by reusing logic from Session.tsx, where we constantly update the session link 
@@ -649,9 +649,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     // if we know the session has a link, we do not attempt to also navigate here, as the browser will
     // already be navigating the user to the session (as a result of clicking the session card)
     // this lets us avoid the aforementioned race condition
-    if (session.workbench === "VS Code") {
+    if (session.workbench !== "RStudio") {
       const status = Session.sessionStatus(this.props.display.model.launcher_sessions, session, false);
-      if (status === "idle") {
+      if (status !== "suspended") {
          return;
       }
     }
