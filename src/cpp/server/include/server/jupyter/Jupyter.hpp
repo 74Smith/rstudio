@@ -50,24 +50,37 @@ struct JupyterVersionInfo
 class JupyterVersion
 {
 public:
+   JupyterVersion(int major, int minor, int patch) :
+      versionMajor_(major), versionMinor_(minor), versionPatch_(patch) {}
+
    JupyterVersion(JupyterSessionType sessionType);
 
    // test constructor
    JupyterVersion(const JupyterVersionInfo& info);
+
+   bool operator<(const JupyterVersion& other) const;
+   bool operator<=(const JupyterVersion& other) const;
+   bool operator>(const JupyterVersion& other) const;
+   bool operator>=(const JupyterVersion& other) const;
+   bool operator==(const JupyterVersion& other) const;
 
    std::string toStr() const;
 
    static const std::string DEFAULT_LAB_VERSION;
    static const std::string DEFAULT_NOTEBOOK_VERSION;
 
-   int majorVersion;
-   int minorVersion;
-   int patchVersion;
+   int versionMajor() const { return versionMajor_; }
+   int versionMinor() const { return versionMinor_; }
+   int versionPatch() const { return versionPatch_; }
 
 private:
    void initialize(const JupyterVersionInfo& info);
    void parseVersion(const std::string& versionStr,
                      const std::string& defaultVersion = std::string());
+
+   int versionMajor_;
+   int versionMinor_;
+   int versionPatch_;
 };
 
 core::system::Options labOptions();

@@ -288,15 +288,13 @@ void sessionContextRequestFilter(
 
             if (context.scope.isJupyter())
             {
-               std::string uri;
+               std::string uri = context.uriWithoutContext;
 
                // if this is a JupyterLab 3.x base URL, we need to go to /lab in order to end up at the right page
                if (context.scope.isJupyterLab() &&
-                   (context.uriWithoutContext.empty() || context.uriWithoutContext == "/") &&
-                   jupyter::labVersion().majorVersion > 2)
+                   (uri.empty() || uri == "/") &&
+                   jupyter::labVersion() >= jupyter::JupyterVersion(3, 0, 0))
                   uri = "/lab";
-               else
-                  uri = context.uriWithoutContext;
 
                pRequest->setUri("/jupyter" + baseAddress + trimmedPrefix + uri);
             }

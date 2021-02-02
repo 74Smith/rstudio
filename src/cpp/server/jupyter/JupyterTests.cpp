@@ -34,9 +34,9 @@ test_context("Jupyter")
       labInfo.version = "auto";
 
       JupyterVersion labVersion(labInfo);
-      CHECK(labVersion.majorVersion == 1);
-      CHECK(labVersion.minorVersion == 2);
-      CHECK(labVersion.patchVersion == 3);
+      CHECK(labVersion.versionMajor() == 1);
+      CHECK(labVersion.versionMinor() == 2);
+      CHECK(labVersion.versionPatch() == 3);
 
       JupyterVersionInfo notebookInfo;
       notebookInfo.defaultVersion = "2.4.5";
@@ -46,9 +46,9 @@ test_context("Jupyter")
       notebookInfo.version = "auto";
 
       JupyterVersion notebookVersion(notebookInfo);
-      CHECK(notebookVersion.majorVersion == 2);
-      CHECK(notebookVersion.minorVersion == 4);
-      CHECK(notebookVersion.patchVersion == 5);
+      CHECK(notebookVersion.versionMajor() == 2);
+      CHECK(notebookVersion.versionMinor() == 4);
+      CHECK(notebookVersion.versionPatch() == 5);
    }
 
    test_that("Specific version specifications work")
@@ -61,9 +61,9 @@ test_context("Jupyter")
       labInfo.jupyterCommand = "lab";
 
       JupyterVersion labVersion(labInfo);
-      CHECK(labVersion.majorVersion == 3);
-      CHECK(labVersion.minorVersion == 15);
-      CHECK(labVersion.patchVersion == 6);
+      CHECK(labVersion.versionMajor() == 3);
+      CHECK(labVersion.versionMinor() == 15);
+      CHECK(labVersion.versionPatch() == 6);
 
       JupyterVersionInfo notebookInfo;
       notebookInfo.defaultVersion = "2.3.4";
@@ -73,9 +73,9 @@ test_context("Jupyter")
       notebookInfo.jupyterCommand = "notebook";
 
       JupyterVersion notebookVersion(notebookInfo);
-      CHECK(notebookVersion.majorVersion == 154);
-      CHECK(notebookVersion.minorVersion == 13);
-      CHECK(notebookVersion.patchVersion == 6421);
+      CHECK(notebookVersion.versionMajor() == 154);
+      CHECK(notebookVersion.versionMinor() == 13);
+      CHECK(notebookVersion.versionPatch() == 6421);
    }
 
    test_that("Short version parsing works")
@@ -88,9 +88,9 @@ test_context("Jupyter")
       labInfo.jupyterCommand = "lab";
 
       JupyterVersion labVersion(labInfo);
-      CHECK(labVersion.majorVersion == 10);
-      CHECK(labVersion.minorVersion == 2);
-      CHECK(labVersion.patchVersion == 0);
+      CHECK(labVersion.versionMajor() == 10);
+      CHECK(labVersion.versionMinor() == 2);
+      CHECK(labVersion.versionPatch() == 0);
 
       JupyterVersionInfo notebookInfo;
       notebookInfo.defaultVersion = "2.3.4";
@@ -100,9 +100,9 @@ test_context("Jupyter")
       notebookInfo.jupyterCommand = "notebook";
 
       JupyterVersion notebookVersion(notebookInfo);
-      CHECK(notebookVersion.majorVersion == 5);
-      CHECK(notebookVersion.minorVersion == 0);
-      CHECK(notebookVersion.patchVersion == 0);
+      CHECK(notebookVersion.versionMajor() == 5);
+      CHECK(notebookVersion.versionMinor() == 0);
+      CHECK(notebookVersion.versionPatch() == 0);
    }
 
    test_that("Invalid version string parsing falls back to default")
@@ -115,9 +115,32 @@ test_context("Jupyter")
       labInfo.jupyterCommand = "lab";
 
       JupyterVersion labVersion(labInfo);
-      CHECK(labVersion.majorVersion == 10);
-      CHECK(labVersion.minorVersion == 12);
-      CHECK(labVersion.patchVersion == 13);
+      CHECK(labVersion.versionMajor() == 10);
+      CHECK(labVersion.versionMinor() == 12);
+      CHECK(labVersion.versionPatch() == 13);
+   }
+
+   test_that("Version comparisons work")
+   {
+      JupyterVersionInfo labInfo;
+      labInfo.defaultVersion = "10.12.13";
+      labInfo.version = ".5d4-a3-invalid";
+      labInfo.friendlyName = "Lab";
+      labInfo.jupyterExe = "/tmp/nonexistent-jupyter-exe";
+      labInfo.jupyterCommand = "lab";
+
+      JupyterVersion labVersion(labInfo);
+      CHECK(labVersion == JupyterVersion(10, 12, 13));
+      CHECK(labVersion < JupyterVersion(10, 12, 15));
+      CHECK(labVersion < JupyterVersion(10, 15, 0));
+      CHECK(labVersion < JupyterVersion(11, 12, 13));
+      CHECK(labVersion <= JupyterVersion(10, 12, 13));
+      CHECK(labVersion <= JupyterVersion(11, 12, 13));
+      CHECK(labVersion > JupyterVersion(10, 12, 12));
+      CHECK(labVersion > JupyterVersion(10, 11, 13));
+      CHECK(labVersion > JupyterVersion(9, 12, 13));
+      CHECK(labVersion >= JupyterVersion(10, 12, 13));
+      CHECK(labVersion >= JupyterVersion(9, 12, 13));
    }
 }
 

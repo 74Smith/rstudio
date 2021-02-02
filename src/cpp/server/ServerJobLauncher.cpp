@@ -1190,16 +1190,30 @@ void setProfile(const std::string& sessionUrl,
       std::string jupyterBaseUrl = baseUrlStr + sessionPrefix;
 
       if (pProfile->context.scope.isJupyterNotebook())
+      {
+         // Jupyter Notebook 6.2.0+ SHOULD respect ServerApp.base_url, and using NotebookApp.base_url
+         // generates a warning - HOWEVER, this DOES NOT WORK so we are forced to continue using the
+         // old configuration parameter
          args.push_back({"--NotebookApp.base_url=" + jupyterBaseUrl, std::string()});
+      }
       else
-         args.push_back({"--LabApp.base_url=" + jupyterBaseUrl, std::string()});
+      {
+         std::string param = jupyter::labVersion() >= jupyter::JupyterVersion(3, 0, 0) ?
+                  "--ServerApp.base_url=" :
+                  "--LabApp.base_url=";
+         args.push_back({param + jupyterBaseUrl, std::string()});
+      }
 
       // set the timeout arguments to automatically cull unused sessions
       if (jupyter::options().sessionCullMinutes() > 0)
       {
+         // similar to base_url above, shutdown_no_activity_timeout has moved to ServerApp, but Jupyter Notebooks
+         // aren't properly forwarding the configuration parameter, so we have to use the old one
          std::string shutdownSecondsStr =
                safe_convert::numberToString(jupyter::options().sessionShutdownMinutes() * 60);
          args.push_back({"--NotebookApp.shutdown_no_activity_timeout=" + shutdownSecondsStr, std::string()});
+
+         // same deal - setting this as ServerApp.shutdown_no_activity_timeout doesn't work!
          if (pProfile->context.scope.isJupyterLab())
             args.push_back({"--LabApp.shutdown_no_activity_timeout=" + shutdownSecondsStr, std::string()});
 

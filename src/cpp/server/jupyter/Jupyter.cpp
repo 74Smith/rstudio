@@ -128,11 +128,46 @@ void handleInvalidAuth(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
 } // anonymous namespace
 
+bool JupyterVersion::operator==(const JupyterVersion& other) const
+{
+   return versionMajor() == other.versionMajor() &&
+          versionMinor() == other.versionMinor() &&
+          versionPatch() == other.versionPatch();
+}
+
+bool JupyterVersion::operator<(const JupyterVersion& other) const
+{
+   if (versionMajor() == other.versionMajor())
+   {
+      if (versionMinor() == other.versionMinor())
+         return versionPatch() < other.versionPatch();
+      else
+         return versionMinor() < other.versionMinor();
+   }
+   else
+      return versionMajor() < other.versionMajor();
+}
+
+bool JupyterVersion::operator<=(const JupyterVersion& other) const
+{
+   return !(*this > other);
+}
+
+bool JupyterVersion::operator>(const JupyterVersion& other) const
+{
+   return other < *this;
+}
+
+bool JupyterVersion::operator>=(const JupyterVersion& other) const
+{
+   return !(*this < other);
+}
+
 std::string JupyterVersion::toStr() const
 {
-   return safe_convert::numberToString(majorVersion) + "." +
-          safe_convert::numberToString(minorVersion) + "." +
-          safe_convert::numberToString(patchVersion);
+   return safe_convert::numberToString(versionMajor()) + "." +
+          safe_convert::numberToString(versionMinor()) + "." +
+          safe_convert::numberToString(versionPatch());
 }
 
 void JupyterVersion::parseVersion(const std::string& versionStr,
@@ -142,9 +177,9 @@ void JupyterVersion::parseVersion(const std::string& versionStr,
    boost::regex versionRegex("^([\\d]+)(?:.([\\d]+))?(?:.([\\d]+))?");
    if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
    {
-      majorVersion = safe_convert::stringTo(match[1], 0);
-      minorVersion = safe_convert::stringTo(match[2], 0);
-      patchVersion = safe_convert::stringTo(match[3], 0);
+      versionMajor_ = safe_convert::stringTo(match[1], 0);
+      versionMinor_ = safe_convert::stringTo(match[2], 0);
+      versionPatch_ = safe_convert::stringTo(match[3], 0);
    }
    else
    {
