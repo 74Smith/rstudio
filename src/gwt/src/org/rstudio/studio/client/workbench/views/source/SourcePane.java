@@ -1,7 +1,7 @@
 /*
  * SourcePane.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -62,7 +62,7 @@ public class SourcePane extends LazyPanel implements Display,
    @Override
    protected Widget createWidget()
    {
-	  final int UTILITY_AREA_SIZE = 74;
+     final int UTILITY_AREA_SIZE = 74;
       panel_ = new LayoutPanel();
 
       new AutoGlassAttacher(panel_);

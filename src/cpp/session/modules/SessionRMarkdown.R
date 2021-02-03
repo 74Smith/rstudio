@@ -1,7 +1,7 @@
 #
 # SessionRMarkdown.R
 #
-# Copyright (C) 2020 by RStudio, PBC
+# Copyright (C) 2021 by RStudio, PBC
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -535,6 +535,16 @@
 
 .rs.addFunction("tinytexRoot", function()
 {
+   # check for tlmgr path set via option; the tinytex root directory is
+   # always 2 directories up from that
+   tlmgr <- getOption("tinytex.tlmgr.path", default = NULL)
+   if (!is.null(tlmgr))
+   {
+      root <- dirname(dirname(dirname(tlmgr)))
+      return(root)
+   }
+   
+   # otherwise, use default locations for different platforms
    sysname <- Sys.info()[["sysname"]]
    if (sysname == "Windows")
       file.path(Sys.getenv("APPDATA"), "TinyTeX")
@@ -546,11 +556,7 @@
 
 .rs.addFunction("tinytexBin", function()
 {
-   root <- tryCatch(
-      tinytex:::tinytex_root(),
-      error = function(e) .rs.tinytexRoot()
-   )
-   
+   root <- .rs.tinytexRoot()
    if (!file.exists(root))
       return(NULL)
    

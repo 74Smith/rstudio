@@ -1,7 +1,7 @@
 /*
  * CheckSpelling.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -172,8 +172,8 @@ public class CheckSpelling
                currentPos_,
                wrapped_ ? initialCursorPos_.getPosition() : -1);
 
-         final ArrayList<String> words = new ArrayList<String>();
-         final ArrayList<SpellingDoc.WordRange> checkWords = new ArrayList<SpellingDoc.WordRange>();
+         final ArrayList<String> words = new ArrayList<>();
+         final ArrayList<SpellingDoc.WordRange> checkWords = new ArrayList<>();
 
          SpellingDoc.WordRange lastWord = null;
          for (SpellingDoc.WordRange w : wordSource)

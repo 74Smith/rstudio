@@ -1,7 +1,7 @@
 /*
  * DesktopMainWindow.hpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -75,7 +75,6 @@ public Q_SLOTS:
    void onPdfViewerSyncSource(QString srcFile, int line, int column);
    void onLicenseLost(QString licenseMessage);
    void onUpdateLicenseWarningBar(QString message);
-   void onLoadFailed();
 
    bool isRemoteDesktop() const;
 
@@ -86,7 +85,6 @@ Q_SIGNALS:
 protected Q_SLOTS:
    void onWorkbenchInitialized();
    void onSessionQuit();
-   void onReloadPage();
    void resetMargins();
    void commitDataRequest(QSessionManager &manager);
 
@@ -120,7 +118,9 @@ private:
    void onActivated() override;
 
    void onUrlChanged(QUrl url);
+   void reload();
    void onLoadFinished(bool ok);
+   void onLoadFailed();
 
    void saveRemoteAuthCookies(const boost::function<QList<QNetworkCookie>()>& loadCookies,
                               const boost::function<void(QList<QNetworkCookie>)>& saveCookies,
@@ -138,7 +138,6 @@ private:
    boost::shared_ptr<JobLauncher> pLauncher_;
    ApplicationLaunch *pAppLauncher_;
    QProcess* pCurrentSessionProcess_;
-   QTimer* reloadTimer_;
 
    boost::mutex mutex_;
    bool isErrorDisplayed_;

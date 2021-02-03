@@ -1,7 +1,7 @@
 /*
  * tex.ts
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,6 +18,13 @@
 //   0: Not tex content
 //  >1: Length of valid tex string
 export function texLength(text: string) {
+
+  // if tex includes newlines it's auto-valid (could be math)
+  if (text.includes('\n')) {
+    return text.length;
+  }
+  
+
   let braceLevel = 0;
   let bracketLevel = 0;
 

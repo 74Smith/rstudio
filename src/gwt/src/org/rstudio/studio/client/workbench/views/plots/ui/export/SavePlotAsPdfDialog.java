@@ -1,7 +1,7 @@
 /*
  * SavePlotAsPdfDialog.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -529,7 +529,7 @@ public class SavePlotAsPdfDialog extends ModalDialogBase
       private ListBox paperSizeListBox_;
       private final TextBox widthTextBox_;
       private final TextBox heightTextBox_;
-      private final List<PaperSize> paperSizes_ = new ArrayList<PaperSize>(); 
+      private final List<PaperSize> paperSizes_ = new ArrayList<>(); 
       private final NumberFormat sizeFormat_ = NumberFormat.getFormat("##0.00");
       
       private final double kMimimumSize = 3.0;

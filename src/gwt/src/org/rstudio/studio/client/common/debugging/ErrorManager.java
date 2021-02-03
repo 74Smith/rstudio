@@ -1,7 +1,7 @@
 /*
  * ErrorManager.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -171,7 +171,7 @@ public class ErrorManager
 
    private void setErrorManagementType(String type)
    {
-      setErrorManagementType(type, new QuietServerRequestCallback<Void>());
+      setErrorManagementType(type, new QuietServerRequestCallback<>());
    }
 
    private void syncHandlerCommandsCheckedState()

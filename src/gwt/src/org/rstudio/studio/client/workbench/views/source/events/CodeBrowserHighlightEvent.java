@@ -1,7 +1,7 @@
 /*
  * CodeBrowserHighlightEvent.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -31,8 +31,7 @@ public class CodeBrowserHighlightEvent
       void onCodeBrowserHighlight(CodeBrowserHighlightEvent event);
    }
 
-   public static final GwtEvent.Type<CodeBrowserHighlightEvent.Handler> TYPE =
-      new GwtEvent.Type<CodeBrowserHighlightEvent.Handler>();
+   public static final GwtEvent.Type<CodeBrowserHighlightEvent.Handler> TYPE = new GwtEvent.Type<>();
    
    public CodeBrowserHighlightEvent()
    {

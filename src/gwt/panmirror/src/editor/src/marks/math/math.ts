@@ -1,7 +1,7 @@
 /*
  * math.ts
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -185,10 +185,11 @@ const extension = (context: ExtensionContext): Extension | null => {
     },
 
     inputRules: (schema: Schema, filter: MarkInputRuleFilter) => {
+      const kInlineMathInputRulePattern = '\\$[^ ][^\\$]*?[^\\ ]?\\$';
       return [
         // inline math
         new InputRule(
-          new RegExp('(^|[^`])' + kInlineMathPattern + '$'),
+          new RegExp('(^|[^`])' + kInlineMathInputRulePattern + '$'),
           (state: EditorState, match: string[], start: number, end: number) => {
             if (!markIsActive(state, schema.marks.math) && filter(state, start, end)) {
               const tr = state.tr;

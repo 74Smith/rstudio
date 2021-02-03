@@ -1,7 +1,7 @@
 /*
  * CodeBrowserCreatedEvent.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -29,8 +29,7 @@ public class CodeBrowserCreatedEvent
       void onCodeBrowserCreated(CodeBrowserCreatedEvent event);
    }
 
-   public static final GwtEvent.Type<CodeBrowserCreatedEvent.Handler> TYPE =
-      new GwtEvent.Type<CodeBrowserCreatedEvent.Handler>();
+   public static final GwtEvent.Type<CodeBrowserCreatedEvent.Handler> TYPE = new GwtEvent.Type<>();
    
    public CodeBrowserCreatedEvent()
    {

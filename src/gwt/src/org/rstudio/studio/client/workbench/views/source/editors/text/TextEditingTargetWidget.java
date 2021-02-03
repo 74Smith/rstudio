@@ -1,7 +1,7 @@
 /*
  * TextEditingTargetWidget.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -1091,7 +1091,7 @@ public class TextEditingTargetWidget
 
       Command onInstall = () -> {
          // Form a list of all the dependencies to install
-         ArrayList<Dependency> deps = new ArrayList<Dependency>();
+         ArrayList<Dependency> deps = new ArrayList<>();
          for (String pkg: packages)
             deps.add(Dependency.cranPackage(pkg));
 

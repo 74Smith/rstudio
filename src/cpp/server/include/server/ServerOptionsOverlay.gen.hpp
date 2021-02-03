@@ -1,7 +1,7 @@
 /*
  * ServerOptionsOverlay.gen.hpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -99,7 +99,7 @@
 #define kFilebasePath                                "filebase-path"
 #define kRSessionCollabServer                        "rsession-collab-server"
 #define kRSessionExecCommand                         "rsession-exec-command"
-#define kRSessionNoProfile                           "session-no-profile"
+#define kRSessionNoProfile                           "rsession-no-profile"
 #define kRSessionDiagnosticsEnabled                  "rsession-diagnostics-enabled"
 #define kRSessionDiagnosticsDir                      "rsession-diagnostics-dir"
 #define kRSessionDiagnosticsStraceEnabled            "rsession-diagnostics-strace-enabled"

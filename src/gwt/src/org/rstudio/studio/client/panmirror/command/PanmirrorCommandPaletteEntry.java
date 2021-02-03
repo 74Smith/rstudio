@@ -1,7 +1,7 @@
 /*
  * PanmirrorCommandPaletteEntry.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -59,7 +59,7 @@ public class PanmirrorCommandPaletteEntry extends CommandPaletteCommand
 
    private static List<KeySequence> keySequence(PanmirrorCommandUI command)
    {
-      List<KeySequence> keys = new ArrayList<KeySequence>();
+      List<KeySequence> keys = new ArrayList<>();
       KeySequence keySequence = command.getKeySequence();
       if (keySequence != null)
          keys.add(keySequence);

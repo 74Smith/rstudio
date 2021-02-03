@@ -1,7 +1,7 @@
 /*
  * DefaultChunkOptionsPopupPanel.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -111,15 +111,15 @@ public class DefaultChunkOptionsPopupPanel extends ChunkOptionsPopupPanel
    private Pair<String, String> getChunkHeaderBounds(String modeId)
    {
       if (modeId == "mode/rmarkdown")
-         return new Pair<String, String>("```{", "}");
+         return new Pair<>("```{", "}");
       else if (modeId == "mode/sweave")
-         return new Pair<String, String>("<<", ">>=");
+         return new Pair<>("<<", ">>=");
       else if (modeId == "mode/rhtml")
-         return new Pair<String, String>("<!--", "");
+         return new Pair<>("<!--", "");
       else if (modeId == "mode/c_cpp")
-         return new Pair<String, String>("/***", "");
+         return new Pair<>("/***", "");
       else if (modeId == "mode/r")  // Used in visual mode for embedded chunk editor
-         return new Pair<String, String>("{", "}");
+         return new Pair<>("{", "}");
       
       return null;
    }

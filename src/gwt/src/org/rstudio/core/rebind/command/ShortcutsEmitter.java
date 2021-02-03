@@ -1,7 +1,7 @@
 /*
  * ShortcutsEmitter.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -92,7 +92,7 @@ public class ShortcutsEmitter
    
    private static List<String> preprocessShortcutValue(String shortcutValue)
    {
-      List<String> shortcuts = new ArrayList<String>();
+      List<String> shortcuts = new ArrayList<>();
       
       for (String keySequence : shortcutValue.split("\\|"))
       {
@@ -118,7 +118,7 @@ public class ShortcutsEmitter
                               String title,
                               String disableModes) throws UnableToCompleteException
    {
-      List<ShortcutKeyCombination> keys = new ArrayList<ShortcutKeyCombination>();
+      List<ShortcutKeyCombination> keys = new ArrayList<>();
       
       for (String keyCombination : shortcut.split("\\s+"))
       {

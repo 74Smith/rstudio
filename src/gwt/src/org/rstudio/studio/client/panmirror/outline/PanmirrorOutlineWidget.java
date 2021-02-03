@@ -1,7 +1,7 @@
 /*
  * PanmirrorOutlineWidget.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -195,7 +195,7 @@ public class PanmirrorOutlineWidget extends Composite
    
    private ArrayList<PanmirrorOutlineItem> flattenOutline(PanmirrorOutlineItem[] items)
    {
-      ArrayList<PanmirrorOutlineItem> flattenedItems = new ArrayList<PanmirrorOutlineItem>();
+      ArrayList<PanmirrorOutlineItem> flattenedItems = new ArrayList<>();
       String chunkPref = pPrefs_.get().docOutlineShow().getValue();
       doFlattenOutline(items, flattenedItems, chunkPref);
       return flattenedItems;

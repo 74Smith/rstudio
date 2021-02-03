@@ -1,7 +1,7 @@
 /*
  * Api.cpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -148,11 +148,12 @@ Api::Api(const std::string& pluginName,
          const boost::posix_time::time_duration& jobPruneCheckTime,
          const boost::shared_ptr<IFrameworkCommunicator>& comms,
          core::system::AsioProcessSupervisor& supervisor,
-         const boost::posix_time::time_duration& nodeConnectionTimeout) :
+         const boost::posix_time::time_duration& nodeConnectionTimeout,
+         const boost::posix_time::time_duration& streamIdleTimeout) :
    ApiBase(comms),
    comms_(comms),
    fileUtils_(hostname, scratchPath, saveUnspecifiedOutput),
-   nodeManager_(new NodeManager(comms->ioService(), fileUtils_, pluginName, hostname, nodeConnectionTimeout)),
+   nodeManager_(new NodeManager(comms->ioService(), fileUtils_, pluginName, hostname, nodeConnectionTimeout, streamIdleTimeout)),
    hostname_(hostname),
    jobExpirationTime_(jobExpirationTime),
    jobPruneCheckTime_(jobPruneCheckTime),

@@ -1,7 +1,7 @@
 /*
  * CollabExternalEditEvent.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -30,8 +30,7 @@ public class CollabExternalEditEvent
       void onCollabExternalEdit(CollabExternalEditEvent event);
    }
 
-   public static final GwtEvent.Type<CollabExternalEditEvent.Handler> TYPE =
-      new GwtEvent.Type<CollabExternalEditEvent.Handler>();
+   public static final GwtEvent.Type<CollabExternalEditEvent.Handler> TYPE = new GwtEvent.Type<>();
 
    public CollabExternalEditEvent()
    {

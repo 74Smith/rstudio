@@ -1,7 +1,7 @@
 /*
  * ChunkOutputGallery.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -73,7 +73,7 @@ public class ChunkOutputGallery extends Composite
       ChunkOutputPresenter.Host host,
       ChunkOutputSize chunkOutputSize)
    {
-      pages_ = new ArrayList<ChunkOutputPage>();
+      pages_ = new ArrayList<>();
       host_ = host;
       chunkOutputSize_ = chunkOutputSize;
       initWidget(uiBinder.createAndBindUi(this));

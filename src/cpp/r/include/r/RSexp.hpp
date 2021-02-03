@@ -1,7 +1,7 @@
 /*
  * RSexp.hpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -21,6 +21,8 @@
 #include <deque>
 #include <map>
 #include <set>
+
+#include <yaml-cpp/yaml.h>
 
 #include <boost/function.hpp>
 #include <boost/shared_ptr.hpp>
@@ -139,6 +141,7 @@ core::Error extract(SEXP valueSEXP, core::json::Value* pJson);
 // create SEXP from c++ type
 SEXP create(SEXP valueSEXP, Protect* pProtect);
 SEXP create(const core::json::Value& value, Protect* pProtect);
+SEXP create(const YAML::Node& node, Protect* pProtect);
 SEXP create(const char* value, Protect* pProtect);
 SEXP create(const std::string& value, Protect* pProtect);
 SEXP create(int value, Protect* pProtect);

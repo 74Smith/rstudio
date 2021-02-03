@@ -1,7 +1,7 @@
 /*
  * FileSystemDialog.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -325,7 +325,7 @@ public abstract class FileSystemDialog extends ModalDialogBase
       if (items == null)
          return new FileSystemItem[0];
 
-      ArrayList<FileSystemItem> filtered = new ArrayList<FileSystemItem>();
+      ArrayList<FileSystemItem> filtered = new ArrayList<>();
       for (int i = 0; i < items.length; i++)
       {
          if (items[i].isDirectory())

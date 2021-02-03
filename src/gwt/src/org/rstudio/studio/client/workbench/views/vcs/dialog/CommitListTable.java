@@ -1,7 +1,7 @@
 /*
  * CommitListTable.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -237,7 +237,7 @@ public class CommitListTable extends MultiSelectCellTable<CommitInfo>
       setColumnWidth(authorCol, "33%");
       setColumnWidth(dateCol, "100px");
 
-      selectionModel_ = new SingleSelectionModel<CommitInfo>();
+      selectionModel_ = new SingleSelectionModel<>();
       setSelectionModel(selectionModel_);
 
    }

@@ -1,7 +1,7 @@
 /*
  * DirtyState.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -24,7 +24,6 @@ import com.google.gwt.event.shared.HandlerRegistration;
 import org.rstudio.studio.client.common.ReadOnlyValue;
 import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.UndoRedoEvent;
-import org.rstudio.studio.client.workbench.views.source.editors.text.events.UndoRedoHandler;
 
 public class DirtyState implements ReadOnlyValue<Boolean>
 {
@@ -37,7 +36,7 @@ public class DirtyState implements ReadOnlyValue<Boolean>
       else
          markClean();
 
-      editor_.addUndoRedoHandler(new UndoRedoHandler()
+      editor_.addUndoRedoHandler(new UndoRedoEvent.Handler()
       {
          public void onUndoRedo(UndoRedoEvent event)
          {

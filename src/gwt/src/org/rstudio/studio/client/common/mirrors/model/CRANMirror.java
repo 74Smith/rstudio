@@ -1,7 +1,7 @@
 /*
  * CRANMirror.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -70,7 +70,7 @@ public class CRANMirror extends UserPrefs.CranMirror
    {
       setURL(cran);
 
-      ArrayList<String> entries = new ArrayList<String>();
+      ArrayList<String> entries = new ArrayList<>();
       for (CRANMirror repo : repos)
       {
          if (!repo.getName().toLowerCase().equals("cran"))
@@ -89,7 +89,7 @@ public class CRANMirror extends UserPrefs.CranMirror
 
    public final ArrayList<CRANMirror> getSecondaryRepos()
    {
-      ArrayList<CRANMirror> repos = new ArrayList<CRANMirror>();
+      ArrayList<CRANMirror> repos = new ArrayList<>();
 
       String secondary = getSecondary();
       if (StringUtil.isNullOrEmpty(secondary))

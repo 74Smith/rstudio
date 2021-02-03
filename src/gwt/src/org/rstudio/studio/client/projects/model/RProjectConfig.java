@@ -1,7 +1,7 @@
 /*
  * RProjectConfig.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -264,7 +264,7 @@ public class RProjectConfig extends JavaScriptObject
                                           boolean namespace,
                                           boolean vignette)
    {
-      ArrayList<String> roclets = new ArrayList<String>();
+      ArrayList<String> roclets = new ArrayList<>();
       if (rd)
          roclets.add(ROXYGENIZE_RD);
       if (collate)

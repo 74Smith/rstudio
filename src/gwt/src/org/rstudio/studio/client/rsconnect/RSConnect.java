@@ -1,7 +1,7 @@
 /*
  * RSConnect.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -1017,8 +1017,7 @@ public class RSConnect implements SessionInitEvent.Handler,
 
       // If we know the most recent deployment of the directory, act on that
       // deployment by default
-      final ArrayList<RSConnectDeploymentRecord> recordList =
-            new ArrayList<RSConnectDeploymentRecord>();
+      final ArrayList<RSConnectDeploymentRecord> recordList = new ArrayList<>();
       RSConnectDeploymentRecord lastRecord = dirState_.getLastDeployment(dir);
       if (lastRecord != null)
       {

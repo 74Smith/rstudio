@@ -1,7 +1,7 @@
 /*
  * SoftDismissPopupPanel.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -94,7 +94,7 @@ public class SoftDismissPopupPanel extends PopupPanel
          timer_.cancel();
       if (animation_ != null)
          animation_.cancel();
-      ArrayList<Widget> widgets = new ArrayList<Widget>();
+      ArrayList<Widget> widgets = new ArrayList<>();
       widgets.add(this);
       animation_ = new FadeOutAnimation(widgets, new Command()
       {

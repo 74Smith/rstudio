@@ -1,7 +1,7 @@
 /*
  * Options.hpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -45,6 +45,7 @@ public:
    core::FilePath secureCookieKeyFile() const { return core::FilePath(secureCookieKeyFile_); }
    boost::posix_time::time_duration nodeConnectionTimeout() const;
    bool verifySslCerts() const { return verifySslCerts_; }
+   boost::posix_time::time_duration streamIdleTimeout() const;
 
 protected:
    core::ProgramStatus readImpl(
@@ -62,6 +63,7 @@ private:
    std::string secureCookieKeyFile_;
    int nodeConnectionTimeoutSeconds_;
    bool verifySslCerts_;
+   int streamIdleTimeoutSeconds_;
 };
 
 } // namespace local

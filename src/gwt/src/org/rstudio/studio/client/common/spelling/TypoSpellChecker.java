@@ -1,7 +1,7 @@
 /*
  * SpellChecker.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -66,8 +66,8 @@ public class TypoSpellChecker
       {
          String path = GWT.getHostPageBaseURL() + "dictionaries/" + language_ + "/" + language_;
 
-         final Mutable<String> aff = new Mutable<String>();
-         final Mutable<String> dic = new Mutable<String>();
+         final Mutable<String> aff = new Mutable<>();
+         final Mutable<String> dic = new Mutable<>();
          final Command onReady = () -> {
 
             if (cancelled_ || aff.get() == null || dic.get() == null)

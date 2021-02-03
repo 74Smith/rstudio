@@ -1,7 +1,7 @@
 /*
  * AceEditorNative.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -184,7 +184,7 @@ public class AceEditorNative extends JavaScriptObject
 
    public final HandlerRegistration delegateEventsTo(HasHandlers handlers)
    {
-      final LinkedList<JavaScriptObject> handles = new LinkedList<JavaScriptObject>();
+      final LinkedList<JavaScriptObject> handles = new LinkedList<>();
       handles.add(addDomListener(getTextInputElement(), "keydown", handlers));
       handles.add(addDomListener(getTextInputElement(), "keypress", handlers));
       handles.add(addDomListener(getTextInputElement(), "changeScrollTop", handlers));

@@ -1,7 +1,7 @@
 #
 # SessionReticulate.R
 #
-# Copyright (C) 2020 by RStudio, PBC
+# Copyright (C) 2021 by RStudio, PBC
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -18,6 +18,7 @@
    PYTHON_INITIALIZED = "python_initialized",
    REPL_INITIALIZED   = "repl_initialized",
    REPL_ITERATION     = "repl_iteration",
+   REPL_BUSY          = "repl_busy",
    REPL_TEARDOWN      = "repl_teardown"
 ))
 
@@ -273,6 +274,13 @@
    FALSE
 })
 
+.rs.addFunction("reticulate.replBusy", function(busy)
+{
+   .rs.reticulate.enqueueClientEvent(
+      .rs.reticulateEvents$REPL_BUSY,
+      list(busy = .rs.scalar(busy))
+   )
+})
 
 .rs.addFunction("reticulate.replTeardown", function()
 {
@@ -1496,6 +1504,25 @@ html.heading = _heading
    else
       get(name, envir = parent)
    
+   # is this a null pointer? if so, handle that up-front
+   if (reticulate:::py_is_null_xptr(object))
+   {
+      result <- list(
+         name              = .rs.scalar(name),
+         type              = .rs.scalar("<unknown>"),
+         clazz             = "<unknown>",
+         is_data           = .rs.scalar(TRUE),
+         value             = .rs.scalar("<Null pointer>"),
+         description       = .rs.scalar("<Null pointer>"),
+         size              = .rs.scalar(0L),
+         length            = .rs.scalar(0L),
+         contents          = list(),
+         contents_deferred = .rs.scalar(FALSE)
+      )
+      
+      return(result)
+   }
+   
    # is this object 'data'? consider non-callable, non-module objects as data
    isData <- !(
       grepl("^__.*__$", name) ||
@@ -1957,6 +1984,11 @@ options(reticulate.repl.initialize = function()
 options(reticulate.repl.hook = function(buffer, contents, trimmed)
 {
    .rs.reticulate.replHook(buffer, contents, trimmed)
+})
+
+options(reticulate.repl.busy = function(busy)
+{
+   .rs.reticulate.replBusy(busy)
 })
 
 options(reticulate.repl.teardown = function()

@@ -1,7 +1,7 @@
 /*
  * CollabEditorPro.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -689,8 +689,7 @@ public class CollabEditorPro extends CollabEditor
          final FilebaseNative filebase, final boolean follow)
    {
       final String path = "/users/" + user.getClientId() + "/cursor";
-      final ArrayList<FilebaseValueCallback> callbacks = 
-            new ArrayList<FilebaseValueCallback>();
+      final ArrayList<FilebaseValueCallback> callbacks = new ArrayList<>();
       callbacks.add(new FilebaseValueCallback()
       {
          @Override

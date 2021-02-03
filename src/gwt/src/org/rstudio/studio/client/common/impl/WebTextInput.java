@@ -1,7 +1,7 @@
 /*
  * WebTextInput.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -69,7 +69,7 @@ public class WebTextInput implements TextInput
       // This variable introduces a level of pointer indirection that lets us
       // get around passing TextEntryModalDialog a reference to itself in its
       // own constructor.
-      final Value<TextEntryModalDialog> pDialog = new Value<TextEntryModalDialog>(null);
+      final Value<TextEntryModalDialog> pDialog = new Value<>(null);
 
       final TextEntryModalDialog dialog = new TextEntryModalDialog(
             title,

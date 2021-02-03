@@ -6,13 +6,13 @@ knit: bookdown::preview_chapter
 
 ## Overview
 
-RStudio Server can be configured to load balance R sessions across two or more nodes within a cluster. This provides both increased capacity as well as higher availability.
+RStudio Workbench can be configured to load balance R sessions across two or more nodes within a cluster. This provides both increased capacity as well as higher availability.
 
-Load balancing with RStudio Server **always** operates in an active-active fashion where all nodes are equally equipped to serve users. All nodes have a primary role.
+Load balancing with RStudio Workbench **always** operates in an active-active fashion where all nodes are equally equipped to serve users. All nodes have a primary role.
 
-Note that load balancing for RStudio Server has some particular "stickiness" requirements stemming from the fact that users must always return to the same R session where their work resides (i.e. their traffic can't be handled by more than one node). As a result, it's not enough to simply place multiple RStudio Servers behind a conventional hardware or software load balancer---additional intelligence and routing is required.
+Note that load balancing for RStudio Workbench has some particular "stickiness" requirements stemming from the fact that users must always return to the same R session where their work resides (i.e. their traffic can't be handled by more than one node). As a result, it's not enough to simply place multiple RStudio Workbench servers behind a conventional hardware or software load balancer---additional intelligence and routing is required.
 
-Key characteristics of the RStudio Server load balancer include:
+Key characteristics of the RStudio Workbench load balancer include:
 
 1. Multiple primary nodes for high availability - all nodes can balance traffic to all other nodes.
 
@@ -22,11 +22,11 @@ Key characteristics of the RStudio Server load balancer include:
 
 4. Works standalone or can be integrated with other front-end load balancing environments.
 
-> **Note:** The standalone load balance and higher availability characteristics of RStudio Server are an exception among RStudio products. RStudio Connect and Shiny Server will require a front-end load balancing under the same scenarios. The use of an external load balancer can still be beneficial in a failover setup. See [External Load Balancers] below for details.
+> **Note:** The standalone load balance and higher availability characteristics of RStudio Workbench are an exception among RStudio products. RStudio Connect and Shiny Server will require a front-end load balancing under the same scenarios. The use of an external load balancer can still be beneficial in a failover setup. See [External Load Balancers] below for details.
 
 ## Load Balancing vs. Job Launcher
 
-The [Job Launcher] is another method supported by RStudio Server to achieve **increased capacity** by allowing sessions to run using a compatible computing infrastructure (i.e. Kubernetes). However, the Job Launcher does not aim to provide **higher availability**. At least two RStudio Server nodes in a load balancing configuration are still required to provide service continuity in failover scenarios.
+The [Job Launcher] is another method supported by RStudio Workbench to achieve **increased capacity** by allowing sessions to run using a compatible computing infrastructure (i.e. Kubernetes). However, the Job Launcher does not aim to provide **higher availability**. At least two RStudio Workbench nodes in a load balancing configuration are still required to provide service continuity in failover scenarios.
 
 > **Note:** The Job Launcher itself can have its own load balancing strategy in place. See the loading balancing section in the [Job Launcher] documentation for more details.
 
@@ -36,7 +36,7 @@ The [Job Launcher] is another method supported by RStudio Server to achieve **in
 
 There are several requirements for nodes within RStudio clusters:
 
-1. All nodes must run the same version of RStudio Server Pro.
+1. All nodes must run the same version of RStudio Workbench.
 
 2. Server configurations (i.e. contents of the `/etc/rstudio` directory) must be identical.
 
@@ -47,11 +47,11 @@ There are several requirements for nodes within RStudio clusters:
 5. User home directories must be accessible via **shared storage** (e.g.
    all nodes mounting the same NFS volume).
    
-   > **Note:** Due to high latencies, use of EFS (Elastic File System) for home directories within AWS is strongly discouraged. If EFS is used, RStudio Server will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
+   > **Note:** Due to high latencies, use of EFS (Elastic File System) for home directories within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
    
 6. An explicit server-wide shared storage path also must be defined. See the [Shared Storage] section for additional details. 
 
-7. RStudio must be configured to use a [PostgreSQL] database, and an empty database must be present for RStudio Server to write important cross-node state. If you have previously run RSP with a [SQLite] database, it is strongly advised that you execute the database [Migration] to the PostgreSQL database first. For more information, see [Database].
+7. RStudio must be configured to use a [PostgreSQL] database, and an empty database must be present for RStudio to write important cross-node state. If you have previously run RStudio with a [SQLite] database, it is strongly advised that you execute the database [Migration] to the PostgreSQL database first. For more information, see [Database].
 
 ### Defining Nodes
 
@@ -111,7 +111,7 @@ You do not need to generate a `secure-cookie-key` file on each server; generate 
 
 #### Key File Location
 
-You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RSP and Package Manager simultaneously. For example:
+You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RStudio Workbench and Package Manager simultaneously. For example:
 
 */etc/rstudio/rserver.conf*
 ```ini
@@ -130,13 +130,13 @@ For convenience, this path will often be located on the same volume used for sha
 
 ### Launcher Considerations
 
-If you are running RStudio Server load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all RSP nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from RSP nodes other than where their sessions were initiated.
+If you are running RStudio Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from Workbench nodes other than where their sessions were initiated.
 
-For more information, see [RStudio Server Pro Integration].
+For more information, see [RStudio Workbench Integration].
 
 ### File Locking
 
-In order to synchronize the creation of sessions across multiple nodes RStudio Server uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. RStudio Server includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
+In order to synchronize the creation of sessions across multiple nodes RStudio Workbench uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. RStudio Workbench includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
 
 ```bash
 $ /usr/lib/rstudio-server/bin/locktester
@@ -246,7 +246,7 @@ Reloading the load balancer configuration will also cause the `rserver-http` pro
 
 ### Troubleshooting
 
-If users are having difficulty accessing RStudio Server in a load balanced configuration it's likely due to one of the load balancing requirements not being satisfied. This section describes several scenarios where a failure due to unsatisfied requirements might occur.
+If users are having difficulty accessing RStudio in a load balanced configuration it's likely due to one of the load balancing requirements not being satisfied. This section describes several scenarios where a failure due to unsatisfied requirements might occur.
 
 #### Node network instability
 
@@ -290,17 +290,17 @@ id -u jsmith
 
 If NFS volumes containing shared storage are unmounted during an RStudio session that session will become unreachable. Furthermore, unmounting can cause loss or corruption of file locks (see section below). If you are having problems related to accessing user directories then fully resetting the connections between RStudio nodes and NFS will often resolve them. To perform a full reset:
 
-1) Stop RStudio Server on all nodes (`sudo rstudio-server stop`).
+1) Stop RStudio on all nodes (`sudo rstudio-server stop`).
 
 2) Fully unmount the NFS volume from all nodes.
 
 3) Remount the NFS volume on all nodes.
 
-4) Restart RStudio Server on all nodes (`sudo rstudio-server start`).
+4) Restart RStudio on all nodes (`sudo rstudio-server start`).
 
 #### File Locking Problems
 
-Shared user storage (e.g. NFS) must support file locking so that RStudio Server can synchronize access to sessions across the various nodes in the cluster. File locking will not work correctly if the clocks on all nodes in the cluster are not synchronized. This condition may be surfaced as 502 HTTP errors. You can verify that file locking is working correctly by following the instructions in the [File Locking] section above.
+Shared user storage (e.g. NFS) must support file locking so that RStudio can synchronize access to sessions across the various nodes in the cluster. File locking will not work correctly if the clocks on all nodes in the cluster are not synchronized. This condition may be surfaced as 502 HTTP errors. You can verify that file locking is working correctly by following the instructions in the [File Locking] section above.
 
 ## Access and Availablity
 
@@ -353,22 +353,22 @@ http {
 
 In this scenario the Nginx software load balancer would be running on **rstudio.example.com** and reverse proxy traffic to **rstudio1.example.com**, **rstudio2.example.com**, etc. Note that one node is designated by convention as the main one so traffic is routed there by default. However, if that node fails then Nginx automatically makes use of the backup nodes.
 
-This is merely one example as there are many ways to route traffic to multiple servers---RStudio Server load balancing is designed to be compatible with all of them.
+This is merely one example as there are many ways to route traffic to multiple servers---RStudio Workbench load balancing is designed to be compatible with all of them.
 
 ### External Load Balancers
 
 When using an external load balancer with a Multiple Node Routing configuration, the external load balancer may be configured as active/active or active/passive.
 
-RStudio Server load balances all requests internally in an active/active way, deciding where new sessions will be started, and routing requests to existing sessions, regardless which RStudio Server node received the initial request from the external load balancer. The RStudio Server node that receives the request will re-route the request appropriately. Therefore, the external load balancer does not determine which RStudio Server node will respond to the request.
+RStudio Workbench load balances all requests internally in an active/active way, deciding where new sessions will be started, and routing requests to existing sessions, regardless which RStudio node received the initial request from the external load balancer. The RStudio node that receives the request will re-route the request appropriately. Therefore, the external load balancer does not determine which RStudio node will respond to the request.
 
-- External load balancer configured as active/passive: All requests are routed by the external load balancer to a single RStudio Server node. If that node becomes unavailable or unresponsive, the external load balancer will select a different RStudio Server node. The RStudio Server node may route the request to another node to handle the request. The external load balancer provides failover / high availability, while RStudio Server’s load balancer provides scalability across nodes.
+- External load balancer configured as active/passive: All requests are routed by the external load balancer to a single RStudio node. If that node becomes unavailable or unresponsive, the external load balancer will select a different RStudio node. The RStudio node may route the request to another node to handle the request. The external load balancer provides failover / high availability, while RStudio Workbench’s load balancer provides scalability across nodes.
 
-- External load balancer configured as active/active: Per above, the RStudio Server’s internal load balancer may re-route the request to another node. Consequently, having the external load balancer select different nodes per request will not actually help balance the session load. Again, the external load balancer provides high availability, while scalability is still provided by the internal load balancer.
+- External load balancer configured as active/active: Per above, RStudio Workbench’s internal load balancer may re-route the request to another node. Consequently, having the external load balancer select different nodes per request will not actually help balance the session load. Again, the external load balancer provides high availability, while scalability is still provided by the internal load balancer.
 
 
 ### Using SSL
 
-If you are running an RStudio Server on a public facing network then using SSL encryption is strongly recommended. Without this all user session data is sent in the clear and can be intercepted by malicious parties.
+If you are running RStudio Workbench on a public facing network then using SSL encryption is strongly recommended. Without this all user session data is sent in the clear and can be intercepted by malicious parties.
 
 The recommended SSL configuration depends on which access topology you've deployed:
 
@@ -423,7 +423,7 @@ The `custom` balancing method calls out to external script to make load balancin
 balancer = custom
 ```
 
-When `custom` is specified, RStudio Server will execute the following script when it needs to make a choice about which node to start a new session on:
+When `custom` is specified, RStudio Workbench will execute the following script when it needs to make a choice about which node to start a new session on:
 
 ```bash
 /usr/lib/rstudio-server/bin/rserver-balancer
@@ -448,4 +448,4 @@ diagnostics = tmp
 
 Set this on *every* server in the cluster, and restart the servers to apply the change. This will write a file `/tmp/rstudio-load-balancer-diagnostics` on each server containing the diagnostic information.
 
-The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your RStudio Server Pro instance runs non-daemonized.
+The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your RStudio Workbench instance runs non-daemonized.

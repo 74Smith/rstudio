@@ -1,7 +1,7 @@
 /*
  * PanmirrorUIMath.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -31,7 +31,7 @@ public class PanmirrorUIMath {
    
    public Promise<Boolean> typeset(Element el, String text, boolean priority)
    {
-      return new Promise<Boolean>((ResolveCallbackFn<Boolean> resolve, RejectCallbackFn reject) -> {
+      return new Promise<>((ResolveCallbackFn<Boolean> resolve, RejectCallbackFn reject) -> {
          MathJaxLoader.withMathJaxLoaded((alreadyLoaded) -> {
             MathJaxTypeset.typeset(el, text, priority, (error) -> {
                resolve.onInvoke(error);

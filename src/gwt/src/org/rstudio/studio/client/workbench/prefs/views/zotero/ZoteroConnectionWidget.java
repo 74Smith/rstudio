@@ -1,7 +1,7 @@
 /*
  * ZoteroConnectionWidget.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -36,13 +36,13 @@ public class ZoteroConnectionWidget extends Composite
    
       HorizontalPanel panel = new HorizontalPanel();
       
-      ArrayList<String> options = new ArrayList<String>();
+      ArrayList<String> options = new ArrayList<>();
       options.add("(None)");
       if (!webOnly())
          options.add("Local");
       options.add("Web");
       
-      ArrayList<String> values = new ArrayList<String>();
+      ArrayList<String> values = new ArrayList<>();
       values.add(UserStateAccessor.ZOTERO_CONNECTION_TYPE_NONE);
       if (!webOnly())
          values.add(UserStateAccessor.ZOTERO_CONNECTION_TYPE_LOCAL);

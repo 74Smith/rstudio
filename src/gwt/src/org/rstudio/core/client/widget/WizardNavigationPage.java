@@ -1,7 +1,7 @@
 /*
  * WizardNavigationPage.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -40,7 +40,7 @@ public class WizardNavigationPage<I,T> extends WizardPage<I,T>
            image,
            largeImage,
            pages,
-           pages1 -> new WizardPageSelector<I, T>(pages1));
+           pages1 -> new WizardPageSelector<>(pages1));
    }
 
    public WizardNavigationPage(String title,

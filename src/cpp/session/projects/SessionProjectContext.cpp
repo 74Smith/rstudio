@@ -1,7 +1,7 @@
 /*
  * SessionProjectContext.cpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -886,7 +886,7 @@ Error ProjectContext::readBuildOptions(RProjectBuildOptions* pOptions)
 
    pOptions->makefileArgs = optionsFile.get("makefile_args");
    pOptions->previewWebsite = optionsFile.getBool("preview_website", true);
-   pOptions->livePreviewWebsite = optionsFile.getBool("live_preview_website", true);
+   pOptions->livePreviewWebsite = optionsFile.getBool("live_preview_website", false);
    pOptions->websiteOutputFormat = optionsFile.get("website_output_format", "all");
    pOptions->autoRoxygenizeForCheck = optionsFile.getBool(
                                        "auto_roxygenize_for_check",

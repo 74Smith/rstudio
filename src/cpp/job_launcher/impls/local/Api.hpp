@@ -1,7 +1,7 @@
 /*
  * Api.hpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -52,7 +52,8 @@ public:
        const boost::posix_time::time_duration& jobPruneCheckTime,
        const boost::shared_ptr<IFrameworkCommunicator>& comms,
        core::system::AsioProcessSupervisor& supervisor,
-       const boost::posix_time::time_duration& nodeConnectionTimeout = boost::posix_time::pos_infin);
+       const boost::posix_time::time_duration& nodeConnectionTimeout = boost::posix_time::pos_infin,
+       const boost::posix_time::time_duration& streamIdleTimeout = boost::posix_time::pos_infin);
 
    virtual ~Api();
    virtual core::Error init();

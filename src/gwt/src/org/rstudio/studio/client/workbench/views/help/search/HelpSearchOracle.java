@@ -1,7 +1,7 @@
 /*
  * HelpSearchOracle.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -48,8 +48,7 @@ public class HelpSearchOracle extends SuggestOracle
          {
             int maxCount = Math.min(suggestions.length(), request.getLimit());
 
-            ArrayList<SearchSuggestion> results =
-               new ArrayList<SearchSuggestion>();
+            ArrayList<SearchSuggestion> results = new ArrayList<>();
             for (int i = 0; i< maxCount; i++)
                results.add(new SearchSuggestion(suggestions.get(i)));
             

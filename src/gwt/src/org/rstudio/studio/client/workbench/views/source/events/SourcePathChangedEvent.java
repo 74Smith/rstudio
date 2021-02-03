@@ -1,7 +1,7 @@
 /*
  * SourcePathChangedEvent.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -29,8 +29,7 @@ public class SourcePathChangedEvent
       void onSourcePathChanged(SourcePathChangedEvent event);
    }
 
-   public static final GwtEvent.Type<SourcePathChangedEvent.Handler> TYPE =
-      new GwtEvent.Type<SourcePathChangedEvent.Handler>();
+   public static final GwtEvent.Type<SourcePathChangedEvent.Handler> TYPE = new GwtEvent.Type<>();
    
    public SourcePathChangedEvent()
    {

@@ -1,7 +1,7 @@
 /*
  * ClientStateValue.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -67,7 +67,7 @@ public abstract class ClientStateValue<T> implements SaveClientStateEvent.Handle
    {
       JsObject grp = state.peek(group_);
       T obj = doGet(grp, name_);
-      valueTracker_ = new ValueChangeTracker<T>(obj);
+      valueTracker_ = new ValueChangeTracker<>(obj);
       onInit(obj);
 
       EventBus evt = RStudioGinjector.INSTANCE.getEventBus();

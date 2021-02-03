@@ -1,7 +1,7 @@
 /*
  * LocatorPanel.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -180,7 +180,7 @@ public class LocatorPanel extends LayoutPanel
          public void run()
          {
             feedbackTimer_ = null;
-            ArrayList<Widget> widgets = new ArrayList<Widget>();
+            ArrayList<Widget> widgets = new ArrayList<>();
             widgets.add(feedbackImage_);
             feedbackAnimation_ = new FadeOutAnimation(widgets,
                                                       new Command() {

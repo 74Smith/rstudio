@@ -1,7 +1,7 @@
 /*
  * FindOutputPane.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -166,7 +166,8 @@ public class FindOutputPane extends WorkbenchPane
             new FindOutputCodec(resources),
             resources.styles().selectedRow(),
             true,
-            false);
+            false,
+            "Find in Files Results");
       FontSizer.applyNormalFontSize(table_);
       table_.addStyleName(resources.styles().findOutput());
       table_.addClickHandler(new ClickHandler()
@@ -340,10 +341,11 @@ public class FindOutputPane extends WorkbenchPane
    }
 
    @Override
-   public void updateSearchLabel(String query, String path)
+   public void updateSearchLabel(String query, String path, boolean wholeWord)
    {
+      String intro = wholeWord ? "Results for whole word " : "Results for ";
       SafeHtmlBuilder builder = new SafeHtmlBuilder();
-      builder.appendEscaped("Results for ")
+      builder.appendEscaped(intro)
             .appendHtmlConstant("<strong>")
             .appendEscaped(query)
             .appendHtmlConstant("</strong>")
@@ -353,10 +355,11 @@ public class FindOutputPane extends WorkbenchPane
    }
 
    @Override
-   public void updateSearchLabel(String query, String path, String replace)
+   public void updateSearchLabel(String query, String path, String replace, boolean wholeWord)
    {
+      String intro = wholeWord ? "Replace results for whole word " : "Replace results for ";
       SafeHtmlBuilder builder = new SafeHtmlBuilder();
-      builder.appendEscaped("Replace results for ")
+      builder.appendEscaped(intro)
             .appendHtmlConstant("<strong>")
             .appendEscaped(query)
             .appendHtmlConstant("</strong>")
@@ -370,10 +373,12 @@ public class FindOutputPane extends WorkbenchPane
    }
 
    @Override
-   public void updateSearchLabel(String query, String path, String replace, int successCount, int errorCount)
+   public void updateSearchLabel(String query, String path, String replace,
+                                 boolean wholeWord, int successCount, int errorCount)
    {
+      String intro = wholeWord ? "Replace results for whole word " : "Replace results for ";
       SafeHtmlBuilder builder = new SafeHtmlBuilder();
-      builder.appendEscaped("Replace results for ")
+      builder.appendEscaped(intro)
             .appendHtmlConstant("<strong>")
             .appendEscaped(query)
             .appendHtmlConstant("</strong>")

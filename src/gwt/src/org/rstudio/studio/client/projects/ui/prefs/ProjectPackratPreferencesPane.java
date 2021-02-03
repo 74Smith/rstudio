@@ -1,7 +1,7 @@
 /*
  * ProjectPackratPreferencesPane.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -211,7 +211,7 @@ public class ProjectPackratPreferencesPane extends ProjectPreferencesPane
       List<String> values = Arrays.asList(value.split("\\s*,\\s*"));
 
       // remove entries that are only whitespace
-      ArrayList<String> result = new ArrayList<String>();
+      ArrayList<String> result = new ArrayList<>();
       for (String s : values)
       {
          if (!StringUtil.isNullOrEmpty(s))

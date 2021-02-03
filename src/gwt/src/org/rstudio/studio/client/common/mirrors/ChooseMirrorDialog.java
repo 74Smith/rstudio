@@ -1,7 +1,7 @@
 /*
  * ChooseMirrorDialog.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -186,7 +186,7 @@ public class ChooseMirrorDialog extends ModalDialog<CRANMirror>
          public void onResponseReceived(JsArray<CRANMirror> mirrors)
          {   
             // keep internal list of mirrors 
-            mirrors_ = new ArrayList<CRANMirror>(mirrors.length());
+            mirrors_ = new ArrayList<>(mirrors.length());
             
             // create list box and select default item
             listBox_ = new ListBox();

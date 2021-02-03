@@ -1,7 +1,7 @@
 /*
  * WindowFrame.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -400,11 +400,11 @@ public class WindowFrame extends Composite
    private Widget main_;
    private Widget header_;
    private Widget fill_;
-   private HashMap<Integer, Widget> contextButtons_ = new HashMap<Integer, Widget>();
+   private final HashMap<Integer, Widget> contextButtons_ = new HashMap<>();
    private HandlerRegistration ensureVisibleRegistration_;
    private HandlerRegistration ensureHeightRegistration_;
    private Widget previousHeader_;
-   private FlowPanel buttonsArea_;
+   private final FlowPanel buttonsArea_;
 
    // Injected ----
    private EventBus events_;

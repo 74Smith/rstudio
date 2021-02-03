@@ -2,7 +2,7 @@
  *
  * DocTabLayoutPanel.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -15,8 +15,11 @@
  */
 package org.rstudio.core.client.theme;
 
+import com.google.gwt.dom.client.NativeEvent;
+import com.google.gwt.user.client.ui.MenuItem;
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.ClassIds;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.Point;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.DomUtils;
@@ -34,18 +37,25 @@ import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.theme.res.ThemeStyles;
+import org.rstudio.core.client.widget.ToolbarPopupMenu;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.filetypes.FileIcon;
+import org.rstudio.studio.client.common.filetypes.events.CopySourcePathEvent;
+import org.rstudio.studio.client.common.filetypes.events.RenameSourceFileEvent;
 import org.rstudio.studio.client.common.satellite.Satellite;
+import org.rstudio.studio.client.server.model.RequestDocumentCloseEvent;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
+import org.rstudio.studio.client.workbench.views.source.editors.EditingTarget;
+import org.rstudio.studio.client.workbench.views.source.events.CloseAllSourceDocsExceptEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragInitiatedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragStartedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragStateChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocWindowChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.PopoutDocInitiatedEvent;
+import org.rstudio.studio.client.workbench.views.source.events.SourceFileSavedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DocTabDragParams;
 
 import com.google.gwt.animation.client.Animation;
@@ -116,6 +126,15 @@ public class DocTabLayoutPanel
       // to notify us of incoming drags)
       events_ = RStudioGinjector.INSTANCE.getEventBus();
       events_.addHandler(DocTabDragStartedEvent.TYPE, dragManager_);
+
+      events_.addHandler(SourceFileSavedEvent.TYPE, event ->
+      {
+         // update tooltip to reflect current filename after a Rename or Save As
+         DocTab tab = getTabForDocId(event.getDocId());
+         if (tab != null)
+            tab.replaceTooltip(event.getPath());
+      });
+
       commands_ = RStudioGinjector.INSTANCE.getCommands();
 
    }
@@ -186,6 +205,53 @@ public class DocTabLayoutPanel
             super.add(child, text);
          else
             super.insert(child, text, position);
+      }
+
+      // populate tab context menu
+      int widgetIndex = getWidgetIndex(child);
+      if (widgetIndex >= 0)
+      {
+         setTabContextMenuHandler(widgetIndex, contextMenuEvent ->
+         {
+            final ToolbarPopupMenu menu = new ToolbarPopupMenu();
+            final NativeEvent nativeEvent = contextMenuEvent.getNativeEvent();
+
+            EditingTarget target = RStudioGinjector.INSTANCE.getSourceColumnManager().findEditor(docId);
+            if (target != null && target.getExtendedFileType() != null && target.getPath() != null)
+            {
+               final String filePath = target.getPath();
+               menu.addItem(ElementIds.TAB_RENAME_FILE, new MenuItem("Rename", () ->
+               {
+                  events_.fireEvent(new RenameSourceFileEvent(filePath));
+               }));
+               menu.addItem(ElementIds.TAB_COPY_PATH, new MenuItem("Copy Path", () ->
+               {
+                  events_.fireEvent(new CopySourcePathEvent(filePath));
+               }));
+               menu.addSeparator();
+            }
+
+            menu.addItem(ElementIds.TAB_CLOSE, new MenuItem("Close", () ->
+            {
+               events_.fireEvent(new RequestDocumentCloseEvent(docId));
+            }));
+
+            menu.addItem(ElementIds.TAB_CLOSE_ALL, new MenuItem("Close All", () ->
+            {
+               commands_.closeAllSourceDocs().execute();
+            }));
+
+            menu.addItem(ElementIds.TAB_CLOSE_OTHERS, new MenuItem("Close All Others", () ->
+            {
+               events_.fireEvent(new CloseAllSourceDocsExceptEvent(docId));
+            }));
+
+            menu.showRelativeTo(nativeEvent.getClientX(),
+                                nativeEvent.getClientY(),
+                                ElementIds.EDITOR_TAB_CONTEXT);
+            contextMenuEvent.preventDefault();
+            contextMenuEvent.stopPropagation();
+         });
       }
    }
 
@@ -949,7 +1015,7 @@ public class DocTabLayoutPanel
 
             // the data format is docID|windowID; windowID can be omitted if
             // the main window is the origin
-            String pieces[] = data.split("\\|");
+            String[] pieces = data.split("\\|");
             if (pieces.length < 1)
                return;
 
@@ -1329,6 +1395,19 @@ public class DocTabLayoutPanel
          return "text";
       else
          return "application/rstudio-tab";
+   }
+
+   private DocTab getTabForDocId(String docId)
+   {
+      for (int i = 0; i < getWidgetCount(); i++)
+      {
+         DocTab tab = (DocTab)getTabWidget(i);
+         if (StringUtil.equals(tab.getDocId(), docId))
+         {
+            return tab;
+         }
+      }
+      return null;
    }
 
    public static final int BAR_HEIGHT = 24;

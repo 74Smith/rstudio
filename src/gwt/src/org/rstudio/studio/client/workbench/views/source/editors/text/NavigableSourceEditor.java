@@ -1,7 +1,7 @@
 /*
  * NavigableSourceEditor.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,33 +14,33 @@
  */
 package org.rstudio.studio.client.workbench.views.source.editors.text;
 
-import org.rstudio.studio.client.workbench.views.source.events.RecordNavigationPositionHandler;
+import org.rstudio.studio.client.workbench.views.source.events.RecordNavigationPositionEvent;
 import org.rstudio.studio.client.workbench.views.source.model.SourcePosition;
 
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.event.shared.HandlerRegistration;
 
 
-public interface NavigableSourceEditor 
+public interface NavigableSourceEditor
 {
    SourcePosition findFunctionPositionFromCursor(String functionName);
-   
+
    void recordCurrentNavigationPosition();
-   
-   void navigateToPosition(SourcePosition position, 
+
+   void navigateToPosition(SourcePosition position,
                            boolean recordCurrentPosition);
-   
-   void navigateToPosition(SourcePosition position, 
+
+   void navigateToPosition(SourcePosition position,
                            boolean recordCurrentPosition,
                            boolean highlightLine,
                            boolean restoreCursorPosition);
 
    void restorePosition(SourcePosition position);
-   
+
    JsArray<ScopeFunction> getAllFunctionScopes();
-   
+
    boolean isAtSourceRow(SourcePosition position);
-   
+
    HandlerRegistration addRecordNavigationPositionHandler(
-                              RecordNavigationPositionHandler handler);
+                              RecordNavigationPositionEvent.Handler handler);
 }

@@ -1,7 +1,7 @@
 /*
  * PanmirrorDOIServer.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -33,23 +33,23 @@ public class PanmirrorDOIServer
    public PanmirrorDOIServer() {
       RStudioGinjector.INSTANCE.injectMembers(this);
    }
-   
+
    @Inject
    void initialize(PanmirrorDOIServerOperations server)
    {
       server_ = server;
    }
 
-   
+
    public Promise<JavaScriptObject> fetchCSL(String doi, int delayMs)
    {
-      return new Promise<JavaScriptObject>((ResolveCallbackFn<JavaScriptObject> resolve, RejectCallbackFn reject) -> {
+      return new Promise<>((ResolveCallbackFn<JavaScriptObject> resolve, RejectCallbackFn reject) -> {
          server_.doiFetchCSL(
-        		doi,
-            new PromiseServerRequestCallback<JavaScriptObject>(resolve, reject, "Looking up DOI...", delayMs)
+            doi,
+            new PromiseServerRequestCallback<>(resolve, reject, "Looking up DOI...", delayMs)
          );
       });
-   }   
+   }
 
 
    PanmirrorDOIServerOperations server_;

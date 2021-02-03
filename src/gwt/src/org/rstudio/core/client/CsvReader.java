@@ -1,7 +1,7 @@
 /*
  * CsvReader.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -37,7 +37,7 @@ public class CsvReader implements Iterable<String[]>
 
          public String[] next()
          {
-            ArrayList<String> list = new ArrayList<String>();
+            ArrayList<String> list = new ArrayList<>();
             StringBuilder chunk = new StringBuilder();
 
             final int START = 0;

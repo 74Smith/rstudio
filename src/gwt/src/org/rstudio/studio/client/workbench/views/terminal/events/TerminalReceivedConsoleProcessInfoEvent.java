@@ -1,7 +1,7 @@
 /*
  * TerminalReceivedConsoleProcessInfo.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -54,6 +54,5 @@ public class TerminalReceivedConsoleProcessInfoEvent extends GwtEvent<TerminalRe
    }
 
    private ConsoleProcessInfo data_;
-   public static final Type<TerminalReceivedConsoleProcessInfoEvent.Handler> TYPE =
-         new Type<TerminalReceivedConsoleProcessInfoEvent.Handler>();
+   public static final Type<TerminalReceivedConsoleProcessInfoEvent.Handler> TYPE = new Type<>();
 }

@@ -1,7 +1,7 @@
 /*
  * LocalLauncherMain.cpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -189,7 +189,8 @@ int main(int argc, char** argv)
                                                boost::posix_time::hours(1),
                                                comms,
                                                supervisor,
-                                               options.nodeConnectionTimeout()));
+                                               options.nodeConnectionTimeout(),
+                                               options.streamIdleTimeout()));
 
    // initialize process spawning operations
    impls::process_spawning::setRsandboxPath(options.rsandboxPath());

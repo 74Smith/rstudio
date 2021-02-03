@@ -1,7 +1,7 @@
 /*
  * CompletionOptions.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -27,7 +27,7 @@ public class CompletionOptions
 
    public ArrayList<String> getCompletions(String prefix)
    {
-      ArrayList<String> results = new ArrayList<String>();
+      ArrayList<String> results = new ArrayList<>();
       for (int i = 0; i < options_.size(); i++)
       {
          if (options_.get(i).startsWith(prefix) &&
@@ -39,6 +39,6 @@ public class CompletionOptions
       return results;
    }
 
-   private ArrayList<String> options_ = new ArrayList<String>();
-   private ArrayList<String> filterPrefixes_ = new ArrayList<String>();
+   private ArrayList<String> options_ = new ArrayList<>();
+   private ArrayList<String> filterPrefixes_ = new ArrayList<>();
 }

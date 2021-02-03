@@ -1,7 +1,7 @@
 /*
  * c_cpp_style_behaviour.js
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * The Original Code is Ajax.org Code Editor (ACE).
  *
@@ -130,7 +130,7 @@ var CStyleBehaviour = function(codeModel) {
          // Get some needed variables.
          var cursor = editor.getCursorPosition();
          var row = cursor.row;
-         var col = cursor.col;
+         var col = cursor.column;
          var tab = session.getTabString();
          var lines = session.doc.$lines;
          var line = lines[row];

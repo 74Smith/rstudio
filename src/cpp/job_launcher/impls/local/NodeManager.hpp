@@ -1,7 +1,7 @@
 /*
  * NodeManager.hpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -44,7 +44,8 @@ public:
                FileUtils& fileUtils,
                const std::string& pluginName,
                const std::string& hostname,
-               const boost::posix_time::time_duration& nodeConnectionTimeout);
+               const boost::posix_time::time_duration& nodeConnectionTimeout,
+               const boost::posix_time::time_duration& streamIdleTimeout);
    virtual ~NodeManager() {}
 
    core::Error init(const JobRepositoryPtr& jobRepository,
@@ -89,6 +90,7 @@ private:
    boost::shared_ptr<NetworkStateListener> networkStateListener_;
 
    boost::posix_time::time_duration nodeConnectionTimeout_;
+   boost::posix_time::time_duration streamIdleTimeout_;
 
    struct ConnectionState
    {
@@ -131,11 +133,23 @@ private:
    static bool onJobStatusStreamChunkCallback(const boost::weak_ptr<NodeManager>& weak,
                                               const core::http::Response& response,
                                               const std::string& chunk,
-                                              const std::string& node);
+                                              const std::string& node,
+                                              const boost::shared_ptr<boost::asio::deadline_timer>& idleTimer,
+                                              const boost::shared_ptr<std::atomic_bool>& streamRestarted);
 
    bool onJobStatusStreamChunk(const core::http::Response& response,
                                const std::string& chunk,
-                               const std::string& node);
+                               const std::string& node,
+                               const boost::shared_ptr<boost::asio::deadline_timer>& idleTimer,
+                               const boost::shared_ptr<std::atomic_bool>& streamRestarted);
+
+   void maybeRestartJobStatusStream(const std::string& node,
+                                    const boost::shared_ptr<std::atomic_bool>& streamRestarted);
+
+   static void onStreamIdleTimerCallback(const boost::weak_ptr<NodeManager>& weak,
+                                         const boost::system::error_code& ec,
+                                         const std::string& node,
+                                         const boost::shared_ptr<std::atomic_bool>& streamRestarted);
 
    void getJob(const std::string& node,
                const std::string& jobId);

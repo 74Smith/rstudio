@@ -1,7 +1,7 @@
 /*
  * Options.cpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -69,7 +69,7 @@ core::ProgramStatus Options::readImpl(
        value<std::string>(&authToken_),
        "auth token to use for authenticating with Kubernetes")
       ("watch-timeout-seconds",
-       value<unsigned int>(&watchTimeoutSeconds_)->default_value(300), // 5 minutes
+       value<unsigned int>(&watchTimeoutSeconds_)->default_value(180), // 3 minutes
        "timeout for watch endpoints - recommended to have a proactive timeout to prevent hanging streams")
       ("profile-config",
        value<std::string>(&profileConfig_)->default_value(

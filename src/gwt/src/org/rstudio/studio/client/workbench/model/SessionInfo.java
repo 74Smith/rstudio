@@ -1,7 +1,7 @@
 /*
  * SessionInfo.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -641,7 +641,7 @@ public class SessionInfo extends JavaScriptObject
    }-*/;
 
    /**
-    * @return project identifier (only meaningful in RStudio Server Pro)
+    * @return project identifier (only meaningful in RStudio Workbench)
     */
    public final native String getProjectId() /*-{
       return this.project_id;

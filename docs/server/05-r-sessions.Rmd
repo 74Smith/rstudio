@@ -8,7 +8,7 @@ knit: bookdown::preview_chapter
 
 ### Locating R
 
-RStudio Server uses the version of R pointed to by the output of the following command:
+RStudio uses the version of R pointed to by the output of the following command:
 
 ```bash
 $ which R
@@ -30,7 +30,7 @@ Note that this change will not take effect until the server is restarted.
 
 #### Using Multiple Versions of R {.pro-header}
 
-The section above describes how RStudio Server locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R Versions] section describes this in more detail.
+The section above describes how RStudio locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R Versions] section describes this in more detail.
 
 ### Locating Shared Libraries
 
@@ -48,7 +48,7 @@ Note that this change will not take effect until the server is restarted.
 
 #### Profile Script Execution
 
-RStudio Server launches R sessions under a bash login shell. This means that prior to the execution of the R session the bash shell will read and execute commands  from this file if it exists:
+RStudio launches R sessions under a bash login shell. This means that prior to the execution of the R session the bash shell will read and execute commands  from this file if it exists:
 
 ```bash
 /etc/profile
@@ -86,7 +86,7 @@ rsession-no-profile=1
 
 R sessions inherit environment variables that are explicitly exported from the  profile scripts described above. It's also possible to append paths to the `LD_LIBRARY_PATH` environment variable using the `rsession-ld-library-path` option (see previous section for details).
 
-Another source of environment variables are PAM sessions. On Debian/Ubuntu systems, the default PAM profile run by RStudio Server includes the environment variables defined in `/etc/security/pam_env.conf` and `/etc/environment`. To learn more about setting environment variables with PAM you should consult the [PAM Sessions] section as well as the documentation on the `pam_env` module here: [http://linux.die.net/man/8/pam_env](http://linux.die.net/man/8/pam_env).
+Another source of environment variables are PAM sessions. On Debian/Ubuntu systems, the default PAM profile run by RStudio includes the environment variables defined in `/etc/security/pam_env.conf` and `/etc/environment`. To learn more about setting environment variables with PAM you should consult the [PAM Sessions] section as well as the documentation on the `pam_env` module here: [http://linux.die.net/man/8/pam_env](http://linux.die.net/man/8/pam_env).
 
 #### Program Supervisors
 
@@ -100,9 +100,9 @@ rsession-exec-command=nice -n 10
 
 This example uses the `nice` command to run all R sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using user and group profiles (and even specify a custom priority level per user or group). See the [User and Group Profiles] section for more details.
 
-### Diagnosing Session Launch Failures
+### Diagnosing Session Launch Failures {.pro-header}
 
-RStudio Server Pro allows you to launch sessions in a diagnostics mode to capture extended session launch information in the event that you run into problems when starting sessions. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes. To enable collection of this diagnostic data, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
+RStudio Workbench allows you to launch sessions in a diagnostics mode to capture extended session launch information in the event that you run into problems when starting sessions. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes. To enable collection of this diagnostic data, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
 
 */etc/rstudio/rserver.conf*
 
@@ -135,7 +135,7 @@ We recommend that you send these files to RStudio support to aid in troubleshoot
 
 Two of the most common session startup problems are (1) oversized global R environments, which take a long time to load into memory when the session is resumed, and (2) problematic code in `.Rprofile` which takes too long to run or throws errors during startup.
 
-In order to help eliminate these variables as the cause of session startup issues, RStudio Server can start sessions in Safe Mode. This mode starts the session without running `.Rprofile` or restoring the global environment. If a session takes too long to start, the user will be given the option to restart a session in Safe Mode.
+In order to help eliminate these variables as the cause of session startup issues, RStudio can start sessions in Safe Mode. This mode starts the session without running `.Rprofile` or restoring the global environment. If a session takes too long to start, the user will be given the option to restart a session in Safe Mode.
 
 It is also possible to control these features independently, which can be helpful when troubleshooting issues. 
 
@@ -155,7 +155,7 @@ To skip executing `.Rprofile`, append `run_rprofile=0` to the R session's full U
 
 Just like `restore_workspace`, this can only be used prior to the session starting.
 
-Note that Safe Mode is only available when RStudio Server itself is starting sessions, so it is not a useful troubleshooting technique when sessions are being run using the Job Launcher.
+Note that Safe Mode is only available when RStudio itself is starting sessions, so it is not a useful troubleshooting technique when sessions are being run using the Job Launcher.
 
 ## Session Startup Scripts
 
@@ -361,7 +361,7 @@ The `max-processes` setting controls the maximum number of system processes crea
 max-processes = 800
 ```
 
-Note that `max-processes` refers to system processes, not R processes. Users may need to create many system processes in order to use RStudio Server, so we recommend setting this value high and testing the outcome before deploying in production.
+Note that `max-processes` refers to system processes, not R processes. Users may need to create many system processes in order to use RStudio, so we recommend setting this value high and testing the outcome before deploying in production.
 
 This setting applies to all session types (RStudio, Jupyter, and VS Code).
 
@@ -394,7 +394,7 @@ This setting only applies to the RStudio IDE, and does not apply to Jupyter or V
 
 ## Multiple R Sessions {.pro-header}
 
-RStudio Server Professional enables users to have multiple concurrent R sessions on a single server or load balanced cluster of servers (the open-source version of RStudio Server supports only a single session at a time).
+RStudio Workbench enables users to have multiple concurrent R sessions on a single server or load balanced cluster of servers (the open-source version of RStudio Server supports only a single session at a time).
 
 ### Creating New Sessions
 
@@ -422,24 +422,24 @@ server-multiple-sessions=0
 
 ## PAM Sessions {.pro-header}
 
-RStudio Server Professional uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the environment and resources available for R sessions. This is accomplished using the PAM session API. PAM sessions are used for a variety of purposes:
+RStudio Workbench uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the environment and resources available for R sessions. This is accomplished using the PAM session API. PAM sessions are used for a variety of purposes:
 
 - To initialize environment variables 
 - To automatically create local users after authentication or authorization against a directory server.
 - To mount remote drives
 - To initialize and destroy Kerberos tickets
 
-This section explains how to configure and customize PAM sessions with RStudio Server. 
+This section explains how to configure and customize PAM sessions with RStudio Workbench. 
 
 ### Session PAM Profile
 
-For PAM authentication RStudio Server uses the either the `/etc/pam.d/other` profile (Debian/Ubuntu) or `/etc/pam.d/rstudio` profile (RedHat/CentOS). However, for launching R sessions a different PAM profile is used. This is because the launching of R sessions may not coincide with authentication (e.g. returning to the site with login credentials cached in a cookie or resuming a suspended session). Therefore, the PAM directive that enables authentication with `root` privilege only (`auth sufficient pam_rootok.so`) needs to be present in the PAM profile.
+For PAM authentication RStudio Workbench uses the either the `/etc/pam.d/other` profile (Debian/Ubuntu) or `/etc/pam.d/rstudio` profile (RedHat/CentOS). However, for launching R sessions a different PAM profile is used. This is because the launching of R sessions may not coincide with authentication (e.g. returning to the site with login credentials cached in a cookie or resuming a suspended session). Therefore, the PAM directive that enables authentication with `root` privilege only (`auth sufficient pam_rootok.so`) needs to be present in the PAM profile.
 
 > **Note:** Some `sssd` configuration additionally require PAM account verification as `root` to present on both the `auth` and `account` directives in the PAM profile (`auth sufficient pam_rootok.so` and `account sufficient pam_rootok.so`). Be sure to include this if you see errors when starting new R sessions.
 
-The behavior that RStudio Server requires is essentially same as that of the `su` command (impersonation of a user without a password). Therefore by default RStudio Server uses the `/etc/pam.d/su` profile for running R sessions. 
+The behavior that RStudio Workbench requires is essentially same as that of the `su` command (impersonation of a user without a password). Therefore by default RStudio Workbench uses the `/etc/pam.d/su` profile for running R sessions. 
 
-The session PAM profile itself is also run whenever the user accesses the home page. Regardless of where the session actually runs (such as on another machine if using [Job Launcher] sessions), the PAM profile is executed on the RStudio Server instance itself when opened via the home page.
+The session PAM profile itself is also run whenever the user accesses the home page. Regardless of where the session actually runs (such as on another machine if using [Job Launcher] sessions), the PAM profile is executed on the RStudio Workbench instance itself when opened via the home page.
 
 #### Creating a Custom Profile
 
@@ -480,9 +480,9 @@ session    required   pam_limits.so
 
 #### Custom Profile with Passwords
 
-Note that in the above configuration we rely on `pam_rootok.so` to enable authentication without a password. This is necessary because RStudio Server doesn't retain the passwords used during the authentication phase.
+Note that in the above configuration we rely on `pam_rootok.so` to enable authentication without a password. This is necessary because RStudio doesn't retain the passwords used during the authentication phase.
 
-In some situations however passwords are important for more than just authentication. PAM profiles support a `use_first_pass` directive to forward passwords used during authentication  into other modules (for example, to request a Kerberos ticket with `pam_krb5.so` or to mount an encrypted or remote drive with `pam_mount.so`). For these scenarios RStudio Server supports an optional mode to retain passwords after login and then forward them into the PAM session profile. This is enabled via the `auth-pam-sessions-use-password` setting:
+In some situations however passwords are important for more than just authentication. PAM profiles support a `use_first_pass` directive to forward passwords used during authentication  into other modules (for example, to request a Kerberos ticket with `pam_krb5.so` or to mount an encrypted or remote drive with `pam_mount.so`). For these scenarios RStudio Workbench supports an optional mode to retain passwords after login and then forward them into the PAM session profile. This is enabled via the `auth-pam-sessions-use-password` setting:
 
 */etc/rstudio/rserver.conf*
 
@@ -510,9 +510,9 @@ session  required   pam_env.so readenv=1 envfile=/etc/default/locale
 session  required   pam_limits.so
 ```
 
-Note that this configuration requires that RStudio Server retain user passwords in memory. This retention is done using industry best-practices for securing sensitive in-memory data including disabling ptrace and core dumps, using mlock to prevent paging into the swap area, and overwriting the contents of memory prior to freeing it. When using [Job Launcher], the passwords are securely transmitted in encrypted form to different nodes or containers running the R sessions.
+Note that this configuration requires that RStudio Workbench retain user passwords in memory. This retention is done using industry best-practices for securing sensitive in-memory data including disabling ptrace and core dumps, using mlock to prevent paging into the swap area, and overwriting the contents of memory prior to freeing it. When using [Job Launcher], the passwords are securely transmitted in encrypted form to different nodes or containers running the R sessions.
 
-> **Note:** Launcher will require TLS to be configured in order to allow PAM profiles with passwords to be used.
+> **Note:** Launcher will require TLS/SSL to be configured in order to allow PAM profiles with passwords to be used.
 
 #### More Resources
 
@@ -525,7 +525,7 @@ If you want to learn more about PAM profile configuration the following are good
 
 ### PAM Session Cleanup
 
-By default, RStudio Server does not close PAM sessions when their associated R process exits. This is because PAM sessions often initialize and maintain resources that require more persistence that the lifetime of a single R session (e.g. mounted drives, Kerberos tickets, etc.). If a user has multiple active R sessions then closing the PAM session associated with one of them might unmount a drive or revoke a ticket that is still required by another R session.
+By default, RStudio Workbench does not close PAM sessions when their associated R process exits. This is because PAM sessions often initialize and maintain resources that require more persistence that the lifetime of a single R session (e.g. mounted drives, Kerberos tickets, etc.). If a user has multiple active R sessions then closing the PAM session associated with one of them might unmount a drive or revoke a ticket that is still required by another R session.
 
 It is however possible to manually close the PAM session associated with an R session by force suspending it. This can be accomplished in one of two ways:
 
@@ -545,9 +545,9 @@ Note that if you specify this setting be aware that depending upon what resource
 
 ### PAM Sessions with the Job Launcher
 
-When launching sessions via the [Job Launcher], you must also configure PAM on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes). That's because PAM sessions are needed at the point where the R session is run, which for Launcher means some machine/container other than the one where RStudio Server is running. The PAM configuration is still required at the Server machine for authentication purposes.
+When launching sessions via the [Job Launcher], you must also configure PAM on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes). That's because PAM sessions are needed at the point where the R session is run, which for Launcher means some machine/container other than the one where RStudio Workbench is running. The PAM configuration is still required at the RStudio Workbench machine for authentication purposes.
 
-Launcher session PAM profiles run with different permissions at different stages of the session launch pipeline. When a user visits the RStudio home page  for the first time,                    their PAM session is initiated with root privilege, allowing the session to rely on `pam_rootok.so`, as discussed in the previous sections, and it is opened on the RStudio Server Pro instance itself. However, Job Launcher sessions themselves *never* have true root privilege (unlike traditional session launches which have `root` privileges during early initialization), and thus cannot rely on `pam_rootok.so`. Their PAM sessions are opened on the actual instance where the session is running (e.g. a Kubernetes or Slurm node).
+Launcher session PAM profiles run with different permissions at different stages of the session launch pipeline. When a user visits the RStudio home page  for the first time, their PAM session is initiated with root privilege, allowing the session to rely on `pam_rootok.so`, as discussed in the previous sections, and it is opened on the RStudio Workbench instance itself. However, Job Launcher sessions themselves *never* have true root privilege (unlike traditional session launches which have `root` privileges during early initialization), and thus cannot rely on `pam_rootok.so`. Their PAM sessions are opened on the actual instance where the session is running (e.g. a Kubernetes or Slurm node).
 
 It is generally sufficient to simply do all your necessary setup, such as user directory creation, whenever the user accesses the home page for the first time. This means that you can rely on `pam_rootok.so` and do not need password forwarding. However, if you need to also ensure that PAM sessions are created when actual sessions are started (e.g., for Kerberos or `pam_mount`), you will need to enable `auth-pam-sessions-use-password` to forward the user's PAM credentials to the session.
 
@@ -579,7 +579,7 @@ auth-pam-sessions-profile=rstudio
 
 ### Disabling PAM Sessions
 
-If you don't want RStudio Server to utilize PAM sessions you can disable this feature using the `auth-pam-sessions-enabled` setting. For example:
+If you don't want RStudio Workbench to utilize PAM sessions you can disable this feature using the `auth-pam-sessions-enabled` setting. For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -626,7 +626,7 @@ session     requisite     pam_sss.so
 
 Note that typically when you create a custom PAM session profile you include the `auth sufficient pam_rootok.so` directive. However, in the case of configuring for Kerberos authentication you do not want this directive, rather you need to specify that authentication is done by Kerberos using an explicit password as illustrated in the above example.
 
-To ensure that the custom PAM session profile is used by RStudio Server and that PAM passwords are correctly forwarded to `pam_sss` you'll also need to add the following entries to the `rserver.conf` config file:
+To ensure that the custom PAM session profile is used by RStudio Workbench and that PAM passwords are correctly forwarded to `pam_sss` you'll also need to add the following entries to the `rserver.conf` config file:
 
 */etc/rstudio/rserver.conf*
 
@@ -672,7 +672,7 @@ Some additional notes regarding configuration:
 
 - The examples above are not *complete* examples but rather illustrations of the `pam_sss` and `sssd.conf` entries that need to be present. Your local environment may have many additional entries which you should ensure are also included as necessary.
 
-You should be sure to suspend active R sessions and to restart RStudio Server after making configuration changes to ensure that the new settings are being used. You can do this as follows:
+You should be sure to suspend active R sessions and to restart RStudio after making configuration changes to ensure that the new settings are being used. You can do this as follows:
 
 ```bash
 sudo rstudio-server force-suspend-all
@@ -681,7 +681,7 @@ sudo rstudio-server restart
 
 ### Testing and Troubleshooting
 
-After making the required configuration changes you should test your updated PAM configuration in isolation from RStudio Server using the `pamtester` utility as described in [Diagnosing PAM Authentication Problems]. The following command will test both authentication as well as issuing of Kerberos tickets:
+After making the required configuration changes you should test your updated PAM configuration in isolation from RStudio using the `pamtester` utility as described in [Diagnosing PAM Authentication Problems]. The following command will test both authentication as well as issuing of Kerberos tickets:
 
 ```bash
 sudo /usr/lib/rstudio-server/bin/pamtester --verbose \
@@ -714,7 +714,7 @@ Note that these settings control only the *default* working and new project dire
 
 ### Restricted Directories
 
-Like most IDEs, RStudio Server allows users to open and edit any file to which they have read or write permission (respectively) at the filesystem level. However, in some environments it's important to restrict access to system files from web front ends. RStudio Server can optionally enforce a restrictive mode for most directories, which will prevent users from using the IDE to open files in the directories. This is enabled by the `restrict-directory-view` option as follows:
+Like most IDEs, RStudio allows users to open and edit any file to which they have read or write permission (respectively) at the filesystem level. However, in some environments it's important to restrict access to system files from web front ends. RStudio can optionally enforce a restrictive mode for most directories, which will prevent users from using the IDE to open files in the directories. This is enabled by the `restrict-directory-view` option as follows:
 
 */etc/rstudio/rsession.conf*
 
@@ -722,11 +722,11 @@ Like most IDEs, RStudio Server allows users to open and edit any file to which t
 restrict-directory-view=1
 ```
 
-When enabled, RStudio Server users will only have access to open files from the following in the IDE:
+When enabled, RStudio users will only have access to open files from the following in the IDE:
 
 - Home directories
 - R and R library directories
-- RStudio Server-specific directories
+- RStudio-specific directories
 - User/session specific temporary directories
 
 If you wish to allow users to open and view files in a directory that RStudio would ordinarily forbid access to, you can change the `directory-view-whitelist` setting. This setting accepts a list of directories to enable access to, separated by `:`. For example, if you wish to allow users to open files from `/var/run` and `/usr/share/examples`:
@@ -763,7 +763,7 @@ Note that this setting is specified in the `rsession.conf` config file and takes
 
 ### Suspend and Resume
 
-When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) RStudio Server suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
+When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) RStudio suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
 
 #### Session Timeout
 
@@ -842,7 +842,7 @@ session-quit-child-processes-on-exit=1
 
 Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server). Also, users can specifically override this setting in their project settings. 
 
-#### Session Timeout Kill
+#### Session Timeout Kill {.pro-header}
 
 To configure the amount of time to wait before forcefully killing and destroying sessions you can use the `session-timeout-kill-hours` option in the `/etc/rstudio/rsession.conf` file. This allows you to specify how much time should pass before a session is automatically cleaned up. This is the length of time during which a session exists without user input (**regardless of computation status**) allowing you to automatically reclaim temporary disk space used by the session, and to stop its processes and children.
 
@@ -865,22 +865,22 @@ The default value if none is explicitly specified is 0 hours, meaning sessions w
 
 ### Workspace Storage
 
-Storage of workspaces (.RData files) in RStudio Server does not use compression by default. This differs from the behavior of base R. Compression is disabled because we've observed that for larger workspaces (> 50MB) compression can result in much lower performance for session startup and suspend/resume (on the order of 3 or 4 times slower).
+Storage of workspaces (.RData files) in RStudio does not use compression by default. This differs from the behavior of base R. Compression is disabled because we've observed that for larger workspaces (> 50MB) compression can result in much lower performance for session startup and suspend/resume (on the order of 3 or 4 times slower).
 
-The default workspace save options under RStudio Server are as follows:
+The default workspace save options under RStudio are as follows:
 
 ```r
 options(save.defaults=list(ascii=FALSE, compress=FALSE))
 options(save.image.defaults=list(ascii=FALSE, safe=TRUE, compress=FALSE))
 ```
 
-If you wish to use different defaults you can define the `save.defaults` and/or `save.image.defaults` options in your `Rprofile.site` or per-user `.Rprofile` and RStudio Server will respect the settings you specify rather than using it's own defaults.
+If you wish to use different defaults you can define the `save.defaults` and/or `save.image.defaults` options in your `Rprofile.site` or per-user `.Rprofile` and RStudio will respect the settings you specify rather than using it's own defaults.
 
 See <https://stat.ethz.ch/R-manual/R-devel/library/base/html/save.html> for additional details on how R saves objects and the storage and performance implications of using compression.
 
 ### User State Storage
 
-By default, RStudio Server stores each user's state in their home directory, in the following folder:
+By default, RStudio stores each user's state in their home directory, in the following folder:
 
 ```
 ~/.local/share/rstudio
@@ -890,9 +890,11 @@ This folder contains information on all of a user's active RStudio sessions, inc
 
 Because this folder can include arbitrary amounts of suspended session data, it can become very large. We recommend ensuring that each user has sufficient disk space quota to store suspended sessions along with the data for their R projects, and using other controls to clean up old data (such as `session-timeout-kill-hours`) 
 
+> **Note:** RStudio 1.3 and earlier stored user state in the folder `~/.rstudio` (non-configurable). If you are upgrading to RStudio 1.4 from an earlier release, RStudio will automatically move user state to the new location when the user starts their first IDE session after the upgrade. If there's a possibility you may downgrade to a prior RStudio release, we recommend configuring RStudio to use the old location temporarily; see below for instructions.
+
 #### Storage Location Customization 
 
-If it is necessary to store user state in another folder to relieve disk quota pressure or comply with other requirements, you can customize it using the `XDG_DATA_HOME` environment variable. `XDG_DATA_HOME` must be set for the entire RStudio Server process tree, since RStudio Server needs to write and read user state both inside and outside R sessions (so attempting to set it in session startup scripts like `Rprofile.site` or `rsession-profile` is inadequate and may result in inconsistent behavior). 
+If it is necessary to store user state in another folder to relieve disk quota pressure or comply with other requirements, you can customize it using the `XDG_DATA_HOME` environment variable. `XDG_DATA_HOME` must be set for the entire RStudio process tree, since RStudio needs to write and read user state both inside and outside R sessions (so attempting to set it in session startup scripts like `Rprofile.site` or `rsession-profile` is inadequate and may result in inconsistent behavior). 
 
 If your Linux distribution uses the `systemd` init system, run `sudo systemctl edit rstudio-server`. In the editor, add the following section to the file (replacing `/mnt/storage` with your choice of root, of course). Note that the `rstudio` folder is not included in this path; this is a configuration root directory that will be respected by other applications that use the XDG standard.
 
@@ -913,13 +915,13 @@ In the example above, the state for the user `bob` would be stored in `/mnt/stor
 | `$HOSTNAME` | Name of current host  |
 +-------------+-----------------------+
 
-The `$HOSTNAME` value can be useful to avoid conflicts between hosts running distinct RStudio installations that share a file system, but note that `$HOSTNAME` should only be used in installations wherein the RStudio server and R session are on the same host. It's important that all the machines in an installation agree on the path to the user state. 
+The `$HOSTNAME` value can be useful to avoid conflicts between hosts running distinct RStudio installations that share a file system, but note that `$HOSTNAME` should only be used in installations wherein the RStudio services and R session are on the same host. It's important that all the machines in an installation agree on the path to the user state. 
 
 #### Permissions Considerations
 
-You must ensure that the folder that hosts user state data is writable by all RStudio Server users, since the R session (running as the user) will create the state folder if it does not exist. In the example above, `bob` would need write access to `/mnt/storage` to create `/mnt/storage/bob/rstudio`. 
+You must ensure that the folder that hosts user state data is writable by all RStudio users, since the R session (running as the user) will create the state folder if it does not exist. In the example above, `bob` would need write access to `/mnt/storage` to create `/mnt/storage/bob/rstudio`. 
 
-Note that the user's default *umask* will be used to set permissions on this folder (i.e. RStudio Server does not attempt to set them). We recommend ensuring that user umasks are configured such that the folder, when created, will not be readable by other users. If you want the folder to be created with permissions other than those it would receive via umask, you can create it via some other means prior to a user's first interaction with rStudio Server; RStudio Server will not attempt to re-create the folder or change permissions if it already exists.
+Note that the user's default *umask* will be used to set permissions on this folder (i.e. RStudio does not attempt to set them). We recommend ensuring that user umasks are configured such that the folder, when created, will not be readable by other users. If you want the folder to be created with permissions other than those it would receive via umask, you can create it via some other means prior to a user's first interaction with RStudio; RStudio will not attempt to re-create the folder or change permissions if it already exists.
 
 #### Compatibility, Sharing, and Exact Locations
 
@@ -938,7 +940,7 @@ If `RSTUDIO_DATA_HOME` and `XDG_DATA_HOME` are both set, `RSTUDIO_DATA_HOME` tak
 
 #### Job Launcher Mounts
 
-Finally, if you are using containerized sessions with the Job Launcher, and you mount RStudio Server's user state data to a folder outside their home directory, you must ensure that directory is mounted into the containers in addition to the home directory itself. See [Launcher Mounts] for more information about mounting folders into containerized sessions.
+Finally, if you are using containerized sessions with the Job Launcher, and you mount RStudio's user state data to a folder outside their home directory, you must ensure that directory is mounted into the containers in addition to the home directory itself. See [Launcher Mounts] for more information about mounting folders into containerized sessions.
 
 ## First Project Template
 
@@ -987,17 +989,17 @@ The `DefaultOpenDocs` parameters specifies a list of files to automatically be o
 
 ### Overview
 
-Project Sharing is a feature of RStudio Server Pro that enables users to work together on RStudio projects. When enabled, a project owner may select any number of other RStudio Server users as project collaborators. RStudio Server manages the permissions of files in the project to ensure that all collaborators can access them, enables multiple collaborators to edit a file simultaneously, and lets collaborators see who else is working inside a project with them.
+Project Sharing is a feature of RStudio Workbench that enables users to work together on RStudio projects. When enabled, a project owner may select any number of other RStudio Workbench users as project collaborators. RStudio Workbench manages the permissions of files in the project to ensure that all collaborators can access them, enables multiple collaborators to edit a file simultaneously, and lets collaborators see who else is working inside a project with them.
 
 ### Prerequisites
 
-Due to high latencies, use of EFS (Elastic File System) for project sharing directories within AWS is strongly discouraged. If EFS is used, RStudio Server will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead. 
+Due to high latencies, use of EFS (Elastic File System) for project sharing directories within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead. 
 
 The following sections outline additional prerequisites that your file system must meet.
 
 #### Access Control Lists
 
-To use Project Sharing, the directories hosting the projects to be shared must be on a volume that supports Access Control Lists (ACLs). RStudio Server uses ACLs to grant collaborators access to shared projects; ordinary file permissions are not modified.
+To use Project Sharing, the directories hosting the projects to be shared must be on a volume that supports Access Control Lists (ACLs). RStudio uses ACLs to grant collaborators access to shared projects; ordinary file permissions are not modified.
 
 Instructions for enabling ACLs vary by Linux distribution and filesystem type (see the [Guide to enabling ACLs on Ubuntu](https://help.ubuntu.com/community/FilePermissionsACLs) or [RedHat](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/ch-acls.html), for example). RStudio supports both NFSv3 (POSIX compatible) and NFSv4 ACLs.
 
@@ -1025,7 +1027,7 @@ If you plan to use Project Sharing with NFS-mounted volumes, there are several c
 
 ##### Determining NFS Version
 
-Project Sharing works with versions 3 and 4 of the NFS protocol. However, some additional configuration may be necessary depending on the NFS version and underlying filesystem. To determine your NFS client version, run the following command on your RStudio Server Pro instance:
+Project Sharing works with versions 3 and 4 of the NFS protocol. However, some additional configuration may be necessary depending on the NFS version and underlying filesystem. To determine your NFS client version, run the following command on your RStudio Workbench instance:
 
     $ nfsstat -m
 
@@ -1073,7 +1075,7 @@ This presumes that your environment supports using user/domain pairs as security
 
 NFSv4 ACLs differ from NFSv3 ACLs in that they can associate a *domain* with each user named in the access control list. This is typically the same as the domain part of the machine's host name, but can be any string that the NFSv4 client and server agree on. On Linux systems, the domain can be set in `/etc/idmapd.conf`. 
 
-Tell RStudio Server the NFSv4 domain you want to use as follows:
+Tell RStudio the NFSv4 domain you want to use as follows:
 
 */etc/rstudio/rsession.conf*
 
@@ -1085,7 +1087,7 @@ nfs4-domain=mydomain.com
 
 **Using user ID security principals**
 
-In some environments, it may not be possible to resolve fully qualified `user@domain` security principals on all of the nodes running RStudio Server. This is common on e.g., Kubernetes nodes which are not domain-joined. In this case, it's possible to use raw User ID (UID) values as security principals in the access control list. You can tell RStudio Server to write raw UIDs as security principals in NFSv4 access control lists as follows:
+In some environments, it may not be possible to resolve fully qualified `user@domain` security principals on all of the nodes running RStudio Workbench. This is common on e.g., Kubernetes nodes which are not domain-joined. In this case, it's possible to use raw User ID (UID) values as security principals in the access control list. You can tell RStudio to write raw UIDs as security principals in NFSv4 access control lists as follows:
 
 ```ini
 nfs-acl-version=nfsv4
@@ -1104,14 +1106,14 @@ The RStudio user database is scanned to list Project Sharing users. This method 
 project-sharing-enumerate-server-users=1
 ```
 
-When scanning via the system password database, if you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that RStudio Server Pro can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
+When scanning via the system password database, if you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that RStudio Workbench can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
 
 ```ini
 [domain/<domainname>]
 enumerate = true
 ```
 
-Alternatively, the `auth-required-user-group` setting can be used. This setting allows RStudio Server Pro to enumerate only the members of the named groups rather than the entire user directory. Therefore, if you cannot enable user enumeration on your LDAP provider, you can instead create a group containing all RStudio users and supply it as the `auth-required-user-group`.
+Alternatively, the `auth-required-user-group` setting can be used. This setting allows RStudio Workbench to enumerate only the members of the named groups rather than the entire user directory. Therefore, if you cannot enable user enumeration on your LDAP provider, you can instead create a group containing all RStudio users and supply it as the `auth-required-user-group`.
 
 You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.org/SSSD.sssd/users/faq.html#when-should-i-enable-enumeration-in-sssd-or-why-is-enumeration-disabled-by-default).
 
@@ -1121,7 +1123,7 @@ To use Project Sharing, a directory must be specified to which all users on the 
 
     /var/lib/rstudio-server/shared-storage
 
-In a load-balanced configuration, however, RStudio does not provide a default, so it is necessary to provision a path both visible to and writable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to RStudio Server via the `server-shared-storage-path` option, for example:
+In a load-balanced configuration, however, RStudio does not provide a default, so it is necessary to provision a path both visible to and writable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to RStudio Workbench via the `server-shared-storage-path` option, for example:
 
 */etc/rstudio/rserver.conf*
 
@@ -1133,11 +1135,11 @@ The `server-shared-storage-path` option (described above) configures the path us
 
 ##### Launcher Considerations
 
-When configuring RSP to work with the RStudio Job Launcher, it is recommended to configure the [Shared Storage] path in a location that will be reachable both by the RStudio Server Pro instance and each Launcher Session. See the [Launcher Sessions] section for more details.
+When configuring RStudio Workbench to work with the RStudio Job Launcher, it is recommended to configure the [Shared Storage] path in a location that will be reachable both by the RStudio Workbench instance and each Launcher Session. See the [Launcher Sessions] section for more details.
 
 #### Proxy Settings
 
-If you are running RStudio Server with a proxy, you'll need to make sure that your proxy is correctly configured to pass websocket connections through in order for all Project Sharing features to work. See the [Running with a Proxy] section for more on this.
+If you are running RStudio Workbench with a proxy, you'll need to make sure that your proxy is correctly configured to pass websocket connections through in order for all Project Sharing features to work. See the [Running with a Proxy] section for more on this.
 
 ### Disabling Project Sharing
 
@@ -1183,7 +1185,7 @@ You can read more about package library considerations when upgrading R in the f
 
 ### Discouraging User Installations {.pro-header}
 
-It may be that you've configured RStudio Server with a site package library that is shared by all users. In this case you might wish to discourage users from installing their own packages by removing the package installation UI from the RStudio IDE. To do this you use the `allow-package-installation` setting. For example:
+It may be that you've configured RStudio Workbench with a site package library that is shared by all users. In this case you might wish to discourage users from installing their own packages by removing the package installation UI from the RStudio IDE. To do this you use the `allow-package-installation` setting. For example:
 
 */etc/rstudio/rsession.conf*
 
@@ -1195,7 +1197,7 @@ Note that this setting merely discourages package installation by removing user-
 
 ### CRAN Repositories
 
-RStudio Server uses the RStudio CRAN mirror ([https://cran.rstudio.com](https://cran.rstudio.com)) by default. This mirror is globally distributed using Amazon S3 storage so should provide good performance for all locales. You may however wish to override the default CRAN mirror. This can be done with the `r-cran-repos` settings. For example:
+RStudio uses the RStudio CRAN mirror ([https://cran.rstudio.com](https://cran.rstudio.com)) by default. This mirror is globally distributed using Amazon S3 storage so should provide good performance for all locales. You may however wish to override the default CRAN mirror. This can be done with the `r-cran-repos` settings. For example:
 
 */etc/rstudio/rsession.conf*
 
@@ -1228,7 +1230,7 @@ To change the location of `repos.conf`, use the `r-cran-repos-file` setting. For
 r-cran-repos-file=/etc/rstudio/mirrors.conf
 ```
 
-Optional CRAN repos can be made available for users in RStudio Server with the `r-cran-repos-url` setting, this setting expects a URL to retrieve a configuration file containing named secondary repos. These secondary repos won't be set by default, but rather, RStudio Server will list them to users to be manually added to their repo selection. For example:
+Optional CRAN repos can be made available for users in RStudio with the `r-cran-repos-url` setting, this setting expects a URL to retrieve a configuration file containing named secondary repos. These secondary repos won't be set by default, but rather, RStudio will list them to users to be manually added to their repo selection. For example:
 
 *http://custom-domain/repos.conf*
 ```ini
@@ -1240,7 +1242,7 @@ Notice that the `allow-r-cran-repos-edit` option can also be used to disallow se
 
 ## Feature Limits {.pro-header}
 
-RStudio Server has a number of other limits that can be configured. This section describes these limits. Note that these settings are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
+RStudio Workbench has a number of other limits that can be configured. This section describes these limits. Note that these settings are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 
 ### Disabling Access to Features
 
@@ -1327,7 +1329,7 @@ setTimeLimit(cpu = Inf)
 
 ### XFS Disk Quotas
 
-If your system uses the XFS file system ([http://en.wikipedia.org/wiki/XFS](http://en.wikipedia.org/wiki/XFS)) then RStudio Server can be configured to notify users when they come close to or exceed their disk quota. You can enable this using the `limit-xfs-disk-quota` setting. For example:
+If your system uses the XFS file system ([http://en.wikipedia.org/wiki/XFS](http://en.wikipedia.org/wiki/XFS)) then RStudio Workbench can be configured to notify users when they come close to or exceed their disk quota. You can enable this using the `limit-xfs-disk-quota` setting. For example:
 
 */etc/rstudio/rsession.conf*
 
@@ -1477,7 +1479,7 @@ The message to deliver must be plain text and cannot have any empty lines. To st
 
 ## RStudio Connect Server
 
-Users on RStudio Server Pro can publish content to [RStudio Connect](https://www.rstudio.com/products/connect/). To do so, they must first specify the RStudio Connect server they wish to use. You can set the default RStudio Connect server URL to use when users are connecting to an account. To do so, use the `default-rsconnect-server` option:
+Users of RStudio can publish content to [RStudio Connect](https://www.rstudio.com/products/connect/). To do so, they must first specify the RStudio Connect server they wish to use. You can set the default RStudio Connect server URL to use when users are connecting to an account. To do so, use the `default-rsconnect-server` option:
 
 */etc/rstudio/rsession.conf*
 
@@ -1580,7 +1582,7 @@ It documents all of the preferences, shows data types and allowable values, and 
 
 #### Example
 
-By default, RStudio Server only shows the server home page (session overview) to users who have multiple sessions running. If you'd like it to be shown to all users regardless of the number of running sessions, set it in the global user preferences file as follows:
+By default, RStudio Workbench only shows the home page (session overview) to users who have multiple sessions running. If you'd like it to be shown to all users regardless of the number of running sessions, set it in the global user preferences file as follows:
 
 */etc/rstudio/rstudio-prefs.json*
 
@@ -1602,7 +1604,7 @@ snippet lib
 
 You can also define snippets for CSS files in the file `css.snippets`, and so on. You can find documentation on the snippet file format in the [Cloud 9 IDE snippet documentation](https://cloud9-sdk.readme.io/docs/snippets).
 
-Note that RStudio Server will not merge snippet files, which implies the following:
+Note that RStudio will not merge snippet files, which implies the following:
 
 - If you define your own snippets (for a given file type), they will replace those that ship with RStudio (for that same file type).
 - If users define their own snippets (for a given file type), changes to the system snippet file (for that same file type) won't have any effect on those users.
@@ -1652,7 +1654,7 @@ RStudio's code editor and R console use a fixed-width font. By default, only fon
 
     /etc/rstudio/fonts
 
-Fonts placed here will be automatically made available for selection in RStudio's Appearances settings (Tools -> Global Options -> Appearance) for all users. It's helpful to place the fonts preferred by your users here because it allows the font to be used in RStudio Server regardless of what fonts they have installed locally.
+Fonts placed here will be automatically made available for selection in RStudio's Appearances settings (Tools -> Global Options -> Appearance) for all users. It's helpful to place the fonts preferred by your users here because it allows the font to be used in RStudio regardless of what fonts they have installed locally.
 
 The following font formats are supported:
 
@@ -1703,9 +1705,9 @@ To do this, create subfolders with the font's weight or style as the folder's na
 
 #### Autodetection
 
-In addition to displaying a list of fonts installed on the server, RStudio Server attempts to automatically detect available fixed-width fonts that are installed on a user's browser. For security reasons, it is not possible for RStudio Server to enumerate all the fonts on the user's machine, so a known list of popular programming fixed-width fonts are checked for compatibility. This list is stored in the option `browser_fixed_width_fonts`. 
+In addition to displaying a list of fonts installed on the server, RStudio attempts to automatically detect available fixed-width fonts that are installed on a user's browser. For security reasons, it is not possible for RStudio to enumerate all the fonts on the user's machine, so a known list of popular programming fixed-width fonts are checked for compatibility. This list is stored in the option `browser_fixed_width_fonts`. 
 
-If your users have a font they prefer but it can't be installed on the server, you can cause RStudio Server to start scanning for it locally by including it in the set of `browser_fixed_width_fonts` in the global RStudio preferences file, `/etc/rstudio/rstudio-prefs.json`. See [User Preferences] for more information on setting global options. 
+If your users have a font they prefer but it can't be installed on the server, you can cause RStudio to start scanning for it locally by including it in the set of `browser_fixed_width_fonts` in the global RStudio preferences file, `/etc/rstudio/rstudio-prefs.json`. See [User Preferences] for more information on setting global options. 
 
 ### Keybindings
 

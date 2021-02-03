@@ -1,7 +1,7 @@
 /*
  * RSConnectDeploymentOutputEvent.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,8 +26,7 @@ public class RSConnectDeploymentOutputEvent extends GwtEvent<RSConnectDeployment
       void onRSConnectDeploymentOutput(RSConnectDeploymentOutputEvent event);
    }
 
-   public static final GwtEvent.Type<RSConnectDeploymentOutputEvent.Handler> TYPE =
-      new GwtEvent.Type<RSConnectDeploymentOutputEvent.Handler>();
+   public static final GwtEvent.Type<RSConnectDeploymentOutputEvent.Handler> TYPE = new GwtEvent.Type<>();
    
    public RSConnectDeploymentOutputEvent(CompileOutput output)
    {

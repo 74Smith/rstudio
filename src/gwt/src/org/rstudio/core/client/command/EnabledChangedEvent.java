@@ -1,7 +1,7 @@
 /*
  * EnabledChangedEvent.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,7 +18,7 @@ import com.google.gwt.event.shared.GwtEvent;
 
 public class EnabledChangedEvent extends GwtEvent<EnabledChangedHandler>
 {
-   public static final Type<EnabledChangedHandler> TYPE = new Type<EnabledChangedHandler>();
+   public static final Type<EnabledChangedHandler> TYPE = new Type<>();
 
    public EnabledChangedEvent(AppCommand command)
    {

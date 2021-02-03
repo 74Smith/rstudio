@@ -1,7 +1,7 @@
 #
 # test-rsconnect.R
 #
-# Copyright (C) 2020 by RStudio, PBC
+# Copyright (C) 2021 by RStudio, PBC
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -48,4 +48,20 @@ test_that("setting UI prefs updates options", {
    # don't use a bundle
    .rs.writeUiPref("use_publish_ca_bundle", FALSE)
    expect_null(getOption("rsconnect.ca.bundle"))
+})
+
+test_that("RETICULATE_PYTHON environment variable is respected", {
+   # save old value and set a dummy value
+   oldPython <- Sys.getenv("RETICULATE_PYTHON")
+   Sys.setenv(RETICULATE_PYTHON = "/opt/testthat/python")
+   on.exit({
+      # restore old value
+      Sys.setenv(RETICULATE_PYTHON = oldPython)
+   }, add = TRUE)
+
+   # perform autodiscovery
+   python <- .rs.inferReticulatePython()
+
+   # we expect that since we set a custom value it'll be reflected
+   expect_equal(python, Sys.getenv("RETICULATE_PYTHON"))
 })

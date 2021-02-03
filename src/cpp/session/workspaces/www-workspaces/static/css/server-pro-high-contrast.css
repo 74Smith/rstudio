@@ -869,7 +869,7 @@ html, body {
     display: inline-block; } }
 
 #rStudioHeader .productLogo {
-  background-image: url(./images/logoRStudioServerPro.svg);
+  background-image: url(./images/logoRStudioWorkbench.svg);
   cursor: default; }
 
 #rStudioHeader .user {

@@ -1,7 +1,7 @@
 /*
  * WebMenuCallback.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -104,6 +104,6 @@ public class WebMenuCallback implements MenuCallback
       return menuStack_.peek();
    }
 
-   private final Stack<AppMenuBar> menuStack_ = new Stack<AppMenuBar>();
+   private final Stack<AppMenuBar> menuStack_ = new Stack<>();
    private AppMenuBar result_;
 }

@@ -1,7 +1,7 @@
 /*
  * TextEditingTargetCompilePdfHelper.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -460,6 +460,5 @@ public class TextEditingTargetCompilePdfHelper
    private static final Pattern concordancePattern_ = Pattern.create(
                      "\\\\[\\s]*SweaveOpts[\\s]*{.*concordance[\\s]*=.*}");
    
-   private static HashMap<String, RnwChunkOptions> chunkOptionsCache_ = 
-                                    new HashMap<String, RnwChunkOptions>();
+   private static HashMap<String, RnwChunkOptions> chunkOptionsCache_ = new HashMap<>();
 }

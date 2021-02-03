@@ -1,7 +1,7 @@
 /*
  * WizardIntermediatePage.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -53,7 +53,7 @@ public abstract class WizardIntermediatePage<I,T> extends WizardPage<I,T>
    {
       // we have a single subpage, which is the next page we were initialized
       // with
-      ArrayList<WizardPage<I, T>> subPage = new ArrayList<WizardPage<I, T>>();
+      ArrayList<WizardPage<I, T>> subPage = new ArrayList<>();
       subPage.add(nextPage_);
       return subPage;
    }

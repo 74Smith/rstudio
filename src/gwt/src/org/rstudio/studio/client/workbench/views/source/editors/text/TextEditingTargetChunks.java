@@ -1,7 +1,7 @@
 /*
  * TextEditingTargetChunks.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -47,8 +47,8 @@ public class TextEditingTargetChunks
    public TextEditingTargetChunks(TextEditingTarget target)
    {
       target_ = target;
-      toolbars_ = new ArrayList<ChunkContextCodeUi>();
-      modifiedRanges_ = new ArrayList<Range>();
+      toolbars_ = new ArrayList<>();
+      modifiedRanges_ = new ArrayList<>();
       renderPass_ = 0;
       
       target.getDocDisplay().addScopeTreeReadyHandler(this);
@@ -210,7 +210,7 @@ public class TextEditingTargetChunks
    
    private void syncModifiedWidgets()
    {
-      Set<Scope> modifiedScopes = new HashSet<Scope>();
+      Set<Scope> modifiedScopes = new HashSet<>();
       
       for (Range range : modifiedRanges_)
       {

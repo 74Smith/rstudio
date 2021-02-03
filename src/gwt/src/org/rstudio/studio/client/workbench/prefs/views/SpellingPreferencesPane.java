@@ -1,7 +1,7 @@
 /*
  * SpellingPreferencesPane.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -106,7 +106,7 @@ public class SpellingPreferencesPane extends PreferencesPane
          userDictLabel.setText(kUserDictionary + StringUtil.formatGeneralNumber(entries) + " words");
       };
       
-      final ArrayList<String> userDictWords = new ArrayList<String>();
+      final ArrayList<String> userDictWords = new ArrayList<>();
       WorkbenchList userDict = workbenchListManager.getUserDictionaryList();
       userDict.addListChangedHandler((e) -> {
          userDictWords.clear();
@@ -133,7 +133,7 @@ public class SpellingPreferencesPane extends PreferencesPane
                if (dictionary != null)
                {
                   List<String> dictSplitItems = Arrays.asList(dictionary.split("\n"));
-                  ArrayList<String> dictWords = new ArrayList<String>();
+                  ArrayList<String> dictWords = new ArrayList<>();
                   for (String item : dictSplitItems)
                   {
                      item = item.trim();

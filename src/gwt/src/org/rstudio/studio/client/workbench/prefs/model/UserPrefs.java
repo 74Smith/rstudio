@@ -1,7 +1,7 @@
 /*
  * UserPrefs.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -44,12 +44,11 @@ import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.events.UserPrefsChangedEvent;
-import org.rstudio.studio.client.workbench.prefs.events.UserPrefsChangedHandler;
 import org.rstudio.studio.client.common.GlobalDisplay;
 
 @Singleton
 public class UserPrefs extends UserPrefsComputed
-   implements UserPrefsChangedHandler, DeferredInitCompletedEvent.Handler
+   implements UserPrefsChangedEvent.Handler, DeferredInitCompletedEvent.Handler
 {
    public interface Binder
            extends CommandBinder<Commands, UserPrefs> {}

@@ -1,7 +1,7 @@
 /*
  * RSexp.cpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -17,6 +17,8 @@
 #define RSTUDIO_DEBUG_LABEL "rsexp"
 // #define RSTUDIO_ENABLE_DEBUG_MACROS
 
+#include <cctype>
+
 #include <gsl/gsl>
 
 #include <r/RInternal.hpp>
@@ -25,10 +27,10 @@
 
 #include <core/Algorithm.hpp>
 
-#include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <boost/numeric/conversion/cast.hpp>
 #include <boost/optional.hpp>
+#include <boost/bind/bind.hpp>
 
 #include <core/Macros.hpp>
 #include <core/Log.hpp>
@@ -43,6 +45,7 @@
 #undef FALSE
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace r {
@@ -1029,6 +1032,154 @@ SEXP create(const core::json::Value& value, Protect* pProtect)
       return R_NilValue;
    }
 }
+
+namespace {
+
+SEXP createYamlMap(const YAML::Node& node, Protect* pProtect)
+{
+   ListBuilder builder(pProtect);
+ 
+   for (auto it = node.begin();
+        it != node.end();
+        ++it)
+   {
+      std::string key = it->first.as<std::string>();
+      SEXP value = create(it->second, pProtect);
+      builder.add(key, value);
+   }
+   
+   return r::sexp::create(builder, pProtect);
+}
+
+SEXP createYamlSequence(const YAML::Node& node, Protect* pProtect)
+{
+   ListBuilder builder(pProtect);
+   
+   for (auto it = node.begin();
+        it != node.end();
+        ++it)
+   {
+      SEXP value = create(*it, pProtect);
+      builder.add(value);
+   }
+   
+   return r::sexp::create(builder, pProtect);
+}
+
+SEXP createYamlScalar(const YAML::Node& node, Protect* pProtect)
+{
+   // yaml-cpp doesn't record the associated type for scalars;
+   // we need to guess and infer for ourselves
+   const std::string& text = node.Scalar();
+   
+   // handle empty strings up front
+   if (text.empty())
+      return R_NilValue;
+   
+   // first, handle some known keywords
+   if (text == "null" ||
+       text == "Null" ||
+       text == "NULL" ||
+       text == "~" ||
+       text == "")
+   {
+      return R_NilValue;
+   }
+   else if (text == "true" ||
+            text == "True" ||
+            text == "TRUE")
+   {
+      return r::sexp::create(true, pProtect);
+   }
+   else if (text == "false" ||
+            text == "False" ||
+            text == "FALSE")
+   {
+      return r::sexp::create(false, pProtect);
+   }
+   else if (text == ".nan" ||
+            text == ".NaN" ||
+            text == ".NAN")
+   {
+      return r::sexp::create(R_NaReal, pProtect);
+   }
+   else if (text == ".inf" ||
+            text == ".Inf" ||
+            text == ".INF")
+   {
+      return r::sexp::create(R_PosInf, pProtect);
+   }
+   else if (text == "+.inf" ||
+            text == "+.Inf" ||
+            text == "+.INF")
+   {
+      return r::sexp::create(R_PosInf, pProtect);
+   }
+   else if (text == "-.inf" ||
+            text == "-.Inf" ||
+            text == "-.INF")
+   {
+      return r::sexp::create(R_NegInf, pProtect);
+   }
+   
+   // check for potential numeric values
+   // (TODO: handle integers specifically?
+   char ch = text[0];
+   if (ch == '-' ||
+       ch == '+' ||
+       std::isdigit(static_cast<int>(ch)))
+   {
+      // first, attempt a conversion to int
+      try
+      {
+         int value = node.as<int>();
+         return r::sexp::create(value, pProtect);
+      }
+      catch (...)
+      {
+         // intentionally swallow errors
+      }
+      
+      // if that failed, try a conversion to double
+      try
+      {
+         double value = node.as<double>();
+         return r::sexp::create(value, pProtect);
+      }
+      catch (...)
+      {
+         // intentionally swallow errors
+      }
+      
+      // fall-through and parse as string
+   }
+   
+   // if not special conditions apply, then it's just a string
+   return r::sexp::create(text, pProtect);
+}
+
+} // end anonymous namespace
+
+SEXP create(const YAML::Node& node, Protect* pProtect)
+{
+   auto type = node.Type();
+   switch (type)
+   {
+   case YAML::NodeType::Map:
+      return createYamlMap(node, pProtect);
+   case YAML::NodeType::Sequence:
+      return createYamlSequence(node, pProtect);
+   case YAML::NodeType::Scalar:
+      return createYamlScalar(node, pProtect);
+   case YAML::NodeType::Undefined:
+   case YAML::NodeType::Null:
+      return R_NilValue;
+   default:
+      return R_NilValue;
+   }
+}
+
+
 
 SEXP create(const char* value, Protect* pProtect)
 {

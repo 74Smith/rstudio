@@ -1,7 +1,7 @@
 /*
  * Commands.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -59,6 +59,7 @@ public abstract class
    public abstract AppCommand saveSourceDocWithEncoding();
    public abstract AppCommand saveAllSourceDocs();
    public abstract AppCommand renameSourceDoc();
+   public abstract AppCommand copySourceDocPath();
    public abstract AppCommand closeSourceDoc();
    public abstract AppCommand closeOtherSourceDocs();
    public abstract AppCommand closeAllSourceDocs();
@@ -440,6 +441,7 @@ public abstract class
    public abstract AppCommand showPythonOptions();
    public abstract AppCommand modifyKeyboardShortcuts();
    public abstract AppCommand showCommandPalette();
+   public abstract AppCommand clearCommandPaletteMru();
 
    // Terminal
    public abstract AppCommand newTerminal();

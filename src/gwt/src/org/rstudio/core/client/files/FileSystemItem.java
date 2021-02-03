@@ -1,7 +1,7 @@
 /*
  * FileSystemItem.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -343,8 +343,7 @@ public class FileSystemItem extends JavaScriptObject
    }-*/;
 
    // NOTE: should be synced with mime type database in FilePath.cpp
-   private final static HashMap<String,String> MIME_TYPES =
-                                             new HashMap<String,String>();
+   private final static HashMap<String,String> MIME_TYPES = new HashMap<>();
    static
    {
       MIME_TYPES.put( "htm",   "text/html" );

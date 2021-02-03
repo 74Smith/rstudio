@@ -1,7 +1,7 @@
 /*
  * CommandLineHistory.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -88,7 +88,7 @@ public class CommandLineHistory
       return Math.max(0, Math.min(pos, history_.size()));
    }
 
-   private final ArrayList<String> history_ = new ArrayList<String>();
+   private final ArrayList<String> history_ = new ArrayList<>();
    private int historyPos_;
    // If you start typing a command, then go up in history, then go down,
    // then what you had previously typed should still be there. This is

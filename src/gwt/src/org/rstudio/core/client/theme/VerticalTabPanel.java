@@ -1,7 +1,7 @@
 /*
  * VerticalTabPanel.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -32,7 +32,7 @@ public class VerticalTabPanel extends VerticalPanel
             Id.of(ElementIds.getElementId(getTabId(basePanelId))));
       ElementIds.assignElementId(getElement(), getTabPanelId(basePanelId));
    }
-   
+
    public String getBasePanelId()
    {
       return basePanelId_;
@@ -47,7 +47,7 @@ public class VerticalTabPanel extends VerticalPanel
    {
       return basePanelId + "_tab";
    }
-   
+
    /* ID used to generate both tab and panel ids */
-   private String basePanelId_;
+   private final String basePanelId_;
 }

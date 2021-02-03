@@ -1,7 +1,7 @@
 /*
  * Tokenizer.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -157,6 +157,6 @@ public class Tokenizer extends JavaScriptObject
    
    public final List<Token> tokenize(String line)
    {
-      return new ArrayList<Token>(Arrays.asList(doTokenize(line)));
+      return new ArrayList<>(Arrays.asList(doTokenize(line)));
    }
 }

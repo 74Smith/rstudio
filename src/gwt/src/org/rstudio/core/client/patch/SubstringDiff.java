@@ -1,7 +1,7 @@
 /*
  * SubstringDiff.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -47,7 +47,7 @@ public class SubstringDiff
    
    public TextChange[] asTextChanges() 
    {
-      ArrayList<TextChange> changes = new ArrayList<TextChange>();
+      ArrayList<TextChange> changes = new ArrayList<>();
       if (valid_)
       {
          if (offset_ > 0)

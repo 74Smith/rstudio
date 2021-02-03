@@ -1,7 +1,7 @@
 /*
  * TexMagicComment.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -24,7 +24,7 @@ public class TexMagicComment
 {
    public static ArrayList<TexMagicComment> parseComments(String code)
    {
-      ArrayList<TexMagicComment> comments = new ArrayList<TexMagicComment>();
+      ArrayList<TexMagicComment> comments = new ArrayList<>();
       
       Iterable<String> lines = StringUtil.getLineIterator(code);
       

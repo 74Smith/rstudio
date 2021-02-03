@@ -1,7 +1,7 @@
 /*
  * JobLauncherVerification.cpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -318,7 +318,7 @@ Error switchUser(const std::string& username)
 
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
 {
-   FilePath scratchPath = core::system::xdg::userDataDir();
+   FilePath scratchPath = core::system::xdg::userDataDir(s_userInfo.getUsername(), s_userInfo.getHomePath());
    *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(scratchPath));
 }
 
@@ -906,7 +906,7 @@ Error verifyJupyterSession(const std::string& cluster,
    }
 
    std::string errMsg;
-   error = hasJobOutput(pJob, "The Jupyter Notebook is running", &errMsg);
+   error = hasJobOutput(pJob, "is running", &errMsg);
    if (error)
    {
       std::cout << "Jupyter session failed to run. Job output: " << std::endl <<

@@ -1,7 +1,7 @@
 /*
  * ProgramOptions.hpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -151,10 +151,12 @@ inline ProgramStatus read(const OptionsDescription& optionsDescription,
 }
 
 void reportError(const Error& error,
-                 const ErrorLocation& location);
+                 const ErrorLocation& location,
+                 bool forceStdErr = false);
 
 void reportError(const std::string& errorMessage,
-                 const ErrorLocation& location);
+                 const ErrorLocation& location,
+                 bool forceStdErr = false);
 
 void reportWarnings(const std::string& warningMessages,
                     const ErrorLocation& location);

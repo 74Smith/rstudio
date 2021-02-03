@@ -1,7 +1,7 @@
 /*
  * PlotPublishMRUList.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -109,5 +109,5 @@ public class PlotPublishMRUList
    }
 
    private final WorkbenchList plotMru_;
-   private ArrayList<String> plotMruList_ = new ArrayList<String>();
+   private ArrayList<String> plotMruList_ = new ArrayList<>();
 }

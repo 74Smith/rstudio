@@ -3,7 +3,7 @@
 #
 # CMakeGlobals.txt
 #
-# Copyright (C) 2020 by RStudio, PBC
+# Copyright (C) 2021 by RStudio, PBC
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -73,6 +73,11 @@ if( NOT WIN32 AND ( (${RSTUDIO_TARGET} STREQUAL "Development") OR
 endif()
 if( ${RSTUDIO_TARGET} STREQUAL "Development" OR ${RSTUDIO_TARGET} STREQUAL "Desktop" )
    set(RSTUDIO_DESKTOP TRUE)
+endif()
+
+# override if requested
+if(RSTUDIO_NO_DESKTOP)
+   set(RSTUDIO_DESKTOP FALSE)
 endif()
 
 # set session32 if specified

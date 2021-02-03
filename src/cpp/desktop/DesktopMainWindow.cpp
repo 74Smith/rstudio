@@ -1,7 +1,7 @@
 /*
  * DesktopMainWindow.cpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -17,9 +17,10 @@
 
 #include <QToolBar>
 #include <QWebChannel>
+#include <QWebEngineSettings>
 
-#include <boost/bind.hpp>
 #include <boost/format.hpp>
+#include <boost/bind/bind.hpp>
 
 #include <core/FileSerializer.hpp>
 #include <core/Macros.hpp>
@@ -36,17 +37,12 @@
 #include "DesktopRCommandEvaluator.hpp"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace desktop {
 
 namespace {
-
-// the number of times we've attempted to reload the main window
-int s_reloadCount = 0;
-
-// the maximum number of times we'll attempt to reload the page
-const int s_maxReloadTries = 5;
 
 #ifdef _WIN32
 
@@ -58,6 +54,15 @@ void CALLBACK onDialogStart(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
 }
 
 #endif
+
+// number of times we've tried to reload in startup
+int s_reloadCount = 0;
+
+// maximum number of times to try reloading
+const int s_maxReloadCount = 10;
+
+// amount of time to wait before each reload, in milliseconds
+const int s_reloadWaitDuration = 200;
 
 } // end anonymous namespace
 
@@ -71,7 +76,6 @@ MainWindow::MainWindow(QUrl url,
       pRemoteSessionLauncher_(nullptr),
       pLauncher_(new JobLauncher(this)),
       pCurrentSessionProcess_(nullptr),
-      reloadTimer_(new QTimer(this)),
       isErrorDisplayed_(false)
 {
    RCommandEvaluator::setMainWindow(this);
@@ -98,6 +102,10 @@ MainWindow::MainWindow(QUrl url,
       channel->registerObject(QStringLiteral("remoteDesktop"), &gwtCallback_);
    }
    channel->registerObject(QStringLiteral("desktopMenuCallback"), &menuCallback_);
+   
+   // disable error page on main window -- we don't want to show the default 404 page
+   // on failure as we show our own error / loading page instead
+   webPage()->settings()->setAttribute(QWebEngineSettings::ErrorPageEnabled, false);
 
    // Dummy menu bar to deal with the fact that
    // the real menu bar isn't ready until well
@@ -117,9 +125,6 @@ MainWindow::MainWindow(QUrl url,
    pMainMenuStub->addMenu(QString::fromUtf8("Help"));
    setMenuBar(pMainMenuStub);
 #endif
-   
-   connect(reloadTimer_, &QTimer::timeout,
-           this, &MainWindow::onReloadPage);
    
    connect(&menuCallback_, SIGNAL(menuBarCompleted(QMenuBar*)),
            this, SLOT(setMenuBar(QMenuBar*)));
@@ -142,7 +147,7 @@ MainWindow::MainWindow(QUrl url,
 
    connect(webView(), &WebView::urlChanged,
            this, &MainWindow::onUrlChanged);
-
+   
    connect(webView(), &WebView::loadFinished,
            this, &MainWindow::onLoadFinished);
 
@@ -474,11 +479,6 @@ void MainWindow::onSessionQuit()
    }
 }
 
-void MainWindow::onReloadPage()
-{
-   webView()->reload();
-}
-
 void MainWindow::closeEvent(QCloseEvent* pEvent)
 {
 #ifdef _WIN32
@@ -676,31 +676,54 @@ void MainWindow::onUrlChanged(QUrl url)
    urlChanged(url);
 }
 
+void MainWindow::reload()
+{
+   s_reloadCount++;
+   loadUrl(webView()->baseUrl());
+}
+
 void MainWindow::onLoadFinished(bool ok)
 {
    LOCK_MUTEX(mutex_)
    {
       if (ok)
       {
-         // we've loaded successfully; reset the reload count
-         // and stop the reload timer if it happens to be running
-         reloadTimer_->stop();
-         s_reloadCount = 0;
+         // we've successfully loaded!
       }
-      else if (s_reloadCount < s_maxReloadTries)
+      else if (isErrorDisplayed_)
       {
-         // we failed to load; however, this load failure might be
-         // an intermittent failure. try again a couple times after
-         // a brief wait. note that we'll re-receive the onLoadFinished()
-         // signal after the webview has finished reloading
-         s_reloadCount += 1;
-         reloadTimer_->start(200);
+         // the session failed to launch and we're already showing
+         // an error page to the user; nothing else to do here.
       }
       else
       {
-         // we've failed too many times; give up and show an error page
-         reloadTimer_->stop();
-         onLoadFailed();
+         if (s_reloadCount < s_maxReloadCount)
+         {
+            // the load failed, but we haven't yet received word that the
+            // session has failed to load. let the user know that the R
+            // session is still initializing, and then reload the page.
+            std::map<std::string, std::string> vars = {};
+
+            std::ostringstream oss;
+            Error error = text::renderTemplate(
+                     options().resourcesPath().completePath("html/loading.html"),
+                     vars,
+                     oss);
+
+            if (error)
+               LOG_ERROR(error);
+
+            loadHtml(QString::fromStdString(oss.str()));
+
+            QTimer::singleShot(
+                     s_reloadWaitDuration * s_reloadCount,
+                     [&]() { reload(); });
+         }
+         else
+         {
+            s_reloadCount = 0;
+            onLoadFailed();
+         }
       }
    }
    END_LOCK_MUTEX
@@ -708,32 +731,26 @@ void MainWindow::onLoadFinished(bool ok)
 
 void MainWindow::onLoadFailed()
 {
-   LOCK_MUTEX(mutex_)
+   if (pRemoteSessionLauncher_ || isErrorDisplayed_)
+      return;
+
+   std::map<std::string, std::string> vars = {
+      { "url",  webView()->baseUrl().toString().toStdString() }
+   };
+
+   std::ostringstream oss;
+   Error error = text::renderTemplate(
+            options().resourcesPath().completePath("html/connect.html"),
+            vars,
+            oss);
+
+   if (error)
    {
-      if (pRemoteSessionLauncher_ || isErrorDisplayed_)
-         return;
-
-      RS_CALL_ONCE();
-
-      std::map<std::string, std::string> vars = {
-         { "url",  webView()->url().url().toStdString() }
-      };
-
-      std::ostringstream oss;
-      Error error = text::renderTemplate(
-               options().resourcesPath().completePath("html/connect.html"),
-               vars,
-               oss);
-
-      if (error)
-      {
-         LOG_ERROR(error);
-         return;
-      }
-
-      loadHtml(QString::fromStdString(oss.str()));
+      LOG_ERROR(error);
+      return;
    }
-   END_LOCK_MUTEX
+
+   loadHtml(QString::fromStdString(oss.str()));
 }
 
 WebView* MainWindow::getWebView()

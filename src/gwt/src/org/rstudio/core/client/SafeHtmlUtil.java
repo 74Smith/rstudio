@@ -1,7 +1,7 @@
 /*
  * SafeHtmlUtil.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -198,7 +198,7 @@ public class SafeHtmlUtil
       
       // Store matches in a tree set ordered by the index at which the match was
       // found.
-      Set<SearchMatch> matches = new TreeSet<SearchMatch>(
+      Set<SearchMatch> matches = new TreeSet<>(
             (SearchMatch o1, SearchMatch o2) -> {
                   return o1.index.compareTo(o2.index);
             });

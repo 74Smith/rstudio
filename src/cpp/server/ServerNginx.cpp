@@ -1,7 +1,7 @@
 /*
  * ServerNginx.cpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -228,7 +228,7 @@ Error writeNginxConfigFile()
       vars["ssl-directives"] = ostr.str();
 
       // Set a header indicating that we originated as HTTPS (for http downstream)
-      headers << "proxy_set_header X-Forwarded-Proto https;" << std::endl;
+      headers << "proxy_set_header X-RStudio-Proto https;" << std::endl;
 
       // Turn on HSTS if desired (ensures no HTTP access)
       if (getServerBoolOption(kSslHsts))

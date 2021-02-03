@@ -1,7 +1,7 @@
 /*
  * ReticulateEvent.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -27,7 +27,8 @@ public class ReticulateEvent extends GwtEvent<ReticulateEvent.Handler>
       }
 
       // Event data accessors ----
-      public final native String getType() /*-{ return this["type"]; }-*/;
+      public final native String getType()           /*-{ return this["type"]; }-*/;
+      public final native JavaScriptObject getData() /*-{ return this["data"]; }-*/;
 
    }
 
@@ -39,6 +40,11 @@ public class ReticulateEvent extends GwtEvent<ReticulateEvent.Handler>
    public Data getData()
    {
       return data_;
+   }
+   
+   public JavaScriptObject getPayload()
+   {
+      return data_.getData();
    }
 
    public String getType()
@@ -73,5 +79,6 @@ public class ReticulateEvent extends GwtEvent<ReticulateEvent.Handler>
    public static final String TYPE_PYTHON_INITIALIZED = "python_initialized";
    public static final String TYPE_REPL_INITIALIZED   = "repl_initialized";
    public static final String TYPE_REPL_ITERATION     = "repl_iteration";
+   public static final String TYPE_REPL_BUSY          = "repl_busy";
    public static final String TYPE_REPL_TEARDOWN      = "repl_teardown";
 }

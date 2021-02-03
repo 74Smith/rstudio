@@ -25,7 +25,7 @@ It is recommended not to change any of the default values and only configure req
 | kubernetes-namespace | The Kubernetes namespace to create jobs in. Note that the account specified by the `auth-token` setting must have full API privileges within this namespace. See [Kubernetes Cluster Requirements] below for more information. | **N** | rstudio |
 | verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to `api-url`. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N** | 1 |
 | certificate-authority | Certificate authority to use when connecting to Kuberentes over SSL and when verifying SSL certificates. This must be a Base64-encoded PEM certificate, which is what most Kubernetes systems will report as the certificate authority in use. Leave this blank to just use the system root CA store. | **N** | |
-| watch-timeout-seconds | Number of seconds before the watch calls to Kubernetes stops. This is to help prevent job status updates from hanging in some environments. It is recommended to keep the default, but it can be raised if job status hangs are not apparent, or turned off by setting this to 0. | **N** | 300 |
+| watch-timeout-seconds | Number of seconds before the watch calls to Kubernetes stops. This is to help prevent job status updates from hanging in some environments due to network middleware silently dropping idle connections. It is recommended to keep the default, but it can be raised if job status hangs are not apparent, or turned off by setting this to 0. | **N** | 180 |
 | fetch-limit       | The maximum amount of objects to request per API call from the Kubernetes Service for GET collection requests. It is recommended you only change the default if you run into size issues with the returned payloads. | **N** | 500 |
 
 In order to retrieve the `auth-token` value, run the following commands. Note that the account must first be created and given appropriate permissions (see [Kubernetes Cluster Requirements] below).
@@ -37,7 +37,7 @@ kubectl get secret $KUBERNETES_AUTH_SECRET --namespace=rstudio -o jsonpath='{.da
 
 ### User and Group Profiles {#kube-profiles}
 
-The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to RStudio Server Pro's profiles, in the configuration file `/etc/rstudio/launcher.kubernetes.profiles.conf` (or any arbitrary file as specified in `profile-config` within the main configuration file; see above). These are entirely optional.
+The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to RStudio Workbench's profiles, in the configuration file `/etc/rstudio/launcher.kubernetes.profiles.conf` (or any arbitrary file as specified in `profile-config` within the main configuration file; see above). These are entirely optional.
 
 Profiles are divided into sections of three different types:
 

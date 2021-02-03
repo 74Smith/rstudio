@@ -1,7 +1,7 @@
 /*
  * SessionOverlay.cpp
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -189,7 +189,7 @@ std::string sessionNode()
    return sessionRoute().node;
 }
 
-// NOTE: When adding new overlay methods for RStudio Server Pro, be sure
+// NOTE: When adding new overlay methods for RStudio Workbench, be sure
 // to also provide appropriate implementations in SessionDesktopOverlay.cpp
 // or Desktop Pro won't link.
 

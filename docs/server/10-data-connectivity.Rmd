@@ -6,15 +6,15 @@ knit: bookdown::preview_chapter
 
 ## Connectivity using ODBC
 
-RStudio Server makes ODBC connections available in the Connections Pane. ODBC connections are obtained from the `odbcinst.ini` file and can be further customized using Snippet Files.
+RStudio makes ODBC connections available in the Connections Pane. ODBC connections are obtained from the `odbcinst.ini` file and can be further customized using Snippet Files.
 
 ### Professional Drivers {.pro-header}
 
-RStudio Server Pro provides connectivity to data sources through RStudio Professional Drivers. See [Getting Started with RStudio Professional Drivers](https://rstudio.org/links/professional_drivers) and [Databases using R](http://db.rstudio.com/) for more information. 
+RStudio Workbench provides connectivity to data sources through RStudio Professional Drivers. See [Getting Started with RStudio Professional Drivers](https://rstudio.org/links/professional_drivers) and [Databases using R](http://db.rstudio.com/) for more information. 
 
 ## Connectivity using R Packages
 
-For R Packages that provide data connectivity through the [Connections Contract](https://rstudio.github.io/rstudio-extensions/connections-contract.html), RStudio Server makes these connections also available in the Connections Pane and can be further customized using Snippet Files. Currently, the [odbc](https://github.com/rstats-db/odbc) and [sparklyr](https://github.com/rstudio/sparklyr) packages provide this connectivity.
+For R Packages that provide data connectivity through the [Connections Contract](https://rstudio.github.io/rstudio-extensions/connections-contract.html), RStudio makes these connections also available in the Connections Pane and can be further customized using Snippet Files. Currently, the [odbc](https://github.com/rstats-db/odbc) and [sparklyr](https://github.com/rstudio/sparklyr) packages provide this connectivity.
 
 ## Snippet Files
 

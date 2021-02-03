@@ -1,7 +1,7 @@
 /*
  * WidgetListBox.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -328,8 +328,8 @@ public class WidgetListBox<T extends Widget>
    private VerticalPanel panel_;
    private VerticalPanel emptyTextBox_;
    private Label emptyTextLabel_;
-   private List<HTMLPanel> options_ = new ArrayList<HTMLPanel>();
-   private List<T> items_ = new ArrayList<T>();
+   private List<HTMLPanel> options_ = new ArrayList<>();
+   private List<T> items_ = new ArrayList<>();
 
    private Resources resources_;
    private ListStyle style_;

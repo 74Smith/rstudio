@@ -1,7 +1,7 @@
 /*
  * PanmirrorToolbar.java
  *
- * Copyright (C) 2020 by RStudio, PBC
+ * Copyright (C) 2021 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -230,5 +230,5 @@ public class PanmirrorToolbar extends SecondaryToolbar implements RequiresResize
    
    private PanmirrorToolbarCommands commands_ = null;
    private PanmirrorMenus menus_ = null;
-   private ArrayList<PanmirrorCommandUIObject> commandObjects_ = new ArrayList<PanmirrorCommandUIObject>();
+   private ArrayList<PanmirrorCommandUIObject> commandObjects_ = new ArrayList<>();
 }
