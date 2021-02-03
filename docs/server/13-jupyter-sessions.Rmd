@@ -7,7 +7,7 @@ knit: bookdown::preview_chapter
 
 RStudio Workbench allows you to launch Jupyter sessions from the home page via the Job Launcher, if configured. Users have the option of starting either JupyterLab or Jupyter Notebook sessions that allow them to work with Jupyter while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc. 
 
-> **Note:** Before Jupyter sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section. Additionally, JupyterLab 3.0 was recently released and has not been fully certified as compatible with RStudio Workbench; we recommend using a 2.x version to ensure compatibility.
+> **Note:** Before Jupyter sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section.
 
 ## Configuration
 
@@ -49,6 +49,24 @@ notebooks-enabled=1
 session-cull-minutes=240
 default-session-cluster=Kubernetes
 default-session-container-image=rstudio:jupyter-session
+```
+
+### Jupyter Versions
+
+Currently, RStudio Workbench supports JupyterLab 2.x and 3.x, as well as Jupyter Notebooks 6.x. Due to differences between Jupyter versions, RStudio Workbench needs to know the versions of Jupyter Notebook and Jupyter Lab that is in use. This can be automatically detected by RStudio Workbench on start up by running the Jupyter command, or can be specified by using the `lab-version` and `notebook-version` settings in */etc/rstudio/jupyter.conf*. Automatic version detection is done if the default value of `auto` is used.
+
+If you are running Jupyter in a remote cluster like Kubernetes, you will need to manually specify the version of Jupyter if it is not locally installed and is not running the same version as the remote cluster. Due to differences in routing, running against multiple different versions of Jupyter in different Launcher clusters simultaneously is not supported - the versions must match in all clusters.
+
+You may specify a full version number or a partial version, like so:
+
+**/etc/rstudio/jupyter.conf**
+
+```ini
+lab-version=3.0.6
+notebook-version=6.2
+
+# you can also only specify a major version number
+#notebook-version=6
 ```
 
 ### Launcher Configuration
