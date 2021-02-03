@@ -78,8 +78,6 @@ runWatchdogProcess()
       UNIT_TEST_FAILURE=true
    elif [ $RETCODE != 0 ]; then
       UNIT_TEST_FAILURE=true
-   else
-      UNIT_TEST_FAILURE=false
    fi
 }
 
@@ -140,6 +138,8 @@ export R_LIB_DIR=$(R --slave --vanilla -e "cat(paste(R.home('lib'),sep=':'))")
 if [ "$(uname)" = "Darwin" ]; then
    export DYLD_INSERT_LIBRARIES="$R_LIB_DIR/libR.dylib"
 fi
+
+UNIT_TEST_FAILURE=false
 
 # Run core tests
 if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "core" ]; then
