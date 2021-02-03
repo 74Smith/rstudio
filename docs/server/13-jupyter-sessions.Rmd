@@ -108,6 +108,55 @@ jupyter-nbextension uninstall --sys-prefix --py rsp_jupyter
 
 To upgrade the plugin, you must first uninstall and then reinstall it.
 
+### Adding Python Environments to Jupyter
+
+You can add new Python virtual environments or conda environments to Jupyter as Python Kernels that users can select, allowing them to have flexibility in the Python versions they can use.
+
+The following steps show how to add a new Python virtualenv as a Kernel to Jupyter:
+
+1. Create the virtualenv or conda environment
+2. Add the environment as an iPython kernel
+3. Verify the kernel is available in Jupyter
+
+```
+# first, create the virtual env in a directory accessible by all users
+cd /opt/python-kernels
+
+# then make the virtualenv
+virtualenv myenv
+
+# alternatively, you can make a conda environment
+# conda create -n myenv
+
+# then, add the virtualenv to the Kernels list globally for all users
+sudo ipython kernel install --name "myenv" --display-name "My Python Environment"
+
+# finally, verify that the kernel is registered with Jupyter
+sudo jupyter kernelspec list
+```
+
+Once the Kernel is listed in the output of the `jupyter kernelspec list` command, it will be available for use in both JupyterLab and Jupyter Notebooks.
+
+To remove the kernel, simply run the following command:
+
+```
+sudo jupyter kernelspec remove "myenv"
+```
+
+### Installing JupyterLab Extensions
+
+With the release of JupyterLab 3, it is now easier for system administrator to add extensions to Jupyter by using `pip`. Simply `pip` install the extension you want, and it will show up in JupyterLab sessions launched from RStudio Workbench.
+
+For example, to install the `jupyterlab-kernelspy` extension using pip:
+
+```
+pip install jupyterlab-kernelspy
+```
+
+There is no need to explicitly enable or disable the extension. Once installed, active sessions can see the extension after refreshing the browser. Other extensions can be found on the [Pypi.org site](https://pypi.org).
+
+In previous versions of JupyterLab, you needed to install packages from source and build them with `nodejs`. This flow is still supported, but installing prebuilt extensions via `pip` is much simpler. For more information, see the [JupyterLab extension docs](https://jupyterlab.readthedocs.io/en/stable/user/extensions.html).
+
 ## Troubleshooting
 
 If you experience issues related to running Jupyter sessions, you can use the Launcher verification tool which will attempt to launch both RStudio and Jupyter launcher sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](#launcher-troubleshooting) section for the Job Launcher integration documentation.
