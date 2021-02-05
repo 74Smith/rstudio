@@ -1625,7 +1625,7 @@ RStudio typically opens new documents with completely blank contents. You can, h
 # -------------------------------------
 ```
 
-There are also some special R Markdown document template files which ship with RStudio; these, too, are customizable. In `/etc/rstudio/templates`, you can customize the following:
+There are also some special template files which ship with RStudio; these, too, are customizable. In `/etc/rstudio/templates`, you can customize the following:
 
 +--------------------+------------------------------------------------------------------------+
 | File               | Description                                                            |
@@ -1637,6 +1637,8 @@ There are also some special R Markdown document template files which ship with R
 | `presentation.Rmd` | The default R Markdown presentation file content (without YAML header) |
 +--------------------+------------------------------------------------------------------------+
 | `shiny.Rmd`        | The default Shiny R Markdown file content (without YAML header)        |
++--------------------+------------------------------------------------------------------------+
+| `query.sql`        | The default SQL query                                                  |
 +--------------------+------------------------------------------------------------------------+
 
 
