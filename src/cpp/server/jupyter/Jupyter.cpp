@@ -185,9 +185,8 @@ void JupyterVersion::parseVersion(const std::string& versionStr,
    {
       if (defaultVersion.empty())
       {
-         // this should never execute (as it means that we could not parse the hardcoded default value string)
-         // as that would mean our regex matching would be entirely broken
-         LOG_ERROR_MESSAGE("Fatal error parsing Jupyter version. Aborting");
+         isValid_ = false;
+         LOG_ERROR_MESSAGE("Fatal error parsing Jupyter version: " + versionStr);
          return;
       }
 
@@ -199,6 +198,9 @@ void JupyterVersion::parseVersion(const std::string& versionStr,
 
 void JupyterVersion::initialize(const JupyterVersionInfo& info)
 {
+   isValid_ = true;
+   versionMajor_ = versionMinor_ = versionPatch_ = 0;
+
    if (info.version == "auto")
    {
       // attempt to run jupyter version command to determine the version
@@ -240,7 +242,7 @@ void JupyterVersion::initialize(const JupyterVersionInfo& info)
       return;
    }
 
-   parseVersion(info.version, info.defaultVersion);
+   parseVersion(info.version);
 }
 
 JupyterVersion::JupyterVersion(const JupyterVersionInfo& info)
@@ -329,12 +331,24 @@ Error initialize()
    if (jupyter::options().labsEnabled())
    {
       JupyterVersion version = labVersion();
+      if (!version.isValid())
+      {
+         return Error(boost::system::errc::invalid_argument,
+                      "Invalid JupyterLab version specified. Please specify a 3-part version number (e.g., 3.0.0)",
+                      ERROR_LOCATION);
+      }
       LOG_INFO_MESSAGE("Detected JupyterLab version " + version.toStr());
    }
 
    if (jupyter::options().notebooksEnabled())
    {
       JupyterVersion version = notebookVersion();
+      if (!version.isValid())
+      {
+         return Error(boost::system::errc::invalid_argument,
+                      "Invalid Jupyter Notebook version specified. Please specify a 3-part version number (e.g., 6.2.0)",
+                      ERROR_LOCATION);
+      }
       LOG_INFO_MESSAGE("Detected Jupyter Notebook version " + version.toStr());
    }
 

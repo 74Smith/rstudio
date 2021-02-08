@@ -51,7 +51,12 @@ class JupyterVersion
 {
 public:
    JupyterVersion(int major, int minor, int patch) :
-      versionMajor_(major), versionMinor_(minor), versionPatch_(patch) {}
+      isValid_(true),
+      versionMajor_(major),
+      versionMinor_(minor),
+      versionPatch_(patch)
+   {
+   }
 
    JupyterVersion(JupyterSessionType sessionType);
 
@@ -69,6 +74,7 @@ public:
    static const std::string DEFAULT_LAB_VERSION;
    static const std::string DEFAULT_NOTEBOOK_VERSION;
 
+   bool isValid() const { return isValid_; }
    int versionMajor() const { return versionMajor_; }
    int versionMinor() const { return versionMinor_; }
    int versionPatch() const { return versionPatch_; }
@@ -78,6 +84,7 @@ private:
    void parseVersion(const std::string& versionStr,
                      const std::string& defaultVersion = std::string());
 
+   bool isValid_;
    int versionMajor_;
    int versionMinor_;
    int versionPatch_;
