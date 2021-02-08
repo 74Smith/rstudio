@@ -164,7 +164,7 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
                                      const std::string& defaultVersion)
 {
    boost::smatch match;
-   boost::regex versionRegex("^([\\d]+).([\\d]+).([\\d]+) ");
+   boost::regex versionRegex("^([\\d]+).([\\d]+).([\\d]+)");
    if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
    {
       versionMajor_ = safe_convert::stringTo(match[1], 0);
