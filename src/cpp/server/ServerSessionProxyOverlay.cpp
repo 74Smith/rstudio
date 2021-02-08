@@ -39,6 +39,7 @@
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
+#include <server/vscode/VSCode.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
@@ -166,7 +167,7 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 
 const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
 const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
-const char* s_vscodePortRegex = "[S|s]erver listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n";
+const char* s_vscodePortRegex = "[S|s]erver listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)\n");
 boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
 boost::regex s_vscodeKeyRegex("(?:No authentication|Password is ([\\w]+)\n)");
@@ -606,6 +607,19 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                    return false;
                 }
 
+                // newer versions of code-server require setting the password in an env var,
+                // which means we have to calculate the password instead of retrieving it from output
+                if (pContext->context().scope.isVSCode())
+                {
+                   std::string password;
+                   Error error = vscode::sessionPassword(pContext->sessionIdentifier(), &password);
+                   if (error)
+                      LOG_ERROR(error);
+
+                   proxySession(password);
+                   return false;
+                }
+
                 return true;
               }, errorHandler);
           }, errorHandler);
@@ -669,7 +683,9 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
          };
 
          // we need to modify the request to ensure it has the correct auth key
-         // we check the cache first, but if it's not available we will have to fetch it from the job's output
+         // we check the cache first, but if it's not available we will have to either
+         // 1. fetch it from the job's output (prior to code-server version 3.4.0)
+         // 2. or we will have to generate the password using the secure-cookie-key (code-server version 3.4.0+)
          std::string key;
          if (s_vscodeSessionKeys.get(pContext->sessionIdentifier(), &key))
          {

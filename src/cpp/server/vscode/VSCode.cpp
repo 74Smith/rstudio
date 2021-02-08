@@ -15,12 +15,15 @@
 
 #include <server/vscode/VSCode.hpp>
 
+#include <core/system/Crypto.hpp>
+
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server_core/http/HeaderConstants.hpp>
+#include <server_core/http/SecureCookie.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -107,6 +110,42 @@ std::vector<std::string> sessionClusters()
 std::set<std::string> sessionContainerImages()
 {
    return s_sessionContainerImages;
+}
+
+Error sessionPassword(const std::string& sessionId,
+                      std::string* pPassword)
+{
+   // we generate the password by combining the session identifier with some static magic and then encrypting
+   // the value using the secure-cookie-key - this makes the password strong and secure (assuming security of the key)
+   // while making it simple to calculate and obviating the need to store it on disk
+   std::string sessionPassword = sessionId + ":2e41d0f11a264e3996242270eefc3cf4";
+   std::vector<unsigned char> data;
+   std::copy(sessionPassword.begin(), sessionPassword.end(), std::back_inserter(data));
+
+   std::string keyStr = core::http::secure_cookie::getKey();
+   std::vector<unsigned char> key;
+   std::copy(keyStr.begin(), keyStr.end(), std::back_inserter(key));
+
+   std::vector<unsigned char> encrypted;
+   Error error = core::system::crypto::aesEncrypt(data, key, {}, encrypted);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not calculate VS Code session password for session " + sessionId);
+      return error;
+   }
+
+   std::string encryptedPassword;
+   error = core::system::crypto::base64Encode(encrypted, encryptedPassword);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not calculate VS Code session password for session " + sessionId);
+      return error;
+   }
+
+   *pPassword = encryptedPassword;
+   return Success();
 }
 
 Error initialize()

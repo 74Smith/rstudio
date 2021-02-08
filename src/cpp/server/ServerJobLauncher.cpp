@@ -1243,6 +1243,15 @@ void setProfile(const std::string& sessionUrl,
          args.push_back({"--port=0", std::string()});
 
       pProfile->config.args = args;
+
+      // newer versions of code-server require the PASSWORD environment variable to be
+      // set, otherwise one is automatically generated as a file under the user's home directory
+      std::string password;
+      Error error = vscode::sessionPassword(sessionIdentifier, &password);
+      if (error)
+         LOG_ERROR(error);
+
+      pProfile->config.environment.push_back({"PASSWORD", password});
       return;
    }
 

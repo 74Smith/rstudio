@@ -36,6 +36,9 @@ core::system::Options vscodeOptions();
 std::vector<std::string> sessionClusters();
 std::set<std::string> sessionContainerImages();
 
+core::Error sessionPassword(const std::string& sessionId,
+                            std::string* pPassword);
+
 core::Error initialize();
 
 } // namespace vscode
