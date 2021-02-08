@@ -144,13 +144,15 @@ For more information, see the [IPython docs](https://ipython.readthedocs.io/en/s
 
 ### Installing JupyterLab Extensions
 
-With the release of JupyterLab 3, it is now easier for system administrator to add extensions to Jupyter by using `pip`. Simply `pip` install the extension you want, and it will show up in JupyterLab sessions launched from RStudio Workbench.
+With the release of JupyterLab 3, it is now easier for system administrator to add extensions to Jupyter by using `pip`. Simply `pip install` the extension you want, and it will show up in JupyterLab sessions launched from RStudio Workbench.
 
 For example, to install the `jupyterlab-kernelspy` extension using pip:
 
 ```bash
 pip install jupyterlab-kernelspy
 ```
+
+> Note: You will need to install the desired extensions on all Launcher nodes that are running JupyterLab sessions. For containerized sessions, the extension must be installed in the container image(s) that are used.
 
 There is no need to explicitly enable or disable the extension. Once installed, active sessions can see the extension after refreshing the browser. Other extensions can be found on the [Pypi.org site](https://pypi.org).
 
