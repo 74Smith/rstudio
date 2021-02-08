@@ -53,7 +53,7 @@ default-session-container-image=rstudio:jupyter-session
 
 ### Jupyter Versions
 
-Currently, RStudio Workbench supports JupyterLab 2.x and 3.x, as well as Jupyter Notebooks 6.x. Due to differences between Jupyter versions, RStudio Workbench needs to know the versions of Jupyter Notebook and Jupyter Lab that is in use. This can be automatically detected by RStudio Workbench on start up by running the Jupyter command, or can be specified by using the `lab-version` and `notebook-version` settings in */etc/rstudio/jupyter.conf*. Automatic version detection is done if the default value of `auto` is used.
+Currently, RStudio Workbench supports JupyterLab 2.x and 3.x, as well as Jupyter Notebooks 6.x. Due to differences between Jupyter versions, RStudio Workbench needs to know the versions of Jupyter Notebook and Jupyter Lab that are in use. They can be automatically detected by RStudio Workbench on start up by running the Jupyter command, or can be specified by using the `lab-version` and `notebook-version` settings in */etc/rstudio/jupyter.conf*. Automatic version detection is done if the default value of `auto` is used.
 
 If you are running Jupyter in a remote cluster like Kubernetes, you will need to manually specify the version of Jupyter if it is not locally installed and is not running the same version as the remote cluster. Due to differences in routing, running against multiple different versions of Jupyter in different Launcher clusters simultaneously is not supported - the versions must match in all clusters.
 
@@ -159,4 +159,3 @@ In previous versions of JupyterLab, you needed to install packages from source a
 ## Troubleshooting
 
 If you experience issues related to running Jupyter sessions, you can use the Launcher verification tool which will attempt to launch both RStudio and Jupyter launcher sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](#launcher-troubleshooting) section for the Job Launcher integration documentation.
-
