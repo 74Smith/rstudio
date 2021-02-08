@@ -32,12 +32,63 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
+struct CodeServerVersionInfo
+{
+   std::string version;
+   std::string defaultVersion;
+   std::string codeServerExe;
+};
+
+class CodeServerVersion
+{
+public:
+   CodeServerVersion(int major, int minor, int patch) :
+      isValid_(true),
+      versionMajor_(major),
+      versionMinor_(minor),
+      versionPatch_(patch)
+   {
+   }
+
+   CodeServerVersion();
+
+   // test constructor
+   CodeServerVersion(const CodeServerVersionInfo& info);
+
+   bool operator<(const CodeServerVersion& other) const;
+   bool operator<=(const CodeServerVersion& other) const;
+   bool operator>(const CodeServerVersion& other) const;
+   bool operator>=(const CodeServerVersion& other) const;
+   bool operator==(const CodeServerVersion& other) const;
+
+   std::string toStr() const;
+
+   static const std::string DEFAULT_VERSION;
+
+   bool isValid() const { return isValid_; }
+   int versionMajor() const { return versionMajor_; }
+   int versionMinor() const { return versionMinor_; }
+   int versionPatch() const { return versionPatch_; }
+
+private:
+   void initialize(const CodeServerVersionInfo& info);
+   void parseVersion(const std::string& versionStr,
+                     const std::string& defaultVersion = std::string());
+
+   bool isValid_;
+   int versionMajor_;
+   int versionMinor_;
+   int versionPatch_;
+};
+
 core::system::Options vscodeOptions();
 std::vector<std::string> sessionClusters();
 std::set<std::string> sessionContainerImages();
 
 core::Error sessionPassword(const std::string& sessionId,
                             std::string* pPassword);
+
+CodeServerVersion codeServerVersion();
 
 core::Error initialize();
 
