@@ -15,6 +15,11 @@
 
 #include <server/jupyter/Jupyter.hpp>
 
+#include <core/RegexUtils.hpp>
+#include <core/system/PosixChildProcess.hpp>
+
+#include <shared_core/SafeConvert.hpp>
+
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/ServerSessionProxy.hpp>
@@ -35,6 +40,9 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace server {
 namespace jupyter {
+
+const std::string JupyterVersion::DEFAULT_LAB_VERSION = "3.0.0";
+const std::string JupyterVersion::DEFAULT_NOTEBOOK_VERSION = "6.2.0";
 
 namespace {
 
@@ -120,6 +128,151 @@ void handleInvalidAuth(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
 } // anonymous namespace
 
+bool JupyterVersion::operator==(const JupyterVersion& other) const
+{
+   return versionMajor() == other.versionMajor() &&
+          versionMinor() == other.versionMinor() &&
+          versionPatch() == other.versionPatch();
+}
+
+bool JupyterVersion::operator<(const JupyterVersion& other) const
+{
+   if (versionMajor() == other.versionMajor())
+   {
+      if (versionMinor() == other.versionMinor())
+         return versionPatch() < other.versionPatch();
+      else
+         return versionMinor() < other.versionMinor();
+   }
+   else
+      return versionMajor() < other.versionMajor();
+}
+
+bool JupyterVersion::operator<=(const JupyterVersion& other) const
+{
+   return !(*this > other);
+}
+
+bool JupyterVersion::operator>(const JupyterVersion& other) const
+{
+   return other < *this;
+}
+
+bool JupyterVersion::operator>=(const JupyterVersion& other) const
+{
+   return !(*this < other);
+}
+
+std::string JupyterVersion::toStr() const
+{
+   return safe_convert::numberToString(versionMajor()) + "." +
+          safe_convert::numberToString(versionMinor()) + "." +
+          safe_convert::numberToString(versionPatch());
+}
+
+void JupyterVersion::parseVersion(const std::string& versionStr,
+                                  const std::string& defaultVersion)
+{
+   boost::smatch match;
+   boost::regex versionRegex("^([\\d]+)(?:.([\\d]+))?(?:.([\\d]+))?");
+   if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
+   {
+      versionMajor_ = safe_convert::stringTo(match[1], 0);
+      versionMinor_ = safe_convert::stringTo(match[2], 0);
+      versionPatch_ = safe_convert::stringTo(match[3], 0);
+   }
+   else
+   {
+      if (defaultVersion.empty())
+      {
+         isValid_ = false;
+         LOG_ERROR_MESSAGE("Fatal error parsing Jupyter version: " + versionStr);
+         return;
+      }
+
+      LOG_ERROR_MESSAGE("Invalid Jupyter version specified: " + versionStr +
+                        " - assuming version " + defaultVersion);
+      parseVersion(defaultVersion);
+   }
+}
+
+void JupyterVersion::initialize(const JupyterVersionInfo& info)
+{
+   isValid_ = true;
+   versionMajor_ = versionMinor_ = versionPatch_ = 0;
+
+   if (info.version == "auto")
+   {
+      // attempt to run jupyter version command to determine the version
+      std::string versionCommand = info.jupyterExe + " " + info.jupyterCommand + " --version";
+      core::system::ProcessOptions options;
+      options.threadSafe = true;
+      core::system::SyncChildProcess child(versionCommand, options);
+
+      core::system::ProcessResult result;
+      Error error = child.run(std::string(), &result);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Could not automatically determine Jupyter " + info.friendlyName + " version. "
+                              "Assuming version " + info.defaultVersion);
+         LOG_ERROR(error);
+         parseVersion(info.defaultVersion);
+         return;
+      }
+
+      if (result.exitStatus != 0)
+      {
+         LOG_ERROR_MESSAGE("Could not automatically determine Jupyter " + info.friendlyName + " version. Command " + versionCommand +
+                           " failed with exit code " + safe_convert::numberToString(result.exitStatus) +
+                           "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr);
+
+         LOG_ERROR_MESSAGE("Assuming Jupyter " + info.friendlyName + " version " + info.defaultVersion);
+         parseVersion(info.defaultVersion);
+         return;
+      }
+
+      if (!result.stdErr.empty())
+      {
+         LOG_WARNING_MESSAGE("Jupyter " + info.friendlyName + " version command " + versionCommand +
+                             " returned error output: "  + result.stdErr);
+      }
+
+      parseVersion(result.stdOut, info.defaultVersion);
+      return;
+   }
+
+   parseVersion(info.version);
+}
+
+JupyterVersion::JupyterVersion(const JupyterVersionInfo& info)
+{
+   initialize(info);
+}
+
+JupyterVersion::JupyterVersion(JupyterSessionType sessionType)
+{
+   JupyterVersionInfo info;
+   info.jupyterExe = jupyter::options().jupyterExe();
+
+   if (sessionType == JupyterSessionType::LAB)
+   {
+      info.version = jupyter::options().labVersion();
+      info.jupyterCommand = jupyter::options().labCommand();
+      info.defaultVersion = DEFAULT_LAB_VERSION;
+      info.friendlyName = "Lab";
+   }
+   else
+   {
+      info.version = jupyter::options().notebookVersion();
+      info.jupyterCommand = jupyter::options().notebookCommand();
+      info.defaultVersion = DEFAULT_NOTEBOOK_VERSION;
+      info.friendlyName = "Notebook";
+   }
+
+   initialize(info);
+}
+
 core::system::Options labOptions()
 {
    return s_labOptions;
@@ -150,6 +303,18 @@ std::set<std::string> adhocJobContainerImages()
    return s_adhocJobContainerImages;
 }
 
+JupyterVersion labVersion()
+{
+   static JupyterVersion version(JupyterSessionType::LAB);
+   return version;
+}
+
+JupyterVersion notebookVersion()
+{
+   static JupyterVersion version(JupyterSessionType::NOTEBOOK);
+   return version;
+}
+
 Error initialize()
 {
    ProgramStatus status = jupyter::options().read();
@@ -162,6 +327,30 @@ Error initialize()
    parseAdhocClusters();
    parseSessionsContainerImages();
    parseAdhocJobsContainerImages();
+
+   if (jupyter::options().labsEnabled())
+   {
+      JupyterVersion version = labVersion();
+      if (!version.isValid())
+      {
+         return Error(boost::system::errc::invalid_argument,
+                      "Invalid JupyterLab version specified. Please specify a 3-part version number (e.g., 3.0.0)",
+                      ERROR_LOCATION);
+      }
+      LOG_INFO_MESSAGE("Detected JupyterLab version " + version.toStr());
+   }
+
+   if (jupyter::options().notebooksEnabled())
+   {
+      JupyterVersion version = notebookVersion();
+      if (!version.isValid())
+      {
+         return Error(boost::system::errc::invalid_argument,
+                      "Invalid Jupyter Notebook version specified. Please specify a 3-part version number (e.g., 6.2.0)",
+                      ERROR_LOCATION);
+      }
+      LOG_INFO_MESSAGE("Detected Jupyter Notebook version " + version.toStr());
+   }
 
    if (jupyter::options().labsEnabled() ||
        jupyter::options().notebooksEnabled())
