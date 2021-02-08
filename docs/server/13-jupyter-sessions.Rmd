@@ -57,16 +57,13 @@ Currently, RStudio Workbench supports JupyterLab 2.x and 3.x, as well as Jupyter
 
 If you are running Jupyter in a remote cluster like Kubernetes, you will need to manually specify the version of Jupyter if it is not locally installed and is not running the same version as the remote cluster. Due to differences in routing, running against multiple different versions of Jupyter in different Launcher clusters simultaneously is not supported - the versions must match in all clusters.
 
-You may specify a full version number or a partial version, like so:
+You should specify a full Jupyter 3-part version number like so:
 
 **/etc/rstudio/jupyter.conf**
 
 ```ini
 lab-version=3.0.6
-notebook-version=6.2
-
-# you can also only specify a major version number
-#notebook-version=6
+notebook-version=6.2.0
 ```
 
 ### Launcher Configuration
@@ -94,7 +91,7 @@ RStudio Workbench can further integrate with Jupyter Notebooks by utilizing the 
 
 If running Workbench in containers via the `r-session-complete` Docker image, you do not need to install the Notebook plugin, as it comes with the container. Otherwise, to install and enable the plugin, run the following commands:
 
-```
+```bash
 pip install rsp_jupyter
 jupyter-nbextension install --sys-prefix --py rsp_jupyter
 jupyter-nbextension enable --sys-prefix --py rsp_jupyter
@@ -102,7 +99,7 @@ jupyter-nbextension enable --sys-prefix --py rsp_jupyter
 
 If you need to uninstall the plugin for whatever reason, run the following command:
 
-```
+```bash
 jupyter-nbextension uninstall --sys-prefix --py rsp_jupyter
 ```
 
@@ -118,7 +115,7 @@ The following steps show how to add a new Python virtualenv as a Kernel to Jupyt
 2. Add the environment as an iPython kernel
 3. Verify the kernel is available in Jupyter
 
-```
+```bash
 # first, create the virtual env in a directory accessible by all users
 cd /opt/python-kernels
 
@@ -139,9 +136,11 @@ Once the Kernel is listed in the output of the `jupyter kernelspec list` command
 
 To remove the kernel, simply run the following command:
 
-```
+```bash
 sudo jupyter kernelspec remove "myenv"
 ```
+
+For more information, see the [IPython docs](https://ipython.readthedocs.io/en/stable/install/kernel_install.html).
 
 ### Installing JupyterLab Extensions
 
@@ -149,7 +148,7 @@ With the release of JupyterLab 3, it is now easier for system administrator to a
 
 For example, to install the `jupyterlab-kernelspy` extension using pip:
 
-```
+```bash
 pip install jupyterlab-kernelspy
 ```
 
