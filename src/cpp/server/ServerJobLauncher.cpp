@@ -1245,10 +1245,11 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.args = args;
 
       // disable automatic update prompt - due to versioning, the flag to use is different
-      // depending on the version of code-server
+      // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
+      // update disable flag at all!
       if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 7, 4))
          args.push_back({"--disable-updates", std::string()});
-      else if (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 3, 0))
+      else if (vscode::codeServerVersion() < vscode::CodeServerVersion(3, 3, 0))
          args.push_back({"--disable-update-check", std::string()});
 
       // newer versions of code-server require the PASSWORD environment variable to be
