@@ -374,7 +374,8 @@ endif()
 if (RSTUDIO_UNIT_TESTS_ENABLED)
 
   set(SERVER_TEST_FILES
-     jupyter/JupyterTests.cpp)
+     jupyter/JupyterTests.cpp
+     vscode/VSCodeTests.cpp)
 
   list(APPEND SERVER_SOURCE_FILES ${SERVER_TEST_FILES})
 

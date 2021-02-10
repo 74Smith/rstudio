@@ -1243,6 +1243,23 @@ void setProfile(const std::string& sessionUrl,
          args.push_back({"--port=0", std::string()});
 
       pProfile->config.args = args;
+
+      // disable automatic update prompt - due to versioning, the flag to use is different
+      // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
+      // update disable flag at all!
+      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 7, 4))
+         args.push_back({"--disable-updates", std::string()});
+      else if (vscode::codeServerVersion() < vscode::CodeServerVersion(3, 3, 0))
+         args.push_back({"--disable-update-check", std::string()});
+
+      // newer versions of code-server require the PASSWORD environment variable to be
+      // set, otherwise one is automatically generated as a file under the user's home directory
+      std::string password;
+      Error error = vscode::sessionPassword(sessionIdentifier, &password);
+      if (error)
+         LOG_ERROR(error);
+
+      pProfile->config.environment.push_back({"PASSWORD", password});
       return;
    }
 
