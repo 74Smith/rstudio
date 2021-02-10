@@ -138,6 +138,32 @@ You can manually specify the version number like so:
 version=3.8.1
 ```
 
+### VSCode User Settings
+
+By default, `code-server` writes VSCode user settings under `~/.local/share/code-server`. This can be changed by adding the `--user-data-dir` path argument to the `code-server` options, like so:
+
+**/etc/rstudio/vscode.conf**
+
+```ini
+exe=/usr/bin/code-server
+args=--host=0.0.0.0 --verbose --user-data-dir <desired user path>
+```
+
+Note that the *<desired user path>* specified in the configuration can contain the `~` to represent the user's home directory.
+
+Whenever a VSCode session is launched, RStudio automatically merges the user settings template file at `/etc/rstudio/vscode-user-settings.json` with the user's settings file. This file should be a valid JSON file that contains desired VSCode user settings. Any matching settings that already exist in the user settings file are not overriden, allowing users the freedom to customize their environment. You should use the `vscode-user-settings.json` file to provide them with a simple baseline configuration.
+
+If you installed VSCode via the `sudo rstudio-server install-vs-code` command, a simple template is created for you automatically which instructs VSCode to use the bash shell by default and to disable automatic extension updates. The generated file looks like the following:
+
+**/etc/rstudio/vscode-user-settings.json
+```json
+{
+      "terminal.integrated.shell.linux": "/bin/bash",
+      "extensions.autoUpdate": false,
+      "extensions.autoCheckUpdates": false
+}
+```
+
 ### Launcher Configuration
 
 When creating containerized VS Code sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
