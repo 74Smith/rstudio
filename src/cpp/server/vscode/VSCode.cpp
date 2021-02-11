@@ -15,12 +15,19 @@
 
 #include <server/vscode/VSCode.hpp>
 
+#include <core/RegexUtils.hpp>
+#include <core/system/Crypto.hpp>
+#include <core/system/PosixChildProcess.hpp>
+
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server_core/http/HeaderConstants.hpp>
+#include <server_core/http/SecureCookie.hpp>
+
+#include <shared_core/SafeConvert.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -35,6 +42,8 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace server {
 namespace vscode {
+
+const std::string CodeServerVersion::DEFAULT_VERSION = "3.8.1";
 
 namespace {
 
@@ -109,6 +118,180 @@ std::set<std::string> sessionContainerImages()
    return s_sessionContainerImages;
 }
 
+bool CodeServerVersion::operator==(const CodeServerVersion& other) const
+{
+   return versionMajor() == other.versionMajor() &&
+          versionMinor() == other.versionMinor() &&
+          versionPatch() == other.versionPatch();
+}
+
+bool CodeServerVersion::operator<(const CodeServerVersion& other) const
+{
+   if (versionMajor() == other.versionMajor())
+   {
+      if (versionMinor() == other.versionMinor())
+         return versionPatch() < other.versionPatch();
+      else
+         return versionMinor() < other.versionMinor();
+   }
+   else
+      return versionMajor() < other.versionMajor();
+}
+
+bool CodeServerVersion::operator<=(const CodeServerVersion& other) const
+{
+   return !(*this > other);
+}
+
+bool CodeServerVersion::operator>(const CodeServerVersion& other) const
+{
+   return other < *this;
+}
+
+bool CodeServerVersion::operator>=(const CodeServerVersion& other) const
+{
+   return !(*this < other);
+}
+
+std::string CodeServerVersion::toStr() const
+{
+   return safe_convert::numberToString(versionMajor()) + "." +
+          safe_convert::numberToString(versionMinor()) + "." +
+          safe_convert::numberToString(versionPatch());
+}
+
+void CodeServerVersion::parseVersion(const std::string& versionStr,
+                                     const std::string& defaultVersion)
+{
+   boost::smatch match;
+   boost::regex versionRegex("^([\\d]+).([\\d]+).([\\d]+)");
+   if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
+   {
+      versionMajor_ = safe_convert::stringTo(match[1], 0);
+      versionMinor_ = safe_convert::stringTo(match[2], 0);
+      versionPatch_ = safe_convert::stringTo(match[3], 0);
+   }
+   else
+   {
+      if (defaultVersion.empty())
+      {
+         isValid_ = false;
+         LOG_ERROR_MESSAGE("Fatal error parsing VSCode code-server version: " + versionStr);
+         return;
+      }
+
+      LOG_ERROR_MESSAGE("Invalid VSCode code-server version specified: " + versionStr +
+                        " - assuming version " + defaultVersion);
+      parseVersion(defaultVersion);
+   }
+}
+
+void CodeServerVersion::initialize(const CodeServerVersionInfo& info)
+{
+   isValid_ = true;
+   versionMajor_ = versionMinor_ = versionPatch_ = 0;
+
+   if (info.version == "auto")
+   {
+      // attempt to run code-server version command to determine the version
+      std::string versionCommand = info.codeServerExe + " --version";
+      core::system::ProcessOptions options;
+      options.threadSafe = true;
+      core::system::SyncChildProcess child(versionCommand, options);
+
+      core::system::ProcessResult result;
+      Error error = child.run(std::string(), &result);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Could not automatically determine VSCode code-server version. "
+                              "Assuming version " + info.defaultVersion);
+         LOG_ERROR(error);
+         parseVersion(info.defaultVersion);
+         return;
+      }
+
+      if (result.exitStatus != 0)
+      {
+         LOG_ERROR_MESSAGE("Could not automatically determine VSCode code-server version. Command " + versionCommand +
+                           " failed with exit code " + safe_convert::numberToString(result.exitStatus) +
+                           "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr);
+
+         LOG_ERROR_MESSAGE("Assuming VSCode code-server version " + info.defaultVersion);
+         parseVersion(info.defaultVersion);
+         return;
+      }
+
+      if (!result.stdErr.empty())
+      {
+         LOG_WARNING_MESSAGE("VSCode code-server version command " + versionCommand +
+                             " returned error output: "  + result.stdErr);
+      }
+
+      parseVersion(result.stdOut, info.defaultVersion);
+      return;
+   }
+
+   parseVersion(info.version);
+}
+
+CodeServerVersion::CodeServerVersion(const CodeServerVersionInfo& info)
+{
+   initialize(info);
+}
+
+CodeServerVersion::CodeServerVersion()
+{
+   CodeServerVersionInfo info;
+   info.codeServerExe = options().exe();
+   info.version = options().version();
+   info.defaultVersion = DEFAULT_VERSION;
+
+   initialize(info);
+}
+
+CodeServerVersion codeServerVersion()
+{
+   static CodeServerVersion version;
+   return version;
+}
+
+Error sessionPassword(const std::string& sessionId,
+                      std::string* pPassword)
+{
+   // we generate the password by combining the session identifier with some static magic and then encrypting
+   // the value using the secure-cookie-key - this makes the password strong and secure (assuming security of the key)
+   // while making it simple to calculate and obviating the need to store it on disk
+   std::string sessionPassword = sessionId + ":2e41d0f11a264e3996242270eefc3cf4";
+   std::vector<unsigned char> data;
+   std::copy(sessionPassword.begin(), sessionPassword.end(), std::back_inserter(data));
+
+   std::string keyStr = core::http::secure_cookie::getKey();
+   std::vector<unsigned char> key;
+   std::copy(keyStr.begin(), keyStr.end(), std::back_inserter(key));
+
+   std::vector<unsigned char> encrypted;
+   Error error = core::system::crypto::aesEncrypt(data, key, {}, encrypted);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not calculate VS Code session password for session " + sessionId);
+      return error;
+   }
+
+   std::string encryptedPassword;
+   error = core::system::crypto::base64Encode(encrypted, encryptedPassword);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not calculate VS Code session password for session " + sessionId);
+      return error;
+   }
+
+   *pPassword = encryptedPassword;
+   return Success();
+}
+
 Error initialize()
 {
    ProgramStatus status = vscode::options().read();
@@ -121,6 +304,15 @@ Error initialize()
 
    if (vscode::options().enabled())
    {
+      CodeServerVersion version = codeServerVersion();
+      if (!version.isValid())
+      {
+         return Error(boost::system::errc::invalid_argument,
+                      "Invalid VSCode code-server version specified. Please specify a 3-part version number (e.g., 3.8.1)",
+                      ERROR_LOCATION);
+      }
+      LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
+
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,
                                                                             authFunc,

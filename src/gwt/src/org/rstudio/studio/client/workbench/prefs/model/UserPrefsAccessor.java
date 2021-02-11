@@ -1983,6 +1983,30 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * List of file names (case sensitive) that are always shown in the Files Pane, regardless of whether hidden files are shown
+    */
+   public PrefValue<JsArrayString> alwaysShownFiles()
+   {
+      return object(
+         "always_shown_files",
+         "Files always shown in the Files Pane", 
+         "List of file names (case sensitive) that are always shown in the Files Pane, regardless of whether hidden files are shown", 
+         JsArrayUtil.createStringArray(".build.yml", ".gitlab-ci.yml", ".travis.yml"));
+   }
+
+   /**
+    * List of file extensions (beginning with ., not case sensitive) that are always shown in the Files Pane, regardless of whether hidden files are shown
+    */
+   public PrefValue<JsArrayString> alwaysShownExtensions()
+   {
+      return object(
+         "always_shown_extensions",
+         "Extensions always shown in the Files Pane", 
+         "List of file extensions (beginning with ., not case sensitive) that are always shown in the Files Pane, regardless of whether hidden files are shown", 
+         JsArrayUtil.createStringArray(".circleci", ".gitattributes", ".github", ".gitignore", ".httr-oauth", ".r", ".rbuildignore", ".rdata", ".renvignore", ".renviron", ".rhistory", ".rprofile", ".ruserdata"));
+   }
+
+   /**
     * Whether to sort file names naturally, so that e.g., file10.R comes after file9.R
     */
    public PrefValue<Boolean> sortFileNamesNaturally()
@@ -3087,6 +3111,30 @@ public class UserPrefsAccessor extends Prefs
          true);
    }
 
+   /**
+    * Whether to compute and show memory usage in the Environment Pane
+    */
+   public PrefValue<Boolean> showMemoryUsage()
+   {
+      return bool(
+         "show_memory_usage",
+         "Show memory usage in Environment Pane", 
+         "Whether to compute and show memory usage in the Environment Pane", 
+         true);
+   }
+
+   /**
+    * How many seconds to wait between automatic requeries of memory statistics (0 to disable)
+    */
+   public PrefValue<Integer> memoryQueryIntervalSeconds()
+   {
+      return integer(
+         "memory_query_interval_seconds",
+         "Interval for requerying memory stats (seconds)", 
+         "How many seconds to wait between automatic requeries of memory statistics (0 to disable)", 
+         10);
+   }
+
    public void syncPrefs(String layer, JsObject source)
    {
       if (source.hasKey("run_rprofile_on_resume"))
@@ -3369,6 +3417,10 @@ public class UserPrefsAccessor extends Prefs
          enableTextDrag().setValue(layer, source.getBool("enable_text_drag"));
       if (source.hasKey("show_hidden_files"))
          showHiddenFiles().setValue(layer, source.getBool("show_hidden_files"));
+      if (source.hasKey("always_shown_files"))
+         alwaysShownFiles().setValue(layer, source.getObject("always_shown_files"));
+      if (source.hasKey("always_shown_extensions"))
+         alwaysShownExtensions().setValue(layer, source.getObject("always_shown_extensions"));
       if (source.hasKey("sort_file_names_naturally"))
          sortFileNamesNaturally().setValue(layer, source.getBool("sort_file_names_naturally"));
       if (source.hasKey("jobs_tab_visibility"))
@@ -3523,6 +3575,10 @@ public class UserPrefsAccessor extends Prefs
          insertNativePipeOperator().setValue(layer, source.getBool("insert_native_pipe_operator"));
       if (source.hasKey("command_palette_mru"))
          commandPaletteMru().setValue(layer, source.getBool("command_palette_mru"));
+      if (source.hasKey("show_memory_usage"))
+         showMemoryUsage().setValue(layer, source.getBool("show_memory_usage"));
+      if (source.hasKey("memory_query_interval_seconds"))
+         memoryQueryIntervalSeconds().setValue(layer, source.getInteger("memory_query_interval_seconds"));
    }
    public List<PrefValue<?>> allPrefs()
    {
@@ -3667,6 +3723,8 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(showRmdRenderCommand());
       prefs.add(enableTextDrag());
       prefs.add(showHiddenFiles());
+      prefs.add(alwaysShownFiles());
+      prefs.add(alwaysShownExtensions());
       prefs.add(sortFileNamesNaturally());
       prefs.add(jobsTabVisibility());
       prefs.add(showLauncherJobsTab());
@@ -3744,6 +3802,8 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(saveRetryTimeout());
       prefs.add(insertNativePipeOperator());
       prefs.add(commandPaletteMru());
+      prefs.add(showMemoryUsage());
+      prefs.add(memoryQueryIntervalSeconds());
       return prefs;
    }
    

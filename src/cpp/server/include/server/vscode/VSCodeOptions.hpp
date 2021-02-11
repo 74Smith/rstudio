@@ -46,6 +46,7 @@ public:
    bool enabled() const { return enabled_; }
 
    const std::string& exe() const { return exe_; }
+   const std::string& version() const { return version_; }
    const std::string& args() const { return args_; }
    const std::string& vscodeSessionPath() const { return vscodeSessionPath_; }
 
@@ -60,6 +61,7 @@ private:
    bool enabled_;
 
    std::string exe_;
+   std::string version_;
    std::string args_;
 
    std::string defaultSessionCluster_;
