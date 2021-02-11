@@ -97,32 +97,11 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       if (vscode::options().enabled())
       {
          // code-server user data directory - needed for settings initialization
-         core::system::Options vscodeOptions = vscode::vscodeOptions();
-         for (unsigned int i = 0; i < vscodeOptions.size(); ++i)
+         std::string userDataDir = vscode::options().userDataDir();
+         if (!userDataDir.empty())
          {
-            // the option is either specified as two options back-to-back
-            // (in the case --user-data-dir <directory>
-            // or as one option smashed together
-            // (in the case --user-data-dir=<directory>)
-            const core::system::Option& option = vscodeOptions.at(i);
-            if (option.first == "--user-data-dir" && i < vscodeOptions.size() - 1)
-            {
-               const core::system::Option& nextOption = vscodeOptions.at(i+1);
-               pProfile->config.args.push_back(
-                        std::make_pair("--code-server-user-data-dir", nextOption.first));
-               break;
-            }
-            else if (option.first.find("--user-data-dir=") == 0)
-            {
-               std::vector<std::string> parts;
-               boost::split(parts, option.first, boost::is_any_of("="));
-               if (parts.size() == 2)
-               {
-                  pProfile->config.args.push_back(
-                           std::make_pair("--code-server-user-data-dir", parts[1]));
-                  break;
-               }
-            }
+            pProfile->config.args.push_back(
+                     std::make_pair("--code-server-user-data-dir", userDataDir));
          }
       }
 

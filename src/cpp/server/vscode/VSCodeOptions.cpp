@@ -69,7 +69,10 @@ ProgramStatus Options::read()
       "path to vscode session executable")
      ("session-no-profile",
       value<bool>(&sessionNoProfile_)->default_value(false),
-      "whether to disable running of bash profile scripts when starting vscode sessions");
+      "whether to disable running of bash profile scripts when starting vscode sessions")
+     ("user-data-dir",
+      value<std::string>(&userDataDir_)->default_value(""),
+      "path to the code-server user data directory");
 
    // define program options
    FilePath defaultConfigPath = core::system::xdg::systemConfigFile("vscode.conf");
