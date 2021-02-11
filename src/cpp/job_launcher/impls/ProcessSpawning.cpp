@@ -198,6 +198,34 @@ void logProcessSpawn(const std::vector<std::string>& sandboxArgs,
                   });
 }
 
+// This function ensures that the PATH is set in the environment. If adding the PATH to environment, it will also 
+// ensure that /bin is on the PATH.
+std::vector<std::pair<std::string, std::string> > ensurePathSet(
+   const std::vector<std::pair<std::string, std::string> >& environment)
+{
+   bool pathSet = false;
+   for (const std::pair<std::string, std::string>& pair : environment)
+   {
+      if (boost::iequals(pair.first, "PATH"))
+      {
+         pathSet = true;
+         break;
+      }
+   }
+
+   if (!pathSet)
+   {
+      std::string path = core::system::getenv("PATH");
+      core::system::addToPath(&path, "/bin");
+
+      std::vector<std::pair<std::string, std::string> > envCopy = environment;
+      envCopy.push_back({ "PATH", path });
+      return std::move(envCopy);
+   }
+
+   return environment;
+}
+
 } // anonymous namespace
 
 Error runCommand(const std::string& command,
@@ -221,6 +249,7 @@ Error runCommand(const std::string& command,
    ProcessOptions options;
    options.threadSafe = true;
    options.terminateChildren = true;
+   options.environment = std::move(ensurePathSet(environment));
    core::system::SyncChildProcess child(s_sandboxPath, sandboxArgs, options);
 
    // run the child and write the launch profile to stdin
@@ -270,30 +299,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
    ProcessOptions options;
    options.threadSafe = true;
    options.terminateChildren = true;
-
-   // add current PATH to environment if it is not explicitly set
-   // users would assume that they have some sort of default PATH to work with
-   // if they do not specify it, so we should provide it here
-   bool pathSet = false;
-   for (const std::pair<std::string, std::string>& pair : environment)
-   {
-      if (pair.first == "PATH")
-      {
-         pathSet = true;
-         break;
-      }
-   }
-
-   if (!pathSet)
-   {
-      std::vector<std::pair<std::string, std::string> > envCopy = environment;
-      envCopy.push_back(std::make_pair("PATH", core::system::getenv("PATH")));
-      options.environment = envCopy;
-   }
-   else
-   {
-      options.environment = environment;
-   }
+   options.environment = ensurePathSet(environment);
 
    // spawn an asynchronous rsandbox child process
    boost::shared_ptr<AsioAsyncChildProcess> child;
