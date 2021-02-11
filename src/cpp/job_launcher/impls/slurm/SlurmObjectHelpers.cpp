@@ -131,6 +131,18 @@ std::string buildJobMetadata(const JobPtr& job)
    return encodedMetadata;
 }
 
+std::string buildEscapedArgs(const std::vector<std::string>& args)
+{
+   std::string result;
+   for (const std::string& arg: args)
+   {
+      result.append(result.empty() ? "" : " ");
+      result.append(core::shell_utils::escape(arg));
+   }
+
+   return std::move(result);
+}
+
 bool containsField(const std::string& responseType,
                    const JobDesc& job,
                    const std::string& field,
@@ -1032,11 +1044,6 @@ Error jobToSlurmCommand(
    if (!options().allowRequeue())
       pSlurmJob->args().push_back(BatchOptions::NoRequeue().toString());
 
-   // Set up the srun commands for each of the three steps
-   SlurmCommand runJobMetadata = SlurmCommands::Run();
-   SlurmCommand runJob = SlurmCommands::Run();
-   SlurmCommand runJobEnd = SlurmCommands::Run();
-
    std::string gpuRequest;
    if (!pJob->resourceLimits.empty())
    {
@@ -1057,23 +1064,16 @@ Error jobToSlurmCommand(
          {
             std::string cpuCount = BatchOptions::CpuCount().toString(value);
             pSlurmJob->args().push_back(cpuCount);
-            runJobMetadata.args().push_back(BatchOptions::CpuCount().toString("1"));
-            runJob.args().push_back(cpuCount);
-            runJobEnd.args().push_back(BatchOptions::CpuCount().toString("1"));
          }
          else if (limit.type == ResourceLimit::Type::Memory)
          {
             std::string memory = BatchOptions::Memory().toString(value).append("M");
             pSlurmJob->args().push_back(memory);
-            runJobMetadata.args().push_back(BatchOptions::Memory().toString("1M"));
-            runJob.args().push_back(memory);
-            runJobEnd.args().push_back(BatchOptions::Memory().toString("1M"));
          }
          else if (limit.type == gpuResourceName())
          {
             std::string gpu = BatchOptions::GpuCount().toString(value);
             pSlurmJob->args().push_back(gpu);
-            runJob.args().push_back(gpu);
          }
          else
          {
@@ -1094,7 +1094,6 @@ Error jobToSlurmCommand(
    {
       std::string gpu = BatchOptions::GpuCount().toString(gpuRequest);
       pSlurmJob->args().push_back(gpu);
-      runJob.args().push_back(gpu);
    }
 
    const std::set<SlurmConstraint>& custConstraints = options().constraints();
@@ -1107,39 +1106,27 @@ Error jobToSlurmCommand(
          {
             std::string gres = BatchOptions::Gres().toString(con.value);
             pSlurmJob->args().push_back(gres);
-            runJob.args().push_back(gres);
          }
          else if (itr != custConstraints.end())
          {
             std::string arg = "--";
             arg.append(itr->Option).append("=").append(con.value);
             pSlurmJob->args().push_back(arg);
-            runJob.args().push_back(arg);
          }
       }
    }
 
-   // Srun arguments have been added, so add the actual command for the job metadata output.
-   runJobMetadata.args().emplace_back("echo");
-   runJobMetadata.args().emplace_back("-E");
-   runJobMetadata.args().push_back(buildJobMetadata(pJob));
-
-   // Arguments are set, so add the actual command.
-   runJob.args().push_back(pJob->exe.empty() ? pJob->command : pJob->exe);
-   runJob.args().insert(runJob.args().end(), pJob->args.begin(), pJob->args.end());
-
-   // Set up a job step to echo a stream end notification.
-   runJobEnd.args().emplace_back("/bin/sh");
-   runJobEnd.args().emplace_back("-c");
-   runJobEnd.args().emplace_back(kMagicCommand);
+   // Construct the arguments for the actual work
+   std::vector<std::string> jobArgs = { pJob->exe.empty() ? pJob->command : pJob->exe };
+   jobArgs.insert(jobArgs.end(), pJob->args.begin(), pJob->args.end());
 
    // Set up the sh script as stdIn. Because this is being sent through R sandbox as part of the launch profile, we need
    // to change the escaped \\\n to \\n so it will be sent correctly.
    std::string jobStdin = (pJob->stdin.empty() ? "" : kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd);
-   pSlurmJob->stdin() = "#!/bin/sh\n" +
-      runJobMetadata.command() + " " + runJobMetadata.escapedArgs() + "\n" +
-      runJob.command() + " " + boost::replace_all_copy(runJob.escapedArgs(), "\\\n", "\\n")+ jobStdin + "\n" +
-      runJobEnd.command() + " " +boost::replace_all_copy( runJobEnd.escapedArgs(), "\\\n", "\\n");
+   pSlurmJob->stdin() = "#!/bin/bash\n" +
+      buildEscapedArgs({ "echo", "-E", buildJobMetadata(pJob) }) + "\n" +
+      boost::replace_all_copy(buildEscapedArgs(jobArgs), "\\\n", "\\n")+ jobStdin + "\n" +
+      boost::replace_all_copy(buildEscapedArgs({ "/bin/sh", "-c", kMagicCommand }), "\\\n", "\\n");
 
    // We give the name a prefix, a unique portion and compress it.
    std::string jobName;
