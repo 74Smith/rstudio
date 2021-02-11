@@ -321,7 +321,7 @@ Error populateJobMetadata(JobDesc* pJob)
 
    std::vector<unsigned char> decodedMetadata;
    error = system::crypto::base64Decode(encodedJobMetadata, decodedMetadata);
-   if (error)
+   if (error || (decodedMetadata.size() <= 0))
       return Error(
          errc::ParseError,
          "Failed to get job metadata line for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
