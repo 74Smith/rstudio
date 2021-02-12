@@ -144,6 +144,103 @@ struct SessionInfo
    boost::shared_ptr<r_util::ActiveSession> session;
 };
 
+void copyVSCodeUserSettingsTemplate()
+{
+   // load user settings template
+   FilePath templatePath = core::system::xdg::systemConfigFile("vscode-user-settings.json");
+   if (!templatePath.exists())
+      return;
+
+   std::string templateContents;
+   Error error = core::readStringFromFile(templatePath, &templateContents);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not copy vscode-user-settings.json template settings: "
+                        "could not read vscode-user-settings.json file from " + templatePath.getAbsolutePath());
+      LOG_ERROR(error);
+      return;
+   }
+
+   // bail if there's nothing in the file
+   if (templateContents.empty())
+      return;
+
+   // parse template into json
+   json::Object settingsObj;
+   error = settingsObj.parse(templateContents);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not copy vscode-user-settings.json template settings: "
+                        "invalid vscode-user-settings JSON in " + templatePath.getAbsolutePath());
+      LOG_ERROR(error);
+      return;
+   }
+
+   // load vscode user settings if it exists - create it if not
+   FilePath dataDir = options().codeServerUserDataDir();
+   FilePath userDir = dataDir.completePath("User");
+   error = userDir.ensureDirectory();
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not copy vscode-user-settings.json template settings: "
+                        "could not create code-server user settings directory " + userDir.getAbsolutePath());
+      LOG_ERROR(error);
+      return;
+   }
+
+   FilePath userSettings = userDir.completePath("settings.json");
+   if (!userSettings.exists())
+   {
+      error = core::writeStringToFile(userSettings, "{}");
+      if (error)
+      {
+         error.addProperty("description",
+                           "Could not copy vscode-user-settings.json template settings: "
+                           "could not create code-server user settings file " + userSettings.getAbsolutePath());
+         LOG_ERROR(error);
+         return;
+      }
+   }
+
+   std::string userSettingsContents;
+   error = core::readStringFromFile(userSettings, &userSettingsContents);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not copy vscode-user-settings.json template settings: "
+                        "could not read user settings at " + userSettings.getAbsolutePath());
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object userSettingsObj;
+   error = userSettingsObj.parse(userSettingsContents);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not copy vscode-user-settings.json template settings: "
+                        "invalid code-server user settings at " + userSettings.getAbsolutePath());
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object mergedSettings = json::Object::mergeObjects(settingsObj, userSettingsObj);
+   std::string newSettingsContent = mergedSettings.writeFormatted();
+
+   error = core::writeStringToFile(userSettings, newSettingsContent);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not copy vscode-user-settings.json template settings: "
+                        "could not write new user settings at " + userSettings.getAbsolutePath());
+      LOG_ERROR(error);
+      return;
+   }
+}
+
 } // anonymous namespace
 
 
@@ -703,6 +800,7 @@ Error createNewSession(const std::string& hostPageUrl,
    {
       sessionId = r_util::generateScopeId();
       scope = r_util::SessionScope::vscodeSession(sessionId);
+      copyVSCodeUserSettingsTemplate();
    }
    else // default to RStudio workbench
    {

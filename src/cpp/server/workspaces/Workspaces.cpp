@@ -94,6 +94,17 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.args.push_back(
          std::make_pair("--vscode-enabled", vscode::options().enabled() ? "1" : "0"));
 
+      if (vscode::options().enabled())
+      {
+         // code-server user data directory - needed for settings initialization
+         std::string userDataDir = vscode::options().userDataDir();
+         if (!userDataDir.empty())
+         {
+            pProfile->config.args.push_back(
+                     std::make_pair("--code-server-user-data-dir", userDataDir));
+         }
+      }
+
       // determine the limit of sessions
       using namespace user_profiles;
       UserProfile profile = profileForUser(pProfile->context.username);

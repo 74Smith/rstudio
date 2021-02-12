@@ -1242,6 +1242,15 @@ void setProfile(const std::string& sessionUrl,
       else
          args.push_back({"--port=0", std::string()});
 
+      std::string userDataDir = vscode::options().userDataDir();
+      if (!userDataDir.empty())
+      {
+         // we pass the user data dir as --user-data-dir <dir> instead of --user-data-dir=<dir>
+         // so that ~ can properly be resolved by bash when launching the session
+         args.push_back({"--user-data-dir", std::string()});
+         args.push_back({userDataDir, std::string()});
+      }
+
       pProfile->config.args = args;
 
       // disable automatic update prompt - due to versioning, the flag to use is different

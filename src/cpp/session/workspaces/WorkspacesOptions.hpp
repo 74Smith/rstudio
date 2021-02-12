@@ -81,6 +81,11 @@ public:
       return userScratchPath_;
    }
 
+   core::FilePath codeServerUserDataDir() const
+   {
+      return codeServerUserDataDir_;
+   }
+
    core::FilePath sharedStoragePath()
    {
       return core::FilePath(sharedStoragePath_.c_str());
@@ -148,6 +153,7 @@ private:
    int limitRpcClientUid_;
    core::FilePath userHomePath_;
    core::FilePath userScratchPath_;
+   core::FilePath codeServerUserDataDir_;
    std::string sharedStoragePath_;
    int sessionLimit_;
    std::string wwwPath_;

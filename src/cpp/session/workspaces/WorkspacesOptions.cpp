@@ -81,6 +81,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    if (error)
      LOG_ERROR(error);
 
+   std::string codeServerUserDataDir;
    options_description workspaces("workspaces");
    workspaces.add_options()
          ("server-shared-storage-path",
@@ -112,7 +113,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "whether or not jupyter notebook jobs are enabled")
          ("vscode-enabled",
           value<std::string>(&vscodeEnabled_)->default_value("0"),
-          "whether or not vscode sessions are enabled");
+          "whether or not vscode sessions are enabled")
+         ("code-server-user-data-dir",
+          value<std::string>(&codeServerUserDataDir)->default_value("~/.local/share/code-server"),
+          "path to code-server user data directory");
 
    // read any session options that need to be available in workspaces
    options_description session("session");
@@ -161,6 +165,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // get options from environment variables
    showUserHomePage_ = core::system::getenv(kRStudioUserHomePage) == "1";
    core::system::unsetenv(kRStudioUserHomePage);
+
+   codeServerUserDataDir_ = FilePath::resolveAliasedPath(codeServerUserDataDir, userHomePath_);
 
    // return status
    return ProgramStatus::run();
