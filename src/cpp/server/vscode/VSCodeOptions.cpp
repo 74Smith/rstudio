@@ -46,8 +46,11 @@ ProgramStatus Options::read()
      ("exe",
       value<std::string>(&exe_)->default_value("/opt/code-server/code-server"),
       "path to the workbench executable")
+     ("version",
+      value<std::string>(&version_)->default_value("auto"),
+      "version of code-server binary")
      ("args",
-      value<std::string>(&args_)->default_value("--disable-updates --host=0.0.0.0"),
+      value<std::string>(&args_)->default_value("--host=0.0.0.0"),
       "additional arguments passed to executable")
      ("session-clusters",
       value<std::string>(&sessionClusters_)->default_value(""),
@@ -66,7 +69,10 @@ ProgramStatus Options::read()
       "path to vscode session executable")
      ("session-no-profile",
       value<bool>(&sessionNoProfile_)->default_value(false),
-      "whether to disable running of bash profile scripts when starting vscode sessions");
+      "whether to disable running of bash profile scripts when starting vscode sessions")
+     ("user-data-dir",
+      value<std::string>(&userDataDir_)->default_value(""),
+      "path to the code-server user data directory");
 
    // define program options
    FilePath defaultConfigPath = core::system::xdg::systemConfigFile("vscode.conf");

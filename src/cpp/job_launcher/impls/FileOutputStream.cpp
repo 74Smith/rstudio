@@ -18,6 +18,7 @@
 #include <boost/bind.hpp>
 
 #include <core/Thread.hpp>
+#include <core/system/Environment.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <impls/ProcessSpawning.hpp>
@@ -33,15 +34,23 @@ namespace {
 
 Error fileExistsForUser(const FilePath& file, const std::string& user, bool* pWasFound)
 {
+
    ProcessResult result;
-   Error error = process_spawning::runCommand(
-      "ls", { file.getAbsolutePath() }, user, &result);
+   Error error = process_spawning::runCommand("ls", { file.getAbsolutePath() }, user, &result);
    if (error)
       return error;
 
    *pWasFound = result.exitStatus == 0;
 
-   if (!*pWasFound)
+   if (result.exitStatus == 127)
+   {
+      // Process spawning will add :/bin to the path since we didn't explicitly pass it in the environment parameter.
+      std::string path = core::system::getenv("PATH").append(":/bin");
+      LOG_DEBUG_MESSAGE(
+         "The 'ls' executable could not be found. Please verify that the 'ls' executable "
+         "exists and has appropriate permissions on the PATH: \"" + path + "\"");
+   }
+   else if (!*pWasFound)
    {
       LOG_DEBUG_MESSAGE(
          "'ls " +

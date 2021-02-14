@@ -640,34 +640,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   }
 
   private navigateSession(session: ISessionFormatted): void {
-    // workaround - VS Code (code-server) cannot handle two session requests sent back-to-back, where
-    // one of them is cancelled - this causes a 500 error to be returned in the majority of cases
-    // for the second (non-cancelled) request - we check here to see if the session is already linked to
-    // this is determined by reusing logic from Session.tsx, where we constantly update the session link 
-    // if applicable
-    //
-    // if we know the session has a link, we do not attempt to also navigate here, as the browser will
-    // already be navigating the user to the session (as a result of clicking the session card)
-    // this lets us avoid the aforementioned race condition
-    if (session.workbench === "VS Code") {
-      const status = Session.sessionStatus(this.props.display.model.launcher_sessions, session, false);
-      if (status === "idle") {
-         return;
-      }
-    }
-
-    if (this.props.display.model.launcher_sessions) {
-      // Check to see if 
+    // In the case of RStudio sessions we need to check whether
+    // the session needs to be resumed
+    if (session.workbench === "RStudio" && this.props.display.model.launcher_sessions) {
       this.props.remote.isSessionJobActive(session, (result: boolean) => {
-        if (result) {
-          // There's a job running for this session, so we can navigate there directly.
-          if (!!session.workbench && session.workbench === "RStudio") {
-            // R sessions need to inform the IDE that they were launched with the launcher
-            window.location.href = session.url + "?launcher=1";
-          } else {
-            window.location.href = session.url;
-          }
-        } else {
+        if (!result) {
           // No job running; we will need to start a new job to resume the session. Prompt for
           // the launch parameters for the new job.
           if (this.launchModal.current === null) {
@@ -676,11 +653,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           this.launchModal.current.resumeSession(session);
         }
       },
-        (error: string) => {
-          alert(error);
-        });
-    } else {
-      window.location.href = session.url;
+      (error: string) => {
+        alert(error);
+      });
     }
   }
 

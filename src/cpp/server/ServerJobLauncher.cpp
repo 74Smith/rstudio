@@ -1190,16 +1190,30 @@ void setProfile(const std::string& sessionUrl,
       std::string jupyterBaseUrl = baseUrlStr + sessionPrefix;
 
       if (pProfile->context.scope.isJupyterNotebook())
+      {
+         // Jupyter Notebook 6.2.0+ SHOULD respect ServerApp.base_url, and using NotebookApp.base_url
+         // generates a warning - HOWEVER, this DOES NOT WORK so we are forced to continue using the
+         // old configuration parameter
          args.push_back({"--NotebookApp.base_url=" + jupyterBaseUrl, std::string()});
+      }
       else
-         args.push_back({"--LabApp.base_url=" + jupyterBaseUrl, std::string()});
+      {
+         std::string param = jupyter::labVersion() >= jupyter::JupyterVersion(3, 0, 0) ?
+                  "--ServerApp.base_url=" :
+                  "--LabApp.base_url=";
+         args.push_back({param + jupyterBaseUrl, std::string()});
+      }
 
       // set the timeout arguments to automatically cull unused sessions
       if (jupyter::options().sessionCullMinutes() > 0)
       {
+         // similar to base_url above, shutdown_no_activity_timeout has moved to ServerApp, but Jupyter Notebooks
+         // aren't properly forwarding the configuration parameter, so we have to use the old one
          std::string shutdownSecondsStr =
                safe_convert::numberToString(jupyter::options().sessionShutdownMinutes() * 60);
          args.push_back({"--NotebookApp.shutdown_no_activity_timeout=" + shutdownSecondsStr, std::string()});
+
+         // same deal - setting this as ServerApp.shutdown_no_activity_timeout doesn't work!
          if (pProfile->context.scope.isJupyterLab())
             args.push_back({"--LabApp.shutdown_no_activity_timeout=" + shutdownSecondsStr, std::string()});
 
@@ -1228,7 +1242,33 @@ void setProfile(const std::string& sessionUrl,
       else
          args.push_back({"--port=0", std::string()});
 
+      std::string userDataDir = vscode::options().userDataDir();
+      if (!userDataDir.empty())
+      {
+         // we pass the user data dir as --user-data-dir <dir> instead of --user-data-dir=<dir>
+         // so that ~ can properly be resolved by bash when launching the session
+         args.push_back({"--user-data-dir", std::string()});
+         args.push_back({userDataDir, std::string()});
+      }
+
       pProfile->config.args = args;
+
+      // disable automatic update prompt - due to versioning, the flag to use is different
+      // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
+      // update disable flag at all!
+      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 7, 4))
+         args.push_back({"--disable-updates", std::string()});
+      else if (vscode::codeServerVersion() < vscode::CodeServerVersion(3, 3, 0))
+         args.push_back({"--disable-update-check", std::string()});
+
+      // newer versions of code-server require the PASSWORD environment variable to be
+      // set, otherwise one is automatically generated as a file under the user's home directory
+      std::string password;
+      Error error = vscode::sessionPassword(sessionIdentifier, &password);
+      if (error)
+         LOG_ERROR(error);
+
+      pProfile->config.environment.push_back({"PASSWORD", password});
       return;
    }
 

@@ -32,6 +32,64 @@ namespace rstudio {
 namespace server {
 namespace jupyter {
 
+enum class JupyterSessionType
+{
+   LAB,
+   NOTEBOOK
+};
+
+struct JupyterVersionInfo
+{
+   std::string version;
+   std::string defaultVersion;
+   std::string jupyterExe;
+   std::string jupyterCommand;
+   std::string friendlyName;
+};
+
+class JupyterVersion
+{
+public:
+   JupyterVersion(int major, int minor, int patch) :
+      isValid_(true),
+      versionMajor_(major),
+      versionMinor_(minor),
+      versionPatch_(patch)
+   {
+   }
+
+   JupyterVersion(JupyterSessionType sessionType);
+
+   // test constructor
+   JupyterVersion(const JupyterVersionInfo& info);
+
+   bool operator<(const JupyterVersion& other) const;
+   bool operator<=(const JupyterVersion& other) const;
+   bool operator>(const JupyterVersion& other) const;
+   bool operator>=(const JupyterVersion& other) const;
+   bool operator==(const JupyterVersion& other) const;
+
+   std::string toStr() const;
+
+   static const std::string DEFAULT_LAB_VERSION;
+   static const std::string DEFAULT_NOTEBOOK_VERSION;
+
+   bool isValid() const { return isValid_; }
+   int versionMajor() const { return versionMajor_; }
+   int versionMinor() const { return versionMinor_; }
+   int versionPatch() const { return versionPatch_; }
+
+private:
+   void initialize(const JupyterVersionInfo& info);
+   void parseVersion(const std::string& versionStr,
+                     const std::string& defaultVersion = std::string());
+
+   bool isValid_;
+   int versionMajor_;
+   int versionMinor_;
+   int versionPatch_;
+};
+
 core::system::Options labOptions();
 core::system::Options notebookOptions();
 
@@ -40,6 +98,9 @@ std::vector<std::string> adhocClusters();
 
 std::set<std::string> sessionContainerImages();
 std::set<std::string> adhocJobContainerImages();
+
+JupyterVersion labVersion();
+JupyterVersion notebookVersion();
 
 core::Error initialize();
 

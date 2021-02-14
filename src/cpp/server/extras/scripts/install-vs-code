@@ -49,36 +49,66 @@ fi
 cd "$installDirectory"
 
 # install code-server
-wget https://rstd.io/vs-code-server -O /tmp/vs-code-server.tar.gz
-tar zxvf /tmp/vs-code-server.tar.gz --strip 1 -C "$installDirectory"
-rm /tmp/vs-code-server.tar.gz
+wget https://rstd.io/vs-code-server-3-8-1 -O /tmp/vs-code-server-3.8.1.tar.gz
+tar zxvf /tmp/vs-code-server-3.8.1.tar.gz --strip 1 -C "$installDirectory"
+rm /tmp/vs-code-server-3.8.1.tar.gz
 
 echo "code-server installed at $installDirectory/code-server"
 
 # install code-server R and Python extensions
-curl -L https://rstd.io/vs-code-python-ext -o ms-python.python-2020.5.86806.vsix.gz && gunzip ms-python.python-2020.5.86806.vsix.gz
-./code-server --extensions-dir ./extensions --install-extension ./ms-python.python-2020.5.86806.vsix
+curl -L https://rstd.io/vs-code-python-ext -o ms-python.python-2020.5.86806.vsix.gz && gunzip -f ms-python.python-2020.5.86806.vsix.gz
+./bin/code-server --extensions-dir ./extensions --install-extension ./ms-python.python-2020.5.86806.vsix
 
-curl -L https://rstd.io/vs-code-r-ext -o Ikuyadeu.r-1.1.0.vsix.gz && gunzip Ikuyadeu.r-1.1.0.vsix.gz
-./code-server --extensions-dir ./extensions --install-extension ./Ikuyadeu.r-1.1.0.vsix
+curl -L https://rstd.io/vs-code-r-ext-1-6-2 -o Ikuyadeu.r-1.6.2.vsix.gz && gunzip -f Ikuyadeu.r-1.6.2.vsix.gz
+./bin/code-server --extensions-dir ./extensions --install-extension ./Ikuyadeu.r-1.6.2.vsix
 echo "R extension successfully installed"
 
 # update vs code / RSP configuration
+REGENERATE_VSCODE_CONF=true
 if [ -f "/etc/rstudio/vscode.conf" ]
 then
    while true; do
       read -p "The VSCode configuration file /etc/rstudio/vscode.conf already exists - do you wish to regenerate it (y or n)? " yn
       case $yn in
-         [Yy]* ) break;;
-         [Nn]* ) exit;;
+         [Yy]* ) REGENERATE_VSCODE_CONF=true; break;;
+         [Nn]* ) REGENERATE_VSCODE_CONF=false; break;;
          * ) echo "Invalid input - please input either yes or no";;
       esac
    done
 fi
 
-configContents="enabled=1
-exe=$installDirectory/code-server
-args=--extensions-dir=$installDirectory/extensions --verbose --disable-updates --host=0.0.0.0"
+if [ "$REGENERATE_VSCODE_CONF" = true ]; then
+   configContents="enabled=1
+exe=$installDirectory/bin/code-server
+args=--extensions-dir=$installDirectory/extensions --verbose --host=0.0.0.0"
 
-echo "$configContents" > /etc/rstudio/vscode.conf
-echo "/etc/rstudio/vscode.conf generated"
+   echo "$configContents" > /etc/rstudio/vscode.conf
+   chmod 644 /etc/rstudio/vscode.conf
+   echo "/etc/rstudio/vscode.conf generated"
+fi
+
+REGENERATE_VSCODE_USER_SETTINGS=true
+if [ -f "/etc/rstudio/vscode-user-settings.json" ]
+then
+   while true; do
+      read -p "The VSCode user settings json configuration file /etc/rstudio/vscode-user-settings.json already exists - do you wish to regenerate it (y or n)? " yn
+      case $yn in
+         [Yy]* ) REGENERATE_VSCODE_USER_SETTINGS=true; break;;
+         [Nn]* ) REGENERATE_VSCODE_USER_SETTINGS=false; break;;
+         * ) echo "Invalid input - please input either yes or no";;
+      esac
+   done
+fi
+
+if [ "$REGENERATE_VSCODE_USER_SETTINGS" = true ]; then
+   userSettingsContents="{
+      \"terminal.integrated.shell.linux\": \"$SHELL\",
+      \"extensions.autoUpdate\": false,
+      \"extensions.autoCheckUpdates\": false
+}"
+   
+   echo "$userSettingsContents" > /etc/rstudio/vscode-user-settings.json
+   chmod 644 /etc/rstudio/vscode-user-settings.json
+   echo "/etc/rstudio/vscode-user-settings.json generated"
+fi
+
