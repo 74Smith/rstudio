@@ -438,7 +438,7 @@ Error doParseJob(const std::string& jobStr, JobDesc* pJob)
    // First check if the job name matches our expectation. Strip the prefix if it does.
    if (boost::starts_with(jobName, kSlurmJobNamePrefix))
    {
-      (*pJob)[JobField::Name] = jobName.substr(std::strlen(kSlurmJobNamePrefix));
+      job[JobField::Name] = jobName.substr(std::strlen(kSlurmJobNamePrefix));
 
       // Short job summaries do not contain this field.
       if (containsField(kJobResp, job, JobField::OutputFile, "an output file"))
