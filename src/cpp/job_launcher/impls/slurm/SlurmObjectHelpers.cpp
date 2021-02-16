@@ -736,6 +736,14 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
    // Strip the UID out of the username. If there's no "(" there's nothing to remove.
    std::vector<std::string> splitVec;
    boost::split(splitVec, (*pJobDesc)[JobField::User], boost::is_any_of("("));
+   if (splitVec.size() < 1)
+   {
+      LOG_ERROR_MESSAGE(
+         "Job " + (*pJobDesc)[JobField::Id] + " has invalid " + JobField::User + " field: " +
+            (*pJobDesc)[JobField::User]);
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   }
+
    (*pJobDesc)[JobField::User] = splitVec[0];
 
    // Replace '(null)' hostname with empty string.
