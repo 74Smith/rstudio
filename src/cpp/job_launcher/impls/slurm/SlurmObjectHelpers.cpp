@@ -1147,7 +1147,7 @@ Error jobToSlurmCommand(
    // The limit for job name length is 1025.
    if (jobName.size() <= 1025)
       pSlurmJob->args().push_back(BatchOptions::JobName().toString(jobName));
-   else if (pFullName->size() <= 2050) // The limit for comment is 1025.
+   else if (jobName.size() <= 2050) // The limit for comment is 1025.
    {
       pSlurmJob->args().push_back(BatchOptions::JobName().toString(jobName.substr(0, 1024)));
       pSlurmJob->args().push_back(BatchOptions::Comment().toString(jobName.substr(1024)));
