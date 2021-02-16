@@ -1197,7 +1197,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    if (boost::ends_with(pRequest->uri(), "favicon.ico"))
    {
       FilePath wwwPath(options().wwwLocalPath());
-      FilePath faviconPath = wwwPath.completePath("favicon.ico");
+      FilePath faviconPath = wwwPath.completePath("vscode-favicon.ico");
       ptrConnection->response().setFile(faviconPath, ptrConnection->request());
       ptrConnection->writeResponse();
       return;
