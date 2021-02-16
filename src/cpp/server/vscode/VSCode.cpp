@@ -271,7 +271,7 @@ Error sessionPassword(const std::string& sessionId,
    std::copy(keyStr.begin(), keyStr.end(), std::back_inserter(key));
 
    std::vector<unsigned char> encrypted;
-   Error error = core::system::crypto::aesEncrypt(data, key, {}, encrypted);
+   Error error = core::system::crypto::aesEncrypt(data, key, encrypted);
    if (error)
    {
       error.addProperty("description",
