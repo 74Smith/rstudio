@@ -57,12 +57,6 @@ const SlurmCommand& SlurmCommands::Queue()
    return queue;
 }
 
-const SlurmCommand& SlurmCommands::Run()
-{
-   static const SlurmCommand run = SlurmCommand("srun");
-   return run;
-}
-
 const SlurmCommand& SlurmCommands::Stat()
 {
    static const SlurmCommand stat = SlurmCommand("sstat", { "--noheader", "--format=AveCpu,AveVMSize,AveRSS", "--parsable2" });
