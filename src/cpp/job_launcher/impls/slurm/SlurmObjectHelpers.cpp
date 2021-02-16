@@ -920,7 +920,7 @@ Error updateJobMetadata(const JobDesc& slurmJob, JobPtr pJob)
       parseCommaList(slurmJob.find(JobField::Arguments)->second, &pJob->args);
    if (pJob->tags.empty())
       parseCommaList(slurmJob.find(JobField::Tags)->second, &pJob->tags);
-   if (pJob->placementConstraints.empty())
+   if (pJob->placementConstraints.empty() && (slurmJob.find(JobField::Constraints) != slurmJob.end()))
       parseCommaList(slurmJob.find(JobField::Constraints)->second, &constraints);
 
    for (const auto& constraint: constraints)
