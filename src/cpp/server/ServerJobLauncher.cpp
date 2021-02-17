@@ -1252,8 +1252,12 @@ void setProfile(const std::string& sessionUrl,
          args.push_back({userDataDir, std::string()});
       }
 
+      // set home so that the 'Go Home' button navigates back to RStudio's homepage
+      std::string baseUrlStr;
+      r_util::parseSessionUrl(sessionUrl, nullptr, nullptr, nullptr, &baseUrlStr);
       if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0))
-         args.push_back({"--home=" + session::workspaces::workspacesHomeUrlPath(), std::string()});
+         args.push_back({"--home=" + baseUrlStr + session::workspaces::workspacesHomeUrlPath(),
+                         std::string()});
 
       pProfile->config.args = args;
 
