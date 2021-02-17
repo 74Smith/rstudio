@@ -57,6 +57,7 @@
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 #include <session/SessionRoute.hpp>
+#include <session/SessionWorkspaces.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -1252,7 +1253,7 @@ void setProfile(const std::string& sessionUrl,
       }
 
       if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0))
-         args.push_back({"--home=" + getServerStringOption(kLauncherSessionsCallbackAddress), std::string()});
+         args.push_back({"--home=" + session::workspaces::workspacesHomeUrlPath(), std::string()});
 
       pProfile->config.args = args;
 
