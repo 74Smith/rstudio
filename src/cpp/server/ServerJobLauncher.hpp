@@ -110,7 +110,8 @@ core::Error launchSession(core::r_util::SessionLaunchProfile profile,
                           const std::string& sessionUrl,
                           const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& client,
                           const core::http::ResponseHandler& responseHandler,
-                          const core::http::ErrorHandler& errorHandler);
+                          const core::http::ErrorHandler& errorHandler,
+                          bool isSecureRequest = false);
 
 core::Error launchSession(const core::r_util::SessionLaunchProfile& profile,
                           const std::vector<std::string>& args,
