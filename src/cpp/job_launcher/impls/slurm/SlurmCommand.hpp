@@ -61,8 +61,6 @@ struct SlurmCommands
    static const SlurmCommand& Control();
    static const SlurmCommand& Partitions();
    static const SlurmCommand& Queue();
-   // Note: The run command uses the same options as the batch command.
-   static const SlurmCommand& Run();
    static const SlurmCommand& Stat();
 };
 

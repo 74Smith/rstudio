@@ -131,6 +131,18 @@ std::string buildJobMetadata(const JobPtr& job)
    return encodedMetadata;
 }
 
+std::string buildEscapedArgs(const std::vector<std::string>& args)
+{
+   std::string result;
+   for (const std::string& arg: args)
+   {
+      result.append(result.empty() ? "" : " ");
+      result.append(core::shell_utils::escape(arg));
+   }
+
+   return std::move(result);
+}
+
 bool containsField(const std::string& responseType,
                    const JobDesc& job,
                    const std::string& field,
@@ -321,7 +333,7 @@ Error populateJobMetadata(JobDesc* pJob)
 
    std::vector<unsigned char> decodedMetadata;
    error = system::crypto::base64Decode(encodedJobMetadata, decodedMetadata);
-   if (error)
+   if (error || (decodedMetadata.size() <= 0))
       return Error(
          errc::ParseError,
          "Failed to get job metadata line for job " + (*pJob)[JobField::Id] + ". Some job details may be missing.",
@@ -426,7 +438,7 @@ Error doParseJob(const std::string& jobStr, JobDesc* pJob)
    // First check if the job name matches our expectation. Strip the prefix if it does.
    if (boost::starts_with(jobName, kSlurmJobNamePrefix))
    {
-      (*pJob)[JobField::Name] = jobName.substr(std::strlen(kSlurmJobNamePrefix));
+      job[JobField::Name] = jobName.substr(std::strlen(kSlurmJobNamePrefix));
 
       // Short job summaries do not contain this field.
       if (containsField(kJobResp, job, JobField::OutputFile, "an output file"))
@@ -538,6 +550,8 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    job[JobField::NodeList] = boost::trim_copy(jobStr.substr(720, 20));
    if (job[JobField::NodeList].size() == 20)
       return Error(errc::Truncation, ERROR_LOCATION);
+   if (job[JobField::NodeList] == "(null)")
+      job[JobField::NodeList] = "";
 
    // squeue doesn't replace the %j with the actual job ID
    job[JobField::OutputFile] = boost::replace_all_copy(
@@ -722,6 +736,14 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
    // Strip the UID out of the username. If there's no "(" there's nothing to remove.
    std::vector<std::string> splitVec;
    boost::split(splitVec, (*pJobDesc)[JobField::User], boost::is_any_of("("));
+   if (splitVec.size() < 1)
+   {
+      LOG_ERROR_MESSAGE(
+         "Job " + (*pJobDesc)[JobField::Id] + " has invalid " + JobField::User + " field: " +
+            (*pJobDesc)[JobField::User]);
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   }
+
    (*pJobDesc)[JobField::User] = splitVec[0];
 
    // Replace '(null)' hostname with empty string.
@@ -898,7 +920,7 @@ Error updateJobMetadata(const JobDesc& slurmJob, JobPtr pJob)
       parseCommaList(slurmJob.find(JobField::Arguments)->second, &pJob->args);
    if (pJob->tags.empty())
       parseCommaList(slurmJob.find(JobField::Tags)->second, &pJob->tags);
-   if (pJob->placementConstraints.empty())
+   if (pJob->placementConstraints.empty() && (slurmJob.find(JobField::Constraints) != slurmJob.end()))
       parseCommaList(slurmJob.find(JobField::Constraints)->second, &constraints);
 
    for (const auto& constraint: constraints)
@@ -1032,11 +1054,6 @@ Error jobToSlurmCommand(
    if (!options().allowRequeue())
       pSlurmJob->args().push_back(BatchOptions::NoRequeue().toString());
 
-   // Set up the srun commands for each of the three steps
-   SlurmCommand runJobMetadata = SlurmCommands::Run();
-   SlurmCommand runJob = SlurmCommands::Run();
-   SlurmCommand runJobEnd = SlurmCommands::Run();
-
    std::string gpuRequest;
    if (!pJob->resourceLimits.empty())
    {
@@ -1057,23 +1074,16 @@ Error jobToSlurmCommand(
          {
             std::string cpuCount = BatchOptions::CpuCount().toString(value);
             pSlurmJob->args().push_back(cpuCount);
-            runJobMetadata.args().push_back(BatchOptions::CpuCount().toString("1"));
-            runJob.args().push_back(cpuCount);
-            runJobEnd.args().push_back(BatchOptions::CpuCount().toString("1"));
          }
          else if (limit.type == ResourceLimit::Type::Memory)
          {
             std::string memory = BatchOptions::Memory().toString(value).append("M");
             pSlurmJob->args().push_back(memory);
-            runJobMetadata.args().push_back(BatchOptions::Memory().toString("1M"));
-            runJob.args().push_back(memory);
-            runJobEnd.args().push_back(BatchOptions::Memory().toString("1M"));
          }
          else if (limit.type == gpuResourceName())
          {
             std::string gpu = BatchOptions::GpuCount().toString(value);
             pSlurmJob->args().push_back(gpu);
-            runJob.args().push_back(gpu);
          }
          else
          {
@@ -1094,7 +1104,6 @@ Error jobToSlurmCommand(
    {
       std::string gpu = BatchOptions::GpuCount().toString(gpuRequest);
       pSlurmJob->args().push_back(gpu);
-      runJob.args().push_back(gpu);
    }
 
    const std::set<SlurmConstraint>& custConstraints = options().constraints();
@@ -1107,39 +1116,27 @@ Error jobToSlurmCommand(
          {
             std::string gres = BatchOptions::Gres().toString(con.value);
             pSlurmJob->args().push_back(gres);
-            runJob.args().push_back(gres);
          }
          else if (itr != custConstraints.end())
          {
             std::string arg = "--";
             arg.append(itr->Option).append("=").append(con.value);
             pSlurmJob->args().push_back(arg);
-            runJob.args().push_back(arg);
          }
       }
    }
 
-   // Srun arguments have been added, so add the actual command for the job metadata output.
-   runJobMetadata.args().emplace_back("echo");
-   runJobMetadata.args().emplace_back("-E");
-   runJobMetadata.args().push_back(buildJobMetadata(pJob));
-
-   // Arguments are set, so add the actual command.
-   runJob.args().push_back(pJob->exe.empty() ? pJob->command : pJob->exe);
-   runJob.args().insert(runJob.args().end(), pJob->args.begin(), pJob->args.end());
-
-   // Set up a job step to echo a stream end notification.
-   runJobEnd.args().emplace_back("/bin/sh");
-   runJobEnd.args().emplace_back("-c");
-   runJobEnd.args().emplace_back(kMagicCommand);
+   // Construct the arguments for the actual work
+   std::vector<std::string> jobArgs = { pJob->exe.empty() ? pJob->command : pJob->exe };
+   jobArgs.insert(jobArgs.end(), pJob->args.begin(), pJob->args.end());
 
    // Set up the sh script as stdIn. Because this is being sent through R sandbox as part of the launch profile, we need
    // to change the escaped \\\n to \\n so it will be sent correctly.
    std::string jobStdin = (pJob->stdin.empty() ? "" : kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd);
-   pSlurmJob->stdin() = "#!/bin/sh\n" +
-      runJobMetadata.command() + " " + runJobMetadata.escapedArgs() + "\n" +
-      runJob.command() + " " + boost::replace_all_copy(runJob.escapedArgs(), "\\\n", "\\n")+ jobStdin + "\n" +
-      runJobEnd.command() + " " +boost::replace_all_copy( runJobEnd.escapedArgs(), "\\\n", "\\n");
+   pSlurmJob->stdin() = "#!/bin/bash\n" +
+      buildEscapedArgs({ "echo", "-E", buildJobMetadata(pJob) }) + "\n" +
+      boost::replace_all_copy(buildEscapedArgs(jobArgs), "\\\n", "\\n")+ jobStdin + "\n" +
+      boost::replace_all_copy(buildEscapedArgs({ "/bin/sh", "-c", kMagicCommand }), "\\\n", "\\n");
 
    // We give the name a prefix, a unique portion and compress it.
    std::string jobName;
@@ -1150,7 +1147,7 @@ Error jobToSlurmCommand(
    // The limit for job name length is 1025.
    if (jobName.size() <= 1025)
       pSlurmJob->args().push_back(BatchOptions::JobName().toString(jobName));
-   else if (pFullName->size() <= 2050) // The limit for comment is 1025.
+   else if (jobName.size() <= 2050) // The limit for comment is 1025.
    {
       pSlurmJob->args().push_back(BatchOptions::JobName().toString(jobName.substr(0, 1024)));
       pSlurmJob->args().push_back(BatchOptions::Comment().toString(jobName.substr(1024)));

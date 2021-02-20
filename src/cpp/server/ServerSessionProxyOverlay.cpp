@@ -1193,6 +1193,24 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    boost::erase_first(uri, "/vscode");
    pRequest->setUri(uri.empty() ? "/" : uri);
 
+   // code-server's favicon is "hideous", so we replace it with our own
+   if (boost::ends_with(pRequest->uri(), "favicon.ico"))
+   {
+      FilePath wwwPath(options().wwwLocalPath());
+      FilePath faviconPath = wwwPath.completePath("vscode-favicon.ico");
+      ptrConnection->response().setFile(faviconPath, ptrConnection->request());
+      ptrConnection->writeResponse();
+      return;
+   }
+
+   if (boost::ends_with(pRequest->uri(), "favicon-dark-support.svg") ||
+       boost::ends_with(pRequest->uri(), "pwa-icon-192.png"))
+   {
+      ptrConnection->response().setStatusCode(http::status::NotFound);
+      ptrConnection->writeResponse();
+      return;
+   }
+
    // create connection context associated with the request
    boost::shared_ptr<AsyncConnectionContext> pContext =
          boost::make_shared<AsyncConnectionContext>(RequestType::VSCode,
