@@ -1169,6 +1169,7 @@ void setProfile(const std::string& sessionUrl,
                 const std::string& shortSessionId,
                 const std::string& sessionIdentifier,
                 bool isContainerSession,
+                bool isSecureRequest,
                 r_util::SessionLaunchProfile* pProfile)
 {
    if (pProfile->context.scope.isJupyter())
@@ -1252,12 +1253,19 @@ void setProfile(const std::string& sessionUrl,
          args.push_back({userDataDir, std::string()});
       }
 
-      // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string baseUrlStr;
-      r_util::parseSessionUrl(sessionUrl, nullptr, nullptr, nullptr, &baseUrlStr);
+      std::string sessionPrefix;
+      r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, nullptr, &baseUrlStr);
+
+      // set home so that the 'Go Home' button navigates back to RStudio's homepage
+      std::string homeUrl = baseUrlStr + session::workspaces::workspacesHomeUrlPath();
       if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0))
-         args.push_back({"--home=" + baseUrlStr + session::workspaces::workspacesHomeUrlPath(),
-                         std::string()});
+         args.push_back({"--home=" + homeUrl, std::string()});
+
+      // env variables required for VS Code extension
+      pProfile->config.environment.push_back({"RS_URI_SCHEME", isSecureRequest ? "https" : "http"});
+      pProfile->config.environment.push_back({"RS_SESSION_URL", baseUrlStr + sessionPrefix});
+      pProfile->config.environment.push_back({"RS_HOME_URL", homeUrl});
 
       pProfile->config.args = args;
 
@@ -1540,7 +1548,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                     const std::string& sessionUrl,
                     const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& launcherClient,
                     const http::ResponseHandler& responseHandler,
-                    const http::ErrorHandler& errorHandler)
+                    const http::ErrorHandler& errorHandler,
+                    const bool isSecureRequest)
 {
    // get user details
    core::system::User user;
@@ -1556,7 +1565,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       std::string shortSessionId = profile.context.scope.id();
       std::string sessionIdentifier = project + profile.context.scope.id();
 
-      setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession, &profile);
+      setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession,
+                 isSecureRequest, &profile);
 
       rstudio::job_launcher::impls::Job job;
       constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
@@ -1652,7 +1662,7 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
    }
 
    return launchSession(profile, args, launchParams, sessionUrl,
-                        launcherClient(), responseHandler, errorHandler);
+                        launcherClient(), responseHandler, errorHandler, request.isSecure());
 }
 
 Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId)
