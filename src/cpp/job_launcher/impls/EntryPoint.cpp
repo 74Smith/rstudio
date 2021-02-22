@@ -42,6 +42,7 @@ namespace {
 bool s_exit = false;
 boost::mutex s_mutex;
 boost::condition_variable s_cond;
+int s_stderrLogId = 0;
 
 void signalShutdown()
 {
@@ -89,6 +90,7 @@ ProgramStatus initialize(
    // afterwards, we will disable it to continue logging to syslog
    std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(log::LogLevel::INFO));
    log::addLogDestination(stderrLogDest);
+   s_stderrLogId = stderrLogDest->getId();
 
    std::ostringstream osWarnings;
    ProgramStatus status = options->read(argc, argv, osWarnings);
@@ -176,9 +178,6 @@ ProgramStatus initialize(
                           ")- it is recommended to set them to rwxr-xr-x");
    }
 
-   // disable stderr logging and just log to syslog now
-   log::removeLogDestination(stderrLogDest->getId());
-
    // initialize debug logging if requested
    if (options->enableDebugLogging())
    {
@@ -215,6 +214,7 @@ int run(
    if (error)
       return exitFailure(error, ERROR_LOCATION);
 
+   // initialize / "bootstrap" the API
    error = api->init();
    if (error)
       return exitFailure(error, ERROR_LOCATION);
@@ -223,6 +223,10 @@ int run(
    error = comms->start();
    if (error)
       return exitFailure(error, ERROR_LOCATION);
+
+   // now that plugin initialization is complete,
+   // disable stderr logging and just log to the configured logger(s)
+   log::removeLogDestination(s_stderrLogId);
 
    // wait for exit signal
    boost::unique_lock<boost::mutex> lock(s_mutex);
