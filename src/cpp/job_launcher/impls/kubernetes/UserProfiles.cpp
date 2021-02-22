@@ -143,7 +143,7 @@ Error parseJobJsonOverrides(const std::string& overridesStr,
       error = val.parse(fileContents);
       if (error)
       {
-         error.addProperty("description", "JSON value file contains invalid JSON");
+         error.addProperty("description", "Invalid JSON in JSON value file " + jsonValue);
          return error;
       }
 
