@@ -1253,18 +1253,19 @@ void setProfile(const std::string& sessionUrl,
          args.push_back({userDataDir, std::string()});
       }
 
-      // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string baseUrlStr;
       std::string sessionPrefix;
       r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, nullptr, &baseUrlStr);
+
+      // set home so that the 'Go Home' button navigates back to RStudio's homepage
+      std::string homeUrl = baseUrlStr + session::workspaces::workspacesHomeUrlPath();
       if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0))
-         args.push_back({"--home=" + baseUrlStr + session::workspaces::workspacesHomeUrlPath(),
-                         std::string()});
+         args.push_back({"--home=" + homeUrl, std::string()});
+
+      // env variables required for VS Code extension
       pProfile->config.environment.push_back({"RS_URI_SCHEME", isSecureRequest ? "https" : "http"});
       pProfile->config.environment.push_back({"RS_SESSION_URL", baseUrlStr + sessionPrefix});
-      pProfile->config.environment.push_back({"RS_HOME_URL",
-                                              baseUrlStr +
-                                              session::workspaces::workspacesHomeUrlPath()});
+      pProfile->config.environment.push_back({"RS_HOME_URL", homeUrl});
 
       pProfile->config.args = args;
 
