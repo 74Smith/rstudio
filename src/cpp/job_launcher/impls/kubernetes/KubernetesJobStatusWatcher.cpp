@@ -691,16 +691,31 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       }
       else if (!terminated.isEmpty())
       {
-         int code;
-         error = json::readObject(terminated,
-                                  "exitCode", code);
+         // check for presence of a signal for indicating the exit code
+         // if it exists, we return the exit code as a bash-style exit code (128 + signal #)
+         // as this is a pretty widely used pattern
+         int signal = 0;
+         error = json::getOptionalParam(terminated, "signal", 0, &signal);
          if (error)
-         {
             LOG_ERROR(error);
-            return;
-         }
 
-         exitCode = code;
+         if (signal != 0)
+         {
+            exitCode = signal + 128;
+         }
+         else
+         {
+            int code;
+            error = json::readObject(terminated,
+                                     "exitCode", code);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return;
+            }
+
+            exitCode = code;
+         }
 
          std::string finishedAt;
          error = json::getOptionalParam(terminated, "finishedAt", std::string(), &finishedAt);
