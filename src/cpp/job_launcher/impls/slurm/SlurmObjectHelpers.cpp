@@ -900,7 +900,10 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
    {
       boost::optional<int> exitCode, signal;
       parseExitCode(slurmJob.find(JobField::ExitCode)->second, &exitCode, &signal);
-      pJob->exitCode = (signal && (signal != 0)) ? signal : exitCode;
+
+      // For signals, we add 128 to provide a bash-style exit code as this is a fairly
+      // common convention.
+      pJob->exitCode = (signal && (signal != 0)) ? 128 + signal : exitCode;
    }
 
    if (pJob->host.empty() && !slurmJob.find(JobField::NodeList)->second.empty())
@@ -1022,7 +1025,10 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    {
       boost::optional<int> exitCode, signal;
       parseExitCode(slurmJob.find(JobField::ExitCode)->second, &exitCode, &signal);
-      pJob->exitCode = (signal && (*signal != 0)) ? signal : exitCode;
+
+      // For signals, we add 128 to provide a bash-style exit code as this is a fairly
+      // common convention.
+      pJob->exitCode = (signal && (*signal != 0)) ? 128 + signal : exitCode;
    }
 
    pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
