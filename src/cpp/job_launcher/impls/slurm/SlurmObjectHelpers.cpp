@@ -903,7 +903,7 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
 
       // For signals, we add 128 to provide a bash-style exit code as this is a fairly
       // common convention.
-      pJob->exitCode = (signal && (signal != 0)) ? 128 + signal : exitCode;
+      pJob->exitCode = (signal && (*signal != 0)) ? 128 + *signal : exitCode;
    }
 
    if (pJob->host.empty() && !slurmJob.find(JobField::NodeList)->second.empty())
@@ -1028,7 +1028,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
 
       // For signals, we add 128 to provide a bash-style exit code as this is a fairly
       // common convention.
-      pJob->exitCode = (signal && (*signal != 0)) ? 128 + signal : exitCode;
+      pJob->exitCode = (signal && (*signal != 0)) ? 128 + *signal : exitCode;
    }
 
    pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
