@@ -49,7 +49,7 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
        } else if (session.executing) {
           status = "executing";
        } else {
-          status = "idle";
+          status = session.workbench == "RStudio" ? "idle" : "active";
        }
     } else {
        if (session.job_status === "Pending") {
@@ -243,7 +243,7 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
 
       // only allow direct link opening of launcher sessions is already active, otherwise we need to prompt
       const status = Session.sessionStatus(props.launcher, session, props.suspending);
-      if (status === "executing" || status === "idle") {
+      if (status === "executing" || status === "idle" || status === "active") {
         let url = session.url;
 
         // There's a job running for this session, so we can navigate there directly.

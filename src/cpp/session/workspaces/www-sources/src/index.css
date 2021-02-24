@@ -423,7 +423,8 @@ input[type="checkbox"].task-checkbox
     color: #3cc94c;
 }
 
-.task.Running .status.Idle:before {
+.task.Running .status.Idle:before,
+.task.Running .status.Active:before {
     content: '\e023';
     color: #66686c;
 }
