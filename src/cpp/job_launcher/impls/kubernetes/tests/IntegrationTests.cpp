@@ -351,8 +351,6 @@ test_context("KubernetesLauncherIntegrationTests")
       // 2. Immediately start output stream
       // 3. Verify that we get the expected job output, and the stream completes
       // if things hang in step 3, we are experiencing the behavior in the aforementioned linked GitHub issue
-      // submit an initial simple job to make sure Kubernetes has our container image cached
-      // this primes us to be able to quickly start a similar job so we can test output stream functionality
 
       // step 1 (submit quickly terminating job)
       job.name = "KubernetesIntegrationTest OutputStream 2";
