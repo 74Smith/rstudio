@@ -518,67 +518,68 @@ void ApiBase::handleGetJobOutput(boost::shared_ptr<JobOutputRequest> request)
    boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
    outputStreams_.insert({getStreamKey<OutputStream>(requestId, jobId), stream});
 
-   // listen for job status changes for this job
-   JobStatusNotifier::SubscriptionHandle handle =
-         notifier_->subscribeToJob(jobId, [this, requestId, jobId, pStreamStarted] (JobPtr job)
+   if (!Job::Status::isTerminal(pJob->status))
    {
-      boost::unique_lock<boost::mutex> jobLock = job->lock();
-
-      // the stream has not yet been started and the job just started running
-      // start the stream. this ensures that the stream is not stopped/started
-      // if a job enters a non-terminal, non-running state like pause
-      if (job->status == Job::Status::Running && !(*pStreamStarted))
+      // listen for job status changes for this job
+      // we only do this if the job is not already in a terminal state,
+      // otherwise the notification handle would be leaked forever since no further job updates would come
+      JobStatusNotifier::SubscriptionHandle handle =
+            notifier_->subscribeToJob(jobId, [this, requestId, jobId, pStreamStarted] (JobPtr job)
       {
-         std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
+         boost::unique_lock<boost::mutex> jobLock = job->lock();
 
-         boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-
-         const auto iter = outputStreams_.find(streamKey);
-         if (iter == outputStreams_.end())
-            return; // stream was already freed - do nothing
-
-         boost::shared_ptr<OutputStream> stream = iter->second;
-
-         Error error = stream->init();
-         if (error)
+         // if the job is no longer in pending status, its output can be streamed
+         if (job->status != Job::Status::Pending && !(*pStreamStarted))
          {
-            LOG_ERROR(error);
-            sendJobOutputNotFoundError(requestId);
-            return;
+            std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
+
+            boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
+
+            const auto iter = outputStreams_.find(streamKey);
+            if (iter == outputStreams_.end())
+               return; // stream was already freed - do nothing
+
+            boost::shared_ptr<OutputStream> stream = iter->second;
+
+            Error error = stream->init();
+            if (error)
+            {
+               LOG_ERROR(error);
+               sendJobOutputNotFoundError(requestId);
+               return;
+            }
+
+            *pStreamStarted = true;
          }
 
-         *pStreamStarted = true;
-      }
+         // if the job transitioned to a terminal state, stop the stream
+         if (Job::Status::isTerminal(job->status))
+         {
+            std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
 
-      // if the job transitioned to a terminal state, stop the stream
-      else if (job->status == Job::Status::Finished ||
-               job->status == Job::Status::Killed ||
-               job->status == Job::Status::Canceled)
-      {
-         std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
+            boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
 
-         boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
+            // destroy the job status stream handle so this callback is never invoked again
+            // for this particular output stream for the job
+            outputStreamHandles_.erase(getStreamKey<OutputStream>(requestId, jobId));
 
-         // destroy the job status stream handle so this callback is never invoked again
-         // for this particular output stream for the job
-         outputStreamHandles_.erase(getStreamKey<OutputStream>(requestId, jobId));
+            // cancel the output stream itself
+            const auto iter = outputStreams_.find(streamKey);
+            if (iter == outputStreams_.end())
+               return; // stream was already freed - do nothing
 
-         // cancel the output stream itself
-         const auto iter = outputStreams_.find(streamKey);
-         if (iter == outputStreams_.end())
-            return; // stream was already freed - do nothing
+            boost::shared_ptr<OutputStream> stream = iter->second;
 
-         boost::shared_ptr<OutputStream> stream = iter->second;
+            outputStreams_.erase(iter);
+            lock.unlock();
 
-         outputStreams_.erase(iter);
-         lock.unlock();
+            stream->endStream();
+         }
+      });
 
-         stream->endStream();
-      }
-   });
-
-   // save the job status stream handle to be canceled when the main stream is canceled
-   outputStreamHandles_.insert({getStreamKey<OutputStream>(requestId, jobId), handle});
+      // save the job status stream handle to be canceled when the main stream is canceled
+      outputStreamHandles_.insert({getStreamKey<OutputStream>(requestId, jobId), handle});
+   }
 }
 
 void ApiBase::handleGetJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
