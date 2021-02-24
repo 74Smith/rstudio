@@ -179,7 +179,9 @@ bool SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
             return false;
 
          // Set the exit code.
-         pExistingJob->exitCode = (signal && (signal != 0)) ? signal : exitCode;
+         // For signals, we add 128 to provide a bash-style exit code as this is a fairly
+         // common convention.
+         pExistingJob->exitCode = (signal && (*signal != 0)) ? 128 + *signal : exitCode;
 
          // Even if slurm tells us nothing has updated recently, this is the first time we're seeing
          // the job exit status, so update the lastUpdateTime to have the changes pushed to the stream.
