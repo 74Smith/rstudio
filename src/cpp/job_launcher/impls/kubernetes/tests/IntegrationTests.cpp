@@ -21,7 +21,12 @@
 #include <core/system/Process.hpp>
 #include <core/system/Xdg.hpp>
 
-#include <client/LauncherClient.hpp>
+// include LauncherClient
+// it seems that we do our docker builds with quite an old cmake
+// which doesn't like doing things the right way (commented below),
+// so we hack the path to the header via relative paths
+// #include <client/LauncherClient.hpp>
+#include "../../../client/include/client/LauncherClient.hpp"
 
 #include <launcher/LauncherConfig.hpp>
 
