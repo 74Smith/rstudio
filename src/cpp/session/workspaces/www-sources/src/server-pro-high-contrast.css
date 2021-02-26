@@ -1853,6 +1853,8 @@ table.contentListing {
     background-color: #789d57; }
   .statusTag.idle::before {
     background-color: #5d4c45; }
+  .statusTag.active::before {
+    background-color: #5d4c45; }
   .statusTag.suspended::before {
     background-color: #a0a0a0; }
   .statusTag.preparing::before {

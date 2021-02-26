@@ -26,7 +26,7 @@ If you want to override which version of R is used then you can use the `rsessio
 rsession-which-r=/usr/local/bin/R
 ```
 
-Note that this change will not take effect until the server is restarted. 
+Note that this change will not take effect until the server is restarted.
 
 #### Using Multiple Versions of R {.pro-header}
 
@@ -120,6 +120,8 @@ rsession-diagnostics-dir=/tmp/diagnostics
 
 Be aware that this directory should be accessible by all users of the system. If it does not exist, RStudio will attempt to create it and set its permissions to Read/Write/Execute for everyone (file permissions of 777).
 
+To diagnose containerized sessions (e.g. Kubernetes) launched via the Job Launcher, set `rsession-diagnostics-dir` to a shared folder mounted in the container via `/etc/rstudio/launcher-mounts`. Otherwise sessions may fail to launch due to the default location under `/tmp` not being available in the containers.
+
 Strace information can be included in the diagnostics file by adding the `rsession-diagnostics-strace-enabled` flag as shown below. Before using this setting, ensure that strace is installed and is available on your users' path.
 
 */etc/rstudio/rserver.conf*
@@ -137,7 +139,7 @@ Two of the most common session startup problems are (1) oversized global R envir
 
 In order to help eliminate these variables as the cause of session startup issues, RStudio can start sessions in Safe Mode. This mode starts the session without running `.Rprofile` or restoring the global environment. If a session takes too long to start, the user will be given the option to restart a session in Safe Mode.
 
-It is also possible to control these features independently, which can be helpful when troubleshooting issues. 
+It is also possible to control these features independently, which can be helpful when troubleshooting issues.
 
 ##### Skipping Workspace Restoration
 
@@ -229,7 +231,7 @@ r-version = /opt/R/3.1.0
 session-timeout-minutes=360
 ```
 
-This configuration specifies that by default users will run on cores 1 to 4 with a limit of 800 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
+This configuration specifies that by default users will run on cores 1 to 4 with a limit of 800 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default.
 
 Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). Additionally, some settings do not apply to certain editor types (like Jupyter or VS Code). The settings available within `/etc/rstudio/profiles` are described in more depth below.
 
@@ -289,7 +291,7 @@ For example:
 session-timeout-kill-hours=48
 ```
 
-The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can go without user interaction before being killed. 
+The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can go without user interaction before being killed.
 
 This setting only applies to the RStudio IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter configuration] for more details. There is currently no mechanism for timing out VS Code sessions.
 
@@ -398,7 +400,7 @@ RStudio Workbench enables users to have multiple concurrent R sessions on a sing
 
 ### Creating New Sessions
 
-You can start a new R Session using the **New Session** command from the **Session** menu (or the corresponding toolbar button near the top-right of the IDE). 
+You can start a new R Session using the **New Session** command from the **Session** menu (or the corresponding toolbar button near the top-right of the IDE).
 
 You can also open an existing RStudio project in a new R session by using the **Open Project in New Session** command. When switching projects there is also a button on the right side of the projects menu that lets you specify that the project should be opened in a new session rather than within the current one.
 
@@ -406,7 +408,7 @@ You can review all currently running sessions and switch between them using the 
 
 ### Session Lifetimes
 
-R Sessions are long-running tasks that continue to be available until you explicitly quit them (you can think of them as you'd think of multiple top-level RStudio windows running on the desktop). This means that you can kickoff a long running job in one session and then switch to another session, revisiting the original session later to check on it's progress. As is also possible on the desktop, you can navigate between different projects and working directories within a session. 
+R Sessions are long-running tasks that continue to be available until you explicitly quit them (you can think of them as you'd think of multiple top-level RStudio windows running on the desktop). This means that you can kickoff a long running job in one session and then switch to another session, revisiting the original session later to check on it's progress. As is also possible on the desktop, you can navigate between different projects and working directories within a session.
 
 Sessions will suspend automatically when they are idle and then be automatically resumed next time they are accessed. To permanently quit a session you can use the **Quit Session** command located on the **File** menu or the corresponding toolbar button at the top right of the IDE.
 
@@ -424,12 +426,12 @@ server-multiple-sessions=0
 
 RStudio Workbench uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the environment and resources available for R sessions. This is accomplished using the PAM session API. PAM sessions are used for a variety of purposes:
 
-- To initialize environment variables 
+- To initialize environment variables
 - To automatically create local users after authentication or authorization against a directory server.
 - To mount remote drives
 - To initialize and destroy Kerberos tickets
 
-This section explains how to configure and customize PAM sessions with RStudio Workbench. 
+This section explains how to configure and customize PAM sessions with RStudio Workbench.
 
 ### Session PAM Profile
 
@@ -437,7 +439,7 @@ For PAM authentication RStudio Workbench uses the either the `/etc/pam.d/other` 
 
 > **Note:** Some `sssd` configuration additionally require PAM account verification as `root` to present on both the `auth` and `account` directives in the PAM profile (`auth sufficient pam_rootok.so` and `account sufficient pam_rootok.so`). Be sure to include this if you see errors when starting new R sessions.
 
-The behavior that RStudio Workbench requires is essentially same as that of the `su` command (impersonation of a user without a password). Therefore by default RStudio Workbench uses the `/etc/pam.d/su` profile for running R sessions. 
+The behavior that RStudio Workbench requires is essentially same as that of the `su` command (impersonation of a user without a password). Therefore by default RStudio Workbench uses the `/etc/pam.d/su` profile for running R sessions.
 
 The session PAM profile itself is also run whenever the user accesses the home page. Regardless of where the session actually runs (such as on another machine if using [Job Launcher] sessions), the PAM profile is executed on the RStudio Workbench instance itself when opened via the home page.
 
@@ -492,7 +494,7 @@ auth-pam-sessions-use-password=1
 
 > **Note:** This setting is only available when using [PAM authentication].
 
-In this scenario you should remove the `auth sufficient pam_rootok.so` directive and replace it with whatever authentication directives apply in your environment. You can then employ the `use_first_pass` directive to forward the password as necessary to other modules. 
+In this scenario you should remove the `auth sufficient pam_rootok.so` directive and replace it with whatever authentication directives apply in your environment. You can then employ the `use_first_pass` directive to forward the password as necessary to other modules.
 
 For example, here's a very simple RedHat/CentOS PAM configuration file that uses system default authentication and forwards the password into the `pam_mount.so` module. Note that we are no longer using `pam_rootok.so` because the password is now available when the session is created.
 
@@ -631,7 +633,7 @@ To ensure that the custom PAM session profile is used by RStudio Workbench and t
 */etc/rstudio/rserver.conf*
 
 ```ini
-auth-pam-sessions-profile=rstudio-session 
+auth-pam-sessions-profile=rstudio-session
 auth-pam-sessions-use-password=1
 ```
 
@@ -708,7 +710,7 @@ session-default-working-dir=~/working
 session-default-new-project-dir=~/projects
 ```
 
-You should ensure that users have the permissions required to write to the specified default directories. The specified directories will be automatically created if they don't already exist. 
+You should ensure that users have the permissions required to write to the specified default directories. The specified directories will be automatically created if they don't already exist.
 
 Note that these settings control only the *default* working and new project directories (users can still override these settings locally if they choose to).
 
@@ -805,7 +807,7 @@ The above example will quit idle sessions after 90 minutes, discarding any unsav
 
 #### Forcing Suspends
 
-You can force the suspend of individual sessions or even all sessions on the server. You can do this directly from the main page of the [Administrative Dashboard] or from the system shell as follows: 
+You can force the suspend of individual sessions or even all sessions on the server. You can do this directly from the main page of the [Administrative Dashboard] or from the system shell as follows:
 
 ```bash
 $ sudo rstudio-server force-suspend-session <pid>
@@ -814,7 +816,7 @@ $ sudo rstudio-server force-suspend-all
 
 #### Resume and .Rprofile
 
-By default the `Rprofile.site` and `.Rprofile` files are not re-run when a session is resumed (it's presumed that all of their side-effects are accounted for by simply restoring loaded packages, options, environment variables, etc.). 
+By default the `Rprofile.site` and `.Rprofile` files are not re-run when a session is resumed (it's presumed that all of their side-effects are accounted for by simply restoring loaded packages, options, environment variables, etc.).
 
 In some configurations it might be desirable to force the re-execution of profile files. There is an end user option that controls this on the *General* options pane which defaults to false. However, server administrators may wish to ensure that this option defaults to true. To do this you use the `session-rprofile-on-resume-default` option. For example:
 
@@ -829,7 +831,7 @@ Note that this setting is specified in the `rsession.conf` config file and takes
 
 #### Child Processes
 
-By default, when sessions are quit or suspended, child processes created in the session will continue to run. You can specify whether or not that should occur by specifying the `session-quit-child-processes-on-exit` setting in `/etc/rstudio/rsession.conf`. The allowed values are `1` or `0` to quit child processes or leave them running, respectively. 
+By default, when sessions are quit or suspended, child processes created in the session will continue to run. You can specify whether or not that should occur by specifying the `session-quit-child-processes-on-exit` setting in `/etc/rstudio/rsession.conf`. The allowed values are `1` or `0` to quit child processes or leave them running, respectively.
 
 For example, to quit child processes when the session exits:
 
@@ -840,7 +842,7 @@ For example, to quit child processes when the session exits:
 session-quit-child-processes-on-exit=1
 ```
 
-Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server). Also, users can specifically override this setting in their project settings. 
+Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server). Also, users can specifically override this setting in their project settings.
 
 #### Session Timeout Kill {.pro-header}
 
@@ -861,7 +863,7 @@ For example:
 session-timeout-kill-hours=48
 ```
 
-The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can be idle before being killed. 
+The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can be idle before being killed.
 
 ### Workspace Storage
 
@@ -888,13 +890,13 @@ By default, RStudio stores each user's state in their home directory, in the fol
 
 This folder contains information on all of a user's active RStudio sessions, including all of the session data when the session is suspended. It also includes various internal RStudio state. Deleting it will result in a factory-fresh RStudio experience for the user, with the exception of their per-user settings (which are described in [Customizing Session Settings]).
 
-Because this folder can include arbitrary amounts of suspended session data, it can become very large. We recommend ensuring that each user has sufficient disk space quota to store suspended sessions along with the data for their R projects, and using other controls to clean up old data (such as `session-timeout-kill-hours`) 
+Because this folder can include arbitrary amounts of suspended session data, it can become very large. We recommend ensuring that each user has sufficient disk space quota to store suspended sessions along with the data for their R projects, and using other controls to clean up old data (such as `session-timeout-kill-hours`)
 
 > **Note:** RStudio 1.3 and earlier stored user state in the folder `~/.rstudio` (non-configurable). If you are upgrading to RStudio 1.4 from an earlier release, RStudio will automatically move user state to the new location when the user starts their first IDE session after the upgrade. If there's a possibility you may downgrade to a prior RStudio release, we recommend configuring RStudio to use the old location temporarily; see below for instructions.
 
-#### Storage Location Customization 
+#### Storage Location Customization
 
-If it is necessary to store user state in another folder to relieve disk quota pressure or comply with other requirements, you can customize it using the `XDG_DATA_HOME` environment variable. `XDG_DATA_HOME` must be set for the entire RStudio process tree, since RStudio needs to write and read user state both inside and outside R sessions (so attempting to set it in session startup scripts like `Rprofile.site` or `rsession-profile` is inadequate and may result in inconsistent behavior). 
+If it is necessary to store user state in another folder to relieve disk quota pressure or comply with other requirements, you can customize it using the `XDG_DATA_HOME` environment variable. `XDG_DATA_HOME` must be set for the entire RStudio process tree, since RStudio needs to write and read user state both inside and outside R sessions (so attempting to set it in session startup scripts like `Rprofile.site` or `rsession-profile` is inadequate and may result in inconsistent behavior).
 
 If your Linux distribution uses the `systemd` init system, run `sudo systemctl edit rstudio-server`. In the editor, add the following section to the file (replacing `/mnt/storage` with your choice of root, of course). Note that the `rstudio` folder is not included in this path; this is a configuration root directory that will be respected by other applications that use the XDG standard.
 
@@ -915,11 +917,11 @@ In the example above, the state for the user `bob` would be stored in `/mnt/stor
 | `$HOSTNAME` | Name of current host  |
 +-------------+-----------------------+
 
-The `$HOSTNAME` value can be useful to avoid conflicts between hosts running distinct RStudio installations that share a file system, but note that `$HOSTNAME` should only be used in installations wherein the RStudio services and R session are on the same host. It's important that all the machines in an installation agree on the path to the user state. 
+The `$HOSTNAME` value can be useful to avoid conflicts between hosts running distinct RStudio installations that share a file system, but note that `$HOSTNAME` should only be used in installations wherein the RStudio services and R session are on the same host. It's important that all the machines in an installation agree on the path to the user state.
 
 #### Permissions Considerations
 
-You must ensure that the folder that hosts user state data is writable by all RStudio users, since the R session (running as the user) will create the state folder if it does not exist. In the example above, `bob` would need write access to `/mnt/storage` to create `/mnt/storage/bob/rstudio`. 
+You must ensure that the folder that hosts user state data is writable by all RStudio users, since the R session (running as the user) will create the state folder if it does not exist. In the example above, `bob` would need write access to `/mnt/storage` to create `/mnt/storage/bob/rstudio`.
 
 Note that the user's default *umask* will be used to set permissions on this folder (i.e. RStudio does not attempt to set them). We recommend ensuring that user umasks are configured such that the folder, when created, will not be readable by other users. If you want the folder to be created with permissions other than those it would receive via umask, you can create it via some other means prior to a user's first interaction with RStudio; RStudio will not attempt to re-create the folder or change permissions if it already exists.
 
@@ -944,7 +946,7 @@ Finally, if you are using containerized sessions with the Job Launcher, and you 
 
 ## First Project Template
 
-### Overview 
+### Overview
 
 RStudio allows you to specify a first project to automatically open for first time users of the system. To do this, set the `session-first-project-template-path` parameter in `rsession.conf` to an RStudio project directory. This directory will be copied into the user's home directory upon first running the IDE, and will automatically open the project contained within. For example:
 
@@ -954,9 +956,9 @@ RStudio allows you to specify a first project to automatically open for first ti
 session-first-project-template-path=/etc/rstudio/welcome-project
 ```
 
-In the example above, the project located within /etc/rstudio/welcome-project would be copied to users' home directories when first starting RStudio, and the project file `welcome-project.Rproj` would be run. 
+In the example above, the project located within /etc/rstudio/welcome-project would be copied to users' home directories when first starting RStudio, and the project file `welcome-project.Rproj` would be run.
 
-The project file must be named the same as the directory it is contained in. For the above example, the project file must be named `welcome-project.Rproj`. In addition, you must ensure that the project directory is fully readable and executable by your users, as they will be copying the contents of the directory into their home directory. 
+The project file must be named the same as the directory it is contained in. For the above example, the project file must be named `welcome-project.Rproj`. In addition, you must ensure that the project directory is fully readable and executable by your users, as they will be copying the contents of the directory into their home directory.
 
 If you copy an existing project to be used as a project template, ensure that you delete the RStudio metadata folders and files contained within the project directory. You will want to ensure you delete the following:
 
@@ -993,7 +995,7 @@ Project Sharing is a feature of RStudio Workbench that enables users to work tog
 
 ### Prerequisites
 
-Due to high latencies, use of EFS (Elastic File System) for project sharing directories within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead. 
+Due to high latencies, use of EFS (Elastic File System) for project sharing directories within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
 
 The following sections outline additional prerequisites that your file system must meet.
 
@@ -1033,7 +1035,7 @@ Project Sharing works with versions 3 and 4 of the NFS protocol. However, some a
 
 You should see `vers=3.0` in the output if you're using NFSv3, and `vers=4.0` if you're using NFSv4. Extra RStudio configuration is required for NFSv4 clients (see below).
 
-##### NFSv3 
+##### NFSv3
 
 To use NFSv3 access control lists, you will need to ensure that the filesystem is mounted with the `acl` attribute, and modify `/etc/fstab` if necessary to persist the attributes.
 
@@ -1045,7 +1047,7 @@ To test for POSIX compatible ACLs, you can use the `setfacl` command as follows:
 
     setfacl -m u:user2:x /home/user1/project
 
-where `/home/user1/project` is the full path to a directory owned by `user1`, and `user2` is another valid user on the system. 
+where `/home/user1/project` is the full path to a directory owned by `user1`, and `user2` is another valid user on the system.
 
 Because many Linux systems support POSIX compatible ACLs on the native filesystem, RStudio uses them by default. You can also specify them explicitly as follows:
 
@@ -1055,9 +1057,9 @@ Because many Linux systems support POSIX compatible ACLs on the native filesyste
 nfs-acl-version=nfsv3
 ```
 
-##### NFSv4 
+##### NFSv4
 
-Version 4 of the NFS protocol uses a very different permissions and ACL model from Version 3. Not all NFSv4 servers support or expose the NFSv4 ACL model, so check with the server administrator to determine whether the capability exists and/or can be enabled. 
+Version 4 of the NFS protocol uses a very different permissions and ACL model from Version 3. Not all NFSv4 servers support or expose the NFSv4 ACL model, so check with the server administrator to determine whether the capability exists and/or can be enabled.
 
 **Testing for support**
 
@@ -1073,7 +1075,7 @@ This presumes that your environment supports using user/domain pairs as security
 
 **Using user name and domain security principals**
 
-NFSv4 ACLs differ from NFSv3 ACLs in that they can associate a *domain* with each user named in the access control list. This is typically the same as the domain part of the machine's host name, but can be any string that the NFSv4 client and server agree on. On Linux systems, the domain can be set in `/etc/idmapd.conf`. 
+NFSv4 ACLs differ from NFSv3 ACLs in that they can associate a *domain* with each user named in the access control list. This is typically the same as the domain part of the machine's host name, but can be any string that the NFSv4 client and server agree on. On Linux systems, the domain can be set in `/etc/idmapd.conf`.
 
 Tell RStudio the NFSv4 domain you want to use as follows:
 
@@ -1131,7 +1133,7 @@ In a load-balanced configuration, however, RStudio does not provide a default, s
 server-shared-storage-path=/shared/rstudio-server/shared-storage
 ```
 
-The `server-shared-storage-path` option (described above) configures the path used for shared project storage. Note that this storage contains only *links* to shared projects, not the projects themselves, so requires a very small amount of physical storage. 
+The `server-shared-storage-path` option (described above) configures the path used for shared project storage. Note that this storage contains only *links* to shared projects, not the projects themselves, so requires a very small amount of physical storage.
 
 ##### Launcher Considerations
 
@@ -1156,8 +1158,8 @@ server-project-sharing=0
 You can customize the location of user packages installed from CRAN as well as the default CRAN repository. You can also configure the user-interface of the RStudio IDE to discourage end-user package installation in the case where packages are deployed centrally to a site library.
 
 > **Important:** The settings discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
- 
-### User Library 
+
+### User Library
 
 By default R packages are installed into a user-specific library based on the contents of the `R_LIBS_USER` environment variable (more details on this mechanism are here: [http://stat.ethz.ch/R-manual/R-devel/library/base/html/libPaths.html](http://stat.ethz.ch/R-manual/R-devel/library/base/html/libPaths.html)).
 
@@ -1173,11 +1175,11 @@ R interprets `%v` to be the `major.minor` version of R; for example the above wo
 
 #### Unversioned R Library
 
-R doesn't guarantee ABI compatibility between minor versions, so when you use packages that include compiled code, you will want to ensure that each version of R has its own library. Otherwise, compiled code may cause crashes or other unexpected behavior when R is upgraded. 
+R doesn't guarantee ABI compatibility between minor versions, so when you use packages that include compiled code, you will want to ensure that each version of R has its own library. Otherwise, compiled code may cause crashes or other unexpected behavior when R is upgraded.
 
 However, if you do not use any compiled packages, you can share a library between R versions (e.g. just `~/R/library`). This makes it possible to upgrade the major version of R on the server and have user's packages continue to work.
 
-#### Upgrading R 
+#### Upgrading R
 
 You can read more about package library considerations when upgrading R in the following article:
 
@@ -1288,7 +1290,7 @@ Besides the limits on package installation and CRAN repository editing described
 
 `allow-publish`
 
-:    Allow content to be published. If specified, this option removes all user interface elements related to publishing content from the IDE, and overrides `allow-external-publish`. 
+:    Allow content to be published. If specified, this option removes all user interface elements related to publishing content from the IDE, and overrides `allow-external-publish`.
 
 `allow-launcher-jobs`
 
@@ -1344,7 +1346,7 @@ The user's XFS disk quota will be checked when the RStudio IDE loads and a warni
 
 Administrators can broadcast notifications to user sessions in real-time using the `notifications.conf` file located at `/etc/rstudio/notifications.conf`. This file comes by default with commented out entries that you can uncomment and use, and helps show you the available time and message formats.
 
-Each session monitors for changes in the `notifications.conf` file, and if a new notification is detected, it will be shown to the user at the appropriate time (as defined in the next section). All open sessions for a user will receive the notification, and they will continue to see the notification in any new sessions they open until the notification is acknowledged. 
+Each session monitors for changes in the `notifications.conf` file, and if a new notification is detected, it will be shown to the user at the appropriate time (as defined in the next section). All open sessions for a user will receive the notification, and they will continue to see the notification in any new sessions they open until the notification is acknowledged.
 
 Modifying a notification will cause it to count as a new notification, so make sure to only save changes to the file when you've confirmed what you want the message to be and what time it should be displayed. Otherwise, the same message could be shown multiple times.
 
@@ -1376,7 +1378,7 @@ Message: This is a test notification. Notifications can span
 ```
 
 
-It is important that each entry consists of 2-3 fields as specified above (StartTime, EndTime, and Message). Each field must go on its own line. There should be no empty lines between field definitions. 
+It is important that each entry consists of 2-3 fields as specified above (StartTime, EndTime, and Message). Each field must go on its own line. There should be no empty lines between field definitions.
 
 For example, this is okay:
 
@@ -1401,7 +1403,7 @@ Message: Please remember to shut down your computers at the end of the day.
 ```
 
 
-There must be **one** empty line (2 new line characters) in between separate notification entries. 
+There must be **one** empty line (2 new line characters) in between separate notification entries.
 
 For example, this is okay:
 
@@ -1564,7 +1566,7 @@ All of the session settings file locations described in this section conform to 
 
 In accordance with the *Base Directory Specification*, the environment variables specify the location of the `rstudio` folder. For example, to store system-wide preference configuration in `/var/config/rstudio/rstudio-prefs.json`, you would set the `XDG_CONFIG_DIRS` variable to the value `/var/config`.
 
-If specified, the RStudio variables take precedence over the XDG variables. These variables specify a specific directory (not a base directory). For example, to store system-wide preferences in `/var/config/settings/rstudio-prefs.json`, you would set the `RSTUDIO_CONFIG_DIR` variable to the value `/var/config/settings`. 
+If specified, the RStudio variables take precedence over the XDG variables. These variables specify a specific directory (not a base directory). For example, to store system-wide preferences in `/var/config/settings/rstudio-prefs.json`, you would set the `RSTUDIO_CONFIG_DIR` variable to the value `/var/config/settings`.
 
 The examples in this section presume you're setting system-wide settings in `/etc/rstudio`; in each case it's also possible to use a different folder by changing environment variables as described above, or to apply the settings to individual user accounts by changing files in `~/.config/rstudio`.
 
@@ -1616,11 +1618,11 @@ RStudio typically opens new documents with completely blank contents. You can, h
 */etc/rstudio/templates/default.R*
 ```R
 # -------------------------------------
-# Script: 
-# Author: 
-# Purpose: 
+# Script:
+# Author:
+# Purpose:
 # Notes:
-#   
+#
 # Copyright(c) Corporation Name
 # -------------------------------------
 ```
@@ -1707,9 +1709,9 @@ To do this, create subfolders with the font's weight or style as the folder's na
 
 #### Autodetection
 
-In addition to displaying a list of fonts installed on the server, RStudio attempts to automatically detect available fixed-width fonts that are installed on a user's browser. For security reasons, it is not possible for RStudio to enumerate all the fonts on the user's machine, so a known list of popular programming fixed-width fonts are checked for compatibility. This list is stored in the option `browser_fixed_width_fonts`. 
+In addition to displaying a list of fonts installed on the server, RStudio attempts to automatically detect available fixed-width fonts that are installed on a user's browser. For security reasons, it is not possible for RStudio to enumerate all the fonts on the user's machine, so a known list of popular programming fixed-width fonts are checked for compatibility. This list is stored in the option `browser_fixed_width_fonts`.
 
-If your users have a font they prefer but it can't be installed on the server, you can cause RStudio to start scanning for it locally by including it in the set of `browser_fixed_width_fonts` in the global RStudio preferences file, `/etc/rstudio/rstudio-prefs.json`. See [User Preferences] for more information on setting global options. 
+If your users have a font they prefer but it can't be installed on the server, you can cause RStudio to start scanning for it locally by including it in the set of `browser_fixed_width_fonts` in the global RStudio preferences file, `/etc/rstudio/rstudio-prefs.json`. See [User Preferences] for more information on setting global options.
 
 ### Keybindings
 
@@ -1730,7 +1732,7 @@ You can define additional spelling dictionaries for RStudio by placing dictionar
 
 #### Languages
 
-Define additional system languages by placing Hunspell `.aff` files in: 
+Define additional system languages by placing Hunspell `.aff` files in:
 
     /etc/rstudio/dictionaries/languages-system
 

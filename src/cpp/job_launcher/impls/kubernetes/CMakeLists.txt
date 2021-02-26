@@ -40,6 +40,7 @@ include_directories(
    ${CORE_SOURCE_DIR}/include
    ${SHARED_CORE_SOURCE_DIR}/include
    ${JOB_LAUNCHER_SOURCE_DIR}/include
+   ${JOB_LAUNCHER_CLIENT_SOURCE_DIR}/include
    ${EXT_SOURCE_DIR}
 )
 
@@ -76,6 +77,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
       rstudio-core
       rstudio-launcher-lib
       rstudio-launcher-impls-lib
+      rstudio-launcher-client-lib
    )
 endif()
 
