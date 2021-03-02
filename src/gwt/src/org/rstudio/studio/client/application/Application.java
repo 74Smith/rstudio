@@ -255,19 +255,13 @@ public class Application implements ApplicationEventHandlers
                                                  "or contact your administrator to update your license.",
                                               buttonLabels, elementIds, buttonOperations, 0);
             }
-            else if (StringUtil.equals(error.getUserMessage(), "Unable to connect to service"))
+            else if (StringUtil.equals(error.getUserMessage(), "Unable to connect to service") ||
+                     StringUtil.equals(error.getUserMessage(), "Error occurred during transmission"))
             {
                ArrayList<String> buttonLabels = new ArrayList<>();
                ArrayList<String> elementIds = new ArrayList<>();
                ArrayList<Operation> buttonOperations = new ArrayList<>();
 
-               buttonLabels.add("Retry");
-               elementIds.add(ElementIds.DIALOG_RETRY_BUTTON);
-               buttonOperations.add(() ->
-               {
-                  Window.Location.reload();
-               });
-               
                // Check to see if we have a link to the server homepage. This only exists on Pro, and
                // can be disabled by administrators, but is useful to recover from a session that
                // won't connect.
@@ -282,6 +276,12 @@ public class Application implements ApplicationEventHandlers
                   });
                }
 
+               buttonLabels.add("Retry");
+               elementIds.add(ElementIds.DIALOG_RETRY_BUTTON);
+               buttonOperations.add(() ->
+               {
+                  Window.Location.reload();
+               });
                globalDisplay_.showGenericDialog(GlobalDisplay.MSG_ERROR,
                                               "Cannot Connect to R Session",
                                               "Could not connect to the R session on RStudio Server.",
