@@ -1,5 +1,5 @@
 /*
- * ServerMultiSession.cpp
+ * ServerMultiSession.hpp
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -33,7 +33,7 @@ namespace multi_session {
 
 core::Error initialize();
 
-} // namespace multi_sessoin
+} // namespace multi_session
 } // namespace server
 } // namespace rstudio
 
