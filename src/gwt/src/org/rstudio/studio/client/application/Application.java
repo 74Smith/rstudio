@@ -284,7 +284,8 @@ public class Application implements ApplicationEventHandlers
                });
                globalDisplay_.showGenericDialog(GlobalDisplay.MSG_ERROR,
                                               "Cannot Connect to R Session",
-                                              "Could not connect to the R session on RStudio Server.",
+                                              "Could not connect to the R session on RStudio Server.\n\n" +
+                                              error.getUserMessage() + " (" + error.getCode() + ")",
                                               buttonLabels, elementIds, buttonOperations, 0);
             }
             else
