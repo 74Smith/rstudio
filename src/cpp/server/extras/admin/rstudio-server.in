@@ -353,6 +353,10 @@ case "$1" in
         ;;
 
     encrypt-password)
+        if [[ $EUID -ne 0 ]]; then
+          echo "encrypt-password must be executed as root"
+          exit 1
+        fi
         encryptPass
         ;;
 
@@ -368,5 +372,3 @@ case "$1" in
         echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|install-vs-code|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
         exit 2
 esac
-
-
