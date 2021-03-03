@@ -48,6 +48,7 @@
 #include <server/auth/ServerSecureUriHandler.hpp>
 
 #include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerScheduler.hpp>
 #include <server/ServerSessionProxy.hpp>
@@ -67,6 +68,7 @@
 #include "ServerPAMAuth.hpp"
 #include "ServerREnvironment.hpp"
 #include "ServerXdgVars.hpp"
+#include "ServerMultiSession.hpp"
 
 // Pro includes
 #include "ServerActivation.hpp"
@@ -118,7 +120,8 @@ http::UriHandlerFunction blockingFileHandler()
                                    initJs,
                                    options.gwtPrefix(),
                                    options.wwwUseEmulatedStack(),
-                                   "", // no server homepage in open source
+                                   options.getOverlayOption(kServerUserHomePage) == "1" ?
+                                    "../.." kServerHomepagePath : "",
                                    options.wwwFrameOrigin());
 }
 

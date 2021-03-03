@@ -230,7 +230,7 @@ void sessionContextRequestFilter(
          redirectToLastProjectOpened(ioService, *pRequest, continuation);
       }
    }
-   else if (path == "/home" || path == "/home/")
+   else if (path == kServerHomepagePath || path == kServerHomepagePath "/")
    {
       boost::shared_ptr<http::Response> pResponse =
                                  boost::make_shared<http::Response>();

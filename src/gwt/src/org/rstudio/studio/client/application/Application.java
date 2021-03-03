@@ -293,7 +293,6 @@ public class Application implements ApplicationEventHandlers
                globalDisplay_.showErrorMessage("RStudio Initialization Error",
                                                error.getUserMessage());
             }
-            
          }
       };
 
