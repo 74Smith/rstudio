@@ -89,6 +89,7 @@ std::string transformPort(const std::string& token, int port, bool server)
    {
       // transform, multiply, xor, and return
       uint64_t result = ((TRANSFORM_PORT(port) * multiplier) ^ key);
+
       if (server)
       {
          // obtain the lower 4 bits (nibble) of the key's 1st byte

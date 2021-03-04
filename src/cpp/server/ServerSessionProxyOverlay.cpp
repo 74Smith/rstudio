@@ -31,6 +31,7 @@
 #include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
+#include <server_core/UrlPorts.hpp>
 #include <server_core/http/LocalhostAsyncClient.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -1217,6 +1218,39 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
       ptrConnection->response().setStatusCode(http::status::NotFound);
       ptrConnection->writeResponse();
       return;
+   }
+
+   boost::smatch match;
+   boost::regex e("/proxy/([0-9]{4})");
+   if (regex_utils::match(pRequest->uri(), match, e))
+   {
+      ptrConnection->response().setStatusCode(http::status::NotFound);
+      ptrConnection->writeResponse();
+      return;
+   }
+
+   // disable code-server's exposed-port proxying
+   if (boost::contains(pRequest->uri(), "/secure/"))
+   {
+      boost::smatch match;
+      boost::regex e("/secure/([0-9a-z]{8})");
+      if (regex_utils::match(pRequest->uri(), match, e))
+      {
+         std::string token("fb7559983669");
+         std::string port =
+             pRequest->uri().substr(pRequest->uri().find_last_of('/') + 1);
+         bool server = false;
+         std::string transformedPort = server_core::transformPort(token, 4991, false);
+         int detransformedPort = server_core::detransformPort(token, port, server);
+         std::string serverLog = server ? "yes" : "no";
+         pRequest->setUri("/proxy/" + std::to_string(detransformedPort));
+      }
+      else
+      {
+         std::string newUrl = pRequest->uri();
+         boost::replace_all(newUrl, "secure", "proxy");
+         pRequest->setUri(newUrl);
+      }
    }
 
    // create connection context associated with the request
