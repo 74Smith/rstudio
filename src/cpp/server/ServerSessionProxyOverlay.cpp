@@ -1220,6 +1220,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
       return;
    }
 
+   // disable code-server's exposed-port proxying
    boost::smatch match;
    boost::regex e("/proxy/([0-9]{4})");
    if (regex_utils::match(pRequest->uri(), match, e))
@@ -1229,26 +1230,24 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
       return;
    }
 
-   // disable code-server's exposed-port proxying
-   if (boost::contains(pRequest->uri(), "/secure/"))
+   // route requests to encoded ports to their appropriate endpoints
+   if (boost::contains(pRequest->uri(), "/sp/"))
    {
       boost::smatch match;
-      boost::regex e("/secure/([0-9a-z]{8})");
+      boost::regex e("/sp/([0-9a-z]{8})");
       if (regex_utils::match(pRequest->uri(), match, e))
       {
          std::string token("fb7559983669");
          std::string port =
              pRequest->uri().substr(pRequest->uri().find_last_of('/') + 1);
-         bool server = false;
-         std::string transformedPort = server_core::transformPort(token, 4991, false);
+         bool server;
          int detransformedPort = server_core::detransformPort(token, port, server);
-         std::string serverLog = server ? "yes" : "no";
          pRequest->setUri("/proxy/" + std::to_string(detransformedPort));
       }
       else
       {
          std::string newUrl = pRequest->uri();
-         boost::replace_all(newUrl, "secure", "proxy");
+         boost::replace_all(newUrl, "/sp/", "/proxy/");
          pRequest->setUri(newUrl);
       }
    }
