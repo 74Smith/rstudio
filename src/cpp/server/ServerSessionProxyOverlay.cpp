@@ -1222,8 +1222,9 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
 
    // disable code-server's exposed-port proxying
    boost::smatch match;
-   boost::regex e("/proxy/([0-9]{4})");
-   if (regex_utils::match(pRequest->uri(), match, e))
+   std::string proxyUrl = "/proxy/";
+   boost::regex re(proxyUrl + "([0-9]{4})(/|$)");
+   if (regex_utils::match(pRequest->uri(), match, re))
    {
       ptrConnection->response().setStatusCode(http::status::NotFound);
       ptrConnection->writeResponse();
@@ -1231,23 +1232,21 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    }
 
    // route requests to encoded ports to their appropriate endpoints
-   if (boost::contains(pRequest->uri(), "/sp/"))
+   std::string pMap = "/p/";
+   if (boost::contains(pRequest->uri(), pMap))
    {
-      boost::smatch match;
-      boost::regex e("/sp/([0-9a-z]{8})");
-      if (regex_utils::match(pRequest->uri(), match, e))
+      re = pMap + "([0-9a-z]{8,9})(/|$)";
+      if (regex_utils::match(pRequest->uri(), match, re))
       {
          std::string token("fb7559983669");
-         std::string port =
-             pRequest->uri().substr(pRequest->uri().find_last_of('/') + 1);
          bool server;
-         int detransformedPort = server_core::detransformPort(token, port, server);
-         pRequest->setUri("/proxy/" + std::to_string(detransformedPort));
+         int detransformedPort = server_core::detransformPort(token, match[1], server);
+         pRequest->setUri(proxyUrl + std::to_string(detransformedPort));
       }
       else
       {
          std::string newUrl = pRequest->uri();
-         boost::replace_all(newUrl, "/sp/", "/proxy/");
+         boost::replace_all(newUrl, pMap, proxyUrl);
          pRequest->setUri(newUrl);
       }
    }
