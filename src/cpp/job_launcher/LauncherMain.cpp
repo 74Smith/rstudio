@@ -182,6 +182,8 @@ int main (int argc, char * const argv[])
                            "unprivileged setting to true. Otherwise, re-run with root privilege.");
          return EXIT_FAILURE;
       }
+
+      LOG_INFO_MESSAGE("Running in unprivileged single-user mode");
    }
    else
    {

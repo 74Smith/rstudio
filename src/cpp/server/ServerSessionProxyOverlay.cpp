@@ -1203,8 +1203,16 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
       return;
    }
 
-   if (boost::ends_with(pRequest->uri(), "favicon-dark-support.svg") ||
-       boost::ends_with(pRequest->uri(), "pwa-icon-192.png"))
+   if (boost::ends_with(pRequest->uri(), "favicon-dark-support.svg"))
+   {
+      FilePath wwwPath(options().wwwLocalPath());
+      FilePath faviconPath = wwwPath.completePath("vscode-favicon.svg");
+      ptrConnection->response().setFile(faviconPath, ptrConnection->request());
+      ptrConnection->writeResponse();
+      return;
+   }
+
+   if (boost::ends_with(pRequest->uri(), "pwa-icon-192.png"))
    {
       ptrConnection->response().setStatusCode(http::status::NotFound);
       ptrConnection->writeResponse();

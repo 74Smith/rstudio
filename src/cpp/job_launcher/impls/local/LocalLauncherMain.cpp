@@ -89,8 +89,8 @@ int main(int argc, char** argv)
    else if (error)
    {
       rootRestored = false;
-      log::logErrorAsWarning(error);
-      log::logWarningMessage("Unable to restore root privileges - running in single user mode.");
+      log::logErrorAsDebug(error);
+      log::logInfoMessage("Unable to restore root privileges - running in unprivileged single-user mode");
    }
 
    // initialize secure cookie

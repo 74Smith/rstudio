@@ -232,12 +232,7 @@ public class Application implements ApplicationEventHandlers
                     error.getRedirectUrl();
                navigateWindowWithDelay(redirectUrl);
             }
-            else if (error.getCode() != ServerError.LICENSE_USAGE_LIMIT)
-            {
-               globalDisplay_.showErrorMessage("RStudio Initialization Error",
-                                               error.getUserMessage());
-            }
-            else
+            else if (error.getCode() == ServerError.LICENSE_USAGE_LIMIT)
             {
                ArrayList<String> buttonLabels = new ArrayList<>();
                ArrayList<String> elementIds = new ArrayList<>();
@@ -259,6 +254,44 @@ public class Application implements ApplicationEventHandlers
                                                  "Please quit any unused running sessions and try again, " +
                                                  "or contact your administrator to update your license.",
                                               buttonLabels, elementIds, buttonOperations, 0);
+            }
+            else if (StringUtil.equals(error.getUserMessage(), "Unable to connect to service") ||
+                     StringUtil.equals(error.getUserMessage(), "Error occurred during transmission"))
+            {
+               ArrayList<String> buttonLabels = new ArrayList<>();
+               ArrayList<String> elementIds = new ArrayList<>();
+               ArrayList<Operation> buttonOperations = new ArrayList<>();
+
+               // Check to see if we have a link to the server homepage. This only exists on Pro, and
+               // can be disabled by administrators, but is useful to recover from a session that
+               // won't connect.
+               String homepageLink = DomUtils.getLinkHref("server-homepage");
+               if (!StringUtil.isNullOrEmpty(homepageLink))
+               {
+                  buttonLabels.add("Go Home");
+                  elementIds.add(ElementIds.DIALOG_HOME_BUTTON);
+                  buttonOperations.add(() -> 
+                  {
+                     Window.Location.assign(homepageLink);
+                  });
+               }
+
+               buttonLabels.add("Retry");
+               elementIds.add(ElementIds.DIALOG_RETRY_BUTTON);
+               buttonOperations.add(() ->
+               {
+                  Window.Location.reload();
+               });
+               globalDisplay_.showGenericDialog(GlobalDisplay.MSG_ERROR,
+                                              "Cannot Connect to R Session",
+                                              "Could not connect to the R session on RStudio Server.\n\n" +
+                                              error.getUserMessage() + " (" + error.getCode() + ")",
+                                              buttonLabels, elementIds, buttonOperations, 0);
+            }
+            else
+            {
+               globalDisplay_.showErrorMessage("RStudio Initialization Error",
+                                               error.getUserMessage());
             }
          }
       };

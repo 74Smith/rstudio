@@ -52,7 +52,8 @@ int main(int argc, char** argv)
 
    // Restore effective root privilege
    // this primes us to be able to effectively change users later
-   // this is necessary because the dropPriv and restorePriv functions maintain state and expect the effective user to start as root - in this case, our effective user is whatever the launcher framework launched as us, so we need to set it to root first before using the other privilege
+   // this is necessary because the dropPriv and restorePriv functions maintain state and expect the effective user to start as root - in this case, our effective user
+   // is whatever the launcher framework launched as us, so we need to set it to root first before using the other privilege
    bool rootRestored = true;
    Error error = restoreRoot();
    if (error && !options.unprivileged())
@@ -60,8 +61,8 @@ int main(int argc, char** argv)
    else if (error)
    {
       rootRestored = false;
-      log::logErrorAsWarning(error);
-      log::logWarningMessage("Unable to restore root privileges - running in single user mode.");
+      log::logErrorAsDebug(error);
+      log::logInfoMessage("Unable to restore root privileges - running in unprivileged single-user mode");
    }
 
    if (rootRestored)
