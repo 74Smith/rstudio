@@ -33,6 +33,7 @@
 #include <server_core/http/SecureCookie.hpp>
 
 #include "../Constants.hpp"
+#include "../KubernetesApi.hpp"
 #include "../Options.hpp"
 
 namespace rstudio {
@@ -453,6 +454,158 @@ test_context("KubernetesLauncherIntegrationTests")
 
       operationComplete = false;
       lock.unlock();
+   }
+
+   // test case for https://github.com/rstudio/rstudio-pro/issues/2334
+   test_that("No parse error after submitting several extremely large jobs")
+   {
+      if (!runTests())
+         return;
+
+      if (!parseLauncherConfig())
+         return;
+
+      if (!parseKubernetesConfig())
+         return;
+
+      // initialize LauncherClient to connect to locally running Launcher
+      IoServiceWorker worker;
+      boost::shared_ptr<LauncherClient> pClient =
+            boost::make_shared<LauncherClient>(worker.ioService(),
+                                               config().address(),
+                                               config().port(),
+                                               config().enableSsl(),
+                                               false);
+
+      // check to make sure the Kubernetes cluster is running
+      boost::mutex mutex;
+      boost::condition_variable cond;
+      bool operationComplete = false;
+      Error lastError = Success();
+
+      auto onGetCluster = [&](const json::Object& clusterObj)
+      {
+         LOCK_MUTEX(mutex)
+         {
+            operationComplete = true;
+            cond.notify_all();
+         }
+         END_LOCK_MUTEX
+      };
+
+      auto onError = [&](const Error& error)
+      {
+         LOCK_MUTEX(mutex)
+         {
+            operationComplete = true;
+            lastError = error;
+            cond.notify_all();
+         }
+         END_LOCK_MUTEX
+      };
+
+      pClient->getCluster("Kubernetes", s_testUser, onGetCluster, onError);
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      if (!operationComplete)
+      {
+         bool timedOut = !cond.timed_wait(lock, boost::posix_time::seconds(5), [&]{return operationComplete;});
+         REQUIRE(!timedOut);
+      }
+
+      REQUIRE(operationComplete);
+
+      if (lastError)
+         LOG_ERROR(lastError);
+      REQUIRE_FALSE(lastError);
+
+      operationComplete = false;
+      lock.unlock();
+
+      // submit hundreds of jobs before checking to see if we get a proper collection back from Kubernetes
+      impls::Job job;
+      job.command = "echo foo";
+      job.cluster = "Kubernetes";
+      job.name = "KubernetesIntegrationTest GetCollectionParseError";
+
+      impls::Container container;
+      container.image = "centos:8";
+      job.container = container;
+
+      std::string envVal;
+      envVal.reserve(500000);
+      for (int i = 0; i < 500000; ++i)
+         envVal.push_back('x');
+
+      job.environment.push_back({"test", envVal});
+
+      int numSubmitted = 0;
+      client::GetJobCompletionHandler onSubmitJob = [&](const impls::JobPtr& pSubmittedJob)
+      {
+         LOCK_MUTEX(mutex)
+         {
+            if (++numSubmitted == 8)
+            {
+               operationComplete = true;
+               cond.notify_all();
+            }
+         }
+         END_LOCK_MUTEX
+      };
+
+      for (int i = 0; i < 8; ++i)
+         pClient->submitJob(s_testUser, job, onSubmitJob, onError);
+
+      lock.lock();
+      if (!operationComplete)
+      {
+         bool timedOut = !cond.timed_wait(lock, boost::posix_time::seconds(300), [&]{return operationComplete;});
+         REQUIRE(!timedOut);
+      }
+
+      REQUIRE(operationComplete);
+
+      if (lastError)
+         LOG_ERROR(lastError);
+      REQUIRE_FALSE(lastError);
+
+      REQUIRE(numSubmitted == 8);
+
+      operationComplete = false;
+      lock.unlock();
+
+      // verify that we can successfully pull down the jobs from Kubernetes directly
+      // this fails prior to implementing the bug fix for the aforementioned GitHub issue
+      boost::shared_ptr<KubernetesApi> pApi = boost::make_shared<KubernetesApi>(
+               worker.ioService(),
+               options().apiUrl(),
+               options().authToken(),
+               options().kubernetesNamespace(),
+               options().verifySslCerts(),
+               options().certificateAuthority(),
+               options().fetchLimit());
+
+
+      lastError = pApi->initialize();
+      if (lastError)
+         LOG_ERROR(lastError);
+
+      REQUIRE_FALSE(lastError);
+
+      auto onGetJobs = [&](const json::Array& jobs)
+      {
+         // if we got this far, it worked - jobs were pulled down successfully!
+      };
+
+      auto onJobsError = [&](const Error& error)
+      {
+         LOG_ERROR(error);
+
+         // test has failed
+         REQUIRE(false);
+      };
+
+      pApi->getJobsSync(onGetJobs, onJobsError);
    }
 }
 
