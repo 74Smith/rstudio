@@ -1235,13 +1235,12 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    std::string pMap = "/p/";
    if (boost::contains(pRequest->uri(), pMap))
    {
-      re = pMap + "([0-9a-z]{8,9})(/|$)";
+      re = pMap + "([0-9a-z]{8})([0-9a-z]{12})(/|$)";
       if (regex_utils::match(pRequest->uri(), match, re))
       {
-         std::string token("fb7559983669");
          bool server;
-         int detransformedPort = server_core::detransformPort(token, match[1], server);
-         pRequest->setUri(proxyUrl + std::to_string(detransformedPort));
+         pRequest->setUri(proxyUrl + std::to_string(
+            server_core::detransformPort(match[2], match[1], server)));
       }
       else
       {
