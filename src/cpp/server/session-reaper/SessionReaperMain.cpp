@@ -292,6 +292,13 @@ int main(int argc, char * const argv[])
             FilePath scratchPath = core::system::xdg::userDataDir(username,
                   FilePath(userHomeDir));
 
+            // if the scratch path does not exist, we won't be able to read any metadata, so bail
+            // out now. note also that ActiveSessions (below) ensures that the scratch path exists,
+            // and we don't want create the directories here because they'll have the wrong
+            // ownership and permissions.
+            if (!scratchPath.exists())
+               continue;
+
             // load the active session metadata
             ActiveSessions activeSessions(scratchPath);
             boost::shared_ptr<ActiveSession> activeSession = activeSessions.get(sessionId);
