@@ -20,7 +20,25 @@ auth-token | **Y** | The auth token for the `job-launcher` service account. This
 
 Each plugin can expose its own configuration overrides for submitting jobs that pertain to just that cluster type. 
 
-At this time, the Kubernetes plugin does not expose its own specific configuration options.
+At this time, the Kubernetes plugin exposes the ability to use Kubernetes secrets.
+
+This can be used by adding the following config to the job:
+
+```json
+{
+   "config": [{"name":"secret", "value":"[Name of Secret]:[Name of Secret Key]:[Env var]"}],
+}
+```
+
+Note that the various fields are delimited by `:`.
+
+The following is an example to load a Kubernetes secret named `mysecret` with the key `password` into the `$MYSECRET` environment variable:
+
+```json
+{
+   "config": [{"name":"secret", "value":"mysecret:password:MYSECRET"}],
+}
+```
 
 ## Kubernetes Cluster Requirements
 
