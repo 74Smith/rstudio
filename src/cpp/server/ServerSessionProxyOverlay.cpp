@@ -1253,31 +1253,44 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
          job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
                                                        false,
-             [=](const rstudio::job_launcher::impls::JobPtr& pJob) {
-                auto it = std::find_if(pJob->environment.begin(), pJob->environment.end(),
-                                       [](const std::pair<std::string, std::string>& value)
-                                       { return value.first == kVSCodePortTokenEnvVar; });
-                if (it == pJob->environment.end())
-                   LOG_INFO_MESSAGE("Could not find the environment port token for user " +
-                                    pContext->context().username +
-                                    " session " + pContext->sessionIdentifier());
-               std::string portToken = it == pJob->environment.end() ? kDefaultPortToken : it->second;
-               bool server;
-               int port = server_core::detransformPort(portToken, match[1], server);
+          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+          {
+             // retrieve token from the Job's environment variable
+             auto it = std::find_if(pJob->environment.begin(), pJob->environment.end(),
+              [](const std::pair<std::string, std::string>& value)
+              {
+                 return value.first == kVSCodePortTokenEnvVar;
+              });
 
-               // If unable to decode the port with the environment variable, try the default token.
-               if ( port < 0 && portToken != kDefaultPortToken)
-                  port = server_core::detransformPort(kDefaultPortToken, match[1], server);
-               if (port < 0)
-               {
-                  LOG_ERROR_MESSAGE("Could not decode port from VSCode URL.");
-                  ptrConnection->response().setStatusCode(http::status::NotFound);
-                  ptrConnection->writeResponse();
-                  return;
-               }
-               pRequest->setUri(proxyUrl + std::to_string(port));
-               proxyWorkbenchRequest(pContext, context, errorHandler);
-             }, errorHandler);
+             // there shouldn't be a scenario where we can't locate the token in the session's
+             // environment, but if so we try using the default token
+             if (it == pJob->environment.end())
+                LOG_INFO_MESSAGE("Could not find the environment port token for user " +
+                                 pContext->context().username + " session " +
+                                 pContext->sessionIdentifier());
+             std::string portToken = it == pJob->environment.end() ? kDefaultPortToken : it->second;
+
+             // decode the port
+             bool server;
+             int port = server_core::detransformPort(portToken, match[1], server);
+
+             // another scenario that shouldn't happen, but if we couldn't decode the port and
+             // haven't tried the default token yet, try again with that
+             if (port < 0 && portToken != kDefaultPortToken)
+                port = server_core::detransformPort(kDefaultPortToken, match[1], server);
+
+             if (port < 0)
+             {
+                LOG_ERROR_MESSAGE("Could not decode port from VSCode URL.");
+                ptrConnection->response().setStatusCode(http::status::NotFound);
+                ptrConnection->writeResponse();
+                return;
+             }
+
+             // proxy the request to the /proxy/port endpoint
+             pRequest->setUri(proxyUrl + std::to_string(port));
+             proxyWorkbenchRequest(pContext, context, errorHandler);
+          }, errorHandler);
          return;
       }
       else
