@@ -1231,16 +1231,41 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
       return;
    }
 
+   // create connection context associated with the request
+   boost::shared_ptr<AsyncConnectionContext> pContext =
+       boost::make_shared<AsyncConnectionContext>(RequestType::VSCode,
+                                                  pRequest,
+                                                  context,
+                                                  ptrConnection);
+
    // route requests to encoded ports to their appropriate endpoints
    std::string pMap = "/p/";
    if (boost::contains(pRequest->uri(), pMap))
    {
-      re = pMap + "([0-9a-z]{8})([0-9a-z]{12})(/|$)";
+      re = pMap + "([0-9a-z]{8})/*([0-9a-z]{12})*/(/|$)";
       if (regex_utils::match(pRequest->uri(), match, re))
       {
-         bool server;
-         pRequest->setUri(proxyUrl + std::to_string(
-            server_core::detransformPort(match[2], match[1], server)));
+
+         job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
+                                                       pContext->context().username,
+                                                       false,
+          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+          {
+             auto tokenVar = std::find_if(pJob->environment.begin(), pJob->environment.end(),
+              [](const std::pair<std::string, std::string>& value)
+              {
+                 return value.first == "RS_PORT_TOKEN";
+              });
+             if (tokenVar == pJob->environment.end())
+             {
+                LOG_ERROR_MESSAGE("Could not find the port token for user " +
+                                  pContext->context().username +
+                                  " session " + pContext->sessionIdentifier());
+             }
+             bool server;
+             pRequest->setUri(proxyUrl + std::to_string(server_core::detransformPort(
+                                             tokenVar->second, match[1], server)));
+          }, errorHandler);
       }
       else
       {
@@ -1249,13 +1274,6 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
          pRequest->setUri(newUrl);
       }
    }
-
-   // create connection context associated with the request
-   boost::shared_ptr<AsyncConnectionContext> pContext =
-         boost::make_shared<AsyncConnectionContext>(RequestType::VSCode,
-                                                    pRequest,
-                                                    context,
-                                                    ptrConnection);
 
    // proxy the request
    rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;

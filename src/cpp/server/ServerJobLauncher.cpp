@@ -40,6 +40,7 @@
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/SecureDictionary.hpp>
 #include <server_core/SecureKeyFile.hpp>
+#include <server_core/UrlPorts.hpp>
 #include <server_core/sessions/SessionSignature.hpp>
 #include <core/SocketRpc.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -1266,6 +1267,7 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.environment.push_back({"RS_URI_SCHEME", isSecureRequest ? "https" : "http"});
       pProfile->config.environment.push_back({"RS_SESSION_URL", baseUrlStr + sessionPrefix});
       pProfile->config.environment.push_back({"RS_HOME_URL", homeUrl});
+      pProfile->config.environment.push_back({"RS_PORT_TOKEN", server_core::generateNewPortToken()});
 
       pProfile->config.args = args;
 
