@@ -1144,6 +1144,24 @@ Error getSessionProxyPort(
    }, errorHandler);
 }
 
+void proxyWorkbenchRequest(const boost::shared_ptr<AsyncConnectionContext>& pContext,
+                           const r_util::SessionContext& context,
+                           const http::ErrorHandler& errorHandler)
+{
+   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   if (job_launcher::getCachedSessionEndpoint(pContext->sessionIdentifier(), context.username, &sessionEndpoint))
+   {
+      boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
+          new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
+
+      implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
+   }
+   else
+   {
+      proxyToLauncherSession(pContext, errorHandler);
+   }
+}
+
 void proxyJupyterRequest(const r_util::SessionContext& context,
                          boost::shared_ptr<http::AsyncConnection> ptrConnection,
                          const http::ErrorHandler& errorHandler)
@@ -1164,20 +1182,7 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
                                                     pRequest,
                                                     context,
                                                     ptrConnection);
-
-   // proxy the request
-   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
-   if (job_launcher::getCachedSessionEndpoint(pContext->sessionIdentifier(), context.username, &sessionEndpoint))
-   {
-      boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
-               new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
-
-      implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
-   }
-   else
-   {
-      proxyToLauncherSession(pContext, errorHandler);
-   }
+   proxyWorkbenchRequest(pContext, context, errorHandler);
 }
 
 void proxyVSCodeRequest(const r_util::SessionContext& context,
@@ -1242,30 +1247,38 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    std::string pMap = "/p/";
    if (boost::contains(pRequest->uri(), pMap))
    {
-      re = pMap + "([0-9a-z]{8})/*([0-9a-z]{12})*/(/|$)";
+      re = pMap + "([0-9a-z]{8})(/|$)";
       if (regex_utils::match(pRequest->uri(), match, re))
       {
-
          job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
                                                        false,
-          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-          {
-             auto tokenVar = std::find_if(pJob->environment.begin(), pJob->environment.end(),
-              [](const std::pair<std::string, std::string>& value)
-              {
-                 return value.first == "RS_PORT_TOKEN";
-              });
-             if (tokenVar == pJob->environment.end())
-             {
-                LOG_ERROR_MESSAGE("Could not find the port token for user " +
-                                  pContext->context().username +
-                                  " session " + pContext->sessionIdentifier());
-             }
-             bool server;
-             pRequest->setUri(proxyUrl + std::to_string(server_core::detransformPort(
-                                             tokenVar->second, match[1], server)));
-          }, errorHandler);
+             [=](const rstudio::job_launcher::impls::JobPtr& pJob) {
+                auto it = std::find_if(pJob->environment.begin(), pJob->environment.end(),
+                                       [](const std::pair<std::string, std::string>& value)
+                                       { return value.first == kVSCodePortTokenEnvVar; });
+                if (it == pJob->environment.end())
+                   LOG_INFO_MESSAGE("Could not find the environment port token for user " +
+                                    pContext->context().username +
+                                    " session " + pContext->sessionIdentifier());
+               std::string portToken = it == pJob->environment.end() ? kDefaultPortToken : it->second;
+               bool server;
+               int port = server_core::detransformPort(portToken, match[1], server);
+
+               // If unable to decode the port with the environment variable, try the default token.
+               if ( port < 0 && portToken != kDefaultPortToken)
+                  port = server_core::detransformPort(kDefaultPortToken, match[1], server);
+               if (port < 0)
+               {
+                  LOG_ERROR_MESSAGE("Could not decode port from VSCode URL.");
+                  ptrConnection->response().setStatusCode(http::status::NotFound);
+                  ptrConnection->writeResponse();
+                  return;
+               }
+               pRequest->setUri(proxyUrl + std::to_string(port));
+               proxyWorkbenchRequest(pContext, context, errorHandler);
+             }, errorHandler);
+         return;
       }
       else
       {
@@ -1274,20 +1287,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
          pRequest->setUri(newUrl);
       }
    }
-
-   // proxy the request
-   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
-   if (job_launcher::getCachedSessionEndpoint(pContext->sessionIdentifier(), context.username, &sessionEndpoint))
-   {
-      boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
-               new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
-
-      implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
-   }
-   else
-   {
-      proxyToLauncherSession(pContext, errorHandler);
-   }
+   proxyWorkbenchRequest(pContext, context, errorHandler);
 }
 
 bool proxyLocalhostRequest(

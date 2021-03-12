@@ -1267,7 +1267,7 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.environment.push_back({"RS_URI_SCHEME", isSecureRequest ? "https" : "http"});
       pProfile->config.environment.push_back({"RS_SESSION_URL", baseUrlStr + sessionPrefix});
       pProfile->config.environment.push_back({"RS_HOME_URL", homeUrl});
-      pProfile->config.environment.push_back({"RS_PORT_TOKEN", server_core::generateNewPortToken()});
+      pProfile->config.environment.push_back({kVSCodePortTokenEnvVar, server_core::generateNewPortToken()});
 
       pProfile->config.args = args;
 
@@ -1415,6 +1415,7 @@ void constructJob(const std::string& sessionUrl,
    {
       pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
+      pJob->environment = profile.config.environment;
    }
 
    pJob->user = profile.context.username;
