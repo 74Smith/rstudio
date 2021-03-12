@@ -590,6 +590,27 @@ void onDistributedEvent(const DistributedEvent& event)
 // request that the ACL mask is recomputed.
 void onPermissionsChanged(const core::FilePath file)
 {
+   // There's no point in doing this if the project isn't shared, and it will
+   // generate spurious warnings on systems not compatible with project sharing
+   if (!sharedUsersPath().exists())
+   {
+      return;
+   }
+
+   // Ensure the project is shared with at least 1 other user
+   std::vector<std::string> sharedUsers;
+   Error error = loadSharedUsers(&sharedUsers);
+   if (error)
+   {
+      // For safety, if we can't read the list, log the error and reset permissions
+      LOG_ERROR(error);
+   }
+   else if (sharedUsers.empty())
+   {
+      // The project isn't shared with anyone else, no need to reset permissions
+      return;
+   }
+
    // create the ACL modification spec
    json::Object entry;
    entry[kAclObjectType] = kAclObjectTypeFile;
@@ -604,7 +625,7 @@ void onPermissionsChanged(const core::FilePath file)
 
    // invoke the RPC
    json::Value aclResult;
-   Error error = server_rpc::invokeServerRpc(kAclEndpoint,
+   error = server_rpc::invokeServerRpc(kAclEndpoint,
                                       aclSpec,
                                       &aclResult);
    if (error)
