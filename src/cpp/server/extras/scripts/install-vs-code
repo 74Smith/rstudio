@@ -63,6 +63,11 @@ curl -L https://rstd.io/vs-code-r-ext-1-6-2 -o Ikuyadeu.r-1.6.2.vsix.gz && gunzi
 ./bin/code-server --extensions-dir ./extensions --install-extension ./Ikuyadeu.r-1.6.2.vsix
 echo "R extension successfully installed"
 
+# install RSW extension
+curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-0.0.10.vsix -o rstudio-workbench-0.0.10.vsix # .gz && gunzip -f rstudio-workbench-0.0.10.vsix.gz
+./bin/code-server --extensions-dir ./extensions --install-extension ./rstudio-workbench-0.0.10.vsix
+echo "RStudio Workbench extension successfully installed"
+
 # update vs code / RSP configuration
 REGENERATE_VSCODE_CONF=true
 if [ -f "/etc/rstudio/vscode.conf" ]
