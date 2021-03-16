@@ -77,6 +77,7 @@
 
 ### Bugfixes
 
+* Fixed an issue that could cause RStudio to crash when generating plots on Windows (#9113)
 * Fix Windows Desktop installer to support running from path with characters from other codepages (#8421)
 * Fixed issue where R code input could be executed in the wrong order in some cases (#8837)
 * Fixed issue where debugger could hang when debugging functions called via do.call() (#5158)
@@ -91,6 +92,7 @@
 * Fixed issue where C++ compilation database was not invalidated when compiler was updated (#8588)
 * Fixed issue where SQL chunks containing non-ASCII characters could fail to run on Windows (#8900)
 * Fixed issue where 'case:' statements were not outdented when rainbow parentheses were active. (#8846)
+* Fixed issue where Stan completion handlers were duplicated on save (#9106)
 * Improved checks for non-writable R library paths on startup (Pro #2184)
 * Fixed issue preventing R Notebook chunks from being queued for execution if they had never been previously run (#4238)
 * Fix various issues when the "Limit Console Output" performance setting was enabled, and enable it by default (#8544, #8504, #8529, #8552)
@@ -113,4 +115,5 @@
 * Fixed issue where paging in the DataViewer would throw errors and current columns wouldn't update (#9078)
 * Fixed issue causing RStudio Server to create `.local/share/rstudio` folder with incorrect permissions when `session-timeout-kill-hours` is set (Pro #2388)
 * Fixed issue causing `verify-installation` to exit without showing the error that caused it to do so (Pro #2399)
+* Fixed issue causing spurious "Failed to reset ACL permission mask" errors to be logged outside shared projects on some filesystems (Pro #2406)
 
