@@ -1162,6 +1162,13 @@ void proxyWorkbenchRequest(const boost::shared_ptr<AsyncConnectionContext>& pCon
    }
 }
 
+void removePrefixFromRequestUri(const std::string& prefix, boost::shared_ptr<http::Request> pRequest)
+{
+   std::string uri = pRequest->uri();
+   boost::erase_first(uri, prefix);
+   pRequest->setUri(uri.empty() ? "/" : uri);
+}
+
 void proxyJupyterRequest(const r_util::SessionContext& context,
                          boost::shared_ptr<http::AsyncConnection> ptrConnection,
                          const http::ErrorHandler& errorHandler)
@@ -1172,9 +1179,7 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
 
    // rewrite the URL to not include the /jupyter prefix, which we artificially added
    // ourselves within this process to facilitate with routing the request to the correct module
-   std::string uri = pRequest->uri();
-   boost::erase_first(uri, "/jupyter");
-   pRequest->setUri(uri);
+   removePrefixFromRequestUri("/jupyter", pRequest);
 
    // create connection context associated with the request
    boost::shared_ptr<AsyncConnectionContext> pContext =
@@ -1183,6 +1188,37 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
                                                     context,
                                                     ptrConnection);
    proxyWorkbenchRequest(pContext, context, errorHandler);
+}
+
+int detransformVSCodePort(const std::string& username,
+                          const std::string& sessionId,
+                          const std::string& securePort,
+                          const rstudio::job_launcher::impls::JobPtr& pJob)
+{
+   // retrieve token from the Job's environment variable
+   auto it = std::find_if(pJob->environment.begin(), pJob->environment.end(),
+                          [](const std::pair<std::string, std::string>& value)
+                          {
+                            return value.first == kVSCodePortTokenEnvVar;
+                          });
+
+   // there shouldn't be a scenario where we can't locate the token in the session's
+   // environment, but if so we try using the default token
+   if (it == pJob->environment.end())
+      LOG_INFO_MESSAGE("Could not find the environment port token for user " + username +
+                       " session " + sessionId);
+   std::string portToken = it == pJob->environment.end() ? kDefaultPortToken : it->second;
+
+   // decode the port
+   bool server;
+   int port = server_core::detransformPort(portToken, securePort, server);
+
+   // another scenario that shouldn't happen, but if we couldn't decode the port and
+   // haven't tried the default token yet, try again with that
+   if (port < 0 && portToken != kDefaultPortToken)
+      port = server_core::detransformPort(kDefaultPortToken, securePort, server);
+
+   return port;
 }
 
 void proxyVSCodeRequest(const r_util::SessionContext& context,
@@ -1195,9 +1231,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
 
    // rewrite the URL to not include the vscode prefix, which we artificially added
    // ourselves within this process to facilitate with routing the request to the correct module
-   std::string uri = pRequest->uri();
-   boost::erase_first(uri, "/vscode");
-   pRequest->setUri(uri.empty() ? "/" : uri);
+   removePrefixFromRequestUri("/vscode", pRequest);
 
    // code-server's favicon is "hideous", so we replace it with our own
    if (boost::ends_with(pRequest->uri(), "favicon.ico"))
@@ -1244,8 +1278,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
                                                   ptrConnection);
 
    // route requests to encoded ports to their appropriate endpoints
-   std::string pMap = "/p/";
-   re = pMap + "([0-9a-z]{8})(/.*|$)";
+   re = "/p/([0-9a-z]{8})(/.*|$)";
    if (regex_utils::match(pRequest->uri(), match, re))
    {
       job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
@@ -1253,33 +1286,13 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
                                                     false,
        [=](const rstudio::job_launcher::impls::JobPtr& pJob)
        {
-          // retrieve token from the Job's environment variable
-          auto it = std::find_if(pJob->environment.begin(), pJob->environment.end(),
-           [](const std::pair<std::string, std::string>& value)
-           {
-              return value.first == kVSCodePortTokenEnvVar;
-           });
-
-          // there shouldn't be a scenario where we can't locate the token in the session's
-          // environment, but if so we try using the default token
-          if (it == pJob->environment.end())
-             LOG_INFO_MESSAGE("Could not find the environment port token for user " +
-                              pContext->context().username + " session " +
-                              pContext->sessionIdentifier());
-          std::string portToken = it == pJob->environment.end() ? kDefaultPortToken : it->second;
-
-          // decode the port
-          bool server;
-          int port = server_core::detransformPort(portToken, match[1], server);
-
-          // another scenario that shouldn't happen, but if we couldn't decode the port and
-          // haven't tried the default token yet, try again with that
-          if (port < 0 && portToken != kDefaultPortToken)
-             port = server_core::detransformPort(kDefaultPortToken, match[1], server);
-
+          int port = detransformVSCodePort(pContext->context().username,
+                                           pContext->sessionIdentifier(),
+                                           match[1],
+                                           pJob);
           if (port < 0)
           {
-             LOG_ERROR_MESSAGE("Could not decode port from VSCode URL.");
+             LOG_ERROR_MESSAGE("Could not decode port from VSCode.");
              ptrConnection->response().setStatusCode(http::status::NotFound);
              ptrConnection->writeResponse();
              return;
@@ -1291,6 +1304,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
        }, errorHandler);
       return;
    }
+
    proxyWorkbenchRequest(pContext, context, errorHandler);
 }
 
