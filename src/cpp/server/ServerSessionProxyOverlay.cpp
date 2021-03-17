@@ -1205,7 +1205,7 @@ int detransformVSCodePort(const std::string& username,
    // there shouldn't be a scenario where we can't locate the token in the session's
    // environment, but if so we try using the default token
    if (it == pJob->environment.end())
-      LOG_INFO_MESSAGE("Could not find the environment port token for user " + username +
+      LOG_WARNING_MESSAGE("Could not find the environment port token for user " + username +
                        " session " + sessionId);
    std::string portToken = it == pJob->environment.end() ? kDefaultPortToken : it->second;
 
