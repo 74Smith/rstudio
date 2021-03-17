@@ -1,7 +1,7 @@
 name: 'Close stale issues'
 on:
   schedule:
-    - cron: '0 0 5 31 2 ?'
+    - cron: '0 0 31 2 *'
 
 jobs:
   stale:
@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/stale@v3
         with:
-          days-before-stale: 180
+          days-before-stale: 9999
           days-before-close: 14
           stale-issue-message: >
             This issue has been automatically marked as stale because it has not had

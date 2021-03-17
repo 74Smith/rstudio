@@ -1256,7 +1256,8 @@ void setProfile(const std::string& sessionUrl,
 
       std::string baseUrlStr;
       std::string sessionPrefix;
-      r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, nullptr, &baseUrlStr);
+      std::string serverUrl;
+      r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, &serverUrl, &baseUrlStr);
 
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string homeUrl = baseUrlStr + session::workspaces::workspacesHomeUrlPath();
@@ -1267,6 +1268,7 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.environment.push_back({"RS_URI_SCHEME", isSecureRequest ? "https" : "http"});
       pProfile->config.environment.push_back({"RS_SESSION_URL", baseUrlStr + sessionPrefix});
       pProfile->config.environment.push_back({"RS_HOME_URL", homeUrl});
+      pProfile->config.environment.push_back({"RS_SERVER_URL", serverUrl});
       pProfile->config.environment.push_back({kVSCodePortTokenEnvVar, server_core::generateNewPortToken()});
 
       pProfile->config.args = args;
