@@ -1247,18 +1247,17 @@ int detransformVSCodePort(const boost::shared_ptr<AsyncConnectionContext> pConte
 }
 
 void addVSCodePortTokenCookie(const std::string& portToken,
-                              const boost::shared_ptr<AsyncConnectionContext> pContext,
-                              boost::shared_ptr<http::AsyncConnection> ptrConnection)
+                              const boost::shared_ptr<AsyncConnectionContext>& pContext)
 {
-   std::string path = ptrConnection->request().proxiedUri();
-   boost::algorithm::replace_all(path, ptrConnection->request().uri(), "");
+   std::string path = pContext->request()->proxiedUri();
+   boost::algorithm::replace_all(path, pContext->request()->uri(), "");
    http::URL completePath(path);
 
    bool isSecure = options().authCookiesForceSecure() ||
                    options().getOverlayOption("ssl-enabled") == "1" ||
                    pContext->request()->isSecure();
 
-   http::Cookie cookie(*pContext->request().get(),
+   http::Cookie cookie(*pContext->request(),
                        kPortTokenCookie,
                        portToken,
                        completePath.path(),
@@ -1328,9 +1327,17 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    re = "/p/([0-9a-z]{8})(/.*|$)";
    if (regex_utils::match(pRequest->uri(), match, re))
    {
-      LOG_INFO_MESSAGE("pRequest->uri() >" + pRequest->uri() + "<");
+      // First check for the portToken in the request's headers since this is the fastest lookup
       std::string portToken = pRequest->cookieValue(kPortTokenCookie);
-      if (portToken.empty())
+      if (!portToken.empty())
+      {
+         int port = detransformVSCodePort(pContext, match[1], &portToken, ptrConnection);
+         if (port < 0)
+            return;
+         // proxy the request to the /proxy/port endpoint
+         pRequest->setUri(proxyUrl + std::to_string(port) + match[2]);
+      }
+      else
       {
          job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
@@ -1342,25 +1349,17 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
                                             pJob,
                                             &portToken);
              int port = detransformVSCodePort(pContext, match[1], &portToken, ptrConnection);
-             addVSCodePortTokenCookie(portToken, pContext, ptrConnection);
+             // this is done after detransformVSCodePort because it may change the value of portToken
+             addVSCodePortTokenCookie(portToken, pContext);
              if (port > -1)
              {
                 // proxy the request to the /proxy/port endpoint
                 pRequest->setUri(proxyUrl + std::to_string(port) + match[2]);
                 proxyWorkbenchRequest(pContext, context, errorHandler);
              }
-             return;
           },
           errorHandler);
          return;
-      }
-      else
-      {
-         int port = detransformVSCodePort(pContext, match[1], &portToken, ptrConnection);
-         // proxy the request to the /proxy/port endpoint
-         if (port < 0)
-            return;
-         pRequest->setUri(proxyUrl + std::to_string(port) + match[2]);
       }
    }
    proxyWorkbenchRequest(pContext, context, errorHandler);
