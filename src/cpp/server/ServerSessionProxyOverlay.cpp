@@ -689,7 +689,6 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
             pContext->request()->addCookie("key", authKey);
 
             // cache key for later quick retrieval
-            // !!!! what is this
             s_vscodeSessionKeys.insert(pContext->sessionIdentifier(), authKey);
 
             // perform proxy
