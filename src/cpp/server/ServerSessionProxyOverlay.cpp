@@ -1339,6 +1339,8 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
       }
       else
       {
+         // Logic within the onComplete lambda below is duplicated outside of this else
+         // to prevent deadlocking that occured when a condition variable was used.
          job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
                                                        false,
