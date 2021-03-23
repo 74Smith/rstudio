@@ -75,13 +75,14 @@
 * Add server homepage link and retry options to mitigate "Unable to connect to service" errors (Pro #2066)
 * Add support for commenting and uncommenting code in C (`.c` and `.h`) files (#4109, thanks to @cm421)
 * The R session binary (`rsession`) now has a `--version` option for reporting its version (Pro #2410)
+* RStudio Desktop startup diagnostics now include the RStudio version/platform and an option to copy to plain text (#6628, #9117)
 
 ### Bugfixes
 
 * Fixed an issue that could cause RStudio to crash when generating plots on Windows (#9113)
 * Fix Windows Desktop installer to support running from path with characters from other codepages (#8421)
 * Fixed issue where R code input could be executed in the wrong order in some cases (#8837)
-* Fixed issue where debugger could hang when debugging functions called via do.call() (#5158)
+* Fixed issue where debugger could hang when debugging functions called via `do.call()` (#5158)
 * Fixed issue where rendering .tex document with tinytex would fail on Windows (#8725)
 * Fixed issue where reinstalling an already-loaded package could cause errors (#8265)
 * Fixed issue where RStudio would inappropriately autoload the 'yaml' and 'tinytex' packages (#8698)
@@ -110,11 +111,9 @@
 * Fixed issue where Pro database drivers will not install if `~/odbcinst.ini` is missing (Pro #2284)
 * Fixed issue causing the mouse cursor to become too small in certain areas on Linux Desktop (#8781)
 * Fixed issue causing Run Tests command to do nothing unless the Build tab was available (#8775)
-* Fixed issue importing dataset author data from DOIs in the Visual Editor (#9059)
-* Fixed issue where the Insert Citation dialog in the visual editor would clear selected citation when typeahead searching (#8521)
-* Fixed issue where the bibliography path is assumed to be document relative when inserting citations in the visual editor (#8847)
 * Fixed issue where paging in the DataViewer would throw errors and current columns wouldn't update (#9078)
 * Fixed issue causing RStudio Server to create `.local/share/rstudio` folder with incorrect permissions when `session-timeout-kill-hours` is set (Pro #2388)
 * Fixed issue causing `verify-installation` to exit without showing the error that caused it to do so (Pro #2399)
 * Fixed issue causing spurious "Failed to reset ACL permission mask" errors to be logged outside shared projects on some filesystems (Pro #2406)
+* Fixed issue where sending code from Python History pane would switch Console to R mode (#8693)
 
