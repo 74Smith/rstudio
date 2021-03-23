@@ -59,6 +59,7 @@ PINEAPPLE_ON_PIZZA=no
 
       // Clean up
       configDir.remove();
+      core::system::unsetenv("RSTUDIO_CONFIG_DIR");
    }
 }
 
