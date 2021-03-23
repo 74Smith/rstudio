@@ -27,6 +27,8 @@
 
 #include <client/LauncherClient.hpp>
 
+#define kVSCodePortTokenEnvVar     "RS_PORT_TOKEN"
+
 namespace rstudio {
 namespace server {
 namespace job_launcher {
