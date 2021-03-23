@@ -28,6 +28,7 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | health-check         | Template for content to return for server health checks  [Pro]{.pro-feature}|
 | google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature}|
 | file-locks           | Configuration for file locking |
+| env-vars             | Additional environment variables to set during server startup |
 | login.html           | Custom HTML for login page |
 | themes/              | Custom editor color schemes |
 | fonts/               | Fonts for RStudio's R console and code editor |
@@ -108,6 +109,26 @@ server-data-dir=/var/run/rstudio-server
 ```
 
 The data directory defaults to `/var/run/rstudio-server` but you can change it to any directory. The specified location must be readable by any users of RStudio.
+
+### Setting Environment Variables
+
+You can set environment variables for RStudio's server process using the `env-vars` configuration file. This is an alternative to setting the environment variables using your system's service manager. For example, to set the `HTTP_PROXY` and `XDG_DATA_HOME` environment variables for the server process:
+
+*/etc/rstudio/env-vars*
+
+```ini
+# Set proxy for outbound HTTP requests
+HTTP_PROXY=http://192.168.1.1
+
+# Store user data on mounted external storage
+XDG_DATA_HOME=/mnt/storage/$USER
+```
+
+The `env-vars` file is reloaded, and the environment variables set again, when the server process receives a `SIGHUP` signal. See [Reloading Configuration] for an example.
+
+> **NOTE** This technique should not be used to set the specific environment variables `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, because those variables control where configuration files are loaded from, and `env-vars` is *itself* a configuration file. Use your system's service manage to set those variables as described in [Alternate Configuration File Location].
+
+> **NOTE** With the exception of XDG variables, environment variables set for the server process are not generally forwarded to individual R sessions. To set environment variables such as `HTTP_PROXY` for all R sessions on the server, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when R sessions are initialized (see [Profile Script Execution]).
 
 ### Stopping and Starting
 
