@@ -44,7 +44,7 @@ getDiagnosticSessionStrace()
    if [[ -z "$${EMPTY}{RSESSION_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
       echo ""
    elif command -v strace &> /dev/null; then
-      echo "strace -fttT -o $RSESSION_STRACE_FILE"
+      echo "strace -fttTy -o $RSESSION_STRACE_FILE"
    else
       echo ""
    fi
