@@ -69,6 +69,7 @@
 #include "ServerREnvironment.hpp"
 #include "ServerXdgVars.hpp"
 #include "ServerMultiSession.hpp"
+#include "ServerEnvVars.hpp"
 
 // Pro includes
 #include "ServerActivation.hpp"
@@ -714,6 +715,14 @@ int main(int argc, char * const argv[])
       error = xdg_vars::initialize();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
+
+      // initialize environment variables
+      error = env_vars::initialize();
+      if (error)
+      {
+         // error loading env vars is non-fatal
+         LOG_ERROR(error);
+      }
 
       // overlay may replace this
       if (server::options().wwwRootPath() != kRequestDefaultRootPath) 
