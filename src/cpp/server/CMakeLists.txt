@@ -351,6 +351,7 @@ endif()
 if (RSTUDIO_UNIT_TESTS_ENABLED)
 
   set(SERVER_TEST_FILES
+     ServerEnvVarsTests.cpp
      jupyter/JupyterTests.cpp
      vscode/VSCodeTests.cpp)
 
