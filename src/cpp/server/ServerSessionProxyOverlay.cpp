@@ -1307,7 +1307,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    // disable code-server's exposed-port proxying
    boost::smatch match;
    std::string proxyUrl = "/proxy/";
-   boost::regex re(proxyUrl + "([0-9]{4})(/|$)");
+   boost::regex re(proxyUrl + "([0-9]{1,4})(/|$)");
    if (regex_utils::match(pRequest->uri(), match, re))
    {
       ptrConnection->response().setStatusCode(http::status::NotFound);
