@@ -332,9 +332,27 @@ bool reloadLoggingConfiguration()
    return !static_cast<bool>(error);
 }
 
+bool reloadEnvConfiguration()
+{
+   LOG_INFO_MESSAGE("Reloading environment configuration...");
+   Error error = env_vars::initialize();
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Failed to reload environment configuration");
+      LOG_ERROR(error);
+   }
+   else
+   {
+      LOG_INFO_MESSAGE("Successfully reloaded environment configuration");
+   }
+
+   return !static_cast<bool>(error);
+}
+
 void reloadConfiguration()
 {
    bool success = reloadLoggingConfiguration();
+   success = reloadEnvConfiguration() && success;
    success = overlay::reloadConfiguration() && success;
 
    if (success)
