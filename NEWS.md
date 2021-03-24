@@ -29,7 +29,9 @@
 * Improved a Slurm Session Launch Delay that may occur due to buffering when using Slurm job steps (Pro #2331)
 * Set enviornment variables `RS_URI_SCHEME`, `RS_SESSION_URL`, and `RS_HOME_URL` when VSCode is launched (Pro #2346)
 * Add support for using OpenID and SAML authentication schemes when a proxy is required for outbound requests (Pro #2427)
+* Set environment variables `RS_URI_SCHEME`, `RS_SESSION_URL`, and `RS_HOME_URL` when VSCode is launched (Pro #2346)
 * Updated LimeLM TurboActivate and TurboFloat to v4.4.3.
+* Improved R session diagnostic logging; now records all instances of a session (Pro #2268)
 
 ### RStudio Server
 
