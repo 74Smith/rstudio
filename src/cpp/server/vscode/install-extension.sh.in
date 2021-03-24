@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+# This script will install RStudio's VS Code extension.
+
+CONF_FILE=/etc/rstudio/vscode.conf
+
+if test -f "$CONF_FILE"; then
+   CS_EXE=$(grep exe $CONF_FILE | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+   EXT_DIR=$(grep 'extensions-dir' $CONF_FILE | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
+
+   if [[ $CS_EXE && $EXT_DIR ]]; then
+       curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-0.0.10.vsix -o $EXT_DIR/rstudio-workbench-0.0.10.vsix && $CS_EXE --extensions-dir $EXT_DIR --install-extension $EXT_DIR/rstudio-workbench-0.0.10.vsix
+   fi
+fi
