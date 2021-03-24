@@ -16,6 +16,7 @@
 #include "ServerSessionExec.hpp"
 
 #include <core/SocketRpc.hpp>
+#include <core/FileUtils.hpp>
 
 #include <server/jupyter/JupyterOptions.hpp>
 #include <server/vscode/VSCodeOptions.hpp>
@@ -123,8 +124,9 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
             LOG_ERROR(error);
       }
 
-      // make a unique file that is per session (in multi-session mode) or per user (single session mode)
-      FilePath diagnosticsFile = diagnosticsDir.completeChildPath(filePart + ".log");
+      // make a unique file for this session
+      FilePath diagnosticsFile = 
+         file_utils::uniqueFilePath(diagnosticsDir, filePart + "-", ".log");
       pProfile->config.environment.push_back(
          std::make_pair("RSESSION_DIAGNOSTICS_FILE", diagnosticsFile.getAbsolutePath()));
 
