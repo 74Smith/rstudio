@@ -43,6 +43,7 @@ core::database::PostgresqlConnectionOptions postgresConnectionOptions()
    options.host = "localhost";
    options.username = "postgres";
    options.password = "postgres";
+   options.encryptedPassword = false;
 
    return options;
 }

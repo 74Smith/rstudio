@@ -77,6 +77,7 @@ core::Error initialize();
 core::Error initialize(const FilePath& secureKeyFile);
 
 const std::string& getKey();
+const std::string& getKeyFileUsed();
 
 } // namespace secure_cookie
 } // namespace http

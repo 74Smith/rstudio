@@ -45,9 +45,11 @@ struct PostgresqlConnectionOptions
    std::string port;
    std::string username;
    std::string password;
+   bool encryptedPassword;
    std::string connectionUri;
    int connectionTimeoutSeconds;
    std::string secureKey;
+   std::string secureKeyFileUsed; // absolute path to file containing the key, for troubleshooting
 };
 
 enum class Driver

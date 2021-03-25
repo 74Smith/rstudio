@@ -26,12 +26,14 @@ namespace core {
 namespace key_file {
 
 core::Error readSecureKeyFile(const FilePath& secureKeyPath,
-                              std::string* pContents)
+                              std::string* pContents,
+                              std::string* pKeyPathUsed)
 {
    // read file if it already exists
    if (secureKeyPath.exists())
    {
-      LOG_DEBUG_MESSAGE("Using secure key file: \"" + secureKeyPath.getAbsolutePath() + "\"");
+      *pKeyPathUsed = secureKeyPath.getAbsolutePath();
+      LOG_DEBUG_MESSAGE("Using secure key file: \"" + *pKeyPathUsed + "\"");
 
       // read the key
       std::string secureKey;
@@ -64,7 +66,8 @@ core::Error readSecureKeyFile(const FilePath& secureKeyPath,
       if (error)
          return error;
 
-      LOG_DEBUG_MESSAGE("Creating secure key file at: \"" + secureKeyPath.getAbsolutePath() + "\"");
+      *pKeyPathUsed = secureKeyPath.getAbsolutePath();
+      LOG_DEBUG_MESSAGE("Creating secure key file at: \"" + *pKeyPathUsed + "\"");
 
       // attempt to write it
       error = writeStringToFile(secureKeyPath, secureKey);
@@ -85,7 +88,8 @@ core::Error readSecureKeyFile(const FilePath& secureKeyPath,
 }
 
 core::Error readSecureKeyFile(const std::string& filename,
-                              std::string* pContents)
+                              std::string* pContents,
+                              std::string* pKeyPathUsed)
 {
    // determine path to use for secure cookie key file
    core::FilePath secureKeyPath;
@@ -100,7 +104,21 @@ core::Error readSecureKeyFile(const std::string& filename,
    else
       secureKeyPath = core::FilePath("/tmp/rstudio-server").completePath(filename);
 
-   return readSecureKeyFile(secureKeyPath, pContents);
+   return readSecureKeyFile(secureKeyPath, pContents, pKeyPathUsed);
+}
+
+core::Error readSecureKeyFile(const FilePath& secureKeyPath,
+                              std::string* pContents)
+{
+   std::string keyFileUsed;
+   return readSecureKeyFile(secureKeyPath, pContents, &keyFileUsed);
+}
+
+core::Error readSecureKeyFile(const std::string& filename,
+                              std::string* pContents)
+{
+   std::string keyFileUsed;
+   return readSecureKeyFile(filename, pContents, &keyFileUsed);
 }
 
 } // namespace key_file

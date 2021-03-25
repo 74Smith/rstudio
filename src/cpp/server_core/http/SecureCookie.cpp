@@ -50,6 +50,7 @@ const char * const kDelim = "|";
 
 // secure cookie key
 std::string s_secureCookieKey;
+std::string s_secureCookieKeyPath; // absolute path to secure-cookie-file used to obtain the key value
 
 
 Error base64HMAC(const std::string& value,
@@ -265,10 +266,14 @@ const std::string& getKey()
    return s_secureCookieKey;
 }
 
+const std::string& getKeyFileUsed()
+{
+   return s_secureCookieKeyPath;
+}
 
 Error initialize()
 {
-   Error error = key_file::readSecureKeyFile("secure-cookie-key", &s_secureCookieKey);
+   Error error = key_file::readSecureKeyFile("secure-cookie-key", &s_secureCookieKey, &s_secureCookieKeyPath);
    if (error)
       return error;
 
@@ -280,7 +285,7 @@ Error initialize(const FilePath& secureKeyFile)
    if (secureKeyFile.isEmpty())
       return initialize();
 
-   Error error = key_file::readSecureKeyFile(secureKeyFile, &s_secureCookieKey);
+   Error error = key_file::readSecureKeyFile(secureKeyFile, &s_secureCookieKey, &s_secureCookieKeyPath);
    if (error)
       return error;
 

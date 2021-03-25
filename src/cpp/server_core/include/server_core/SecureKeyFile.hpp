@@ -35,6 +35,16 @@ core::Error readSecureKeyFile(const FilePath& secureKeyPath,
 core::Error readSecureKeyFile(const std::string& filename,
                               std::string* pContents);
 
+// Variants returning absolute path to the file ultimately read from
+// (or created) for the key; for diagnostic logging.
+core::Error readSecureKeyFile(const FilePath& secureKeyPath,
+                              std::string* pContents,
+                              std::string* pKeyFileUsed);
+
+core::Error readSecureKeyFile(const std::string& filename,
+                              std::string* pContents,
+                              std::string* pKeyFileUsed);
+
 } // namespace key_file
 } // namespace server
 } // namespace rstudio

@@ -21,6 +21,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
 #include <core/RegexUtils.hpp>
+#include <core/Hash.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
@@ -377,15 +378,25 @@ public:
       if (!options.password.empty())
          password = options.password;
 
-      Error error = core::system::crypto::decryptPassword(options.secureKey, password);
-      if (error)
+      if (options.encryptedPassword)
+      {
+         Error error = core::system::crypto::decryptPassword(options.secureKey, password);
+         if (error)
+         {
+            
+            LOG_ERROR_MESSAGE("Unable to decrypt database password with key (" + 
+                              hash::crc32HexHash(options.secureKey) + ") from " + 
+                              options.secureKeyFileUsed);
+            return error;
+         }
+      }
+      else
       {
          static bool warnOnce = false;
          if (!warnOnce)
          {
             warnOnce = true;
-            LOG_DEBUG_MESSAGE(error.asString());
-            LOG_WARNING_MESSAGE("A plain text value is potentially being used for the PostgreSQL password. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
+            LOG_WARNING_MESSAGE("A plain text value is being used for the PostgreSQL password. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
          }
       }
       return Success();
