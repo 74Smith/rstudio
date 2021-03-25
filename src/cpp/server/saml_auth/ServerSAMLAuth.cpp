@@ -26,6 +26,7 @@
 #include <server/auth/ServerAuthCommon.hpp>
 
 #include "../ServerLoginPages.hpp"
+#include "../ServerEnvVars.hpp"
 
 #define kServerSamlSecretEnvVar     "RS_SERVER_SAML_SECRET"
 #define kServerSamlSocketPathEnvVar "RS_SERVER_SAML_SOCKET_PATH"
@@ -297,6 +298,10 @@ Error initialize()
       environment.push_back(std::make_pair(
                                  kServerSamlSecretEnvVar,
                                  samlSecret));                                 
+
+      // forward HTTP proxy environment variables; the SAML executable can make outbound HTTP
+      // requests
+      env_vars::forwardHttpProxyVars(&environment);
 
       // register
       FilePath samlPath = getServerPathOption(kAuthSamlBinPath);

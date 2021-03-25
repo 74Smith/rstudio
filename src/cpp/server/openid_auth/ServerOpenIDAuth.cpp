@@ -31,6 +31,7 @@
 #include <server/auth/ServerAuthCommon.hpp>
 
 #include "../ServerLoginPages.hpp"
+#include "../ServerEnvVars.hpp"
 
 #define kServerOpenIdSecretEnvVar     "RS_SERVER_OPENID_SECRET"
 #define kServerOpenIdSocketPathEnvVar "RS_SERVER_OPENID_SOCKET_PATH"
@@ -299,6 +300,10 @@ Error initialize()
       environment.push_back(std::make_pair(
                                  kServerOpenIdSecretEnvVar,
                                  openIdSecret));
+
+      // forward HTTP proxy environment variables; the OpenID executable can make outbound HTTP
+      // requests
+      env_vars::forwardHttpProxyVars(&environment);
 
       // register
       FilePath openIdPath = getServerPathOption(kAuthOpenIdBinPath);
