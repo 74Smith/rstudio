@@ -391,11 +391,28 @@ public:
       }
       else
       {
+         // For backwards compatability, we still try to decrypt a potentially plain-text password, 
+         // in case the encrypted-password setting is missing or incorrect (e.g. by configs made
+         // before this flag was added). Someday we could remove this second attempt altogether.
          static bool warnOnce = false;
-         if (!warnOnce)
+         Error error = core::system::crypto::decryptPassword(options.secureKey, password);
+         if (error)
          {
-            warnOnce = true;
-            LOG_WARNING_MESSAGE("A plain text value is being used for the PostgreSQL password. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
+            // decrypt failed, we'll just use the password as-is
+            if (!warnOnce)
+            {
+               warnOnce = true;
+               LOG_WARNING_MESSAGE("A plain text value is potentially being used for the PostgreSQL password. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
+            }
+         }
+         else
+         {
+            // decryption succeeded, encourage admins to add the new setting
+            if (!warnOnce)
+            {
+               warnOnce = true;
+               LOG_WARNING_MESSAGE("Please add the encrypted-password=1 setting in database.conf. In a future version this setting will become mandatory.");
+            }
          }
       }
       return Success();
