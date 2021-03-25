@@ -17,7 +17,12 @@ while getopts d:v: flag
 do
     case "${flag}" in
         d) installDirectory=${OPTARG};;
-        v) ext_version=${OPTARG};;
+        v) ext_version=${OPTARG};
+            if [[ ! "$ext_version" =~ ^([0-9]+.){2}[0-9]+$ ]]
+            then
+                echo 'error: invalid version - expecting three numbers separated by periods\n';
+                exit 1
+            fi
     esac
 done
 
@@ -25,42 +30,30 @@ min_cs_version=3.8.1
 cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
 ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
 
-echo "found config file and exe '$cs_exe'"
-echo "found ext dir '$ext_dir'"
-
-
 if [ $cs_exe ] && [ $ext_dir ]; then
     # download the extension
     if [ ! -f "$ext_dir" ]
     then
-       echo "downloading extension version $ext_version"
        curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
     fi
 
     # check if code-server version is compatible
     cs_version=$($cs_exe -v | sed 's/\([0-9].[0-9].[0-9]\).* */\1/')
 
-    echo "current code-server version is $cs_version"
-    echo "min code-server version $min_cs_version"
-
     # update code-server if necessary
-    if [[ $cs_version < $min_cs_version ]]
+    if [ $ext_version == 0.0.10 ] && [[ $cs_version < $min_cs_version ]]
     then
         if [ -z $installDirectory ]
         then
             echo "RStudio Workbench VSCode Extension requires code-server to have a minimum version of $min_cs_version. The extension has been downloaded but not installed."
             exit 1
         fi
-        echo "code-server upgrade required"
         # upgrade code-server
-        #wget https://rstd.io/vs-code-server-3-8-1 -O /tmp/vs-code-server-$min_cs_version.tar.gz  
-        #tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"  
-        #rm /tmp/vs-code-server-$min_cs_version.tar.gz 
-    else
-        echo "code-server is up to date!"
+        wget https://rstd.io/vs-code-server-3-8-1 -O /tmp/vs-code-server-$min_cs_version.tar.gz  
+        tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"  
+        rm /tmp/vs-code-server-$min_cs_version.tar.gz 
     fi
 
     # install extension
-    echo "installing extension"
     $cs_exe --extensions-dir $ext_dir --install-extension $ext_dir/rstudio-workbench-$ext_version.vsix
 fi
