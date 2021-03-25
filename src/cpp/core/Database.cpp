@@ -383,7 +383,6 @@ public:
          Error error = core::system::crypto::decryptPassword(options.secureKey, password);
          if (error)
          {
-            
             LOG_ERROR_MESSAGE("Unable to decrypt database password with key (" + 
                               hash::crc32HexHash(options.secureKey) + ") from " + 
                               options.secureKeyFileUsed);
