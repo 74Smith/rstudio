@@ -23,6 +23,7 @@
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
+#include <core/Hash.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/ServerKeyObfuscation.hpp>
@@ -55,10 +56,16 @@ int main(int argc, char* const argv[])
          return EXIT_FAILURE;
       }
 
+      std::string secureKey = core::http::secure_cookie::getKey();
+      OBFUSCATE_KEY(secureKey);
+
       // when running interactively, prompt for a password
       std::string password;
       if (isatty(fileno(stdin)))
       {
+         printf("Encrypting with key from %s (%s)\n",
+            core::http::secure_cookie::getKeyFileUsed().c_str(),
+            hash::crc32HexHash(secureKey).c_str());
          for (;;)
          {
             char* pass = getpass("Enter the password to be encrypted: ");
@@ -81,9 +88,6 @@ int main(int argc, char* const argv[])
             password.push_back(ch);
          }
       }
-
-      std::string secureKey = core::http::secure_cookie::getKey();
-      OBFUSCATE_KEY(secureKey);
 
       error = core::system::crypto::encryptPassword(secureKey, password);
       if (error)

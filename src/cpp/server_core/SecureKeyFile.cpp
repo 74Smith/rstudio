@@ -33,7 +33,6 @@ core::Error readSecureKeyFile(const FilePath& secureKeyPath,
    if (secureKeyPath.exists())
    {
       *pKeyPathUsed = secureKeyPath.getAbsolutePath();
-      LOG_DEBUG_MESSAGE("Using secure key file: \"" + *pKeyPathUsed + "\"");
 
       // read the key
       std::string secureKey;
@@ -67,7 +66,6 @@ core::Error readSecureKeyFile(const FilePath& secureKeyPath,
          return error;
 
       *pKeyPathUsed = secureKeyPath.getAbsolutePath();
-      LOG_DEBUG_MESSAGE("Creating secure key file at: \"" + *pKeyPathUsed + "\"");
 
       // attempt to write it
       error = writeStringToFile(secureKeyPath, secureKey);
