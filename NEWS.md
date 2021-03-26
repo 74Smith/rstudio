@@ -31,7 +31,7 @@
 * Set environment variables `RS_URI_SCHEME`, `RS_SESSION_URL`, and `RS_HOME_URL` when VSCode is launched (Pro #2346)
 * Updated LimeLM TurboActivate and TurboFloat to v4.4.3.
 * Improved R session diagnostic logging; now records all instances of a session (Pro #2268)
-* New `encrypted-password` setting in `database.conf` (Pro #2441)
+* New `encrypted-password` setting for PostgreSQL in `database.conf`, use is optional but recommended for easier troubleshooting (Pro #2441)
 
 ### RStudio Server
 
