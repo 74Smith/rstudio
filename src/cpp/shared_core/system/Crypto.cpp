@@ -41,6 +41,7 @@
 
 #include <shared_core/Error.hpp>
 #include <shared_core/Logger.hpp>
+#include <shared_core/Hash.hpp>
 
 namespace rstudio {
 namespace core {
@@ -74,6 +75,47 @@ public:
 private:
    BIO* pMem_;
 };
+
+// NOTE: This function should not be ported to open source blindly
+// We don't encrypt passwords in open source. Seek advice before porting
+Error encryptPasswordInternal(const std::string& secureKey, bool trackKeyHash, std::string& password)
+{
+   std::string keyHash;
+   if (trackKeyHash)
+      keyHash = hash::crc32HexHash(secureKey);
+
+   std::vector<unsigned char> key;
+   std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
+
+   std::vector<unsigned char> data;
+   std::copy(password.begin(), password.end(), std::back_inserter(data));
+
+   // generate iv and encrypt the input
+   std::vector<unsigned char> iv;
+   Error error = core::system::crypto::random(32, iv);
+   if (error)
+      return error;
+
+   std::vector<unsigned char> encrypted;
+   error = core::system::crypto::aesEncrypt(data, key, iv, encrypted);
+   if (error)
+      return error;
+
+   // binary result is 32 bytes of iv + encrypted data
+   std::vector<unsigned char> result;
+   std::copy(iv.begin(), iv.end(), std::back_inserter(result));
+   std::copy(encrypted.begin(), encrypted.end(), std::back_inserter(result));
+
+   // encode and print output
+   std::string output;
+   error = core::system::crypto::base64Encode(result.data(), result.size(), output);
+   if (error)
+      return error;
+
+   password = keyHash;
+   std::copy(output.begin(), output.end(), std::back_inserter(password));
+   return Success();
+}
 
 } // anonymous namespace
 
@@ -372,45 +414,16 @@ Error random(uint32_t in_length, std::vector<unsigned char>& out_randomData)
    return Success();
 }
 
-// NOTE: This function should not be ported to open source blindly
-// We don't encrypt passwords in open source. Seek advice before porting
 Error encryptPassword(const std::string& secureKey, std::string& password)
 {
-   std::vector<unsigned char> key;
-   std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
-
-   std::vector<unsigned char> data;
-   std::copy(password.begin(), password.end(), std::back_inserter(data));
-
-   // generate iv and encrypt the input
-   std::vector<unsigned char> iv;
-   Error error = core::system::crypto::random(32, iv);
-   if (error)
-      return error;
-
-   std::vector<unsigned char> encrypted;
-   error = core::system::crypto::aesEncrypt(data, key, iv, encrypted);
-   if (error)
-      return error;
-
-   // binary result is 32 bytes of iv + encrypted data
-   std::vector<unsigned char> result;
-   std::copy(iv.begin(), iv.end(), std::back_inserter(result));
-   std::copy(encrypted.begin(), encrypted.end(), std::back_inserter(result));
-
-   // encode and print output
-   std::string output;
-   error = core::system::crypto::base64Encode(result.data(), result.size(), output);
-   if (error)
-      return error;
-
-   password.clear();
-   std::copy(output.begin(), output.end(), std::back_inserter(password));
-   return Success();
+   return encryptPasswordInternal(secureKey, false/*trackHash*/, password);
 }
 
-// NOTE: This function should not be ported to open source blindly
-// We don't encrypt passwords in open source. Seek advice before porting
+Error encryptPasswordTrackKeyHash(const std::string& secureKey, std::string& password)
+{
+   return encryptPasswordInternal(secureKey, true/*includeHash*/, password);
+}
+
 Error decryptPassword(const std::string& secureKey, std::string& password)
 {
    std::string encrypted;

@@ -21,11 +21,11 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
 #include <core/RegexUtils.hpp>
-#include <core/Hash.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <shared_core/system/Crypto.hpp>
+#include <shared_core/Hash.hpp>
 
 #include <soci/row-exchange.h>
 #include <soci/postgresql/soci-postgresql.h>
@@ -383,7 +383,7 @@ public:
          Error error = core::system::crypto::decryptPassword(options.secureKey, password);
          if (error)
          {
-            LOG_ERROR_MESSAGE("Unable to decrypt database password with key (" + 
+            LOG_ERROR_MESSAGE("Unable to decrypt database password with key hash (" + 
                               hash::crc32HexHash(options.secureKey) + ") from " + 
                               options.secureKeyFileUsed);
             return error;
@@ -402,6 +402,7 @@ public:
             if (!warnOnce)
             {
                warnOnce = true;
+               LOG_DEBUG_MESSAGE(error.asString());
                LOG_WARNING_MESSAGE("A plain text value is potentially being used for the PostgreSQL password, or an encrypted password could not be decrypted. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
             }
          }

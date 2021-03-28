@@ -206,8 +206,45 @@ Error encryptAndBase64Encode(
  */
 Error random(uint32_t in_length, std::vector<unsigned char>& out_randomData);
 
-Error encryptPassword(const std::string& secureKey, std::string& password);
-Error decryptPassword(const std::string& secureKey, std::string& password);
+/**
+ * @brief Encrypts password.
+ * 
+ * @param in_secureKey       The key to use to encrypt the password string.
+ * @param in_out_password    The password string to encrypt in place.
+ * 
+ * This function encrypts the provided password string, in place, using the provided key.
+ * 
+ * @return Success if the password string was encrypted in place with the key; Error otherwise.
+ */
+Error encryptPassword(const std::string& in_secureKey, std::string& in_out_password);
+
+/**
+ * @brief Encrypts password and embeds a hash of the key.
+ * 
+ * @param in_secureKey       The key to use to encrypt the password string.
+ * @param in_out_password    The password string to encrypt in place.
+ * 
+ * This function encrypts the provided password string, in place, using the provided key. Additionally,
+ * it embeds a one-way hash of the key used to encrypt the password.
+ * 
+ * @return Success if the password string was encrypted and the key hash embedded; Error otherwise.
+ */
+Error encryptPasswordTrackKeyHash(const std::string& in_secureKey, std::string& in_out_password);
+
+/**
+ * @brief Decrypts password.
+ * 
+ * @param in_secureKey       The key to use to decrypt the password string. Must match encryption key.
+ * @param in_out_password    The password string to decrypt in place.
+ * 
+ * This function decrypts the provided password string, in place, using the provided key. If a 
+ * one-way hash of the key was embedded in the password string (using encryptPasswordTrackKeyHash)
+ * that value will be compared with a hash of the provided key. If they do not match the
+ * decryption will not be attempted and additional error details will be logged.
+ * 
+ * @return Success if the password string was decrypted; Error otherwise.
+ */
+Error decryptPassword(const std::string& in_secureKey, std::string& in_out_password);
 
 } // namespace crypto
 } // namespace system

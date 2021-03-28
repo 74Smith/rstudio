@@ -13,13 +13,16 @@
  *
  */
 
+#include <server_core/SecureKeyFile.hpp>
+
 #include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
-#include <server_core/SecureKeyFile.hpp>
+#include <shared_core/Hash.hpp>
+
 
 namespace rstudio {
 namespace core {
@@ -33,7 +36,6 @@ core::Error readSecureKeyFile(const FilePath& secureKeyPath,
    if (secureKeyPath.exists())
    {
       *pKeyPathUsed = secureKeyPath.getAbsolutePath();
-      LOG_DEBUG_MESSAGE("Using secure key file: \"" + *pKeyPathUsed + "\"");
 
       // read the key
       std::string secureKey;
@@ -49,6 +51,9 @@ core::Error readSecureKeyFile(const FilePath& secureKeyPath,
          error.addProperty("path", secureKeyPath.getAbsolutePath());
          return error;
       }
+
+      LOG_DEBUG_MESSAGE("Using secure key file: \"" + *pKeyPathUsed +
+          "\" key hash: (" + hash::crc32HexHash(secureKey) + ")");
 
       // save the key and return success
       *pContents = secureKey;

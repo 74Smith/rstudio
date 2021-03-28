@@ -23,7 +23,7 @@
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
-#include <core/Hash.hpp>
+#include <shared_core/Hash.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/ServerKeyObfuscation.hpp>
@@ -63,7 +63,7 @@ int main(int argc, char* const argv[])
       std::string password;
       if (isatty(fileno(stdin)))
       {
-         printf("Encrypting with key from %s (%s)\n",
+         printf("Encrypting with key from %s key hash: (%s)\n",
             core::http::secure_cookie::getKeyFileUsed().c_str(),
             hash::crc32HexHash(secureKey).c_str());
          for (;;)
