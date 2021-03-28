@@ -378,7 +378,7 @@ public:
       if (!options.password.empty())
          password = options.password;
 
-      if (options.encryptedPassword)
+      if (false) // if password contains a hash of the encryption key... TODO
       {
          Error error = core::system::crypto::decryptPassword(options.secureKey, password);
          if (error)
@@ -404,15 +404,6 @@ public:
                warnOnce = true;
                LOG_DEBUG_MESSAGE(error.asString());
                LOG_WARNING_MESSAGE("A plain text value is potentially being used for the PostgreSQL password, or an encrypted password could not be decrypted. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
-            }
-         }
-         else
-         {
-            // decryption succeeded, encourage admins to add the new setting
-            if (!warnOnce)
-            {
-               warnOnce = true;
-               LOG_WARNING_MESSAGE("Please add the encrypted-password=1 setting in database.conf. In a future version this setting will become mandatory.");
             }
          }
       }
