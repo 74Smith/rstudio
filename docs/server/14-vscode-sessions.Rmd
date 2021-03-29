@@ -1,15 +1,14 @@
 ---
 knit: bookdown::preview_chapter
 ---
-# VS Code Sessions (Preview) {.pro-header}
- 
+
+# VS Code Sessions {.pro-header}
+
 ## Overview
 
-RStudio Workbench allows you to launch VS Code sessions from the home page via the Job Launcher, if configured. Users can start VS Code sessions that allow them to work with VS Code while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc. 
+RStudio Workbench allows you to launch VS Code sessions from the home page via the Job Launcher, if configured. Users can start VS Code sessions that allow them to work with VS Code while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc.
 
-Currently, VS Code Sessions are a Preview feature. The feature itself is stable and usable, but you may find some bugs, and we are still working to complete some aspects of the VS Code development workflow. We highly encourage you to submit your feedback to let us know how we can improve! See the [Professional Support] section for more information on submitting feedback.
-
-> **Note:** Before VS Code sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section. 
+> **Note:** Before VS Code sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section.
 
 > **Note:** RStudio is not affiliated with Microsoft. Your usage of the open source code-server and VS Code are subject to their respective licenses: see [here](https://github.com/cdr/code-server/blob/master/LICENSE.txt) and [here](https://github.com/microsoft/vscode/blob/master/LICENSE.txt).
 
@@ -17,9 +16,9 @@ Currently, VS Code Sessions are a Preview feature. The feature itself is stable 
 
 ### General Installation
 
-In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at https://rstd.io/vs-code-server. `code-server` is a wrapper which allows access to VS Code via a webserver in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
+In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at <https://rstd.io/vs-code-server>. `code-server` is a wrapper which allows access to VS Code via a webserver in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
 
-To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, the R and Python extensions, and automatically configure `/etc/rstudio/vscode.conf`. For example, to install everything at `/opt/code-server`:
+To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, the RStudio Workbench extension, the R and Python extensions, and automatically configure `/etc/rstudio/vscode.conf`. For example, to install everything at `/opt/code-server`:I
 
 ```R
 # likely need root privilege to install to /opt
@@ -34,7 +33,7 @@ If you'd like to install everything manually, simply download the `code-server` 
 
 For example, to manually install `code-server` under `/opt`:
 
-```R
+``` {.r}
 # create directory to house code-server
 mkdir /opt/code-server
 cd /opt/code-server
@@ -49,7 +48,19 @@ tar zxvf vs-code-server.tar.gz --strip 1
 rm vs-code-server.tar.gz
 ```
 
-> **Note:** At the time of writing, only code-server versions 3.2.0 and 2.x have been confirmed to work with RStudio Workbench.
+### Installing the RStudio Workbench Extension
+
+The RStudio Workbench extension enables users to easily and securely proxy R and Python web applications in VS Code sessions. If you're installing `code-server` for the first time with the `install-vs-code` script, then the extension will automatically be installed for you. If you installed `code-server` during the Preview release or manually and are using a global extensions directory, you can use the `install-vs-code-ext` script to install the extension. The extensions directory will be parsed from `vscode.conf`.
+
+The extension requires a minimum version of `code-server` of 3.8.1, and the script will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. For example, your command may look like this:
+
+``` {.r}
+rstudio-server install-vs-code-ext -d /opt/code-server
+```
+
+If you do not include an install directory and the version of `code-server` is not compatible with the extension, the extension will be downloaded but not installed. Once you've upgraded `code-server`, you can install the extension following the instructions in [Installing Language Extensions].
+
+The `install-vs-code-ext` script is run when upgrading RStudio Workbench without an install directory to ensure the latest version of the extension is installed.
 
 ### Installing Language Extensions
 
