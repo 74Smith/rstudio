@@ -67,7 +67,7 @@ installVSCode() {
 }
 
 installVSCodeExt() {
-  ${CMAKE_INSTALL_PREFIX}/bin/install-extension.sh $?
+  ${CMAKE_INSTALL_PREFIX}/bin/install-vs-code-ext.sh $?
 }
 
 serverUser() {

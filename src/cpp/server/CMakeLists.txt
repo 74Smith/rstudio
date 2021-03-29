@@ -149,7 +149,7 @@ endforeach()
 
 
 # install vs code extension
-set(VSCODE_EXT_INSTALL "vscode/install-extension.sh")
+set(VSCODE_EXT_INSTALL "vscode/install-vs-code-ext.sh")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/${VSCODE_EXT_INSTALL}.in
                ${CMAKE_CURRENT_BINARY_DIR}/${VSCODE_EXT_INSTALL})
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${VSCODE_EXT_INSTALL}
