@@ -474,7 +474,7 @@ Error decryptPassword(const std::string& secureKey, std::string& password)
       if (splitPassword.first != decryptionKeyHash)
       {
          return Error("encryption", 1,
-                      "Cannot decrypt database password; encrypt key hash (" + splitPassword.first + 
+                      "Cannot decrypt database password, encryption key hash (" + splitPassword.first + 
                          "), decryption key hash (" + decryptionKeyHash + ")", ERROR_LOCATION);
       }
    }
