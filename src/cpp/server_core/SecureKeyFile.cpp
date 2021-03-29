@@ -22,7 +22,7 @@
 #include <core/system/Xdg.hpp>
 
 #include <shared_core/Hash.hpp>
-
+#include <server_core/ServerKeyObfuscation.hpp>
 
 namespace rstudio {
 namespace core {
@@ -52,8 +52,10 @@ core::Error readSecureKeyFile(const FilePath& secureKeyPath,
          return error;
       }
 
+      std::string secureKeyCopy(secureKey);
+      OBFUSCATE_KEY(secureKeyCopy);
       LOG_DEBUG_MESSAGE("Using secure key file: \"" + *pKeyPathUsed +
-          "\" key hash: (" + hash::crc32HexHash(secureKey) + ")");
+          "\" key hash: (" + hash::crc32HexHash(secureKeyCopy) + ")");
 
       // save the key and return success
       *pContents = secureKey;

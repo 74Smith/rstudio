@@ -50,6 +50,8 @@ namespace crypto {
 
 namespace {
 
+constexpr int s_hashLen = 8;
+
 // openssl encrypt/decrypt constants
 constexpr int s_encrypt = 1;
 constexpr int s_decrypt = 0;
@@ -114,8 +116,44 @@ Error encryptPasswordInternal(const std::string& secureKey, bool trackKeyHash, s
 
    password = keyHash;
    std::copy(output.begin(), output.end(), std::back_inserter(password));
+   password.append(keyHash);
    return Success();
 }
+
+/**
+ * @brief Extracts and removes the one-way key hash from an encrypted password
+ * 
+ * @param in_password        The password string to check for an embedded key hash
+ * 
+ * This function checks an encrypted password for an embedded one-way hash of the secure key used to
+ * perform the encryption.
+ * 
+ * @return A pair of strings; the first string is the hash (or an empty string if no hash), the
+ *         second is the encrypted password with the hash (if any) removed.
+ */
+std::pair<std::string, std::string> splitPasswordKeyHash(const std::string& password)
+{
+   // Detect if encrypted password contains original encryption key hash,
+   // which will be an 8 character hex string at beginning, repeated at end, 
+   // surrounding the encrypted password itself
+   std::pair<std::string, std::string> results("", password);
+
+   if (password.length() > 2 * s_hashLen)
+   {
+      std::string prefix = password.substr(0, s_hashLen);
+      if (prefix == password.substr(password.length() - s_hashLen))
+      {
+         if (prefix.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos)
+         {
+            // found the hash; save it then strip it off the password
+            results.first = prefix;
+            results.second = password.substr(s_hashLen, password.length() - s_hashLen * 2);
+         }
+      }
+   }
+   return results;
+}
+
 
 } // anonymous namespace
 
@@ -419,15 +457,28 @@ Error encryptPassword(const std::string& secureKey, std::string& password)
    return encryptPasswordInternal(secureKey, false/*trackHash*/, password);
 }
 
-Error encryptPasswordTrackKeyHash(const std::string& secureKey, std::string& password)
+Error encryptPasswordIncludeKeyHash(const std::string& secureKey, std::string& password)
 {
    return encryptPasswordInternal(secureKey, true/*includeHash*/, password);
 }
 
 Error decryptPassword(const std::string& secureKey, std::string& password)
 {
+   std::pair<std::string, std::string> splitPassword = splitPasswordKeyHash(password);
+   
+   if (!splitPassword.first.empty())
+   {
+      std::string decryptionKeyHash = hash::crc32HexHash(secureKey);
+      if (splitPassword.first != decryptionKeyHash)
+      {
+         return Error("encryption", 1,
+                      "Cannot decrypt database password; encrypt key hash (" + splitPassword.first + 
+                         "), decryption key hash (" + decryptionKeyHash + ")", ERROR_LOCATION);
+      }
+   }
+
    std::string encrypted;
-   Error error = core::system::crypto::base64Decode(password, encrypted);
+   Error error = core::system::crypto::base64Decode(splitPassword.second, encrypted);
    if (error)
       return error;
 
@@ -456,6 +507,15 @@ Error decryptPassword(const std::string& secureKey, std::string& password)
    password.clear();
    std::copy(decrypted.begin(), decrypted.end(), std::back_inserter(password));
    return Success();
+}
+
+bool passwordContainsKeyHash(const std::string& password)
+{
+   // We could make a more efficient version of this that doesn't do the work
+   // to split and store the key/password, but unlikely to be a concern with current
+   // usage.
+   std::pair<std::string, std::string> splitResult = splitPasswordKeyHash(password);
+   return !splitResult.first.empty();
 }
 
 } // namespace crypto

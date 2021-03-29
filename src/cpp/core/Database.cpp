@@ -378,22 +378,18 @@ public:
       if (!options.password.empty())
          password = options.password;
 
-      if (false) // if password contains a hash of the encryption key... TODO
+      if (core::system::crypto::passwordContainsKeyHash(password))
       {
          Error error = core::system::crypto::decryptPassword(options.secureKey, password);
          if (error)
          {
-            LOG_ERROR_MESSAGE("Unable to decrypt database password with key hash (" + 
-                              hash::crc32HexHash(options.secureKey) + ") from " + 
-                              options.secureKeyFileUsed);
             return error;
          }
       }
       else
       {
-         // For backwards compatability, we still try to decrypt a potentially plain-text password, 
-         // in case the encrypted-password setting is missing or incorrect (e.g. by configs made
-         // before this flag was added). Someday we could remove this second attempt altogether.
+         // For backwards compatability with encypted passwords lacking the hash key, try to 
+         // decrypt, and if that fails assume it is plain text.
          static bool warnOnce = false;
          Error error = core::system::crypto::decryptPassword(options.secureKey, password);
          if (error)

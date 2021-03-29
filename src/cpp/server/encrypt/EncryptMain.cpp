@@ -89,7 +89,7 @@ int main(int argc, char* const argv[])
          }
       }
 
-      error = core::system::crypto::encryptPassword(secureKey, password);
+      error = core::system::crypto::encryptPasswordIncludeKeyHash(secureKey, password);
       if (error)
       {
          LOG_ERROR(error);
