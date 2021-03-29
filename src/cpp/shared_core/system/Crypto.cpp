@@ -41,7 +41,6 @@
 
 #include <shared_core/Error.hpp>
 #include <shared_core/Logger.hpp>
-#include <shared_core/Hash.hpp>
 
 namespace rstudio {
 namespace core {
@@ -78,48 +77,6 @@ private:
    BIO* pMem_;
 };
 
-// NOTE: This function should not be ported to open source blindly
-// We don't encrypt passwords in open source. Seek advice before porting
-Error encryptPasswordInternal(const std::string& secureKey, bool trackKeyHash, std::string& password)
-{
-   std::string keyHash;
-   if (trackKeyHash)
-      keyHash = hash::crc32HexHash(secureKey);
-
-   std::vector<unsigned char> key;
-   std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
-
-   std::vector<unsigned char> data;
-   std::copy(password.begin(), password.end(), std::back_inserter(data));
-
-   // generate iv and encrypt the input
-   std::vector<unsigned char> iv;
-   Error error = core::system::crypto::random(32, iv);
-   if (error)
-      return error;
-
-   std::vector<unsigned char> encrypted;
-   error = core::system::crypto::aesEncrypt(data, key, iv, encrypted);
-   if (error)
-      return error;
-
-   // binary result is 32 bytes of iv + encrypted data
-   std::vector<unsigned char> result;
-   std::copy(iv.begin(), iv.end(), std::back_inserter(result));
-   std::copy(encrypted.begin(), encrypted.end(), std::back_inserter(result));
-
-   // encode and print output
-   std::string output;
-   error = core::system::crypto::base64Encode(result.data(), result.size(), output);
-   if (error)
-      return error;
-
-   password = keyHash;
-   std::copy(output.begin(), output.end(), std::back_inserter(password));
-   password.append(keyHash);
-   return Success();
-}
-
 /**
  * @brief Extracts and removes the one-way key hash from an encrypted password
  * 
@@ -134,18 +91,20 @@ Error encryptPasswordInternal(const std::string& secureKey, bool trackKeyHash, s
 std::pair<std::string, std::string> splitPasswordKeyHash(const std::string& password)
 {
    // Detect if encrypted password contains original encryption key hash,
-   // which will be an 8 character hex string at beginning, repeated at end, 
-   // surrounding the encrypted password itself
+   // which will be an 8 character uppercase hex string at beginning, repeated at end, 
+   // surrounding the encrypted password itself.
    std::pair<std::string, std::string> results("", password);
 
    if (password.length() > 2 * s_hashLen)
    {
       std::string prefix = password.substr(0, s_hashLen);
-      if (prefix == password.substr(password.length() - s_hashLen))
+      std::string suffix = password.substr(password.length() - s_hashLen);
+      if (prefix == suffix)
       {
-         if (prefix.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos)
+         // Does string only contain uppercase hex chars?
+         if (prefix.find_first_not_of("0123456789ABCDEF") == std::string::npos)
          {
-            // found the hash; save it then strip it off the password
+            // Found the hash; save it then strip it off the password
             results.first = prefix;
             results.second = password.substr(s_hashLen, password.length() - s_hashLen * 2);
          }
@@ -452,29 +411,67 @@ Error random(uint32_t in_length, std::vector<unsigned char>& out_randomData)
    return Success();
 }
 
-Error encryptPassword(const std::string& secureKey, std::string& password)
+// NOTE: This function should not be ported to open source blindly
+// We don't encrypt passwords in open source. Seek advice before porting
+Error encryptPassword(const std::string& secureKey, const std::string& keyHash, std::string& password)
 {
-   return encryptPasswordInternal(secureKey, false/*trackHash*/, password);
+   std::vector<unsigned char> key;
+   std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
+
+   std::vector<unsigned char> data;
+   std::copy(password.begin(), password.end(), std::back_inserter(data));
+
+   // generate iv and encrypt the input
+   std::vector<unsigned char> iv;
+   Error error = core::system::crypto::random(32, iv);
+   if (error)
+      return error;
+
+   std::vector<unsigned char> encrypted;
+   error = core::system::crypto::aesEncrypt(data, key, iv, encrypted);
+   if (error)
+      return error;
+
+   // binary result is 32 bytes of iv + encrypted data
+   std::vector<unsigned char> result;
+   std::copy(iv.begin(), iv.end(), std::back_inserter(result));
+   std::copy(encrypted.begin(), encrypted.end(), std::back_inserter(result));
+
+   // encode and print output
+   std::string output;
+   error = core::system::crypto::base64Encode(result.data(), result.size(), output);
+   if (error)
+      return error;
+
+   // Construct the return string. Consists of the encrypted string with the keyKash
+   // (which can be zero length) inserted at the beginning and appended at the end.
+   // It is repeated to vastly reduce the already very unlikely chance of a 
+   // password without the hash matching this pattern.
+   password = keyHash;
+   std::copy(output.begin(), output.end(), std::back_inserter(password));
+   password.append(keyHash);
+   return Success();
 }
 
-Error encryptPasswordIncludeKeyHash(const std::string& secureKey, std::string& password)
+Error encryptPassword(const std::string& secureKey, std::string& password)
 {
-   return encryptPasswordInternal(secureKey, true/*includeHash*/, password);
+   return encryptPassword(secureKey, "" /*keyHash*/, password);
 }
 
 // NOTE: This function should not be ported to open source blindly
 // We don't encrypt passwords in open source. Seek advice before porting
-Error decryptPassword(const std::string& secureKey, std::string& password)
+Error decryptPassword(const std::string& secureKey, const std::string& decryptionKeyHash, std::string& password)
 {
    std::pair<std::string, std::string> splitPassword = splitPasswordKeyHash(password);
    
-   if (!splitPassword.first.empty())
+   // If passsword contained a hash of the encryption key, and we have the hash of the decryption key,
+   // then check that they match.
+   if (!splitPassword.first.empty() && !decryptionKeyHash.empty())
    {
-      std::string decryptionKeyHash = hash::crc32HexHash(secureKey);
       if (splitPassword.first != decryptionKeyHash)
       {
          return Error("encryption", 1,
-                      "Cannot decrypt database password, encryption key hash (" + splitPassword.first + 
+                      "Cannot decrypt password due to mismatched keys, encryption key hash (" + splitPassword.first + 
                          "), decryption key hash (" + decryptionKeyHash + ")", ERROR_LOCATION);
       }
    }
@@ -509,6 +506,11 @@ Error decryptPassword(const std::string& secureKey, std::string& password)
    password.clear();
    std::copy(decrypted.begin(), decrypted.end(), std::back_inserter(password));
    return Success();
+}
+
+Error decryptPassword(const std::string& secureKey, std::string& password)
+{
+   return decryptPassword(secureKey, ""/*don't know encryption keyHash*/, password);
 }
 
 bool passwordContainsKeyHash(const std::string& password)

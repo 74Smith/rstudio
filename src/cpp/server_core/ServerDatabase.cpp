@@ -141,6 +141,7 @@ Error readOptions(const std::string& databaseConfigFile,
       OBFUSCATE_KEY(secureKey);
       options.secureKey = secureKey;
       options.secureKeyFileUsed = core::http::secure_cookie::getKeyFileUsed();
+      options.secureKeyHash = core::http::secure_cookie::getKeyHash();
       *pOptions = options;
 
       if (!options.connectionUri.empty() &&

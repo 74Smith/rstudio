@@ -206,61 +206,11 @@ Error encryptAndBase64Encode(
  */
 Error random(uint32_t in_length, std::vector<unsigned char>& out_randomData);
 
-/**
- * @brief Encrypts password.
- * 
- * @param in_secureKey       The encryption key.
- * @param in_out_password    The password to encrypt.
- * 
- * This function encrypts the password string, in place, using the secureKey. If encrypted 
- * password will be at rest (e.g. in a config file for later use), recommend using the 
- * encryptPasswordIncludeKeyHash function, instead, for easier troubleshooting of issues
- * with mismatched secure keys.
- * 
- * @return Success if the password string was encrypted with the key; Error otherwise.
- */
-Error encryptPassword(const std::string& in_secureKey, std::string& in_out_password);
-
-/**
- * @brief Encrypts password and embeds a hash of the key.
- * 
- * @param in_secureKey       The encryption key.
- * @param in_out_password    The password to encrypt.
- * 
- * This function encrypts the password string, in place, using the secureKey. Additionally,
- * it embeds a one-way hash of the secureKey into the resulting encrypted
- * password string. Check if a password includes the hash via the splitPasswordKeyHash function.
- * 
- * @return Success if the password string was encrypted and the key hash embedded; Error otherwise.
- */
-Error encryptPasswordIncludeKeyHash(const std::string& in_secureKey, std::string& in_out_password);
-
-/**
- * @brief Decrypts password.
- * 
- * @param in_secureKey       The key to use to decrypt the password string.
- * @param in_out_password    The password string to decrypt in place.
- * 
- * This function decrypts the provided password string, in place, using the provided key. If a 
- * one-way hash of the key was embedded in the password string (using encryptPasswordTrackKeyHash)
- * that value will be compared with a hash of the provided key. If they do not match the
- * decryption will not be attempted and additional error details will be logged.
- * 
- * @return Success if the password string was decrypted; Error otherwise.
- */
-Error decryptPassword(const std::string& in_secureKey, std::string& in_out_password);
-
-/**
- * @brief Determines if an encrypted password includes a hash of the encryption key.
- * 
- * @param in_password        The password string to check for an embedded key hash
- * 
- * This function checks an encrypted password for an embedded one-way hash of the secure key used to
- * perform the encryption.
- * 
- * @return Whether password contains embedded has of the encryption key.
- */
-bool passwordContainsKeyHash(const std::string& in_password);
+Error encryptPassword(const std::string& secureKey, std::string& password);
+Error encryptPassword(const std::string& secureKey, const std::string& keyHash, std::string& password);
+Error decryptPassword(const std::string& secureKey, std::string& password);
+Error decryptPassword(const std::string& secureKey, const std::string& decryptionKeyHash, std::string& password);
+bool passwordContainsKeyHash(const std::string& password);
 
 } // namespace crypto
 } // namespace system
