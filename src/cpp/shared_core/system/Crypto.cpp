@@ -462,6 +462,8 @@ Error encryptPasswordIncludeKeyHash(const std::string& secureKey, std::string& p
    return encryptPasswordInternal(secureKey, true/*includeHash*/, password);
 }
 
+// NOTE: This function should not be ported to open source blindly
+// We don't encrypt passwords in open source. Seek advice before porting
 Error decryptPassword(const std::string& secureKey, std::string& password)
 {
    std::pair<std::string, std::string> splitPassword = splitPasswordKeyHash(password);
