@@ -16,6 +16,7 @@
 #include "ServerJobLauncher.hpp"
 
 #include <boost/algorithm/string.hpp>
+#include <boost/filesystem.hpp>
 
 #include <core/collection/LruCache.hpp>
 #include <core/ExponentialBackoff.hpp>
@@ -1616,6 +1617,25 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          // if there isn't a global extensions directory, ensure our extension is installed
          if (it == profile.config.args.end())
          {
+            // get folder contents of ~/.local/share/code-server/extensions and check for
+            // rstudio.rstudio-workbench-*. If not present, install extension
+            std::string defaultExtensionsDir = "~/.local/share/code-server/extensions";
+            FilePath extensionsDir(defaultExtensionsDir);
+            if (extensionsDir.isDirectory())
+            {
+               std::vector<FilePath> contents;
+               Error error = extensionsDir.getChildren(contents);
+               if (error)
+               {
+                  LOG_ERROR(error);
+               }
+               std::vector<FilePath>::iterator it =
+                  std::find_if(contents.begin(), contents.end(), [](FilePath path){
+                     return (path.isDirectory() && boost::algorithm::contains(
+                             path.getFilename(), "rstudio.rstudio.workbench"));
+               });
+               // if the extension directory, doesn't exist install extension
+            }
             std::string installExtensionCommand = vscode::options().exe() +
                " --install-extension /tmp/rstudio-workbench-0.0.10.vsix";
             core::system::ProcessOptions options;
