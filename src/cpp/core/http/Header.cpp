@@ -72,7 +72,7 @@ std::vector<std::string> headerValues(const Headers& headers, const std::string&
    }
    return values;
 }
-   
+
 bool parseHeader(const std::string& line, Header* pHeader)
 {
    // parse the name and value out of the header
