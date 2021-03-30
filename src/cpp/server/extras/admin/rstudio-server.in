@@ -67,7 +67,7 @@ installVSCode() {
 }
 
 installVSCodeExt() {
-  ${CMAKE_INSTALL_PREFIX}/bin/install-vs-code-ext.sh $?
+  ${CMAKE_INSTALL_PREFIX}/bin/install-vs-code-ext.sh "$@"
 }
 
 serverUser() {
@@ -373,7 +373,7 @@ case "$1" in
         ;;
 
     install-vs-code-ext)
-        installVSCodeExt $?
+        installVSCodeExt "$@"
         ;;
 
     *)

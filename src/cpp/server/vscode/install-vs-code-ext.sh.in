@@ -1,32 +1,45 @@
 #!/usr/bin/env bash
-
 # This script will install RStudio's VS Code extension.
 
-configFile=/etc/rstudio/vscode.conf
-
 set -e
+
+# load vscode config file
+configDirs="$XDG_CONFIG_DIRS:/etc"
+origIFS=$${EMPTY}IFS
+IFS=':'; read -ra configDirList <<< "$configDirs"
+for configDir in "$${EMPTY}{configDirList[@]}"
+do
+  if test -e "$configDir/rstudio/vscode.conf"
+  then
+    configFile="$configDir/rstudio/vscode.conf"
+    break
+  fi
+done
+IFS=$${EMPTY}origIFS
 
 # exit if a vscode config file doesn't exist
 if [ ! -f "$configFile" ]
 then
+   "No VS Code config file found at '$configFile', VS Code extension not installed."
    exit 0
 fi
 
 ext_version=0.0.10
 while getopts d:v: flag
 do
-    case "${flag}" in
-        d) installDirectory=${OPTARG};;
-        v) ext_version=${OPTARG};
+    case "$${EMPTY}{flag}" in
+        d) installDirectory=$${EMPTY}{OPTARG};;
+        v) ext_version=$${EMPTY}{OPTARG};
             if [[ ! "$ext_version" =~ ^([0-9]+.){2}[0-9]+$ ]]
             then
-                echo 'error: invalid version - expecting three numbers separated by periods\n';
+                echo 'error: invalid version '$ext_version' - expecting three numbers separated by periods\n';
                 exit 1
             fi
     esac
 done
 
 min_cs_version=3.8.1
+configFile="/etc/rstudio/vscode.conf"
 cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
 ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
 
@@ -45,12 +58,16 @@ if [ $cs_exe ] && [ $ext_dir ]; then
     then
         if [ -z $installDirectory ]
         then
-            echo "RStudio Workbench VSCode Extension requires code-server to have a minimum version of $min_cs_version. The extension has been downloaded but not installed."
+            echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
+                    "minimum version of '$min_cs_version',and the current version is '$cs_version'." \
+                    "The RSW extension has been downloaded but not installed.\n\n" \
+                    "Run 'install-vs-code-ext' with '-d' and code-server's install directory to" \
+                    "upgrade code-server and install the extension.\n"
             exit 1
         fi
         # upgrade code-server
-        wget https://rstd.io/vs-code-server-3-8-1 -O /tmp/vs-code-server-$min_cs_version.tar.gz  
-        tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"  
+        curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$min_cs_version.tar.gz
+        tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"
         rm /tmp/vs-code-server-$min_cs_version.tar.gz 
     fi
 
