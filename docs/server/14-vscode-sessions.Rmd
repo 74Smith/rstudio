@@ -18,7 +18,7 @@ RStudio Workbench allows you to launch VS Code sessions from the home page via t
 
 In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at <https://rstd.io/vs-code-server>. `code-server` is a wrapper which allows access to VS Code via a webserver in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
 
-To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, the RStudio Workbench extension, the R and Python extensions, and automatically configure `/etc/rstudio/vscode.conf`. For example, to install everything at `/opt/code-server`:I
+To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, the RStudio Workbench, R, and Python extensions, and automatically configure `/etc/rstudio/vscode.conf`. For example, to install everything at `/opt/code-server`:I
 
 ```R
 # likely need root privilege to install to /opt
@@ -54,7 +54,7 @@ The RStudio Workbench extension enables users to easily and securely proxy R and
 
 The extension requires a minimum version of `code-server` of 3.8.1, and the script will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. For example, your command may look like this:
 
-``` {.r}
+```bash
 rstudio-server install-vs-code-ext -d /opt/code-server
 ```
 
