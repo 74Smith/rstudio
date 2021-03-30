@@ -48,21 +48,6 @@ struct is_error_code_enum<soci::soci_error::error_category>
 namespace rstudio {
 namespace core {
 
-namespace system {
-namespace crypto {
-   // stubs for pro-only code
-   Error decryptPassword(const std::string& secureKey, const std::string& keyHash, std::string& password)
-   {
-      return Success();
-   }
-
-   bool passwordContainsKeyHash(const std::string& password)
-   {
-      return false;
-   }
-} // namespace crypto
-} // namespace system
-
 namespace database {
    const boost::system::error_category& databaseErrorCategory();
 }
