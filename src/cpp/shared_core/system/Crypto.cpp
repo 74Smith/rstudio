@@ -77,43 +77,6 @@ private:
    BIO* pMem_;
 };
 
-/**
- * @brief Extracts and removes the one-way key hash from an encrypted password
- * 
- * @param in_password        The password string to check for an embedded key hash
- * 
- * This function checks an encrypted password for an embedded one-way hash of the secure key used to
- * perform the encryption.
- * 
- * @return A pair of strings; the first string is the hash (or an empty string if no hash), the
- *         second is the encrypted password with the hash (if any) removed.
- */
-std::pair<std::string, std::string> splitPasswordKeyHash(const std::string& password)
-{
-   // Detect if encrypted password contains original encryption key hash,
-   // which will be an 8 character uppercase hex string at beginning, repeated at end, 
-   // surrounding the encrypted password itself.
-   std::pair<std::string, std::string> results("", password);
-
-   if (password.length() > 2 * s_hashLen)
-   {
-      std::string prefix = password.substr(0, s_hashLen);
-      std::string suffix = password.substr(password.length() - s_hashLen);
-      if (prefix == suffix)
-      {
-         // Does string only contain uppercase hex chars?
-         if (prefix.find_first_not_of("0123456789ABCDEF") == std::string::npos)
-         {
-            // Found the hash; save it then strip it off the password
-            results.first = prefix;
-            results.second = password.substr(s_hashLen, password.length() - s_hashLen * 2);
-         }
-      }
-   }
-   return results;
-}
-
-
 } // anonymous namespace
 
 Error getLastCryptoError(const ErrorLocation& in_location)
@@ -511,6 +474,31 @@ Error decryptPassword(const std::string& secureKey, const std::string& decryptio
 Error decryptPassword(const std::string& secureKey, std::string& password)
 {
    return decryptPassword(secureKey, ""/*don't know encryption keyHash*/, password);
+}
+
+std::pair<std::string, std::string> splitPasswordKeyHash(const std::string& password)
+{
+   // Detect if encrypted password contains original encryption key hash,
+   // which will be an 8 character uppercase hex string at beginning, repeated at end, 
+   // surrounding the encrypted password itself.
+   std::pair<std::string, std::string> results("", password);
+
+   if (password.length() > 2 * s_hashLen)
+   {
+      std::string prefix = password.substr(0, s_hashLen);
+      std::string suffix = password.substr(password.length() - s_hashLen);
+      if (prefix == suffix)
+      {
+         // Does string only contain uppercase hex chars?
+         if (prefix.find_first_not_of("0123456789ABCDEF") == std::string::npos)
+         {
+            // Found the hash; save it then strip it off the password
+            results.first = prefix;
+            results.second = password.substr(s_hashLen, password.length() - s_hashLen * 2);
+         }
+      }
+   }
+   return results;
 }
 
 bool passwordContainsKeyHash(const std::string& password)
