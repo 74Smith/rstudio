@@ -59,7 +59,7 @@ Headers::const_iterator findHeader(const Headers& headers,
 
 std::string headerValue(const Headers& headers, const std::string& name);
 std::vector<std::string> headerValues(const Headers& headers, const std::string& name);
-   
+
 bool parseHeader(const std::string& line, Header* pHeader);
 
 void parseHeaders(std::istream& is, Headers* pHeaders);
