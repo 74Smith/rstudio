@@ -265,10 +265,6 @@ const std::string& getKey()
 {
    return s_secureCookieKey;
 }
-const std::string& getKeyFileUsed()
-{
-   return s_secureCookieKeyPath;
-}
 
 const std::string& getKeyFileUsed()
 {
