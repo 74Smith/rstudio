@@ -377,7 +377,7 @@ public:
       if (!options.password.empty())
          password = options.password;
 
-      // Somewhat convoluted due to need to handle several cases:
+      // Somewhat convoluted due to need to handle several cases (Pro-only):
       //
       // (1) password without embedded encryption key; this could be a plain-text
       //     password or an encrypted password generated before we added such embedding, but
@@ -388,7 +388,7 @@ public:
       // In a future release we could simplify by assuming a password without embedded key must
       // be plain text. Tracked in https://github.com/rstudio/rstudio-pro/issues/2446
       // 
-      
+
       bool assumeEncrypted = core::system::crypto::passwordContainsKeyHash(password);
 
       Error error = core::system::crypto::decryptPassword(options.secureKey, options.secureKeyHash, password);
