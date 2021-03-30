@@ -47,6 +47,22 @@ struct is_error_code_enum<soci::soci_error::error_category>
 
 namespace rstudio {
 namespace core {
+
+namespace system {
+namespace crypto {
+   // stubs for pro-only code
+   Error decryptPassword(const std::string& secureKey, const std::string& keyHash, std::string& password)
+   {
+      return Success();
+   }
+
+   bool passwordContainsKeyHash(const std::string& password)
+   {
+      return false;
+   }
+} // namespace crypto
+} // namespace system
+
 namespace database {
    const boost::system::error_category& databaseErrorCategory();
 }
@@ -381,11 +397,16 @@ public:
       if (error)
       {
          static bool warnOnce = false;
+
+         if (assumeEncrypted)
+            return error;
+
+         // decrypt failed, we'll just use the password as-is
          if (!warnOnce)
          {
             warnOnce = true;
             LOG_DEBUG_MESSAGE(error.asString());
-            LOG_WARNING_MESSAGE("A plain text value is potentially being used for the PostgreSQL password. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
+            LOG_WARNING_MESSAGE("A plain text value is potentially being used for the PostgreSQL password, or an encrypted password could not be decrypted. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
          }
       }
       return Success();
