@@ -12,6 +12,10 @@ RStudio Workbench allows you to launch VS Code sessions from the home page via t
 
 > **Note:** RStudio is not affiliated with Microsoft. Your usage of the open source code-server and VS Code are subject to their respective licenses: see [here](https://github.com/cdr/code-server/blob/master/LICENSE.txt) and [here](https://github.com/microsoft/vscode/blob/master/LICENSE.txt).
 
+### RStudio Workbench Extension
+
+VS Code sessions are intended to be launched with the RStudio Workbench VS Code extension. The extension provides users with a button to open RStudio Workbench homepage in a new tab and enables users to easily and securely proxy Shiny, Dash, and Streamlit web servers. If the extension is not installed, VS Code sessions will launch but without the additional features; users working on these types of apps will not be able to access the servers they are running on. The extension requires a minimum version of code-server of 3.8.1.
+
 ## Installation
 
 ### General Installation
@@ -50,7 +54,7 @@ rm vs-code-server.tar.gz
 
 ### Installing the RStudio Workbench Extension
 
-The RStudio Workbench extension enables users to easily and securely proxy R and Python web applications in VS Code sessions. If you're installing `code-server` for the first time with the `install-vs-code` script, then the extension will automatically be installed for you. If you installed `code-server` during the Preview release or manually and are using a global extensions directory, you can use the `install-vs-code-ext` script to install the extension. The extensions directory will be parsed from `vscode.conf`.
+If you're installing `code-server` for the first time with the `install-vs-code` script, then the extension will automatically be installed for you. If you installed `code-server` during the Preview release or manually and are using a global extensions directory, you can use the `install-vs-code-ext` script to install the extension. The extensions directory will be parsed from `vscode.conf`.
 
 The extension requires a minimum version of `code-server` of 3.8.1, and the script will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. For example, your command may look like this:
 
@@ -58,7 +62,7 @@ The extension requires a minimum version of `code-server` of 3.8.1, and the scri
 rstudio-server install-vs-code-ext -d /opt/code-server
 ```
 
-If you do not include an install directory and the version of `code-server` is not compatible with the extension, the extension will be downloaded but not installed. Once you've upgraded `code-server`, you can install the extension following the instructions in [Installing Language Extensions].
+If you do not include an install directory and the version of `code-server` is not compatible with the extension, the extension will be downloaded but not installed. Once you've upgraded `code-server`, you can install the extension by rerunning the `install-vs-code-ext` script or by following the instructions in [Installing Language Extensions].
 
 The `install-vs-code-ext` script is run when upgrading RStudio Workbench without an install directory to ensure the latest version of the extension is installed.
 
