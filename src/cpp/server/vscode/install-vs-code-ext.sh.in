@@ -44,15 +44,12 @@ ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ 
 
 if [ $cs_exe ] && [ $ext_dir ]; then
     # download the extension
-    if [ -e "$ext_dir" ]
+    if [ -f $ext_dir/rstudio-workbench-$ext_version.vsix ]
     then
-       if [ -f $ext_dir/rstudio-workbench-$ext_version.vsix ]
-       then
-          echo -e "\nExtension already installed, skipping download ...\n"
-       else
-          echo -e "\nDownloading RSW VS Code extension ...\n"
-          curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
-       fi
+       echo -e "\nExtension already installed, skipping download ...\n"
+    else
+       echo -e "\nDownloading RSW VS Code extension ...\n"
+       curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
     fi
 
     # check if code-server version is compatible
@@ -73,6 +70,12 @@ if [ $cs_exe ] && [ $ext_dir ]; then
 
         # upgrade code-server
         echo "Upgrading code-server ..."
+        # clean up old version, unsure why this is necessary but otherwise extensions do not install
+        if [[ -e $(dirname $cs_exe)/lib ]]
+        then
+          rm -rf $(dirname $cs_exe)/lib
+        fi
+
         curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$min_cs_version.tar.gz
         tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"
         rm /tmp/vs-code-server-$min_cs_version.tar.gz 
