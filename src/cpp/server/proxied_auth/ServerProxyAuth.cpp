@@ -78,9 +78,14 @@ bool parseHeaderRewriteRule(std::string rule,
    {
       *pRuleRegex = boost::regex(regex);
    }
-   catch(std::exception e)
+   catch (std::exception& e)
    {
       *pErrMsg = std::string("Invalid regex in header rewrite rule: ") + e.what();
+      return false;
+   }
+   catch (...)
+   {
+      *pErrMsg = "Invalid regex in header rewrite rule: (unknown exception)";
       return false;
    }
 
