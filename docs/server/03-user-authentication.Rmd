@@ -450,6 +450,20 @@ If you are running behind a proxy but cannot set headers for whatever reason, an
 auth-saml-sp-base-uri=http://testdomain.com/rstudio/
 ```
 
+### Outgoing Proxies
+
+Some SAML authentication features require RStudio to make a call to an external service over HTTP or HTTPS; for example, to perform provider metadata discovery. If your environment requires an HTTP or HTTPS proxy for outbound requests, you must set the appropriate proxy environment variables for RStudio's server process so that it uses the proxy when making the request. 
+
+One way to do this is to add the variables to `env-vars` as follows:
+
+*/etc/rstudio/env-vars*
+
+```ini
+HTTP_PROXY=http://192.168.1.1:8080
+HTTPS_PROXY=http://192.168.1.1:8080
+NO_PROXY=localhost,192.168.1.10
+```
+
 ### Troubleshooting
 
 Additional information about the SAML flow and the received assertion may be written to the logs.
@@ -580,6 +594,20 @@ If you are running behind a proxy but cannot set headers for whatever reason, an
 
 ```ini
 auth-openid-base-uri=http://testdomain.com/rstudio/
+```
+
+### Outgoing Proxies
+
+Some OpenID authentication features require RStudio to make a call to an external service over HTTP or HTTPS; for example, to retrieve the provider's OpenID configuration from a known endpoint. If your environment requires an HTTP or HTTPS proxy for outbound requests, you must set the appropriate proxy environment variables for RStudio's server process so that it uses the proxy when making the request. 
+
+One way to do this is to add the variables to `env-vars`; for example:
+
+*/etc/rstudio/env-vars*
+
+```ini
+HTTP_PROXY=http://192.168.1.1:8080
+HTTPS_PROXY=http://192.168.1.1:8080
+NO_PROXY=localhost,192.168.1.10
 ```
 
 ### Troubleshooting

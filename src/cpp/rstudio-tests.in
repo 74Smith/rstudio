@@ -156,6 +156,12 @@ if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "core" ]; then
         echo Running 'server_core' tests...
         runWatchdogProcess 5m false "${CMAKE_CURRENT_BINARY_DIR}/server_core/rstudio-server-core-tests"
     fi
+
+    if [ -e ${CMAKE_CURRENT_BINARY_DIR}/shared_core/rstudio-shared-core-tests ]
+    then
+        echo Running 'shared_core' tests...
+        runWatchdogProcess 5m false "${CMAKE_CURRENT_BINARY_DIR}/shared_core/rstudio-shared-core-tests"
+    fi
 fi
 
 # Run server tests

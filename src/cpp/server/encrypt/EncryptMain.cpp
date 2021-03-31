@@ -55,10 +55,16 @@ int main(int argc, char* const argv[])
          return EXIT_FAILURE;
       }
 
+      std::string secureKey = core::http::secure_cookie::getKey();
+      std::string keyHash = core::http::secure_cookie::getKeyHash();
+
       // when running interactively, prompt for a password
       std::string password;
       if (isatty(fileno(stdin)))
       {
+         printf("Encrypting with key from %s key hash: (%s)\n",
+            core::http::secure_cookie::getKeyFileUsed().c_str(),
+            keyHash.c_str());
          for (;;)
          {
             char* pass = getpass("Enter the password to be encrypted: ");
@@ -82,10 +88,9 @@ int main(int argc, char* const argv[])
          }
       }
 
-      std::string secureKey = core::http::secure_cookie::getKey();
       OBFUSCATE_KEY(secureKey);
 
-      error = core::system::crypto::encryptPassword(secureKey, password);
+      error = core::system::crypto::encryptPassword(secureKey, keyHash, password);
       if (error)
       {
          LOG_ERROR(error);

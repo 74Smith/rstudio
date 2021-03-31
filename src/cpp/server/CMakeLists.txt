@@ -26,6 +26,7 @@ set(SERVER_SOURCE_FILES
    ServerBrowser.cpp
    ServerErrorCategory.cpp
    ServerEval.cpp
+   ServerEnvVars.cpp
    ServerInitLocalStream.cpp
    ServerLoginPages.cpp
    ServerMainOverlay.cpp
@@ -40,6 +41,7 @@ set(SERVER_SOURCE_FILES
    ServerSessionProxy.cpp
    ServerSessionProxyOverlay.cpp
    ServerSessionManager.cpp
+   ServerXdgVars.cpp
    auth/ServerAuthHandler.cpp
    auth/ServerAuthCommon.cpp
    auth/ServerSecureUriHandler.cpp
@@ -350,6 +352,7 @@ endif()
 if (RSTUDIO_UNIT_TESTS_ENABLED)
 
   set(SERVER_TEST_FILES
+     ServerEnvVarsTests.cpp
      jupyter/JupyterTests.cpp
      vscode/VSCodeTests.cpp)
 
