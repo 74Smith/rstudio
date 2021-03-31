@@ -265,28 +265,6 @@ if [ -e "${PRO_TESTS}" ]; then
    source "${PRO_TESTS}"
 fi
 
-if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "filebase" ]; then
-    if [ -e ${CMAKE_CURRENT_BINARY_DIR}/server/filebase ]
-    then
-        echo Running 'filebase' tests...
-        runWatchdogProcess 5m false "${CMAKE_CURRENT_BINARY_DIR}/server/filebase/filebase-tests" -s
-    fi
-fi
-
-if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "launcher" ]; then
-    if [ -e ${CMAKE_CURRENT_BINARY_DIR}/job_launcher ]
-    then
-       echo Running 'launcher' tests...
-       runWatchdogProcess 10m true "${CMAKE_CURRENT_BINARY_DIR}/job_launcher/launcher-tests"
-
-       echo Running 'local launcher' tests
-       runWatchdogProcess 10m true "${CMAKE_CURRENT_BINARY_DIR}/job_launcher/impls/local/local-launcher-tests"
-
-       echo Running 'slurm launcher tests'
-       runWatchdogProcess 10m true "${CMAKE_CURRENT_BINARY_DIR}/job_launcher/impls/slurm/slurm-launcher-tests"
-    fi
-fi
-
 # return an error exit code if any unit tests failed
 if [ "${UNIT_TEST_FAILURE}" = "true" ]; then
    error "One or more test suites had failures."
