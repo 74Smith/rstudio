@@ -20,7 +20,7 @@ IFS=$${EMPTY}origIFS
 # exit if a vscode config file doesn't exist
 if [ ! -f "$configFile" ]
 then
-   "No VS Code config file found at '$configFile', VS Code extension not installed."
+   "No VS Code config file found, VS Code extension not installed."
    exit 0
 fi
 
@@ -39,15 +39,20 @@ do
 done
 
 min_cs_version=3.8.1
-configFile="/etc/rstudio/vscode.conf"
 cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
 ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
 
 if [ $cs_exe ] && [ $ext_dir ]; then
     # download the extension
-    if [ ! -f "$ext_dir" ]
+    if [ -e "$ext_dir" ]
     then
-       curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
+       if [ -f $ext_dir/rstudio-workbench-$ext_version.vsix ]
+       then
+          echo -e "\nExtension already installed, skipping download ...\n"
+       else
+          echo -e "\nDownloading RSW VS Code extension ...\n"
+          curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
+       fi
     fi
 
     # check if code-server version is compatible
@@ -65,12 +70,23 @@ if [ $cs_exe ] && [ $ext_dir ]; then
                     "upgrade code-server and install the extension.\n"
             exit 1
         fi
+
         # upgrade code-server
+        echo "Upgrading code-server ..."
         curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$min_cs_version.tar.gz
         tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"
         rm /tmp/vs-code-server-$min_cs_version.tar.gz 
+
+        # code-server moved the executable to /bin in 3.3.0, update the exe arg
+        if [[ $cs_version < 3.3.0 ]]
+        then
+          orig_cs_exe="$${EMPTY}cs_exe"
+          cs_exe=$(dirname $cs_exe)/bin/code-server
+          sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
+        fi
     fi
 
     # install extension
+    echo "Installing RSW VS Code extension ..."
     $cs_exe --extensions-dir $ext_dir --install-extension $ext_dir/rstudio-workbench-$ext_version.vsix
 fi

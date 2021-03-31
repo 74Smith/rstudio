@@ -373,6 +373,7 @@ case "$1" in
         ;;
 
     install-vs-code-ext)
+        shift
         installVSCodeExt "$@"
         ;;
 
