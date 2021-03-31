@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 # NOTE: this script is normally run via the 'rstudio-tests' script
+
 if has-scope "filebase"; then
    if [ -e "@CMAKE_CURRENT_BINARY_DIR@/server/filebase" ]; then
       section "Running 'filebase' tests"
@@ -12,7 +13,7 @@ if has-scope "launcher"; then
 
    if [ -e "@CMAKE_CURRENT_BINARY_DIR@/job_launcher" ]; then
 
-      section "Running 'launcher tests'"
+      section "Running 'launcher' tests"
       runWatchdogProcess 10m true "@CMAKE_CURRENT_BINARY_DIR@/job_launcher/launcher-tests"
 
       section "Running 'local launcher' tests"
