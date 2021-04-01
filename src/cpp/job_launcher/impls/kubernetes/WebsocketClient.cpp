@@ -16,7 +16,6 @@
 #include "WebsocketClient.hpp"
 
 #include <core/Log.hpp>
-#include <core/http/BoostAsioSsl.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/http/URL.hpp>
 
