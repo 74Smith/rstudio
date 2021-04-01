@@ -29,16 +29,30 @@ void initializeSslContext(boost::asio::ssl::context* pContext,
 {
    if (verify)
    {
-      pContext->set_default_verify_paths();
-      pContext->set_verify_mode(boost::asio::ssl::context::verify_peer);
+      boost::system::error_code ec;
+      pContext->set_verify_mode(boost::asio::ssl::context::verify_peer, ec);
+      if (ec)
+      {
+         LOG_ERROR(Error(ec, "Could not enable certificate verification on SSL context", ERROR_LOCATION));
+         ec.clear();
+      }
+
+      pContext->set_default_verify_paths(ec);
+      if (ec)
+      {
+         LOG_ERROR(Error(ec, "Could not set default certificate verification paths on SSL context", ERROR_LOCATION));
+         ec.clear();
+      }
 
       if (!certificateAuthority.empty())
       {
          boost::asio::const_buffer buff(certificateAuthority.data(), certificateAuthority.size());
-         boost::system::error_code ec;
          pContext->add_certificate_authority(buff, ec);
          if (ec)
-            LOG_ERROR(Error(ec, ERROR_LOCATION));
+         {
+            LOG_ERROR(Error(ec, "Could not add certificate authority to SSL context - is it valid?", ERROR_LOCATION));
+            ec.clear();
+         }
       }
 
    #ifdef _WIN32
@@ -66,11 +80,11 @@ void initializeSslContext(boost::asio::ssl::context* pContext,
                std::string subjectNameStr(subjectName);
                OPENSSL_free(subjectName);
 
-               boost::system::error_code ec = boost::system::error_code(
+               ec = boost::system::error_code(
                            static_cast<int>(::ERR_get_error()),
                            boost::asio::error::get_ssl_category());
                Error error(ec, ERROR_LOCATION);
-               error.addProperty("Description", "Could not add certificate to OpenSSL cert store: " + subjectNameStr);
+               error.addProperty("description", "Could not add certificate to OpenSSL cert store: " + subjectNameStr);
 
                LOG_ERROR(error);
             }
@@ -80,7 +94,10 @@ void initializeSslContext(boost::asio::ssl::context* pContext,
    }
    else
    {
-      pContext->set_verify_mode(boost::asio::ssl::context::verify_none);
+      boost::system::error_code ec;
+      pContext->set_verify_mode(boost::asio::ssl::context::verify_none, ec);
+      if (ec)
+         LOG_ERROR(Error(ec, "Could not disable certificate verification on SSL context", ERROR_LOCATION));
    }
 }
 

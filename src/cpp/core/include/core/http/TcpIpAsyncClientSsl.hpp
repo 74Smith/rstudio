@@ -200,7 +200,7 @@ private:
                                static_cast<int>(::ERR_get_error()),
                                boost::asio::error::get_ssl_category());
                    Error error(ec, ERROR_LOCATION);
-                   error.addProperty("Description",
+                   error.addProperty("description",
                                      "Could not create OpenSSL certificate object from Windows certificate data");
                    LOG_DEBUG_MESSAGE(error.asString());
                 }
@@ -255,7 +255,7 @@ private:
                            static_cast<int>(::ERR_get_error()),
                            boost::asio::error::get_ssl_category());
                Error error(ec, ERROR_LOCATION);
-               error.addProperty("Description",
+               error.addProperty("description",
                                  "Could not create OpenSSL certificate object from Keychain certificate data");
                LOG_DEBUG_MESSAGE(error.asString());
             }
