@@ -17,9 +17,8 @@
 
 #include <core/Log.hpp>
 #include <core/http/BoostAsioSsl.hpp>
+#include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/http/URL.hpp>
-
-#include <launcher/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -161,45 +160,19 @@ websocketpp::lib::shared_ptr<boost::asio::ssl::context> WebsocketClient<ssl>::in
 {
    auto ctx = websocketpp::lib::make_shared<boost::asio::ssl::context>(
             boost::asio::ssl::context::sslv23_client);
-
-   if (verify_)
-   {
-      ctx->set_default_verify_paths();
-      ctx->set_verify_mode(boost::asio::ssl::context::verify_peer);
-
-      if (!certificateAuthority_.empty())
-      {
-         util::debugLog([&]() { return "Using certificate authority for Websocket URL " + url_; });
-         boost::asio::const_buffer buff(certificateAuthority_.data(), certificateAuthority_.size());
-         boost::system::error_code ec;
-         ctx->add_certificate_authority(buff, ec);
-         if (ec)
-            LOG_ERROR(Error(ec, ERROR_LOCATION));
-      }
-   }
-   else
-   {
-      util::debugLog([&]() { return "Disabling certificate verification for Websocket URL " + url_; });
-      ctx->set_verify_mode(boost::asio::ssl::context::verify_none);
-   }
-
+   core::http::initializeSslContext(ctx.get(), verify_, certificateAuthority_);
    return ctx;
 }
 
 template <bool ssl>
 void WebsocketClient<ssl>::initSocket(websocketpp::connection_hdl,
-                                      boost::asio::ssl::stream<boost::asio::ip::tcp::socket>& ssl_stream)
+                                      boost::asio::ssl::stream<boost::asio::ip::tcp::socket>& sslStream)
 {
    // TLS v1.3 requires that the SNI be set
    // note - this is done automatically by websocketpp starting in version 0.6.0
    // consider upgrading
    std::string hostname = core::http::URL(url_).hostname();
-   util::debugLog([&]() { return "Setting SNI hostname to " + hostname + " for Websocket URL " + url_; });
-   if (!SSL_set_tlsext_host_name(ssl_stream.native_handle(), hostname.c_str()))
-   {
-      boost::system::error_code ec{ static_cast<int>(::ERR_get_error()), boost::asio::error::get_ssl_category() };
-      LOG_ERROR(Error(ec, ERROR_LOCATION));
-   }
+   core::http::initializeSslStream(&sslStream, hostname);
 }
 
 template <bool ssl>
