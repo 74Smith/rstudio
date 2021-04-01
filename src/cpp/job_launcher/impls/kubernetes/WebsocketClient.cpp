@@ -16,7 +16,7 @@
 #include "WebsocketClient.hpp"
 
 #include <core/Log.hpp>
-#include <core/http/TcpIpAsyncClientSsl.hpp>
+#include <core/http/Ssl.hpp>
 #include <core/http/URL.hpp>
 
 namespace rstudio {
@@ -159,7 +159,7 @@ websocketpp::lib::shared_ptr<boost::asio::ssl::context> WebsocketClient<ssl>::in
 {
    auto ctx = websocketpp::lib::make_shared<boost::asio::ssl::context>(
             boost::asio::ssl::context::sslv23_client);
-   core::http::initializeSslContext(ctx.get(), verify_, certificateAuthority_);
+   core::http::ssl::initializeSslContext(ctx.get(), verify_, certificateAuthority_);
    return ctx;
 }
 
@@ -171,7 +171,7 @@ void WebsocketClient<ssl>::initSocket(websocketpp::connection_hdl,
    // note - this is done automatically by websocketpp starting in version 0.6.0
    // consider upgrading
    std::string hostname = core::http::URL(url_).hostname();
-   core::http::initializeSslStream(&sslStream, hostname);
+   core::http::ssl::initializeSslStream(&sslStream, hostname);
 }
 
 template <bool ssl>

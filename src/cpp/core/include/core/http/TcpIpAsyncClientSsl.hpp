@@ -23,6 +23,7 @@
 #include "BoostAsioSsl.hpp"
 
 #include <core/http/AsyncClient.hpp>
+#include <core/http/Ssl.hpp>
 #include <core/http/TcpIpAsyncConnector.hpp>
 
 #ifdef _WIN32
@@ -40,78 +41,6 @@
 namespace rstudio {
 namespace core {
 namespace http {
-
-inline void initializeSslContext(boost::asio::ssl::context* pContext,
-                                 bool verify,
-                                 const std::string& certificateAuthority = std::string())
-{
-   if (verify)
-   {
-      pContext->set_default_verify_paths();
-      pContext->set_verify_mode(boost::asio::ssl::context::verify_peer);
-
-      if (!certificateAuthority.empty())
-      {
-         boost::asio::const_buffer buff(certificateAuthority.data(), certificateAuthority.size());
-         boost::system::error_code ec;
-         pContext->add_certificate_authority(buff, ec);
-         if (ec)
-            LOG_ERROR(Error(ec, ERROR_LOCATION));
-      }
-
-   #ifdef _WIN32
-      // on Windows, OpenSSL does not support loading certificates from the Windows certificate store
-      // because of this, each time we need to verify certificates, we initialize
-      // all certificates individually with OpenSSL
-      const ICertStore& certStore = getCertificateStore();
-   #endif
-
-   #ifdef __APPLE__
-      // on OSX, OpenSSL does not support loading certificates from the Keychain
-      // because of this, each time we need to verify certificates, we initialize
-      // all certificates individually with OpenSSL, similar to what is done above for Windows
-      const ICertStore& certStore = getKeychain();
-   #endif
-
-   #if defined(__APPLE__) || defined(_WIN32)
-      for (const auto& cert : certStore.getCertificates())
-      {
-         if (X509_STORE* store = SSL_CTX_get_cert_store(pContext->native_handle()))
-         {
-            if (::X509_STORE_add_cert(store, cert) != 1)
-            {
-               char* subjectName = X509_NAME_oneline(X509_get_subject_name(cert), nullptr, 0);
-               std::string subjectNameStr(subjectName);
-               OPENSSL_free(subjectName);
-
-               boost::system::error_code ec = boost::system::error_code(
-                           static_cast<int>(::ERR_get_error()),
-                           boost::asio::error::get_ssl_category());
-               Error error(ec, ERROR_LOCATION);
-               error.addProperty("Description", "Could not add certificate to OpenSSL cert store: " + subjectNameStr);
-
-               LOG_ERROR(error);
-            }
-         }
-      }
-   #endif
-   }
-   else
-   {
-      pContext->set_verify_mode(boost::asio::ssl::context::verify_none);
-   }
-}
-
-inline void initializeSslStream(boost::asio::ssl::stream<boost::asio::ip::tcp::socket>* pSslStream,
-                                const std::string& host)
-{
-   // TLS v1.3 requires that the SNI be set, so set the SNI.
-   if (!SSL_set_tlsext_host_name(pSslStream->native_handle(), host.c_str()))
-   {
-      boost::system::error_code ec{ static_cast<int>(::ERR_get_error()), boost::asio::error::get_ssl_category() };
-      LOG_ERROR(Error(ec, ERROR_LOCATION));
-   }
-}
 
 class TcpIpAsyncClientSsl
    : public AsyncClient<boost::asio::ssl::stream<boost::asio::ip::tcp::socket> >
@@ -133,13 +62,13 @@ public:
        certificateAuthority_(certificateAuthority),
        connectionTimeout_(connectionTimeout)
    {
-      initializeSslContext(&sslContext_, verify, certificateAuthority);
+      ssl::initializeSslContext(&sslContext_, verify, certificateAuthority);
 
       // use scoped ptr so we can call the constructor after we've configured
       // the ssl::context (immediately above)
       ptrSslStream_.reset(new boost::asio::ssl::stream<boost::asio::ip::tcp::socket>(ioService, sslContext_));
 
-      initializeSslStream(ptrSslStream_.get(), (hostname.empty() ? address_.c_str() : hostname.c_str()));
+      ssl::initializeSslStream(ptrSslStream_.get(), (hostname.empty() ? address_.c_str() : hostname.c_str()));
    }
 
 
