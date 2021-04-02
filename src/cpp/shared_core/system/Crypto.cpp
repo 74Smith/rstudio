@@ -49,6 +49,8 @@ namespace crypto {
 
 namespace {
 
+constexpr int s_hashLen = 8;
+
 // openssl encrypt/decrypt constants
 constexpr int s_encrypt = 1;
 constexpr int s_decrypt = 0;
@@ -374,7 +376,7 @@ Error random(uint32_t in_length, std::vector<unsigned char>& out_randomData)
 
 // NOTE: This function should not be ported to open source blindly
 // We don't encrypt passwords in open source. Seek advice before porting
-Error encryptPassword(const std::string& secureKey, std::string& password)
+Error encryptPassword(const std::string& secureKey, const std::string& keyHash, std::string& password)
 {
    std::vector<unsigned char> key;
    std::copy(secureKey.begin(), secureKey.end(), std::back_inserter(key));
@@ -404,17 +406,41 @@ Error encryptPassword(const std::string& secureKey, std::string& password)
    if (error)
       return error;
 
-   password.clear();
+   // Construct the return string. Consists of the encrypted string with the keyKash
+   // (which can be zero length) inserted at the beginning and appended at the end.
+   // It is repeated to vastly reduce the already very unlikely chance of a 
+   // password without the hash matching this pattern.
+   password = keyHash;
    std::copy(output.begin(), output.end(), std::back_inserter(password));
+   password.append(keyHash);
    return Success();
+}
+
+Error encryptPassword(const std::string& secureKey, std::string& password)
+{
+   return encryptPassword(secureKey, "" /*keyHash*/, password);
 }
 
 // NOTE: This function should not be ported to open source blindly
 // We don't encrypt passwords in open source. Seek advice before porting
-Error decryptPassword(const std::string& secureKey, std::string& password)
+Error decryptPassword(const std::string& secureKey, const std::string& decryptionKeyHash, std::string& password)
 {
+   std::pair<std::string, std::string> splitPassword = splitPasswordKeyHash(password);
+   
+   // If passsword contained a hash of the encryption key, and we have the hash of the decryption key,
+   // then check that they match.
+   if (!splitPassword.first.empty() && !decryptionKeyHash.empty())
+   {
+      if (splitPassword.first != decryptionKeyHash)
+      {
+         return Error("encryption", 1,
+                      "Cannot decrypt password due to mismatched keys, encryption key hash (" + splitPassword.first + 
+                         "), decryption key hash (" + decryptionKeyHash + ")", ERROR_LOCATION);
+      }
+   }
+
    std::string encrypted;
-   Error error = core::system::crypto::base64Decode(password, encrypted);
+   Error error = core::system::crypto::base64Decode(splitPassword.second, encrypted);
    if (error)
       return error;
 
@@ -443,6 +469,45 @@ Error decryptPassword(const std::string& secureKey, std::string& password)
    password.clear();
    std::copy(decrypted.begin(), decrypted.end(), std::back_inserter(password));
    return Success();
+}
+
+Error decryptPassword(const std::string& secureKey, std::string& password)
+{
+   return decryptPassword(secureKey, ""/*don't know encryption keyHash*/, password);
+}
+
+std::pair<std::string, std::string> splitPasswordKeyHash(const std::string& password)
+{
+   // Detect if encrypted password contains original encryption key hash,
+   // which will be an 8 character uppercase hex string at beginning, repeated at end, 
+   // surrounding the encrypted password itself.
+   std::pair<std::string, std::string> results("", password);
+
+   if (password.length() > 2 * s_hashLen)
+   {
+      std::string prefix = password.substr(0, s_hashLen);
+      std::string suffix = password.substr(password.length() - s_hashLen);
+      if (prefix == suffix)
+      {
+         // Does string only contain uppercase hex chars?
+         if (prefix.find_first_not_of("0123456789ABCDEF") == std::string::npos)
+         {
+            // Found the hash; save it then strip it off the password
+            results.first = prefix;
+            results.second = password.substr(s_hashLen, password.length() - s_hashLen * 2);
+         }
+      }
+   }
+   return results;
+}
+
+bool passwordContainsKeyHash(const std::string& password)
+{
+   // We could make a more efficient version of this that doesn't do the work
+   // to split and store the key/password, but unlikely to be a concern with current
+   // usage.
+   std::pair<std::string, std::string> splitResult = splitPasswordKeyHash(password);
+   return !splitResult.first.empty();
 }
 
 } // namespace crypto

@@ -187,7 +187,7 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
          return error;
 
       // build up the principal string
-      std::string principalName = principal.getUsername();
+      principalName = principal.getUsername();
       if (!domain_.empty())
          principalName += std::string("@") + domain_;
    }

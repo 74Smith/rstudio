@@ -109,6 +109,8 @@ This is the recommended method, but any mechanism that generates a unique, rando
 
 You do not need to generate a `secure-cookie-key` file on each server; generate it once, and copy it to each node along with the rest of the `/etc/rstudio` directory.
 
+This secure cookie key will also be used for encrypting and decrypting the PostgreSQL database password, if applicable. See [PostgreSQL Password Encryption] for more details.
+
 #### Key File Location
 
 You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RStudio Workbench and Package Manager simultaneously. For example:
@@ -302,6 +304,19 @@ If NFS volumes containing shared storage are unmounted during an RStudio session
 
 Shared user storage (e.g. NFS) must support file locking so that RStudio can synchronize access to sessions across the various nodes in the cluster. File locking will not work correctly if the clocks on all nodes in the cluster are not synchronized. This condition may be surfaced as 502 HTTP errors. You can verify that file locking is working correctly by following the instructions in the [File Locking] section above.
 
+#### Diagnostics
+
+To troubleshoot more complicated load balancing issues, RStudio can output detailed diagnostic information about internal load balancing traffic and state. You can enable this by using the `diagnostics` setting as follows:
+
+```ini
+[config]
+diagnostics = tmp
+```
+
+Set this on *every* server in the cluster, and restart the servers to apply the change. This will write a file `/tmp/rstudio-load-balancer-diagnostics` on each server containing the diagnostic information.
+
+The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your RStudio Workbench instance runs non-daemonized.
+
 ## Access and Availablity
 
 Once you've defined a cluster and brought it online you'll need to decide how the cluster should be addressed by end users. There are two distinct approaches to this:
@@ -437,15 +452,3 @@ This script will be passed two environment variables:
 
 The script should return the node to start the new session on using it's standard output. Note that the format of the returned node should be identical to it's format as passed to the script (i.e. include the IP address and port).
 
-## Diagnostics
-
-To troubleshoot more complicated load balancing issues, RStudio can output detailed diagnostic information about internal load balancing traffic and state. You can enable this by using the `diagnostics` setting as follows:
-
-```ini
-[config]
-diagnostics = tmp
-```
-
-Set this on *every* server in the cluster, and restart the servers to apply the change. This will write a file `/tmp/rstudio-load-balancer-diagnostics` on each server containing the diagnostic information.
-
-The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your RStudio Workbench instance runs non-daemonized.
