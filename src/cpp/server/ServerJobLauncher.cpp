@@ -1607,13 +1607,19 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
       // If we're launching a vscode session, ensure our extension is installed. If there is an
       // error, the session still launches without the extension.
-      if (profile.context.scope.isVSCode() &&
-          !vscode::hasGlobalExtensionsDir() &&
-          !vscode::localExtensionInstalled(user))
+      if (profile.context.scope.isVSCode())
       {
-         error = vscode::installExtension(user);
-         if (error)
-            LOG_ERROR(error);
+         if (vscode::globalExtensionsDir().isEmpty())
+         {
+            if(!vscode::localExtensionInstalled(user))
+               error = vscode::installLocalExtension(user);
+            if (error)
+               LOG_ERROR(error);
+         }
+         else if (!vscode::globalExtensionInstalled())
+         {
+            LOG_WARNING_MESSAGE("The RSW VSCode extension has not been installed.");
+         }
       }
 
       // write the profile to a string, which will be written to the launcher process via stdin

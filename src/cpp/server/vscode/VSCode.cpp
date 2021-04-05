@@ -143,16 +143,6 @@ core::system::Options vscodeOptions()
    return s_options;
 }
 
-bool hasGlobalExtensionsDir()
-{
-   return s_options.end() !=
-          std::find_if(s_options.begin(), s_options.end(),
-                       [](const std::pair<std::string, std::string>& value)
-                       {
-                          return value.first == "--extensions-dir";
-                       });
-}
-
 FilePath userDataDir(const core::system::User& user)
 {
    auto it = std::find_if(s_options.begin(), s_options.end(),
@@ -162,6 +152,22 @@ FilePath userDataDir(const core::system::User& user)
    return  FilePath::resolveAliasedPath(it == s_options.end() ? kDefaultUserDataDir : it->second,
                                        user.getHomePath());
 
+}
+
+FilePath globalExtensionsDir()
+{
+   auto it = std::find_if(s_options.begin(), s_options.end(),
+                       [](const std::pair<std::string, std::string>& value)
+                       {
+                         return value.first == "--extensions-dir";
+                       });
+   return it == s_options.end() ? FilePath() : FilePath(it->second);
+}
+
+bool globalExtensionInstalled()
+{
+   FilePath dir = globalExtensionsDir();
+   return dir.exists() && dir.completePath(extensionDirectoryName()).exists();
 }
 
 FilePath localExtensionsDir(const core::system::User& user)
