@@ -90,7 +90,6 @@ core::system::Options vscodeOptions();
 std::vector<std::string> sessionClusters();
 std::set<std::string> sessionContainerImages();
 
-bool globalExtensionInstalled();
 core::FilePath globalExtensionsDir();
 bool localExtensionInstalled(const core::system::User& user);
 core::Error installLocalExtension(const core::system::User& user);

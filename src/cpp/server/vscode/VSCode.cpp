@@ -74,15 +74,18 @@ const char* kRSWExtensionName = "rstudio-workbench";
 std::string extensionDownloadName()
 {
    std::string name(kRSWExtensionName);
-   name.append(strcat("-", kRSWExtensionVersion));
+   name.append("-");
+   name.append(kRSWExtensionVersion);
    name.append(".vsix");
    return name;
 }
 
 std::string extensionDirectoryName()
 {
-   std::string name(strcat("rstudio.", kRSWExtensionName));
-   name.append(strcat("-", kRSWExtensionVersion));
+   std::string name("rstudio.");
+   name.append(kRSWExtensionName);
+   name.append("-");
+   name.append(kRSWExtensionVersion);
    return name;
 }
 
@@ -222,7 +225,7 @@ Error downloadExtension(const core::system::User& user)
    return Success();
 }
 
-Error installExtension(const core::system::User& user)
+Error installLocalExtension(const core::system::User& user)
 {
    Error error = downloadExtension(user);
    if (error)
@@ -489,6 +492,9 @@ Error initialize()
                       ERROR_LOCATION);
       }
       LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
+
+      if (!vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
+         LOG_WARNING_MESSAGE("The RSW VSCode extension has not been installed.");
 
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,
