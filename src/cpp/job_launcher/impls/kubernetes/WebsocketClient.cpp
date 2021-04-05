@@ -15,6 +15,8 @@
 
 #include "WebsocketClient.hpp"
 
+#include <core/Log.hpp>
+#include <core/http/Ssl.hpp>
 #include <core/http/URL.hpp>
 
 namespace rstudio {
@@ -24,23 +26,18 @@ namespace kubernetes {
 
 using namespace core;
 
-namespace {
-
-websocketpp::lib::shared_ptr<boost::asio::ssl::context> tlsInit(websocketpp::connection_hdl hdl)
-{
-
-   auto ctx = websocketpp::lib::make_shared<boost::asio::ssl::context>(
-            boost::asio::ssl::context::tlsv12_client);
-   return ctx;
-}
-
-} // anonymous namespace
-
 template <bool ssl>
 WebsocketClient<ssl>::WebsocketClient(boost::asio::io_service& ioService,
-                                    const std::string& url,
-                                    const core::http::Headers& requestHeaders) :
-   ioService_(ioService), url_(url), requestHeaders_(requestHeaders), open_(false)
+                                      const std::string& url,
+                                      const core::http::Headers& requestHeaders,
+                                      bool verify,
+                                      const std::string& certificateAuthority) :
+   ioService_(ioService),
+   url_(url),
+   requestHeaders_(requestHeaders),
+   verify_(verify),
+   certificateAuthority_(certificateAuthority),
+   open_(false)
 {
 }
 
@@ -142,13 +139,39 @@ Error WebsocketClient<ssl>::write(const std::string& data)
 template <>
 void WebsocketClient<true>::initTls()
 {
-   pClient_->set_tls_init_handler(&tlsInit);
+   pClient_->set_tls_init_handler(websocketpp::lib::bind(&WebsocketClient::initContext,
+                                                         this->shared_from_this(),
+                                                         websocketpp::lib::placeholders::_1));
+   pClient_->set_socket_init_handler(websocketpp::lib::bind(&WebsocketClient::initSocket,
+                                                            this->shared_from_this(),
+                                                            websocketpp::lib::placeholders::_1,
+                                                            websocketpp::lib::placeholders::_2));
 }
 
 template <>
 void WebsocketClient<false>::initTls()
 {
    // no tls - do nothing
+}
+
+template <bool ssl>
+websocketpp::lib::shared_ptr<boost::asio::ssl::context> WebsocketClient<ssl>::initContext(websocketpp::connection_hdl hdl)
+{
+   auto ctx = websocketpp::lib::make_shared<boost::asio::ssl::context>(
+            boost::asio::ssl::context::sslv23_client);
+   core::http::ssl::initializeSslContext(ctx.get(), verify_, certificateAuthority_);
+   return ctx;
+}
+
+template <bool ssl>
+void WebsocketClient<ssl>::initSocket(websocketpp::connection_hdl,
+                                      boost::asio::ssl::stream<boost::asio::ip::tcp::socket>& sslStream)
+{
+   // TLS v1.3 requires that the SNI be set
+   // note - this is done automatically by websocketpp starting in version 0.6.0
+   // consider upgrading
+   std::string hostname = core::http::URL(url_).hostname();
+   core::http::ssl::initializeSslStream(&sslStream, hostname);
 }
 
 template <bool ssl>
@@ -195,8 +218,7 @@ void WebsocketClient<ssl>::execute(const WebsocketOpenHandler& onOpen,
                                  websocketpp::lib::placeholders::_1));
 
    // init tls (if needed)
-   // handled by template specialization as only
-   // websocketpp tsl template has tsl methods
+   // handled by template specialization
    initTls();
 
    websocketpp::lib::error_code ec;

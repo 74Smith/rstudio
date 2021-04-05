@@ -721,7 +721,7 @@ boost::shared_ptr<IWebsocketClient> KubernetesApi::createWsClient(const std::str
 
    if (useSsl)
    {
-     return boost::make_shared<WsClientSsl>(ioService_, url, headers);
+     return boost::make_shared<WsClientSsl>(ioService_, url, headers, verifySslCerts_, certificateAuthority_);
    }
    else
    {
