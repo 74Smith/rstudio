@@ -16,7 +16,6 @@
 #include "ServerJobLauncher.hpp"
 
 #include <boost/algorithm/string.hpp>
-#include <boost/filesystem.hpp>
 
 #include <core/collection/LruCache.hpp>
 #include <core/ExponentialBackoff.hpp>
@@ -34,7 +33,6 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
-#include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/Xdg.hpp>
 #include <core/text/DcfParser.hpp>
@@ -1607,23 +1605,15 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          }
       }
 
-      // If we're launching a vscode session, ensure our extension is installed.
-      // If we get an error, the session still launches without the extension.
-      if (profile.context.scope.isVSCode() && !vscode::hasGlobalExtensionsDir())
+      // If we're launching a vscode session, ensure our extension is installed. If there is an
+      // error, the session still launches without the extension.
+      if (profile.context.scope.isVSCode() &&
+          !vscode::hasGlobalExtensionsDir() &&
+          !vscode::localExtensionInstalled(user))
       {
-         bool extensionInstalled;
-         error = vscode::localExtensionInstalled(user, extensionInstalled);
+         error = vscode::installExtension(user);
          if (error)
-         {
-            error.addProperty("description", "Could not verify the RSW VSCode extension has been installed.");
             LOG_ERROR(error);
-         }
-         else if (!extensionInstalled)
-         {
-            error = vscode::installExtension(user);
-            if (error)
-               LOG_ERROR(error);
-         }
       }
 
       // write the profile to a string, which will be written to the launcher process via stdin

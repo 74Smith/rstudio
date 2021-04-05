@@ -19,8 +19,6 @@
 #include <core/system/Types.hpp>
 #include <core/system/PosixGroup.hpp>
 
-#include <shared_core/FilePath.hpp>
-
 #include <server/vscode/VSCodeOptions.hpp>
 
 namespace rstudio {
@@ -87,11 +85,11 @@ private:
 };
 
 core::system::Options vscodeOptions();
-bool hasGlobalExtensionsDir();
 std::vector<std::string> sessionClusters();
 std::set<std::string> sessionContainerImages();
 
-core::Error localExtensionInstalled(const core::system::User& user, bool& localExtensionInstalled);
+bool hasGlobalExtensionsDir();
+bool localExtensionInstalled(const core::system::User& user);
 core::Error installExtension(const core::system::User& user);
 
 core::Error sessionPassword(const std::string& sessionId,

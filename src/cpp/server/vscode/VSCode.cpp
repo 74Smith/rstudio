@@ -18,8 +18,6 @@
 #include <core/RegexUtils.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
-#include <core/system/Xdg.hpp>
-#include <core/text/DcfParser.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
@@ -70,10 +68,23 @@ std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
 const char* kDefaultUserDataDir = "~/.local/share/code-server";
-const char* kRSWExtensionName = "rstudio.rstudio-workbench";
 const char* kRSWExtensionVersion = "0.0.10";
-const char* kRSWExtensionVSIXName =
-   strcat(strcat("rstudio-workbench-", kRSWExtensionVersion), ".vsix");
+const char* kRSWExtensionName = "rstudio-workbench";
+
+std::string extensionDownloadName()
+{
+   std::string name(kRSWExtensionName);
+   name.append(strcat("-", kRSWExtensionVersion));
+   name.append(".vsix");
+   return name;
+}
+
+std::string extensionDirectoryName()
+{
+   std::string name(strcat("rstudio.", kRSWExtensionName));
+   name.append(strcat("-", kRSWExtensionVersion));
+   return name;
+}
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
 {
@@ -134,24 +145,22 @@ core::system::Options vscodeOptions()
 
 bool hasGlobalExtensionsDir()
 {
-   auto it = std::find_if(s_options.begin(), s_options.end(),
-                          [](const std::pair<std::string, std::string>& value)
-                          {
-                             return value.first == "--extensions-dir";
-                          });
-   return (it != s_options.end());
+   return s_options.end() !=
+          std::find_if(s_options.begin(), s_options.end(),
+                       [](const std::pair<std::string, std::string>& value)
+                       {
+                          return value.first == "--extensions-dir";
+                       });
 }
 
 FilePath userDataDir(const core::system::User& user)
 {
-   auto it = std::find_if(s_options.begin(),
-                          s_options.end(),
+   auto it = std::find_if(s_options.begin(), s_options.end(),
                           [](const std::pair<std::string, std::string>& value) {
                             return value.first == "--user-data-dir";
                           });
-   return  FilePath::resolveAliasedPath(it == s_options.end() ?
-                                           kDefaultUserDataDir : it->second,
-                                        user.getHomePath());
+   return  FilePath::resolveAliasedPath(it == s_options.end() ? kDefaultUserDataDir : it->second,
+                                       user.getHomePath());
 
 }
 
@@ -160,41 +169,23 @@ FilePath localExtensionsDir(const core::system::User& user)
    return userDataDir(user).completePath("/extensions");
 }
 
-Error localExtensionInstalled(const core::system::User& user, bool& localExtensionInstalled)
+bool localExtensionInstalled(const core::system::User& user)
 {
    FilePath dir = localExtensionsDir(user);
-   if (!dir.exists())
-      localExtensionInstalled = false;
-   else
-   {
-      std::vector<FilePath> children;
-      Error error = dir.getChildren(children);
-      if (error)
-         return error;
-
-   std::vector<FilePath>::iterator it = std::find_if(children.begin(), children.end(),
-      [](const FilePath& path)
-      {
-         return (path.isDirectory() &&
-                 boost::algorithm::contains(path.getFilename(), kRSWExtensionName));
-      });
-      localExtensionInstalled = (it != children.end());
-   }
-
-   return Success();
+   return dir.exists() && dir.completePath(extensionDirectoryName()).exists();
 }
 
 Error downloadExtension(const core::system::User& user)
 {
    FilePath dir = userDataDir(user);
-   if (dir.completeChildPath(kRSWExtensionVSIXName).exists())
+   std::string vsixFileName = extensionDownloadName();
+   if (dir.completeChildPath(vsixFileName).exists())
    {
       return Success();
    }
 
    std::string downloadExtensionCommand = "curl -L https://rsw-vscode-extension.s3.amazonaws.com/" +
-      std::string(kRSWExtensionVSIXName) + " -o" + dir.getAbsolutePath() + "/" +
-      kRSWExtensionVSIXName;
+      vsixFileName + " -o" + dir.getAbsolutePath() + "/" + vsixFileName;
 
    core::system::ProcessOptions options;
    options.runAsUser = user.getUsername();
@@ -243,7 +234,7 @@ Error installExtension(const core::system::User& user)
 
    std::string installExtensionCommand =
        vscode::options().exe() + " --install-extension " +
-       userDataDir(user).completeChildPath(kRSWExtensionVSIXName).getAbsolutePath();
+       userDataDir(user).completeChildPath(extensionDownloadName()).getAbsolutePath();
 
    core::system::ProcessOptions options;
    options.runAsUser = user.getUsername();
@@ -333,10 +324,15 @@ std::string CodeServerVersion::toStr() const
 
 bool CodeServerVersion::isExtensionCompatible() const
 {
-   if (std::string(kRSWExtensionVersion).compare("0.0.10") == 0)
+   if (std::string(kRSWExtensionVersion) == "0.0.10")
    {
       if (versionMajor() < 3 || versionMinor() < 8 || versionMajor() < 1)
          return false;
+   }
+   else
+   {
+      LOG_WARNING_MESSAGE(
+          "Unexpected VSCode extension version - extension may not be properly installed.");
    }
    return true;
 }
