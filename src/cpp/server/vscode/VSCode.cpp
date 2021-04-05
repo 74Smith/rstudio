@@ -178,20 +178,20 @@ bool localExtensionInstalled(const core::system::User& user)
 Error downloadExtension(const core::system::User& user)
 {
    FilePath dir = userDataDir(user);
-   std::string vsixFileName = extensionDownloadName();
-   if (dir.completeChildPath(vsixFileName).exists())
+   std::string downloadName = extensionDownloadName();
+   if (dir.completeChildPath(downloadName).exists())
    {
       return Success();
    }
 
-   std::string downloadExtensionCommand = "curl -L https://rsw-vscode-extension.s3.amazonaws.com/" +
-      vsixFileName + " -o" + dir.getAbsolutePath() + "/" + vsixFileName;
+   std::string command = "curl -L https://rsw-vscode-extension.s3.amazonaws.com/" + downloadName +
+                         " -o" + dir.getAbsolutePath() + "/" + downloadName;
 
    core::system::ProcessOptions options;
    options.runAsUser = user.getUsername();
 
    core::system::ProcessResult result;
-   core::system::SyncChildProcess child(downloadExtensionCommand, options);
+   core::system::SyncChildProcess child(command, options);
    Error error = child.run(std::string(), &result);
    if (error)
    {
@@ -201,19 +201,17 @@ Error downloadExtension(const core::system::User& user)
    if (result.exitStatus != 0)
    {
       return(Error(errc::vscodeCategory(),
-          result.exitStatus,
-          "Could not install RSW VSCode extension. Command '" + downloadExtensionCommand +
-              "' failed with exit code " + safe_convert::numberToString(result.exitStatus) +
-              "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr,
-          ERROR_LOCATION));
+                   result.exitStatus,
+                   "Could not install RSW VSCode extension. Command '" + command +
+                       "' failed with exit code " +
+                       safe_convert::numberToString(result.exitStatus) +
+                       "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr,
+                   ERROR_LOCATION));
    }
-   else if (!result.stdErr.empty())
+   if (!result.stdErr.empty())
    {
-      return(Error(errc::vscodeCategory(),
-          errc::Success,
-          "Download RSW VSCode extension '" + downloadExtensionCommand +
-              "' returned error output: " + result.stdErr,
-          ERROR_LOCATION));
+      LOG_WARNING_MESSAGE("Download RSW VSCode extension '" + command +
+                          "' returned error output: " + result.stdErr);
    }
    return Success();
 }
@@ -232,28 +230,27 @@ Error installExtension(const core::system::User& user)
                     ERROR_LOCATION));
    }
 
-   std::string installExtensionCommand =
-       vscode::options().exe() + " --install-extension " +
-       userDataDir(user).completeChildPath(extensionDownloadName()).getAbsolutePath();
+   FilePath extensionPath = userDataDir(user).completeChildPath(extensionDownloadName());
+   std::string command =
+       vscode::options().exe() + " --install-extension " + extensionPath.getAbsolutePath();
 
    core::system::ProcessOptions options;
    options.runAsUser = user.getUsername();
 
-   core::system::SyncChildProcess child(installExtensionCommand, options);
+   core::system::SyncChildProcess child(command, options);
    core::system::ProcessResult result;
    error = child.run(std::string(), &result);
    if (error)
    {
-      error.addProperty("description",
-                        "Could not install RSW VSCode extension.");
+      error.addProperty("description", "Could not install RSW VSCode extension.");
       return error;
    }
    if (result.exitStatus != 0)
    {
       return (Error(errc::vscodeCategory(),
                     result.exitStatus,
-                    "Could not install RSW VSCode extension. Command '" +
-                        installExtensionCommand + "' failed with exit code " +
+                    "Could not install RSW VSCode extension. Command '" + command +
+                        "' failed with exit code " +
                         safe_convert::numberToString(result.exitStatus) +
                         "\nStdout: " + result.stdOut +
                         "\nStderr: " + result.stdErr,
@@ -261,11 +258,8 @@ Error installExtension(const core::system::User& user)
    }
    if (!result.stdErr.empty())
    {
-      return (Error(errc::vscodeCategory(),
-                    errc::Success,
-                    "Install RSW VSCode extension '" + installExtensionCommand +
-                    "' returned error output: " + result.stdErr,
-                    ERROR_LOCATION));
+      LOG_WARNING_MESSAGE("Install RSW VSCode extension '" + command + "' returned error output: " +
+                          result.stdErr);
    }
    return Success();
 }
