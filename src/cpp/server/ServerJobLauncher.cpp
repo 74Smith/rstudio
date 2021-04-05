@@ -1607,11 +1607,12 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          }
       }
 
-      // if there isn't a global extensions directory, ensure our extension is installed
+      // If we're launching a vscode session, ensure our extension is installed.
+      // If we get an error, the session still launches without the extension.
       if (profile.context.scope.isVSCode() && !vscode::hasGlobalExtensionsDir())
       {
          bool extensionInstalled;
-         Error error = vscode::localExtensionInstalled(user, extensionInstalled);
+         error = vscode::localExtensionInstalled(user, extensionInstalled);
          if (error)
          {
             error.addProperty("description", "Could not verify the RSW VSCode extension has been installed.");
@@ -1619,9 +1620,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          }
          else if (!extensionInstalled)
          {
-               error = vscode::installExtension(user);
-               if (error)
-                  LOG_ERROR(error);
+            error = vscode::installExtension(user);
+            if (error)
+               LOG_ERROR(error);
          }
       }
 

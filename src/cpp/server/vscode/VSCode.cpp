@@ -69,10 +69,11 @@ core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-const std::string DEFAULT_LOCAL_EXTENSIONS_DIR = "~/.local/share/code-server/extensions";
-const std::string RSW_EXT_NAME = "rstudio.rstudio-workbench";
-const std::string RSW_EXT_VERSION = "0.0.10";
-const std::string RSW_EXT_VSIX = "rstudio-workbench-" + RSW_EXT_VERSION + ".vsix";
+const char* kDefaultUserDataDir = "~/.local/share/code-server";
+const char* kRSWExtensionName = "rstudio.rstudio-workbench";
+const char* kRSWExtensionVersion = "0.0.10";
+const char* kRSWExtensionVSIXName =
+   strcat(strcat("rstudio-workbench-", kRSWExtensionVersion), ".vsix");
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
 {
@@ -141,47 +142,59 @@ bool hasGlobalExtensionsDir()
    return (it != s_options.end());
 }
 
-FilePath localExtensionsDir(const core::system::User& user)
+FilePath userDataDir(const core::system::User& user)
 {
    auto it = std::find_if(s_options.begin(),
                           s_options.end(),
                           [](const std::pair<std::string, std::string>& value) {
-                             return value.first == "--global-data-dir";
+                            return value.first == "--user-data-dir";
                           });
-   return FilePath::resolveAliasedPath(it == s_options.end() ?
-                                          DEFAULT_LOCAL_EXTENSIONS_DIR : it->second,
-                                       user.getHomePath());
+   return  FilePath::resolveAliasedPath(it == s_options.end() ?
+                                           kDefaultUserDataDir : it->second,
+                                        user.getHomePath());
+
+}
+
+FilePath localExtensionsDir(const core::system::User& user)
+{
+   return userDataDir(user).completePath("/extensions");
 }
 
 Error localExtensionInstalled(const core::system::User& user, bool& localExtensionInstalled)
 {
    FilePath dir = localExtensionsDir(user);
-   std::vector<FilePath> children;
-   Error error = dir.getChildren(children);
-   if (error)
-      return error;
+   if (!dir.exists())
+      localExtensionInstalled = false;
+   else
+   {
+      std::vector<FilePath> children;
+      Error error = dir.getChildren(children);
+      if (error)
+         return error;
 
    std::vector<FilePath>::iterator it = std::find_if(children.begin(), children.end(),
       [](const FilePath& path)
       {
          return (path.isDirectory() &&
-                 boost::algorithm::contains(path.getFilename(), RSW_EXT_NAME));
+                 boost::algorithm::contains(path.getFilename(), kRSWExtensionName));
       });
-   localExtensionInstalled = (it != children.end());
+      localExtensionInstalled = (it != children.end());
+   }
 
    return Success();
 }
 
 Error downloadExtension(const core::system::User& user)
 {
-   FilePath dir = localExtensionsDir(user);
-   if (dir.completeChildPath(RSW_EXT_VSIX).exists())
+   FilePath dir = userDataDir(user);
+   if (dir.completeChildPath(kRSWExtensionVSIXName).exists())
    {
       return Success();
    }
 
    std::string downloadExtensionCommand = "curl -L https://rsw-vscode-extension.s3.amazonaws.com/" +
-      RSW_EXT_VSIX + " -o" + dir.getAbsolutePath() + "/" + RSW_EXT_VSIX;
+      std::string(kRSWExtensionVSIXName) + " -o" + dir.getAbsolutePath() + "/" +
+      kRSWExtensionVSIXName;
 
    core::system::ProcessOptions options;
    options.runAsUser = user.getUsername();
@@ -228,17 +241,16 @@ Error installExtension(const core::system::User& user)
                     ERROR_LOCATION));
    }
 
-   FilePath dir = localExtensionsDir(user);
    std::string installExtensionCommand =
        vscode::options().exe() + " --install-extension " +
-       dir.getAbsolutePath() + "/rstudio-workbench-0.0.10.vsix";
+       userDataDir(user).completeChildPath(kRSWExtensionVSIXName).getAbsolutePath();
 
    core::system::ProcessOptions options;
    options.runAsUser = user.getUsername();
 
    core::system::SyncChildProcess child(installExtensionCommand, options);
    core::system::ProcessResult result;
-   Error error = child.run(std::string(), &result);
+   error = child.run(std::string(), &result);
    if (error)
    {
       error.addProperty("description",
@@ -321,7 +333,7 @@ std::string CodeServerVersion::toStr() const
 
 bool CodeServerVersion::isExtensionCompatible() const
 {
-   if (RSW_EXT_VERSION == "0.0.10")
+   if (std::string(kRSWExtensionVersion).compare("0.0.10") == 0)
    {
       if (versionMajor() < 3 || versionMinor() < 8 || versionMajor() < 1)
          return false;
