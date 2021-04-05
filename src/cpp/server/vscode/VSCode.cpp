@@ -18,6 +18,8 @@
 #include <core/RegexUtils.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
+#include <core/system/Xdg.hpp>
+#include <core/text/DcfParser.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
@@ -45,11 +47,32 @@ namespace vscode {
 
 const std::string CodeServerVersion::DEFAULT_VERSION = "3.8.1";
 
+namespace errc {
+
+enum errc_t
+{
+   Success = 0,
+   IncompatibleVersions = 1
+};
+
+const std::string& vscodeCategory()
+{
+   static const std::string vscodeCategory = "vscode_error";
+   return vscodeCategory;
+}
+
+} // errc namespace
+
 namespace {
 
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
+
+const std::string DEFAULT_LOCAL_EXTENSIONS_DIR = "~/.local/share/code-server/extensions";
+const std::string RSW_EXT_NAME = "rstudio.rstudio-workbench";
+const std::string RSW_EXT_VERSION = "0.0.10";
+const std::string RSW_EXT_VSIX = "rstudio-workbench-" + RSW_EXT_VERSION + ".vsix";
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
 {
@@ -108,6 +131,142 @@ core::system::Options vscodeOptions()
    return s_options;
 }
 
+bool hasGlobalExtensionsDir()
+{
+   auto it = std::find_if(s_options.begin(), s_options.end(),
+                          [](const std::pair<std::string, std::string>& value)
+                          {
+                             return value.first == "--extensions-dir";
+                          });
+   return (it != s_options.end());
+}
+
+FilePath localExtensionsDir(const core::system::User& user)
+{
+   auto it = std::find_if(s_options.begin(),
+                          s_options.end(),
+                          [](const std::pair<std::string, std::string>& value) {
+                             return value.first == "--global-data-dir";
+                          });
+   return FilePath::resolveAliasedPath(it == s_options.end() ?
+                                          DEFAULT_LOCAL_EXTENSIONS_DIR : it->second,
+                                       user.getHomePath());
+}
+
+Error localExtensionInstalled(const core::system::User& user, bool& localExtensionInstalled)
+{
+   FilePath dir = localExtensionsDir(user);
+   std::vector<FilePath> children;
+   Error error = dir.getChildren(children);
+   if (error)
+      return error;
+
+   std::vector<FilePath>::iterator it = std::find_if(children.begin(), children.end(),
+      [](const FilePath& path)
+      {
+         return (path.isDirectory() &&
+                 boost::algorithm::contains(path.getFilename(), RSW_EXT_NAME));
+      });
+   localExtensionInstalled = (it != children.end());
+
+   return Success();
+}
+
+Error downloadExtension(const core::system::User& user)
+{
+   FilePath dir = localExtensionsDir(user);
+   if (dir.completeChildPath(RSW_EXT_VSIX).exists())
+   {
+      return Success();
+   }
+
+   std::string downloadExtensionCommand = "curl -L https://rsw-vscode-extension.s3.amazonaws.com/" +
+      RSW_EXT_VSIX + " -o" + dir.getAbsolutePath() + "/" + RSW_EXT_VSIX;
+
+   core::system::ProcessOptions options;
+   options.runAsUser = user.getUsername();
+
+   core::system::ProcessResult result;
+   core::system::SyncChildProcess child(downloadExtensionCommand, options);
+   Error error = child.run(std::string(), &result);
+   if (error)
+   {
+      error.addProperty("description", "Could not install RSW VSCode extension");
+      return error;
+   }
+   if (result.exitStatus != 0)
+   {
+      return(Error(errc::vscodeCategory(),
+          result.exitStatus,
+          "Could not install RSW VSCode extension. Command '" + downloadExtensionCommand +
+              "' failed with exit code " + safe_convert::numberToString(result.exitStatus) +
+              "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr,
+          ERROR_LOCATION));
+   }
+   else if (!result.stdErr.empty())
+   {
+      return(Error(errc::vscodeCategory(),
+          errc::Success,
+          "Download RSW VSCode extension '" + downloadExtensionCommand +
+              "' returned error output: " + result.stdErr,
+          ERROR_LOCATION));
+   }
+   return Success();
+}
+
+Error installExtension(const core::system::User& user)
+{
+   Error error = downloadExtension(user);
+   if (error)
+      return error;
+
+   if (!codeServerVersion().isExtensionCompatible())
+   {
+      return (Error(errc::vscodeCategory(),
+                    errc::IncompatibleVersions,
+                    "Could not install RSW VSCode extension; unsupported version of code-server.",
+                    ERROR_LOCATION));
+   }
+
+   FilePath dir = localExtensionsDir(user);
+   std::string installExtensionCommand =
+       vscode::options().exe() + " --install-extension " +
+       dir.getAbsolutePath() + "/rstudio-workbench-0.0.10.vsix";
+
+   core::system::ProcessOptions options;
+   options.runAsUser = user.getUsername();
+
+   core::system::SyncChildProcess child(installExtensionCommand, options);
+   core::system::ProcessResult result;
+   Error error = child.run(std::string(), &result);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not install RSW VSCode extension.");
+      return error;
+   }
+   if (result.exitStatus != 0)
+   {
+      return (Error(errc::vscodeCategory(),
+                    result.exitStatus,
+                    "Could not install RSW VSCode extension. Command '" +
+                        installExtensionCommand + "' failed with exit code " +
+                        safe_convert::numberToString(result.exitStatus) +
+                        "\nStdout: " + result.stdOut +
+                        "\nStderr: " + result.stdErr,
+                    ERROR_LOCATION));
+   }
+   if (!result.stdErr.empty())
+   {
+      return (Error(errc::vscodeCategory(),
+                    errc::Success,
+                    "Install RSW VSCode extension '" + installExtensionCommand +
+                    "' returned error output: " + result.stdErr,
+                    ERROR_LOCATION));
+   }
+   return Success();
+}
+
 std::vector<std::string> sessionClusters()
 {
    return s_sessionClusters;
@@ -158,6 +317,16 @@ std::string CodeServerVersion::toStr() const
    return safe_convert::numberToString(versionMajor()) + "." +
           safe_convert::numberToString(versionMinor()) + "." +
           safe_convert::numberToString(versionPatch());
+}
+
+bool CodeServerVersion::isExtensionCompatible() const
+{
+   if (RSW_EXT_VERSION == "0.0.10")
+   {
+      if (versionMajor() < 3 || versionMinor() < 8 || versionMajor() < 1)
+         return false;
+   }
+   return true;
 }
 
 void CodeServerVersion::parseVersion(const std::string& versionStr,

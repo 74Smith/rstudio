@@ -17,6 +17,9 @@
 #define SERVER_VSCODE_HPP
 
 #include <core/system/Types.hpp>
+#include <core/system/PosixGroup.hpp>
+
+#include <shared_core/FilePath.hpp>
 
 #include <server/vscode/VSCodeOptions.hpp>
 
@@ -70,6 +73,8 @@ public:
    int versionMinor() const { return versionMinor_; }
    int versionPatch() const { return versionPatch_; }
 
+   bool isExtensionCompatible() const;
+
 private:
    void initialize(const CodeServerVersionInfo& info);
    void parseVersion(const std::string& versionStr,
@@ -82,8 +87,12 @@ private:
 };
 
 core::system::Options vscodeOptions();
+bool hasGlobalExtensionsDir();
 std::vector<std::string> sessionClusters();
 std::set<std::string> sessionContainerImages();
+
+core::Error localExtensionInstalled(const core::system::User& user, bool& localExtensionInstalled);
+core::Error installExtension(const core::system::User& user);
 
 core::Error sessionPassword(const std::string& sessionId,
                             std::string* pPassword);

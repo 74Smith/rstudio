@@ -1607,54 +1607,21 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          }
       }
 
-      if (profile.context.scope.isVSCode())
+      // if there isn't a global extensions directory, ensure our extension is installed
+      if (profile.context.scope.isVSCode() && !vscode::hasGlobalExtensionsDir())
       {
-         auto it = std::find_if(profile.config.args.begin(), profile.config.args.end(),
-                                [](const std::pair<std::string, std::string>& value)
-                                {
-                                  return value.first == "--extensions-dir";
-                                });
-         // if there isn't a global extensions directory, ensure our extension is installed
-         if (it == profile.config.args.end())
+         bool extensionInstalled;
+         Error error = vscode::localExtensionInstalled(user, extensionInstalled);
+         if (error)
          {
-            // get folder contents of ~/.local/share/code-server/extensions and check for
-            // rstudio.rstudio-workbench-*. If not present, install extension
-            std::string defaultExtensionsDir = "~/.local/share/code-server/extensions";
-            FilePath extensionsDir(defaultExtensionsDir);
-            if (extensionsDir.isDirectory())
-            {
-               std::vector<FilePath> contents;
-               Error error = extensionsDir.getChildren(contents);
+            error.addProperty("description", "Could not verify the RSW VSCode extension has been installed.");
+            LOG_ERROR(error);
+         }
+         else if (!extensionInstalled)
+         {
+               error = vscode::installExtension(user);
                if (error)
-               {
                   LOG_ERROR(error);
-               }
-               std::vector<FilePath>::iterator it =
-                  std::find_if(contents.begin(), contents.end(), [](FilePath path){
-                     return (path.isDirectory() && boost::algorithm::contains(
-                             path.getFilename(), "rstudio.rstudio.workbench"));
-               });
-               // if the extension directory, doesn't exist install extension
-            }
-            std::string installExtensionCommand = vscode::options().exe() +
-               " --install-extension /tmp/rstudio-workbench-0.0.10.vsix";
-            core::system::ProcessOptions options;
-            options.runAsUser = profile.context.username;
-            core::system::SyncChildProcess child(installExtensionCommand, options);
-            core::system::ProcessResult result;
-            Error error = child.run(std::string(), &result);
-            if (error)
-            {
-               error.addProperty("description", "Could not install RSW VSCode extension.");
-               LOG_ERROR(error);
-            }
-            if (!result.exitStatus != 0)
-               LOG_ERROR_MESSAGE("Could not install RSW VSCode extension. Command " + installExtensionCommand +
-                                 " failed with exit code " + safe_convert::numberToString(result.exitStatus) +
-                                 "\nStdout: " + result.stdOut + "\nStderr 387438: " + result.stdErr);
-            else if (!result.stdErr.empty())
-               LOG_INFO_MESSAGE("VSCode code-server install-extension command " + installExtensionCommand +
-                                " returned error output: " + result.stdErr);
          }
       }
 
