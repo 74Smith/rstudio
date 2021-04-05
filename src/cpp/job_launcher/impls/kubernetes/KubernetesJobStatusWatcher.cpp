@@ -67,7 +67,10 @@ KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobReposi
    podWatchFailures_(0),
    eventWatchFailures_(0),
    serviceWatchFailures_(0),
-   watchId_(0)
+   watchId_(0),
+   podWatchSyncError_(false),
+   eventWatchSyncError_(false),
+   serviceWatchSyncError_(false)
 {
 }
 
@@ -296,6 +299,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
       return;
 
    eventWatchFailures_ = 0;
+   eventWatchSyncError_ = false;
 
    util::debugLog([&]()
    {
@@ -456,6 +460,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       return;
 
    podWatchFailures_ = 0;
+   podWatchSyncError_ = false;
 
    util::debugLog([&]()
    {
@@ -845,6 +850,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
       return;
 
    serviceWatchFailures_ = 0;
+   serviceWatchSyncError_ = false;
 
    util::debugLog([&]()
    {
@@ -1018,26 +1024,58 @@ bool KubernetesJobStatusWatcher::handleWatchError(const json::Object& watchObj,
       }
       else if (code == 410)
       {
-         // parse the last acceptable version from the message
-         size_t pos = message.find_last_of('(');
-         if (pos != std::string::npos)
+         // if this is the 2nd time we've failed to connect to the watch due to the resource
+         // version being too old, then we need to clear the resource version to resync - it's
+         // possible that in the time it takes for us to retry the watch operation, the previously
+         // reported "acceptable" version by Kubernetes is already gone, such as if this is a very
+         // busy cluster - prevent the possibility of becoming stuck in an infinite loop of trying
+         // to synchronize by just requesting the current status
+         bool forceReset = false;
+         switch (watchType)
          {
-            std::string resourceVersion = message.substr(pos + 1, message.size() - pos - 2);
 
-            switch (watchType)
+            case WatchType::PodWatch:
+               forceReset = podWatchSyncError_.exchange(true);
+               break;
+            case WatchType::EventWatch:
+               forceReset = eventWatchSyncError_.exchange(true);
+               break;
+            case WatchType::ServiceWatch:
+               forceReset = serviceWatchSyncError_.exchange(true);
+               break;
+         }
+
+         if (!forceReset)
+         {
+            // parse the last acceptable version from the message
+            size_t pos = message.find_last_of('(');
+            if (pos != std::string::npos)
             {
-               case WatchType::PodWatch:
-                  setResourceVersion(resourceVersion, lastPodVersion_);
-                  break;
-               case WatchType::EventWatch:
-                  setResourceVersion(resourceVersion, lastEventVersion_);
-                  break;
-               case WatchType::ServiceWatch:
-                  setResourceVersion(resourceVersion, lastServiceVersion_);
-                  break;
-            }
+               std::string resourceVersion = message.substr(pos + 1, message.size() - pos - 2);
 
-            clearResourceVersion = false;
+               switch (watchType)
+               {
+                  case WatchType::PodWatch:
+                     setResourceVersion(resourceVersion, lastPodVersion_);
+                     break;
+                  case WatchType::EventWatch:
+                     setResourceVersion(resourceVersion, lastEventVersion_);
+                     break;
+                  case WatchType::ServiceWatch:
+                     setResourceVersion(resourceVersion, lastServiceVersion_);
+                     break;
+               }
+
+               clearResourceVersion = false;
+            }
+         }
+         else
+         {
+            util::debugLog([&]()
+            {
+               return "Clearing resource version for " + watchTypeToStr(watchType) +
+                      " to prevent continued desync";
+            });
          }
       }
 
