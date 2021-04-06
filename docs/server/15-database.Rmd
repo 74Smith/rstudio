@@ -137,7 +137,7 @@ If preparing RStudio configuration files on one system for deployment on other s
 
 #### PostgreSQL Connection Testing and Troubleshooting
 
-Once the settings have been entered in `/etc/rstudio/database.conf`, use the `sudo rstudio-server verify-connection` command to test connectivity and quickly view errors and warnings.
+Once the settings have been entered in `/etc/rstudio/database.conf`, use the `sudo rstudio-server verify-installation` command to test connectivity and quickly view errors and warnings.
 
 ## Migration
 
