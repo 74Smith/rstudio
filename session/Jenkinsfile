@@ -43,7 +43,7 @@ messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirec
 try {
     timestamps {
         def containers = [
-          [os: 'bionic', arch: 'x86_64'],
+          [os: 'bionic', arch: 'amd64'],
           [os: 'centos7', arch: 'x86_64'],
           [os: 'centos8', arch: 'x86_64'],
           [os: 'debian9', arch: 'x86_64'],
