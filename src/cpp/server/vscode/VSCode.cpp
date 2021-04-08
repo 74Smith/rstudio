@@ -162,9 +162,15 @@ FilePath globalExtensionsDir()
    auto it = std::find_if(s_options.begin(), s_options.end(),
                        [](const std::pair<std::string, std::string>& value)
                        {
-                         return value.first == "--extensions-dir";
+                          return boost::contains(value.first, "--extensions-dir=");
                        });
-   return it == s_options.end() ? FilePath() : FilePath(it->second);
+   if (it == s_options.end())
+      return FilePath();
+   else
+   {
+      size_t pos = it->first.find('=') + 1;
+      return FilePath(it->first.substr(pos));
+   }
 }
 
 bool globalExtensionInstalled()
