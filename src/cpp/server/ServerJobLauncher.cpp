@@ -33,6 +33,7 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/Xdg.hpp>
 #include <core/text/DcfParser.hpp>
@@ -1272,6 +1273,59 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.environment.push_back({kVSCodePortTokenEnvVar, server_core::generateNewPortToken()});
 
       pProfile->config.args = args;
+
+      // If were using a global extensions directory, disable the marketplace if the user doesn't
+      // have write access to the extensions directory
+      FilePath extensionsDir = vscode::globalExtensionsDir();
+      if (!extensionsDir.isEmpty())
+      {
+         // Confirm that the marketplace variables haven't already been set by the user
+         auto it = std::find_if(s_environment.begin(), s_environment.end(),
+          [](const EnvironmentConfigEntry& entry)
+          {
+              return entry.environment.end() !=
+                 std::find_if(entry.environment.begin(), entry.environment.end(),
+                  [](const std::pair<std::string, std::string>& value)
+                  {
+                     return value.first == "SERVICE_URL" || value.first == "ITEM_URL";
+                  });
+          });
+         if (it == s_environment.end())
+         {
+            bool writeable = false;
+            core::system::ProcessOptions options;
+            options.runAsUser = pProfile->context.username;
+            core::system::ProcessResult result;
+            std::string command = "test -w " + extensionsDir.getAbsolutePath() + "; echo $?";
+            core::system::SyncChildProcess child(command, options);
+            Error error = child.run(std::string(), &result);
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
+            if (result.exitStatus != 0)
+            {
+               LOG_ERROR_MESSAGE("FAILED! with code " + safe_convert::numberToString(result.exitStatus) +
+                                 "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr);
+            }
+            else if (!result.stdErr.empty())
+            {
+               LOG_ERROR_MESSAGE("Failed well with error: " + result.stdErr);
+            }
+            else if (!error)
+            {
+               if (result.stdOut.at(0) == '0')
+               {
+                  writeable = true;
+               }
+            }
+            if (!writeable)
+            {
+               pProfile->config.environment.push_back({"SERVICE_URL", "-"});
+               pProfile->config.environment.push_back({"ITEM_URL", "-"});
+            }
+         }
+      }
 
       // disable automatic update prompt - due to versioning, the flag to use is different
       // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
