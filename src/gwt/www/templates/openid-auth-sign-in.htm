@@ -10,24 +10,7 @@
 <link rel="stylesheet" href="rstudio.css" type="text/css"/>
 <link rel="stylesheet" href="signin.css" type="text/css"/>
 
-<script>
-   var activeSignIn = false;
-   function disableMe()
-   {
-      activeSignIn = true;
-      if (document.getElementById('signinbutton').disabled)
-      {
-         return false;
-      }
-      document.getElementById('staySignedIn').disabled = true;
-      document.getElementById('signinbutton').disabled = true;
-      document.getElementById('signinbutton').classList.add('disabled');
-      document.getElementById('spinner').classList.remove('signin-hidden');
-      document.getElementById('progress-message').innerText = "Signing in";
-      return true;
-   }
-
-</script>
+<script type="text/javascript" src="js/signin.js"></script>
 
 <style type="text/css">
 
@@ -39,7 +22,7 @@
 
 </head>
 
-<body onLoad="document.login_form.signinbutton.focus()">
+<body>
 
 <header id="banner">
   <div id="logo">
@@ -58,7 +41,7 @@
 
 <form name='login_form' action='#action#'
       method='POST' enctype='application/x-www-form-urlencoded'
-      onsubmit='return disableMe();'>
+      onsubmit='return verifyMe();'>
 
 <table role="presentation" id="border" align="center" width="100%">
   <tr>
@@ -68,7 +51,7 @@
           <h1 id="caption_header" class="caption">Sign into RStudio with OpenID Connect</h1>
           <div style="display: #staySignedInDisplay#;">
             <input type="checkbox" name="staySignedIn" id="staySignedIn" value="1"/>
-            <label for="staySignedIn">Stay signed in when browser closes</label>
+            <label id="staySignedInLabel" for="staySignedIn">Stay signed in when browser closes</label>
             <p style="display: #authTimeoutMinutesDisplay#;">
               <span style="font-size:10px">You will automatically be signed out after #authTimeoutMinutes# minutes of inactivity.</span>
           </p>
@@ -103,63 +86,6 @@
 </div>
 
 </main>
-<script type="text/javascript">
-  function speakError() {
-    document.getElementById("live-error").innerText = document.getElementById("errortext").innerText;
-  }
-  function showError(errorMessage) {
-    var errorDiv = document.getElementById('errorpanel');
-    errorDiv.innerHTML = '';
-    var errorp = document.createElement('p');
-    errorp.id = "errortext";
-    errorDiv.appendChild(errorp);
-    if (typeof(errorp.innerText) == 'undefined')
-        errorp.textContent = errorMessage;
-    else
-        errorp.innerText = errorMessage;
-    errorDiv.style.display = 'block';
-    speakError();
-  }
-  
-  // polling itself to see if the sign in page is still needed.
-  // we may be here because our cookies expired and there might
-  // be multiple tabs in the same situation. if one of those tabs
-  // sign in back, a new cookie will be sent in this probing what
-  // will cause a different url we should visit to be returned
-  // skipping the need of a sign in attempt in all other tabs.
-  setInterval(function() {
-    if (activeSignIn)
-      return;
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", "./", true);
-    xhr.onreadystatechange = function() {
-      if (activeSignIn)
-        return;
-      try {
-        if (xhr.readyState == 4) {
-          if (xhr.status == 200) {
-            var url = xhr.responseURL.split('?')[0];
-            var href = location.href.split('?')[0];
-            var isSignIn = url === href;
-            var controls = document.getElementById("controls");
-            var goback = document.getElementById("goback");
-            if (!isSignIn) {
-              responseURL = url;
-              controls.classList.add('signinhidden');
-              goback.classList.remove('signinhidden');
-            } else {
-              controls.classList.remove('signinhidden');
-              goback.classList.add('signinhidden');
-            }
-          }
-        }
-      } catch (exception) {
-        showError("Error: " + exception);
-      }
-    };
-    xhr.send(null);
-  }, 1000);
-</script>
 </body>
 
 </html>
