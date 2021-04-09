@@ -144,19 +144,26 @@ In order to synchronize the creation of sessions across multiple nodes RStudio W
 $ /usr/lib/rstudio-server/bin/locktester
 ```
 
-The first node you execute the utility from should print the following message:
+The first node you execute the utility from should indicate the types of locks it was able to acquire, for example:
 
-```ini
-*** File Lock Acquired ***
+```
+* Acquired advisory lock
+* Acquired link-based lock
 ```
 
 After the message is printed the process will pause so that it can retain the lock (you can cause it to release the lock by interrupting it e.g. via Ctrl+C).
 
-The second and subsequent nodes you execute the utility from should print the following message:
+The second and subsequent nodes you execute the utility will attempt to acquire the lock. A message will be printed to the console indicating which type of locks are supported, for example:
 
-```ini
-Unable to Acquire File Lock
+
 ```
+* Acquired advisory lock
+* Unable to acquire link-based lock
+
+Your filesystem appears to support link-based locks.
+```
+
+In this example, advisory locks are not supported (because both nodes were able to acquire an advisory lock), but link-based locks are. See [[Lock Configuration]] for more information on configuring lock types.
 
 If you interrupt the first node (e.g. via Ctrl+C) the lock will be released and you can then acquire it from the other nodes.
 
