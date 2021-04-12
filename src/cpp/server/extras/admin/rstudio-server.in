@@ -328,6 +328,16 @@ case "$1" in
         ${CMAKE_INSTALL_PREFIX}/bin/license-manager "$@"
         ;;
 
+    reload)
+        if isServerRunning ; then
+            PID=`pidof rserver`
+            echo "Reloading supported server configuration values (process $PID)"
+            kill -s SIGHUP $PID
+        else
+            echo "Configuration not reloaded (server not running)"
+        fi
+        ;;
+
     run-diagnostics)
         runDiagnostics
         ;;
@@ -369,6 +379,6 @@ case "$1" in
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|install-vs-code|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
         exit 2
 esac
