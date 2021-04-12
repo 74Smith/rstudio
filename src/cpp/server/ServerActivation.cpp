@@ -161,6 +161,28 @@ Error initialize()
    return Success();
 }
 
+// Refreshes the licensing state by invoking the license manager. Currently
+// not supported for floating licenses since we would need to track the child
+// process and end it cleanly to release the lease.
+bool reloadConfiguration()
+{
+   std::string licenseType(options().getOverlayOption(kServerLicenseType));
+   if (licenseType.empty() || licenseType == kLicenseTypeLocal)
+   {
+      LOG_INFO_MESSAGE("Reloading license information...");
+      updateLicenseState();
+      LOG_INFO_MESSAGE("License information reloaded");
+   }
+   else
+   {
+      LOG_INFO_MESSAGE("Not reloading license information (license type '" + 
+            licenseType + "' does not support hot reload)");
+   }
+
+   // Consider this to always be successful
+   return true;
+}
+
 } // namespace activation
 } // namespace server
 } // namespace rstudio
