@@ -19,6 +19,7 @@
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <core/r_util/RUserData.hpp>
@@ -37,9 +38,17 @@ bool isLoadBalanced()
    return rstudio::core::system::xdg::systemConfigFile("load-balancer").exists();
 }
 
-FileLock& testerLock()
+FileLock& testerAdvisoryLock()
 {
-   static boost::shared_ptr<FileLock> instance = FileLock::create();
+   static boost::shared_ptr<FileLock> instance = FileLock::create(
+         rstudio::core::FileLock::LOCKTYPE_ADVISORY);
+   return *instance;
+}
+
+FileLock& testerLinkLock()
+{
+   static boost::shared_ptr<FileLock> instance = FileLock::create(
+         rstudio::core::FileLock::LOCKTYPE_LINKBASED);
    return *instance;
 }
 
@@ -104,31 +113,109 @@ int main(int argc, char * const argv[])
       }
       BOOST_SCOPE_EXIT_END
 
-      // attempt to acquire lock
-      std::cerr << std::endl;
-      error = testerLock().acquire(lockFilePath);
-      if (!error)
+      // print preamble
+      std::cout << "RStudio Workbench Lock Test" << std::endl
+                << "---------------------------" << std::endl;
+
+      char buffer[256];
+      int status = ::gethostname(buffer, 255);
+      if (status == 0)
       {
-         std::cerr << "*** File Lock Acquired ***" << std::endl << std::endl;
+         std::cout << "Host: " << buffer << std::endl;
+      }
+      if (FileLock::getDefaultType() == FileLock::LOCKTYPE_ADVISORY)
+      {
+         std::cout << "Lock type: Advisory" << std::endl;
+      }
+      if (FileLock::getDefaultType() == FileLock::LOCKTYPE_LINKBASED)
+      {
+         std::cout << "Lock type: Link-based" << std::endl;
+      }
+      std::cout << "User: " << rstudio::core::system::username() << std::endl;
+      std::cout << "File: " << lockFilePath << std::endl;
 
-         // wait forever
-         while(true)
-            boost::this_thread::sleep(boost::posix_time::seconds(60));
+      std::cout << std::endl;
 
-         // return
-         return EXIT_SUCCESS;
+      // attempt to acquire advisory lock
+      Error advisoryError = testerAdvisoryLock().acquire(lockFilePath);
+      if (advisoryError)
+      {
+         std::cout << "* Unable to acquire advisory lock " << std::endl << std::endl;
+         if (advisoryError.getCode() != boost::system::errc::no_lock_available)
+         {
+            std::cout << std::endl;
+            LOG_ERROR(advisoryError);
+         }
       }
       else
       {
-         std::cerr << "Unable to Acquire File Lock" << std::endl << std::endl;
-         if (error.getCode() != boost::system::errc::no_lock_available)
-         {
-            std::cerr << std::endl;
-            LOG_ERROR(error);
-         }
-
-         return EXIT_FAILURE;
+         std::cout << "* Acquired advisory lock" << std::endl;
       }
+
+      // attempt to acquire link-based lock
+      Error linkError = testerLinkLock().acquire(lockFilePath);
+      if (linkError)
+      {
+         std::cout << "* Unable to acquire link-based lock " << std::endl << std::endl;
+         if (linkError.getCode() != boost::system::errc::no_lock_available)
+         {
+            std::cout << std::endl;
+            LOG_ERROR(linkError);
+         }
+      }
+      else
+      {
+         std::cout << "* Acquired link-based lock" << std::endl;
+      }
+
+      std::cout << std::endl;
+
+      FilePath configFile = rstudio::core::system::xdg::systemConfigFile("file-locks");
+
+      // emit some helpful instructions
+      if (advisoryError && linkError)
+      {
+         std::cout << "Your filesystem appears to support both advisory and link-based locks." 
+                   << std::endl;
+      }
+      else if (advisoryError && !linkError)
+      {
+         std::cout << "Your filesystem appears to support advisory locks." << std::endl;
+         if (FileLock::getDefaultType() == FileLock::LOCKTYPE_LINKBASED)
+         {
+            std::cout << "However, RStudio is configured to use link-based locks. " << std::endl
+                      << "Consider adding the following to " << configFile << ":" << std::endl
+                      << std::endl
+                      << "lock-type=advisory" << std::endl;
+            return EXIT_FAILURE;
+         }
+      }
+      else if (!advisoryError && linkError)
+      {
+         std::cout << "Your filesystem appears to support link-based locks." << std::endl;
+         if (FileLock::getDefaultType() == FileLock::LOCKTYPE_ADVISORY)
+         {
+            std::cout << "However, RStudio is configured to use advisory locks. " << std::endl
+                      << "Consider adding the following to " << configFile << ":" << std::endl
+                      << std::endl
+                      << "lock-type=linkbased" << std::endl;
+            return EXIT_FAILURE;
+         }
+      }
+      else if (!advisoryError && !linkError)
+      {
+         std::cout << "If this is the first node on which you are running the " << std::endl
+                   << "lock tester, run it on another node now. If you see this " << std::endl
+                   << "message on both nodes, your file system does not support file " << std::endl
+                   << "locking."<< std::endl;
+
+         // wait forever if we got both locks
+         while(true)
+            boost::this_thread::sleep(boost::posix_time::seconds(60));
+      }
+
+      // return
+      return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION
    
