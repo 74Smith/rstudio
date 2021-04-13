@@ -327,10 +327,11 @@ case "$1" in
         shift
         ${CMAKE_INSTALL_PREFIX}/bin/license-manager "$@"
 
-        # If the server is currently running and we successfully activated,
-        # then send it a SIGHUP after activation to pick up the new license
+        # If the server is currently running and the operation was successful,
+        # then send it a SIGHUP to pick up the new licensing state (don't bother
+        # in the case of a status/verify operation which doesn't change state)
         if [ "$?" == "0" ] && [ isServerRunning ] ; then 
-            if [ "$1" == "activate" ] || [ "$1" == "activate-file" ] ; then
+            if [ "$1" != "status" ] && [ "$1" != "verify" ]; then
                 kill -s SIGHUP `pidof rserver`
             fi
         fi
