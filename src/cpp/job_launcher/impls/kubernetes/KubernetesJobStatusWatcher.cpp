@@ -17,6 +17,7 @@
 
 #include <boost/date_time.hpp>
 
+#include <core/DateTime.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <shared_core/SafeConvert.hpp>
 
@@ -227,15 +228,36 @@ void KubernetesJobStatusWatcher::updateJobStatus(boost::unique_lock<boost::mutex
    //                                 -> Killed
    //         -> Canceled
 
+   util::debugLog([&]()
+   {
+      return std::string("Attempting to update job status: Job ID ") + pJob->id +
+                         "\nCurrent status: " + pJob->status +
+                         "\nNew status: " + status +
+                         "\nCurrent status message: " + pJob->statusMessage +
+                         "\nNew status message: " + statusMessage +
+                         "\nLast update time: " + date_time::format(pJob->lastUpdateTime, date_time::kIso8601Format) +
+                         "\nNew update time: " + date_time::format(updateTime, date_time::kIso8601Format);
+   });
+
    std::string latestStatusMessage = statusMessage;
    boost::posix_time::ptime latestTime = updateTime;
 
    if (pJob->lastUpdateTime > updateTime)
    {
+      util::debugLog([&]()
+      {
+         return "Last update time greater than new update time";
+      });
+
       if (pJob->status != status)
       {
          if (isFutureStatus(pJob->status, status))
          {
+            util::debugLog([&]()
+            {
+               return "Last update time greater than new update time, but new status is a future status";
+            });
+
             // job is transitioning to the next state in the FSM
             // we need to update the job status, but keep the statusMessage
             // that already exists in the job (since this is due to a newer
