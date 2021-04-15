@@ -56,7 +56,7 @@ rm vs-code-server.tar.gz
 
 If you're installing `code-server` for the first time with the `install-vs-code` script, then the extension will automatically be installed for you. If you installed `code-server` during the Preview release or manually and are using a global extensions directory, you can use the `install-vs-code-ext` script to install the extension. The extensions directory will be parsed from `vscode.conf`.
 
-The extension requires a minimum version of `code-server` of 3.8.1, and the script will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. For example, your command may look like this:
+The extension requires a minimum version of `code-server` of 3.8.1, and the `install-vs-code-ext` command will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. For example, your command may look like this:
 
 ``` {.bash}
 rstudio-server install-vs-code-ext -d /opt/code-server
