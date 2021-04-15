@@ -14,7 +14,7 @@ RStudio Workbench allows you to launch VS Code sessions from the home page via t
 
 ### RStudio Workbench Extension
 
-VS Code sessions are intended to be launched with the RStudio Workbench VS Code extension. The extension provides users with a button to open RStudio Workbench homepage in a new tab and enables users to easily and securely proxy Shiny, Dash, and Streamlit web servers. If the extension is not installed, VS Code sessions will launch but without the additional features; users working on these types of apps will not be able to access the servers they are running on. The extension requires a minimum version of code-server of 3.8.1.
+VS Code sessions are intended to be used with the RStudio Workbench VS Code extension installed. The extension provides users with a button to open RStudio Workbench homepage in a new tab and enables users to easily and securely proxy Shiny, Dash, and Streamlit web servers. If the extension is not installed, VS Code sessions will launch but without the additional features; users working on these types of apps will not be able to access the servers they are running on. The extension requires a minimum version of code-server of 3.8.1.
 
 ## Installation
 
