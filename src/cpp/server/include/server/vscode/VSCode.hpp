@@ -73,7 +73,7 @@ public:
    int versionMinor() const { return versionMinor_; }
    int versionPatch() const { return versionPatch_; }
 
-   bool isExtensionCompatible() const;
+   bool isExtensionCompatible(std::string* pRequiredVersion, std::string* pFoundVersion) const;
 
 private:
    void initialize(const CodeServerVersionInfo& info);
