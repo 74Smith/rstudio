@@ -19,6 +19,7 @@
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/ShellUtils.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
@@ -68,7 +69,6 @@ core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-const char* kDefaultUserDataDir = "~/.local/share/code-server";
 const char* kRSWExtensionVersion = "0.0.17";
 const char* kRSWExtensionName = "rstudio-workbench";
 
@@ -153,9 +153,13 @@ FilePath userDataDir(const core::system::User& user)
                           [](const std::pair<std::string, std::string>& value) {
                             return value.first == "--user-data-dir";
                           });
-   return  FilePath::resolveAliasedPath(it == s_options.end() ? kDefaultUserDataDir : it->second,
-                                       user.getHomePath());
+   if (it != s_options.end())
+      return FilePath::resolveAliasedPath(it->second, user.getHomePath());
 
+   std::string rstudioDataDir =
+      core::system::xdg::userDataDir(user.getUsername(), user.getHomePath()).getAbsolutePath();
+   LOG_INFO_MESSAGE("data dir >" + boost::replace_all_copy(rstudioDataDir, "rstudio", "code-server") + "<");
+   return FilePath(boost::replace_all_copy(rstudioDataDir, "rstudio", "code-server"));
 }
 
 FilePath globalExtensionsDir()
