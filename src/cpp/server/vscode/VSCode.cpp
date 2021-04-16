@@ -158,7 +158,6 @@ FilePath userDataDir(const core::system::User& user)
 
    std::string rstudioDataDir =
       core::system::xdg::userDataDir(user.getUsername(), user.getHomePath()).getAbsolutePath();
-   LOG_INFO_MESSAGE("data dir >" + boost::replace_all_copy(rstudioDataDir, "rstudio", "code-server") + "<");
    return FilePath(boost::replace_all_copy(rstudioDataDir, "rstudio", "code-server"));
 }
 
