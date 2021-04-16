@@ -69,7 +69,7 @@ core::system::Options parseOptionsFromString(const std::string& optionsStr)
 
 bool isHostOption(const core::system::Option& option)
 {
-   return boost::algorithm::icontains(option.first, "host");
+   return boost::algorithm::icontains(option.first, "--host=");
 }
 
 void parseOptions()
