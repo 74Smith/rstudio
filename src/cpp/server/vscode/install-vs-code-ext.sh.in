@@ -56,7 +56,7 @@ if [ $cs_exe ] && [ $ext_dir ]; then
     cs_version=$($cs_exe -v | sed 's/\([0-9].[0-9].[0-9]\).* */\1/')
 
     # update code-server if necessary
-    if [ $ext_version == 0.0.10 ] && [[ $cs_version < $min_cs_version ]]
+    if [[ $cs_version < $min_cs_version ]]
     then
         if [ -z $installDirectory ]
         then
