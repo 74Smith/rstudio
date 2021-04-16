@@ -340,19 +340,10 @@ std::string CodeServerVersion::toStr() const
 bool CodeServerVersion::isExtensionCompatible(std::string* pRequiredVersion,
                                               std::string* pFoundVersion) const
 {
-   if (std::string(kRSWExtensionVersion) == "0.0.17")
-   {
-      *pRequiredVersion = "3.8.1";
-      *pFoundVersion = toStr();
-      if (versionMajor() < 3 || versionMinor() < 8)
-         return false;
-   }
-   else
-   {
-      LOG_WARNING_MESSAGE(
-          "Unexpected VSCode extension version '" + std::string(kRSWExtensionVersion) +
-          "' - extension may not be properly installed.");
-   }
+   *pRequiredVersion = "3.8.1";
+   *pFoundVersion = toStr();
+   if (versionMajor() < 3 || versionMinor() < 8)
+      return false;
    return true;
 }
 
