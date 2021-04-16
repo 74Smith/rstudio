@@ -8,7 +8,7 @@ fi
 
 # Like 'cat', but also echos file names as a header.
 vcat () {
-	tail -n+1 -v "$@"
+	tail -n+1 -v "$@" 2> /dev/null
 }
 
 if [ -n "$1" ]; then
