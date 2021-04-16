@@ -173,5 +173,8 @@ else
    fi
 fi
 
+# manage vs code extension
+$RSERVER_ADMIN_SCRIPT install-vs-code-ext
+
 # clear error termination state
 set -e
