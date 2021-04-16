@@ -150,6 +150,13 @@ foreach(SERVER_ADDIN_TEMPLATE_FILE ${SERVER_ADDIN_TEMPLATE_FILES})
 endforeach()
 
 
+# install vs code extension
+set(VSCODE_EXT_INSTALL "vscode/install-vs-code-ext.sh")
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/${VSCODE_EXT_INSTALL}.in
+               ${CMAKE_CURRENT_BINARY_DIR}/${VSCODE_EXT_INSTALL})
+install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${VSCODE_EXT_INSTALL}
+                  DESTINATION ${RSTUDIO_INSTALL_BIN})
+
 # generate config file
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/server-config.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/server-config.h)
