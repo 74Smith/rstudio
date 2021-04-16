@@ -2,42 +2,47 @@
 
 # Script should be run as root user
 if [[ $EUID -ne 0 ]]; then
-   echo "Diagnostics script must be run as root" 
-   exit 1
+	echo "Error: diagnostics script must be run as the root user."
+	exit 1
 fi
 
-has-command () {
-  command -v "$1" 2> /dev/null
-}
-
+# Like 'cat', but also echos file names as a header.
 vcat () {
-  tail -n+1 -v "$@"
+	tail -n+1 -v "$@"
 }
 
-DATE="$(date +"%y%m%d%H%M%S")"
-OUTPUT_FILE="/tmp/rstudio-diagnostics/rsp-diagnostics-report-${DATE}.txt"
-mkdir -p /tmp/rstudio-diagnostics
+if [ -n "$1" ]; then
+	OUTPUT_FILE="$1"
+else
+	DATE="$(date +"%y%m%d%H%M%S")"
+	OUTPUT_FILE="/tmp/rstudio-diagnostics/rsp-diagnostics-report-${DATE}.txt"
+fi
 
-add_label () {
-  echo ""
-  echo "-------------------------------"
-  echo "$1"
-  echo "-------------------------------"
+mkdir -p "$(dirname "${OUTPUT_FILE}")"
 
+h1 () {
+	echo ""
+	echo "-------------------------------"
+	echo "$1"
+	echo "-------------------------------"
+	echo ""
 }
 
-# 'find' instead of 'ls' allows us to filter out directory results.
-# '-maxdepth 1' keeps the scope to the parent directory, in keeping with the functionality delivered by 'ls'.
-# 'while IFS= read -r' allows for handling of whitespace characters in filenames, along with backslash characters.
-# Redirecting stderr to '/dev/null' results in a less noisy diagnostics report.
+h2 () {
+	echo ""
+	echo "## $1"
+}
+
 cat_config () {
-  find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f
-  do
-    echo "$f:" | cat -v
-    cat "$f" 2> /dev/null
-    echo ""
-  done
+	find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f
+	do
+		echo "$f:" | cat -v
+		cat "$f" 2> /dev/null
+		echo ""
+	done
 }
+
+printf "%s" "==> Generating diagnostics report ... "
 
 # save stdout, stderr descriptors
 exec 5<&1
@@ -47,289 +52,302 @@ exec 6<&2
 exec 1> "${OUTPUT_FILE}"
 exec 2>&1
 
-date
+echo "Started diagnostics at $(date)."
+echo ""
 
-echo "Server name:"
+h2 "Server name:"
 hostname
 
-add_label "Operating sytem information:"
+h1 "Operating sytem information"
 tail -n+1 -v /etc/*-release
 
 if [ -f /etc/lsb-release ]; then
-  DISTRO=$(. /etc/lsb-release; echo "${DISTRIB_ID}")
+	DISTRO=$(. /etc/lsb-release; echo "${DISTRIB_ID}")
 elif [ -f /etc/os-release ]; then
-  ID=$(. /etc/os-release; echo "${ID}")
-  case "${ID}" in
-  *suse*)   DISTRO="SUSE"   ;;
-  *debian*) DISTRO="Debian" ;;
-  *centos*) DISTRO="CentOS" ;;
-  *rhel*)   DISTRO="RedHat" ;;
-  esac
+	ID=$(. /etc/os-release; echo "${ID}")
+	case "${ID}" in
+	*suse*)   DISTRO="SUSE"   ;;
+	*debian*) DISTRO="Debian" ;;
+	*centos*) DISTRO="CentOS" ;;
+	*rhel*)   DISTRO="RedHat" ;;
+	esac
 elif [ -f /etc/centos-release ]; then
-  DISTRO="CentOS"
+	DISTRO="CentOS"
 elif [ -f /etc/redhat-release ]; then
-  DISTRO="RedHat"
+	DISTRO="RedHat"
 fi
 
 if [ -z "${DISTRO}" ]; then
-  DISTRO="RedHat"
-  echo "Distribution unable to be determined; RedHat set as default."
+	DISTRO="RedHat"
+	echo "Distribution unable to be determined; RedHat set as default."
 fi
 
+h2 "uname -a"
 uname -a
 
-add_label "Mounts:"
+h1 "Mounts"
 
-echo "Mount point space usage:"
-df -h
+h2 "Mount point space usage"
+df -h | sort
 
-echo "Mount point inode usage:"
-df -i
+h2 "Mount point inode usage"
+df -i | sort
 
-echo "NFS / CIFS mounts:"
-mount | grep -E "cifs|nfs"
-
-if has-command nfsstat; then
-  nfsstat --mounts
+if command -v nfsstat &> /dev/null; then
+	h2 "nfsstat -m"
+	nfsstat -m
 fi
 
-add_label "R Installation"
+h1 "R Installation"
 echo "which R: $(which R)"
 echo "which gcc: $(which gcc)"
 if [[ "$(which R 2> /dev/null)" ]] && [[ "$(R RHOME 2> /dev/null)" ]]; then
 
-  R_HOME=$(R RHOME)
+	R_HOME=$(R RHOME)
 
-  echo "R_HOME: $R_HOME"
-  R --version
+	echo "R_HOME: $R_HOME"
+	R --version
 
-  add_label "R config files"
+	h1 "R config files"
 
-  # Parse contents of r-versions to detect all R_HOME paths and store in array
-  R_CONFIG_DIR=($(cat /var/lib/rstudio-server/r-versions | grep R_HOME | cut -d '"' -f4))
+	# Parse contents of r-versions to detect all R_HOME paths and store in array
+	R_CONFIG_DIR=($(cat /var/lib/rstudio-server/r-versions | grep R_HOME | cut -d '"' -f4))
 
-  # append /etc to each directory in array
-  R_CONFIG_DIR=( "${R_CONFIG_DIR[@]/%//etc}" )
+	# append /etc to each directory in array
+	R_CONFIG_DIR=( "${R_CONFIG_DIR[@]/%//etc}" )
 
-  for m in "${R_CONFIG_DIR[@]}"
-  do
-    find "${m}/" -maxdepth 1 ! -type d | while IFS= read -r f
-    do
-      echo "$f:"
-      cat "$f" 2> /dev/null
-      echo ""
-    done
-  done
+	for m in "${R_CONFIG_DIR[@]}"
+	do
+		find "${m}/" -maxdepth 1 ! -type d | while IFS= read -r f
+		do
+			vcat "${f}" 2> /dev/null
+			echo ""
+		done
+	done
 else
-  echo "R not found."
+	echo "R not found."
 fi
 
-add_label "RStudio Server"
-echo "Status of rstudio-server package:"
+h1 "RStudio Server"
+
+h2 "Status of rstudio-server package"
 case "${DISTRO}" in
 "RedHat" | "CentOS")
-  yum info rstudio-server
+	yum info rstudio-server
 ;;
 "Ubuntu" | "Debian")
-  dpkg -s rstudio-server
+	dpkg -s rstudio-server
 ;;
 "SUSE")
-  zypper info rstudio-server
+	zypper info rstudio-server
 ;;
 esac
-echo ""
 
-echo "rstudio-server version, status, and verify-installation"
+h2 "rstudio-server version, status, and verify-installation"
 rstudio-server version
 rstudio-server status
 rstudio-server verify-installation
 
-echo ""
-echo "rstudio-launcher version and status"
+h2 "rstudio-launcher version and status"
 rstudio-launcher version
 rstudio-launcher status
 
-add_label "RStudio Server config files"
+h1 "RStudio Server config files"
 RSP_CONFIG_DIR="/etc/rstudio"
 cat_config "$RSP_CONFIG_DIR"
-
 vcat /etc/profile /etc/environment
 
-echo ""
-echo "PAM Configuration:"
-/etc/pam.conf /etc/security/pam_env.conf
+h2 "PAM Configuration"
+vcat /etc/pam.conf /etc/security/pam_env.conf
 PAM_CONFIG_DIR="/etc/pam.d"
 cat_config "$PAM_CONFIG_DIR"
 
 LB_SCRIPT="/usr/lib/rstudio-server/bin/rserver-balancer"
 if [ -f "$LB_SCRIPT" ]; then
-  add_label "Custom load-balancing script"
-  cat "$LB_SCRIPT"
+	h1 "Custom load-balancing script"
+	vcat "$LB_SCRIPT"
 fi
 
-add_label "License manager status"
+h1 "License manager status"
 if ping -c 1 www.wyday.com &> /dev/null; then
-  echo "ping to www.wyday.com successful"
+	echo "ping to www.wyday.com successful"
 else
-  echo "ping to www.wyday.com unsuccessful"
+	echo "ping to www.wyday.com unsuccessful"
 fi
 
-echo "Online license status:"
+h2 "Online license status"
 rstudio-server license-manager status
 
-echo "Offline license status:"
+h2 "Offline license status"
 rstudio-server license-manager status-offline
 
-add_label "Machine environment"
+h1 "Machine environment"
 env
 
-echo ""
-echo "ldd rserver"
+h2 "ldd rserver"
 ldd /usr/lib/rstudio-server/bin/rserver
 
-echo "ldd rsession"
+h2 "ldd rsession"
 ldd /usr/lib/rstudio-server/bin/rsession
 
-add_label "R environment outside RStudio (default R)"
+h1 "R environment outside RStudio (default R)"
 
-echo "Sys.info():"
+h2 "Sys.info()"
 Rscript -e 'Sys.info()'
 
-echo "sessionInfo():"
+h2 "sessionInfo()"
 Rscript -e 'sessionInfo()'
 
-echo "Sys.getenv()"
+h2 "Sys.getenv()"
 Rscript -e 'Sys.getenv()'
 
-echo ".libPaths():"
+h2 ".libPaths()"
 Rscript -e '.libPaths()'
 
-echo "R RHOME:"
+h2 "R RHOME:"
 echo "${R_HOME}"
 
 if [ -f "/var/log/messages" ]; then
-  SYS_LOG_PATH="/var/log/messages"
+	SYS_LOG_PATH="/var/log/messages"
 elif [ -f "/var/log/syslog" ]; then
-  SYS_LOG_PATH="/var/log/syslog"
+	SYS_LOG_PATH="/var/log/syslog"
 fi
 
-add_label "RStudio messages in the system log"
+h1 "RStudio messages in the system log"
 if [ -f "$SYS_LOG_PATH" ]; then
-  grep -E "rstudio|rserver|rsession|rworkspaces" "${SYS_LOG_PATH}"
+	grep -E "rstudio|rserver|rsession|rworkspaces" "${SYS_LOG_PATH}"
 else
-  echo "Couldn't determine path to system logs"
+	echo "<failed to determine path to system logs>"
 fi
 
-add_label "RStudio Server log"
+h1 "RStudio Server log"
 RSP_LOG_PATH="/var/lib/rstudio-server/monitor/log/rstudio-server.log"
 if [ -f "$RSP_LOG_PATH" ]; then
-  cat "$RSP_LOG_PATH"
+	cat "$RSP_LOG_PATH"
 else
-  echo "'${RSP_LOG_PATH}' does not exist"
+	echo "<${RSP_LOG_PATH} does not exist>"
 fi
 
-add_label "Job Launcher logs in the system log"
 if [ -f "$SYS_LOG_PATH" ]; then
-  grep "rstudio\(-.*\)\?-launcher" "${SYS_LOG_PATH}"
+	grep "rstudio\(-.*\)\?-launcher" "${SYS_LOG_PATH}"
+else
+	echo "<failed to determine path to system logs>"
 fi
 
-add_label "Job Launcher debug logs"
+h1 "Job Launcher debug logs"
 LAUNCHER_CONF_FILE="/etc/rstudio/launcher.conf"
 LAUNCHER_SCRATCH_PATH="/var/lib/rstudio-launcher"
 declare -a LAUNCHER_CONF_FILES
 cat $LAUNCHER_CONF_FILE | while read LINE; do
-  if [[ $LINE =~ "scratch-path" ]]; then
-    scratchPath=$(echo $LINE | sed -n /^scratch-path=/s/^scratch-path=//p)
-    if [ -z "$scratchPath" ]; then
-      continue
-    fi
-    LAUNCHER_SCRATCH_PATH="${scratchPath}"
-  elif [[ $LINE =~ "config-file" ]]; then
-    configFile=$(echo $LINE | sed -n /^config-file=/s/^config-file=//p)
-    if [ -z "$configFile" ]; then
-      continue
-    fi
-    LAUNCHER_CONF_FILES+=("${configFile}")
-  fi
+	if [[ $LINE =~ "scratch-path" ]]; then
+		scratchPath=$(echo $LINE | sed -n /^scratch-path=/s/^scratch-path=//p)
+		if [ -z "$scratchPath" ]; then
+			continue
+		fi
+		LAUNCHER_SCRATCH_PATH="${scratchPath}"
+	elif [[ $LINE =~ "config-file" ]]; then
+		configFile=$(echo $LINE | sed -n /^config-file=/s/^config-file=//p)
+		if [ -z "$configFile" ]; then
+			continue
+		fi
+		LAUNCHER_CONF_FILES+=("${configFile}")
+	fi
 done
 
 LAUNCHER_LOG_FILES=($(find $LAUNCHER_SCRATCH_PATH -name "*.log"))
 for LOG_FILE in "${LAUNCHER_LOG_FILES[@]}"; do 
-  add_label $LOG_FILE
-  cat $LOG_FILE
+	vcat "$LOG_FILE"
 done
 
 for CONF_FILE in "${LAUNCHER_CONF_FILES[@]}"; do
-  cat $CONF_FILE | while read LINE; do
-    if [[ $LINE =~ "scratch-path" ]]; then
-      scratchPath=$(echo $LINE | sed -n /^scratch-path=/s/^scratch-path=//p)
-      if [ -z "$scratchPath" ]; then
-        continue
-      fi
-      PLUGIN_LOG_FILES=($(find $scratchPath -name "*.log"))
-      for LOG_FILE in "${PLUGIN_LOG_FILES[@]}"; do 
-        add_label $LOG_FILE
-        cat $LOG_FILE
-      done
-    fi
-  done
+	cat $CONF_FILE | while read LINE; do
+		if [[ $LINE =~ "scratch-path" ]]; then
+			scratchPath=$(echo $LINE | sed -n /^scratch-path=/s/^scratch-path=//p)
+			if [ -z "$scratchPath" ]; then
+				continue
+			fi
+			PLUGIN_LOG_FILES=($(find $scratchPath -name "*.log"))
+			for LOG_FILE in "${PLUGIN_LOG_FILES[@]}"; do
+				vcat $LOG_FILE
+			done
+		fi
+	done
 done
 
-add_label "Java environment"
+h1 "Java environment"
 
-cat <<- EOF
-whereis java:   "$(whereis java)"
-java --version: "$(java --version)"
-JAVA_HOME:      "${JAVA_HOME-"<unset>"}"
-PATH:           "${PATH-"<unset>"}"
-EOF
+h2 "whereis java"
+whereis java
 
-if has-command jps; then
-  echo "JVM Status:"
-  jps -lvm
+h2 "java -version"
+java -version
+
+h2 "JAVA_HOME"
+echo "${JAVA_HOME-"<unset>"}"
+
+h2 "PATH"
+echo "${PATH-"<unset>"}"
+
+if command -v jps &> /dev/null; then
+	echo "JVM Status:"
+	jps -lvm
 fi
 
+echo ""
 echo "** Compare this data to the contents of the ${R_CONFIG_DIR}/javaconf file above."
+echo ""
 
-add_label "Network connections"
+h1 "Network connections"
+
 cat <<- EOF
-http_proxy:  "${http_proxy-"<unset>"}"
-https_proxy: "${https_proxy-"<unset>"}"
-all_proxy:   "${all_proxy-"<unset>"}"
+http_proxy:  ${http_proxy-"<unset>"}
+https_proxy: ${https_proxy-"<unset>"}
+all_proxy:   ${all_proxy-"<unset>"}
 EOF
 
 if ping -c 1 www.google.com &> /dev/null; then
-  echo "ping to www.google.com successful"
+	echo "ping to www.google.com successful"
 else
-  echo "ping to www.google.com unsuccessful"
+	echo "ping to www.google.com unsuccessful"
 fi
 
-echo "GET headers:"
+h2 "GET headers"
 curl -vs www.google.com 1> /dev/null
-echo ""
-echo "Check websocket handshake headers:"
+
+h2 "Check websocket handshake headers"
 PORT=$(sed -nE 's/^www-port[^{0-9}]+//p' < /etc/rstudio/rserver.conf)
 [ -z "${PORT}" ] && PORT=8787
 curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Host: localhost:$PORT" -H "Origin: localhost:$PORT" http://localhost:$PORT
-date
+
+echo ""
+echo "Finished diagnostics report at $(date)."
 
 # restore stdout, stderr
 exec 1>&5
 exec 2>&6
 
+echo "Done."
+
 # notify that we're all done
 cat <<- EOF
 
-All done! Output file is here: "${OUTPUT_FILE}"
+Diagnostics report has been generated: ${OUTPUT_FILE}
 
-Be aware that the diagnostics report may contain sensitive data.
-You may wish to sanitize data that you feel is sensitive, but please us know that you have done so.
+Please note that the diagnostics report may contain sensitive data.
+You may wish to sanitize data that you feel is sensitive, but please us know if you have done so.
 
 EOF
 
 if [ "$(stat -c '%s' "${OUTPUT_FILE}")" -gt 52428800 ]; then
-  echo "Please note: Generated report is large; consider compressing and using our Support Upload tool to submit this file:"
-  echo "http://apps.rstudio.com/SupportUpload/"
-  echo "Please let us know you have done this, along with the name of the uploaded file."
-  echo ""
+
+	cat <<- EOF
+	The generated report is quite large ($(du -h "${OUTPUT_FILE}" | cut -f1)).
+	Consider compressing and using our Support Upload tool to submit this file:
+
+	http://apps.rstudio.com/SupportUpload/
+
+	Please let us know you have done this, along with the name of the uploaded file.
+	EOF
+
 fi
+
