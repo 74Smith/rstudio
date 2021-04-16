@@ -76,8 +76,8 @@ void parseOptions()
 {
    s_options = parseOptionsFromString(vscode::options().args());
 
-   //If the host argument has been removed from vscode.conf, reintroduce it with the default value
-   //of 0.0.0.0 to avoid unreachable sessions.
+   // If the host argument has been removed from vscode.conf, reintroduce it with the default value
+   // of 0.0.0.0 to avoid unreachable sessions.
    system::Options::iterator iter = std::find_if(s_options.begin(), s_options.end(), isHostOption);
    if (iter == s_options.end())
       s_options.push_back(system::Option("--host=0.0.0.0", std::string()));
