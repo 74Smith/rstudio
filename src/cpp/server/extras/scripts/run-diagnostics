@@ -163,16 +163,18 @@ PAM_CONFIG_DIR="/etc/pam.d"
 cat_config "$PAM_CONFIG_DIR"
 
 LB_SCRIPT="/usr/lib/rstudio-server/bin/rserver-balancer"
+h1 "Custom load-balancing script"
 if [ -f "$LB_SCRIPT" ]; then
-	h1 "Custom load-balancing script"
 	vcat "$LB_SCRIPT"
+else
+	echo "<${LB_SCRIPT} does not exist>"
 fi
 
 h1 "License manager status"
 if ping -c 1 www.wyday.com &> /dev/null; then
-	echo "ping to www.wyday.com successful"
+	echo "OK: ping to www.wyday.com successful"
 else
-	echo "ping to www.wyday.com unsuccessful"
+	echo "NOTE: ping to www.wyday.com unsuccessful"
 fi
 
 h2 "Online license status"
@@ -306,9 +308,9 @@ all_proxy:   ${all_proxy-"<unset>"}
 EOF
 
 if ping -c 1 www.google.com &> /dev/null; then
-	echo "ping to www.google.com successful"
+	echo "OK: ping to www.google.com successful"
 else
-	echo "ping to www.google.com unsuccessful"
+	echo "NOTE: ping to www.google.com unsuccessful"
 fi
 
 h2 "GET headers"
