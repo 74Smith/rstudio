@@ -1170,6 +1170,7 @@ void setProfile(const std::string& sessionUrl,
                 const std::string& project,
                 const std::string& shortSessionId,
                 const std::string& sessionIdentifier,
+                const core::system::User& user,
                 bool isContainerSession,
                 bool isSecureRequest,
                 r_util::SessionLaunchProfile* pProfile)
@@ -1274,57 +1275,15 @@ void setProfile(const std::string& sessionUrl,
 
       pProfile->config.args = args;
 
-      // If were using a global extensions directory, disable the marketplace if the user doesn't
-      // have write access to the extensions directory
-      FilePath extensionsDir = vscode::globalExtensionsDir();
-      if (!extensionsDir.isEmpty())
+      // Disable the extensions marketplace if the user doesn't have write access to the directory
+      bool writeable = false;
+      Error error = vscode::testExtensionsDirWriteability(user, writeable);
+      if (error)
+         LOG_ERROR(error);
+      if (!writeable)
       {
-         // Confirm that the marketplace variables haven't already been set by the user
-         auto it = std::find_if(s_environment.begin(), s_environment.end(),
-          [](const EnvironmentConfigEntry& entry)
-          {
-              return entry.environment.end() !=
-                 std::find_if(entry.environment.begin(), entry.environment.end(),
-                  [](const std::pair<std::string, std::string>& value)
-                  {
-                     return value.first == "SERVICE_URL" || value.first == "ITEM_URL";
-                  });
-          });
-         if (it == s_environment.end())
-         {
-            bool writeable = false;
-            core::system::ProcessOptions options;
-            options.runAsUser = pProfile->context.username;
-            core::system::ProcessResult result;
-            std::string command = "test -w " + extensionsDir.getAbsolutePath() + "; echo $?";
-            core::system::SyncChildProcess child(command, options);
-            Error error = child.run(std::string(), &result);
-            if (error)
-            {
-               LOG_ERROR(error);
-            }
-            if (result.exitStatus != 0)
-            {
-               LOG_ERROR_MESSAGE("FAILED! with code " + safe_convert::numberToString(result.exitStatus) +
-                                 "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr);
-            }
-            else if (!result.stdErr.empty())
-            {
-               LOG_ERROR_MESSAGE("Failed well with error: " + result.stdErr);
-            }
-            else if (!error)
-            {
-               if (result.stdOut.at(0) == '0')
-               {
-                  writeable = true;
-               }
-            }
-            if (!writeable)
-            {
-               pProfile->config.environment.push_back({"SERVICE_URL", "-"});
-               pProfile->config.environment.push_back({"ITEM_URL", "-"});
-            }
-         }
+         pProfile->config.environment.push_back({"SERVICE_URL", "-"});
+         pProfile->config.environment.push_back({"ITEM_URL", "-"});
       }
 
       // disable automatic update prompt - due to versioning, the flag to use is different
@@ -1338,7 +1297,7 @@ void setProfile(const std::string& sessionUrl,
       // newer versions of code-server require the PASSWORD environment variable to be
       // set, otherwise one is automatically generated as a file under the user's home directory
       std::string password;
-      Error error = vscode::sessionPassword(sessionIdentifier, &password);
+      error = vscode::sessionPassword(sessionIdentifier, &password);
       if (error)
          LOG_ERROR(error);
 
@@ -1624,7 +1583,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       std::string shortSessionId = profile.context.scope.id();
       std::string sessionIdentifier = project + profile.context.scope.id();
 
-      setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession,
+      setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
                  isSecureRequest, &profile);
 
       rstudio::job_launcher::impls::Job job;
