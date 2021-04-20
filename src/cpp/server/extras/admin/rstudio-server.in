@@ -66,6 +66,10 @@ installVSCode() {
   ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-vs-code $1
 }
 
+installVSCodeExt() {
+  ${CMAKE_INSTALL_PREFIX}/bin/install-vs-code-ext.sh "$@"
+}
+
 serverUser() {
   userStr=$(sed -n /^server-user=/s/^server-user=//p /etc/rstudio/rserver.conf)
   if [ -z "$userStr" ]; then
@@ -387,7 +391,12 @@ case "$1" in
         installVSCode $2
         ;;
 
+    install-vs-code-ext)
+        shift
+        installVSCodeExt "$@"
+        ;;
+
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
         exit 2
 esac

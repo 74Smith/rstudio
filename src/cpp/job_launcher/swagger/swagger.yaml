@@ -752,7 +752,7 @@ definitions:
     type: object
     required: [ endpoints, path ]
     properties:
-      endpints:
+      endpoints:
         type: string
         description: The endpoints information that represents a Gluster cluster configuration.
       path:

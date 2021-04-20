@@ -1605,6 +1605,18 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          }
       }
 
+      // If we're launching a vscode session in an environment without a global extensions
+      // directory, ensure our extension is installed. If there is an error, the session still
+      // launches without the extension.
+      if (profile.context.scope.isVSCode() &&
+          vscode::globalExtensionsDir().isEmpty() &&
+          !vscode::localExtensionInstalled(user))
+      {
+         error = vscode::installLocalExtension(user);
+         if (error)
+            LOG_ERROR(error);
+      }
+
       // write the profile to a string, which will be written to the launcher process via stdin
       std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
       job.stdin = profileStr;

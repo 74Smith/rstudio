@@ -1,27 +1,32 @@
 ---
 knit: bookdown::preview_chapter
 ---
-# VS Code Sessions (Preview) {.pro-header}
- 
+
+# VS Code Sessions {.pro-header}
+
 ## Overview
 
-RStudio Workbench allows you to launch VS Code sessions from the home page via the Job Launcher, if configured. Users can start VS Code sessions that allow them to work with VS Code while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc. 
+RStudio Workbench allows you to launch VS Code sessions from the home page via the Job Launcher, if configured. Users can start VS Code sessions that allow them to work with VS Code while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc.
 
-Currently, VS Code Sessions are a Preview feature. The feature itself is stable and usable, but you may find some bugs, and we are still working to complete some aspects of the VS Code development workflow. We highly encourage you to submit your feedback to let us know how we can improve! See the [Professional Support] section for more information on submitting feedback.
-
-> **Note:** Before VS Code sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section. 
+> **Note:** Before VS Code sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section.
 
 > **Note:** RStudio is not affiliated with Microsoft. Your usage of the open source code-server and VS Code are subject to their respective licenses: see [here](https://github.com/cdr/code-server/blob/master/LICENSE.txt) and [here](https://github.com/microsoft/vscode/blob/master/LICENSE.txt).
+
+### RStudio Workbench Extension
+
+VS Code sessions are intended to be used with the RStudio Workbench VS Code extension installed. The extension provides users with a button to open RStudio Workbench homepage in a new tab and enables users to easily and securely proxy Shiny, Dash, and Streamlit web servers. If the extension is not installed, VS Code sessions will launch but without the additional features; users working on these types of apps will not be able to access the servers they are running on.
+
+The extension requires a minimum version of code-server of 3.8.1. The extensions directory must be writable by the session and server; this is the directory set by `extensions-dir` or `user-data-dir` in `vscode.conf`. If neither value is set, `$XDG_DATA_HOME/code-server/extensions` is used by default.
 
 ## Installation
 
 ### General Installation
 
-In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at https://rstd.io/vs-code-server. `code-server` is a wrapper which allows access to VS Code via a webserver in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
+In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at <https://rstd.io/vs-code-server>. `code-server` is a wrapper which allows access to VS Code via a webserver in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
 
-To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, the R and Python extensions, and automatically configure `/etc/rstudio/vscode.conf`. For example, to install everything at `/opt/code-server`:
+To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, the RStudio Workbench, R, and Python extensions, and automatically configure `/etc/rstudio/vscode.conf`. For example, to install everything at `/opt/code-server`:
 
-```R
+``` {.bash}
 # likely need root privilege to install to /opt
 sudo rstudio-server install-vs-code /opt/code-server
 ```
@@ -34,7 +39,7 @@ If you'd like to install everything manually, simply download the `code-server` 
 
 For example, to manually install `code-server` under `/opt`:
 
-```R
+``` {.bash}
 # create directory to house code-server
 mkdir /opt/code-server
 cd /opt/code-server
@@ -49,23 +54,35 @@ tar zxvf vs-code-server.tar.gz --strip 1
 rm vs-code-server.tar.gz
 ```
 
-> **Note:** At the time of writing, only code-server versions 3.2.0 and 2.x have been confirmed to work with RStudio Workbench.
+### Installing the RStudio Workbench Extension
+
+If you're installing `code-server` for the first time with the `install-vs-code` script, then the extension will automatically be installed for you. If you installed `code-server` during the Preview release or manually and are using a global extensions directory, you can use the `install-vs-code-ext` script to install the extension. The extensions directory will be parsed from `vscode.conf`.
+
+The extension requires a minimum version of `code-server` of 3.8.1, and the `install-vs-code-ext` command will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. For example, your command may look like this:
+
+``` {.bash}
+rstudio-server install-vs-code-ext -d /opt/code-server
+```
+
+If you do not include an install directory and the version of `code-server` is not compatible with the extension, the extension will be downloaded but not installed. Once you've upgraded `code-server`, you can install the extension by rerunning the `install-vs-code-ext` script or by following the instructions in [Installing Language Extensions].
+
+The `install-vs-code-ext` script is run when upgrading RStudio Workbench without an install directory to ensure the latest version of the extension is installed.
 
 ### Installing Language Extensions
 
 `code-server` does not provide access to the official Visual Studio Marketplace. There are three ways in which you can add extensions to `code-server`:
 
-1. Install the extension through `code-server`'s hosted repository. This can be done from within a VS Code session via the UI (similar to how extensions are added in VS Code), or via command line with the following command:
+1.  Install the extension through `code-server`'s hosted repository. This can be done from within a VS Code session via the UI (similar to how extensions are added in VS Code), or via command line with the following command:
 
-```R
+``` {.bash}
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension <extension name>
 ```
 
-2. Download an extension in VSIX format from an online marketplace such as [Open VSX](https://open-vsx.org). Then, install it using the `--install-extension` command like the example above, passing the VSIX file path as the extension name. Note that if the latest version of the extension is incompatible with the version of code-server, it will fail to install. You can try using an older version of the extension in this case.
+2.  Download an extension in VSIX format from an online marketplace such as [Open VSX](https://open-vsx.org). Then, install it using the `--install-extension` command like the example above, passing the VSIX file path as the extension name. Note that if the latest version of the extension is incompatible with the version of code-server, it will fail to install. You can try using an older version of the extension in this case.
 
 > **Note:** It is against VS Code's Terms of Service to use [the official Marketplace](https://marketplace.visualstudio.com/vscode) extensions with third party tools like `code-server`. We strongly recommend using a free and open source alternative like Open VSX.
 
-3. Build the extension from source. There are several extensions freely available on GitHub that can be built into a VSIX file yourself and then installed via the `--install-extension` command. Building third party extensions from source is outside of the scope of this document.
+3.  Build the extension from source. There are several extensions freely available on GitHub that can be built into a VSIX file yourself and then installed via the `--install-extension` command. Building third party extensions from source is outside of the scope of this document.
 
 #### Recommended Extensions
 
@@ -73,19 +90,19 @@ We recommend installing support for both R and Python. If you installed `code-se
 
 To install the Python extension, download and extract the VSIX file into the correct format:
 
-```R
+``` {.bash}
 curl -L https://rstd.io/vs-code-python-ext -o ms-python.python-2020.5.86806.vsix.gz && gunzip ms-python.python-2020.5.86806.vsix.gz
 ```
 
 Then, install the extension:
 
-```R
+``` {.bash}
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension /path/to/ms-python.python-2020.5.86806.vsix
 ```
 
 Similarly, to download and install the R extension:
 
-```R
+``` {.bash}
 curl -L https://rstd.io/vs-code-r-ext -o Ikuyadeu.r-1.1.0.vsix.gz && gunzip Ikuyadeu.r-1.1.0.vsix.gz
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension /path/to/Ikuyadeu.r-1.1.0.vsix 
 ```
@@ -100,24 +117,35 @@ Configuration of the VS Code feature is handled via the config file `/etc/rstudi
 
 **/etc/rstudio/vscode.conf**
 
-Config Option | Description | Default Value
------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------
-enabled | Enables launching of VS Code sessions. | 0 (disabled)
-exe | Path to the `code-server` executable. VS Code sessions rely on the open source `code-server` project. For more information, see the [project site](https://github.com/cdr/code-server) | /opt/code-server/code-server
-version | The version of VS Code code-server being used. If set to `auto`, the version is automatically detected by running the code-server version command. If VS Code is being launched via the Launcher and is not installed locally, you are strongly encouraged to set this to the version in use. Running against multiple different code-server versions simultaneously in different Launcher clusters is not supported - they must all be running the same version, or issues will occur. | auto
-args | Arguments to be passed to the code-server command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! In almost all configurations, the `--host=0.0.0.0` configuration should be set! You can supply an `--extensions-dir=` to point to previously installed extensions via this parameter. | \--host=0.0.0.0
-session-clusters | Comma-delimited list of available Job Launcher clusters for launching VS Code sessions. Leave blank to specify all clusters. |
-default-session-cluster | The default Job Launcher cluster to use when launching a VS Code session. |
-default-session-container-image | The default container image to use when launching a containerized VS Code session. |
-session-container-images | Comma-delimited list of images that may be used for running VS Code sessions. |
-vscode-session-path | Path to the VS Code Session launcher executable/script. It is recommended that you do not change this unless you know what you're doing, and you need to point to a different script. | /usr/lib/rstudio-server/bin/vscode-session-run
-session-no-profile | Enables/disables running of bash profile scripts when starting VS Code sessions. | 0 (run profile scripts)
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| Config Option                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Default Value                                  |   |
++=================================+==========================================================================================================================================================================================================================================================================================================================================================================================================================================================================================+================================================+===+
+| enabled                         | Enables launching of VS Code sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 0 (disabled)                                   |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| exe                             | Path to the `code-server` executable. VS Code sessions rely on the open source `code-server` project. For more information, see the [project site](https://github.com/cdr/code-server)                                                                                                                                                                                                                                                                                                   | /opt/code-server/code-server                   |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| version                         | The version of VS Code code-server being used. If set to `auto`, the version is automatically detected by running the code-server version command. If VS Code is being launched via the Launcher and is not installed locally, you are strongly encouraged to set this to the version in use. Running against multiple different code-server versions simultaneously in different Launcher clusters is not supported - they must all be running the same version, or issues will occur.  | auto                                           |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| args                            | Arguments to be passed to the code-server command. It is strongly recommended that you do not change this unless you know what you're doing! You can supply an `--extensions-dir=` to point to previously installed extensions via this parameter. If no --host argument is supplied, a default of --host=0.0.0.0 will be assumed.                                                                                                                                                       | --host=0.0.0.0                                 |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| session-clusters                | Comma-delimited list of available Job Launcher clusters for launching VS Code sessions. Leave blank to specify all clusters.                                                                                                                                                                                                                                                                                                                                                             |                                                |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| default-session-cluster         | The default Job Launcher cluster to use when launching a VS Code session.                                                                                                                                                                                                                                                                                                                                                                                                                |                                                |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| default-session-container-image | The default container image to use when launching a containerized VS Code session.                                                                                                                                                                                                                                                                                                                                                                                                       |                                                |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| session-container-images        | Comma-delimited list of images that may be used for running VS Code sessions.                                                                                                                                                                                                                                                                                                                                                                                                            |                                                |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| vscode-session-path             | Path to the VS Code Session launcher executable/script. It is recommended that you do not change this unless you know what you're doing, and you need to point to a different script.                                                                                                                                                                                                                                                                                                    | /usr/lib/rstudio-server/bin/vscode-session-run |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
+| session-no-profile              | Enables/disables running of bash profile scripts when starting VS Code sessions.                                                                                                                                                                                                                                                                                                                                                                                                         | 0 (run profile scripts)                        |   |
++---------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+---+
 
 For example, your `vscode.conf` file might look like the following:
 
 **/etc/rstudio/vscode.conf**
 
-```ini
+``` {.ini}
 exe=/usr/bin/code-server
 enabled=1
 default-session-cluster=Kubernetes
@@ -134,7 +162,7 @@ You can manually specify the version number like so:
 
 **/etc/rstudio/vscode.conf**
 
-```ini
+``` {.ini}
 version=3.8.1
 ```
 
@@ -144,20 +172,21 @@ By default, `code-server` writes VS Code user settings under `~/.local/share/cod
 
 **/etc/rstudio/vscode.conf**
 
-```ini
+``` {.ini}
 exe=/usr/bin/code-server
 args=--host=0.0.0.0 --verbose
 user-data-dir=<desired user path>
 ```
 
-Note that the *<desired user path>* specified in the configuration can contain the `~` to represent the user's home directory.
+Note that the <desired user path> specified in the configuration can contain the `~` to represent the user's home directory.
 
 Whenever a VS Code session is launched, RStudio automatically merges the user settings template file at `/etc/rstudio/vscode-user-settings.json` with the user's settings file. This file should be a valid JSON file that contains desired VS Code user settings. Any matching settings that already exist in the user settings file are not overriden, allowing users the freedom to customize their environment. You should use the `vscode-user-settings.json` file to provide them with a simple baseline configuration.
 
 If you installed VS Code via the `sudo rstudio-server install-vs-code` command, a simple template is created for you automatically which instructs VS Code to use the bash shell by default and to disable automatic extension updates. The generated file looks like the following:
 
-**/etc/rstudio/vscode-user-settings.json
-```json
+\*\*/etc/rstudio/vscode-user-settings.json
+
+``` {.json}
 {
       "terminal.integrated.shell.linux": "/bin/bash",
       "extensions.autoUpdate": false,
@@ -171,15 +200,15 @@ When creating containerized VS Code sessions via the Job Launcher, you will need
 
 For more information, see [Launcher Mounts]. Note that you can specify the `Workbench` with `VS Code` to configure mount entries that should only be mounted for VS Code sessions.
 
-> **Note:** Only a user's home folder is visible within VS Code sessions. To access other folders, create symbolic links to them within the home folder. 
+> **Note:** Only a user's home folder is visible within VS Code sessions. To access other folders, create symbolic links to them within the home folder.
 
 ### Container Configuration
 
 When running VS Code sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch VS Code sessions contain, at minimum, the following:
 
-1) code-server installation
-2) RStudio Workbench session binaries
-3) If creating container users (see [Server Configuration]), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools. 
+1)  code-server installation
+2)  RStudio Workbench session binaries
+3)  If creating container users (see [Server Configuration]), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
 
 For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any VS Code session images you intend to create.
 
