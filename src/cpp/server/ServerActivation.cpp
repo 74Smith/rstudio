@@ -44,6 +44,18 @@ namespace {
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
+// Mechanism for tracking the state of license reload progress (only used for floating licensing
+// which has an asynchronous reload model)
+enum ReloadState
+{
+   None,
+   ReloadNeeded,
+   ReloadPending
+};
+std::atomic<ReloadState> s_reload(None);
+
+void acquireLicense();
+
 void ensureLauncherPermitted()
 {
    // check to ensure that launcher sessions are not enabled if this license
@@ -77,6 +89,52 @@ void onLicenseAcquired()
    ensureLauncherPermitted();
 }
 
+core::Error launchLicenseManager(
+   const std::string& exe,
+   const std::vector<std::string>& args,
+   const system::ProcessOptions& options,
+   const system::ProcessCallbacks& callbacks)
+{
+   LOG_INFO_MESSAGE("Starting floating license manager " + exe);
+
+   // Shadow the continue callback with one that can end the process if a reload is needed
+   system::ProcessCallbacks cb(callbacks);
+   cb.onContinue = [&callbacks](system::ProcessOperations& ops)
+   {
+      // Check to see if we need to end the process
+      if (s_reload == ReloadNeeded)
+      {
+         LOG_INFO_MESSAGE("Reloading floating license information...");
+
+         // Indicate that a reload is pending to trigger a relaunch when the process exits. We need
+         // to wait for the process to fully exit before attempting to reload the license state,
+         // since the license manager releases the lease during shutdown.
+         s_reload = ReloadPending;
+
+         // Returning false from a continue callback causes the process to end.
+         return false;
+      }
+      return callbacks.onContinue(ops);
+   };
+
+   // Shadow the exit callback with one that will restart the license manager when needed for a
+   // reload.
+   cb.onExit = [&callbacks](int status)
+   {
+      if (s_reload == ReloadPending)
+      {
+         // It's generally an error if the license manager exits, but if we were expecting it due to
+         // an in-progress reload, then attempt to re-acquire the license instead.
+         s_reload = None;
+         acquireLicense();
+         return; 
+      }
+      return callbacks.onExit(status);
+   };
+
+   return process_supervisor::runProgram(exe, args, options, cb);
+}
+
 void acquireLicense()
 {
    // acquire path to license manager binary
@@ -88,7 +146,7 @@ void acquireLicense()
    core::activation::acquireLicense(
       lmInfo,
       options().getOverlayOption(kServerLicenseRetrySeconds),
-      boost::bind(process_supervisor::runProgram, _1, _2, _3, _4),
+      launchLicenseManager,
       boost::bind(onLicenseAcquired));
 }
 
@@ -175,8 +233,8 @@ bool reloadConfiguration()
    }
    else
    {
-      LOG_INFO_MESSAGE("Not reloading license information (license type '" + 
-            licenseType + "' does not support hot reload)");
+      // Schedule reload of licensing state for later
+      s_reload = ReloadNeeded;
    }
 
    // Consider this to always be successful
