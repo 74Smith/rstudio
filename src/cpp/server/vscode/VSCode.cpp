@@ -18,6 +18,8 @@
 #include <core/RegexUtils.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
+#include <core/system/ShellUtils.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
@@ -67,8 +69,7 @@ core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-const char* kDefaultUserDataDir = "~/.local/share/code-server";
-const char* kRSWExtensionVersion = "0.0.10";
+const char* kRSWExtensionVersion = "0.0.17";
 const char* kRSWExtensionName = "rstudio-workbench";
 
 std::string extensionDownloadName()
@@ -105,9 +106,20 @@ core::system::Options parseOptionsFromString(const std::string& optionsStr)
    return options;
 }
 
+bool isHostOption(const core::system::Option& option)
+{
+   return boost::algorithm::icontains(option.first, "--host=");
+}
+
 void parseOptions()
 {
    s_options = parseOptionsFromString(vscode::options().args());
+
+   // If the host argument has been removed from vscode.conf, reintroduce it with the default value
+   // of 0.0.0.0 to avoid unreachable sessions.
+   system::Options::iterator iter = std::find_if(s_options.begin(), s_options.end(), isHostOption);
+   if (iter == s_options.end())
+      s_options.push_back(system::Option("--host=0.0.0.0", std::string()));
 }
 
 void parseSessionClusters()
@@ -152,9 +164,12 @@ FilePath userDataDir(const core::system::User& user)
                           [](const std::pair<std::string, std::string>& value) {
                             return value.first == "--user-data-dir";
                           });
-   return  FilePath::resolveAliasedPath(it == s_options.end() ? kDefaultUserDataDir : it->second,
-                                       user.getHomePath());
+   if (it != s_options.end())
+      return FilePath::resolveAliasedPath(it->second, user.getHomePath());
 
+   std::string rstudioDataDir =
+      core::system::xdg::userDataDir(user.getUsername(), user.getHomePath()).getAbsolutePath();
+   return FilePath(boost::replace_all_copy(rstudioDataDir, "rstudio", "code-server"));
 }
 
 FilePath globalExtensionsDir()
@@ -200,7 +215,7 @@ Error downloadExtension(const core::system::User& user)
    }
 
    std::string command = "curl -L https://rsw-vscode-extension.s3.amazonaws.com/" + downloadName +
-                         " -o" + dir.getAbsolutePath() + "/" + downloadName;
+                         " -o " + shell_utils::escape(dir.getAbsolutePath()) + "/" + downloadName;
 
    core::system::ProcessOptions options;
    options.runAsUser = user.getUsername();
@@ -210,14 +225,15 @@ Error downloadExtension(const core::system::User& user)
    Error error = child.run(std::string(), &result);
    if (error)
    {
-      error.addProperty("description", "Could not install RSW VSCode extension");
+      error.addProperty("command", command);
+      error.addProperty("description", "Could not install the VS Code RStudio Workbench extension");
       return error;
    }
    if (result.exitStatus != 0)
    {
       return(Error(errc::vscodeCategory(),
                    result.exitStatus,
-                   "Could not install RSW VSCode extension. Command '" + command +
+                   "Could not install VS Code RStudio Workbench extension. Command '" + command +
                        "' failed with exit code " +
                        safe_convert::numberToString(result.exitStatus) +
                        "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr,
@@ -225,7 +241,7 @@ Error downloadExtension(const core::system::User& user)
    }
    if (!result.stdErr.empty())
    {
-      LOG_WARNING_MESSAGE("Download RSW VSCode extension '" + command +
+      LOG_WARNING_MESSAGE("Download VS Code RStudio Workbench extension '" + command +
                           "' returned error output: " + result.stdErr);
    }
    return Success();
@@ -237,11 +253,16 @@ Error installLocalExtension(const core::system::User& user)
    if (error)
       return error;
 
-   if (!codeServerVersion().isExtensionCompatible())
+   std::string requiredVersion;
+   std::string foundVersion;
+   if (!codeServerVersion().isExtensionCompatible(&requiredVersion, &foundVersion))
    {
+      std::string message =
+         "Could not install VS Code extension for RStudio Workbench; requires code-server '" +
+         requiredVersion + "' and found code-server '" + foundVersion + "'.";
       return (Error(errc::vscodeCategory(),
                     errc::IncompatibleVersions,
-                    "Could not install RSW VSCode extension; unsupported version of code-server.",
+                    message,
                     ERROR_LOCATION));
    }
 
@@ -257,24 +278,25 @@ Error installLocalExtension(const core::system::User& user)
    error = child.run(std::string(), &result);
    if (error)
    {
-      error.addProperty("description", "Could not install RSW VSCode extension.");
+      error.addProperty("command", command);
+      error.addProperty("description", "Could not install the VS Code extension for RStudio Workbench.");
       return error;
    }
    if (result.exitStatus != 0)
    {
       return (Error(errc::vscodeCategory(),
                     result.exitStatus,
-                    "Could not install RSW VSCode extension. Command '" + command +
-                        "' failed with exit code " +
-                        safe_convert::numberToString(result.exitStatus) +
-                        "\nStdout: " + result.stdOut +
-                        "\nStderr: " + result.stdErr,
+                    "Could not install the VS Code extension for RStudio Workbench. Command '" +
+                       command + "' failed with exit code " +
+                       safe_convert::numberToString(result.exitStatus) +
+                       "\nStdout: " + result.stdOut +
+                       "\nStderr: " + result.stdErr,
                     ERROR_LOCATION));
    }
    if (!result.stdErr.empty())
    {
-      LOG_WARNING_MESSAGE("Install RSW VSCode extension '" + command + "' returned error output: " +
-                          result.stdErr);
+      LOG_WARNING_MESSAGE("Install VS Code RStudio Workbench extension '" + command +
+                          "' returned error output: " + result.stdErr);
    }
    return Success();
 }
@@ -331,18 +353,13 @@ std::string CodeServerVersion::toStr() const
           safe_convert::numberToString(versionPatch());
 }
 
-bool CodeServerVersion::isExtensionCompatible() const
+bool CodeServerVersion::isExtensionCompatible(std::string* pRequiredVersion,
+                                              std::string* pFoundVersion) const
 {
-   if (std::string(kRSWExtensionVersion) == "0.0.10")
-   {
-      if (versionMajor() < 3 || versionMinor() < 8 || versionMajor() < 1)
-         return false;
-   }
-   else
-   {
-      LOG_WARNING_MESSAGE(
-          "Unexpected VSCode extension version - extension may not be properly installed.");
-   }
+   *pRequiredVersion = "3.8.1";
+   *pFoundVersion = toStr();
+   if (versionMajor() < 3 || versionMinor() < 8)
+      return false;
    return true;
 }
 
@@ -500,7 +517,7 @@ Error initialize()
       LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
 
       if (!vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
-         LOG_WARNING_MESSAGE("The RSW VSCode extension has not been installed.");
+         LOG_WARNING_MESSAGE("VS Code's RStudio Workbench extension has not been installed.");
 
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,
