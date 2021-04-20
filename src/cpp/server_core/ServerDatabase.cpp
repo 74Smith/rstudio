@@ -39,6 +39,7 @@ using namespace core::database;
 namespace {
 
 // settings constants
+constexpr const char* kConfigFile = "database.conf";
 constexpr const char* kDatabaseProvider = "provider";
 constexpr const char* kDatabaseProviderSqlite = "sqlite";
 constexpr const char* kDatabaseProviderPostgresql = "postgresql";
@@ -102,7 +103,7 @@ Error readOptions(const std::string& databaseConfigFile,
    // if not specified, fall back to system configuration
    FilePath optionsFile = !databaseConfigFile.empty() ?
             FilePath(databaseConfigFile) :
-            core::system::xdg::systemConfigFile("database.conf");
+            core::system::xdg::systemConfigFile(kConfigFile);
    
    Settings settings;
    Error error = settings.initialize(optionsFile);
@@ -272,7 +273,7 @@ Error initialize(const std::string& databaseConfigFile,
    // Attempt to read pool size from configuration file
    ConnectionPoolSizeVisitor visitor;
    size_t poolSize = boost::apply_visitor(visitor, options);
-   std::string source = databaseConfigFile;
+   std::string source = databaseConfigFile.empty() ? kConfigFile : databaseConfigFile;
 
    if (poolSize == 0)
    {
