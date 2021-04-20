@@ -219,21 +219,21 @@ Error initialize()
    return Success();
 }
 
-// Refreshes the licensing state by invoking the license manager. Currently
-// not supported for floating licenses since we would need to track the child
-// process and end it cleanly to release the lease.
+// Refreshes the licensing state by invoking the license manager. 
 bool reloadConfiguration()
 {
    std::string licenseType(options().getOverlayOption(kServerLicenseType));
    if (licenseType.empty() || licenseType == kLicenseTypeLocal)
    {
+      // Reload license right away (invokes license-manager binary)
       LOG_INFO_MESSAGE("Reloading license information...");
       updateLicenseState();
       LOG_INFO_MESSAGE("License information reloaded");
    }
    else
    {
-      // Schedule reload of licensing state for later
+      // Schedule reload of licensing state for later; floating license retry is asynchronous since
+      // we need to release the old license first.
       s_reload = ReloadNeeded;
    }
 
