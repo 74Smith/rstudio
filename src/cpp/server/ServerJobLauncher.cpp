@@ -33,7 +33,6 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
-#include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/Xdg.hpp>
 #include <core/text/DcfParser.hpp>
