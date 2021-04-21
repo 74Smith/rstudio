@@ -68,8 +68,8 @@ echo "R extension successfully installed"
 # This URL will be updated to an official release with a gz extension when one is available for
 # Juliet Rose. The code after # in the following line should be uncommented and this comment
 # should be removed when this is done.
-curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-0.0.18.vsix -o rstudio-workbench-0.0.18.vsix # .gz && gunzip -f rstudio-workbench-0.0.18.vsix.gz
-./bin/code-server --extensions-dir ./extensions --install-extension ./rstudio-workbench-0.0.18.vsix
+curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-0.0.43.vsix -o rstudio-workbench-0.0.43.vsix # .gz && gunzip -f rstudio-workbench-0.0.43.vsix.gz
+./bin/code-server --extensions-dir ./extensions --install-extension ./rstudio-workbench-0.0.43.vsix
 echo "RStudio Workbench extension successfully installed"
 
 # update vs code / RSP configuration
