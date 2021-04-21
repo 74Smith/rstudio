@@ -69,7 +69,7 @@ core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-const char* kRSWExtensionVersion = "0.0.17";
+const char* kRSWExtensionVersion = "0.0.43";
 const char* kRSWExtensionName = "rstudio-workbench";
 
 std::string extensionDownloadName()
