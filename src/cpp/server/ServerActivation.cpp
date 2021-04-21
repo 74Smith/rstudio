@@ -112,14 +112,17 @@ core::Error launchLicenseManager(
    system::ProcessCallbacks cb(callbacks);
 
    // Shadow the start callback
-   cb.onStarted = [&callbacks](system::ProcessOperations& ops)
+   cb.onStarted = [callbacks](system::ProcessOperations& ops)
    {
       s_floating = Running;
-      callbacks.onStarted(ops);
+      if (callbacks.onStarted)
+      {
+         callbacks.onStarted(ops);
+      }
    };
 
    // Shadow the continue callback with one that can end the process if a reload is needed
-   cb.onContinue = [&callbacks](system::ProcessOperations& ops)
+   cb.onContinue = [callbacks](system::ProcessOperations& ops)
    {
       // Check to see if we need to end the process
       if (s_floating == ReloadNeeded)
@@ -134,12 +137,16 @@ core::Error launchLicenseManager(
          // Returning false from a continue callback causes the process to end.
          return false;
       }
-      return callbacks.onContinue(ops);
+      if (callbacks.onContinue)
+      {
+         return callbacks.onContinue(ops);
+      }
+      return true;
    };
 
    // Shadow the exit callback with one that will restart the license manager when needed for a
    // reload.
-   cb.onExit = [&callbacks](int status)
+   cb.onExit = [callbacks](int status)
    {
       if (s_floating == ReloadPending)
       {
@@ -152,7 +159,10 @@ core::Error launchLicenseManager(
       // Ordinary exit; usually indicates we were not able to acquire a license. 
       s_floating = NotStarted;
 
-      return callbacks.onExit(status);
+      if (callbacks.onExit)
+      {
+         return callbacks.onExit(status);
+      }
    };
 
 
