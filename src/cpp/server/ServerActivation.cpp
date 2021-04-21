@@ -44,15 +44,27 @@ namespace {
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
-// Mechanism for tracking the state of license reload progress (only used for floating licensing
-// which has an asynchronous reload model)
-enum ReloadState
+// Mechanism for tracking the state of the floating license manager
+enum FloatingState
 {
-   None,
+   // The floating license manager either has not started or is not currently running.
+   NotStarted,
+
+   // The floating license manager is in the process of starting.
+   Starting,
+
+   // The floating license manager is running. It either currently holds a lease or is attempting to
+   // acquire one.
+   Running,
+
+   // The floating license manager is running, but has pending license changes that require it to
+   // restart.
    ReloadNeeded,
+
+   // The floating license manager is in the process of quitting and restarting.
    ReloadPending
 };
-std::atomic<ReloadState> s_reload(None);
+std::atomic<FloatingState> s_floating(NotStarted);
 
 void acquireLicense();
 
@@ -97,19 +109,27 @@ core::Error launchLicenseManager(
 {
    LOG_INFO_MESSAGE("Starting floating license manager " + exe);
 
-   // Shadow the continue callback with one that can end the process if a reload is needed
    system::ProcessCallbacks cb(callbacks);
+
+   // Shadow the start callback
+   cb.onStarted = [&callbacks](system::ProcessOperations& ops)
+   {
+      s_floating = Running;
+      callbacks.onStarted(ops);
+   };
+
+   // Shadow the continue callback with one that can end the process if a reload is needed
    cb.onContinue = [&callbacks](system::ProcessOperations& ops)
    {
       // Check to see if we need to end the process
-      if (s_reload == ReloadNeeded)
+      if (s_floating == ReloadNeeded)
       {
          LOG_INFO_MESSAGE("Reloading floating license information...");
 
          // Indicate that a reload is pending to trigger a relaunch when the process exits. We need
          // to wait for the process to fully exit before attempting to reload the license state,
          // since the license manager releases the lease during shutdown.
-         s_reload = ReloadPending;
+         s_floating = ReloadPending;
 
          // Returning false from a continue callback causes the process to end.
          return false;
@@ -121,16 +141,20 @@ core::Error launchLicenseManager(
    // reload.
    cb.onExit = [&callbacks](int status)
    {
-      if (s_reload == ReloadPending)
+      if (s_floating == ReloadPending)
       {
          // It's generally an error if the license manager exits, but if we were expecting it due to
          // an in-progress reload, then attempt to re-acquire the license instead.
-         s_reload = None;
          acquireLicense();
          return; 
       }
+
+      // Ordinary exit; usually indicates we were not able to acquire a license. 
+      s_floating = NotStarted;
+
       return callbacks.onExit(status);
    };
+
 
    return process_supervisor::runProgram(exe, args, options, cb);
 }
@@ -142,6 +166,8 @@ void acquireLicense()
    lmInfo.licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
    if (!lmInfo.licenseManagerPath.exists())
       core::activation::setLicenseExpired();
+
+   s_floating = Starting;
 
    core::activation::acquireLicense(
       lmInfo,
@@ -232,9 +258,18 @@ bool reloadConfiguration()
    }
    else
    {
-      // Schedule reload of licensing state for later; floating license retry is asynchronous since
-      // we need to release the old license first.
-      s_reload = ReloadNeeded;
+      if (s_floating == NotStarted)
+      {
+         // The floating license manager is not running; start it to pick up the new license.
+         acquireLicense();
+      }
+      else if (s_floating == Running)
+      {
+         // The floating license manager is already running, so schedule reload of licensing state
+         // for later; floating license retry is asynchronous since we need to release the old
+         // license first.
+         s_floating = ReloadNeeded;
+      }
    }
 
    // Consider this to always be successful
