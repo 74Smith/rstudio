@@ -152,7 +152,26 @@ To check the current stopped/started status of the server:
 $ sudo rstudio-server status
 ```
 
-###  Managing Active Sessions
+### Reloading Configuration Values
+
+To reload the server's configuration without restarting it, use the `reload` command:
+
+```bash
+$ sudo rstudio-server reload
+```
+
+Alternately, you can send a `SIGHUP` to the `rserver` process, using a command like `kill -s SIGHUP $PID`, where `$PID` is the process ID of the `rserver` process.
+
+Note that most configuration values cannot be applied without a full restart. The following are the values and settings that will be reloaded when you send `SIGHUP` or execute the `reload` command:
+
+1. **Logging configuration** (`logging.conf`), as described in [Logging].
+2. **Environment variables** (`env-vars`), as described in [Setting Environment Variables].
+3. **Load balancing settings** (`load-balancer`), as described in [Load Balancing].
+4. **nginx configuration** (`nginx.*.conf`), as described in [Customizing Default Proxy].
+5. **Custom R version settings** (`r-versions`), as described in [Extended R Version Definitions].
+6. **Product license data**, as described in [License Management].
+
+### Managing Active Sessions
 
 There are a number of administrative commands which allow you to see what sessions are active and request suspension of running sessions.
 

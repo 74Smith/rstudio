@@ -267,6 +267,9 @@ bool reloadConfiguration()
    if (!r_versions::reloadConfiguration())
       success = false;
 
+   if (!activation::reloadConfiguration())
+      success = false;
+
    return success;
 }
 

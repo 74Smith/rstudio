@@ -24,7 +24,7 @@ then
    exit 0
 fi
 
-ext_version=0.0.18
+ext_version=0.0.43
 while getopts d:v: flag
 do
     case "$${EMPTY}{flag}" in

@@ -223,12 +223,11 @@ Failure to do so will result in RStudio Workbench being unable to verify the ver
 
 #### Reloading Configuration
 
-In order for the changes to the `/etc/rstudio/r-versions` file to be detected, you must either restart RStudio (via `sudo rstudio-server restart`) or send the `SIGHUP` message to the `rserver` process.
+In order for the changes to the `/etc/rstudio/r-versions` file to be detected, you must either restart RStudio (via `sudo rstudio-server restart`) or send the `SIGHUP` message to the `rserver` process. This can be done using `kill -s SIGHUP` to the server process, or via the `reload` command:
 
-For example, to send the `SIGHUP` signal to the `rserver` process after changing the configuration file:
 
 ```ini
-pidof rserver | sudo xargs kill -s SIGHUP
+sudo rstudio-server reload
 ```
 
 #### Excluding Versions
