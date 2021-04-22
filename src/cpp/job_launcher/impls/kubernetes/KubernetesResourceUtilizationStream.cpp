@@ -66,7 +66,7 @@ void KubernetesResourceUtilizationStream::getMetrics()
        const json::Object& pod = val.getObject();
 
        std::string podName;
-       Error error = getPodNameFromPodObject(pod, &podName);
+       Error error = getNameFromKubernetesObject(pod, &podName);
        if (error)
        {
           instance->onError(error);

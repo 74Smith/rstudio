@@ -59,7 +59,7 @@ Error KubernetesOutputStream::init()
        const json::Object& pod = pods.getFront().getObject();
 
        std::string podName;
-       Error error = getPodNameFromPodObject(pod, &podName);
+       Error error = getNameFromKubernetesObject(pod, &podName);
        if (error)
        {
           LOG_ERROR(error);
