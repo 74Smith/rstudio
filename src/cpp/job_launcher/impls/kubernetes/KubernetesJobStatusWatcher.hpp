@@ -60,6 +60,10 @@ private:
    std::atomic_uint_fast32_t serviceWatchFailures_;
    std::atomic_uint_fast64_t watchId_;
 
+   std::atomic_bool podWatchSyncError_;
+   std::atomic_bool eventWatchSyncError_;
+   std::atomic_bool serviceWatchSyncError_;
+
    boost::mutex mutex_;
 
    std::string lastPodVersion_;
