@@ -92,7 +92,7 @@ std::set<std::string> sessionContainerImages();
 
 core::FilePath globalExtensionsDir();
 bool localExtensionInstalled(const core::system::User& user);
-core::Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable);
+void isExtensionsDirWriteable(const core::system::User& user, bool& writeable);
 core::Error installLocalExtension(const core::system::User& user);
 
 core::Error sessionPassword(const std::string& sessionId,

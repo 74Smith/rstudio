@@ -15,6 +15,7 @@
 
 #include <server/vscode/VSCode.hpp>
 
+#include <core/FileUtils.hpp>
 #include <core/RegexUtils.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
@@ -205,7 +206,7 @@ bool localExtensionInstalled(const core::system::User& user)
    return dir.exists() && dir.completePath(extensionDirectoryName()).exists();
 }
 
-Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable)
+void isExtensionsDirWriteable(const core::system::User& user, bool& writeable)
 {
    writeable = false;
    FilePath extensionsDir =
@@ -214,45 +215,9 @@ Error testExtensionsDirWriteability(const core::system::User& user, bool& writea
    if (extensionsDir.isEmpty())
    {
       LOG_DEBUG_MESSAGE("Could not determine VSCode extension directory");
-      return Success();
+      return;
    }
-
-   core::system::ProcessOptions options;
-   options.runAsUser = user.getUsername();
-
-   std::string command = "test -w " + extensionsDir.getAbsolutePath() + "; echo $?";
-   core::system::ProcessResult result;
-   core::system::SyncChildProcess child(command, options);
-   Error error = child.run(std::string(), &result);
-
-   if (error)
-   {
-      error.addProperty("command", command);
-      error.addProperty("description",
-                        "Could not determine if VSCode global extensions directory is writeable.");
-      return error;
-   }
-   else if (result.exitStatus != 0)
-   {
-      return(
-         Error(errc::vscodeCategory(),
-               result.exitStatus,
-               "Could not determine if VSCode global extensions directory is writeable. Command '" +
-                    command + "' failed with exit code " +
-                    safe_convert::numberToString(result.exitStatus) +
-                    "\nStdout: " + result.stdOut +
-                    "\nStderr: " + result.stdErr,
-               ERROR_LOCATION));
-   }
-   else if (!result.stdErr.empty())
-   {
-      LOG_WARNING_MESSAGE("Test VSCode extensions directory access for " + user.getUsername() +
-                          " with command '" + command + "' returned error output: " + result.stdErr);
-   }
-
-   if (result.stdOut.at(0) == '0')
-      writeable = true;
-   return Success();
+   writeable = core::file_utils::isDirectoryWriteable(extensionsDir);
 }
 
 Error downloadExtension(const core::system::User& user)

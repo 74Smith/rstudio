@@ -1276,9 +1276,7 @@ void setProfile(const std::string& sessionUrl,
 
       // Disable the extensions marketplace if the user doesn't have write access to the directory
       bool writeable = false;
-      Error error = vscode::testExtensionsDirWriteability(user, writeable);
-      if (error)
-         LOG_ERROR(error);
+      vscode::isExtensionsDirWriteable(user, writeable);
       if (!writeable)
       {
          pProfile->config.environment.push_back({"SERVICE_URL", "-"});
@@ -1296,7 +1294,7 @@ void setProfile(const std::string& sessionUrl,
       // newer versions of code-server require the PASSWORD environment variable to be
       // set, otherwise one is automatically generated as a file under the user's home directory
       std::string password;
-      error = vscode::sessionPassword(sessionIdentifier, &password);
+      Error error = vscode::sessionPassword(sessionIdentifier, &password);
       if (error)
          LOG_ERROR(error);
 
