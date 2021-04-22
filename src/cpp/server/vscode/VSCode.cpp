@@ -15,6 +15,7 @@
 
 #include <server/vscode/VSCode.hpp>
 
+#include <core/FileUtils.hpp>
 #include <core/RegexUtils.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
@@ -177,9 +178,15 @@ FilePath globalExtensionsDir()
    auto it = std::find_if(s_options.begin(), s_options.end(),
                        [](const std::pair<std::string, std::string>& value)
                        {
-                         return value.first == "--extensions-dir";
+                          return boost::contains(value.first, "--extensions-dir=");
                        });
-   return it == s_options.end() ? FilePath() : FilePath(it->second);
+   if (it == s_options.end())
+      return FilePath();
+   else
+   {
+      size_t pos = it->first.find('=') + 1;
+      return FilePath(it->first.substr(pos));
+   }
 }
 
 bool globalExtensionInstalled()
@@ -197,6 +204,20 @@ bool localExtensionInstalled(const core::system::User& user)
 {
    FilePath dir = localExtensionsDir(user);
    return dir.exists() && dir.completePath(extensionDirectoryName()).exists();
+}
+
+void isExtensionsDirWriteable(const core::system::User& user, bool& writeable)
+{
+   writeable = false;
+   FilePath extensionsDir =
+       globalExtensionsDir().isEmpty() ? localExtensionsDir(user) : globalExtensionsDir();
+
+   if (extensionsDir.isEmpty())
+   {
+      LOG_DEBUG_MESSAGE("Could not determine VSCode extension directory");
+      return;
+   }
+   writeable = core::file_utils::isDirectoryWriteable(extensionsDir);
 }
 
 Error downloadExtension(const core::system::User& user)
