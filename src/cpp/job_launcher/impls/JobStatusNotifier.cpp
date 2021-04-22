@@ -15,6 +15,10 @@
 
 #include <impls/JobStatusNotifier.hpp>
 
+#include <launcher/Util.hpp>
+
+#include <core/DateTime.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -106,7 +110,16 @@ void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLoc
 
    // if this status is old, do nothing
    if (job->lastUpdateTime > invocationTime && job->lastUpdateTime != boost::posix_time::not_a_date_time)
+   {
+      util::debugLog([&]()
+      {
+         return std::string("Job status for job ") + job->id + " not updated - current last update time " +
+                            core::date_time::format(job->lastUpdateTime, core::date_time::kIso8601Format) +
+                            " is newer than new update time of " +
+                            core::date_time::format(invocationTime, core::date_time::kIso8601Format);
+      });
       return;
+   }
 
    // update job fields
    job->lastUpdateTime = invocationTime;
@@ -123,6 +136,11 @@ void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLoc
    // only notify if the status or status message has changed
    if (previousStatus != jobStatus || previousStatusMessage != statusMessage)
    {
+      util::debugLog([&]()
+      {
+         return "Notifying listeners of updated job status " + jobStatus + " (" + statusMessage + ") for job " + job->id;
+      });
+
       // copy job id for signal lookup
       jobId = job->id;
 
