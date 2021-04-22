@@ -40,6 +40,7 @@
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/SecureDictionary.hpp>
 #include <server_core/SecureKeyFile.hpp>
+#include <server_core/UrlPorts.hpp>
 #include <server_core/sessions/SessionSignature.hpp>
 #include <core/SocketRpc.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -1255,7 +1256,8 @@ void setProfile(const std::string& sessionUrl,
 
       std::string baseUrlStr;
       std::string sessionPrefix;
-      r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, nullptr, &baseUrlStr);
+      std::string serverUrl;
+      r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, &serverUrl, &baseUrlStr);
 
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string homeUrl = baseUrlStr + session::workspaces::workspacesHomeUrlPath();
@@ -1266,6 +1268,8 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.environment.push_back({"RS_URI_SCHEME", isSecureRequest ? "https" : "http"});
       pProfile->config.environment.push_back({"RS_SESSION_URL", baseUrlStr + sessionPrefix});
       pProfile->config.environment.push_back({"RS_HOME_URL", homeUrl});
+      pProfile->config.environment.push_back({"RS_SERVER_URL", serverUrl});
+      pProfile->config.environment.push_back({kVSCodePortTokenEnvVar, server_core::generateNewPortToken()});
 
       pProfile->config.args = args;
 
@@ -1413,6 +1417,7 @@ void constructJob(const std::string& sessionUrl,
    {
       pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
+      pJob->environment = profile.config.environment;
    }
 
    pJob->user = profile.context.username;
@@ -1598,6 +1603,18 @@ Error launchSession(r_util::SessionLaunchProfile profile,
             // reserved for the actual user password
             pam_auth::overlay::onUserPasswordAvailable(passwordId, encryptedPassword);
          }
+      }
+
+      // If we're launching a vscode session in an environment without a global extensions
+      // directory, ensure our extension is installed. If there is an error, the session still
+      // launches without the extension.
+      if (profile.context.scope.isVSCode() &&
+          vscode::globalExtensionsDir().isEmpty() &&
+          !vscode::localExtensionInstalled(user))
+      {
+         error = vscode::installLocalExtension(user);
+         if (error)
+            LOG_ERROR(error);
       }
 
       // write the profile to a string, which will be written to the launcher process via stdin

@@ -1,5 +1,5 @@
 /*
- * TypoResources.java
+ * ServerEnvVars.hpp
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -13,16 +13,27 @@
  *
  */
 
-package org.rstudio.studio.client.common.spelling;
+#ifndef SERVER_ENV_VARS_HPP
+#define SERVER_ENV_VARS_HPP
 
-import com.google.gwt.core.client.GWT;
-import com.google.gwt.resources.client.ClientBundle;
-import org.rstudio.core.client.resources.StaticDataResource;
+#include <core/system/Types.hpp>
 
-public interface TypoResources extends ClientBundle
-{
-   TypoResources INSTANCE = GWT.create(TypoResources.class);
-
-   @Source("typo.min.js")
-   StaticDataResource typojs();
+namespace rstudio {
+namespace core {
+   class Error;
 }
+}
+
+namespace rstudio {
+namespace server {
+namespace env_vars {
+
+core::Error initialize();
+
+void forwardHttpProxyVars(core::system::Options *pEnvironment);
+
+} // namespace env_vars
+} // namespace server
+} // namespace rstudio
+
+#endif // SERVER_ENV_VARS_HPP

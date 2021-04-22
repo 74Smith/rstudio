@@ -13,6 +13,9 @@
  *
  */
 
+#ifndef CORE_USER_OBFUSCATION_HPP
+#define CORE_USER_OBFUSCATION_HPP
+
 // these macros obfuscate user IDs, with the goal of making it difficult to
 // a) know that a number is a user ID (with UIDs near UID_MIN this is otherwise
 //    obvious);
@@ -30,3 +33,4 @@
 #define DEOBFUSCATE_USER_ID(x)  (x)
 #endif
 
+#endif /* CORE_USER_OBFUSCATION_HPP */

@@ -62,16 +62,17 @@
 #include "ServerAddins.hpp"
 #include "ServerBrowser.hpp"
 #include "ServerEval.hpp"
+#include "ServerEnvVars.hpp"
 #include "ServerInit.hpp"
 #include "ServerMeta.hpp"
 #include "ServerOffline.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerREnvironment.hpp"
 #include "ServerXdgVars.hpp"
-#include "ServerMultiSession.hpp"
 
 // Pro includes
 #include "ServerActivation.hpp"
+#include "ServerMultiSession.hpp"
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -331,9 +332,27 @@ bool reloadLoggingConfiguration()
    return !static_cast<bool>(error);
 }
 
+bool reloadEnvConfiguration()
+{
+   LOG_INFO_MESSAGE("Reloading environment configuration...");
+   Error error = env_vars::initialize();
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Failed to reload environment configuration");
+      LOG_ERROR(error);
+   }
+   else
+   {
+      LOG_INFO_MESSAGE("Successfully reloaded environment configuration");
+   }
+
+   return !static_cast<bool>(error);
+}
+
 void reloadConfiguration()
 {
    bool success = reloadLoggingConfiguration();
+   success = reloadEnvConfiguration() && success;
    success = overlay::reloadConfiguration() && success;
 
    if (success)
@@ -715,6 +734,14 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
+      // initialize environment variables
+      error = env_vars::initialize();
+      if (error)
+      {
+         // error loading env vars is non-fatal
+         LOG_ERROR(error);
+      }
+
       // overlay may replace this
       if (server::options().wwwRootPath() != kRequestDefaultRootPath) 
       {
@@ -781,7 +808,10 @@ int main(int argc, char * const argv[])
       {
          Error error = session_proxy::runVerifyInstallationSession();
          if (error)
+         {
+            std::cerr << "Verify Installation Failed: " << error << std::endl;
             return core::system::exitFailure(error, ERROR_LOCATION);
+         }
 
          return EXIT_SUCCESS;
       }

@@ -55,7 +55,9 @@ class WebsocketClient : public IWebsocketClient,
 public:
    WebsocketClient(boost::asio::io_service& ioService,
                    const std::string& url,
-                   const core::http::Headers& requestHeaders);
+                   const core::http::Headers& requestHeaders,
+                   bool verify = true,
+                   const std::string& certificateAuthority = std::string());
 
    virtual void close();
    virtual void execute(const WebsocketOpenHandler& onOpen,
@@ -68,6 +70,8 @@ private:
    boost::asio::io_service& ioService_;
    std::string url_;
    core::http::Headers requestHeaders_;
+   bool verify_;
+   std::string certificateAuthority_;
 
    // pointer to the websocket
    // websocketpp does everything via template, so we need to change the type
@@ -95,6 +99,10 @@ private:
    void onMessage(websocketpp::connection_hdl hdl, MessagePtr msg);
 
    void initTls();
+   websocketpp::lib::shared_ptr<boost::asio::ssl::context> initContext(websocketpp::connection_hdl hdl);
+   void initSocket(websocketpp::connection_hdl,
+                   boost::asio::ssl::stream<boost::asio::ip::tcp::socket>& ssl_stream);
+
    void cleanup();
 };
 
