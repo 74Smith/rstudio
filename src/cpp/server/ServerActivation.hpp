@@ -42,6 +42,8 @@ bool expirationFilter(const core::http::Request& request,
 void handleInitMessagesRequest(const core::json::JsonRpcRequest& request,
                                core::json::JsonRpcResponse* pResponse);
 
+bool reloadConfiguration();
+
 core::Error initialize();
 
 } // namespace activation

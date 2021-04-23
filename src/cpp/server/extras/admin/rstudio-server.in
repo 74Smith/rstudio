@@ -66,6 +66,10 @@ installVSCode() {
   ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-vs-code $1
 }
 
+installVSCodeExt() {
+  ${CMAKE_INSTALL_PREFIX}/bin/install-vs-code-ext.sh "$@"
+}
+
 serverUser() {
   userStr=$(sed -n /^server-user=/s/^server-user=//p /etc/rstudio/rserver.conf)
   if [ -z "$userStr" ]; then
@@ -326,6 +330,25 @@ case "$1" in
     license-manager)
         shift
         ${CMAKE_INSTALL_PREFIX}/bin/license-manager "$@"
+
+        # If the server is currently running and the operation was successful,
+        # then send it a SIGHUP to pick up the new licensing state (don't bother
+        # in the case of a status/verify operation which doesn't change state)
+        if [ "$?" == "0" ] && [ isServerRunning ] ; then 
+            if [ "$1" != "status" ] && [ "$1" != "verify" ]; then
+                kill -s SIGHUP `pidof rserver`
+            fi
+        fi
+        ;;
+
+    reload)
+        if isServerRunning ; then
+            PID=`pidof rserver`
+            echo "Reloading supported server configuration values (process $PID)"
+            kill -s SIGHUP $PID
+        else
+            echo "Configuration not reloaded (server not running)"
+        fi
         ;;
 
     run-diagnostics)
@@ -368,7 +391,12 @@ case "$1" in
         installVSCode $2
         ;;
 
+    install-vs-code-ext)
+        shift
+        installVSCodeExt "$@"
+        ;;
+
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|install-vs-code|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
         exit 2
 esac

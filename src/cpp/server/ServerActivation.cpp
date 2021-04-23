@@ -44,6 +44,30 @@ namespace {
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
+// Mechanism for tracking the state of the floating license manager
+enum FloatingState
+{
+   // The floating license manager either has not started or is not currently running.
+   NotStarted,
+
+   // The floating license manager is in the process of starting.
+   Starting,
+
+   // The floating license manager is running. It either currently holds a lease or is attempting to
+   // acquire one.
+   Running,
+
+   // The floating license manager is running, but has pending license changes that require it to
+   // restart.
+   ReloadNeeded,
+
+   // The floating license manager is in the process of quitting and restarting.
+   ReloadPending
+};
+std::atomic<FloatingState> s_floating(NotStarted);
+
+void acquireLicense();
+
 void ensureLauncherPermitted()
 {
    // check to ensure that launcher sessions are not enabled if this license
@@ -77,6 +101,74 @@ void onLicenseAcquired()
    ensureLauncherPermitted();
 }
 
+core::Error launchLicenseManager(
+   const std::string& exe,
+   const std::vector<std::string>& args,
+   const system::ProcessOptions& options,
+   const system::ProcessCallbacks& callbacks)
+{
+   LOG_INFO_MESSAGE("Starting floating license manager " + exe);
+
+   system::ProcessCallbacks cb(callbacks);
+
+   // Shadow the start callback
+   cb.onStarted = [callbacks](system::ProcessOperations& ops)
+   {
+      s_floating = Running;
+      if (callbacks.onStarted)
+      {
+         callbacks.onStarted(ops);
+      }
+   };
+
+   // Shadow the continue callback with one that can end the process if a reload is needed
+   cb.onContinue = [callbacks](system::ProcessOperations& ops)
+   {
+      // Check to see if we need to end the process
+      if (s_floating == ReloadNeeded)
+      {
+         LOG_INFO_MESSAGE("Reloading floating license information...");
+
+         // Indicate that a reload is pending to trigger a relaunch when the process exits. We need
+         // to wait for the process to fully exit before attempting to reload the license state,
+         // since the license manager releases the lease during shutdown.
+         s_floating = ReloadPending;
+
+         // Returning false from a continue callback causes the process to end.
+         return false;
+      }
+      if (callbacks.onContinue)
+      {
+         return callbacks.onContinue(ops);
+      }
+      return true;
+   };
+
+   // Shadow the exit callback with one that will restart the license manager when needed for a
+   // reload.
+   cb.onExit = [callbacks](int status)
+   {
+      if (s_floating == ReloadPending)
+      {
+         // It's generally an error if the license manager exits, but if we were expecting it due to
+         // an in-progress reload, then attempt to re-acquire the license instead.
+         acquireLicense();
+         return; 
+      }
+
+      // Ordinary exit; usually indicates we were not able to acquire a license. 
+      s_floating = NotStarted;
+
+      if (callbacks.onExit)
+      {
+         return callbacks.onExit(status);
+      }
+   };
+
+
+   return process_supervisor::runProgram(exe, args, options, cb);
+}
+
 void acquireLicense()
 {
    // acquire path to license manager binary
@@ -85,10 +177,12 @@ void acquireLicense()
    if (!lmInfo.licenseManagerPath.exists())
       core::activation::setLicenseExpired();
 
+   s_floating = Starting;
+
    core::activation::acquireLicense(
       lmInfo,
       options().getOverlayOption(kServerLicenseRetrySeconds),
-      boost::bind(process_supervisor::runProgram, _1, _2, _3, _4),
+      launchLicenseManager,
       boost::bind(onLicenseAcquired));
 }
 
@@ -159,6 +253,37 @@ Error initialize()
    }
 
    return Success();
+}
+
+// Refreshes the licensing state by invoking the license manager. 
+bool reloadConfiguration()
+{
+   std::string licenseType(options().getOverlayOption(kServerLicenseType));
+   if (licenseType.empty() || licenseType == kLicenseTypeLocal)
+   {
+      // Reload license right away (invokes license-manager binary)
+      LOG_INFO_MESSAGE("Reloading license information...");
+      updateLicenseState();
+      LOG_INFO_MESSAGE("License information reloaded");
+   }
+   else
+   {
+      if (s_floating == NotStarted)
+      {
+         // The floating license manager is not running; start it to pick up the new license.
+         acquireLicense();
+      }
+      else if (s_floating == Running)
+      {
+         // The floating license manager is already running, so schedule reload of licensing state
+         // for later; floating license retry is asynchronous since we need to release the old
+         // license first.
+         s_floating = ReloadNeeded;
+      }
+   }
+
+   // Consider this to always be successful
+   return true;
 }
 
 } // namespace activation

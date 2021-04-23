@@ -22,10 +22,7 @@ You can activate your license key with the command:
 
 ```bash
 $ sudo rstudio-server license-manager activate <product-key>
-$ sudo rstudio-server restart
 ```
-
-Note that you need to restart the server in order for licensing changes to take effect.
 
 If you want to move your license of RStudio Workbench to another system you should first deactivate it on the old system with the command:
 
@@ -87,10 +84,7 @@ Executing this command will print an offline activation request to the terminal 
 
 ```bash
 $ sudo rstudio-server license-manager activate-offline <activation-file>
-$ sudo rstudio-server restart
 ```
-
-Note that you need to restart the server in order for licensing changes to take effect.
 
 If you are renewing your license or want to move your license of RStudio Workbench to another system you can also perform license deactivation offline. You can do this as follows:
 
@@ -144,7 +138,6 @@ Executing this command will print an offline activation request to the terminal 
 
 ```bash
 $ sudo rstudio-server license-manager begin-evaluation-offline <evaluation-file>
-$ sudo rstudio-server restart
 ```
 
 #### Extending Evaluations
@@ -159,7 +152,6 @@ Then, when you've received the evaluation file:
 
 ```bash
 $ sudo rstudio-server license-manager extend-evaluation-offline <evaluation-file>
-$ sudo rstudio-server restart
 ```
 
 ## Floating Licensing

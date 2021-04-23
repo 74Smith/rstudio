@@ -218,5 +218,7 @@ then
    cp ${CMAKE_INSTALL_PREFIX}/extras/pam/rstudio /etc/pam.d/
 fi
 
+# manage vs code extension
+$RSERVER_ADMIN_SCRIPT install-vs-code-ext
 # clear error termination state
 set -e

@@ -25,7 +25,7 @@ add_label () {
 cat_config () {
   find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f
   do
-    echo "$f:"
+    echo "$f:" | cat -v
     cat "$f" 2> /dev/null
     echo ""
   done

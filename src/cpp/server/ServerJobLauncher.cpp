@@ -1169,6 +1169,7 @@ void setProfile(const std::string& sessionUrl,
                 const std::string& project,
                 const std::string& shortSessionId,
                 const std::string& sessionIdentifier,
+                const core::system::User& user,
                 bool isContainerSession,
                 bool isSecureRequest,
                 r_util::SessionLaunchProfile* pProfile)
@@ -1272,6 +1273,15 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.environment.push_back({kVSCodePortTokenEnvVar, server_core::generateNewPortToken()});
 
       pProfile->config.args = args;
+
+      // Disable the extensions marketplace if the user doesn't have write access to the directory
+      bool writeable = false;
+      vscode::isExtensionsDirWriteable(user, writeable);
+      if (!writeable)
+      {
+         pProfile->config.environment.push_back({"SERVICE_URL", "-"});
+         pProfile->config.environment.push_back({"ITEM_URL", "-"});
+      }
 
       // disable automatic update prompt - due to versioning, the flag to use is different
       // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
@@ -1570,7 +1580,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       std::string shortSessionId = profile.context.scope.id();
       std::string sessionIdentifier = project + profile.context.scope.id();
 
-      setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession,
+      setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
                  isSecureRequest, &profile);
 
       rstudio::job_launcher::impls::Job job;
@@ -1603,6 +1613,18 @@ Error launchSession(r_util::SessionLaunchProfile profile,
             // reserved for the actual user password
             pam_auth::overlay::onUserPasswordAvailable(passwordId, encryptedPassword);
          }
+      }
+
+      // If we're launching a vscode session in an environment without a global extensions
+      // directory, ensure our extension is installed. If there is an error, the session still
+      // launches without the extension.
+      if (profile.context.scope.isVSCode() &&
+          vscode::globalExtensionsDir().isEmpty() &&
+          !vscode::localExtensionInstalled(user))
+      {
+         error = vscode::installLocalExtension(user);
+         if (error)
+            LOG_ERROR(error);
       }
 
       // write the profile to a string, which will be written to the launcher process via stdin
