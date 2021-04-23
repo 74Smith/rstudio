@@ -193,6 +193,9 @@ public:
 
             closed_ = true;
          }
+
+         if (chunkHandler_)
+            LOG_DEBUG_MESSAGE("Successfully closed endpoint: " + request_.host() + " " + request_.uri());
       }
       END_LOCK_MUTEX
    }
