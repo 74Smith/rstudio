@@ -7,7 +7,7 @@ properties([
                               daysToKeepStr: '',
                               numToKeepStr: '100')),
     parameters([string(name: 'RSTUDIO_VERSION_MAJOR', defaultValue: '1', description: 'RStudio Major Version'),
-                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '4', description: 'RStudio Minor Version'),
+                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '5', description: 'RStudio Minor Version'),
                 string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.'),
                 string(name: 'OS_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching OS'),
                 string(name: 'ARCH_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching ARCH'),
@@ -158,6 +158,8 @@ def trigger_external_build(build_name, wait = false) {
                                                   string(name: 'RSTUDIO_VERSION_MINOR',  value: "${rstudioVersionMinor}"),
                                                   string(name: 'RSTUDIO_VERSION_PATCH',  value: "${rstudioVersionPatch}"),
                                                   string(name: 'RSTUDIO_VERSION_SUFFIX', value: "${rstudioVersionSuffix}"),
+                                                  string(name: 'GIT_REVISION', value: "${env.GIT_COMMIT}"),
+                                                  string(name: 'BRANCH_NAME', value: "${env.GIT_BRANCH}"),
                                                   string(name: 'SLACK_CHANNEL', value: SLACK_CHANNEL)]
 }
 
@@ -260,7 +262,7 @@ try {
                 docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
                   def image_cache
                   def image_name = "jenkins/ide"
-                  def image_tag = "windows-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}"
+                  def image_tag = "windows-${env.GIT_BRANCH}"
                   def cache_tag = image_tag
                   def build_args = github_args
                   def docker_context = '.'
@@ -296,7 +298,7 @@ try {
                     docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
                         stage('prepare ws/container') {
                           prepareWorkspace()
-                          def image_tag = "${current_container.os}-${current_container.arch}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}-pro"
+                          def image_tag = "${current_container.os}-${current_container.arch}-${env.GIT_BRANCH}-pro"
                           current_image = docker.image("jenkins/ide:" + image_tag)
                         }
                         current_image.inside("--privileged") {
@@ -323,7 +325,7 @@ try {
             stage('prepare container') {
                checkout scm
                docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
-                 def image_tag = "windows-${rstudioVersionMajor}.${rstudioVersionMinor}"
+                 def image_tag = "windows-${env.GIT_BRANCH}"
                  windows_image = docker.image("jenkins/ide:" + image_tag)
                }
             }
@@ -375,13 +377,10 @@ try {
         }
 
         // trigger macos build if we're in open-source repo
-        if (env.JOB_NAME == 'IDE/open-source-pipeline/master') {
-          trigger_external_build('IDE/macos-v1.4')
+        if (env.JOB_NAME.startsWith('IDE/open-source-pipeline')) {
+          trigger_external_build('IDE/macos-pipeline')
         }
 
-        else if (env.JOB_NAME == 'IDE/open-source-pipeline/v1.3') {
-          trigger_external_build('IDE/macos-v1.3')
-        }
         parallel parallel_containers
 
         if (env.JOB_NAME == 'IDE/open-source-pipeline/master') {
