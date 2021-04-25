@@ -36,14 +36,12 @@
 
 ### Visual Studio Code
 
-
 * Visual Studio Code is fully supported on RStudio Workbench and no longer in beta
 * Added support for Dash, Streamlit, and local web development servers in VS Code sessions
 * Added RStudio Workbench navigation tools in VS Code sessions
 * Added support for code-server 3.4.0+ (Pro # 1984)
 * Added a new user settings template file for VSCode settings to allow administrators to specify a default user configuration for VSCode sessions (Pro #2014)
 * Set environment variables `RS_URI_SCHEME`, `RS_SESSION_URL`, and `RS_HOME_URL` when VSCode is launched (Pro #2346)
-* Remove `extensions-dir` default configuration from the `install-vs-code` script.
 
 ### RStudio Server Open Source
 
