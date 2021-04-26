@@ -92,31 +92,6 @@ If allowing user extension directories, and the Requirements above are met, the 
 
 3.  Build the extension from source. There are several extensions freely available on GitHub that can be built into a VSIX file yourself and then installed via the `--install-extension` command. Building third party extensions from source is outside of the scope of this document.
 
-#### Recommended Extensions
-
-We recommend installing support for both R and Python. However, if you wish to install them manually, follow the instructions below.
-
-To install the Python extension, download and extract the VSIX file into the correct format:
-
-``` {.bash}
-curl -L https://rstd.io/vs-code-python-ext -o ms-python.python-2020.5.86806.vsix.gz && gunzip ms-python.python-2020.5.86806.vsix.gz
-```
-
-Then, install the extension:
-
-``` {.bash}
-/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension /path/to/ms-python.python-2020.5.86806.vsix
-```
-
-Similarly, to download and install the R extension:
-
-``` {.bash}
-curl -L https://rstd.io/vs-code-r-ext -o Ikuyadeu.r-1.1.0.vsix.gz && gunzip Ikuyadeu.r-1.1.0.vsix.gz
-/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension /path/to/Ikuyadeu.r-1.1.0.vsix 
-```
-
-Your extensions will now be available, but when configuring `args` in */etc/rstudio/vscode.conf*, make sure to add the `--extensions-dir=` argument to whatever directory you installed your extensions at.
-
 ## Configuration
 
 ### VS Code Configuration
