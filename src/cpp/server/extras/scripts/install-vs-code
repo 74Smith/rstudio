@@ -55,23 +55,6 @@ rm /tmp/vs-code-server-3.8.1.tar.gz
 
 echo "code-server installed at $installDirectory/code-server"
 
-# install code-server R and Python extensions
-curl -L https://rstd.io/vs-code-python-ext -o ms-python.python-2020.5.86806.vsix.gz && gunzip -f ms-python.python-2020.5.86806.vsix.gz
-./bin/code-server --extensions-dir ./extensions --install-extension ./ms-python.python-2020.5.86806.vsix
-
-curl -L https://rstd.io/vs-code-r-ext-1-6-2 -o Ikuyadeu.r-1.6.2.vsix.gz && gunzip -f Ikuyadeu.r-1.6.2.vsix.gz
-./bin/code-server --extensions-dir ./extensions --install-extension ./Ikuyadeu.r-1.6.2.vsix
-echo "R extension successfully installed"
-
-# install RSW extension
-
-# This URL will be updated to an official release with a gz extension when one is available for
-# Juliet Rose. The code after # in the following line should be uncommented and this comment
-# should be removed when this is done.
-curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-0.0.43.vsix -o rstudio-workbench-0.0.43.vsix # .gz && gunzip -f rstudio-workbench-0.0.43.vsix.gz
-./bin/code-server --extensions-dir ./extensions --install-extension ./rstudio-workbench-0.0.43.vsix
-echo "RStudio Workbench extension successfully installed"
-
 # update vs code / RSP configuration
 REGENERATE_VSCODE_CONF=true
 if [ -f "/etc/rstudio/vscode.conf" ]
@@ -89,7 +72,7 @@ fi
 if [ "$REGENERATE_VSCODE_CONF" = true ]; then
    configContents="enabled=1
 exe=$installDirectory/bin/code-server
-args=--extensions-dir=$installDirectory/extensions --verbose --host=0.0.0.0"
+args=--verbose --host=0.0.0.0"
 
    echo "$configContents" > /etc/rstudio/vscode.conf
    chmod 644 /etc/rstudio/vscode.conf
