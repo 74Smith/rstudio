@@ -70,19 +70,17 @@ The extension requires a minimum version of `code-server` of 3.8.1, and the `ins
 rstudio-server install-vs-code-ext -d /opt/code-server
 ```
 
-#### Global Extension Directory
+#### Installation
 
 If using a global extensions directory, the `install-vs-code-ext` script can be used to install the latest version of the extension. This script is run when upgrading RStudio Workbench, but may not be able to install the extension if `code-server` does not meet the minimum version described above.
 
-#### Local Extension Directories
-
-If you are not using a global extensions directory and the Requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session.
+If allowing user extension directories, and the Requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session.
 
 ### Installing Language Extensions
 
 `code-server` does not provide access to the official Visual Studio Marketplace. There are three ways in which you can add extensions to `code-server`:
 
-1.  Install the extension through `code-server`'s hosted repository. This can be done from within a VS Code session via the UI (similar to how extensions are added in VS Code), or via command line with the following command:
+1.  Install the extension through `code-server`'s hosted repository. This can be done from within a VS Code session via the UI (similar to how extensions are added in VS Code) for an individual user or a user with write access to the global direcotry, or via command line with the following command:
 
 ``` {.bash}
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension <extension name>
