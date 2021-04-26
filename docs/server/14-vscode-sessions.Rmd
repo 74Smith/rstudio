@@ -92,6 +92,8 @@ If allowing user extension directories, and the Requirements above are met, the 
 
 3.  Build the extension from source. There are several extensions freely available on GitHub that can be built into a VSIX file yourself and then installed via the `--install-extension` command. Building third party extensions from source is outside of the scope of this document.
 
+RStudio does not provide support for external extensions. If you have questions or issues we encourage you to check Stack Overflow, the extension's repository, or code-server's repository.
+
 ## Configuration
 
 ### VS Code Configuration
