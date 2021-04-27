@@ -48,6 +48,12 @@ fi
 
 cd "$installDirectory"
 
+# clean up any existing version libraries
+if [[ -e $installDirectory/lib ]]
+then
+  rm -rf $installDirectory/lib
+fi
+
 # install code-server
 curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-3.8.1.tar.gz
 tar zxvf /tmp/vs-code-server-3.8.1.tar.gz --strip 1 -C "$installDirectory"
