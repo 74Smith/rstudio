@@ -71,19 +71,14 @@ then
         tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"
         rm /tmp/vs-code-server-$min_cs_version.tar.gz 
 
-        # code-server removed the disable-updates flag in 3.7.4
-        if [[ $cs_version < 3.7.4 ]]
-        then
-          sed -iE "s|--disable-updates[ ]\?||" $configFile
-
-          # code-server moved the executable to /bin in 3.3.0, update the exe arg
-          if [[ $cs_version < 3.3.0 ]]
-          then
-            orig_cs_exe="$cs_exe"
-            cs_exe=$(dirname $cs_exe)/bin/code-server
-            sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
-          fi
-        fi
+       # code-server remove the --disable-updates flag in 3.3.0 and moved the executable to /bin
+       if [[ $cs_version < 3.3.0 ]]
+       then
+         orig_cs_exe="$cs_exe"
+         cs_exe=$(dirname $cs_exe)/bin/code-server
+         sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
+         sed -iE "s|--disable-updates[ ]\?||" $configFile
+       fi
     fi
 
     if [ $ext_dir ]
