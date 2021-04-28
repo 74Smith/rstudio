@@ -49,9 +49,9 @@ fi
 cd "$installDirectory"
 
 # clean up any existing version libraries
-if [[ -e $installDirectory/lib ]]
+if [[ -e $installDirectory/lib/vscode/node_modules ]]
 then
-  rm -rf $installDirectory/lib
+  rm -rf $installDirectory/lib/vscode/node_modules
 fi
 
 # install code-server

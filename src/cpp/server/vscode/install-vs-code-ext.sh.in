@@ -62,9 +62,9 @@ then
         # upgrade code-server
         echo "Upgrading code-server ..."
         # clean up old version, unsure why this is necessary but otherwise extensions do not install
-        if [[ -e $(dirname $cs_exe)/lib ]]
+        if [[ -e $(dirname $cs_exe)/lib/vscode/node_modules ]]
         then
-          rm -rf $(dirname $cs_exe)/lib
+          rm -rf $(dirname $cs_exe)/lib/vscode/node_modules
         fi
 
         curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$min_cs_version.tar.gz
