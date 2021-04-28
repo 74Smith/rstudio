@@ -405,13 +405,13 @@ try {
         // the pro variants
         // additionally, run qa-automation against the version we've just built
         if (env.JOB_NAME.startsWith('IDE/pro-pipeline')) {
-          // trigger_external_build('IDE/pro-docs-v1.4')
-          // trigger_external_build('IDE/launcher-docs-v1.4')
-          // trigger_external_build('IDE/pro-desktop-docs-v1.4')
+          trigger_external_build('IDE/pro-docs-pipeline')
+          trigger_external_build('IDE/launcher-docs-pipeline')
+          trigger_external_build('IDE/pro-desktop-docs-pipeline')
           // trigger_external_build('IDE/qa-automation')
-          // trigger_external_build('IDE/monitor-v1.4')
+          trigger_external_build('IDE/monitor-pipeline')
           trigger_external_build('IDE/macos-pro-pipeline')
-          // trigger_external_build('IDE/session-v1.4')
+          trigger_external_build('IDE/session-pipeline')
         }
 
         slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'good', message: "${messagePrefix} passed (${currentBuild.result})"
