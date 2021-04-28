@@ -17,22 +17,22 @@ properties([
 
 def compile_package(os, type, flavor, variant) {
   // start with major, minor, and patch versions
-  def env = "RSTUDIO_VERSION_MAJOR=${rstudioVersionMajor} RSTUDIO_VERSION_MINOR=${rstudioVersionMinor} RSTUDIO_VERSION_PATCH=${rstudioVersionPatch}"
+  def envVars = "RSTUDIO_VERSION_MAJOR=${rstudioVersionMajor} RSTUDIO_VERSION_MINOR=${rstudioVersionMinor} RSTUDIO_VERSION_PATCH=${rstudioVersionPatch}"
 
   // add version suffix if present
   if (rstudioVersionSuffix != 0) {
-   env = "${env} RSTUDIO_VERSION_SUFFIX=${rstudioVersionSuffix}"
+   envVars = "${envVars} RSTUDIO_VERSION_SUFFIX=${rstudioVersionSuffix}"
   }
 
   // add OS that the package was built for
-  env = "${env} PACKAGE_OS=\"${os}\""
+  envVars = "${envVars} PACKAGE_OS=\"${os}\""
 
   // currently our nodes have access to 4 cores, so spread out the compile job
   // a little (currently using up all 4 cores causes problems)
-  env = "${env} MAKEFLAGS=-j2"
+  envVars = "${envVars} MAKEFLAGS=-j2"
 
   // perform the compilation
-  sh "cd package/linux && ${env} ./make-${flavor}-package ${type} clean ${variant} && cd ../.."
+  sh "cd package/linux && ${envVars} ./make-${flavor}-package ${type} clean ${variant} && cd ../.."
 
   // sign the new package
   withCredentials([file(credentialsId: 'gpg-codesign-private-key', variable: 'codesignKey'),
@@ -143,6 +143,8 @@ def limit_builds(containers) {
 def prepareWorkspace(){ // accessory to clean workspace and checkout
   step([$class: 'WsCleanup'])
   checkout scm
+  // record the commit for invoking downstream builds
+  rstudioBuildCommit = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
 }
 
@@ -151,6 +153,12 @@ rstudioVersionMajor  = 0
 rstudioVersionMinor  = 0
 rstudioVersionPatch  = 0
 rstudioVersionSuffix = 0
+rstudioBuildCommit   = ""
+
+// compute release branch by parsing the job name (env.GIT_BRANCH should work here but doesn't appear to), e.g.
+// "IDE/pro-pipeline/v4.3" => "v4.3"
+branchComponents = env.JOB_NAME.split("/")
+rstudioReleaseBranch = branchComponents[branchComponents.size() - 1]
 
 def trigger_external_build(build_name, wait = false) {
   // triggers downstream job passing along the important params from this build
@@ -158,8 +166,8 @@ def trigger_external_build(build_name, wait = false) {
                                                   string(name: 'RSTUDIO_VERSION_MINOR',  value: "${rstudioVersionMinor}"),
                                                   string(name: 'RSTUDIO_VERSION_PATCH',  value: "${rstudioVersionPatch}"),
                                                   string(name: 'RSTUDIO_VERSION_SUFFIX', value: "${rstudioVersionSuffix}"),
-                                                  string(name: 'GIT_REVISION', value: "${env.GIT_COMMIT}"),
-                                                  string(name: 'BRANCH_NAME', value: "${env.GIT_BRANCH}"),
+                                                  string(name: 'GIT_REVISION', value: "${rstudioBuildCommit}"),
+                                                  string(name: 'BRANCH_NAME', value: "${rstudioReleaseBranch}"),
                                                   string(name: 'SLACK_CHANNEL', value: SLACK_CHANNEL)]
 }
 
@@ -170,6 +178,7 @@ messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirec
 try {
     timestamps {
         def containers = [
+        /*
           [os: 'opensuse',   arch: 'x86_64', flavor: 'server',  variant: '',    package_os: 'OpenSUSE'],
           [os: 'opensuse15', arch: 'x86_64', flavor: 'desktop', variant: '',    package_os: 'OpenSUSE 15'],
           [os: 'opensuse15', arch: 'x86_64', flavor: 'server',  variant: '',    package_os: 'OpenSUSE 15'],
@@ -182,6 +191,7 @@ try {
           [os: 'debian9',    arch: 'x86_64', flavor: 'server',  variant: '',    package_os: 'Debian 9'],
           [os: 'debian9',    arch: 'x86_64', flavor: 'desktop', variant: '',    package_os: 'Debian 9'],
           [os: 'centos8',    arch: 'x86_64', flavor: 'server',  variant: '',     package_os: 'CentOS 8'],
+          */
           [os: 'centos8',    arch: 'x86_64', flavor: 'desktop', variant: '',     package_os: 'CentOS 8']
         ]
         containers = limit_builds(containers)
@@ -225,7 +235,7 @@ try {
         for (int i = 0; i < containers.size(); i++) {
             // derive the tag for this image
             def current_image = containers[i]
-            def image_tag = "${current_image.os}-${current_image.arch}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}-pro"
+            def image_tag = "${current_image.os}-${current_image.arch}-${rstudioReleaseBranch}-pro"
 
             // ensure that this image tag has not already been built (since we
             // recycle tags for many platforms to e.g. build desktop and server
@@ -249,6 +259,7 @@ try {
         }
 
         // prepare container for windows builder
+        /*
         parallel_images["windows"] = {
           node('windows') {
             stage('prepare Windows container') {
@@ -262,7 +273,7 @@ try {
                 docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
                   def image_cache
                   def image_name = "jenkins/ide"
-                  def image_tag = "windows-${env.GIT_BRANCH}"
+                  def image_tag = "windows-${rstudioReleaseBranch}"
                   def cache_tag = image_tag
                   def build_args = github_args
                   def docker_context = '.'
@@ -283,6 +294,7 @@ try {
             }
           }
         }
+        */
 
         parallel parallel_images
 
@@ -298,7 +310,7 @@ try {
                     docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
                         stage('prepare ws/container') {
                           prepareWorkspace()
-                          def image_tag = "${current_container.os}-${current_container.arch}-${env.GIT_BRANCH}-pro"
+                          def image_tag = "${current_container.os}-${current_container.arch}-${rstudioReleaseBranch}-pro"
                           current_image = docker.image("jenkins/ide:" + image_tag)
                         }
                         current_image.inside("--privileged") {
@@ -320,12 +332,13 @@ try {
             }
         }
 
+        /*
         parallel_containers["windows"] = {
           node('windows') {
             stage('prepare container') {
                checkout scm
                docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
-                 def image_tag = "windows-${env.GIT_BRANCH}"
+                 def image_tag = "windows-${rstudioReleaseBranch}"
                  windows_image = docker.image("jenkins/ide:" + image_tag)
                }
             }
@@ -375,6 +388,7 @@ try {
             }
           }
         }
+        */
 
         // trigger macos build if we're in open-source repo
         if (env.JOB_NAME.startsWith('IDE/open-source-pipeline')) {
