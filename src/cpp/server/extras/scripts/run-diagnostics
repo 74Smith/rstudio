@@ -241,7 +241,9 @@ fi
 if [ -f /etc/rstudio/logging.conf ]; then
 	RSP_LOG_DIRS=$(grep -E '^log-dir=' /etc/rstudio/logging.conf | cut -d'=' -f2)
 	for RSP_LOG_DIR in "${RSP_LOG_DIRS[@]}"; do
-		cat_config "${RSP_LOG_DIR}"
+		if [ -d "${RSP_LOG_DIR}" ]; then
+			cat_config "${RSP_LOG_DIR}"
+		fi
 	done
 fi
 
