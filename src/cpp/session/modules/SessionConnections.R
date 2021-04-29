@@ -995,7 +995,7 @@ options(
 
 .rs.addJsonRpcHandler("update_odbc_installers", function() {
    # pro drivers overlay
-   installerUrl <- getOption("connections-installer", "https://drivers.rstudio.org/odbc-installer.tar.gz")
+   installerUrl <- getOption("connections-installer", "https://cdn.rstudio.com/drivers/odbc-installer.tar.gz")
    connectionsWarning <- NULL
 
    if (!.rs.isDesktop()) return(list())

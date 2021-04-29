@@ -42,16 +42,8 @@ min_cs_version=3.8.1
 cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
 ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
 
-if [ $cs_exe ] && [ $ext_dir ]; then
-    # download the extension
-    if [ -f $ext_dir/rstudio-workbench-$ext_version.vsix ]
-    then
-       echo -e "\nExtension already installed, skipping download ...\n"
-    else
-       echo -e "\nDownloading RSW VS Code extension ...\n"
-       curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
-    fi
-
+if [ $cs_exe ]
+then
     # check if code-server version is compatible
     cs_version=$($cs_exe -v | sed 's/\([0-9].[0-9].[0-9]\).* */\1/')
 
@@ -62,7 +54,6 @@ if [ $cs_exe ] && [ $ext_dir ]; then
         then
             echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
                     "minimum version of '$min_cs_version',and the current version is '$cs_version'." \
-                    "The RSW extension has been downloaded but not installed.\n\n" \
                     "Run 'install-vs-code-ext' with '-d' and code-server's install directory to" \
                     "upgrade code-server and install the extension.\n"
             exit 1
@@ -71,25 +62,38 @@ if [ $cs_exe ] && [ $ext_dir ]; then
         # upgrade code-server
         echo "Upgrading code-server ..."
         # clean up old version, unsure why this is necessary but otherwise extensions do not install
-        if [[ -e $(dirname $cs_exe)/lib ]]
+        if [[ -e $(dirname $cs_exe)/lib/vscode/node_modules ]]
         then
-          rm -rf $(dirname $cs_exe)/lib
+          rm -rf $(dirname $cs_exe)/lib/vscode/node_modules
         fi
 
         curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$min_cs_version.tar.gz
         tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"
         rm /tmp/vs-code-server-$min_cs_version.tar.gz 
 
-        # code-server moved the executable to /bin in 3.3.0, update the exe arg
-        if [[ $cs_version < 3.3.0 ]]
-        then
-          orig_cs_exe="$${EMPTY}cs_exe"
-          cs_exe=$(dirname $cs_exe)/bin/code-server
-          sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
-        fi
+       # code-server removed the --disable-updates flag in 3.3.0 and moved the executable to /bin
+       if [[ $cs_version < 3.3.0 ]]
+       then
+         orig_cs_exe="$cs_exe"
+         cs_exe=$(dirname $cs_exe)/bin/code-server
+         sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
+         sed -iE "s|--disable-updates[ ]\?||" $configFile
+       fi
     fi
 
-    # install extension
-    echo "Installing RSW VS Code extension ..."
-    $cs_exe --extensions-dir $ext_dir --install-extension $ext_dir/rstudio-workbench-$ext_version.vsix
+    if [ $ext_dir ]
+    then
+       # download the extension
+       if [ -f $ext_dir/rstudio-workbench-$ext_version.vsix ]
+       then
+          echo -e "\nExtension already installed, skipping download ...\n"
+       else
+          echo -e "\nDownloading RSW VS Code extension ...\n"
+          curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
+       fi
+
+       # install extension
+       echo "Installing RSW VS Code extension ..."
+       $cs_exe --extensions-dir $ext_dir --install-extension $ext_dir/rstudio-workbench-$ext_version.vsix
+    fi
 fi

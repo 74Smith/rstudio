@@ -1272,29 +1272,31 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.environment.push_back({"RS_SERVER_URL", serverUrl});
       pProfile->config.environment.push_back({kVSCodePortTokenEnvVar, server_core::generateNewPortToken()});
 
+      // disable automatic update prompt - due to versioning, the flag to use is different
+      // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
+      // update disable flag at all!
+      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 7, 4))
+         args.push_back({"--disable-update-check", std::string()});
+      else if (vscode::codeServerVersion() < vscode::CodeServerVersion(3, 3, 0))
+         args.push_back({"--disable-updates", std::string()});
+
       pProfile->config.args = args;
 
       // Disable the extensions marketplace if the user doesn't have write access to the directory
       bool writeable = false;
-      vscode::isExtensionsDirWriteable(user, writeable);
+      Error error = vscode::testExtensionsDirWriteability(user, writeable);
+      if (error)
+         LOG_ERROR(error);
       if (!writeable)
       {
          pProfile->config.environment.push_back({"SERVICE_URL", "-"});
          pProfile->config.environment.push_back({"ITEM_URL", "-"});
       }
 
-      // disable automatic update prompt - due to versioning, the flag to use is different
-      // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
-      // update disable flag at all!
-      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 7, 4))
-         args.push_back({"--disable-updates", std::string()});
-      else if (vscode::codeServerVersion() < vscode::CodeServerVersion(3, 3, 0))
-         args.push_back({"--disable-update-check", std::string()});
-
       // newer versions of code-server require the PASSWORD environment variable to be
       // set, otherwise one is automatically generated as a file under the user's home directory
       std::string password;
-      Error error = vscode::sessionPassword(sessionIdentifier, &password);
+      error = vscode::sessionPassword(sessionIdentifier, &password);
       if (error)
          LOG_ERROR(error);
 
