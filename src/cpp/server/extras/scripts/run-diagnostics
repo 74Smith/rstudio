@@ -18,7 +18,11 @@ EOF
 
 # Like 'cat', but also echos file names as a header.
 vcat () {
-	tail -n+1 -v "$@" 2> /dev/null
+	for FILE in "$@"; do
+		LC_ALL=C printf "==> %q <==\n" "${FILE}"
+		cat "${FILE}" 2> /dev/null
+		echo ""
+	done
 }
 
 # parse command line arguments
@@ -69,8 +73,8 @@ h2 () {
 cat_config () {
 	find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f
 	do
-		echo "$f:" | cat -v
-		cat "$f" 2> /dev/null
+		LC_ALL=C printf "==> %q <==\n" "${f}"
+		cat "${f}" 2> /dev/null
 		echo ""
 	done
 }
@@ -85,11 +89,11 @@ exec 6<&2
 exec 1> "${OUTPUT_FILE}"
 exec 2>&1
 
+echo ""
 echo "Started diagnostics at $(date)."
 echo ""
 
-h2 "Server name:"
-hostname
+echo "Hostname: $(hostname)"
 
 h1 "Operating sytem information"
 tail -n+1 -v /etc/*-release
@@ -128,7 +132,7 @@ df -i | sort
 
 if command -v nfsstat &> /dev/null; then
 	h2 "nfsstat -m"
-	nfsstat -m
+	nfsstat -m || echo "<nfsstat -m had exit code $?>"
 fi
 
 h1 "R Installation"
