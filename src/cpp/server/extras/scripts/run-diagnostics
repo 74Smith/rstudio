@@ -10,9 +10,9 @@ read -r -d '' USAGE <<- EOF
 Usage: rstudio-server run-diagnostics [--output-file=<path>]
 
 Options:
-	--output-file  An optional location where the RStudio diagnostics
-	               report should be written. Defaults to a file in
-	               the /tmp/rstudio-diagnostics directory.
+	-o, --output-file  An optional location where the RStudio diagnostics
+	                   report should be written. Defaults to a file in
+	                   the /tmp/rstudio-diagnostics directory.
 	
 EOF
 
@@ -39,7 +39,7 @@ while [ "$#" -ne "0" ]; do
 		OUTPUT_FILE="${1#*=}"
 	;;
 
-	--output-file)
+	-o|--output-file)
 		OUTPUT_FILE="$2"
 		shift
 	;;
