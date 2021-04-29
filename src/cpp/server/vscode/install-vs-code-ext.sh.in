@@ -62,22 +62,23 @@ then
         # upgrade code-server
         echo "Upgrading code-server ..."
         # clean up old version, unsure why this is necessary but otherwise extensions do not install
-        if [[ -e $(dirname $cs_exe)/lib ]]
+        if [[ -e $(dirname $cs_exe)/lib/vscode/node_modules ]]
         then
-          rm -rf $(dirname $cs_exe)/lib
+          rm -rf $(dirname $cs_exe)/lib/vscode/node_modules
         fi
 
         curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$min_cs_version.tar.gz
         tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"
         rm /tmp/vs-code-server-$min_cs_version.tar.gz 
 
-        # code-server moved the executable to /bin in 3.3.0, update the exe arg
-        if [[ $cs_version < 3.3.0 ]]
-        then
-          orig_cs_exe="$${EMPTY}cs_exe"
-          cs_exe=$(dirname $cs_exe)/bin/code-server
-          sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
-        fi
+       # code-server removed the --disable-updates flag in 3.3.0 and moved the executable to /bin
+       if [[ $cs_version < 3.3.0 ]]
+       then
+         orig_cs_exe="$cs_exe"
+         cs_exe=$(dirname $cs_exe)/bin/code-server
+         sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
+         sed -iE "s|--disable-updates[ ]\?||" $configFile
+       fi
     fi
 
     if [ $ext_dir ]
