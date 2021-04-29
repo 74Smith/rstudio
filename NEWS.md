@@ -144,3 +144,4 @@
 * Fixed issue where if the `--host` argument is absent from the vscode.conf creating a new session results in an unreachable session (Pro #2442)
 * Fixed issue where uploading a .zip archive when unzip was not on PATH would cause a cryptic error. (#9151)
 * Errors that occur when R packages update the Connections pane are now better handled and reported (#9219)
+* Fixed error in visual mode spellcheck where underline would disappear when hitting backspace (#9187)
