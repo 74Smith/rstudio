@@ -223,6 +223,7 @@ else
 fi
 
 h1 "RStudio Server log"
+
 RSP_LOG_PATH="/var/lib/rstudio-server/monitor/log/rstudio-server.log"
 if [ -f "$RSP_LOG_PATH" ]; then
 	cat "$RSP_LOG_PATH"
@@ -234,6 +235,14 @@ if [ -f "$SYS_LOG_PATH" ]; then
 	grep "rstudio\(-.*\)\?-launcher" "${SYS_LOG_PATH}"
 else
 	echo "<failed to determine path to system logs>"
+fi
+
+# also include any files seen in a configured log directory
+if [ -f /etc/rstudio/logging.conf ]; then
+	RSP_LOG_DIRS=$(grep -E '^log-dir=' /etc/rstudio/logging.conf | cut -d'=' -f2)
+	for RSP_LOG_DIR in "${RSP_LOG_DIRS[@]}"; do
+		cat_config "${RSP_LOG_DIR}"
+	done
 fi
 
 h1 "Job Launcher debug logs"
