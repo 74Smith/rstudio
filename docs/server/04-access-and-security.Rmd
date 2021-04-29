@@ -459,7 +459,10 @@ RewriteRule /rstudio/(.*)     ws://localhost:8787/$1  [P,L]
 RewriteCond %{HTTP:Upgrade} !=websocket
 RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
 ProxyPass /rstudio/ http://localhost:8787/
-# Use preferably
+# Use preferably this (store variable values with dummy rewrite rules)
+RewriteRule . - [E=req_scheme:%{REQUEST_SCHEME}]
+RewriteRule . - [E=http_host:%{HTTP_HOST}]
+RewriteRule . - [E=req_uri:%{REQUEST_URI}]
 RequestHeader set X-RStudio-Request "%{req_scheme}e://%{http_host}e%{req_uri}e"
 RequestHeader set X-RStudio-Root-Path "/rstudio"
 # Or alternatively
