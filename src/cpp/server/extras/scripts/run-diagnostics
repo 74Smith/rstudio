@@ -16,13 +16,24 @@ Options:
 	
 EOF
 
-# Like 'cat', but also echos file names as a header.
+# Like 'cat', but also echos file names as a header,
+# and prints a warning if the file contains characters
+# not representable in the C locale.
 vcat () {
+
 	for FILE in "$@"; do
+
+		ESCAPED=$(LC_ALL=C printf "%q" "${FILE}")
+		if [ "${ESCAPED}" != "${FILE}" ]; then
+			echo "WARNING: File '${FILE}' [${ESCAPED}] contains unexpected characters." 1>&6
+		fi
+
 		LC_ALL=C printf "==> %q <==\n" "${FILE}"
 		cat "${FILE}" 2> /dev/null
 		echo ""
+
 	done
+
 }
 
 # parse command line arguments
@@ -76,15 +87,16 @@ h2 () {
 }
 
 cat_config () {
-	find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f
-	do
-		LC_ALL=C printf "==> %q <==\n" "${f}"
-		cat "${f}" 2> /dev/null
+
+	find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f; do
+		vcat "${f}"
 		echo ""
 	done
+
 }
 
-printf "%s" "==> Generating diagnostics report ... "
+echo "Generating diagnostics report ..."
+echo ""
 
 # save stdout, stderr descriptors
 exec 5<&1
@@ -380,8 +392,6 @@ echo "Finished diagnostics report at $(date)."
 # restore stdout, stderr
 exec 1>&5
 exec 2>&6
-
-echo "Done."
 
 # notify that we're all done
 cat <<- EOF
