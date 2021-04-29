@@ -6,16 +6,49 @@ if [[ $EUID -ne 0 ]]; then
 	exit 1
 fi
 
+read -r -d '' USAGE <<- EOF
+Usage: rstudio-server run-diagnostics [--output-file=<path>]
+
+Options:
+	--output-file  An optional location where the RStudio diagnostics
+	               report should be written. Defaults to a file in
+	               the /tmp/rstudio-diagnostics directory.
+	
+EOF
+
 # Like 'cat', but also echos file names as a header.
 vcat () {
 	tail -n+1 -v "$@" 2> /dev/null
 }
 
-if [ -n "$1" ]; then
-	OUTPUT_FILE="$1"
-else
+# parse command line arguments
+while [ "$#" -ne "0" ]; do
+	
+	case "$1" in
+
+	-h|--help)
+		echo "${USAGE}"
+		exit 0
+	;;
+
+	--output-file=*)
+		OUTPUT_FILE="${1#*=}"
+	;;
+
+	--output-file)
+		OUTPUT_FILE="$2"
+		shift
+	;;
+
+	esac
+
+	shift
+
+done
+
+if [ -z "${OUTPUT_FILE}" ]; then
 	DATE="$(date +"%y%m%d%H%M%S")"
-	OUTPUT_FILE="/tmp/rstudio-diagnostics/rsp-diagnostics-report-${DATE}.txt"
+	OUTPUT_FILE="/tmp/rstudio-diagnostics/rsp-diagnostics-report-$(hostname)-${DATE}.txt"
 fi
 
 mkdir -p "$(dirname "${OUTPUT_FILE}")"
