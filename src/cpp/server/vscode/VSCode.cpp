@@ -309,8 +309,9 @@ Error downloadExtension(const core::system::User& user)
       return Success();
    }
 
-   std::string command = "curl -L https://rsw-vscode-extension.s3.amazonaws.com/" + downloadName +
-                         " -o " + shell_utils::escape(dir.getAbsolutePath()) + "/" + downloadName;
+   std::string command =
+       "curl -L --silent --show-error --fail https://rsw-vscode-extension.s3.amazonaws.com/" +
+       downloadName + " -o " + shell_utils::escape(dir.getAbsolutePath()) + "/" + downloadName;
 
    core::system::ProcessOptions options;
    options.runAsUser = user.getUsername();
@@ -321,22 +322,23 @@ Error downloadExtension(const core::system::User& user)
    if (error)
    {
       error.addProperty("command", command);
-      error.addProperty("description", "Could not install the VS Code RStudio Workbench extension");
+      error.addProperty("description", "Could not download the VS Code RStudio Workbench extension");
       return error;
    }
    if (result.exitStatus != 0)
    {
-      return(Error(errc::vscodeCategory(),
-                   result.exitStatus,
-                   "Could not install VS Code RStudio Workbench extension. Command '" + command +
-                       "' failed with exit code " +
-                       safe_convert::numberToString(result.exitStatus) +
-                       "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr,
-                   ERROR_LOCATION));
+      error = Error(errc::vscodeCategory(),
+                    result.exitStatus,
+                    "Could not download the VS Code RStudio Workbench extension",
+                    ERROR_LOCATION);
+      error.addProperty("command", command);
+      error.addProperty("stdout", result.stdOut);
+      error.addProperty("stderr", result.stdErr);
+      return error;
    }
    if (!result.stdErr.empty())
    {
-      LOG_WARNING_MESSAGE("Download VS Code RStudio Workbench extension '" + command +
+      LOG_WARNING_MESSAGE("Download VS Code RStudio Workbench extension command '" + command +
                           "' returned error output: " + result.stdErr);
    }
    return Success();
@@ -381,8 +383,8 @@ Error installLocalExtension(const core::system::User& user)
    {
       return (Error(errc::vscodeCategory(),
                     result.exitStatus,
-                    "Could not install the VS Code extension for RStudio Workbench. Command '" +
-                       command + "' failed with exit code " +
+                    "Could not install the VS Code extension for RStudio Workbench."
+                    "\nCommand '" + command + "' failed with exit code " +
                        safe_convert::numberToString(result.exitStatus) +
                        "\nStdout: " + result.stdOut +
                        "\nStderr: " + result.stdErr,
