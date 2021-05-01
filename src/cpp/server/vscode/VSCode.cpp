@@ -376,19 +376,20 @@ Error installLocalExtension(const core::system::User& user)
    if (error)
    {
       error.addProperty("command", command);
-      error.addProperty("description", "Could not install the VS Code extension for RStudio Workbench.");
+      error.addProperty("description",
+                        "Could not install the VS Code RStudio Workbench extension.");
       return error;
    }
    if (result.exitStatus != 0)
    {
-      return (Error(errc::vscodeCategory(),
+      error = Error(errc::vscodeCategory(),
                     result.exitStatus,
-                    "Could not install the VS Code extension for RStudio Workbench."
-                    "\nCommand '" + command + "' failed with exit code " +
-                       safe_convert::numberToString(result.exitStatus) +
-                       "\nStdout: " + result.stdOut +
-                       "\nStderr: " + result.stdErr,
-                    ERROR_LOCATION));
+                    "Could not install the VS Code RStudio Workbench extension",
+                    ERROR_LOCATION);
+      error.addProperty("command", command);
+      error.addProperty("stdout", result.stdOut);
+      error.addProperty("stderr", result.stdErr);
+      return error;
    }
    if (!result.stdErr.empty())
    {
