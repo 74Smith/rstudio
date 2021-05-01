@@ -65,18 +65,19 @@ const std::string& vscodeCategory()
 
 namespace {
 
+std::string s_minExtVersion;
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-const char* kRSWExtensionVersion = "0.0.43";
+const char* kDefaultRSWExtensionVersion = "0.0.43";
 const char* kRSWExtensionName = "rstudio-workbench";
 
 std::string extensionDownloadName()
 {
    std::string name(kRSWExtensionName);
    name.append("-");
-   name.append(kRSWExtensionVersion);
+   name.append(s_minExtVersion);
    name.append(".vsix");
    return name;
 }
@@ -86,8 +87,52 @@ std::string extensionDirectoryName()
    std::string name("rstudio.");
    name.append(kRSWExtensionName);
    name.append("-");
-   name.append(kRSWExtensionVersion);
+   name.append(s_minExtVersion);
    return name;
+}
+
+void parseVersion(const std::string& versionStr, int* pMajor, int* pMinor, int* pPatch)
+{
+   boost::smatch match;
+   boost::regex versionRegex("^([\\d]+).([\\d]+).([\\d]+)");
+   if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
+   {
+      *pMajor = safe_convert::stringTo(match[1], 0);
+      *pMinor = safe_convert::stringTo(match[2], 0);
+      *pPatch = safe_convert::stringTo(match[3], 0);
+   }
+   else
+   {
+      *pMajor = *pMinor = *pPatch = -1;
+   }
+}
+
+void parseMinExtensionVersion()
+{
+   s_minExtVersion = kDefaultRSWExtensionVersion;
+   int major, minor, patch;
+   std::string configMinExtVersion = options().minExtVersion();
+   parseVersion(configMinExtVersion, &major, &minor, &patch);
+   if (major < 0)
+   {
+      LOG_ERROR_MESSAGE("Invalid minimum VSCode extension version specified: " +
+                        configMinExtVersion +
+                        " - assuming version " +
+                        std::string(kDefaultRSWExtensionVersion));
+   }
+   else
+   {
+      int defaultMajor, defaultMinor, defaultPatch;
+      parseVersion(kDefaultRSWExtensionVersion, &defaultMajor, &defaultMinor, &defaultPatch);
+      if (major > defaultMajor ||
+          (major == defaultMajor &&
+           (minor > defaultMinor ||
+            (minor == defaultMinor &&
+             patch > defaultPatch))))
+      {
+         s_minExtVersion = configMinExtVersion;
+      }
+   }
 }
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
@@ -416,15 +461,8 @@ bool CodeServerVersion::isExtensionCompatible(std::string* pRequiredVersion,
 void CodeServerVersion::parseVersion(const std::string& versionStr,
                                      const std::string& defaultVersion)
 {
-   boost::smatch match;
-   boost::regex versionRegex("^([\\d]+).([\\d]+).([\\d]+)");
-   if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
-   {
-      versionMajor_ = safe_convert::stringTo(match[1], 0);
-      versionMinor_ = safe_convert::stringTo(match[2], 0);
-      versionPatch_ = safe_convert::stringTo(match[3], 0);
-   }
-   else
+   vscode::parseVersion(versionStr, &versionMajor_, &versionMinor_, &versionPatch_);
+   if (versionMajor_ < 0)
    {
       if (defaultVersion.empty())
       {
@@ -551,6 +589,7 @@ Error initialize()
    if (status.exit())
       return systemError(boost::system::errc::protocol_error, ERROR_LOCATION);
 
+   parseMinExtensionVersion();
    parseOptions();
    parseSessionClusters();
    parseSessionsContainerImages();
