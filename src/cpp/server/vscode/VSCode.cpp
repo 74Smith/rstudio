@@ -279,15 +279,14 @@ Error testExtensionsDirWriteability(const core::system::User& user, bool& writea
    }
    else if (result.exitStatus != 0)
    {
-      return(
-         Error(errc::vscodeCategory(),
+      error = Error(errc::vscodeCategory(),
                result.exitStatus,
-               "Could not determine if VSCode global extensions directory is writeable. Command '" +
-                    command + "' failed with exit code " +
-                    safe_convert::numberToString(result.exitStatus) +
-                    "\nStdout: " + result.stdOut +
-                    "\nStderr: " + result.stdErr,
-               ERROR_LOCATION));
+               "Could not determine if VSCode global extensions directory is writeable.",
+               ERROR_LOCATION);
+      error.addProperty("command", command);
+      error.addProperty("stdout", command);
+      error.addProperty("stderr", command);
+      return error;
    }
    else if (!result.stdErr.empty())
    {
