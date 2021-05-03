@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# set hostname
+hostnamectl set-hostname rsw-balanced
+
 # amend MOTD
 echo "Load balanced: /etc/rstudio/load-balancer" >> /etc/motd
 

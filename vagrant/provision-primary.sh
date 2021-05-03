@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# set hostname
+hostnamectl set-hostname rsw-primary
+
 # install packages needed for development environment
 if [ ! -f /etc/redhat-release ]; then
     # create local user accounts
