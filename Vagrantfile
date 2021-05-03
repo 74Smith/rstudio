@@ -40,6 +40,9 @@ Vagrant.configure(2) do |config|
   # define secondary box for development of load balanced features. if you want
   # to use this box, make sure you bring up the NFS box (below) first, since 
   # load balancing requires a shared file system.
+  # 
+  # this box also serves the role of a database server, as one is required
+  # in a load balanced configuration
   config.vm.define "balanced", autostart: false do |b|
     b.vm.box = "ubuntu/focal64"
     b.vm.network "private_network", ip: "192.168.55.102"
