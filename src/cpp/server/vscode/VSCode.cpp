@@ -112,6 +112,8 @@ void parseMinExtensionVersion()
    s_minExtVersion = kDefaultRSWExtensionVersion;
    int major, minor, patch;
    std::string configMinExtVersion = options().minExtVersion();
+   if (configMinExtVersion == "auto")
+      return;
    parseVersion(configMinExtVersion, &major, &minor, &patch);
    if (major < 0)
    {
