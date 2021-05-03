@@ -957,20 +957,23 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
       pTimer->async_wait(onTimer);
    }
 
+   auto deliverError = [=](const Error& error)
+   {
+      pTimer->cancel();
+      bool errorPreviouslyDelivered = pError->exchange(true);
+      if (!errorPreviouslyDelivered)
+         onError(error);
+   };
+
    // start the watch!
    pClient->execute(
     [=](const http::Response& response)
     {
        // unexpected non-chunk response
-       pTimer->cancel();
-       bool errorPreviouslyDelivered = pError->exchange(true);
-       if (!errorPreviouslyDelivered)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
+      deliverError(systemError(boost::system::errc::protocol_error,
                               "watch " + modifiedUri + ": received non-streaming response: " +
                                  response.statusMessage() + " - " + response.body(),
                                ERROR_LOCATION));
-       }
        return;
     },
     onError,
@@ -982,14 +985,9 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
        {
           // connection was closed by the Kubernetes server
           // signal failure
-          pTimer->cancel();
-          bool errorPreviouslyDelivered = pError->exchange(true);
-          if (!errorPreviouslyDelivered)
-          {
-             onError(systemError(boost::system::errc::connection_reset,
-                                 "watch " + modifiedUri + ": connection closed by Kubernetes",
-                                 ERROR_LOCATION));
-          }
+          deliverError(systemError(boost::system::errc::connection_reset,
+                                   "watch " + modifiedUri + ": connection closed by Kubernetes",
+                                   ERROR_LOCATION));
           return true;
        }
 
@@ -1021,14 +1019,9 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
              if (boost::shared_ptr<http::IAsyncClient> client = weak.lock())
                 client->close();
 
-             pTimer->cancel();
-             bool errorPreviouslyDelivered = pError->exchange(true);
-             if (!errorPreviouslyDelivered)
-             {
-                onError(systemError(boost::system::errc::protocol_error,
-                                    "watch " + modifiedUri + ": received non-json object chunk: " + chunk,
-                                    ERROR_LOCATION));
-             }
+             deliverError(systemError(boost::system::errc::protocol_error,
+                                      "watch " + modifiedUri + ": received non-json object chunk: " + chunk,
+                                      ERROR_LOCATION));
              return true;
           }
 

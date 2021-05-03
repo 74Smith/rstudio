@@ -18,7 +18,6 @@
 
 #include <boost/make_shared.hpp>
 
-#include <core/Log.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <core/http/ChunkParser.hpp>
 
@@ -30,8 +29,6 @@ namespace http {
 bool ChunkParser::parse(const char* buffer, size_t len,
                         std::deque<boost::shared_ptr<std::string> >* pOutChunks)
 {
-   LOG_DEBUG_MESSAGE("Chunk parser initial state: " + core::safe_convert::numberToString(state_));
-
    const char* end = buffer + len;
 
    while (buffer != end)
@@ -99,22 +96,14 @@ bool ChunkParser::parse(const char* buffer, size_t len,
 
          // invalid and complete cases signify that we are done parsing chunks
          case Invalid:
-         {
-            LOG_DEBUG_MESSAGE("Chunk parser invalid state");
             return true;
-         }
 
          case Complete:
-         {
-            LOG_DEBUG_MESSAGE("Chunk parser complete state");
             return true;
-         }
       }
 
       buffer++;
    }
-
-   LOG_DEBUG_MESSAGE("Chunk parser ending state: " + core::safe_convert::numberToString(state_));
 
    // more chunks to come
    return false;

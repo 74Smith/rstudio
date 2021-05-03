@@ -193,9 +193,6 @@ public:
 
             closed_ = true;
          }
-
-         if (chunkHandler_)
-            LOG_DEBUG_MESSAGE("Successfully closed endpoint: " + request_.host() + " " + request_.uri());
       }
       END_LOCK_MUTEX
    }
@@ -286,9 +283,6 @@ protected:
       {
          overrideHeader = Header::connectionClose();
       }
-
-      if (chunkHandler_)
-         LOG_DEBUG_MESSAGE("Successfully connected to endpoint: " + request_.host() + " " + request_.uri());
 
       // write
       boost::asio::async_write(
@@ -443,9 +437,6 @@ private:
       {
          if (!ec)
          {
-            if (chunkHandler_)
-               LOG_DEBUG_MESSAGE("Successfully wrote HTTP request to endpoint: " + request_.host() + " " + request_.uri());
-
             // invoke connect handler if we have one
             ConnectHandler handler;
             LOCK_MUTEX(socketMutex_)
@@ -492,9 +483,6 @@ private:
             }
             else
             {
-               if (chunkHandler_)
-                  LOG_DEBUG_MESSAGE("Successfully read the status line from endpoint: " + request_.host() + " " + request_.uri());
-
                // initiate async read of the headers
                boost::asio::async_read_until(
                  socket(),
@@ -556,16 +544,10 @@ private:
             // parse headers
             ResponseParser::parseHeaders(&responseBuffer_, &response_);
 
-            if (chunkHandler_)
-               LOG_DEBUG_MESSAGE("Successfully parsed headers from endpoint: " + request_.host() + " " + request_.uri());
-
             // if this is chunked encoding, start processing chunks
             if (response_.headerValue(kTransferEncoding) == kChunkedTransferEncoding &&
                 response_.contentLength() == 0)
             {
-               if (chunkHandler_)
-                  LOG_DEBUG_MESSAGE("Response is chunked encoding for endpoint: " + request_.host() + " " + request_.uri());
-
                chunkedEncoding_ = true;
 
                // we have some chunk data to process
@@ -603,9 +585,6 @@ private:
       {
          if (!ec)
          {
-            if (chunkHandler_)
-               LOG_DEBUG_MESSAGE("Successfully read some data for endpoint: " + request_.host() + " " + request_.uri());
-
             // if we are parsing chunked encoding, process this data
             // as chunk data
             if (chunkedEncoding_)
@@ -670,8 +649,6 @@ private:
       const char* bufferPtr = boost::asio::buffer_cast<const char*>(responseBuffer_.data());
 
       // parse the bytes into chunks
-      if (chunkHandler_)
-         LOG_DEBUG_MESSAGE("Processing chunk data for endpoint: " + request_.host() + " " + request_.uri() + "\n" + std::string(bufferPtr, responseBuffer_.size()));
       std::deque<boost::shared_ptr<std::string> > chunks;
       bool complete = chunkParser_->parse(bufferPtr, responseBuffer_.size(), &chunks);
 
@@ -690,21 +667,13 @@ private:
          responseBuffer_.consume(responseBuffer_.size());
 
          if (chunksHandled)
-         {
-            if (chunkHandler_)
-               LOG_DEBUG_MESSAGE("Attempting to read more chunk data for endpoint: " + request_.host() + " " + request_.uri());
             readSomeContent();
-         }
       }
       else
       {
          // no more chunks
          if (chunksHandled)
-         {
-            if (chunkHandler_)
-               LOG_DEBUG_MESSAGE("No more chunks for endpoint: " + request_.host() + " " + request_.uri());
             closeAndRespond();
-         }
       }
    }
 
@@ -716,16 +685,11 @@ private:
          boost::shared_ptr<std::string> chunk = *iter;
 
          if (chunkHandler_)
-            LOG_DEBUG_MESSAGE("Delivering parsed chunk for endpoint: " + request_.host() + " " + request_.uri());
-
-         if (chunkHandler_)
          {
             bool keepGoing = chunkHandler_(response_, *chunk);
 
             if (!keepGoing)
             {
-               LOG_DEBUG_MESSAGE("Pausing chunk delivery for endpoint: " + request_.host() + " " + request_.uri());
-
                // callback signaled to us to stop reading data for the moment
                // (perhaps the receiving buffer was full)
                // save this chunk state for later, and stop reading from the connection
@@ -741,8 +705,6 @@ private:
          }
          else
          {
-            LOG_DEBUG_MESSAGE("Buffering chunk data for endpoint with no chunk handler: " + request_.host() + " " + request_.uri());
-
             // no chunk handler supplied, so caller expects to receive all chunks
             // in one shot when the request finishes - simply append chunk to final response
             ResponseParser::appendToBody(*chunk, &response_);
