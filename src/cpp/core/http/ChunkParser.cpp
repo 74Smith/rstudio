@@ -18,7 +18,6 @@
 
 #include <boost/make_shared.hpp>
 
-#include <shared_core/SafeConvert.hpp>
 #include <core/http/ChunkParser.hpp>
 
 namespace rstudio {
