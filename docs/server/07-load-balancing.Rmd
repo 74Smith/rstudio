@@ -324,7 +324,7 @@ Set this on *every* server in the cluster, and restart the servers to apply the 
 
 The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your RStudio Workbench instance runs non-daemonized.
 
-## Access and Availablity
+## Access and Availability
 
 Once you've defined a cluster and brought it online you'll need to decide how the cluster should be addressed by end users. There are two distinct approaches to this:
 

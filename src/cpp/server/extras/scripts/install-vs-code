@@ -48,6 +48,12 @@ fi
 
 cd "$installDirectory"
 
+# clean up any existing version libraries
+if [[ -e $installDirectory/lib/vscode/node_modules ]]
+then
+  rm -rf $installDirectory/lib/vscode/node_modules
+fi
+
 # install code-server
 curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-3.8.1.tar.gz
 tar zxvf /tmp/vs-code-server-3.8.1.tar.gz --strip 1 -C "$installDirectory"
@@ -55,29 +61,30 @@ rm /tmp/vs-code-server-3.8.1.tar.gz
 
 echo "code-server installed at $installDirectory/code-server"
 
-# install code-server R and Python extensions
-curl -L https://rstd.io/vs-code-python-ext -o ms-python.python-2020.5.86806.vsix.gz && gunzip -f ms-python.python-2020.5.86806.vsix.gz
-./bin/code-server --extensions-dir ./extensions --install-extension ./ms-python.python-2020.5.86806.vsix
-
-curl -L https://rstd.io/vs-code-r-ext-1-6-2 -o Ikuyadeu.r-1.6.2.vsix.gz && gunzip -f Ikuyadeu.r-1.6.2.vsix.gz
-./bin/code-server --extensions-dir ./extensions --install-extension ./Ikuyadeu.r-1.6.2.vsix
-echo "R extension successfully installed"
-
-# install RSW extension
-
-# This URL will be updated to an official release with a gz extension when one is available for
-# Juliet Rose. The code after # in the following line should be uncommented and this comment
-# should be removed when this is done.
-curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-0.0.43.vsix -o rstudio-workbench-0.0.43.vsix # .gz && gunzip -f rstudio-workbench-0.0.43.vsix.gz
-./bin/code-server --extensions-dir ./extensions --install-extension ./rstudio-workbench-0.0.43.vsix
-echo "RStudio Workbench extension successfully installed"
+# determine vscode config file
+configDirs="$XDG_CONFIG_DIRS:/etc"
+origIFS=IFS
+IFS=':'; read -ra configDirList <<< "$configDirs"
+for configDir in configDirList[@]
+do
+  if test -e "$configDir/rstudio/vscode.conf"
+  then
+    configFile="$configDir/rstudio/vscode.conf"
+    break
+  fi
+done
+IFS=$origIFS
+if [[ $configFile == "" ]]
+then
+   configFile="/etc/rstudio/vscode.conf"
+fi
 
 # update vs code / RSP configuration
 REGENERATE_VSCODE_CONF=true
-if [ -f "/etc/rstudio/vscode.conf" ]
+if [ -f $configFile ]
 then
    while true; do
-      read -p "The VSCode configuration file /etc/rstudio/vscode.conf already exists - do you wish to regenerate it (y or n)? " yn
+      read -p "The VSCode configuration file $configFile already exists - do you wish to regenerate it (y or n)? " yn
       case $yn in
          [Yy]* ) REGENERATE_VSCODE_CONF=true; break;;
          [Nn]* ) REGENERATE_VSCODE_CONF=false; break;;
@@ -89,11 +96,24 @@ fi
 if [ "$REGENERATE_VSCODE_CONF" = true ]; then
    configContents="enabled=1
 exe=$installDirectory/bin/code-server
-args=--extensions-dir=$installDirectory/extensions --verbose --host=0.0.0.0"
+args=--verbose --host=0.0.0.0"
 
-   echo "$configContents" > /etc/rstudio/vscode.conf
-   chmod 644 /etc/rstudio/vscode.conf
-   echo "/etc/rstudio/vscode.conf generated"
+   echo "$configContents" > $configFile
+   chmod 644 $configFile
+   echo "$configFile generated"
+else
+  # update config to remove outdated code-server flag we set prior to Juliet Rose
+  sed -iE "s|--disable-updates[ ]\?||" $configFile
+
+  # code-server move the executable to /bin in 3.3.0
+  # in case we are updating code-server, determine if the exe needs to be updated
+  cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+  if [[ $cs_exe != */bin/* ]]
+  then
+     orig_cs_exe="$cs_exe"
+     cs_exe=$(dirname $cs_exe)/bin/code-server
+     sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
+  fi
 fi
 
 REGENERATE_VSCODE_USER_SETTINGS=true

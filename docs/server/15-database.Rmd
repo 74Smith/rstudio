@@ -139,6 +139,18 @@ If preparing RStudio configuration files on one system for deployment on other s
 
 Once the settings have been entered in `/etc/rstudio/database.conf`, use the `sudo rstudio-server verify-installation` command to test connectivity and quickly view errors and warnings.
 
+### Connection Pool
+
+RStudio will create a pool of connections to the database at startup. The size of this pool defaults to the number of logical CPUs on the host running RStudio Workbench, up to 20. It is not generally recommended that you adjust the size of this pool manually unless you need to address a specific problem, such as exceeding a connection limit on the database or experiencing delays in RStudio Workbench caused by unavailable connections. 
+
+If you do need to adjust the size of the pool, you can do so by setting `pool-size` in `database.conf` as follows:
+
+*/etc/rstudio/database.conf*
+
+```ini
+pool-size=5
+```
+
 ## Migration
 
 When changing database providers, you **must** migrate your existing database data from your current database provider to the new provider to prevent unexpected data loss.
