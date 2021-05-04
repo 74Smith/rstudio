@@ -92,22 +92,6 @@ std::string extensionDirectoryName()
    return name;
 }
 
-void parseVersion(const std::string& versionStr, int* pMajor, int* pMinor, int* pPatch)
-{
-   boost::smatch match;
-   boost::regex versionRegex("^([\\d]+).([\\d]+).([\\d]+)");
-   if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
-   {
-      *pMajor = safe_convert::stringTo(match[1], 0);
-      *pMinor = safe_convert::stringTo(match[2], 0);
-      *pPatch = safe_convert::stringTo(match[3], 0);
-   }
-   else
-   {
-      *pMajor = *pMinor = *pPatch = -1;
-   }
-}
-
 void parseMinExtensionVersion()
 {
    if (options().minExtVersion() == "auto")
@@ -448,8 +432,15 @@ bool CodeServerVersion::isExtensionCompatible(std::string* pRequiredVersion,
 void CodeServerVersion::parseVersion(const std::string& versionStr,
                                      const std::string& defaultVersion)
 {
-   vscode::parseVersion(versionStr, &versionMajor_, &versionMinor_, &versionPatch_);
-   if (versionMajor_ < 0)
+   boost::smatch match;
+   boost::regex versionRegex("^([\\d]+).([\\d]+).([\\d]+)");
+   if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
+   {
+      versionMajor_ = safe_convert::stringTo(match[1], 0);
+      versionMinor_ = safe_convert::stringTo(match[2], 0);
+      versionPatch_ = safe_convert::stringTo(match[3], 0);
+   }
+   else
    {
       if (defaultVersion.empty())
       {
