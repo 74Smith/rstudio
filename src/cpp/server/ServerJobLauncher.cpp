@@ -1620,7 +1620,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       // If we're launching a vscode session in an environment without a global extensions
       // directory, ensure our extension is installed. If there is an error, the session still
       // launches without the extension.
-      if (profile.context.scope.isVSCode() &&
+      if (!options().verifyInstallation() &&
+          profile.context.scope.isVSCode() &&
           vscode::globalExtensionsDir().isEmpty() &&
           !vscode::localExtensionInstalled(user))
       {
