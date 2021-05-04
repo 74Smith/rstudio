@@ -15,6 +15,7 @@
 
 #include <server/vscode/VSCode.hpp>
 
+#include <core/Version.hpp>
 #include <core/RegexUtils.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
@@ -65,18 +66,19 @@ const std::string& vscodeCategory()
 
 namespace {
 
+Version s_minExtVersion;
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-const char* kRSWExtensionVersion = "0.0.43";
+Version kDefaultRSWExtensionVersion(0, 0, 43);
 const char* kRSWExtensionName = "rstudio-workbench";
 
 std::string extensionDownloadName()
 {
    std::string name(kRSWExtensionName);
    name.append("-");
-   name.append(kRSWExtensionVersion);
+   name.append(s_minExtVersion);
    name.append(".vsix");
    return name;
 }
@@ -86,8 +88,34 @@ std::string extensionDirectoryName()
    std::string name("rstudio.");
    name.append(kRSWExtensionName);
    name.append("-");
-   name.append(kRSWExtensionVersion);
+   name.append(s_minExtVersion);
    return name;
+}
+
+void parseMinExtensionVersion()
+{
+   std::string configMinExtValue = options().minExtVersion();
+   if (configMinExtValue == "auto")
+   {
+      s_minExtVersion = kDefaultRSWExtensionVersion;
+      return;
+   }
+
+   boost::smatch match;
+   boost::regex versionRegex("^([\\d]+)\\.([\\d]+)\\.([\\d]+)");
+   if (!regex_utils::search(configMinExtValue, match, versionRegex))
+   {
+      LOG_WARNING_MESSAGE(
+          "Invalid minimum VSCode extension version specified: " +
+          configMinExtValue + " - assuming version " +
+          std::string(kDefaultRSWExtensionVersion));
+      s_minExtVersion = kDefaultRSWExtensionVersion;
+      return;
+   }
+
+   Version configMinExtVersion = options().minExtVersion();
+   s_minExtVersion = configMinExtVersion > kDefaultRSWExtensionVersion ?
+                     configMinExtVersion : kDefaultRSWExtensionVersion;
 }
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
@@ -234,15 +262,14 @@ Error testExtensionsDirWriteability(const core::system::User& user, bool& writea
    }
    else if (result.exitStatus != 0)
    {
-      return(
-         Error(errc::vscodeCategory(),
+      error = Error(errc::vscodeCategory(),
                result.exitStatus,
-               "Could not determine if VSCode global extensions directory is writeable. Command '" +
-                    command + "' failed with exit code " +
-                    safe_convert::numberToString(result.exitStatus) +
-                    "\nStdout: " + result.stdOut +
-                    "\nStderr: " + result.stdErr,
-               ERROR_LOCATION));
+               "Could not determine if VSCode global extensions directory is writeable.",
+               ERROR_LOCATION);
+      error.addProperty("command", command);
+      error.addProperty("stdout", command);
+      error.addProperty("stderr", command);
+      return error;
    }
    else if (!result.stdErr.empty())
    {
@@ -264,8 +291,9 @@ Error downloadExtension(const core::system::User& user)
       return Success();
    }
 
-   std::string command = "curl -L https://rsw-vscode-extension.s3.amazonaws.com/" + downloadName +
-                         " -o " + shell_utils::escape(dir.getAbsolutePath()) + "/" + downloadName;
+   std::string command =
+       "curl -L --silent --show-error --fail https://rsw-vscode-extension.s3.amazonaws.com/" +
+       downloadName + " -o " + shell_utils::escape(dir.getAbsolutePath()) + "/" + downloadName;
 
    core::system::ProcessOptions options;
    options.runAsUser = user.getUsername();
@@ -276,22 +304,23 @@ Error downloadExtension(const core::system::User& user)
    if (error)
    {
       error.addProperty("command", command);
-      error.addProperty("description", "Could not install the VS Code RStudio Workbench extension");
+      error.addProperty("description", "Could not download the VS Code RStudio Workbench extension");
       return error;
    }
    if (result.exitStatus != 0)
    {
-      return(Error(errc::vscodeCategory(),
-                   result.exitStatus,
-                   "Could not install VS Code RStudio Workbench extension. Command '" + command +
-                       "' failed with exit code " +
-                       safe_convert::numberToString(result.exitStatus) +
-                       "\nStdout: " + result.stdOut + "\nStderr: " + result.stdErr,
-                   ERROR_LOCATION));
+      error = Error(errc::vscodeCategory(),
+                    result.exitStatus,
+                    "Could not download the VS Code RStudio Workbench extension",
+                    ERROR_LOCATION);
+      error.addProperty("command", command);
+      error.addProperty("stdout", result.stdOut);
+      error.addProperty("stderr", result.stdErr);
+      return error;
    }
    if (!result.stdErr.empty())
    {
-      LOG_WARNING_MESSAGE("Download VS Code RStudio Workbench extension '" + command +
+      LOG_WARNING_MESSAGE("Download VS Code RStudio Workbench extension command '" + command +
                           "' returned error output: " + result.stdErr);
    }
    return Success();
@@ -329,19 +358,20 @@ Error installLocalExtension(const core::system::User& user)
    if (error)
    {
       error.addProperty("command", command);
-      error.addProperty("description", "Could not install the VS Code extension for RStudio Workbench.");
+      error.addProperty("description",
+                        "Could not install the VS Code RStudio Workbench extension.");
       return error;
    }
    if (result.exitStatus != 0)
    {
-      return (Error(errc::vscodeCategory(),
+      error = Error(errc::vscodeCategory(),
                     result.exitStatus,
-                    "Could not install the VS Code extension for RStudio Workbench. Command '" +
-                       command + "' failed with exit code " +
-                       safe_convert::numberToString(result.exitStatus) +
-                       "\nStdout: " + result.stdOut +
-                       "\nStderr: " + result.stdErr,
-                    ERROR_LOCATION));
+                    "Could not install the VS Code RStudio Workbench extension",
+                    ERROR_LOCATION);
+      error.addProperty("command", command);
+      error.addProperty("stdout", result.stdOut);
+      error.addProperty("stderr", result.stdErr);
+      return error;
    }
    if (!result.stdErr.empty())
    {
@@ -417,7 +447,7 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
                                      const std::string& defaultVersion)
 {
    boost::smatch match;
-   boost::regex versionRegex("^([\\d]+).([\\d]+).([\\d]+)");
+   boost::regex versionRegex("^([\\d]+)\\.([\\d]+)\\.([\\d]+)");
    if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
    {
       versionMajor_ = safe_convert::stringTo(match[1], 0);
@@ -551,6 +581,7 @@ Error initialize()
    if (status.exit())
       return systemError(boost::system::errc::protocol_error, ERROR_LOCATION);
 
+   parseMinExtensionVersion();
    parseOptions();
    parseSessionClusters();
    parseSessionsContainerImages();

@@ -20,7 +20,7 @@ IFS=$${EMPTY}origIFS
 # exit if a vscode config file doesn't exist
 if [ ! -f "$configFile" ]
 then
-   "No VS Code config file 'vscode.conf' found; VS Code extension not installed."
+   echo "No VS Code config file 'vscode.conf' found; VS Code extension not installed."
    exit 0
 fi
 
