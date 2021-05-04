@@ -87,6 +87,14 @@ echo ssl-enabled=1 >> /etc/rstudio/rserver.conf
 echo ssl-certificate-key=$CERT_KEY >> /etc/rstudio/rserver.conf
 echo ssl-certificate=$CERT_FILE >> /etc/rstudio/rserver.conf
 
+# add the root CA to the system CA store
+mkdir -p /usr/local/share/ca-certificates/extra
+openssl x509 \
+    -in vagrant.internal.pem \
+    -inform PEM \
+    -out /usr/local/share/ca-certificates/extra/vagrant.internal.crt
+sudo update-ca-certificates
+
 # continue to use port 8787 (using SSL changes the default) to avoid breaking
 # Vagrant port mapping
 echo www-port=8787 >> /etc/rstudio/rserver.conf
