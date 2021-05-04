@@ -109,6 +109,7 @@ void parseMinExtensionVersion()
           "Invalid minimum VSCode extension version specified: " +
           configMinExtValue + " - assuming version " +
           std::string(kDefaultRSWExtensionVersion));
+      s_minExtVersion = kDefaultRSWExtensionVersion;
       return;
    }
 
