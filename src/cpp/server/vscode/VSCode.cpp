@@ -196,7 +196,7 @@ bool globalExtensionInstalled()
 
 FilePath localExtensionsDir(const core::system::User& user)
 {
-   return userDataDir(user).completePath("/extensions");
+   return userDataDir(user).completePath("extensions");
 }
 
 bool localExtensionInstalled(const core::system::User& user)
