@@ -3,6 +3,9 @@
 # set hostname
 hostnamectl set-hostname rsw-primary
 
+# make other hostnames available
+cat hosts >> /etc/hosts
+
 # install packages needed for development environment
 if [ ! -f /etc/redhat-release ]; then
     # create local user accounts

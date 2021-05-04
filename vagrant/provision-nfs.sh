@@ -4,6 +4,9 @@
 # set hostname
 hostnamectl set-hostname rsw-nfs
 
+# make other hostnames available
+cat hosts >> /etc/hosts
+
 # install NFS server and export user home directories
 apt-get update
 apt-get install -y nfs-kernel-server

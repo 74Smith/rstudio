@@ -3,6 +3,9 @@
 # set hostname
 hostnamectl set-hostname rsw-balanced
 
+# make other hostnames available
+cat hosts >> /etc/hosts
+
 # amend MOTD
 echo "Load balanced: /etc/rstudio/load-balancer" >> /etc/motd
 
