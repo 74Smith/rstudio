@@ -15,6 +15,7 @@
 
 #include <server/vscode/VSCode.hpp>
 
+#include <core/Version.hpp>
 #include <core/RegexUtils.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
@@ -65,12 +66,12 @@ const std::string& vscodeCategory()
 
 namespace {
 
-std::string s_minExtVersion;
+Version s_minExtVersion;
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-const char* kDefaultRSWExtensionVersion = "0.0.43";
+Version kDefaultRSWExtensionVersion(0, 0, 43);
 const char* kRSWExtensionName = "rstudio-workbench";
 
 std::string extensionDownloadName()
@@ -109,32 +110,14 @@ void parseVersion(const std::string& versionStr, int* pMajor, int* pMinor, int* 
 
 void parseMinExtensionVersion()
 {
-   s_minExtVersion = kDefaultRSWExtensionVersion;
-   int major, minor, patch;
-   std::string configMinExtVersion = options().minExtVersion();
-   if (configMinExtVersion == "auto")
+   if (options().minExtVersion() == "auto")
+   {
+      s_minExtVersion = kDefaultRSWExtensionVersion;
       return;
-   parseVersion(configMinExtVersion, &major, &minor, &patch);
-   if (major < 0)
-   {
-      LOG_ERROR_MESSAGE("Invalid minimum VSCode extension version specified: " +
-                        configMinExtVersion +
-                        " - assuming version " +
-                        std::string(kDefaultRSWExtensionVersion));
    }
-   else
-   {
-      int defaultMajor, defaultMinor, defaultPatch;
-      parseVersion(kDefaultRSWExtensionVersion, &defaultMajor, &defaultMinor, &defaultPatch);
-      if (major > defaultMajor ||
-          (major == defaultMajor &&
-           (minor > defaultMinor ||
-            (minor == defaultMinor &&
-             patch > defaultPatch))))
-      {
-         s_minExtVersion = configMinExtVersion;
-      }
-   }
+   Version configMinExtVersion = options().minExtVersion();
+   s_minExtVersion = configMinExtVersion > kDefaultRSWExtensionVersion ?
+                     configMinExtVersion : kDefaultRSWExtensionVersion;
 }
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
