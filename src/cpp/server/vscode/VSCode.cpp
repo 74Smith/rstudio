@@ -94,18 +94,25 @@ std::string extensionDirectoryName()
 
 void parseMinExtensionVersion()
 {
-   if (options().minExtVersion() == "auto")
+   std::string configMinExtValue = options().minExtVersion();
+   if (configMinExtValue == "auto")
    {
       s_minExtVersion = kDefaultRSWExtensionVersion;
       return;
    }
-   Version configMinExtVersion = options().minExtVersion();
-   if (std::string(configMinExtVersion) == "0")
+
+   boost::smatch match;
+   boost::regex versionRegex("^([\\d]+)\\.([\\d]+)\\.([\\d]+)");
+   if (!regex_utils::search(configMinExtValue, match, versionRegex))
    {
-      LOG_ERROR_MESSAGE("Invalid minimum VSCode extension version specified: " +
-                        options().minExtVersion() + " - assuming version " +
-                        std::string(kDefaultRSWExtensionVersion));
+      LOG_WARNING_MESSAGE(
+          "Invalid minimum VSCode extension version specified: " +
+          configMinExtValue + " - assuming version " +
+          std::string(kDefaultRSWExtensionVersion));
+      return;
    }
+
+   Version configMinExtVersion = options().minExtVersion();
    s_minExtVersion = configMinExtVersion > kDefaultRSWExtensionVersion ?
                      configMinExtVersion : kDefaultRSWExtensionVersion;
 }
@@ -439,7 +446,7 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
                                      const std::string& defaultVersion)
 {
    boost::smatch match;
-   boost::regex versionRegex("^([\\d]+).([\\d]+).([\\d]+)");
+   boost::regex versionRegex("^([\\d]+)\\.([\\d]+)\\.([\\d]+)");
    if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
    {
       versionMajor_ = safe_convert::stringTo(match[1], 0);
