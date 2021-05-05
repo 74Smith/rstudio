@@ -6,6 +6,9 @@ set +e
 # add rserver user account
 useradd -r -U rstudio-server
 
+# set env variable to indicate we're running
+export POST_INSTALL_SCRIPT=1
+
 # create softlink to admin script in /usr/sbin
 RSERVER_ADMIN_SCRIPT=/usr/sbin/rstudio-server
 LAUNCHER_ADMIN_SCRIPT=/usr/bin/rstudio-launcher
@@ -175,6 +178,9 @@ fi
 
 # manage vs code extension
 $RSERVER_ADMIN_SCRIPT install-vs-code-ext
+
+# clear env variable
+POST_INSTALL_SCRIPT=""
 
 # clear error termination state
 set -e

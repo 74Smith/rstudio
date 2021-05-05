@@ -777,7 +777,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
           error = systemError(boost::system::errc::protocol_error,
                               "Session failed to run",
                               ERROR_LOCATION);
-          *pOutput = jobErr;
+          *pOutput = jobErr.empty() ? jobOutput : jobErr;
           return false;
        }
 
