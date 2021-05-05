@@ -12,12 +12,6 @@ RStudio Workbench allows you to launch VS Code sessions from the home page via t
 
 > **Note:** RStudio is not affiliated with Microsoft. Your usage of the open source code-server and VS Code are subject to their respective licenses: see [here](https://github.com/cdr/code-server/blob/master/LICENSE.txt) and [here](https://github.com/microsoft/vscode/blob/master/LICENSE.txt).
 
-### Changes from Preview Release
-
-During the preview release of VS Code Sessions, the `install-vs-code` script configured `vscode.conf` to use a global extensions directory by setting `extensions-dir` and installed R and Python extensions within this directory. With the official release, the install script will no longer set `extensions-dir` and therefore not install R and Python extensions. With the global extensions directory configured, all users access extensions from a shared directory that is managed by an admin. Otherwise, each user manages their own extensions from a directory within their home directory.
-
-If the `install-vs-code` script was run under the preview release and you would like to switch to using user directories you can rerun the script after upgrading and it will prompt you to replace `vscode.conf`; responding Yes will reconfigure `vscode.conf` to use user extension directories. The configuration file can also be updated manually by removing `extensions-dir` and restarting RStudio Server.
-
 ### RStudio Workbench Extension
 
 VS Code sessions are intended to be used with the RStudio Workbench VS Code extension installed. The extension provides users with a button to open RStudio Workbench homepage in a new tab and enables users to easily and securely proxy Shiny, Dash, and Streamlit web servers. If the extension is not installed, VS Code sessions will launch but without the additional features; users working on these types of apps will not be able to access the servers they are running on.
