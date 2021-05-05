@@ -18,7 +18,7 @@ done
 IFS=$${EMPTY}origIFS
 
 # exit if a vscode config file doesn't exist
-if [ ! $POST_INSTALL_SCRIPT ] && [ ! -f "$configFile" ]
+if [ ! -f "$configFile" ]
 then
    if [ ! $POST_INSTALL_SCRIPT ]
    then
