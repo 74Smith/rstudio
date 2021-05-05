@@ -34,8 +34,13 @@ struct Node
 {
    Node() {}
 
-   Node(const std::string& address, const std::string& port)
-      : address(address), port(port)
+   Node(const std::string& host, const std::string& port)
+      : host(host), port(port)
+   {
+   }
+
+   Node(const std::string& host, const std::string& ipv4, const std::string& port)
+      : host(host), ipv4(ipv4), port(port)
    {
    }
 
@@ -44,31 +49,45 @@ struct Node
       size_t idx = node.find(':');
       if (idx != std::string::npos)
       {
-         address = node.substr(0, idx);
+         host = node.substr(0, idx);
          port = node.substr(idx+1);
       }
       else
       {
-         address = node;
+         host = node;
       }
    }
 
-   std::string address;
+   // The node's host, either a hostname (e.g. server1.corpname.com) or a raw IP
+   std::string host;
+
+   // The node's IP address (currently ipv4 only)
+   std::string ipv4;
+
+   // The node's TCP port (e.g., 8787)
    std::string port;
 
-   bool empty() const { return address.empty(); }
+   bool empty() const { return host.empty(); }
 
    std::string toString() const
    {
       if (empty())
          return std::string();
       else
-         return address + ":" + port;
+         return host + ":" + port;
    }
 
    bool operator==(const Node& other) const
    {
-      return address == other.address &&
+      if (ipv4.empty() || other.ipv4.empty())
+      {
+         // if we haven't resolved both nodes, compare based on the address/host
+         return host == other.host &&
+                port == other.port;
+      }
+
+      // if both nodes are resolved, compare IP addresses directly
+      return ipv4 == other.ipv4 &&
              port == other.port;
    }
 
@@ -78,8 +97,8 @@ struct Node
    }
 
    bool operator<(const Node &other) const {
-       return address < other.address ||
-              (address == other.address && port < other.port);
+       return host < other.host ||
+              (host == other.host && port < other.port);
    }
 };
 
@@ -129,6 +148,8 @@ struct NodeStatus
 inline std::ostream& operator<<(std::ostream& os, const NodeStatus& status)
 {
    os << status.node.toString();
+   if (!status.node.ipv4.empty() && status.node.host != status.node.ipv4)
+      os << " - " << status.node.ipv4;
    if (!status.reachable)
       os << " (unreachable)";
    else if (!status.online)

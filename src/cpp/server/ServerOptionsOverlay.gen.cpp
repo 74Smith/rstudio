@@ -79,6 +79,9 @@ void Options::addOverlayOptions(
       (kServerLicenseRetrySeconds,
       value<std::string>(&overlayOptions_[kServerLicenseRetrySeconds])->default_value(""),
       "Specifies the number of seconds to wait between floating license retries.")
+      (kResolveLoadBalancerNodes,
+      value<std::string>(&overlayOptions_[kResolveLoadBalancerNodes])->default_value("0"),
+      "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the the IP address is in the CN/SAN.")
       (kServerBalancerPath,
       value<std::string>(&overlayOptions_[kServerBalancerPath])->default_value("bin/rserver-balancer"),
       "The relative path from the RStudio installation directory, or absolute path where the custom load balancing script is located.")
