@@ -1282,9 +1282,9 @@ void setProfile(const std::string& sessionUrl,
 
       pProfile->config.args = args;
 
-      // Disable the extensions marketplace if the user doesn't have write access to the directory
       if (!vscode::globalExtensionsDir().isEmpty())
       {
+         // Disable the extensions marketplace if the user doesn't have write access to the directory
          bool writeable = false;
          Error error = vscode::testExtensionsDirWriteability(user, writeable);
          if (error)
