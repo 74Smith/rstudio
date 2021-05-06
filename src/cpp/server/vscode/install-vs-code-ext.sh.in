@@ -18,16 +18,7 @@ do
     esac
 done
 
-# if a username is not provided, load and parse vscode config file
-if [ $username ]
-then
-   userDirectory=$XDG_DATA_HOME
-   if [ -z $userDirectory ]
-   then
-     userDirectory=$${EMPTY}{HOME}/.local/share
-   fi
-   echo -e "\nExtension will be installed by $USER to $userDirectory/code-server/extensions"
-fi
+# load and parse vscode config file
 configDirs="$XDG_CONFIG_DIRS:/etc"
 origIFS=$${EMPTY}IFS
 IFS=':'; read -ra configDirList <<< "$configDirs"
@@ -66,12 +57,6 @@ cs_version=$($cs_exe -v | sed 's/\([0-9].[0-9].[0-9]\).* */\1/')
 # update code-server if necessary
 if [[ $cs_version < $min_cs_version ]]
 then
-   if [ ! -z $userDirectory ]
-   then
-      echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
-              "minimum version of '$min_cs_version', and the current version is '$cs_version'." \
-      exit 1
-   fi
    if [ -z $installDirectory ]
    then
       echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
@@ -103,35 +88,28 @@ then
    fi
 fi
 
-if [ $userDirectory ]
+if [ $username ]
 then
-   if [ ! -d $userDirectory ]
-   then
-      echo "ERROR Cannot install RStudio Workbench VS Code extension because the user directory '$userDirectory' does not exist."
-      exit 1
+   if [ $${EMPTY}RSTUDIO_DATA_HOME ]; then
+      userDirectory=$${EMPTY}RSTUDIO_DATA_HOME
+   elif [ $${EMPTY}{XDG_DATA_HOME} ]; then
+      userDirectory=$${EMPTY}XDG_DATA_HOME/rstudio
+   else
+      userDirectory=$${EMPTY}HOME/.local/share/rstudio
    fi
-   if [ ! -d $userDirectory/code-server ]
-   then
-      echo "$userDirectory/code-server does not exist - creating..."
-      mkdir $userDirectory/code-server
-   fi
-   if [ ! -d $userDirectory/code-server/extensions ]
-   then
-      echo "$userDirectory/code-server/extensions does not exist - creating..."
-      mkdir $userDirectory/code-server/extensions
-   fi
+
    # download the extension
-   if [ -f $userDirectory/code-server/rstudio-workbench-$ext_version.vsix ]
+   if [ -f $userDirectory/rstudio-workbench-$ext_version.vsix ]
    then
       echo -e "\nExtension already installed, skipping download ...\n"
    else
       echo -e "\nDownloading RSW VS Code extension ...\n"
-      curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $userDirectory/code-server/rstudio-workbench-$ext_version.vsix
+      curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $userDirectory/rstudio-workbench-$ext_version.vsix
    fi
 
    # install the extension
    echo "Installing RSW VS Code extension ..."
-   $cs_exe --extensions-dir $userDirectory/code-server/extensions --install-extension $userDirectory/code-server/rstudio-workbench-$ext_version.vsix
+   $cs_exe --install-extension $userDirectory/rstudio-workbench-$ext_version.vsix
    exit 0
 fi
 
