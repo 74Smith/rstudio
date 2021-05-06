@@ -21,7 +21,7 @@
 Vagrant.configure(2) do |config|
   # define primary development box
   config.vm.define "primary", primary: true do |p|
-    p.vm.box = "ubuntu/trusty64"
+    p.vm.box = "ubuntu/focal64"
     p.vm.network "private_network", ip: "192.168.55.101"
     p.vm.network "forwarded_port", guest: 8787, host: 8787, auto_correct: true
     p.vm.provision :shell, path: "vagrant/bootstrap-debian.sh", args: 8787
@@ -40,8 +40,11 @@ Vagrant.configure(2) do |config|
   # define secondary box for development of load balanced features. if you want
   # to use this box, make sure you bring up the NFS box (below) first, since 
   # load balancing requires a shared file system.
+  # 
+  # this box also serves the role of a database server, as one is required
+  # in a load balanced configuration
   config.vm.define "balanced", autostart: false do |b|
-    b.vm.box = "ubuntu/trusty64"
+    b.vm.box = "ubuntu/focal64"
     b.vm.network "private_network", ip: "192.168.55.102"
     b.vm.network "forwarded_port", guest: 8787, host: 8788, auto_correct: true
     b.vm.provision :shell, path: "vagrant/bootstrap-debian.sh", args: 8787
@@ -59,7 +62,7 @@ Vagrant.configure(2) do |config|
 
   # define NFSv3 box; can be used with or without the load balancer.
   config.vm.define "nfs", autostart: false do |n|
-    n.vm.box = "ubuntu/trusty64"
+    n.vm.box = "ubuntu/focal64"
     n.vm.network "private_network", ip: "192.168.55.103"
     n.vm.provision :shell, path: "vagrant/provision-nfs.sh"
 
@@ -98,7 +101,7 @@ Vagrant.configure(2) do |config|
   # define an LDAP box; can be used with or without the load balancer, but 
   # must only be started once all the servers are up since it configures them
   config.vm.define "ldap", autostart: false do |l|
-    l.vm.box = "ubuntu/trusty64"
+    l.vm.box = "ubuntu/focal64"
     l.vm.network "private_network", ip: "192.168.55.104"
     l.vm.provision :shell, path: "vagrant/provision-ldap-server.sh"
 

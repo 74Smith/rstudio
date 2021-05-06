@@ -158,7 +158,7 @@ Error Config::read()
                if (!node.empty())
                {
                   nodes_.push_back(node);
-                  ipAddresses_.insert(node.address);
+                  ipAddresses_.insert(node.ipv4);
                }
                else
                {
@@ -181,11 +181,16 @@ Error Config::read()
             return error;
          BOOST_FOREACH(const core::system::posix::IpAddress address, addresses)
          {
-            Node localNode(address.Address, wwwPort);
-            if (std::find(nodes_.begin(), nodes_.end(), localNode)
-                                                         != nodes_.end())
+            // create a temporary "node" that represents this host
+            Node localNode(address.Name, address.Address, wwwPort);
+
+            // find the node in the cluster that corresponds to it, if we can
+            auto clusterNode = std::find(nodes_.begin(), nodes_.end(), localNode);
+            if (clusterNode != nodes_.end())
             {
-               localNode_ = localNode;
+               // note that we need to use the node we found in the cluster (not the temporary node)
+               // since it will have the external hostname
+               localNode_ = *clusterNode;
                break;
             }
          }
@@ -199,7 +204,7 @@ Error Config::read()
               "port were not found within the list of available nodes. "
               "Please ensure that the nodes defined in "
               kLoadBalancerConfig " include one of this machine's "
-              "addresses (use the ifconfig utility to enumerate the addresses)",
+              "addresses (use the ifconfig or ip address utility to enumerate the addresses)",
               ERROR_LOCATION);
          }
 

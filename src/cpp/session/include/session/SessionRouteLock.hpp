@@ -144,7 +144,7 @@ public:
          error = core::writeStringToFile(routeFile, route);
          if (error)
          {
-            error.addProperty("context", "writing session-route");
+            error.addProperty("context", "writing session-host-route");
             return error;
          }
       }
@@ -220,7 +220,7 @@ private:
 
    core::FilePath sessionRouteFilePath()
    {
-      return sessionsFilePath("session-route");
+      return sessionsFilePath("session-host-route");
    }
 
    core::FilePath sessionsFilePath(std::string name)

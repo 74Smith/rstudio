@@ -240,7 +240,7 @@ Error Api::bootstrap()
           const json::Object& podObject = pod.getObject();
 
           std::string podName;
-          Error err = getPodNameFromPodObject(podObject, &podName);
+          Error err = getNameFromKubernetesObject(podObject, &podName);
           if (err)
           {
              LOG_ERROR(err);
@@ -259,7 +259,14 @@ Error Api::bootstrap()
           // associate the pod with its job
           JobPtr pJob = jobRepository()->getJobById(jobName, "*");
           if (pJob)
+          {
              jobRepository()->addJobPod(pJob->lock(), pJob, podName);
+          }
+          else
+          {
+             util::debugLog([&]() { return "Deleting pod with no associated job: " + podName; });
+             kubernetesApi_->deletePod(podName, [=](){}, [=](const Error& error){LOG_ERROR(error);});
+          }
        }
     },
     [&](const Error& err)
@@ -278,9 +285,17 @@ Error Api::bootstrap()
        {
           const json::Object& serviceObject = service.getObject();
 
+          std::string serviceName;
+          Error err = getNameFromKubernetesObject(serviceObject, &serviceName);
+          if (err)
+          {
+             LOG_ERROR(err);
+             continue;
+          }
+
           // determine which job this service belongs to
           std::string jobName;
-          Error err = getJobNameFromKubernetesObject(serviceObject, &jobName);
+          err = getJobNameFromKubernetesObject(serviceObject, &jobName);
           if (err)
           {
              LOG_ERROR(err);
@@ -300,6 +315,11 @@ Error Api::bootstrap()
 
              // mark this job as having a service associated with it
              jobsWithServices.insert(pJob->id);
+          }
+          else
+          {
+             util::debugLog([&]() { return "Deleting service with no associated job: " + serviceName; });
+             kubernetesApi_->deleteService(serviceName, [=](){}, [=](const Error& error){LOG_ERROR(error);});
           }
        }
     },
@@ -913,7 +933,7 @@ void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request,
           const json::Object& pod = pods.getFront().getObject();
 
           std::string podName;
-          Error error = getPodNameFromPodObject(pod, &podName);
+          Error error = getNameFromKubernetesObject(pod, &podName);
           if (error)
           {
              onError(error);

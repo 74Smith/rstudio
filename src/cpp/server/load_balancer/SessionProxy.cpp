@@ -108,6 +108,7 @@ void maybeLogError(const http::Request& request, Error error)
    if (!http::isConnectionTerminatedError(error) &&
        !http::isConnectionUnavailableError(error))
    {
+      error.addProperty("host", request.host());
       error.addProperty("uri", request.uri());
       LOG_ERROR(error);
    }

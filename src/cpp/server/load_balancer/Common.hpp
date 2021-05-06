@@ -18,7 +18,7 @@
 
 #define kViaHeader             "Via"
 #define kViaHeaderValue        "1.1 RStudio"
-#define kRouteCookie           "session-route"
+#define kRouteCookie           "session-host-route"
 
 #include <string>
 

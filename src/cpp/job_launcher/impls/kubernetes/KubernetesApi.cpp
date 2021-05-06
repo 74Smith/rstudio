@@ -917,16 +917,63 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
    pClient->request().setUri(createApiUri(modifiedUri));
    boost::weak_ptr<http::IAsyncClient> weak(pClient);
 
+   boost::shared_ptr<boost::atomic_bool> pError = boost::make_shared<boost::atomic_bool>(false);
    boost::shared_ptr<std::string> pChunkData = boost::make_shared<std::string>();
 
+   // create a timer to forcefully close the Kubernetes connection if it seems it is in a hanging state
+   // we have observed that sometimes Kubernetes will accept the watch connection and fail to spit
+   // out any data or close the connection on its end, leaving connections permanently hung
+   // and requiring a process restart to get things working again
+   boost::shared_ptr<boost::asio::deadline_timer> pTimer =
+         boost::make_shared<boost::asio::deadline_timer>(ioService_);
+
+   auto onTimer = [=](const boost::system::error_code& ec)
+   {
+      if (ec == boost::asio::error::operation_aborted)
+         return;
+
+      util::debugLog([&]() { return "Watch " + modifiedUri + " timed out on our end"; });
+
+      // ensure client is closed
+      if (boost::shared_ptr<http::IAsyncClient> client = weak.lock())
+         client->close();
+
+      // only deliver an error if one was not already delivered - we don't want to
+      // have the caller handling multiple errors for the same stream
+      bool errorPreviouslyDelivered = pError->exchange(true);
+      if (!errorPreviouslyDelivered)
+      {
+         onError(systemError(boost::system::errc::protocol_error,
+                             "watch " + modifiedUri + ": timed out on our end",
+                              ERROR_LOCATION));
+         return;
+      }
+   };
+
+   if (watchTimeoutSeconds)
+   {
+      // expire a little bit after when Kubernetes should expire the watch
+      pTimer->expires_from_now(boost::posix_time::seconds(watchTimeoutSeconds.get() + 15));
+      pTimer->async_wait(onTimer);
+   }
+
+   auto deliverError = [=](const Error& error)
+   {
+      pTimer->cancel();
+      bool errorPreviouslyDelivered = pError->exchange(true);
+      if (!errorPreviouslyDelivered)
+         onError(error);
+   };
+
+   // start the watch!
    pClient->execute(
     [=](const http::Response& response)
     {
        // unexpected non-chunk response
-       onError(systemError(boost::system::errc::protocol_error,
-                           "watch " + modifiedUri + ": received non-streaming response: " +
-                              response.statusMessage() + " - " + response.body(),
-                            ERROR_LOCATION));
+      deliverError(systemError(boost::system::errc::protocol_error,
+                              "watch " + modifiedUri + ": received non-streaming response: " +
+                                 response.statusMessage() + " - " + response.body(),
+                               ERROR_LOCATION));
        return;
     },
     onError,
@@ -938,9 +985,9 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
        {
           // connection was closed by the Kubernetes server
           // signal failure
-          onError(systemError(boost::system::errc::connection_reset,
-                              "watch " + modifiedUri + ": connection closed",
-                              ERROR_LOCATION));
+          deliverError(systemError(boost::system::errc::connection_reset,
+                                   "watch " + modifiedUri + ": connection closed by Kubernetes",
+                                   ERROR_LOCATION));
           return true;
        }
 
@@ -972,9 +1019,9 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
              if (boost::shared_ptr<http::IAsyncClient> client = weak.lock())
                 client->close();
 
-             onError(systemError(boost::system::errc::protocol_error,
-                                 "watch " + modifiedUri + ": received non-json object chunk: " + chunk,
-                                 ERROR_LOCATION));
+             deliverError(systemError(boost::system::errc::protocol_error,
+                                      "watch " + modifiedUri + ": received non-json object chunk: " + chunk,
+                                      ERROR_LOCATION));
              return true;
           }
 
