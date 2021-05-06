@@ -122,6 +122,12 @@
             "description": "Specifies the number of seconds to wait between floating license retries."
          },
          {
+            "name": {"constant": "kResolveLoadBalancerNodes", "value": "resolve-load-balancer-nodes"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the the IP address is in the CN/SAN."
+         },
+         {
             "name": {"constant": "kServerBalancerPath", "value": "server-balancer-path"},
             "type": "string",
             "defaultValue": "bin/rserver-balancer",
