@@ -97,6 +97,14 @@ then
    else
       userDirectory=$${EMPTY}HOME/.local/share/rstudio
    fi
+   subDirectory=vscode-extensions
+
+   if [ ! -d $userDirectory ]; then
+      echo "ERROR: Could not determine data directory for $USER. RStudio Workbench VS Code extension not installed."
+   elif [ ! -d $userDirectoy/$subDirectory ]; then
+      echo "$userDirectory/$subDirectory does not exist - creating..."
+      mkdir $userDirectory/$subDirectory
+   fi
 
    # download the extension
    if [ -f $userDirectory/rstudio-workbench-$ext_version.vsix ]
