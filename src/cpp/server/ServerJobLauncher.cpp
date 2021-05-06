@@ -1283,14 +1283,17 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.args = args;
 
       // Disable the extensions marketplace if the user doesn't have write access to the directory
-      bool writeable = false;
-      Error error = vscode::testExtensionsDirWriteability(user, writeable);
-      if (error)
-         LOG_ERROR(error);
-      if (!writeable)
+      if (!vscode::globalExtensionsDir().isEmpty())
       {
-         pProfile->config.environment.push_back({"SERVICE_URL", "-"});
-         pProfile->config.environment.push_back({"ITEM_URL", "-"});
+         bool writeable = false;
+         Error error = vscode::testExtensionsDirWriteability(user, writeable);
+         if (error)
+            LOG_ERROR(error);
+         if (!writeable)
+         {
+            pProfile->config.environment.push_back({"SERVICE_URL", "-"});
+            pProfile->config.environment.push_back({"ITEM_URL", "-"});
+         }
       }
 
       // If we're launching a vscode session in an environment without a global extensions
