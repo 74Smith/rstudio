@@ -38,7 +38,7 @@ namespace rstudio {
 namespace core {
 namespace log {
 
-typedef std::map<unsigned int, std::shared_ptr<ILogDestination> > LogMap;
+typedef std::map<std::string, std::shared_ptr<ILogDestination>> LogMap;
 typedef std::map<std::string, LogMap> SectionLogMap;
 
 namespace {
@@ -246,7 +246,7 @@ void addLogDestination(const std::shared_ptr<ILogDestination>& in_destination)
 
    logDebugMessage(
       "Attempted to register a log destination that has already been registered with id " +
-      std::to_string(in_destination->getId()));
+      in_destination->getId());
 }
 
 void addLogDestination(const std::shared_ptr<ILogDestination>& in_destination, const std::string& in_section)
@@ -273,7 +273,7 @@ void addLogDestination(const std::shared_ptr<ILogDestination>& in_destination, c
 
    logDebugMessage(
       "Attempted to register a log destination that has already been registered with id " +
-      std::to_string(in_destination->getId()) +
+      in_destination->getId() +
       " to section " +
       in_section);
 }
@@ -379,25 +379,25 @@ void logInfoMessage(const std::string& in_message, const std::string& in_section
    logger().writeMessageToDestinations(LogLevel::INFO, in_message, in_section, in_loggedFrom);
 }
 
-void reloadAllLogDestinations()
+void refreshAllLogDestinations()
 {
    Logger& log = logger();
 
    WRITE_LOCK_BEGIN(log.Mutex)
    {
       for (auto& dest : log.DefaultLogDestinations)
-         dest.second->reload();
+         dest.second->refresh();
 
       for (auto& section : log.SectionedLogDestinations)
       {
          for (auto& dest : section.second)
-            dest.second->reload();
+            dest.second->refresh();
       }
    }
    RW_LOCK_END(false);
 }
 
-void removeLogDestination(unsigned int in_destinationId, const std::string& in_section)
+void removeLogDestination(const std::string& in_destinationId, const std::string& in_section)
 {
    Logger& log = logger();
    if (in_section.empty())
@@ -440,7 +440,7 @@ void removeLogDestination(unsigned int in_destinationId, const std::string& in_s
       {
          logDebugMessage(
             "Attempted to unregister a log destination that has not been registered with id" +
-            std::to_string(in_destinationId));
+            in_destinationId);
       }
    }
    else if (log.SectionedLogDestinations.find(in_section) != log.SectionedLogDestinations.end())
@@ -464,7 +464,7 @@ void removeLogDestination(unsigned int in_destinationId, const std::string& in_s
          "Attempted to unregister a log destination that has not been registered to the specified section (" +
          in_section +
          ") with id " +
-         std::to_string(in_destinationId));
+         in_destinationId);
    }
    else
    {
@@ -472,8 +472,36 @@ void removeLogDestination(unsigned int in_destinationId, const std::string& in_s
          "Attempted to unregister a log destination that has not been registered to the specified section (" +
          in_section +
          ") with id " +
-         std::to_string(in_destinationId));
+         in_destinationId);
    }
+}
+
+void removeReloadableLogDestinations()
+{
+   WRITE_LOCK_BEGIN(logger().Mutex)
+   {
+      for (auto iter = logger().DefaultLogDestinations.begin(); iter != logger().DefaultLogDestinations.end();)
+      {
+         if (iter->second->isReloadable())
+            iter = logger().DefaultLogDestinations.erase(iter);
+         else
+            ++iter;
+      }
+
+      for (auto iter = logger().SectionedLogDestinations.begin(); iter != logger().SectionedLogDestinations.end(); ++iter)
+      {
+         for (auto sectionIter = iter->second.begin(); sectionIter != iter->second.end();)
+         {
+            if (sectionIter->second->isReloadable())
+               sectionIter = iter->second.erase(sectionIter);
+            else
+               ++sectionIter;
+         }
+      }
+   }
+   RW_LOCK_END(false)
+
+   logDebugMessage("Cleared all previously registered log destinations marked as reloadable");
 }
 
 std::ostream& writeError(const Error& in_error, std::ostream& io_os)

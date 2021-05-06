@@ -86,11 +86,10 @@ bool FileLogOptions::includePid() const
 // FileLogDestination ==================================================================================================
 struct FileLogDestination::Impl
 {
-   Impl(unsigned int in_id, const std::string& in_name, FileLogOptions in_options) :
+   Impl(const std::string& in_name, FileLogOptions in_options) :
       LogOptions(std::move(in_options)),
       LogName(in_name + ".log"),
-      RotatedLogName(in_name + ".old.log"),
-      Id(in_id)
+      RotatedLogName(in_name + ".old.log")
    {
       LogOptions.getDirectory().ensureDirectory();
    };
@@ -176,17 +175,17 @@ struct FileLogDestination::Impl
    std::string LogName;
    std::string RotatedLogName;
    boost::mutex Mutex;
-   unsigned int Id;
    std::shared_ptr<std::ostream> LogOutputStream;
 };
 
 FileLogDestination::FileLogDestination(
-   unsigned int in_id,
+   const std::string& in_id,
    LogLevel in_logLevel,
    const std::string& in_programId,
-   FileLogOptions in_logOptions) :
-      ILogDestination(in_logLevel),
-      m_impl(new Impl(in_id, in_programId, std::move(in_logOptions)))
+   FileLogOptions in_logOptions,
+   bool in_reloadable) :
+      ILogDestination(in_id, in_logLevel, in_reloadable),
+      m_impl(new Impl(in_programId, std::move(in_logOptions)))
 {
 }
 
@@ -196,12 +195,7 @@ FileLogDestination::~FileLogDestination()
       m_impl->LogOutputStream->flush();
 }
 
-unsigned int FileLogDestination::getId() const
-{
-   return m_impl->Id;
-}
-
-void FileLogDestination::reload()
+void FileLogDestination::refresh()
 {
    m_impl->closeLogFile();
 }

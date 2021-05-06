@@ -104,6 +104,7 @@ void addLogDestination(const std::shared_ptr<ILogDestination>& in_destination);
  *
  * @param in_destination    The destination to add.
  * @param in_section        The name of the log section to which this logger is assigned.
+ *
  */
 void addLogDestination(const std::shared_ptr<ILogDestination>& in_destination, const std::string& in_section);
 
@@ -304,9 +305,9 @@ void logInfoMessage(const std::string& in_message, const ErrorLocation& in_logge
 void logInfoMessage(const std::string& in_message, const std::string& in_section, const ErrorLocation& in_loggedFrom);
 
 /**
- * @brief Reloads all log destinations. May be used after fork to prevent stale file handles.
+ * @brief Refreshes all log destinations. May be used after fork to prevent stale file handles.
  */
-void reloadAllLogDestinations();
+void refreshAllLogDestinations();
 
 /**
  * @brief Removes a log destination from the logger.
@@ -318,7 +319,13 @@ void reloadAllLogDestinations();
  * @param in_destinationId   The ID of the destination to remove.
  * @param in_section         The name of the section from which to remove the log. Default: all sections.
  */
-void removeLogDestination(unsigned int in_destinationId, const std::string& in_section = std::string());
+void removeLogDestination(const std::string& in_destinationId, const std::string& in_section = std::string());
+
+/**
+ * @brief Removes log destinations that are marked as reloadable from the logger. These loggers can then be reinitialized
+ *        and re-registered with the logger to update the desired changes to the logging system.
+ */
+void removeReloadableLogDestinations();
 
 /**
  * @brief Writes an error to the specified output stream.

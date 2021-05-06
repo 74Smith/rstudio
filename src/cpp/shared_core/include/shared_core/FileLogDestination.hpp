@@ -133,19 +133,23 @@ public:
    /**
     * @brief Constructor.
     *
-    * @param in_id              The ID of this log destination. Must be unique for each file log destination and > 100.
+    * @param in_id              The ID of this log destination. Must be unique for each log destination.
     * @param in_logLevel        The most detailed level of log to be written to this log file.
     * @param in_programId       The ID of this program.
     * @param in_logOptions      The options for log file creation and management.
+    * @param in_reloadable      Whether or not the destination is reloadable. If so, reloading of logging configuration
+    *                           will cause the log destination to be removed. Set this to true only for log destinations
+    *                           that are intended to be hot-reconfigurable, such as the global default logger.
     *
     * If the log file cannot be opened, no logs will be written to the file. If there are other log destinations
     * registered an error will be logged regarding the failure.
     */
    FileLogDestination(
-      unsigned int in_id,
+      const std::string& in_id,
       LogLevel in_logLevel,
       const std::string& in_programId,
-      FileLogOptions in_logOptions);
+      FileLogOptions in_logOptions,
+      bool in_reloadable = false);
 
    /**
     * @brief Destructor.
@@ -153,16 +157,9 @@ public:
    ~FileLogDestination() override;
 
    /**
-    * @brief Gets the unique ID of this file log destination.
-    *
-    * @return The unique ID of this file log destination.
+    * @brief Refreshes the log destintation. Ensures that the log does not have any stale file handles.
     */
-   unsigned int getId() const override;
-
-   /**
-    * @brief Reloads the log destintation. Ensures that the log does not have any stale file handles.
-    */
-   void reload() override;
+   void refresh() override;
 
    /**
     * @brief Writes a message to the log file.

@@ -278,6 +278,7 @@ int main(int argc, char * const argv[])
                                        s_pHttpServer->ioService());
       rstudio::core::log::addLogDestination(
          monitor::client().createLogDestination(
+            core::system::generateShortenedUuid(),
             rstudio::core::log::LogLevel::WARN,
             kProgramIdentity));
 

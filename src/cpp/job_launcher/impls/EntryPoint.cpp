@@ -42,7 +42,7 @@ namespace {
 bool s_exit = false;
 boost::mutex s_mutex;
 boost::condition_variable s_cond;
-int s_stderrLogId = 0;
+std::string s_stderrLogId;
 
 void signalShutdown()
 {
@@ -88,7 +88,7 @@ ProgramStatus initialize(
    // this ensures that any configuration-related error information
    // is delivered to the job launcher service so the user can see it
    // afterwards, we will disable it to continue logging to syslog
-   std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(log::LogLevel::INFO));
+   std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(core::system::generateShortenedUuid(), log::LogLevel::INFO));
    log::addLogDestination(stderrLogDest);
    s_stderrLogId = stderrLogDest->getId();
 
@@ -181,9 +181,8 @@ ProgramStatus initialize(
    // initialize debug logging if requested
    if (options->enableDebugLogging())
    {
-      // Only one file log per plugin, ID can't be 0 or 1 since those are used for stderr and syslog.
       log::addLogDestination(std::shared_ptr<log::ILogDestination>(
-         new log::FileLogDestination(3, log::LogLevel::DEBUG, pluginName, options->scratchPath())));
+         new log::FileLogDestination(core::system::generateShortenedUuid(), log::LogLevel::DEBUG, pluginName, options->scratchPath())));
    }
 
    comms.reset(new impls::FrameworkCommunicator(

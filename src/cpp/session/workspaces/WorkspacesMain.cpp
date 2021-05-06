@@ -111,7 +111,7 @@ int main(int argc, char * const argv[])
                                        options.monitorSharedSecret(),
                                        server().ioService());
       core::log::addLogDestination(
-         monitor::client().createLogDestination(core::log::LogLevel::WARN, options.programIdentity()));
+         monitor::client().createLogDestination(core::system::generateShortenedUuid(), core::log::LogLevel::WARN, options.programIdentity()));
 
       // ensure we aren't being started as a low (priviliged) account
       if (core::system::currentUserIsPrivilleged(options.minimumUserId()))

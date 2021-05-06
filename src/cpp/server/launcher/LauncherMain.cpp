@@ -494,7 +494,7 @@ int main(int argc, char * const argv[])
                                           options.monitorSharedSecret(),
                                           server.ioService());
          core::log::addLogDestination(
-            monitor::client().createLogDestination(core::log::LogLevel::WARN, kProgramIdentity));
+            monitor::client().createLogDestination(core::system::generateShortenedUuid(), core::log::LogLevel::WARN, kProgramIdentity));
 
          // run single threaded HTTP server
          error = server.run();

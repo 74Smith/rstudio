@@ -140,30 +140,6 @@ boost::recursive_mutex s_loggingMutex;
 
 namespace {
 
-int getNextFileLogId()
-{
-   static std::atomic_uint fileLogId(3);
-   return fileLogId.fetch_add(1);
-}
-
-std::shared_ptr<log::ILogDestination> getStdErrLogDest(log::LogLevel logLevel)
-{
-   using namespace log;
-   static std::shared_ptr<ILogDestination> stdErrLogDest(new StderrLogDestination(logLevel));
-   return stdErrLogDest;
-}
-
-#ifndef _WIN32
-
-std::shared_ptr<log::ILogDestination> getSysLogDest(log::LogLevel logLevel)
-{
-   using namespace log;
-   static std::shared_ptr<ILogDestination> syslogDest(new SyslogDestination(logLevel, s_programIdentity));
-   return syslogDest;
-}
-
-#endif
-
 void initializeLogWriter()
 {
    using namespace log;
@@ -182,22 +158,32 @@ void initializeLogWriter()
       {
          addLogDestination(
             std::shared_ptr<ILogDestination>(new FileLogDestination(
-               getNextFileLogId(),
+               generateShortenedUuid(),
                logLevel,
                s_programIdentity,
-               boost::get<FileLogOptions>(options))));
+               boost::get<FileLogOptions>(options),
+               true)));
          break;
       }
       case LoggerType::kStdErr:
       {
-         addLogDestination(getStdErrLogDest(logLevel));
+         addLogDestination(
+            std::shared_ptr<ILogDestination>(new StderrLogDestination(
+               generateShortenedUuid(),
+               logLevel,
+               true)));
          break;
       }
       case LoggerType::kSysLog:
       default:
       {
 #ifndef _WIN32
-         addLogDestination(getSysLogDest(logLevel));
+         addLogDestination(
+            std::shared_ptr<ILogDestination>(new SyslogDestination(
+               generateShortenedUuid(),
+               logLevel,
+               s_programIdentity,
+               true)));
 #endif
       }
    }
@@ -221,23 +207,32 @@ void initializeLogWriter(const std::string& logSection)
       {
          addLogDestination(
             std::shared_ptr<ILogDestination>(new FileLogDestination(
-               getNextFileLogId(),
+               generateShortenedUuid(),
                logLevel,
                s_programIdentity,
-               boost::get<FileLogOptions>(options))),
-               logSection);
+               boost::get<FileLogOptions>(options),
+               true)), logSection);
          break;
       }
       case LoggerType::kStdErr:
       {
-         addLogDestination(getStdErrLogDest(logLevel), logSection);
+         addLogDestination(
+            std::shared_ptr<ILogDestination>(new StderrLogDestination(
+               generateShortenedUuid(),
+               logLevel,
+               true)), logSection);
          break;
       }
       case LoggerType::kSysLog:
       default:
       {
 #ifndef _WIN32
-         addLogDestination(getSysLogDest(logLevel), logSection);
+         addLogDestination(
+            std::shared_ptr<ILogDestination>(new SyslogDestination(
+               generateShortenedUuid(),
+               logLevel,
+               s_programIdentity,
+               true)), logSection);
 #endif
       }
    }
@@ -304,6 +299,7 @@ Error reinitLog()
 {
    RECURSIVE_LOCK_MUTEX(s_loggingMutex)
    {
+      log::removeReloadableLogDestinations();
       return initLog();
    }
    END_LOCK_MUTEX

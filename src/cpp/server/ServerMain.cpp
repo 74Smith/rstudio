@@ -309,16 +309,11 @@ void httpServerAddHandlers()
    uri_handlers::setBlockingDefault(blockingFileHandler());
 }
 
-Error initLog()
-{
-   return core::system::initializeSystemLog(kProgramIdentity, core::log::LogLevel::WARN, false);
-}
-
 bool reloadLoggingConfiguration()
 {
    LOG_INFO_MESSAGE("Reloading logging configuration...");
 
-   Error error = initLog();
+   Error error = core::system::reinitLog();
    if (error)
    {
       LOG_ERROR_MESSAGE("Failed to reload logging configuration");
@@ -534,7 +529,7 @@ int main(int argc, char * const argv[])
 {
    try
    {
-      Error error = initLog();
+      Error error = core::system::initializeSystemLog(kProgramIdentity, core::log::LogLevel::WARN, false);
       if (error)
       {
          core::log::writeError(error, std::cerr);
@@ -580,8 +575,8 @@ int main(int argc, char * const argv[])
          if (error)
             return core::system::exitFailure(error, ERROR_LOCATION);
 
-         // Reload the loggers after succesful daemonize to clear out old FDs.
-         core::log::reloadAllLogDestinations();
+         // Refresh the loggers after succesful daemonize to clear out old FDs.
+         core::log::refreshAllLogDestinations();
 
          // set file creation mask to 022 (might have inherted 0 from init)
          if (options.serverSetUmask())
@@ -726,7 +721,7 @@ int main(int argc, char * const argv[])
       {
          // add a monitor log writer
          core::log::addLogDestination(
-            monitor::client().createLogDestination(core::log::LogLevel::WARN, kProgramIdentity));
+            monitor::client().createLogDestination(core::system::generateShortenedUuid(), core::log::LogLevel::WARN, kProgramIdentity));
       }
 
       // initialize XDG var insertion

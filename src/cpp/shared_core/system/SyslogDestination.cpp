@@ -79,8 +79,8 @@ struct SyslogDestination::Impl
 
 PRIVATE_IMPL_DELETER_IMPL(SyslogDestination);
 
-SyslogDestination::SyslogDestination(log::LogLevel in_logLevel, const std::string& in_programId) :
-   ILogDestination(in_logLevel),
+SyslogDestination::SyslogDestination(const std::string& in_id, log::LogLevel in_logLevel, const std::string& in_programId, bool in_reloadable) :
+   ILogDestination(in_id, in_logLevel, in_reloadable),
    m_impl(new Impl(in_programId))
 {
    // Open the system log. Don't set a mask because filtering is done at a higher level.
@@ -99,18 +99,7 @@ SyslogDestination::~SyslogDestination()
    }
 }
 
-unsigned int SyslogDestination::getSyslogId()
-{
-   // We use 0 for std::err and 1 for syslog.
-   return 1;
-}
-
-unsigned int SyslogDestination::getId() const
-{
-   return getSyslogId();
-}
-
-void SyslogDestination::reload()
+void SyslogDestination::refresh()
 {
    // Close and re-open the log.
    ::closelog();

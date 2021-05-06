@@ -29,20 +29,13 @@ namespace {
 class MonitorLogDestination : public core::log::ILogDestination
 {
 public:
-   MonitorLogDestination(core::log::LogLevel logLevel, const std::string& programIdentity) :
-      ILogDestination(logLevel),
+   MonitorLogDestination(const std::string& id, core::log::LogLevel logLevel, const std::string& programIdentity, bool reloadable) :
+      ILogDestination(id, logLevel, reloadable),
       programIdentity_(programIdentity)
    {
    }
 
-   unsigned int getId() const override
-   {
-      // Return a unique ID that's not likely to be used by other log destination types (stderr and syslog are 0 & 1,
-      // and file log destinations in the server start at 3.
-      return 56;
-   }
-
-   void reload() override
+   void refresh() override
    {
       // Nothing to do.
    }
@@ -67,10 +60,12 @@ Client* s_pClient = NULL;
 } // anonymous namespace
 
 std::shared_ptr<core::log::ILogDestination> Client::createLogDestination(
+                                    const std::string& id,
                                     core::log::LogLevel logLevel,
-                                    const std::string& programIdentity)
+                                    const std::string& programIdentity,
+                                    bool reloadable)
 {
-   return std::shared_ptr<core::log::ILogDestination>(new MonitorLogDestination(logLevel, programIdentity));
+   return std::shared_ptr<core::log::ILogDestination>(new MonitorLogDestination(id, logLevel, programIdentity, reloadable));
 }
 
 void initializeMonitorClient(const std::string& metricsSocket,
