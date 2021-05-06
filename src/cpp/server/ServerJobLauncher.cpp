@@ -1298,7 +1298,7 @@ void setProfile(const std::string& sessionUrl,
       else if (!options().verifyInstallation() &&
                !vscode::localExtensionInstalled(user))
       {
-         // If we're launching a vscode session a global extensions directory, and the extension
+         // If we're launching a vscode session without a global extensions directory, and the extension
          // isn't installed, set this environment variable so it will be installed on session launch.
          pProfile->config.environment.push_back({"RS_VSCODE_EXT_VERSION", std::string(vscode::minExtVersion())});
       }
