@@ -11,8 +11,14 @@ fi
 VSCODE_ARGS="$${EMPTY}{@//\\/\\\\}"
 
 # install extension
-if [ ! -z $RS_VSCODE_EXT_VERSION ]; then
-   /usr/lib/rstudio-server/bin/install-vs-code-ext.sh -u -v $RS_VSCODE_EXT_VERSION
+if [ ! -z $RS_VSCODE_EXT_VERSION ]
+then
+   if [ -f /usr/lib/rstudio-server/bin/install-vs-code-ext.sh ]
+   then
+      /usr/lib/rstudio-server/bin/install-vs-code-ext.sh -u -v $RS_VSCODE_EXT_VERSION
+   else
+     echo "Skipping VS Code extension update to $RS_VSCODE_EXT_VERSION because /usr/lib/rstudio-server/bin/install-vs-code-ext.sh was not found."
+   fi
 fi
 
 # run the session
