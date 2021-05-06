@@ -47,6 +47,11 @@ then
 else
    cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
    ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
+   if [ ! -d $ext_dir ]
+   then
+      echo "$ext_dir does not exist - creating..."
+      mkdir $ext_dir
+   fi
 fi
 
 min_cs_version=3.8.1
