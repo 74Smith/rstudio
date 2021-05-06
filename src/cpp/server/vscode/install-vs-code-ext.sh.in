@@ -92,7 +92,7 @@ if [ $username ]
 then
    if [ $${EMPTY}RSTUDIO_DATA_HOME ]; then
       userDirectory=$${EMPTY}RSTUDIO_DATA_HOME
-   elif [ $${EMPTY}{XDG_DATA_HOME} ]; then
+   elif [ $${EMPTY}XDG_DATA_HOME ]; then
       userDirectory=$${EMPTY}XDG_DATA_HOME/rstudio
    else
       userDirectory=$${EMPTY}HOME/.local/share/rstudio
