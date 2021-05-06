@@ -24,7 +24,7 @@ then
    userDirectory=$XDG_DATA_HOME
    if [ -z $userDirectory ]
    then
-     userDirectory=${HOME}/.local/share
+     userDirectory=$${EMPTY}{HOME}/.local/share
    fi
    echo -e "\nExtension will be installed by $USER to $userDirectory/code-server/extensions"
 fi
