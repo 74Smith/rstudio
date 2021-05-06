@@ -3,35 +3,12 @@
 
 set -e
 
-# load vscode config file
-configDirs="$XDG_CONFIG_DIRS:/etc"
-origIFS=$${EMPTY}IFS
-IFS=':'; read -ra configDirList <<< "$configDirs"
-for configDir in "$${EMPTY}{configDirList[@]}"
-do
-  if test -e "$configDir/rstudio/vscode.conf"
-  then
-    configFile="$configDir/rstudio/vscode.conf"
-    break
-  fi
-done
-IFS=$${EMPTY}origIFS
-
-# exit if a vscode config file doesn't exist
-if [ ! -f "$configFile" ]
-then
-   if [ ! $POST_INSTALL_SCRIPT ]
-   then
-      echo "No VS Code config file 'vscode.conf' found; VS Code extension not installed."
-   fi
-   exit 0
-fi
-
 ext_version=0.0.43
-while getopts d:v: flag
+while getopts d:uv: flag
 do
     case "$${EMPTY}{flag}" in
         d) installDirectory=$${EMPTY}{OPTARG};;
+        u) username=1;;
         v) ext_version=$${EMPTY}{OPTARG};
             if [[ ! "$ext_version" =~ ^([0-9]+.){2}[0-9]+$ ]]
             then
@@ -41,62 +18,135 @@ do
     esac
 done
 
-min_cs_version=3.8.1
-cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
-ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
-
-if [ $cs_exe ]
+# if a username is not provided, load and parse vscode config file
+if [ $username ]
 then
-    # check if code-server version is compatible
-    cs_version=$($cs_exe -v | sed 's/\([0-9].[0-9].[0-9]\).* */\1/')
+   userDirectory=$XDG_DATA_HOME
+   if [ -z $userDirectory ]
+   then
+     userDirectory=${HOME}/.local/share
+   fi
+   echo -e "\nExtension will be installed by $USER to $userDirectory/code-server/extensions"
+fi
+configDirs="$XDG_CONFIG_DIRS:/etc"
+origIFS=$${EMPTY}IFS
+IFS=':'; read -ra configDirList <<< "$configDirs"
+for configDir in "$${EMPTY}{configDirList[@]}"
+do
+   if test -e "$configDir/rstudio/vscode.conf"
+   then
+      configFile="$configDir/rstudio/vscode.conf"
+      break
+   fi
+done
+IFS=$${EMPTY}origIFS
 
-    # update code-server if necessary
-    if [[ $cs_version < $min_cs_version ]]
-    then
-        if [ -z $installDirectory ]
-        then
-            echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
-                    "minimum version of '$min_cs_version',and the current version is '$cs_version'." \
-                    "Run 'install-vs-code-ext' with '-d' and code-server's install directory to" \
-                    "upgrade code-server and install the extension.\n"
-            exit 1
-        fi
+# exit if we cannot determine the vs code executable
+if [ ! -f "$configFile" ]
+then
+   if [[ -z $${EMPTY}VSCODE_EXEC_COMMAND ]]
+   then
+      if [ ! $POST_INSTALL_SCRIPT ]; then
+         echo "ERROR: Could not install extension. The code-server executable must be set by VSCODE_EXEC_COMMAND or as exe in vscode.conf."
+      fi
+      exit 1
+   else
+      cs_exe=$${EMPTY}VSCODE_EXEC_COMMAND
+   fi
+else
+   cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+   ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
+fi
 
-        # upgrade code-server
-        echo "Upgrading code-server ..."
-        # clean up old version, unsure why this is necessary but otherwise extensions do not install
-        if [[ -e $(dirname $cs_exe)/lib/vscode/node_modules ]]
-        then
-          rm -rf $(dirname $cs_exe)/lib/vscode/node_modules
-        fi
+min_cs_version=3.8.1
 
-        curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$min_cs_version.tar.gz
-        tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"
-        rm /tmp/vs-code-server-$min_cs_version.tar.gz 
+# check if code-server version is compatible
+cs_version=$($cs_exe -v | sed 's/\([0-9].[0-9].[0-9]\).* */\1/')
 
-       # code-server removed the --disable-updates flag in 3.3.0 and moved the executable to /bin
-       if [[ $cs_version < 3.3.0 ]]
-       then
-         orig_cs_exe="$cs_exe"
-         cs_exe=$(dirname $cs_exe)/bin/code-server
-         sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
-         sed -iE "s|--disable-updates[ ]\?||" $configFile
-       fi
-    fi
+# update code-server if necessary
+if [[ $cs_version < $min_cs_version ]]
+then
+   if [ ! -z $userDirectory ]
+   then
+      echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
+              "minimum version of '$min_cs_version', and the current version is '$cs_version'." \
+      exit 1
+   fi
+   if [ -z $installDirectory ]
+   then
+      echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
+              "minimum version of '$min_cs_version',and the current version is '$cs_version'." \
+              "Run 'install-vs-code-ext' with '-d' and code-server's install directory to" \
+              "upgrade code-server and install the extension.\n"
+      exit 1
+   fi
 
-    if [ $ext_dir ]
-    then
-       # download the extension
-       if [ -f $ext_dir/rstudio-workbench-$ext_version.vsix ]
-       then
-          echo -e "\nExtension already installed, skipping download ...\n"
-       else
-          echo -e "\nDownloading RSW VS Code extension ...\n"
-          curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
-       fi
+   # upgrade code-server
+   echo "Upgrading code-server ..."
+   # clean up old version, unsure why this is necessary but otherwise extensions do not install
+   if [[ -e $(dirname $cs_exe)/lib/vscode/node_modules ]]
+   then
+      rm -rf $(dirname $cs_exe)/lib/vscode/node_modules
+   fi
 
-       # install extension
-       echo "Installing RSW VS Code extension ..."
-       $cs_exe --extensions-dir $ext_dir --install-extension $ext_dir/rstudio-workbench-$ext_version.vsix
-    fi
+   curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$min_cs_version.tar.gz
+   tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"
+   rm /tmp/vs-code-server-$min_cs_version.tar.gz
+
+   # code-server removed the --disable-updates flag in 3.3.0 and moved the executable to /bin
+   if [[ $cs_version < 3.3.0 ]]
+   then
+      orig_cs_exe="$cs_exe"
+      cs_exe=$(dirname $cs_exe)/bin/code-server
+      sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
+      sed -iE "s|--disable-updates[ ]\?||" $configFile
+   fi
+fi
+
+if [ $userDirectory ]
+then
+   if [ ! -d $userDirectory ]
+   then
+      echo "ERROR Cannot install RStudio Workbench VS Code extension because the user directory '$userDirectory' does not exist."
+      exit 1
+   fi
+   if [ ! -d $userDirectory/code-server ]
+   then
+      echo "$userDirectory/code-server does not exist - creating..."
+      mkdir $userDirectory/code-server
+   fi
+   if [ ! -d $userDirectory/code-server/extensions ]
+   then
+      echo "$userDirectory/code-server/extensions does not exist - creating..."
+      mkdir $userDirectory/code-server/extensions
+   fi
+   # download the extension
+   if [ -f $userDirectory/code-server/rstudio-workbench-$ext_version.vsix ]
+   then
+      echo -e "\nExtension already installed, skipping download ...\n"
+   else
+      echo -e "\nDownloading RSW VS Code extension ...\n"
+      curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $userDirectory/code-server/rstudio-workbench-$ext_version.vsix
+   fi
+
+   # install the extension
+   echo "Installing RSW VS Code extension ..."
+   $cs_exe --extensions-dir $userDirectory/code-server/extensions --install-extension $userDirectory/code-server/rstudio-workbench-$ext_version.vsix
+   exit 0
+fi
+
+if [ $ext_dir ]
+then
+   # download the extension
+   if [ -f $ext_dir/rstudio-workbench-$ext_version.vsix ]
+   then
+      echo -e "\nExtension already installed, skipping download ...\n"
+   else
+      echo -e "\nDownloading RSW VS Code extension ...\n"
+      curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
+   fi
+
+   # install extension
+   echo "Installing RSW VS Code extension ..."
+   $cs_exe --extensions-dir $ext_dir --install-extension $ext_dir/rstudio-workbench-$ext_version.vsix
 fi

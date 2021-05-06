@@ -10,6 +10,11 @@ fi
 # escape backslashes in arguments to pass safely to bash below
 VSCODE_ARGS="$${EMPTY}{@//\\/\\\\}"
 
+# install extension
+if [ ! -z $RS_VSCODE_EXT_VERSION ]; then
+   /usr/lib/rstudio-server/bin/install-vs-code-ext.sh -u -v $RS_VSCODE_EXT_VERSION
+fi
+
 # run the session
 /bin/bash --login $VSCODE_PROFILE_OPTIONS -c "$VSCODE_EXEC_COMMAND $VSCODE_ARGS"
 exit $?

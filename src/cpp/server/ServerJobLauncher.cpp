@@ -1293,6 +1293,15 @@ void setProfile(const std::string& sessionUrl,
          pProfile->config.environment.push_back({"ITEM_URL", "-"});
       }
 
+      // If we're launching a vscode session in an environment without a global extensions
+      // directory, set this environment variable so the extension will be installed on session launch.
+      if (!options().verifyInstallation() &&
+          vscode::globalExtensionsDir().isEmpty() &&
+          !vscode::localExtensionInstalled(user))
+      {
+         pProfile->config.environment.push_back({"RS_VSCODE_EXT_VERSION", std::string(vscode::minExtVersion())});
+      }
+
       // newer versions of code-server require the PASSWORD environment variable to be
       // set, otherwise one is automatically generated as a file under the user's home directory
       std::string password;
@@ -1615,19 +1624,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
             // reserved for the actual user password
             pam_auth::overlay::onUserPasswordAvailable(passwordId, encryptedPassword);
          }
-      }
-
-      // If we're launching a vscode session in an environment without a global extensions
-      // directory, ensure our extension is installed. If there is an error, the session still
-      // launches without the extension.
-      if (!options().verifyInstallation() &&
-          profile.context.scope.isVSCode() &&
-          vscode::globalExtensionsDir().isEmpty() &&
-          !vscode::localExtensionInstalled(user))
-      {
-         error = vscode::installLocalExtension(user);
-         if (error)
-            LOG_ERROR(error);
       }
 
       // write the profile to a string, which will be written to the launcher process via stdin

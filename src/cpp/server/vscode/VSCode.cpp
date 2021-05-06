@@ -15,7 +15,6 @@
 
 #include <server/vscode/VSCode.hpp>
 
-#include <core/Version.hpp>
 #include <core/RegexUtils.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
@@ -379,6 +378,11 @@ Error installLocalExtension(const core::system::User& user)
                           "' returned error output: " + result.stdErr);
    }
    return Success();
+}
+
+Version minExtVersion()
+{
+   return s_minExtVersion;
 }
 
 std::vector<std::string> sessionClusters()
