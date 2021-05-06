@@ -185,20 +185,6 @@ core::system::Options vscodeOptions()
    return s_options;
 }
 
-FilePath userDataDir(const core::system::User& user)
-{
-   auto it = std::find_if(s_options.begin(), s_options.end(),
-                          [](const std::pair<std::string, std::string>& value) {
-                            return value.first == "--user-data-dir";
-                          });
-   if (it != s_options.end())
-      return FilePath::resolveAliasedPath(it->second, user.getHomePath());
-
-   std::string rstudioDataDir =
-      core::system::xdg::userDataDir(user.getUsername(), user.getHomePath()).getAbsolutePath();
-   return FilePath(boost::replace_all_copy(rstudioDataDir, "rstudio", "code-server"));
-}
-
 FilePath globalExtensionsDir()
 {
    auto it = std::find_if(s_options.begin(), s_options.end(),
@@ -223,7 +209,8 @@ bool globalExtensionInstalled()
 
 FilePath localExtensionsDir(const core::system::User& user)
 {
-   return userDataDir(user).completePath("extensions");
+   return core::system::xdg::userDataDir(user.getUsername(), user.getHomePath()).
+      completePath("vscode-extensions");
 }
 
 bool localExtensionInstalled(const core::system::User& user)
@@ -283,7 +270,7 @@ Error testExtensionsDirWriteability(const core::system::User& user, bool& writea
 
 Error downloadExtension(const core::system::User& user)
 {
-   FilePath dir = userDataDir(user);
+   FilePath dir = core::system::xdg::userDataDir(user.getUsername(), user.getHomePath());
    std::string downloadName = extensionDownloadName();
    if (dir.completeChildPath(downloadName).exists())
    {
@@ -320,61 +307,6 @@ Error downloadExtension(const core::system::User& user)
    if (!result.stdErr.empty())
    {
       LOG_WARNING_MESSAGE("Download VS Code RStudio Workbench extension command '" + command +
-                          "' returned error output: " + result.stdErr);
-   }
-   return Success();
-}
-
-Error installLocalExtension(const core::system::User& user)
-{
-   Error error = downloadExtension(user);
-   if (error)
-      return error;
-
-   std::string requiredVersion;
-   std::string foundVersion;
-   if (!codeServerVersion().isExtensionCompatible(&requiredVersion, &foundVersion))
-   {
-      std::string message =
-         "Could not install VS Code extension for RStudio Workbench; requires code-server '" +
-         requiredVersion + "' and found code-server '" + foundVersion + "'.";
-      return (Error(errc::vscodeCategory(),
-                    errc::IncompatibleVersions,
-                    message,
-                    ERROR_LOCATION));
-   }
-
-   FilePath extensionPath = userDataDir(user).completeChildPath(extensionDownloadName());
-   std::string command =
-       vscode::options().exe() + " --install-extension " + extensionPath.getAbsolutePath();
-
-   core::system::ProcessOptions options;
-   options.runAsUser = user.getUsername();
-
-   core::system::SyncChildProcess child(command, options);
-   core::system::ProcessResult result;
-   error = child.run(std::string(), &result);
-   if (error)
-   {
-      error.addProperty("command", command);
-      error.addProperty("description",
-                        "Could not install the VS Code RStudio Workbench extension.");
-      return error;
-   }
-   if (result.exitStatus != 0)
-   {
-      error = Error(errc::vscodeCategory(),
-                    result.exitStatus,
-                    "Could not install the VS Code RStudio Workbench extension",
-                    ERROR_LOCATION);
-      error.addProperty("command", command);
-      error.addProperty("stdout", result.stdOut);
-      error.addProperty("stderr", result.stdErr);
-      return error;
-   }
-   if (!result.stdErr.empty())
-   {
-      LOG_WARNING_MESSAGE("Install VS Code RStudio Workbench extension '" + command +
                           "' returned error output: " + result.stdErr);
    }
    return Success();
