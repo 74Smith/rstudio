@@ -132,12 +132,12 @@ then
    then
       echo -e "\nExtension already installed, skipping download ...\n"
    else
-      echo -e "\nDownloading RSW VS Code extension ...\n"
+      echo -e "\nDownloading the RStudio Workbench VS Code extension ...\n"
       curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix
    fi
 
    # install the extension
-   echo "Installing RSW VS Code extension ..."
+   echo "Installing the RStudio Workbench VS Code extension ..."
    $cs_exe --install-extension $userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix
    exit 0
 fi
@@ -149,11 +149,11 @@ then
    then
       echo -e "\nExtension already installed, skipping download ...\n"
    else
-      echo -e "\nDownloading RSW VS Code extension ...\n"
+      echo -e "\nDownloading the RStudio Workbench VS Code extension ...\n"
       curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
    fi
 
    # install extension
-   echo "Installing RSW VS Code extension ..."
+   echo "Installing the RStudio Workbench VS Code extension ..."
    $cs_exe --extensions-dir $ext_dir --install-extension $ext_dir/rstudio-workbench-$ext_version.vsix
 fi
