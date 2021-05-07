@@ -122,7 +122,7 @@ then
    fi
 fi
 
-if [ $local -eq 1 ]
+if [[ $local -eq 1 ]]
 then
    if [ $${EMPTY}RSTUDIO_DATA_HOME ]; then
       userDirectory=$${EMPTY}RSTUDIO_DATA_HOME
