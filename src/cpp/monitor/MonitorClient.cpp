@@ -35,7 +35,7 @@ public:
    {
    }
 
-   void refresh() override
+   void refresh(const core::log::RefreshParams&) override
    {
       // Nothing to do.
    }

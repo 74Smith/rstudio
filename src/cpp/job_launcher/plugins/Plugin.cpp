@@ -223,6 +223,8 @@ std::vector<std::string> Plugin::buildProcessArgs()
       config.enableDebugLogging() ? "1" : "0",
       kConfigOption kConfigScratchPath,
       config.scratchPath().completeChildPath(cluster_->name()).getAbsolutePath(),
+      kConfigOption kConfigLoggingDir,
+      config.loggingDir().getAbsolutePath(),
       kConfigOption kConfigHeartbeatIntervalSeconds,
       safe_convert::numberToString(heartbeatIntervalSec_),
       kConfigOption kConfigJobExpiryHours,

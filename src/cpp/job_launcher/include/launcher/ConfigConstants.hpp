@@ -36,6 +36,7 @@ namespace job_launcher {
 #define kConfigEnableDebugLogging       "enable-debug-logging"
 #define kConfigUnprivilegedMode         "unprivileged"
 #define kConfigScratchPath              "scratch-path"
+#define kConfigLoggingDir               "logging-dir"
 #define kConfigClusterType              "type"
 #define kConfigClusterExe               "exe"
 #define kConfigClusterConfigFile        "config-file"

@@ -34,7 +34,7 @@ StderrLogDestination::StderrLogDestination(const std::string& in_id, LogLevel in
 {
 }
 
-void StderrLogDestination::refresh()
+void StderrLogDestination::refresh(const RefreshParams&)
 {
    // No action necessary.
 }

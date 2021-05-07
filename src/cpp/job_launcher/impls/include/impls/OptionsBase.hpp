@@ -44,6 +44,7 @@ public:
 
    const std::string& pluginName() const { return pluginName_; }
    core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
+   core::FilePath loggingDir() const { return core::FilePath(loggingDir_); }
    unsigned int jobExpiryHours() const { return jobExpiryHours_; }
    const std::string& serverUser() const { return serverUser_; }
    bool enableDebugLogging() const { return enableDebugLogging_; }
@@ -67,6 +68,7 @@ private:
 
    std::string pluginName_;
    std::string scratchPath_;
+   std::string loggingDir_;
    unsigned int jobExpiryHours_;
    std::string serverUser_;
    bool enableDebugLogging_;

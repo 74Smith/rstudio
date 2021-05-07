@@ -30,6 +30,10 @@
 #include <shared_core/Error.hpp>
 #include <shared_core/Logger.hpp>
 
+#ifndef _WIN32
+#include <shared_core/system/PosixSystem.hpp>
+#endif
+
 namespace rstudio {
 namespace core {
 namespace log {
@@ -120,6 +124,10 @@ struct FileLogDestination::Impl
       if (error)
          return false;
 
+      // Attempt to change the file mode, but if this fails we will not prevent
+      // the log entry from attempting to be written
+      LogFile.changeFileMode(LogOptions.getFileMode());
+
       error = LogFile.openForWrite(LogOutputStream, false);
       if (error)
          return false;
@@ -195,9 +203,19 @@ FileLogDestination::~FileLogDestination()
       m_impl->LogOutputStream->flush();
 }
 
-void FileLogDestination::refresh()
+void FileLogDestination::refresh(const RefreshParams& in_refreshParams)
 {
+   // Close the log file to ensure that if we just forked old FDs are cleared out
    m_impl->closeLogFile();
+
+#ifndef _WIN32
+   if (in_refreshParams.newUser)
+   {
+      // If we can, change the log owner to the currently running user id to ensure
+      // that we can continue writing to the log if we just changed our running user
+      m_impl->LogFile.changeOwnership(in_refreshParams.newUser.get());
+   }
+#endif
 }
 
 void FileLogDestination::writeLog(LogLevel in_logLevel, const std::string& in_message)

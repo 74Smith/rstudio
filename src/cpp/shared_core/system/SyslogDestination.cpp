@@ -99,7 +99,7 @@ SyslogDestination::~SyslogDestination()
    }
 }
 
-void SyslogDestination::refresh()
+void SyslogDestination::refresh(const log::RefreshParams&)
 {
    // Close and re-open the log.
    ::closelog();

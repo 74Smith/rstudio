@@ -59,8 +59,10 @@ public:
 
    /**
     * @brief Refreshes the log destintation. Ensures that the log does not have any stale file handles.
+    *
+    * @param in_refreshParams   Refresh params to use when refreshing the log destinations (if applicable).
     */
-   void refresh() override;
+   void refresh(const log::RefreshParams& in_refreshParams = log::RefreshParams()) override;
 
    /**
     * @brief Writes a message to syslog.

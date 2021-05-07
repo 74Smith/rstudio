@@ -103,7 +103,7 @@ public:
 
 private:
    // Default values.
-   static constexpr const char* s_defaultFileMode = "666";
+   static constexpr const char* s_defaultFileMode = "600";
    static constexpr int s_defaultMaxSizeMb = 2;
    static constexpr bool s_defaultDoRotation = true;
    static constexpr bool s_defaultIncludePid = false;
@@ -158,8 +158,10 @@ public:
 
    /**
     * @brief Refreshes the log destintation. Ensures that the log does not have any stale file handles.
+    *
+    * @param in_refreshParams   Refresh params to use when refreshing the log destinations (if applicable).
     */
-   void refresh() override;
+   void refresh(const RefreshParams& in_refreshParams = RefreshParams()) override;
 
    /**
     * @brief Writes a message to the log file.

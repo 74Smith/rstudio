@@ -20,8 +20,8 @@ namespace rstudio {
 namespace job_launcher {
 namespace version {
 
-static const int versionMajor = 2;
-static const int versionMinor = 1;
+static const int versionMajor = 3;
+static const int versionMinor = 0;
 
 
 static const int kPluginApiVersionMajor = 2;

@@ -225,7 +225,7 @@ int main (int argc, char * const argv[])
                core::system::generateShortenedUuid(),
                log::LogLevel::DEBUG,
                "rstudio-launcher",
-               config.scratchPath())));
+               config.loggingDir())));
    }
 
    // ensure that we can dump if something goes wrong

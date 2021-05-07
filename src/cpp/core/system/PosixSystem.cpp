@@ -2371,14 +2371,18 @@ bool effectiveUserIsRoot()
 
 Error temporarilyDropPriv(const std::string& newUsername)
 {
-   // clear error state
-   errno = 0;
-
    // get user info
    User user;
    Error error = User::getUserFromIdentifier(newUsername, user);
    if (error)
       return error;
+
+   // before changing the process user, ensure it becomes the new
+   // owner of any file logs so we can ensure that we can keep writing to them
+   core::log::refreshAllLogDestinations(core::log::RefreshParams{ user });
+
+   // clear error state
+   errno = 0;
 
    return posix::temporarilyDropPrivileges(user);
 }
@@ -2393,14 +2397,18 @@ Error restorePriv()
 
 Error permanentlyDropPriv(const std::string& newUsername)
 {
-   // clear error state
-   errno = 0;
-
    // get user info
    User user;
    Error error = User::getUserFromIdentifier(newUsername, user);
    if (error)
       return error;
+
+   // before changing the process user, ensure it becomes the new
+   // owner of any file logs so we can ensure that we can keep writing to them
+   core::log::refreshAllLogDestinations(core::log::RefreshParams{ user });
+
+   // clear error state
+   errno = 0;
 
    // supplemental group list
    if (::initgroups(user.getUsername().c_str(), user.getGroupId()) < 0)

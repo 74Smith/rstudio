@@ -30,7 +30,6 @@
 
 #include "Logger.hpp"
 
-
 namespace rstudio {
 namespace core {
 namespace log {
@@ -83,8 +82,10 @@ public:
 
    /**
     * @brief Refresh the log destintation. Ensures that the log does not have any stale file handles.
+    *
+    * @param in_refreshParams   Refresh params to use when refreshing the log destinations (if applicable).
     */
-   virtual void refresh() = 0;
+   virtual void refresh(const RefreshParams& in_refreshParams = RefreshParams()) = 0;
 
    /**
     * @brief Writes a message to this log destination.

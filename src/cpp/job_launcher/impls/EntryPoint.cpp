@@ -182,7 +182,7 @@ ProgramStatus initialize(
    if (options->enableDebugLogging())
    {
       log::addLogDestination(std::shared_ptr<log::ILogDestination>(
-         new log::FileLogDestination(core::system::generateShortenedUuid(), log::LogLevel::DEBUG, pluginName, options->scratchPath())));
+         new log::FileLogDestination(core::system::generateShortenedUuid(), log::LogLevel::DEBUG, pluginName, options->loggingDir())));
    }
 
    comms.reset(new impls::FrameworkCommunicator(

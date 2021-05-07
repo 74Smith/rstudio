@@ -29,6 +29,10 @@
 #include <ostream>
 #include <string>
 
+#include <boost/optional.hpp>
+
+#include <shared_core/system/User.hpp>
+
 #include "PImpl.hpp"
 
 namespace rstudio {
@@ -51,6 +55,23 @@ namespace log {
  */
 
 class ILogDestination;
+
+/**
+ * @brief A struct encapsulating various params to pass when refreshing log destinations.
+ *        This carries data that some loggers may be interested in consuming to determine
+ *        how the refresh should be carried out. See the FileLogDestination for a concrete
+ *        example of this.
+ */
+struct RefreshParams
+{
+#ifndef _WIN32
+   /**
+    * @brief An optional user to become the new owner of any open file logs. Used when
+    *        changing process running user to ensure logs can still be written to.
+    */
+   boost::optional<core::system::User> newUser;
+#endif
+};
 
 /**
  * @brief Log delimiting character which may be used for custom log formatting.
@@ -306,8 +327,10 @@ void logInfoMessage(const std::string& in_message, const std::string& in_section
 
 /**
  * @brief Refreshes all log destinations. May be used after fork to prevent stale file handles.
+ *
+ * @param in_refreshParams   Refresh params to use when refreshing the log destinations (if applicable).
  */
-void refreshAllLogDestinations();
+void refreshAllLogDestinations(const log::RefreshParams& in_refreshParams = log::RefreshParams());
 
 /**
  * @brief Removes a log destination from the logger.

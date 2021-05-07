@@ -50,8 +50,10 @@ public:
 
    /**
     * @brief Refreshes the log destintation. Ensures that the log does not have any stale file handles.
+    *
+    * @param in_refreshParams Refresh params to use when refreshing the log destinations (if applicable).
     */
-   void refresh() override;
+   void refresh(const RefreshParams& in_refreshParams = RefreshParams()) override;
 
    /**
     * @brief Writes a message to stderr.

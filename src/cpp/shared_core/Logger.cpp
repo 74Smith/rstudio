@@ -379,19 +379,19 @@ void logInfoMessage(const std::string& in_message, const std::string& in_section
    logger().writeMessageToDestinations(LogLevel::INFO, in_message, in_section, in_loggedFrom);
 }
 
-void refreshAllLogDestinations()
+void refreshAllLogDestinations(const log::RefreshParams& in_refreshParams)
 {
    Logger& log = logger();
 
    WRITE_LOCK_BEGIN(log.Mutex)
    {
       for (auto& dest : log.DefaultLogDestinations)
-         dest.second->refresh();
+         dest.second->refresh(in_refreshParams);
 
       for (auto& section : log.SectionedLogDestinations)
       {
          for (auto& dest : section.second)
-            dest.second->refresh();
+            dest.second->refresh(in_refreshParams);
       }
    }
    RW_LOCK_END(false);
