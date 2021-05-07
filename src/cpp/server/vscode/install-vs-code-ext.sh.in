@@ -35,7 +35,7 @@ IFS=$${EMPTY}origIFS
 # exit if we cannot determine the vs code executable
 if [ ! -f "$configFile" ]
 then
-   if [[ -z $${EMPTY}VSCODE_EXEC_COMMAND ]]
+   if [[ -z "$${EMPTY}VSCODE_EXEC_COMMAND" ]]
    then
       if [ ! $POST_INSTALL_SCRIPT ]; then
          echo "ERROR: Could not install extension. The code-server executable must be set by VSCODE_EXEC_COMMAND or as exe in vscode.conf."
