@@ -105,7 +105,7 @@ then
    fi
 fi
 
-if [ $local ]
+if [ $local -eq 1 ]
 then
    if [ $${EMPTY}RSTUDIO_DATA_HOME ]; then
       userDirectory=$${EMPTY}RSTUDIO_DATA_HOME
