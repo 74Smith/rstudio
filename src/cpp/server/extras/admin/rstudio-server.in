@@ -331,14 +331,20 @@ case "$1" in
         shift
         ${CMAKE_INSTALL_PREFIX}/bin/license-manager "$@"
 
+        # Save return value of licensing operation
+        licenseResult=$?
+
         # If the server is currently running and the operation was successful,
         # then send it a SIGHUP to pick up the new licensing state (don't bother
         # in the case of a status/verify operation which doesn't change state)
-        if [ "$?" == "0" ] && [ isServerRunning ] ; then 
+        if [ "$licenseResult" == "0" ] && [ isServerRunning ] ; then 
             if [ "$1" != "status" ] && [ "$1" != "verify" ]; then
                 kill -s SIGHUP `pidof rserver`
             fi
         fi
+
+        # Return result of licensing operation
+        exit $licenseResult
         ;;
 
     reload)

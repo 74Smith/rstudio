@@ -1262,7 +1262,8 @@ void setProfile(const std::string& sessionUrl,
 
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string homeUrl = baseUrlStr + session::workspaces::workspacesHomeUrlPath();
-      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0))
+      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0) &&
+          vscode::codeServerVersion() < vscode::CodeServerVersion(3, 9, 2))
          args.push_back({"--home=" + homeUrl, std::string()});
 
       // env variables required for VS Code extension
