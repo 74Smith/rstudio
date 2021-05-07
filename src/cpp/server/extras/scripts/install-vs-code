@@ -96,7 +96,7 @@ fi
 if [ "$REGENERATE_VSCODE_CONF" = true ]; then
    configContents="enabled=1
 exe=$installDirectory/bin/code-server
-args=--verbose --host=0.0.0.0"
+args=--verbose --host=0.0.0.0 ${@:2}"
 
    echo "$configContents" > $configFile
    chmod 644 $configFile
