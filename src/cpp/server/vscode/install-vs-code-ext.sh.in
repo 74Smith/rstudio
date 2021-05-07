@@ -84,7 +84,7 @@ then
        fi
     fi
 
-    if [ $ext_dir ]
+    if [ ! -z "$ext_dir" ]
     then
        # download the extension
        if [ -f $ext_dir/rstudio-workbench-$ext_version.vsix ]
