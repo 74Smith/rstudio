@@ -47,7 +47,7 @@ then
 else
    cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
    ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
-   if [ ! -d "$ext_dir" ]
+   if [ ! -z "$ext_dir" ] && [ ! -d "$ext_dir" ]
    then
       echo "$ext_dir does not exist - creating..."
       mkdir $ext_dir
@@ -89,7 +89,7 @@ then
 fi
 
 # update code-server if necessary
-if [ $needToUpgrade -eq 1 ]
+if [[ $needToUpgrade -eq 1 ]]
 then
    if [ -z $installDirectory ]
    then
