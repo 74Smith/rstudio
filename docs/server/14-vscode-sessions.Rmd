@@ -58,7 +58,7 @@ rm vs-code-server.tar.gz
 
 #### Requirements
 
-The extension requires a minimum version of `code-server` of 3.8.1, and the `install-vs-code-ext` command will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. For example, your command may look like this:
+The extension requires a minimum version of `code-server` of 3.8.1, and the `install-vs-code-ext` command will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. Compatability between `code-server`, RStudio Workbench, and the RStudio Workbench extension is only guaranteed with `code-server` version 3.8.1, though later versions may work as expected. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
 
 ``` {.bash}
 rstudio-server install-vs-code-ext -d /opt/code-server
@@ -68,13 +68,14 @@ rstudio-server install-vs-code-ext -d /opt/code-server
 
 If using a global extensions directory, the `install-vs-code-ext` script can be used to install the latest version of the extension. This script is run when upgrading RStudio Workbench, but may not be able to install the extension if `code-server` does not meet the minimum version described above.
 
-If allowing user extension directories, and the Requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session.
+If allowing user extension directories, and the requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session.
 
 ### Installing Language Extensions
 
-`code-server` does not provide access to the official Visual Studio Marketplace. There are three ways in which you can add extensions to `code-server`:
+If `code-server` has been configured with a global extensions directory, then `code-server`'s extensions marketplace will be disabled for users who do not have write access to this directory. Extensions can only be installed by users with write access to this global directory. Otherwise, users are able to manage their own extensions, and installs must be performed on a per user basis by the user.
+There are three ways in which extensions can be installed to `code-server`:
 
-1.  Install the extension through `code-server`'s hosted repository. This can be done from within a VS Code session via the UI (similar to how extensions are added in VS Code) for an individual user or a user with write access to the global direcotry, or via command line with the following command:
+1.  Install the extension through `code-server`'s hosted repository. This can be done from within a VS Code session via the UI (similar to how extensions are added in VS Code). Alternatively, this can be done via the command line with the following command, with the `--extensions-dir` argument omitted when a global directory is not in use:
 
 ``` {.bash}
 /opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension <extension name>
