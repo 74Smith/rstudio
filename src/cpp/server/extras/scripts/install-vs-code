@@ -141,3 +141,7 @@ if [ "$REGENERATE_VSCODE_USER_SETTINGS" = true ]; then
    echo "/etc/rstudio/vscode-user-settings.json generated"
 fi
 
+if [[ "${@:2}" =~ "--extensions-dir" ]]
+then
+   rstudio-server install-vs-code-ext -d "$1"
+fi
