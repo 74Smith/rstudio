@@ -62,7 +62,7 @@ else
    fi
 fi
 
-if [ ! $ext_version ]; then
+if [ -z "$ext_version" ]; then
   ext_version=default_ext_version
 fi
 
