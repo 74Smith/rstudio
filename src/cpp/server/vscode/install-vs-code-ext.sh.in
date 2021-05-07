@@ -66,6 +66,7 @@ if [ -z "$ext_version" ]; then
   ext_version=default_ext_version
 fi
 
+minCodeServerVersion=3.8.1
 minCodeServerMajor=3
 minCodeServerMinor=8
 minCodeServerPatch=1
@@ -94,7 +95,7 @@ then
    if [ -z $installDirectory ]
    then
       echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
-              "minimum version of '$min_cs_version',and the current version is '$cs_version'." \
+              "minimum version of '$minCodeServerVersion',and the current version is '$codeServerVersion'." \
               "Run 'install-vs-code-ext' with '-d' and code-server's install directory to" \
               "upgrade code-server and install the extension.\n"
       exit 1
@@ -108,12 +109,12 @@ then
       rm -rf $(dirname $cs_exe)/lib/vscode/node_modules
    fi
 
-   curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$min_cs_version.tar.gz
-   tar zxvf /tmp/vs-code-server-$min_cs_version.tar.gz --strip 1 -C "$installDirectory"
-   rm /tmp/vs-code-server-$min_cs_version.tar.gz
+   curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$minCodeServerVersion.tar.gz
+   tar zxvf /tmp/vs-code-server-$minCodeServerVersion.tar.gz --strip 1 -C "$installDirectory"
+   rm /tmp/vs-code-server-$minCodeServerVersion.tar.gz
 
    # code-server removed the --disable-updates flag in 3.3.0 and moved the executable to /bin
-   if [[ $cs_version < 3.3.0 ]]
+   if [[ $codeServerVersion < 3.3.0 ]]
    then
       orig_cs_exe="$cs_exe"
       cs_exe=$(dirname $cs_exe)/bin/code-server
