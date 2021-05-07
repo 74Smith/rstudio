@@ -30,6 +30,7 @@ namespace log {
 
 #define kLogLevel          "log-level"
 #define kLoggerType        "logger-type"
+#define kLogMessageFormat  "log-message-format"
 #define kLogDir            "log-dir"
 #define kLogFileMode       "log-file-mode"
 #define kLogFileIncludePid "log-file-include-pid"
@@ -42,14 +43,17 @@ namespace log {
 #define kStdErrLogger      "stderr"
 #define kSysLogger         "syslog"
 
+#define kLogMessageFormatPretty  "pretty"
+#define kLogMessageFormatJson    "json"
+
 #define kLoggingLevelDebug "debug"
 #define kLoggingLevelInfo  "info"
 #define kLoggingLevelWarn  "warn"
 #define kLoggingLevelError "error"
 
-#define kBaseLevel       0
-#define kBinaryLevel     1
-#define kLogSectionLevel 2
+#define kBaseLevel         0
+#define kBinaryLevel       1
+#define kLogSectionLevel   2
 
 namespace {
 
@@ -94,6 +98,19 @@ std::string loggerTypeToString(LoggerType loggerType)
    }
 }
 
+std::string logMessageFormatTypeToString(LogMessageFormatType formatType)
+{
+   switch (formatType)
+   {
+      case LogMessageFormatType::JSON:
+         return kLogMessageFormatJson;
+      case LogMessageFormatType::PRETTY:
+         return kLogMessageFormatPretty;
+      default:
+         return kLogMessageFormatPretty;
+   }
+}
+
 LogLevel strToLogLevel(const std::string& logLevelStr)
 {
    if (logLevelStr == kLoggingLevelWarn)
@@ -118,6 +135,14 @@ LoggerType strToLoggerType(const std::string& loggerTypeStr)
       return LoggerType::kStdErr;
    else
       return LoggerType::kSysLog;
+}
+
+LogMessageFormatType strToLogMessageFormatType(const std::string& logMessageFormatTypeStr)
+{
+   if (logMessageFormatTypeStr == kLogMessageFormatJson)
+      return LogMessageFormatType::JSON;
+   else
+      return LogMessageFormatType::PRETTY;
 }
 
 struct LoggerOptionsVisitor : boost::static_visitor<>
@@ -169,6 +194,7 @@ LogOptions::LogOptions(const std::string& executableName) :
    executableName_(executableName),
    defaultLogLevel_(logLevelToString(LogLevel::WARN)),
    defaultLoggerType_(loggerTypeToString(LoggerType::kSysLog)),
+   defaultMessageFormatType_(logMessageFormatTypeToString(LogMessageFormatType::PRETTY)),
    defaultLoggerOptions_(SysLogOptions()),
    lowestLogLevel_(LogLevel::WARN)
 {
@@ -178,10 +204,12 @@ LogOptions::LogOptions(const std::string& executableName) :
 LogOptions::LogOptions(const std::string& executableName,
                        LogLevel logLevel,
                        LoggerType loggerType,
+                       LogMessageFormatType messageFormatType,
                        const LoggerOptions& options) :
    executableName_(executableName),
    defaultLogLevel_(logLevelToString(logLevel)),
    defaultLoggerType_(loggerTypeToString(loggerType)),
+   defaultMessageFormatType_(logMessageFormatTypeToString(messageFormatType)),
    defaultLoggerOptions_(options),
    lowestLogLevel_(logLevel)
 {
@@ -201,7 +229,8 @@ void LogOptions::initProfile()
    // add base params
    profile_.addParams(
       kLogLevel, defaultLogLevel_,
-      kLoggerType, defaultLoggerType_);
+      kLoggerType, defaultLoggerType_,
+      kLogMessageFormat, defaultMessageFormatType_);
 
    // add logger-specific params
    LoggerOptionsVisitor visitor(profile_);
@@ -294,6 +323,16 @@ LoggerType LogOptions::loggerType(const std::string& loggerName) const
    return strToLoggerType(loggerType);
 }
 
+LogMessageFormatType LogOptions::logMessageFormatType(const std::string& loggerName) const
+{
+   std::vector<ConfigProfile::Level> levels = getLevels(loggerName);
+
+   std::string messageFormatStr;
+   profile_.getParam(kLogMessageFormat, &messageFormatStr, levels);
+
+   return strToLogMessageFormatType(messageFormatStr);
+}
+
 LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
 {
    LoggerType type = loggerType(loggerName);
@@ -304,7 +343,7 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
       {
          std::vector<ConfigProfile::Level> levels = getLevels(loggerName);
 
-         std::string logDir, fileMode;
+         std::string logDir, fileMode, messageFormatStr;
          bool rotate, includePid;
          double maxSizeMb;
 

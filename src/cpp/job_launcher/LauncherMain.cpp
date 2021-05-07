@@ -224,6 +224,7 @@ int main (int argc, char * const argv[])
             new core::log::FileLogDestination(
                core::system::generateShortenedUuid(),
                log::LogLevel::DEBUG,
+               log::LogMessageFormatType::PRETTY,
                "rstudio-launcher",
                config.loggingDir())));
    }

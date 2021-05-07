@@ -29,8 +29,11 @@ namespace rstudio {
 namespace core {
 namespace log {
 
-StderrLogDestination::StderrLogDestination(const std::string& in_id, LogLevel in_logLevel, bool in_reloadable) :
-   ILogDestination(in_id, in_logLevel, in_reloadable)
+StderrLogDestination::StderrLogDestination(const std::string& in_id,
+                                           LogLevel in_logLevel,
+                                           LogMessageFormatType in_formatType,
+                                           bool in_reloadable) :
+   ILogDestination(in_id, in_logLevel, in_formatType, in_reloadable)
 {
 }
 

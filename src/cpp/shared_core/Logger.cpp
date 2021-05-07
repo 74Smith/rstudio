@@ -31,6 +31,7 @@
 
 #include <shared_core/DateTime.hpp>
 #include <shared_core/Error.hpp>
+#include <shared_core/json/Json.hpp>
 #include <shared_core/ILogDestination.hpp>
 #include <shared_core/ReaderWriterMutex.hpp>
 
@@ -91,35 +92,42 @@ std::string formatLogMessage(
    LogLevel in_logLevel,
    const std::string& in_message,
    const std::string& in_programId,
-   const ErrorLocation& in_loggedFrom = ErrorLocation(),
-   bool in_formatForSyslog = false)
+   bool humanReadableFormat,
+   const ErrorLocation& in_loggedFrom = ErrorLocation())
 {
-   std::ostringstream oss;
+   using namespace boost::posix_time;
+   ptime time = microsec_clock::universal_time();
 
-   if (!in_formatForSyslog)
+   if (humanReadableFormat)
    {
-      // Add the time.
-      using namespace boost::posix_time;
-      ptime time = microsec_clock::universal_time();
+      std::ostringstream oss;
 
       oss << system::date_time::format(time, "%d %b %Y %H:%M:%S")
           << " [" << in_programId << "] ";
+
+      oss << in_logLevel << " " << in_message;
+
+      if (in_loggedFrom.hasLocation())
+         oss << s_delim << " " << s_loggedFrom << ": " << cleanDelimiters(in_loggedFrom.asString());
+
+      oss << std::endl;
+
+      return oss.str();
    }
-
-   oss << in_logLevel << " " << in_message;
-
-   if (in_loggedFrom.hasLocation())
-      oss << s_delim << " " << s_loggedFrom << ": " << cleanDelimiters(in_loggedFrom.asString());
-
-   oss << std::endl;
-
-   if (in_formatForSyslog)
+   else
    {
-      // Newlines delimit logs in syslog, so replace them with |||
-      return boost::replace_all_copy(oss.str(), "\n", "|||");
-   }
+      json::Object logObject;
+      logObject["time"] = system::date_time::format(time, "%d %b %Y %H:%M:%S");
+      logObject["service"] = in_programId;
 
-   return oss.str();
+      std::ostringstream logLevel;
+      logLevel << in_logLevel;
+      logObject["level"] = logLevel.str();
+
+      logObject["message"] = in_message;
+
+      return logObject.write() + "\n";
+   }
 }
 
 } // anonymous namespace
@@ -205,12 +213,28 @@ void Logger::writeMessageToDestinations(
    }
 
    // Preformat the message for non-syslog loggers.
-   std::string formattedMessage = formatLogMessage(in_logLevel, in_message, ProgramId, in_loggedFrom);
-
    const auto destEnd = logMap->end();
+   bool prettyFormat, jsonFormat = false;
    for (auto iter = logMap->begin(); iter != destEnd; ++iter)
    {
-      iter->second->writeLog(in_logLevel, formattedMessage);
+      if (iter->second->getLogMessageFormatType() == LogMessageFormatType::JSON)
+         jsonFormat = true;
+      else
+         prettyFormat = true;
+   }
+
+   std::string prettyMessage, jsonMessage;
+   if (prettyFormat)
+      prettyMessage = formatLogMessage(in_logLevel, in_message, ProgramId, true, in_loggedFrom);
+   if (jsonFormat)
+      jsonMessage = formatLogMessage(in_logLevel, in_message, ProgramId, false, in_loggedFrom);
+
+
+   for (auto iter = logMap->begin(); iter != destEnd; ++iter)
+   {
+      std::string& messageToWrite = iter->second->getLogMessageFormatType() == LogMessageFormatType::PRETTY ?
+               prettyMessage : jsonMessage;
+      iter->second->writeLog(in_logLevel, messageToWrite);
    }
 
    RW_LOCK_END(false)
@@ -511,7 +535,7 @@ std::ostream& writeError(const Error& in_error, std::ostream& io_os)
 
 std::string writeError(const Error& in_error)
 {
-   return formatLogMessage(LogLevel::ERR, in_error.asString(), logger().ProgramId);
+   return formatLogMessage(LogLevel::ERR, in_error.asString(), logger().ProgramId, true);
 }
 
 } // namespace log

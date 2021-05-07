@@ -45,12 +45,17 @@ public:
     *
     * @param in_id              The unique ID of this log destination.
     * @param in_logLevel        The most detailed level of log to be written to syslog.
+    * @param in_formatType      The format type for log messages.
     * @param in_programId       The ID of this program.
     * @param in_reloadable      Whether or not the destination is reloadable. If so, reloading of logging configuration
     *                           will cause the log destination to be removed. Set this to true only for log destinations
     *                           that are intended to be hot-reconfigurable, such as the global default logger.
     */
-   SyslogDestination(const std::string& in_id, log::LogLevel in_logLevel, const std::string& in_programId, bool in_reloadable = false);
+   SyslogDestination(const std::string& in_id,
+                     log::LogLevel in_logLevel,
+                     log::LogMessageFormatType in_formatType,
+                     const std::string& in_programId,
+                     bool in_reloadable = false);
 
    /**
     * @brief Destructor.

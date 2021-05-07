@@ -109,6 +109,7 @@ public:
       log::FileLogDestination(
          core::system::generateShortenedUuid(),
          log::LogLevel::WARN,
+         log::LogMessageFormatType::PRETTY,
          kMonitorLogFileStem,
          log::FileLogOptions(logDirectory),
          false)

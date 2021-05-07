@@ -51,12 +51,16 @@ public:
    LogOptions(const std::string& executableName,
               LogLevel defaultLogLevel,
               LoggerType defaultLoggerType,
+              LogMessageFormatType defaultMessageFormatType,
               const LoggerOptions& defaultLoggerOptions);
 
    virtual ~LogOptions()
    { }
 
    core::Error read();
+
+   // gets the current log message format type
+   LogMessageFormatType logMessageFormatType(const std::string& loggerName = std::string()) const;
 
    // gets the current log level
    LogLevel logLevel(const std::string& loggerName = std::string()) const;
@@ -83,6 +87,7 @@ private:
 
    std::string defaultLogLevel_;
    std::string defaultLoggerType_;
+   std::string defaultMessageFormatType_;
    LoggerOptions defaultLoggerOptions_;
 
    LogLevel lowestLogLevel_;

@@ -92,6 +92,16 @@ enum class LogLevel
 };
 
 /**
+ * @enum LogMessageFormatType
+ * @brief Enum which represents the format type for log messages.
+ */
+enum class LogMessageFormatType
+{
+   PRETTY = 0,   // A human-readable single line log message format
+   JSON   = 1    // A JSON format, one JSON object per line
+};
+
+/**
  * @brief Helper function which cleans the log delimiter character from a string.
  *
  * @param in_str    The string to be cleaned

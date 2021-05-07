@@ -189,10 +189,11 @@ struct FileLogDestination::Impl
 FileLogDestination::FileLogDestination(
    const std::string& in_id,
    LogLevel in_logLevel,
+   LogMessageFormatType in_formatType,
    const std::string& in_programId,
    FileLogOptions in_logOptions,
    bool in_reloadable) :
-      ILogDestination(in_id, in_logLevel, in_reloadable),
+      ILogDestination(in_id, in_logLevel, in_formatType, in_reloadable),
       m_impl(new Impl(in_programId, std::move(in_logOptions)))
 {
 }

@@ -146,6 +146,7 @@ void initializeLogWriter()
 
    // requires prior synchronization
    LoggerType loggerType = s_logOptions->loggerType();
+   LogMessageFormatType formatType = s_logOptions->logMessageFormatType();
 
    // options currently only used for file logging
    LoggerOptions options = s_logOptions->loggerOptions();
@@ -160,6 +161,7 @@ void initializeLogWriter()
             std::shared_ptr<ILogDestination>(new FileLogDestination(
                generateShortenedUuid(),
                logLevel,
+               formatType,
                s_programIdentity,
                boost::get<FileLogOptions>(options),
                true)));
@@ -171,6 +173,7 @@ void initializeLogWriter()
             std::shared_ptr<ILogDestination>(new StderrLogDestination(
                generateShortenedUuid(),
                logLevel,
+               formatType,
                true)));
          break;
       }
@@ -182,6 +185,7 @@ void initializeLogWriter()
             std::shared_ptr<ILogDestination>(new SyslogDestination(
                generateShortenedUuid(),
                logLevel,
+               formatType,
                s_programIdentity,
                true)));
 #endif
@@ -195,6 +199,7 @@ void initializeLogWriter(const std::string& logSection)
 
    // requires prior synchronization
    LoggerType loggerType = s_logOptions->loggerType(logSection);
+   LogMessageFormatType formatType = s_logOptions->logMessageFormatType(logSection);
 
    // options currently only used for file logging
    LoggerOptions options = s_logOptions->loggerOptions(logSection);
@@ -209,6 +214,7 @@ void initializeLogWriter(const std::string& logSection)
             std::shared_ptr<ILogDestination>(new FileLogDestination(
                generateShortenedUuid(),
                logLevel,
+               formatType,
                s_programIdentity,
                boost::get<FileLogOptions>(options),
                true)), logSection);
@@ -220,6 +226,7 @@ void initializeLogWriter(const std::string& logSection)
             std::shared_ptr<ILogDestination>(new StderrLogDestination(
                generateShortenedUuid(),
                logLevel,
+               formatType,
                true)), logSection);
          break;
       }
@@ -231,6 +238,7 @@ void initializeLogWriter(const std::string& logSection)
             std::shared_ptr<ILogDestination>(new SyslogDestination(
                generateShortenedUuid(),
                logLevel,
+               formatType,
                s_programIdentity,
                true)), logSection);
 #endif
@@ -315,7 +323,7 @@ Error initializeStderrLog(const std::string& programIdentity,
    {
       // create default stderr logger options
       log::StdErrLogOptions options;
-      s_logOptions.reset(new log::LogOptions(programIdentity, logLevel, log::LoggerType::kStdErr, options));
+      s_logOptions.reset(new log::LogOptions(programIdentity, logLevel, log::LoggerType::kStdErr, log::LogMessageFormatType::PRETTY, options));
       s_programIdentity = programIdentity;
 
       Error error = initLog();
@@ -339,7 +347,7 @@ Error initializeLog(const std::string& programIdentity,
    {
       // create default file logger options
       log::FileLogOptions options(logDir);
-      s_logOptions.reset(new log::LogOptions(programIdentity, logLevel, log::LoggerType::kFile, options));
+      s_logOptions.reset(new log::LogOptions(programIdentity, logLevel, log::LoggerType::kFile, log::LogMessageFormatType::PRETTY, options));
       s_programIdentity = programIdentity;
 
       Error error = initLog();

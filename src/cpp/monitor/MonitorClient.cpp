@@ -30,7 +30,7 @@ class MonitorLogDestination : public core::log::ILogDestination
 {
 public:
    MonitorLogDestination(const std::string& id, core::log::LogLevel logLevel, const std::string& programIdentity, bool reloadable) :
-      ILogDestination(id, logLevel, reloadable),
+      ILogDestination(id, logLevel, core::log::LogMessageFormatType::PRETTY, reloadable),
       programIdentity_(programIdentity)
    {
    }

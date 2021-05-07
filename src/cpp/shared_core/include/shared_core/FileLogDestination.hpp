@@ -135,6 +135,7 @@ public:
     *
     * @param in_id              The ID of this log destination. Must be unique for each log destination.
     * @param in_logLevel        The most detailed level of log to be written to this log file.
+    * @param in_formatType      The format type for log messages.
     * @param in_programId       The ID of this program.
     * @param in_logOptions      The options for log file creation and management.
     * @param in_reloadable      Whether or not the destination is reloadable. If so, reloading of logging configuration
@@ -147,6 +148,7 @@ public:
    FileLogDestination(
       const std::string& in_id,
       LogLevel in_logLevel,
+      LogMessageFormatType in_formatType,
       const std::string& in_programId,
       FileLogOptions in_logOptions,
       bool in_reloadable = false);

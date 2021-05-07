@@ -88,7 +88,10 @@ ProgramStatus initialize(
    // this ensures that any configuration-related error information
    // is delivered to the job launcher service so the user can see it
    // afterwards, we will disable it to continue logging to syslog
-   std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(core::system::generateShortenedUuid(), log::LogLevel::INFO));
+   std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(
+                                                          core::system::generateShortenedUuid(),
+                                                          log::LogLevel::INFO,
+                                                          log::LogMessageFormatType::PRETTY));
    log::addLogDestination(stderrLogDest);
    s_stderrLogId = stderrLogDest->getId();
 
@@ -182,7 +185,11 @@ ProgramStatus initialize(
    if (options->enableDebugLogging())
    {
       log::addLogDestination(std::shared_ptr<log::ILogDestination>(
-         new log::FileLogDestination(core::system::generateShortenedUuid(), log::LogLevel::DEBUG, pluginName, options->loggingDir())));
+         new log::FileLogDestination(core::system::generateShortenedUuid(),
+                                     log::LogLevel::DEBUG,
+                                     log::LogMessageFormatType::PRETTY,
+                                     pluginName,
+                                     options->loggingDir())));
    }
 
    comms.reset(new impls::FrameworkCommunicator(

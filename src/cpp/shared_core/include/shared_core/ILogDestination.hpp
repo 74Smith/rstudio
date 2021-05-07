@@ -46,11 +46,15 @@ public:
     * @param in_id          The unique ID of this log destination. You must ensure that sufficient uniqueness is provided to ensure
     *                       no other log destinations attempt to use the same ID, which will prevent them from being registered.
     * @param in_logLevel    The most detailed level of log to be written to this log destination.
+    * @param in_formatType  The log message format type.
     * @param in_reloadable  Whether or not the destination is reloadable. If so, reloading of logging configuration
     *                       will cause the log destination to be removed. Set this to true only for log destinations
     *                       that are intended to be hot-reconfigurable, such as the global default logger.
     */
-   explicit ILogDestination(const std::string& in_id, LogLevel in_logLevel, bool in_reloadable) : m_id(in_id), m_logLevel(in_logLevel), m_reloadable(in_reloadable) {}
+   explicit ILogDestination(const std::string& in_id,
+                            LogLevel in_logLevel,
+                            LogMessageFormatType in_formatType,
+                            bool in_reloadable) : m_id(in_id), m_logLevel(in_logLevel), m_formatType(in_formatType), m_reloadable(in_reloadable) {}
 
 
 
@@ -72,6 +76,13 @@ public:
     * @return This log destination's maximum log level.
     */
    LogLevel getLogLevel() { return m_logLevel; }
+
+   /**
+    * @brief Gets the log message format type for this log destination.
+    *
+    * @return This log destination's message format type.
+    */
+   LogMessageFormatType getLogMessageFormatType() { return m_formatType; }
 
    /**
     * @brief Gets whether or not the log destination is reloadable.
@@ -105,6 +116,11 @@ protected:
     * @brief The maximum level of log messages to write for this logger.
     */
     LogLevel m_logLevel;
+
+   /**
+    * @brief The log message format type.
+    */
+    LogMessageFormatType m_formatType;
 
    /**
     * @brief Whether or not the log destination is reloadable (i.e. it will be destroyed when the global logger is reinitialized).
