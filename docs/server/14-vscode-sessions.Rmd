@@ -36,6 +36,8 @@ To install everything at `/opt/code-server` with a global extensions directory a
 sudo rstudio-server install-vs-code /opt/code-server --extensions-directory=/opt/code-server/extensions
 ```
 
+If a global extensions directory is provided, this command will also automatically install the RStudio Workbench VS Code extension as described in the [Installing the RStudio Workbench Extension] section.
+
 Once the installation completes, you'll need to restart the RStudio service for it to detect availability of VS Code sessions.
 
 > **Note:** You must also install code-server on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes).
