@@ -146,7 +146,7 @@ then
    fi
 
    # download the extension
-   if [ -f $userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix ]
+   if [ -f "$userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix" ]
    then
       echo -e "\nExtension already installed, skipping download ...\n"
    else
