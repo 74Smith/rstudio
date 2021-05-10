@@ -20,13 +20,20 @@ VS Code sessions are intended to be used with the RStudio Workbench VS Code exte
 
 ### General Installation
 
-In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at <https://rstd.io/vs-code-server>. `code-server` is a wrapper which allows access to VS Code via a webserver in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
+In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at <https://rstd.io/vs-code-server>. `code-server` is a wrapper which allows access to VS Code via a web server in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
 
-To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, and automatically configure `/etc/rstudio/vscode.conf`. The default configuration will allow users to manage their own extensions; if use of a global extensions directory is desired, then `vscode.conf` should be updated to include `--extensions-dir` after it has been created. For example, to install everything at `/opt/code-server`:
+To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, and automatically configure `/etc/rstudio/vscode.conf`. The default configuration will allow users to manage their own extensions; if use of a global extensions directory is desired, then it may be passed as an option to the install-vs-code command like so: `rstudio-server install-vs-code <path to installation directory> --extensions-dir=<path to global extension directory>`. Alternatively, `vscode.conf` can be manually updated to include `--extensions-dir` after it has been created. For example, to install everything at `/opt/code-server` with per-user extensions directories:
 
 ``` {.bash}
 # likely need root privilege to install to /opt
 sudo rstudio-server install-vs-code /opt/code-server
+```
+
+TO install everything at `/opt/code-server` with a global extensions directory at `/opt/code-server/extensions`:
+
+```{.bash}
+# likely need root privilege to install to /opt
+sudo rstudio-server install-vs-code /opt/code-server --extensions-directory=/opt/code-server/extensions
 ```
 
 Once the installation completes, you'll need to restart the RStudio service for it to detect availability of VS Code sessions.
