@@ -139,7 +139,7 @@ then
    fi
 
    subDirectory=vscode-extensions
-   if [ ! -d $userDirectory/$subDirectory ]
+   if [ ! -d "$userDirectory/$subDirectory" ]
    then
       echo "$userDirectory/$subDirectory does not exist - creating..."
       mkdir $userDirectory/$subDirectory
