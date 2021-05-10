@@ -23,6 +23,7 @@
 
 #include <shared_core/FileLogDestination.hpp>
 
+#include <boost/algorithm/string.hpp>
 #include <boost/thread.hpp>
 
 #include <vector>
@@ -95,8 +96,35 @@ struct FileLogDestination::Impl
       LogName(in_name + ".log"),
       RotatedLogName(in_name + ".old.log")
    {
+#ifndef _WIN32
+      if (!LogOptions.getDirectory().exists())
+      {
+         // Create each directory listed in the final desired logging directory
+         // with full permissions to ensure other process users can create logs
+         // in the directory as well (otherwise the directory could end up only
+         // writeable by root, for example)
+         std::string pathStr = LogOptions.getDirectory().getAbsolutePath();
+         std::vector<std::string> pathParts;
+         boost::split(pathParts, pathStr, boost::is_any_of("/"));
+
+         FilePath path("/");
+         for (const auto& part : pathParts)
+         {
+            path = path.completeChildPath(part);
+            if (!path.exists())
+            {
+               Error error = path.ensureDirectory();
+               if (error)
+                  return;
+
+               LogOptions.getDirectory().changeFileMode(FileMode::ALL_READ_WRITE_EXECUTE);
+            }
+         }
+      }
+#else
       LogOptions.getDirectory().ensureDirectory();
-   };
+#endif
+   }
 
    ~Impl()
    {
@@ -124,9 +152,11 @@ struct FileLogDestination::Impl
       if (error)
          return false;
 
+#ifndef _WIN32
       // Attempt to change the file mode, but if this fails we will not prevent
       // the log entry from attempting to be written
       LogFile.changeFileMode(LogOptions.getFileMode());
+#endif
 
       error = LogFile.openForWrite(LogOutputStream, false);
       if (error)

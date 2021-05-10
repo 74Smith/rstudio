@@ -301,11 +301,11 @@ Error LogOptions::read()
          if (!optionsFile.exists())
                optionsFile = core::system::xdg::systemConfigFile(kLogConfFile);
       #endif
-      }
 
-      // if the options file does not exist, that's fine - we'll just use default values
-      if (!optionsFile.exists())
-         return Success();
+         // if the options file does not exist, that's fine - we'll just use default values
+         if (!optionsFile.exists())
+            return Success();
+      }
 
       Error error = profile_.load(optionsFile);
       if (error)
