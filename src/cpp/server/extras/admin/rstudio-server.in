@@ -10,7 +10,7 @@ daemonCmd() {
      eval "initctl $1 rstudio-server"
   else
      eval "/etc/init.d/rstudio-server $1"
-fi
+  fi
   return $?
 }
 
