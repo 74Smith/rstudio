@@ -354,16 +354,19 @@ Config Option            | Description                                          
 ------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------
 log-level                | The minimum log level to capture. Can be one of `debug`, `info`, `warn`, or `error`.               | `warn`
 logger-type              | The type of logger to use. Can be one of `stderr`, `syslog`, or `file`.                            | `syslog`
+log-message-format       | The format of log messages. Can be one of `pretty` or `json`.                                      | `pretty`
 
 When using the file logger, the following can also be specified:
 
 Config Option            | Description                                                                                        | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------
-log-dir                  | The log directory to store log files in. The resulting log file name is based on the binary name (and optionally the process ID). | `/var/log/rstudio-server`
+log-dir                  | The log directory to store log files in. The resulting log file name is based on the binary name (and optionally the process ID). | `/var/log/rstudio`
 log-file-mode            | The filemode to use when creating the log file. Must be a valid POSIX octal file mode.             | `666` (All read/write)
 log-file-include-pid     | Whether to include the process id in the filename. Useful for differentiating between multiple processes of the same name. Can be `0` (false) or `1` (true) | `0` (false)
 rotate                   | Whether or not to rotate the log file as it reaches maximum size. Can be `0` (false) or `1` (true) | `1` (true)
 max-size-mb              | Maximum allowable size of the file before it is rotated. Only applicable if rotate is enabled.     | `2` (MB)
+
+Note that if it does not exist, the specified `log-dir` will be created automatically with full 777 permissions. This ensures that all processes and users can write logs to that directory. If you want to use stricter permissioning, you should ensure that the directory is created with the desired permissions before starting any RStudio services.
 
 #### List of Logging Sections
 
@@ -383,6 +386,20 @@ For example, to send the `SIGHUP` signal to the `rserver` process after changing
 ```
 pidof rserver | sudo xargs kill -s SIGHUP
 ```
+
+### Environment Variable Configuration
+
+Logging can also be controlled using environment variables. The environment variables only allow you to specify one logger with a subset of functionality of the previously discussed file-based approach, so it should only be used for convenience. 
+
+You can set the following environment variables to configure a single logger to handle all sections within a particular process. Note that if any of these environment variables are set, any `logging.conf` files will be ignored entirely.
+
+Environment Variable     | Description                                                                                        
+------------------------ | -------------------------------------------------------------------------------------------------- 
+RS_LOG_LEVEL             | The desired level to log at. See `log-level` above for supported values.
+RS_LOGGER_TYPE           | The type of logger to use. See `logger-type` above for supported values.
+RS_LOG_MESSAGE_FORMAT    | The log message format to use. See `log-message-format` above for supported values.
+RS_LOG_DIR               | The directory where logs should be written if using the file logger.
+RS_LOG_CONF_FILE         | Specifies a specific `logging.conf` file to use for configuring logging. If any other logging environment variables are set, this will be ignored.
 
 ## Administrative Dashboard {.pro-header}
 
