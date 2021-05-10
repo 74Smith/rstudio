@@ -59,7 +59,7 @@ namespace {
 
 // pick default log path location
 #ifdef RSTUDIO_SERVER
-const FilePath kDefaultLogPath("/var/log/rstudio/ide");
+const FilePath kDefaultLogPath("/var/log/rstudio");
 #else
 // desktop - store logs under user dir
 const FilePath kDefaultLogPath = core::system::xdg::userDataDir().completePath("log");
