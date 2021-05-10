@@ -63,7 +63,7 @@ else
 fi
 
 if [ -z "$ext_version" ]; then
-  ext_version=default_ext_version
+  ext_version=$default_ext_version
 fi
 
 minCodeServerVersion=3.8.1
