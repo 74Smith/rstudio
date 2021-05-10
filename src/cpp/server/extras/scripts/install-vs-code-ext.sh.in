@@ -133,7 +133,7 @@ then
       userDirectory=$${EMPTY}HOME/.local/share/rstudio
    fi
 
-   if [ ! -d $userDirectory ]; then
+   if [ ! -d "$userDirectory" ]; then
       echo "ERROR: Could not determine data directory for $USER. RStudio Workbench VS Code extension not installed."
       exit 1
    fi
