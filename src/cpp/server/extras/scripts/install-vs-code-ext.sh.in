@@ -125,9 +125,9 @@ fi
 
 if [[ $local -eq 1 ]]
 then
-   if [ $${EMPTY}RSTUDIO_DATA_HOME ]; then
+   if [ ! -z "$${EMPTY}RSTUDIO_DATA_HOME" ]; then
       userDirectory=$${EMPTY}RSTUDIO_DATA_HOME
-   elif [ $${EMPTY}XDG_DATA_HOME ]; then
+   elif [ ! -z "$${EMPTY}XDG_DATA_HOME" ]; then
       userDirectory=$${EMPTY}XDG_DATA_HOME/rstudio
    else
       userDirectory=$${EMPTY}HOME/.local/share/rstudio
