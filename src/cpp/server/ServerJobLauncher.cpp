@@ -30,6 +30,7 @@
 #include <core/http/Util.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/http/URL.hpp>
+#include <core/LogOptions.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
@@ -1557,6 +1558,7 @@ void constructJob(const std::string& sessionUrl,
 
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
+   log::forwardLogOptionsEnvVars(&pJob->environment);
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,

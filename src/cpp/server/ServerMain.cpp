@@ -70,6 +70,7 @@
 #include "ServerPAMAuth.hpp"
 #include "ServerREnvironment.hpp"
 #include "ServerXdgVars.hpp"
+#include "ServerLogVars.hpp"
 
 // Pro includes
 #include "ServerActivation.hpp"
@@ -745,6 +746,11 @@ int main(int argc, char * const argv[])
 
       // initialize XDG var insertion
       error = xdg_vars::initialize();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
+
+      // initialize log var insertion
+      error = log_vars::initialize();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 

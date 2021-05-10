@@ -24,6 +24,8 @@
 #include <core/Log.hpp>
 #include <core/Thread.hpp>
 
+#include <core/system/Types.hpp>
+
 #include <shared_core/FilePath.hpp>
 #include <shared_core/FileLogDestination.hpp>
 
@@ -94,6 +96,8 @@ private:
 
    ConfigProfile profile_;
 };
+
+void forwardLogOptionsEnvVars(core::system::Options* pEnvironment);
 
 } // namespace log
 } // namespace core

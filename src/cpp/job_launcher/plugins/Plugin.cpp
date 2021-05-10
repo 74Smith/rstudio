@@ -22,6 +22,7 @@
 
 #include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/LogOptions.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
@@ -256,6 +257,13 @@ Plugin::createChildProcess(boost::asio::io_service& ioService, const std::string
 
    ProcessOptions options;
    options.threadSafe = true;
+
+   // forward logging initialization env vars (if applicable) so plugins
+   // can log similarly to the Launcher
+   core::system::Options env;
+   log::forwardLogOptionsEnvVars(&env);
+   if (!env.empty())
+      options.environment = env;
 
    return boost::shared_ptr<IAsioAsyncChildProcess>(new AsioAsyncChildProcess(ioService, exePath, args, options));
 }
