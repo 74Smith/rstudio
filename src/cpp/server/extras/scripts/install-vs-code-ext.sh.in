@@ -108,9 +108,9 @@ then
       rm -rf $(dirname $cs_exe)/lib/vscode/node_modules
    fi
 
-   curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-$minCodeServerVersion.tar.gz
-   tar zxvf /tmp/vs-code-server-$minCodeServerVersion.tar.gz --strip 1 -C "$installDirectory"
-   rm /tmp/vs-code-server-$minCodeServerVersion.tar.gz
+   curl -L https://rstd.io/vs-code-server-3-8-1 -o "/tmp/vs-code-server-$minCodeServerVersion.tar.gz"
+   tar zxvf "/tmp/vs-code-server-$minCodeServerVersion.tar.gz" --strip 1 -C "$installDirectory"
+   rm "/tmp/vs-code-server-$minCodeServerVersion.tar.gz"
 
    # code-server removed the --disable-updates flag in 3.3.0 and moved the executable to /bin
    if [[ $codeServerMajor -lt 3 ]] ||
