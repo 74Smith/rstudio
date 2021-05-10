@@ -173,5 +173,5 @@ then
 
    # install extension
    echo "Installing the RStudio Workbench VS Code extension ..."
-   $cs_exe --extensions-dir $ext_dir --install-extension $ext_dir/rstudio-workbench-$ext_version.vsix
+   "$cs_exe" --extensions-dir "$ext_dir" --install-extension "$ext_dir/rstudio-workbench-$ext_version.vsix"
 fi
