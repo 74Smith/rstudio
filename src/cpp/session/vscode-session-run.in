@@ -22,5 +22,5 @@ then
 fi
 
 # run the session
-/bin/bash --login $VSCODE_PROFILE_OPTIONS -c "$VSCODE_EXEC_COMMAND $VSCODE_ARGS"
+/bin/bash --login "$VSCODE_PROFILE_OPTIONS" -c "$VSCODE_EXEC_COMMAND $VSCODE_ARGS"
 exit $?
