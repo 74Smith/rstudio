@@ -168,7 +168,7 @@ then
       echo -e "\nExtension already installed, skipping download ...\n"
    else
       echo -e "\nDownloading the RStudio Workbench VS Code extension ...\n"
-      curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $ext_dir/rstudio-workbench-$ext_version.vsix
+      curl -L "https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix" -o "$ext_dir/rstudio-workbench-$ext_version.vsix"
    fi
 
    # install extension
