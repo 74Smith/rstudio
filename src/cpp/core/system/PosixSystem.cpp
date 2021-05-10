@@ -202,6 +202,8 @@ Error initializeSystemLog(const std::string& programIdentity,
    return Success();
 }
 
+boost::function<void()> s_sighupHandler;
+
 namespace {
 
 void logConfigReloadThreadFunc(sigset_t waitMask)
@@ -228,6 +230,10 @@ void logConfigReloadThreadFunc(sigset_t waitMask)
          {
             LOG_INFO_MESSAGE("Successfully reloaded logging configuration");
          }
+
+         // call previously registered SIGHUP handlder
+         if (s_sighupHandler)
+            s_sighupHandler();
       }
    }
 }
@@ -247,6 +253,12 @@ void initializeLogConfigReload()
 
    // start a thread to handle the SIGHUP signal
    boost::thread thread(boost::bind(logConfigReloadThreadFunc, waitMask));
+}
+
+
+void registerSighupHandler(const boost::function<void()>& sighupHandler)
+{
+   s_sighupHandler = sighupHandler;
 }
    
 Error ignoreTerminalSignals()

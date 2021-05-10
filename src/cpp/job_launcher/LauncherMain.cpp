@@ -87,6 +87,24 @@ void onSignal(int signal)
    signalShutdown();
 }
 
+void onSighup()
+{
+   // forward SIGHUP signal to child plugins so that they can reload configuration
+   // (if applicable)
+   std::set<std::string> procs;
+   for (const auto& cluster : job_launcher::config().clusters())
+      procs.insert(cluster->pluginFile().getFilename());
+
+   Error error = core::system::sendSignalToSpecifiedChildProcesses(procs, SIGHUP);
+   if (error)
+   {
+      error.addProperty("description", "Error occurred while notifying child plugins of SIGHUP");
+      LOG_ERROR(error);
+   }
+
+   LOG_INFO_MESSAGE("Successfully notified children of SIGHUP");
+}
+
 void onTotalFailure()
 {
    LOG_ERROR_MESSAGE("All plugins have failed");
@@ -116,6 +134,8 @@ int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
    initLog("rstudio-launcher", core::log::LogLevel::INFO);
+
+   registerSighupHandler(onSighup);
 
    // read command-line options
    std::ostringstream osWarnings;
