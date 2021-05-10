@@ -29,7 +29,7 @@ To install, simply run the command `rstudio-server install-vs-code <path to inst
 sudo rstudio-server install-vs-code /opt/code-server
 ```
 
-TO install everything at `/opt/code-server` with a global extensions directory at `/opt/code-server/extensions`:
+To install everything at `/opt/code-server` with a global extensions directory at `/opt/code-server/extensions`:
 
 ```{.bash}
 # likely need root privilege to install to /opt
