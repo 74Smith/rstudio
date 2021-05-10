@@ -3,7 +3,7 @@
 
 set -e
 
-default_ext_version=0.0.43
+default_ext_version=0.0.52
 while getopts d:lv: flag
 do
     case "$${EMPTY}{flag}" in
