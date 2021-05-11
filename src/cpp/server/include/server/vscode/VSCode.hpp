@@ -16,6 +16,8 @@
 #ifndef SERVER_VSCODE_HPP
 #define SERVER_VSCODE_HPP
 
+#include <core/Version.hpp>
+
 #include <core/system/Types.hpp>
 #include <core/system/PosixGroup.hpp>
 
@@ -87,6 +89,7 @@ private:
 };
 
 core::system::Options vscodeOptions();
+core::Version minExtVersion();
 std::vector<std::string> sessionClusters();
 std::set<std::string> sessionContainerImages();
 
