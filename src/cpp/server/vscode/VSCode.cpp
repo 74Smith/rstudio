@@ -45,7 +45,7 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
-const std::string CodeServerVersion::DEFAULT_VERSION = "3.8.1";
+const std::string CodeServerVersion::DEFAULT_VERSION = "3.9.3";
 
 namespace errc {
 
@@ -528,7 +528,7 @@ Error initialize()
       if (!version.isValid())
       {
          return Error(boost::system::errc::invalid_argument,
-                      "Invalid VSCode code-server version specified. Please specify a 3-part version number (e.g., 3.8.1)",
+                      "Invalid VSCode code-server version specified. Please specify a 3-part version number (e.g., 3.9.3)",
                       ERROR_LOCATION);
       }
       LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
