@@ -4,6 +4,9 @@
 set -e
 
 default_ext_version=0.0.52
+
+echo "Starting VS Code management process..."
+
 while getopts d:lv: flag
 do
     case "$${EMPTY}{flag}" in
@@ -164,6 +167,8 @@ fi
 # download the extension to the current user's directory
 if [[ $local -eq 1 ]]
 then
+   echo "RStudio Workbench VS Code extension $ext_version will be installed for $USER."
+
    if [ ! -z "$${EMPTY}RSTUDIO_DATA_HOME" ]; then
       userDirectory=$${EMPTY}RSTUDIO_DATA_HOME
    elif [ ! -z "$${EMPTY}XDG_DATA_HOME" ]; then
@@ -203,6 +208,7 @@ fi
 if [ $ext_dir ]
 then
    # download the extension
+   echo "RStudio Workbench VS Code extension $ext_version will be installed at $ext_dir..."
    if [ -f "$ext_dir/rstudio-workbench-$ext_version.vsix" ]
    then
       echo -e "\nExtension already installed, skipping download ...\n"
@@ -214,4 +220,7 @@ then
    # install extension
    echo "Installing the RStudio Workbench VS Code extension ..."
    "$cs_exe" --extensions-dir "$ext_dir" --install-extension "$ext_dir/rstudio-workbench-$ext_version.vsix"
+   exit 0
 fi
+
+echo "ERROR: An unexpected error occured, and the RStudio Workbench VS Code extension was not installed."
