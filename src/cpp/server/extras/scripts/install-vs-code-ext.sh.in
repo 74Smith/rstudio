@@ -5,8 +5,6 @@ set -e
 
 default_ext_version=0.0.52
 
-echo "Starting VS Code management process..."
-
 while getopts d:lv: flag
 do
     case "$${EMPTY}{flag}" in
@@ -64,6 +62,9 @@ else
       fi
    fi
 fi
+
+
+echo "Starting VS Code management process..."
 
 if [ -z "$ext_version" ]; then
   ext_version=$default_ext_version
