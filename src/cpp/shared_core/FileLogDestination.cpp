@@ -174,6 +174,20 @@ struct FileLogDestination::Impl
       return true;
    }
 
+   FilePath getLogRotationFile(const FilePath& logFile,
+                                  int logFileNumber)
+   {
+      std::string numberStr = safe_convert::numberToString(logFileNumber);
+
+      std::string stem = logFile.getStem();
+      stem = stem.substr(0, stem.find_first_of('.'));
+      FilePath rotatedLogFile =
+            FilePath(LogOptions.getDirectory()).
+            completeChildPath(stem + "." + numberStr + ".log");
+
+      return rotatedLogFile;
+   }
+
    bool rotateLogFileImpl(const FilePath& logFile,
                           int logFileNumber = 0)
    {
@@ -184,13 +198,7 @@ struct FileLogDestination::Impl
       if (logFileNumber > 1000)
          return false;
 
-      std::string numberStr = safe_convert::numberToString(logFileNumber);
-
-      std::string stem = logFile.getStem();
-      stem = stem.substr(0, stem.find_first_of('.'));
-      FilePath rotatedLogFile =
-            FilePath(LogOptions.getDirectory()).
-            completeChildPath(stem + "." + numberStr + ".log");
+      FilePath rotatedLogFile = getLogRotationFile(logFile, logFileNumber);
 
       // Recursively rotate each file in the numeric sequence
       // (.1.log becomes .2.log, .2.log becomes .3.log, etc)
@@ -217,6 +225,28 @@ struct FileLogDestination::Impl
       return true;
    }
 
+#ifndef _WIN32
+   void chownLogs(const FilePath& logFile,
+                  const core::system::User& user,
+                  int logFileNumber = 0)
+   {
+      logFileNumber += 1;
+
+      // Defensive break in case we somehow find ourselves in a situation where
+      // we have an unreasonable amount of log files to chown
+      if (logFileNumber > 1000)
+         return;
+
+      FilePath rotatedLogFile = getLogRotationFile(logFile, logFileNumber);
+
+      // Recursively chown each file in the numeric sequence
+      if (rotatedLogFile.exists())
+         chownLogs(rotatedLogFile, user, logFileNumber);
+
+      // Now do the current chown for this file
+      logFile.changeOwnership(user);
+   }
+#endif
 
    // Returns true if it is safe to log; false otherwise.
    bool rotateLogFile()
@@ -291,7 +321,7 @@ void FileLogDestination::refresh(const RefreshParams& in_refreshParams)
    {
       // If we can, change the log owner to the currently running user id to ensure
       // that we can continue writing to the log if we just changed our running user
-      m_impl->LogFile.changeOwnership(in_refreshParams.newUser.get());
+      m_impl->chownLogs(m_impl->LogFile, in_refreshParams.newUser.get());
    }
 #endif
 }
