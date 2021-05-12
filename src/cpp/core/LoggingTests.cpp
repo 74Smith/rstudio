@@ -250,7 +250,84 @@ test_context("Logging")
 
       test_that("File logs can rotate")
       {
+         FilePath tmpConfPath;
+         REQUIRE_FALSE(FilePath::tempFilePath(".conf", tmpConfPath));
 
+         // log configured to rotate after 1KB
+         std::string confFileContents =
+               "[*]\n"
+               "logger-type=file\n"
+               "log-level=info\n"
+               "max-size-mb=0.001\n"
+               "rotate-days=14\n"
+               "log-dir=" + tmpConfPath.getParent().getAbsolutePath();
+
+         REQUIRE_FALSE(core::writeStringToFile(tmpConfPath, confFileContents));
+
+         clearLogEnvVars();
+         core::system::setenv("RS_LOG_CONF_FILE", tmpConfPath.getAbsolutePath());
+
+         std::string id = core::system::generateShortenedUuid();
+         REQUIRE_FALSE(core::system::initializeStderrLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         std::string buf("This is a long log statement!");
+         buf.reserve(1500);
+         for (int i = 0; i < 1500; ++i)
+            buf.append("!");
+
+         LOG_INFO_MESSAGE(buf);
+         LOG_INFO_MESSAGE(buf);
+
+         FilePath logFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".log");
+         FilePath rotatedLogFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".1.log");
+         REQUIRE(logFile.exists());
+         REQUIRE(rotatedLogFile.exists());
+
+         // below tests check for time-based rotation, which do not work on Windows
+         // since we rely on modifying the modification time of the file
+#ifndef _WIN32
+         REQUIRE_FALSE(logFile.remove());
+         REQUIRE_FALSE(rotatedLogFile.remove());
+
+         FilePath rotatedLogFile2 = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".2.log");
+         FilePath rotatedLogFile3 = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".3.log");
+
+         LOG_INFO_MESSAGE("Test");
+         REQUIRE(logFile.exists());
+         REQUIRE_FALSE(rotatedLogFile.exists());
+         REQUIRE_FALSE(rotatedLogFile2.exists());
+
+         boost::posix_time::ptime time = boost::posix_time::second_clock::local_time() - boost::gregorian::days(15);
+         logFile.setLastWriteTime(boost::posix_time::to_time_t(time));
+
+         LOG_INFO_MESSAGE("Test 2");
+         REQUIRE(logFile.exists());
+         REQUIRE(rotatedLogFile.exists());
+         REQUIRE_FALSE(rotatedLogFile2.exists());
+
+         logFile.setLastWriteTime(boost::posix_time::to_time_t(time));
+
+         LOG_INFO_MESSAGE("Test 3");
+         REQUIRE(logFile.exists());
+         REQUIRE(rotatedLogFile.exists());
+         REQUIRE(rotatedLogFile2.exists());
+
+         std::string logFileContents, logFileContents2, logFileContents3;
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
+         REQUIRE_FALSE(core::readStringFromFile(rotatedLogFile, &logFileContents2));
+         REQUIRE_FALSE(core::readStringFromFile(rotatedLogFile2, &logFileContents3));
+
+         REQUIRE(logFileContents.find("Test 3") != std::string::npos);
+         REQUIRE(logFileContents2.find("Test 2") != std::string::npos);
+         REQUIRE(logFileContents3.find("Test") != std::string::npos);
+
+         time = boost::posix_time::second_clock::local_time() - boost::gregorian::days(5);
+         logFile.setLastWriteTime(boost::posix_time::to_time_t(time));
+
+         LOG_INFO_MESSAGE("Test 4");
+         REQUIRE_FALSE(rotatedLogFile3.exists());
+#endif
       }
    }
 }
