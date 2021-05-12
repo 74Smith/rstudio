@@ -70,7 +70,7 @@ core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-Version kDefaultRSWExtensionVersion(0, 0, 43);
+Version kDefaultRSWExtensionVersion(0, 0, 53);
 const char* kRSWExtensionName = "rstudio-workbench";
 
 std::string extensionDownloadName()
@@ -372,7 +372,7 @@ std::string CodeServerVersion::toStr() const
 bool CodeServerVersion::isExtensionCompatible(std::string* pRequiredVersion,
                                               std::string* pFoundVersion) const
 {
-   *pRequiredVersion = "3.8.1";
+   *pRequiredVersion = "3.9.3";
    *pFoundVersion = toStr();
    if (versionMajor() < 3 || versionMinor() < 8)
       return false;
