@@ -46,7 +46,6 @@ namespace server {
 namespace vscode {
 
 const std::string CodeServerVersion::DEFAULT_VERSION = "3.9.3";
-
 namespace errc {
 
 enum errc_t
@@ -66,11 +65,12 @@ const std::string& vscodeCategory()
 namespace {
 
 Version s_minExtVersion;
+CodeServerVersion s_minCodeServerVersion = CodeServerVersion(3, 9, 3);
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-Version kDefaultRSWExtensionVersion(0, 0, 43);
+Version kDefaultRSWExtensionVersion(0, 0, 53);
 const char* kRSWExtensionName = "rstudio-workbench";
 
 std::string extensionDownloadName()
@@ -317,6 +317,11 @@ Version minExtVersion()
    return s_minExtVersion;
 }
 
+CodeServerVersion minCodeServerVersion()
+{
+   return s_minCodeServerVersion;
+}
+
 std::vector<std::string> sessionClusters()
 {
    return s_sessionClusters;
@@ -372,7 +377,7 @@ std::string CodeServerVersion::toStr() const
 bool CodeServerVersion::isExtensionCompatible(std::string* pRequiredVersion,
                                               std::string* pFoundVersion) const
 {
-   *pRequiredVersion = "3.8.1";
+   *pRequiredVersion = "3.9.3";
    *pFoundVersion = toStr();
    if (versionMajor() < 3 || versionMinor() < 8)
       return false;
@@ -531,11 +536,21 @@ Error initialize()
                       "Invalid VSCode code-server version specified. Please specify a 3-part version number (e.g., 3.9.3)",
                       ERROR_LOCATION);
       }
+      if (version < minCodeServerVersion())
+      {
+         LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
+            " is less than the required version " + minCodeServerVersion().toStr() +
+            " sessions will start without the VS Code RStudio Workbench extension. To upgrade"
+            " code-server and install the extension run 'rstudio-server install-vs-code-ext -d'"
+            " and the path to code-server's install location.");
+      }
+      else if (!vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
+      {
+         LOG_WARNING_MESSAGE("VS Code's RStudio Workbench extension has not been installed. "
+             "Run 'rstudio-server install-vs-code-ext' to install the extension.");
+      }
+
       LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
-
-      if (!vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
-         LOG_WARNING_MESSAGE("VS Code's RStudio Workbench extension has not been installed.");
-
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,
                                                                             authFunc,

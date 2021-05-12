@@ -3,7 +3,7 @@
 
 set -e
 
-default_ext_version=0.0.52
+default_ext_version=0.0.53
 
 while getopts d:lv: flag
 do
@@ -70,16 +70,11 @@ if [ -z "$ext_version" ]; then
   ext_version=$default_ext_version
 fi
 
-# compare installed version of code-server with the minimum required and the default version
-minCodeServerVersion=3.8.1
+# compare installed version of code-server with the minimum required
+minCodeServerVersion=3.9.3
 minCodeServerMajor=3
-minCodeServerMinor=8
-minCodeServerPatch=1
-
-defaultCodeServerVersion=3.9.3
-defaultCodeServerMajor=3
-defaultCodeServerMinor=9
-defaultCodeServerPatch=3
+minCodeServerMinor=9
+minCodeServerPatch=3
 
 # retrieve installed code-server version
 codeServerVersion=$($cs_exe -v | sed 's/\([0-9].[0-9].[0-9]\).* */\1/')
@@ -99,48 +94,19 @@ elif [[ $codeServerMajor -eq $minCodeServerMajor &&
    needToUpgrade=1
 fi
 
-# if not required, check if upgrade recommended
-if [[ -z $needToUpgrade ]]
-then
-   if [[ $codeServerMajor -lt $defaultCodeServerMajor ]]; then
-      recommendUpgrade=1
-   elif [[ $codeServerMajor -eq $defaultCodeServerMajor &&
-           $codeServerMinor -lt $defaultCodeServerMinor ]]; then
-      recommendUpgrade=1
-   elif [[ $codeServerMajor -eq $defaultCodeServerMajor &&
-           $codeServerMinor -eq $defaultCodeServerMinor &&
-           $codeServerPatch -lt $defaultCodeServerPatch ]]; then
-      recommendUpgrade=1
-   fi
-fi
 
-# warn if upgrade code-server is recommended or required
-if [ -z $installDirectory ]
+if [[ $needToUpgrade -eq 1 ]]
 then
-   if [[ $needToUpgrade -eq 1 ]]
+   if [ -z $installDirectory ]
    then
+      # warn and exit if upgrade code-server is required
       echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
-              "minimum version of '$minCodeServerVersion',and the current version is '$codeServerVersion'." \
+              "minimum version of '$minCodeServerVersion', and the current version is '$codeServerVersion'." \
               "Run 'install-vs-code-ext' with '-d' and code-server's install directory to" \
-              "upgrade code-server to '$defaultCodeServerVersion' and install the extension.\n"
-      exit 1
-   elif [[ $recommendUpgrade -eq 1 ]]
-   then
-      echo -e  "\nWARNING RStudio Workbench works best with code-server $defaultCodeServerVersion," \
-               "and the installed version is '$codeServerVersion'. To upgrade code-server, stop" \
-               "this program and rerun 'install-vs-code-ext' with '-d' set to code-server's" \
-               "install directory."
-      while true; do
-         read -p "Do you want to continue with the extension install (y or n)? " yn
-         case $yn in
-            [Yy]* ) break;;
-            [Nn]* ) exit 0; break;;
-            * ) echo "Invalid input - please input either yes or no";;
-         esac
-      done
+              "upgrade code-server to '$minCodeServerVersion' and install the extension.\n"
+         exit 1
    fi
-elif [[ $needToUpgrade -eq 1  || $recommendUpgrade -eq 1 ]]
-then
+
    # upgrade code-server
    echo "Upgrading code-server ..."
 
@@ -223,5 +189,3 @@ then
    "$cs_exe" --extensions-dir "$ext_dir" --install-extension "$ext_dir/rstudio-workbench-$ext_version.vsix"
    exit 0
 fi
-
-echo "ERROR: An unexpected error occured, and the RStudio Workbench VS Code extension was not installed."
