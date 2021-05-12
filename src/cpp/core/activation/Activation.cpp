@@ -138,12 +138,6 @@ core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
    std::vector<std::string> cmdWithArgs;
    cmdWithArgs.push_back(command);
    cmdWithArgs.insert(cmdWithArgs.end(), args.begin(), args.end());
-   if (!licenseManager.proxy.empty())
-   {
-      std::string proxyOpt = "--proxy=";
-      proxyOpt += licenseManager.proxy;
-      cmdWithArgs.push_back(proxyOpt);
-   }
 
    core::system::ProcessOptions options;
 
@@ -191,13 +185,13 @@ LicenseState parseLicenseState(const std::string& output)
 
    // read result code if it exists
    LicError code = LicError::OK;
-   int licResult;
+   int licResult = 0;
    error = json::readObject(statusJson, "result", licResult);
    if (!error)
       code = static_cast<activation::LicError>(licResult);
 
    // read the timestamp
-   double ts;
+   double ts = 0.0;
    error = json::readObject(statusJson, "ts", ts);
    if (error)
    {

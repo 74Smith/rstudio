@@ -178,6 +178,8 @@ public:
     */
    void refresh(const RefreshParams& in_refreshParams = RefreshParams()) override;
 
+   bool isFileLogger() const override;
+
    /**
     * @brief Writes a message to the log file.
     *

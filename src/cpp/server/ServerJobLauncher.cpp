@@ -1263,7 +1263,8 @@ void setProfile(const std::string& sessionUrl,
 
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string homeUrl = baseUrlStr + session::workspaces::workspacesHomeUrlPath();
-      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0))
+      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0) &&
+          vscode::codeServerVersion() < vscode::CodeServerVersion(3, 9, 2))
          args.push_back({"--home=" + homeUrl, std::string()});
 
       // env variables required for VS Code extension
@@ -1283,21 +1284,31 @@ void setProfile(const std::string& sessionUrl,
 
       pProfile->config.args = args;
 
-      // Disable the extensions marketplace if the user doesn't have write access to the directory
-      bool writeable = false;
-      Error error = vscode::testExtensionsDirWriteability(user, writeable);
-      if (error)
-         LOG_ERROR(error);
-      if (!writeable)
+      if (!vscode::globalExtensionsDir().isEmpty())
       {
-         pProfile->config.environment.push_back({"SERVICE_URL", "-"});
-         pProfile->config.environment.push_back({"ITEM_URL", "-"});
+         // Disable the extensions marketplace if the user doesn't have write access to the directory
+         bool writeable = false;
+         Error error = vscode::testExtensionsDirWriteability(user, writeable);
+         if (error)
+            LOG_ERROR(error);
+         if (!writeable)
+         {
+            pProfile->config.environment.push_back({"SERVICE_URL", "-"});
+            pProfile->config.environment.push_back({"ITEM_URL", "-"});
+         }
+      }
+      else if (!options().verifyInstallation() &&
+               !vscode::localExtensionInstalled(user))
+      {
+         // If we're launching a vscode session without a global extensions directory, and the extension
+         // isn't installed, set this environment variable so it will be installed on session launch.
+         pProfile->config.environment.push_back({"RS_VSCODE_EXT_VERSION", std::string(vscode::minExtVersion())});
       }
 
       // newer versions of code-server require the PASSWORD environment variable to be
       // set, otherwise one is automatically generated as a file under the user's home directory
       std::string password;
-      error = vscode::sessionPassword(sessionIdentifier, &password);
+      Error error = vscode::sessionPassword(sessionIdentifier, &password);
       if (error)
          LOG_ERROR(error);
 
@@ -1617,19 +1628,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
             // reserved for the actual user password
             pam_auth::overlay::onUserPasswordAvailable(passwordId, encryptedPassword);
          }
-      }
-
-      // If we're launching a vscode session in an environment without a global extensions
-      // directory, ensure our extension is installed. If there is an error, the session still
-      // launches without the extension.
-      if (!options().verifyInstallation() &&
-          profile.context.scope.isVSCode() &&
-          vscode::globalExtensionsDir().isEmpty() &&
-          !vscode::localExtensionInstalled(user))
-      {
-         error = vscode::installLocalExtension(user);
-         if (error)
-            LOG_ERROR(error);
       }
 
       // write the profile to a string, which will be written to the launcher process via stdin
