@@ -20,6 +20,8 @@
 
 #include <shared_core/Error.hpp>
 
+#include <server/ServerOptionsOverlay.hpp>
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -43,7 +45,9 @@ Node resolveNode(const std::string& nodeText,
    boost::smatch matches;
    if (boost::regex_match(nodeText, matches, reIP))
    {
-      node.address = matches[1];
+      // ip and host are the same in this case
+      node.host = matches[1];
+      node.ipv4 = matches[1];
       if (matches.length() == 3)
          node.port = std::string(matches[2]).substr(1);
       else
@@ -52,32 +56,33 @@ Node resolveNode(const std::string& nodeText,
    // now look for host
    else if (boost::regex_match(nodeText, matches, reHost))
    {
-      // get the address and port
-      std::string address = matches[1];
+      // get the host and port
+      std::string host = matches[1];
       std::string port;
       if (matches.length() == 3)
         port = std::string(matches[2]).substr(1);
       else
         port = defaultWwwPort;
-
-      // do a DNS lookup on it
+      
+      // do a DNS lookup on it so we can route traffic to/from the node without incurring a lookup
+      // every time
       using namespace boost::asio::ip;
       boost::asio::io_service ioService;
       tcp::resolver resolver(ioService);
-      tcp::resolver::query query(tcp::v4(), address, port);
+      tcp::resolver::query query(tcp::v4(), host, port);
       boost::system::error_code ec;
       tcp::resolver::iterator it = resolver.resolve(query, ec);
       if (ec)
       {
          Error error = Error(ec, ERROR_LOCATION);
-         error.addProperty("address", address);
+         error.addProperty("host", host);
          error.addProperty("port", port);
          LOG_ERROR(error);
       }
       else if (it == tcp::resolver::iterator())
       {
          Error error = systemError(boost::system::errc::bad_address,
-                                   "Failed to find host " + address,
+                                   "Failed to find host '" + host + "'",
                                    ERROR_LOCATION);
          LOG_ERROR(error);
       }
@@ -88,16 +93,31 @@ Node resolveNode(const std::string& nodeText,
          if (ec)
          {
             Error error = Error(ec, ERROR_LOCATION);
-            error.addProperty("address", address);
+            error.addProperty("host", host);
             error.addProperty("port", port);
             LOG_ERROR(error);
          }
          else
          {
-            node.address = endpointAddress;
-            node.port = port;
+            LOG_DEBUG_MESSAGE(
+                  "Resolved load-balanced host '" + host + "' to '" + endpointAddress + "'");
+
+            // Save the resolved IP 
+            node.ipv4 = endpointAddress;
+
+            if (getServerBoolOption(kResolveLoadBalancerNodes))
+            {
+               // If enabled by preference, use the resolved form of the address instead of the
+               // hostname. Earlier versions always did this, but it's not compatible with SSL
+               // unless the resolved address (IP) is in the SSL cert's CN/SAN (not common).
+               host = endpointAddress;
+            }
+
          }
       }
+
+      node.host = host;
+      node.port = port;
    }
 
    return node;

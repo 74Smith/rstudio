@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+# set hostname
+hostnamectl set-hostname rsw-balanced
+
+# make other hostnames available
+cat hosts >> /etc/hosts
+
 # amend MOTD
 echo "Load balanced: /etc/rstudio/load-balancer" >> /etc/motd
 
@@ -12,6 +18,9 @@ echo `uuid` > /rstudio/vagrant/secure-cookie-key
 chown vagrant /rstudio/vagrant/secure-cookie-key
 cp /rstudio/vagrant/secure-cookie-key /etc/rstudio/secure-cookie-key
 chmod 0600 /etc/rstudio/secure-cookie-key
+
+# set up postgres
+/rstudio/vagrant/provision-postgres.sh
 
 # configure primary machine for load balancing
 ssh -i /rstudio/vagrant/vagrant_key_rsa -o StrictHostKeyChecking=no vagrant@192.168.55.101 "sudo /rstudio/vagrant/provision-primary-load.sh" 

@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+# set hostname
+hostnamectl set-hostname rsw-ldap
+
+# make other hostnames available
+cat hosts >> /etc/hosts
+
 # update apt database
 apt-get update
 

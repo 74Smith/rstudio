@@ -5,7 +5,7 @@ cp /rstudio/vagrant/build.motd.tail /etc/motd
 
 # add repo for R 
 apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9
-echo "deb https://cran.rstudio.com/bin/linux/ubuntu trusty/" >> /etc/apt/sources.list
+add-apt-repository "deb https://cloud.r-project.org/bin/linux/ubuntu $(lsb_release -cs)-cran40/"
 
 # bring apt database up to date with R packages
 apt-get update

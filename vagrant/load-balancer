@@ -4,6 +4,6 @@ balancer = sessions
 
 [nodes]
 
-192.168.55.101:8787
-192.168.55.102:8787
+rsw-primary.vagrant.internal:8787
+rsw-balanced.vagrant.internal:8787
 

@@ -1,0 +1,8 @@
+# RStudio Workbench Vagrant development VMs
+# -----------------------------------------
+192.168.55.101  rsw-primary.vagrant.internal
+192.168.55.102  rsw-balanced.vagrant.internal
+192.168.55.103  rsw-nfs.vagrant.internal
+192.168.55.104  rsw-ldap.vagrant.internal
+192.168.55.105  rsw-license.vagrant.internal
+

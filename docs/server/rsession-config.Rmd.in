@@ -12,6 +12,15 @@ Type: bool
 Default: `0  `
   
 
+### *version* Settings
+
+#### **version**   
+Prints the version number and exits.  
+  
+Type: bool  
+Default: `0  `
+  
+
 ### *docs* Settings
 
 #### **docs-url**   
@@ -167,6 +176,12 @@ Specifies a list of environment variables that will not be saved when sessions s
   
 Type: string  
 Default: `<empty string>  `
+  
+#### **session-suspend-on-incomplete-statement**   
+Specifies whether the session should be allowed to suspend when a user has entered a partial R statement.  
+  
+Type: bool  
+Default: `0  `
   
 
 ### *allow* Settings
