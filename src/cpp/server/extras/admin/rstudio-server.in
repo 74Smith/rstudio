@@ -63,7 +63,7 @@ migrateDb() {
 }
 
 installVSCode() {
-  ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-vs-code $1
+  ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-vs-code "$@"
 }
 
 installVSCodeExt() {
@@ -394,12 +394,12 @@ case "$1" in
         ;;
 
     install-vs-code)
-        installVSCode $2
+        installVSCode "$${EMPTY}{@:2}"
         ;;
 
     install-vs-code-ext)
         shift
-        installVSCodeExt "$@"
+        installVSCodeExt "$${EMPTY}{@:2}"
         ;;
 
     *)
