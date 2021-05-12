@@ -126,7 +126,7 @@ struct FileLogDestination::Impl
                if (error)
                   return;
 
-               LogOptions.getDirectory().changeFileMode(FileMode::ALL_READ_WRITE_EXECUTE);
+               path.changeFileMode(FileMode::ALL_READ_WRITE_EXECUTE);
             }
          }
       }
