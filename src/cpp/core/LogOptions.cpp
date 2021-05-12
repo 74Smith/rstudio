@@ -66,7 +66,7 @@ namespace {
 
 // pick default log path location
 #ifdef RSTUDIO_SERVER
-const FilePath kDefaultLogPath("/var/log/rstudio");
+const FilePath kDefaultLogPath("/var/log/rstudio/rstudio-server");
 #else
 // desktop - store logs under user dir
 const FilePath kDefaultLogPath = core::system::xdg::userDataDir().completePath("log");
@@ -272,7 +272,7 @@ Error LogOptions::read()
                                           kLoggerType % logType %
                                           kLogMessageFormat % logFormat);
 
-      if (logType == kFileLogger)
+      if (boost::iequals(logType, kFileLogger))
       {
          std::string logDir = core::system::getenv(kLogDirEnvVar);
          if (!logDir.empty())
