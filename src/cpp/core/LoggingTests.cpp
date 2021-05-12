@@ -297,6 +297,7 @@ test_context("Logging")
          REQUIRE(logFile.exists());
          REQUIRE_FALSE(rotatedLogFile.exists());
          REQUIRE_FALSE(rotatedLogFile2.exists());
+         REQUIRE_FALSE(rotatedLogFile3.exists());
 
          boost::posix_time::ptime time = boost::posix_time::second_clock::local_time() - boost::gregorian::days(15);
          logFile.setLastWriteTime(boost::posix_time::to_time_t(time));
@@ -305,6 +306,7 @@ test_context("Logging")
          REQUIRE(logFile.exists());
          REQUIRE(rotatedLogFile.exists());
          REQUIRE_FALSE(rotatedLogFile2.exists());
+         REQUIRE_FALSE(rotatedLogFile3.exists());
 
          logFile.setLastWriteTime(boost::posix_time::to_time_t(time));
 
@@ -312,6 +314,7 @@ test_context("Logging")
          REQUIRE(logFile.exists());
          REQUIRE(rotatedLogFile.exists());
          REQUIRE(rotatedLogFile2.exists());
+         REQUIRE_FALSE(rotatedLogFile3.exists());
 
          std::string logFileContents, logFileContents2, logFileContents3;
          REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
