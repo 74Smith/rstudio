@@ -28,8 +28,10 @@
 
 #include <vector>
 
+#include <shared_core/DateTime.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/Logger.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #ifndef _WIN32
 #include <shared_core/system/PosixSystem.hpp>
@@ -44,6 +46,7 @@ FileLogOptions::FileLogOptions(FilePath in_directory) :
    m_directory(std::move(in_directory)),
    m_fileMode(s_defaultFileMode),
    m_maxSizeMb(s_defaultMaxSizeMb),
+   m_rotationDays(s_defaultRotationDays),
    m_doRotation(s_defaultDoRotation),
    m_includePid(s_defaultIncludePid)
 {
@@ -53,11 +56,13 @@ FileLogOptions::FileLogOptions(
    FilePath in_directory,
    std::string in_fileMode,
    double in_maxSizeMb,
+   int in_rotationDays,
    bool in_doRotation,
    bool in_includePid) :
       m_directory(std::move(in_directory)),
       m_fileMode(std::move(in_fileMode)),
       m_maxSizeMb(in_maxSizeMb),
+      m_rotationDays(in_rotationDays),
       m_doRotation(in_doRotation),
       m_includePid(in_includePid)
 {
@@ -78,6 +83,11 @@ double FileLogOptions::getMaxSizeMb() const
    return m_maxSizeMb;
 }
 
+int FileLogOptions::getRotationDays() const
+{
+   return m_rotationDays;
+}
+
 bool FileLogOptions::doRotation() const
 {
    return m_doRotation;
@@ -93,8 +103,7 @@ struct FileLogDestination::Impl
 {
    Impl(const std::string& in_name, FileLogOptions in_options) :
       LogOptions(std::move(in_options)),
-      LogName(in_name + ".log"),
-      RotatedLogName(in_name + ".old.log")
+      LogName(in_name + ".log")
    {
 #ifndef _WIN32
       if (!LogOptions.getDirectory().exists())
@@ -165,6 +174,50 @@ struct FileLogDestination::Impl
       return true;
    }
 
+   bool rotateLogFileImpl(const FilePath& logFile,
+                          int logFileNumber = 0)
+   {
+      logFileNumber += 1;
+
+      // Defensive break in case we somehow find ourselves in a situation where
+      // we have an unreasonable amount of log files to rotate
+      if (logFileNumber > 1000)
+         return false;
+
+      std::string numberStr = safe_convert::numberToString(logFileNumber);
+
+      std::string stem = logFile.getStem();
+      stem = stem.substr(0, stem.find_first_of('.'));
+      FilePath rotatedLogFile =
+            FilePath(LogOptions.getDirectory()).
+            completeChildPath(stem + "." + numberStr + ".log");
+
+      // Recursively rotate each file in the numeric sequence
+      // (.1.log becomes .2.log, .2.log becomes .3.log, etc)
+      if (rotatedLogFile.exists())
+      {
+         if (!rotateLogFileImpl(rotatedLogFile, logFileNumber))
+            return false;
+      }
+
+      // Now do the current rotation for this file
+      Error error = logFile.move(rotatedLogFile);
+      if (error)
+         return false;
+
+      // if this newly rotated file is stale (older than 30 days)
+      // then we should delete it as it is no longer relevant
+      std::time_t lastWrite = rotatedLogFile.getLastWriteTime();
+      boost::posix_time::ptime lastWriteTime = lastWrite != 0 ? core::system::date_time::timeFromStdTime(lastWrite) :
+                                                                boost::posix_time::second_clock::local_time();
+      boost::posix_time::ptime now = boost::posix_time::second_clock::local_time();
+      if ((now - lastWriteTime) > boost::posix_time::hours(24) * 30)
+         rotatedLogFile.remove();
+
+      return true;
+   }
+
+
    // Returns true if it is safe to log; false otherwise.
    bool rotateLogFile()
    {
@@ -174,30 +227,25 @@ struct FileLogDestination::Impl
       // Only rotate if we're configured to rotate.
       if (LogOptions.doRotation())
       {
-         // Convert MB to B for comparison.
-         if (LogFile.getSize() >= maxSize)
+         std::time_t lastWrite = LogFile.getLastWriteTime();
+         boost::posix_time::ptime lastWriteTime = lastWrite != 0 ? core::system::date_time::timeFromStdTime(lastWrite) :
+                                                                   boost::posix_time::second_clock::local_time();
+         boost::posix_time::ptime now = boost::posix_time::second_clock::local_time();
+
+         if (LogFile.getSize() >= maxSize ||
+            (LogOptions.getRotationDays() != 0 && (now - lastWriteTime) > boost::posix_time::hours(24) * LogOptions.getRotationDays()))
          {
-            FilePath rotatedLogFile = FilePath(LogOptions.getDirectory()).completeChildPath(RotatedLogName);
-
-            // We can't safely log errors in this function because we'll end up in an infinitely recursive
-            // rotateLogFile() call.
-            Error error = rotatedLogFile.remove();
-            if (error)
-               return false;
-
-            // Close the existing log file and then move it.
             closeLogFile();
-            error = LogFile.move(rotatedLogFile);
-            if (error)
+
+            if (!rotateLogFileImpl(LogFile))
                return false;
 
-            // Now re-open the log file.
             if (!openLogFile())
                return false;
          }
 
          // we only sucessfully rotated (and thus are safe to log) if the
-         // file size is now lower than the limit
+         // file size is lower than the limit
          return LogFile.getSize() < maxSize;
       }
       else
@@ -211,7 +259,6 @@ struct FileLogDestination::Impl
    FileLogOptions LogOptions;
    FilePath LogFile;
    std::string LogName;
-   std::string RotatedLogName;
    boost::mutex Mutex;
    std::shared_ptr<std::ostream> LogOutputStream;
 };

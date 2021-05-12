@@ -56,6 +56,7 @@ public:
     * @param in_directory      The directory in which to create log files.
     * @param in_fileMode       The permissions to set on log files.
     * @param in_maxSizeMb      The maximum size of log files, in MB, before they are rotated and/or overwritten.
+    * @param in_rotationDays   The number of days a log file should be kept before being rotated.
     * @param in_doRotation     Whether to rotate log files or not.
     * @param in_includePid     Whether to include the PID of the process in the logs.
     */
@@ -63,6 +64,7 @@ public:
       FilePath in_directory,
       std::string in_fileMode,
       double in_maxSizeMb,
+      int in_rotationDays,
       bool in_doRotation,
       bool in_includePid);
 
@@ -88,6 +90,13 @@ public:
    double getMaxSizeMb() const;
 
    /**
+    * @brief Gets the number of days a log file should persist before being rotated.
+    *
+    * @return The number of days a log file should persist before being rotated.
+    */
+   int getRotationDays() const;
+
+   /**
     * @brief Returns whether or not to rotate log files before overwriting them.
     *
     * @return True if log files should be rotated; false otherwise.
@@ -105,6 +114,7 @@ private:
    // Default values.
    static constexpr const char* s_defaultFileMode = "600";
    static constexpr int s_defaultMaxSizeMb = 2;
+   static constexpr int s_defaultRotationDays = 7;
    static constexpr bool s_defaultDoRotation = true;
    static constexpr bool s_defaultIncludePid = false;
 
@@ -116,6 +126,9 @@ private:
 
    // The maximum size of log files, in MB.
    double m_maxSizeMb;
+
+   // The number of days a log file should persist before being rotated.
+   int m_rotationDays;
 
    // Whether to rotate log files or not.
    bool m_doRotation;

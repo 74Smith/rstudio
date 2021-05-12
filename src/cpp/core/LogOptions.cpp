@@ -38,6 +38,7 @@ namespace log {
 #define kLogFileIncludePid "log-file-include-pid"
 #define kRotate            "rotate"
 #define kMaxSizeMb         "max-size-mb"
+#define kRotateDays        "rotate-days"
 #define kLogConfFile       "logging.conf"
 
 #define kLogLevelEnvVar    "RS_LOG_LEVEL"
@@ -167,7 +168,8 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
          kLogFileMode, defaultOptions.getFileMode(),
          kRotate, defaultOptions.doRotation(),
          kLogFileIncludePid, defaultOptions.includePid(),
-         kMaxSizeMb, defaultOptions.getMaxSizeMb());
+         kMaxSizeMb, defaultOptions.getMaxSizeMb(),
+         kRotateDays, defaultOptions.getRotationDays());
    }
 
    void operator()(const StdErrLogOptions& options)
@@ -188,7 +190,8 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
          kRotate, options.doRotation(),
          kMaxSizeMb, options.getMaxSizeMb(),
          kLogFileIncludePid, options.includePid(),
-         kLogFileMode, options.getFileMode());
+         kLogFileMode, options.getFileMode(),
+         kRotateDays, options.getRotationDays());
    }
 
    ConfigProfile& profile_;
@@ -397,14 +400,16 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
          std::string logDir, fileMode, messageFormatStr;
          bool rotate, includePid;
          double maxSizeMb;
+         int rotateDays;
 
          profile_.getParam(kLogDir, &logDir, levels);
          profile_.getParam(kRotate, &rotate, levels);
          profile_.getParam(kMaxSizeMb, &maxSizeMb, levels);
          profile_.getParam(kLogFileIncludePid, &includePid, levels);
          profile_.getParam(kLogFileMode, &fileMode, levels);
+         profile_.getParam(kRotateDays, &rotateDays, levels);
 
-         return FileLogOptions(FilePath(logDir), fileMode, maxSizeMb, rotate, includePid);
+         return FileLogOptions(FilePath(logDir), fileMode, maxSizeMb, rotateDays, rotate, includePid);
       }
 
       case LoggerType::kStdErr:

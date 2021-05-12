@@ -134,10 +134,123 @@ test_context("Logging")
 
       test_that("Can reload logging configuration")
       {
+         FilePath tmpConfPath;
+         REQUIRE_FALSE(FilePath::tempFilePath(".conf", tmpConfPath));
+
+         std::string confFileContents =
+               "[*]\n"
+               "logger-type=file\n"
+               "log-level=warn\n"
+               "log-dir=" + tmpConfPath.getParent().getAbsolutePath();
+
+         REQUIRE_FALSE(core::writeStringToFile(tmpConfPath, confFileContents));
+
+         clearLogEnvVars();
+         core::system::setenv("RS_LOG_CONF_FILE", tmpConfPath.getAbsolutePath());
+
+         std::string id = core::system::generateShortenedUuid();
+         REQUIRE_FALSE(core::system::initializeStderrLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_DEBUG_MESSAGE("Debug message");
+         LOG_INFO_MESSAGE("Info message");
+         LOG_WARNING_MESSAGE("Warning message");
+         LOG_ERROR_MESSAGE("Error message");
+
+         FilePath logFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".log");
+         REQUIRE(logFile.exists());
+
+         std::string logFileContents;
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
+
+         REQUIRE(logFileContents.find("Debug message") == std::string::npos);
+         REQUIRE(logFileContents.find("Info message") == std::string::npos);
+         REQUIRE(logFileContents.find("Warning message") != std::string::npos);
+         REQUIRE(logFileContents.find("Error message") != std::string::npos);
+
+         boost::replace_all(confFileContents, "warn", "debug");
+         REQUIRE_FALSE(core::writeStringToFile(tmpConfPath, confFileContents));
+
+         // reload logging configuration by sending SIGHUP to ourselves
+         // we also have to wait awhile because this is an asynchronous process handled by another thread
+         core::system::sendSignalToSelf(core::system::SigHup);
+         boost::this_thread::sleep(boost::posix_time::seconds(3));
+
+         LOG_DEBUG_MESSAGE("Debug message");
+         LOG_INFO_MESSAGE("Info message");
+
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
+
+         REQUIRE(logFileContents.find("Debug message") != std::string::npos);
+         REQUIRE(logFileContents.find("Info message") != std::string::npos);
       }
 
       test_that("Can log to named loggers")
       {
+         FilePath tmpConfPath;
+         REQUIRE_FALSE(FilePath::tempFilePath(".conf", tmpConfPath));
+
+         std::string confFileContents =
+               "[*]\n"
+               "logger-type=file\n"
+               "log-level=warn\n"
+               "log-dir=" + tmpConfPath.getParent().getAbsolutePath();
+
+         confFileContents += "\n\n"
+               "[Bob]\n"
+               "log-level=error\n\n"
+               "[Jill]\n"
+               "log-level=info";
+
+         REQUIRE_FALSE(core::writeStringToFile(tmpConfPath, confFileContents));
+
+         clearLogEnvVars();
+         core::system::setenv("RS_LOG_CONF_FILE", tmpConfPath.getAbsolutePath());
+
+         std::string id = core::system::generateShortenedUuid();
+         REQUIRE_FALSE(core::system::initializeStderrLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_DEBUG_MESSAGE_NAMED("Bob", "This is Bob debug");
+         LOG_INFO_MESSAGE_NAMED("Bob", "This is Bob info");
+         LOG_WARNING_MESSAGE_NAMED("Bob", "This is Bob warning");
+         LOG_ERROR_MESSAGE_NAMED("Bob", "This is Bob error");
+
+         LOG_DEBUG_MESSAGE_NAMED("Jill", "This is Jill debug");
+         LOG_INFO_MESSAGE_NAMED("Jill", "This is Jill info");
+         LOG_WARNING_MESSAGE_NAMED("Jill", "This is Jill warning");
+         LOG_ERROR_MESSAGE_NAMED("Jill", "This is Jill error");
+
+         LOG_DEBUG_MESSAGE_NAMED("Sampson", "This is Sampson debug");
+         LOG_INFO_MESSAGE_NAMED("Sampson", "This is Sampson info");
+         LOG_WARNING_MESSAGE_NAMED("Sampson", "This is Sampson warning");
+         LOG_ERROR_MESSAGE_NAMED("Sampson", "This is Sampson error");
+
+         FilePath logFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".log");
+         REQUIRE(logFile.exists());
+
+         std::string logFileContents;
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
+
+         REQUIRE(logFileContents.find("This is Bob debug") == std::string::npos);
+         REQUIRE(logFileContents.find("This is Bob info") == std::string::npos);
+         REQUIRE(logFileContents.find("This is Bob warning") == std::string::npos);
+         REQUIRE(logFileContents.find("This is Bob error") != std::string::npos);
+
+         REQUIRE(logFileContents.find("This is Jill debug") == std::string::npos);
+         REQUIRE(logFileContents.find("This is Jill info") != std::string::npos);
+         REQUIRE(logFileContents.find("This is Jill warning") != std::string::npos);
+         REQUIRE(logFileContents.find("This is Jill error") != std::string::npos);
+
+         REQUIRE(logFileContents.find("This is Sampson debug") == std::string::npos);
+         REQUIRE(logFileContents.find("This is Sampson info") == std::string::npos);
+         REQUIRE(logFileContents.find("This is Sampson warning") != std::string::npos);
+         REQUIRE(logFileContents.find("This is Sampson error") != std::string::npos);
+      }
+
+      test_that("File logs can rotate")
+      {
+
       }
    }
 }
