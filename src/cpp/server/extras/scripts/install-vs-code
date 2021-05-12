@@ -55,9 +55,9 @@ then
 fi
 
 # install code-server
-curl -L https://rstd.io/vs-code-server-3-8-1 -o /tmp/vs-code-server-3.8.1.tar.gz
-tar zxvf /tmp/vs-code-server-3.8.1.tar.gz --strip 1 -C "$installDirectory"
-rm /tmp/vs-code-server-3.8.1.tar.gz
+curl -L https://rstd.io/vs-code-server-3-9-3 -o "/tmp/vs-code-server-3.9.3.tar.gz"
+tar zxvf "/tmp/vs-code-server-3.9.3.tar.gz" --strip 1 -C "$installDirectory"
+rm "/tmp/vs-code-server-3.9.3.tar.gz"
 
 echo "code-server installed at $installDirectory/code-server"
 
@@ -96,7 +96,7 @@ fi
 if [ "$REGENERATE_VSCODE_CONF" = true ]; then
    configContents="enabled=1
 exe=$installDirectory/bin/code-server
-args=--verbose --host=0.0.0.0"
+args=--verbose --host=0.0.0.0 ${@:2}"
 
    echo "$configContents" > $configFile
    chmod 644 $configFile
@@ -141,3 +141,7 @@ if [ "$REGENERATE_VSCODE_USER_SETTINGS" = true ]; then
    echo "/etc/rstudio/vscode-user-settings.json generated"
 fi
 
+if [[ "${@:2}" =~ "--extensions-dir" ]]
+then
+   rstudio-server install-vs-code-ext -d "$1"
+fi

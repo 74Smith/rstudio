@@ -20,14 +20,23 @@ VS Code sessions are intended to be used with the RStudio Workbench VS Code exte
 
 ### General Installation
 
-In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at <https://rstd.io/vs-code-server>. `code-server` is a wrapper which allows access to VS Code via a webserver in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
+In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at <https://rstd.io/vs-code-server>. `code-server` is a wrapper which allows access to VS Code via a web server in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
 
-To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, and automatically configure `/etc/rstudio/vscode.conf`. The default configuration will allow users to manage their own extensions; if use of a global extensions directory is desired, then `vscode.conf` should be updated to include `--extensions-dir` after it has been created. For example, to install everything at `/opt/code-server`:
+To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, and automatically configure `/etc/rstudio/vscode.conf`. The default configuration will allow users to manage their own extensions; if use of a global extensions directory is desired, then it may be passed as an option to the install-vs-code command. Alternatively, `vscode.conf` can be manually updated to include `--extensions-dir` after it has been created. For example, to install everything at `/opt/code-server` with per-user extensions directories:
 
 ``` {.bash}
 # likely need root privilege to install to /opt
 sudo rstudio-server install-vs-code /opt/code-server
 ```
+
+To install everything at `/opt/code-server` with a global extensions directory at `/opt/code-server/extensions`:
+
+```{.bash}
+# likely need root privilege to install to /opt
+sudo rstudio-server install-vs-code /opt/code-server --extensions-directory=/opt/code-server/extensions
+```
+
+Any arguments after the installation directory will be added to the `args` entry in `vscode.conf`, which is supplied to the `code-server` binary when the session is started. Note that if a global extensions directory is provided this way, this command will also automatically install the RStudio Workbench VS Code extension as described in the [Installing the RStudio Workbench Extension] section.
 
 Once the installation completes, you'll need to restart the RStudio service for it to detect availability of VS Code sessions.
 
@@ -56,7 +65,7 @@ rm vs-code-server.tar.gz
 
 #### Requirements
 
-The extension requires a minimum version of `code-server` of 3.8.1, and the `install-vs-code-ext` command will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. Compatability between `code-server`, RStudio Workbench, and the RStudio Workbench extension is only guaranteed with `code-server` version 3.8.1, though later versions may work as expected. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
+The extension requires a minimum version of `code-server` of 3.8.1, but for best compatibility with the Python extension, it is recommended you use 3.9.3. The `install-vs-code-ext` command will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. Compatability between `code-server`, RStudio Workbench, and the RStudio Workbench extension is only guaranteed with `code-server` version 3.9.3, though later versions may work as expected. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
 
 ``` {.bash}
 rstudio-server install-vs-code-ext -d /opt/code-server
@@ -132,7 +141,7 @@ default-session-container-image=rstudio:vscode-session
 
 ### VS Code code-server Versions
 
-Currently, RStudio Workbench supports code-server 3.8.1. Due to differences between code-server versions, RStudio Workbench needs to know the versions of code-server that is in use. It can be automatically detected by RStudio Workbench on start up by running the code-server command, or can be specified by using the `version` setting in */etc/rstudio/vscode.conf*. Automatic version detection is done if the default value of `auto` is used.
+Currently, RStudio Workbench supports code-server 3.9.3. Due to differences between code-server versions, RStudio Workbench needs to know the versions of code-server that is in use. It can be automatically detected by RStudio Workbench on start up by running the code-server command, or can be specified by using the `version` setting in */etc/rstudio/vscode.conf*. Automatic version detection is done if the default value of `auto` is used.
 
 If you are running VS Code in a remote cluster like Kubernetes, you will need to manually specify the version of code-server if it is not locally installed or is not running the same version as the remote cluster. Due to version differences, running against multiple different versions of code-server in different Launcher clusters simultaneously is not supported - the versions must match in all clusters.
 
@@ -141,7 +150,7 @@ You can manually specify the version number like so:
 **/etc/rstudio/vscode.conf**
 
 ``` {.ini}
-version=3.8.1
+version=3.9.3
 ```
 
 ### VS Code User Settings
