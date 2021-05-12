@@ -43,6 +43,7 @@ mkdir -p ${OUTPUT_FOLDER}/resources
 mkdir -p ${OUTPUT_FOLDER}/www
 mkdir -p ${OUTPUT_FOLDER}/www-symbolmaps
 mkdir -p ${OUTPUT_FOLDER}/R
+mkdir -p ${OUTPUT_FOLDER}/extras/scripts
 
 # have make copy the installation files for our convenience to our package dir
 make install
@@ -70,6 +71,9 @@ cp -Rp ./install/resources/* ${OUTPUT_FOLDER}/resources/
 cp ./install/LICENSE ${OUTPUT_FOLDER}/
 cp ./install/NOTICE* ${OUTPUT_FOLDER}/
 cp ./install/VERSION ${OUTPUT_FOLDER}/
+
+# copy important scripts
+cp ./install/extras/scripts/install-vs-code-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 
 # compose tarball
 tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER}
