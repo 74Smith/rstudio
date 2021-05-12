@@ -398,7 +398,6 @@ case "$1" in
         ;;
 
     install-vs-code-ext)
-        shift
         installVSCodeExt "$${EMPTY}{@:2}"
         ;;
 
