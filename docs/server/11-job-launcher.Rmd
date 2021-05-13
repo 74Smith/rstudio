@@ -1,6 +1,7 @@
 ---
-knit: bookdown::preview_chapter
+knit: quarto render
 ---
+
 # Job Launcher {.pro-header}
  
 ## Overview

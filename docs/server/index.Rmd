@@ -1,28 +1,5 @@
---- 
-title: "RStudio Workbench Edition `r params$version`"
-subtitle: "Administration Guide"
-date: "`r Sys.Date()`"
-site: bookdown::bookdown_site
-lang: en
-output:
-  bookdown::gitbook:
-    includes:
-      in_header: google_analytics.html 
-    css: styles/guide.css
-  bookdown::epub_book: default
-  bookdown::pdf_book:
-    includes:
-      in_header: preamble.tex
-      before_body: cover.tex
-    pandoc_args: 
-    - --variable
-    - title=
-documentclass: book
-classoption: oneside
-geometry: margin=1in
-fontsize: 11pt
-params:
-  version: 99.9.9-9
+---
+knit: quarto render
 ---
 
 # Getting Started

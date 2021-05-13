@@ -1,6 +1,7 @@
 ---
-knit: bookdown::preview_chapter
+knit: quarto render
 ---
+
 # Tutorial API {.pro-header}
  
 ## Overview
