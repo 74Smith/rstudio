@@ -84,16 +84,23 @@ ProgramStatus initialize(
    log::setProgramId(pluginName);
    initializeSystemLog(pluginName, log::LogLevel::INFO);
 
-   // turn on stderr logging while we handle options parsing
-   // this ensures that any configuration-related error information
-   // is delivered to the job launcher service so the user can see it
-   // afterwards, we will disable it to continue logging to syslog
-   std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(
-                                                          core::system::generateShortenedUuid(),
-                                                          log::LogLevel::INFO,
-                                                          log::LogMessageFormatType::PRETTY));
-   log::addLogDestination(stderrLogDest);
-   s_stderrLogId = stderrLogDest->getId();
+   std::shared_ptr<log::ILogDestination> stderrLogDestination = log::getStderrLogDestination();
+   if (!stderrLogDestination)
+   {
+      // turn on stderr logging while we handle options parsing
+      // this ensures that any configuration-related error information
+      // is delivered to the job launcher service so the user can see it
+      // afterwards, we will disable it to continue logging to syslog
+      //
+      // note we only do this if stderr wasn't already configured to be logged to
+      // otherwise we would log all plugin messages twice during startup
+      std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(
+                                                             core::system::generateShortenedUuid(),
+                                                             log::LogLevel::INFO,
+                                                             log::LogMessageFormatType::PRETTY));
+      log::addLogDestination(stderrLogDest);
+      s_stderrLogId = stderrLogDest->getId();
+   }
 
    std::ostringstream osWarnings;
    ProgramStatus status = options->read(argc, argv, osWarnings);
@@ -232,7 +239,8 @@ int run(
 
    // now that plugin initialization is complete,
    // disable stderr logging and just log to the configured logger(s)
-   log::removeLogDestination(s_stderrLogId);
+   if (!s_stderrLogId.empty())
+      log::removeLogDestination(s_stderrLogId);
 
    // wait for exit signal
    boost::unique_lock<boost::mutex> lock(s_mutex);

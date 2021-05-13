@@ -31,9 +31,10 @@
 
 #include <shared_core/DateTime.hpp>
 #include <shared_core/Error.hpp>
+#include <shared_core/FileLogDestination.hpp>
 #include <shared_core/json/Json.hpp>
-#include <shared_core/ILogDestination.hpp>
 #include <shared_core/ReaderWriterMutex.hpp>
+#include <shared_core/StderrLogDestination.hpp>
 
 namespace rstudio {
 namespace core {
@@ -553,8 +554,10 @@ std::string writeError(const Error& in_error)
    return formatLogMessage(LogLevel::ERR, in_error.asString(), logger().ProgramId, true);
 }
 
-/** If there is a FileLogDestination configured, return it */
-std::shared_ptr<ILogDestination> getFileLogDestination()
+namespace {
+
+template <typename T>
+std::shared_ptr<ILogDestination> getLogDestination()
 {
    Logger& log = logger();
    WRITE_LOCK_BEGIN(log.Mutex)
@@ -564,12 +567,24 @@ std::shared_ptr<ILogDestination> getFileLogDestination()
          const auto destEnd = logMap->end();
          for (auto iter = logMap->begin(); iter != destEnd; ++iter)
          {
-            if (iter->second->isFileLogger())
+            if (std::dynamic_pointer_cast<T, ILogDestination>(iter->second) != nullptr)
                return std::shared_ptr<ILogDestination>(iter->second);
          }
       }
    RW_LOCK_END(false);
    return std::shared_ptr<ILogDestination>();
+}
+
+} // anonymous namespace
+
+std::shared_ptr<ILogDestination> getFileLogDestination()
+{
+   return getLogDestination<FileLogDestination>();
+}
+
+std::shared_ptr<ILogDestination> getStderrLogDestination()
+{
+   return getLogDestination<StderrLogDestination>();
 }
 
 } // namespace log

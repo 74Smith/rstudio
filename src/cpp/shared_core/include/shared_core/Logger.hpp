@@ -147,6 +147,13 @@ void addLogDestination(const std::shared_ptr<ILogDestination>& in_destination, c
 std::shared_ptr<ILogDestination> getFileLogDestination();
 
 /**
+ * @brief Returns the reference to a default stderr log destination or an empty shared_ptr if there isn't one
+ *
+ * @return shared_ptr to the StderrLogDestination.
+ */
+std::shared_ptr<ILogDestination> getStderrLogDestination();
+
+/**
  * @brief Replaces logging delimiters with ' ' in the specified string.
  *
  * @param in_toClean    The string from which to clean logging delimiters.

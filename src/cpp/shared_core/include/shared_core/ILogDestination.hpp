@@ -78,14 +78,6 @@ public:
    LogLevel getLogLevel() { return m_logLevel; }
 
    /**
-    * @brief Returns true for FileSystem loggers
-    */
-   virtual bool isFileLogger() const
-   {
-      return false;
-   }
-
-   /**
     * @brief Gets the log message format type for this log destination.
     *
     * @return This log destination's message format type.
