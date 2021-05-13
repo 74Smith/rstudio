@@ -65,7 +65,7 @@ rm vs-code-server.tar.gz
 
 #### Requirements
 
-The extension requires a minimum version of `code-server` of 3.8.1, but for best compatibility with the Python extension, it is recommended you use 3.9.3. The `install-vs-code-ext` command will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. Compatability between `code-server`, RStudio Workbench, and the RStudio Workbench extension is only guaranteed with `code-server` version 3.9.3, though later versions may work as expected. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
+The extension requires a minimum version of `code-server` of 3.9.3. The `install-vs-code-ext` command will upgrade code-server automatically for you if you include the `-d` flag with the directory to install `code-server` in. Compatability between `code-server`, RStudio Workbench, and the RStudio Workbench extension is only guaranteed with `code-server` version 3.9.3, though later versions may work as expected. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
 
 ``` {.bash}
 rstudio-server install-vs-code-ext -d /opt/code-server
