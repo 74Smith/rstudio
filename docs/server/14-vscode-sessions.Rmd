@@ -100,7 +100,7 @@ RStudio does not provide support for external extensions. If you have questions 
 
 ### VS Code Configuration
 
-Configuration of the VS Code feature is handled via the config file `/etc/rstudio/vscode.conf`. Note that this file is not automatically created by RStudio, and must be created before being configured, and the VS Code feature is disabled by default. The following table lists the various configuration options that are available to be specified in the `vscode.conf` configuration file:
+Configuration of VS Code sessions is handled via the config file `/etc/rstudio/vscode.conf`. Note that this file is not automatically created by RStudio and must be created before being configured, as VS Code sessions are disabled by default. The following table lists the various configuration options that are available to be specified in the `vscode.conf` configuration file:
 
 **/etc/rstudio/vscode.conf**
 
