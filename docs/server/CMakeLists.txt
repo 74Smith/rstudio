@@ -35,9 +35,10 @@ if(NOT "$ENV{RSTUDIO_VERSION_SUFFIX}" STREQUAL "" AND NOT "$ENV{RSTUDIO_VERSION_
    set(CPACK_PACKAGE_VERSION "${CPACK_PACKAGE_VERSION}-$ENV{RSTUDIO_VERSION_SUFFIX}")
 endif()
 
-configure_file(cover.tex.in ${CMAKE_CURRENT_SOURCE_DIR}/cover.tex)
+configure_file(build-book.sh.in ${CMAKE_CURRENT_SOURCE_DIR}/build-book.sh)
 configure_file(_quarto.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/_quarto.yml)
 configure_file(11-job-launcher.Rmd.in ${CMAKE_CURRENT_SOURCE_DIR}/11-job-launcher.Rmd)
+configure_file(cover.tex.in ${CMAKE_CURRENT_SOURCE_DIR}/cover.tex)
 
 # build book
 add_custom_target(build_book ALL)
