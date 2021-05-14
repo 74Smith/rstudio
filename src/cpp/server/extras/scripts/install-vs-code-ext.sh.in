@@ -94,7 +94,6 @@ elif [[ $codeServerMajor -eq $minCodeServerMajor &&
    needToUpgrade=1
 fi
 
-
 if [[ $needToUpgrade -eq 1 ]]
 then
    if [ -z $installDirectory ]
@@ -159,7 +158,7 @@ then
    # download the extension
    if [ -f "$userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix" ]
    then
-      echo -e "\nExtension already installed, skipping download ...\n"
+      echo -e "\nExtension already downloaded, skipping download ...\n"
    else
       echo -e "\nDownloading the RStudio Workbench VS Code extension ...\n"
       curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix
@@ -178,7 +177,7 @@ then
    echo "RStudio Workbench VS Code extension $ext_version will be installed at $ext_dir..."
    if [ -f "$ext_dir/rstudio-workbench-$ext_version.vsix" ]
    then
-      echo -e "\nExtension already installed, skipping download ...\n"
+      echo -e "\nExtension already downloaded, skipping download ...\n"
    else
       echo -e "\nDownloading the RStudio Workbench VS Code extension ...\n"
       curl -L "https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix" -o "$ext_dir/rstudio-workbench-$ext_version.vsix"
