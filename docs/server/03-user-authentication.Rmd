@@ -8,7 +8,9 @@ knit: quarto render
 
 For user identification, authentication, and authorization using local system accounts, RStudio relies heavily on Linux [Pluggable Authentication Module (PAM)](http://en.wikipedia.org/wiki/Pluggable_authentication_module). PAM can be used by itself to authenticate users or along with other external authentication mechanisms (e.g., Web Single Sign-On) to authorize existing local system accounts.
 
-> **Note:** *Not all RStudio products require local system accounts or PAM. For example, RStudio Connect and Shiny Server rely on their own authentication engines and on a single system account for doing their work in most cases, not requiring individualized development environments like the ones offered by RStudio Workbench.*
+::: {.callout-note}
+*Not all RStudio products require local system accounts or PAM. For example, RStudio Connect and Shiny Server rely on their own authentication engines and on a single system account for doing their work in most cases, not requiring individualized development environments like the ones offered by RStudio Workbench.*
+:::
 
 Here are the various authentication mechanisms supported by RStudio:
 
@@ -21,7 +23,9 @@ Here are the various authentication mechanisms supported by RStudio:
 | Others (client-server, e.g., RADIUS) | As supported by various [PAM modules](http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html) |
 | Others (browser-based, e.g., Kerberos [SPNEGO](https://en.wikipedia.org/wiki/SPNEGO) SSO) | [Proxied Authentication] |
 
-> **Note:** SAML, OpenID, and Proxied authentication still require [PAM Sessions] to automatically create local system accounts. Without it, local system accounts have to be provisioned manually one-by-one.
+::: {.callout-note}
+SAML, OpenID, and Proxied authentication still require [PAM Sessions] to automatically create local system accounts. Without it, local system accounts have to be provisioned manually one-by-one.
+:::
 
 ## User Provisioning
 
@@ -29,9 +33,13 @@ It is a common practice in Linux environments to configure [`sssd`](https://sssd
 
 In addition to user creation, `sssd` can also be configured to authenticate or authorize users via PAM using the `pam_sss` module.
 
-> **Note:** [`nss`](https://en.wikipedia.org/wiki/Name_Service_Switch) is an older alternative to `sssd` that also has LDAP synchronization capabilities. However, differently from `sssd`, it offers no support for authentication.
+::: {.callout-note}
+[`nss`](https://en.wikipedia.org/wiki/Name_Service_Switch) is an older alternative to `sssd` that also has LDAP synchronization capabilities. However, differently from `sssd`, it offers no support for authentication.
+:::
 
-> **Important:** When a user has an active session in RStudio, changes to his or her local account name (username) or `uid` are not supported and it can lead to unexpected behaviors in RStudio.
+::: {.callout-important}
+When a user has an active session in RStudio, changes to his or her local account name (username) or `uid` are not supported and it can lead to unexpected behaviors in RStudio.
+:::
 
 ## PAM Basics
 
@@ -66,7 +74,10 @@ Your local system accounts currently used with PAM can be used for Single Sing-O
 - RStudio is configured with the appropriate SSO authentication mechanism.
 - The configured SAML attribute or OpenID claim for username from your Identity Management system matches the names of your **existing** local system accounts.
 
-> **Important:** If PAM was used with Kerberos, please note that the credential forwarding functionality offered by Kerberos is only possible with PAM and it cannot be leveraged directly by RStudio when using SSO.
+::: {.callout-important}
+ If PAM was used with Kerberos, please note that the credential forwarding functionality offered by Kerberos is only possible with PAM and it cannot be leveraged directly by RStudio when using SSO.
+:::
+
 
 ### Migrating to PAM
 
@@ -82,7 +93,9 @@ Your local system accounts currently used with Proxied authentication can be use
 
 ### Migrating to Proxied authentication
 
-> **Note:** This migration is not recommended unless none of the other existing authentication mechanisms are sufficient for your organization's needs.
+::: {.callout-note}
+This migration is not recommended unless none of the other existing authentication mechanisms are sufficient for your organization's needs.
+:::
 
 If [Migrating from PAM], you can follow the same recommendations listed above for SSO, noting that the HTTP header for username must match existing accounts. If migrating from SAML or OpenID, the same observation on the HTTP header for username applies.
 
@@ -92,13 +105,17 @@ Migrating from Google accounts is similar to [Migrating from PAM] to SSO, or [Mi
 
 **Google accounts have been deprecated and we strongly recommend against migrating to this authentication.**
 
-> **Note:** If you are currently using Google accounts for authentication, the migration from Google accounts to OpenID using Google itself as the OpenID provider is not yet supported. We recommend to keep using Google accounts or migrating to some other **non-Google** SSO authentication.
+::: {.callout-note}
+If you are currently using Google accounts for authentication, the migration from Google accounts to OpenID using Google itself as the OpenID provider is not yet supported. We recommend to keep using Google accounts or migrating to some other **non-Google** SSO authentication.
+:::
 
 ## PAM Authentication
 
 By default, RStudio authenticates users via the Linux standard PAM API. PAM itself is typically configured by default to authenticate against the system user database (`/etc/passwd`) however it can also be configured to authenticate against a wide variety of other systems including Active Directory, LDAP, and Kerberos.
 
-> **Note:** PAM can be used for both authentication as well as to tailor the environment for users with [PAM sessions]. This section only describes PAM for the purposes of authentication.
+::: {.callout-note}
+PAM can be used for both authentication as well as to tailor the environment for users with [PAM sessions]. This section only describes PAM for the purposes of authentication
+:::
 
 ### Default PAM Configuration
 
@@ -223,7 +240,10 @@ auth-saml=1
 
 **Once you enable authentication with SAML that becomes the exclusive means of authentication (you can't concurrently use both PAM and SAML authentication).**
 
-> **Important:** SAML authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+::: {.callout-important}
+SAML authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+:::
+
 
 ### Configuring SAML
 
@@ -238,7 +258,10 @@ RStudio Workbench needs to be configured in order to trust the SAML assertions s
 
 #### Identity Provider Metadata Setup
 
-> **Note:** RStudio Workbench expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
+::: {.callout-note}
+RStudio Workbench expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
+:::
+
 
 The easiest way to configure RStudio Workbench is to point it to the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
 
@@ -256,7 +279,9 @@ If you want to avoid direct connectivity between your server and the IdP or if t
 auth-saml-metadata-path=/path/to/saml/metadata.xml
 ```
 
-> **Warning:** The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
+::: {.callout-warning}
+The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
+:::
 
 If your Identity Provider requires information about RStudio in order to provide metadata, see the [Manual Service Provider Setup] section below for a list of details you may need to provide about your RStudio Workbench server.
 
@@ -277,7 +302,10 @@ auth-saml-idp-sso-url=https://idp.example.com/saml/sso
 auth-saml-idp-sign-cert-path=/path/to/saml.cert
 ```
 
-> **Warning:** The metadata URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
+::: {.callout-warning}
+The metadata URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
+:::
+
 
 ### Configuring your Identity Provider with RStudio
 
@@ -285,7 +313,9 @@ In order to use SAML with RStudio Workbench you also need to register your serve
 
 #### SAML Attributes
 
-> **Important:** Your IdP must return in the assertion at least one attribute (or `NameID`) matching the user's local account username (lowercase).
+::: {.callout-important}
+Your IdP must return in the assertion at least one attribute (or `NameID`) matching the user's local account username (lowercase).
+:::
 
 By default, RStudio Workbench will look for an attribute called `Username` (case-sensitive). If you wish to use a different attribute or the assertion's `NameID` value, add the option `auth-saml-sp-attribute-username` with the appropriate value.
 
@@ -309,7 +339,10 @@ Your IdP may ask for the metadata URL or the metadata file. For the latter, you 
 
 If your IdP requires a manual configuration, the basic information about your server is in the SAML metadata.
 
-> **Note:** The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
+::: {.callout-note}
+The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
+:::
+
 
 If you cannot start RStudio configured with SAML because your IdP must be configured first, you may be asked the following information:
 
@@ -328,7 +361,9 @@ Depending on your IdP capabilities you may need to add a few more options to you
 - `auth-saml-sso-initiation` - By default RStudio Workbench will be able to initiate an authentication with SAML (SP-initiated) or to acceept an ad-hoc assertion (IdP-initiated). If you prefer just one of these flows, use this options with either `sp` or `idp` values. When set to `idp` users will be sent to the configured IdP SSO URL if a SP-initiated flow is attempted.
 - `auth-saml-sp-name-id-format` - By default RStudio Workbench will accept any NameID Format. Add this options with the values `persistent`, `transient`, `emailaddress`, or `unspecified` to make RStudio Workbench request and expect a particular format from the IdP.
 
-> **Warning:** `auth-saml-sp-name-id-format=transient` and `auth-saml-sp-attribute-username=NameID` will not be accepted as a valid combination. It would lead to undetermined usernames in each attempt.
+::: {.callout-warning}
+`auth-saml-sp-name-id-format=transient` and `auth-saml-sp-attribute-username=NameID` will not be accepted as a valid combination. It would lead to undetermined usernames in each attempt.
+:::
 
 */etc/rstudio/rserver.conf*
 
@@ -366,7 +401,9 @@ auth-saml-sp-encryption-key-path=/path/to/saml.key
 auth-saml-sp-encryption-cert-path=/path/to/saml.cert
 ```
 
-> **Warning:** These key pair files are similar to the ones used for SSL/TLS. However, for security reasons you must never use your server's own SSL/TLS key and certificate for SAML encryption.
+::: {.callout-warning}
+These key pair files are similar to the ones used for SSL/TLS. However, for security reasons you must never use your server's own SSL/TLS key and certificate for SAML encryption.
+:::
 
 This example allows the creation of a simple self-signed public certificate and private key pair that can be used for encryption for the server "localhost" (you should use your server public facing hostname instead):
 
@@ -376,7 +413,9 @@ openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -no
 
 ### SAML Request Signing
 
-> **Note:** In most situations, SAML authentication request signing is not required or even supported. Be sure your IdP requires signing before using this functionality.
+::: {.callout-note}
+In most situations, SAML authentication request signing is not required or even supported. Be sure your IdP requires signing before using this functionality.
+:::
 
 To enable support for signed SAML authentication requests, you need to set a signing method in your server configuration with the option `auth-saml-sp-request-signing-method`. The algorithms `sha1`, `sha256`, or `sha512` are supported. When in doubt, try `sha256` first which offers a good balance between security and compatibility.
 
@@ -386,11 +425,17 @@ To enable support for signed SAML authentication requests, you need to set a sig
 auth-saml-sp-request-signing-method=sha256
 ```
 
-> **Note:** By using one of the signing methods listed above the RStudio metadata will contain a `"signing"` certificate and will have the attribute `AuthnRequestsSigned` with the `true` value.
+::: {.callout-note}
+By using one of the signing methods listed above the RStudio metadata will contain a `"signing"` certificate and will have the attribute `AuthnRequestsSigned` with the `true` value.
+:::
+
 
 You will also need a key pair in the form of a public certificate file and a private RSA key, both in PEM format. If you are using [SAML Encryption], the already configured encryption key pair will also be used for request signing.
 
-> **Important:** RStudio only accepts a single key pair. You can use a key pair for **both** encryption and signing requests or one just for signing. Different key pairs for signing and encryption are not currently supported.
+::: {.callout-important}
+RStudio only accepts a single key pair. You can use a key pair for **both** encryption and signing requests or one just for signing. Different key pairs for signing and encryption are not currently supported.
+:::
+
 
 If you are not currently using SAML encryption, the following options should be added to your server:
 
@@ -404,7 +449,10 @@ auth-saml-sp-signing-key-path=/path/to/signing.key
 auth-saml-sp-signing-cert-path=/path/to/signing.cert
 ```
 
-> **Warning:** These key pair files are similar to the ones used for SSL/TLS. However, for security reasons you must never use your server's own SSL/TLS key and certificate for SAML encryption.
+::: {.callout-warning}
+These key pair files are similar to the ones used for SSL/TLS. However, for security reasons you must never use your server's own SSL/TLS key and certificate for SAML encryption.
+:::
+
 
 This example allows the creation of a simple self-signed public certificate and private key pair that can be used for encryption for the server "localhost" (you should use your server public facing hostname instead):
 
@@ -485,13 +533,18 @@ auth-openid=1
 
 **Once you enable authentication with OpenID, that becomes the exclusive means of authentication (you can't concurrently use both PAM and OpenID authentication).**
 
-> **Important:** OpenID authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+::: {.callout-important}
+OpenID authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+:::
 
 ### Configuring your OpenID Provider
 
 In order to use OpenID with RStudio Workbench you need to register your server on your OP first.
 
-> **Note:** RStudio Workbench supports the OAuth2 "Authorization Code" flow with OpenID.
+::: {.callout-note}
+RStudio Workbench supports the OAuth2 "Authorization Code" flow with OpenID.
+:::
+
 
 #### OpenID URLs
 
@@ -514,7 +567,10 @@ The `/etc/rstudio/openid-client-secret` file should have user read/write file pe
 $ sudo chmod 0600 /etc/rstudio/openid-client-secret
 ```
 
-> **Important:** The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth 2.0 authentication.
+::: {.callout-important}
+The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from your OP when registering your site for OAuth 2.0 authentication.
+:::
+
 
 ##### Client Secret Encryption
 
@@ -529,11 +585,14 @@ Use the following steps to encrypt the OpenID client secret:
 - Add or replace the `client-secret` option in the `openid-client-secret` file using the encrypted secret copied above.
 - Restart RStudio. Confirm it operates normally. You should no longer see a warning about unencrypted secret in RStudio logs.
 
-> **Note:** Alternatively, you can also "pipe" your secret to the `rstudio-server encrypt-password` command to skip the prompt. Useful when the secret is already stored elsewhere. For example:
+::: {.callout-note}
+Alternatively, you can also "pipe" your secret to the `rstudio-server encrypt-password` command to skip the prompt. Useful when the secret is already stored elsewhere. For example:
 
 ```bash
 cat secretfile | sudo rstudio-server encrypt-password
 ```
+:::
+
 
 #### OpenID Issuer and Well-Known configuration
 
@@ -565,7 +624,9 @@ Depending on your choice for the username claim your OpenID Provider may require
 auth-openid-scopes=scope1 scope2
 ```
 
-> **Important:** Quotation marks are not accepted around the scope values.
+::: {.callout-important}
+Quotation marks are not accepted around the scope values.
+:::
 
 ### Proxy Considerations
 
@@ -636,7 +697,10 @@ auth-proxy-sign-in-url=http://example.com/sign-in
 
 **Once you enable authentication with a proxy, that becomes the exclusive means of authentication (you can't concurrently use both PAM and proxied authentication).**
 
-> **Important:** Proxied authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+::: {.callout-important}
+Proxied authentication still requires [PAM Sessions] and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+:::
+
 
 ### Implementing the Proxy
 
@@ -718,14 +782,19 @@ When implementing the proxy it's important to remember that RStudio Workbench wi
 
 #### Preventing Internal Access
 
-> **Note:** In previous versions, RStudio offered the option `auth-proxy-require-hmac` to require trust signatures from the proxy, though most proxies have no straightforward means for providing this signature. Therefore, this option has been retired. Following the recommendation below mitigates the same security risks previously covered by the option. If your installation used this option, it should removed from `/etc/rstudio/rserver.conf`. RStudio will refuse to start if this option is still present and enabled.
+::: {.callout-note}
+In previous versions, RStudio offered the option `auth-proxy-require-hmac` to require trust signatures from the proxy, though most proxies have no straightforward means for providing this signature. Therefore, this option has been retired. Following the recommendation below mitigates the same security risks previously covered by the option. If your installation used this option, it should removed from `/etc/rstudio/rserver.conf`. RStudio will refuse to start if this option is still present and enabled.
+:::
+
 
 Your RStudio and proxy configuration should be done in a way where it is impossible for anything other than the proxy to make requests to RStudio. Be sure that:
 
 - RStudio is configured to listen on a network interface not accessible internally by other processes by adjusting the option `www-address`.
 - The network interface where RStudio is running must have firewall settings to prevent any connection to RStudio other than from the proxy.
 
-> **Important:** This should not be considered an exhaustive list. Please consult with your security personnel or IT administrators to determine the exact measures to protect RStudio authentication via a proxy.
+::: {.callout-important}
+This should not be considered an exhaustive list. Please consult with your security personnel or IT administrators to determine the exact measures to protect RStudio authentication via a proxy.
+:::
 
 ### Troubleshooting with Access Logs
 
@@ -753,11 +822,15 @@ AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.125 Safari/537.36" "jsmi
 
 Note that the very last item in the log file entry is `"jsmith"`. This is the username that RStudio read from the header passed by the proxy server. If this shows up as blank (`"-"`) then your proxy server isn't forwarding the header or using the correct header name in forwarding.
 
-> **Important**: Once you've concluded troubleshooting it's important that you remove the `server-access-log=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
+::: {.callout-important}
+Once you've concluded troubleshooting it's important that you remove the `server-access-log=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
+:::
 
 ## Google Accounts (deprecated) {.pro-header}
 
-> **Note:** While it is still possible to configure this authentication method, note that in future releases of RStudio, this authentication method will migrate to use OpenID Connect instead; Google itself uses OpenID as an underlying authentication mechanism. Additionally, RStudio Desktop Pro clients will be unable to connect to RStudio Workbench when it is configured to use Google Authentication due to new restrictions from Google - see [Google's Notice](https://developers.googleblog.com/2020/08/guidance-for-our-effort-to-block-less-secure-browser-and-apps.html) for more information.
+::: {.callout-note}
+While it is still possible to configure this authentication method, note that in future releases of RStudio, this authentication method will migrate to use OpenID Connect instead; Google itself uses OpenID as an underlying authentication mechanism. Additionally, RStudio Desktop Pro clients will be unable to connect to RStudio Workbench when it is configured to use Google Authentication due to new restrictions from Google - see [Google's Notice](https://developers.googleblog.com/2020/08/guidance-for-our-effort-to-block-less-secure-browser-and-apps.html) for more information.
+:::
 
 RStudio Workbench can be configured to authenticate users via Google Accounts. This enables users to log in with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio whenever they are already logged into their Google account.
 
@@ -807,7 +880,9 @@ The `/etc/rstudio/google-client-secret` file should have user read/write file pe
 $ sudo chmod 0600 /etc/rstudio/google-client-secret
 ```
 
-> **Important:** The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
+::: {.callout-important}
+The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
+:::
 
 ### Translating to Local Accounts
 
@@ -823,7 +898,10 @@ One problem with creating local accounts that match Google email addresses is th
 $ sudo adduser --force-badname <username>
 ```
 
-> **Important:** The `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS or SLES systems.
+::: {.callout-important}
+ The `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS or SLES systems.
+:::
+
 
 If the users you are creating will only be accessing the server via RStudio, you may also want to disable their ability to log in as a normal interactive user and to specify that they have no password. For example:
 
@@ -918,7 +996,9 @@ Users have an option to stay signed in across browser sessions when using PAM or
 auth-stay-signed-in-days=7
 ```
 
-> **Warning:** This setting is deprecated in favor of the `auth-timeout-minutes` setting for additional security. See [Inactivity Timeout] above for more information.
+::: {.callout-warning}
+This setting is deprecated in favor of the `auth-timeout-minutes` setting for additional security. See [Inactivity Timeout] above for more information.
+:::
 
 Note that for this setting to take effect, `auth-timeout-minutes` must be set to 0.
 

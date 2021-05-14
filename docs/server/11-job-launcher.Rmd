@@ -8,7 +8,9 @@ knit: quarto render
 
 The RStudio Job Launcher provides the ability for RStudio Workbench to start processes within various batch processing systems (e.g., Slurm) and container orchestration platforms (e.g., Kubernetes). RStudio Workbench integrates with the Job Launcher to allow you to run your R Sessions within your compute cluster software of choice, and allows you to containerize your sessions for maximum process isolation and operations efficiency. Furthermore, users can submit standalone adhoc jobs to your compute cluster(s) to run computationally expensive R scripts.
 
-> **Note** Integration with the Job Launcher is not enabled in all editions of RStudio Workbench. You can run `rstudio-server license-manager status` to see if the Launcher is enabled. If it isn't, contact <sales@rstudio.com> to purchase a license with the Job Launcher enabled.
+::: {.callout-note}
+Integration with the Job Launcher is not enabled in all editions of RStudio Workbench. You can run `rstudio-server license-manager status` to see if the Launcher is enabled. If it isn't, contact <sales@rstudio.com> to purchase a license with the Job Launcher enabled.
+:::
 
 ## Configuration {#launcher-configuration}
 
@@ -373,7 +375,9 @@ Once it is configured, you can run the Job Launcher by invoking the command `sud
 
 Both RStudio Workbench and the Job Launcher services can be load balanced, providing maximum scalability and redundancy. When using the RStudio Workbench load balancer with the Launcher, it is generally sufficient to simply have each Workbench node point to its own node-local Launcher service via `rserver.conf` configuration - no external load balancer needs to control access to the Launcher itself.
 
-> **Note:** in this mode, when using the local Launcher, sessions will be balanced according to the setting you have defined under `balancer` in */etc/rstudio/load-balancer*.
+::: {.callout-note}
+In this mode, when using the local Launcher, sessions will be balanced according to the setting you have defined under `balancer` in */etc/rstudio/load-balancer*.
+:::
 
 However, in some cases, you may want to scale the Job Launcher separately from RStudio Workbench. For example, if your Launcher cluster needs to exist in a different network for security reasons, such as to limit node connectivity to backend services (e.g., Kubernetes). In such cases, you will need to scale the Job Launcher separately via an external load balancer, and Workbench should be configured to point to this load balanced instance of the Job Launcher. In most cases, the external load balancer should be configured for sticky sessions, which will ensure that each instance of Workbench connects to just one Job Launcher node, providing the most consistent view of the current job state. For more information on configuring the Job Launcher for load balancing, see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html).
 

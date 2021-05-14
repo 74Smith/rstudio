@@ -126,9 +126,14 @@ XDG_DATA_HOME=/mnt/storage/$USER
 
 The `env-vars` file is reloaded, and the environment variables set again, when the server process receives a `SIGHUP` signal. See [Reloading Configuration] for an example.
 
-> **Note:** This technique cannot be used to set the specific environment variables `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, because those variables control where configuration files are loaded from, and `env-vars` is *itself* a configuration file. Use your system's service manage to set those variables as described in [Alternate Configuration File Location].
+::: {.callout-note}
+This technique cannot be used to set the specific environment variables `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, because those variables control where configuration files are loaded from, and `env-vars` is *itself* a configuration file. Use your system's service manage to set those variables as described in [Alternate Configuration File Location].
+:::
 
-> **Note:** With the exception of XDG variables, environment variables set for the server process are not generally forwarded to individual R sessions. To set environment variables such as `HTTP_PROXY` for all R sessions on the server, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when R sessions are initialized (see [Profile Script Execution]).
+::: {.callout-note}
+With the exception of XDG variables, environment variables set for the server process are not generally forwarded to individual R sessions. To set environment variables such as `HTTP_PROXY` for all R sessions on the server, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when R sessions are initialized (see [Profile Script Execution]).
+:::
+
 
 ### Stopping and Starting
 
@@ -242,7 +247,9 @@ $ sudo rstudio-server add-user <username> <0 or 1>
 
 Specifying a 0 in the above command will add the user without admin privilege; specify a 1 to grant admin privilege.
 
-> **Note:** Users set as administrators in this way will be `Admin Superusers`. See [Administrator Superusers].
+::: {.callout-note}
+Users set as administrators in this way will be `Admin Superusers`. See [Administrator Superusers].
+:::
 
 ### Changing the admin status of a user {.pro-header}
 

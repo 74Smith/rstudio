@@ -77,7 +77,9 @@ connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&option
 
 Available PostgreSQL connection string parameters are documented in the [official PostgreSQL documentation](https://www.postgresql.org/docs/10/libpq-connect.html#LIBPQ-PARAMKEYWORDS).
 
-> **Note:** The password in `connection-uri` may contain characters that may need to be URL-encoded to work properly. Avoid encoding the password by using the separate `password` field in the configuration.
+::: {.callout-note}
+The password in `connection-uri` may contain characters that may need to be URL-encoded to work properly. Avoid encoding the password by using the separate `password` field in the configuration.
+:::
 
 #### SSL
 
@@ -123,11 +125,13 @@ Use the following steps to encrypt the PostgreSQL password:
 - Add or replace the `password` option in the `database.conf` file using the encrypted password copied above.
 - Restart RStudio. Confirm it operates normally. You should no longer see a warning about plain-text password in RStudio logs.
 
-> **Note:** Alternatively, you can also "pipe" your password to the `rstudio-server encrypt-password` command to skip the prompt. Useful when the password is already stored elsewhere. For example:
+::: {.callout-note}
+Alternatively, you can also "pipe" your password to the `rstudio-server encrypt-password` command to skip the prompt. Useful when the password is already stored elsewhere. For example:
 
 ```bash
 cat passwordfile | sudo rstudio-server encrypt-password
 ```
+:::
 
 The password encryption uses the `secure-cookie-key` value. By default RStudio generates this key during installation and stores it in `/var/lib/rstudio-server/secure-cookie-key`.
 
@@ -163,4 +167,7 @@ The following steps should be taken to perform a successful migration from SQLit
 4. Run the command `sudo rstudio-server migrate-db`. Watch for the output and confirm that the migration was successful.
 5. Once the data has been imported to the new database, restart RStudio.
 
-> **Note:** The migration from PostgreSQL to SQLite is not currently supported.
+::: {.callout-note}
+The migration from PostgreSQL to SQLite is not currently supported.
+:::
+

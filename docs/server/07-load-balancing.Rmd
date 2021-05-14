@@ -22,13 +22,19 @@ Key characteristics of the RStudio Workbench load balancer include:
 
 4. Works standalone or can be integrated with other front-end load balancing environments.
 
-> **Note:** The standalone load balance and higher availability characteristics of RStudio Workbench are an exception among RStudio products. RStudio Connect and Shiny Server will require a front-end load balancing under the same scenarios. The use of an external load balancer can still be beneficial in a failover setup. See [External Load Balancers] below for details.
+::: {.callout-note}
+The standalone load balance and higher availability characteristics of RStudio Workbench are an exception among RStudio products. RStudio Connect and Shiny Server will require a front-end load balancing under the same scenarios. The use of an external load balancer can still be beneficial in a failover setup. See [External Load Balancers] below for details.
+:::
+
 
 ## Load Balancing vs. Job Launcher
 
 The [Job Launcher] is another method supported by RStudio Workbench to achieve **increased capacity** by allowing sessions to run using a compatible computing infrastructure (i.e. Kubernetes). However, the Job Launcher does not aim to provide **higher availability**. At least two RStudio Workbench nodes in a load balancing configuration are still required to provide service continuity in failover scenarios.
 
-> **Note:** The Job Launcher itself can have its own load balancing strategy in place. See the loading balancing section in the [Job Launcher] documentation for more details.
+::: {.callout-note}
+The Job Launcher itself can have its own load balancing strategy in place. See the loading balancing section in the [Job Launcher] documentation for more details.
+:::
+
 
 ## Configuration {#lb-configuration}
 
@@ -47,8 +53,10 @@ There are several requirements for nodes within RStudio clusters:
 5. User home directories must be accessible via **shared storage** (e.g.
    all nodes mounting the same NFS volume).
    
-   > **Note:** Due to high latencies, use of EFS (Elastic File System) for home directories within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
-   
+   ::: {.callout-note}
+   Due to high latencies, use of EFS (Elastic File System) for home directories     within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
+   :::
+
 6. An explicit server-wide shared storage path also must be defined. See the [Shared Storage] section for additional details. 
 
 7. RStudio must be configured to use a [PostgreSQL] database, and an empty database must be present for RStudio to write important cross-node state. If you have previously run RStudio with a [SQLite] database, it is strongly advised that you execute the database [Migration] to the PostgreSQL database first. For more information, see [Database].
@@ -398,7 +406,9 @@ The recommended SSL configuration depends on which access topology you've deploy
 
 For a Single Node Routing deployment, you would configure each node of the cluster to use SSL as described in the [Secure Sockets (SSL)] section. The nodes will then use SSL for both external and intra-machine communication.
 
-> **Note:** In this configuration, you must ensure that your `load-balancer` file lists the hostname in the same format listed on host's SSL certificate in the Common Name (CN) or Subject Alternative Name (SAN) field, so that the nodes are able to validate each others' certificates when connecting.
+::: {.callout-note}
+In this configuration, you must ensure that your `load-balancer` file lists the hostname in the same format listed on host's SSL certificate in the Common Name (CN) or Subject Alternative Name (SAN) field, so that the nodes are able to validate each others' certificates when connecting.
+:::
 
 #### Multiple Node Routing
 
