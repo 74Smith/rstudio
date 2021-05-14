@@ -39,6 +39,7 @@ namespace log {
 #define kRotate            "rotate"
 #define kMaxSizeMb         "max-size-mb"
 #define kRotateDays        "rotate-days"
+#define kWarnSyslog        "warn-syslog"
 #define kLogConfFile       "logging.conf"
 
 #define kLogLevelEnvVar    "RS_LOG_LEVEL"
@@ -169,7 +170,8 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
          kRotate, defaultOptions.doRotation(),
          kLogFileIncludePid, defaultOptions.includePid(),
          kMaxSizeMb, defaultOptions.getMaxSizeMb(),
-         kRotateDays, defaultOptions.getRotationDays());
+         kRotateDays, defaultOptions.getRotationDays(),
+         kWarnSyslog, defaultOptions.warnSyslog());
    }
 
    void operator()(const StdErrLogOptions& options)
@@ -191,7 +193,8 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
          kMaxSizeMb, options.getMaxSizeMb(),
          kLogFileIncludePid, options.includePid(),
          kLogFileMode, options.getFileMode(),
-         kRotateDays, options.getRotationDays());
+         kRotateDays, options.getRotationDays(),
+         kWarnSyslog, options.warnSyslog());
    }
 
    ConfigProfile& profile_;
@@ -224,6 +227,11 @@ LogOptions::LogOptions(const std::string& executableName,
    lowestLogLevel_(logLevel)
 {
    initProfile();
+}
+
+FilePath LogOptions::defaultLogDirectory()
+{
+   return kDefaultLogPath;
 }
 
 void LogOptions::initProfile()
@@ -398,7 +406,7 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
          std::vector<ConfigProfile::Level> levels = getLevels(loggerName);
 
          std::string logDir, fileMode, messageFormatStr;
-         bool rotate, includePid;
+         bool rotate, includePid, warnSyslog;
          double maxSizeMb;
          int rotateDays;
 
@@ -408,8 +416,9 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
          profile_.getParam(kLogFileIncludePid, &includePid, levels);
          profile_.getParam(kLogFileMode, &fileMode, levels);
          profile_.getParam(kRotateDays, &rotateDays, levels);
+         profile_.getParam(kWarnSyslog, &warnSyslog, levels);
 
-         return FileLogOptions(FilePath(logDir), fileMode, maxSizeMb, rotateDays, rotate, includePid);
+         return FileLogOptions(FilePath(logDir), fileMode, maxSizeMb, rotateDays, rotate, includePid, warnSyslog);
       }
 
       case LoggerType::kStdErr:

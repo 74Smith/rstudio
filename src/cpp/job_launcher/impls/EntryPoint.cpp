@@ -82,7 +82,7 @@ ProgramStatus initialize(
 
    // initialize system log so we capture all errors including ones which occur reading the config file
    log::setProgramId(pluginName);
-   initializeSystemLog(pluginName, log::LogLevel::INFO);
+   initializeLog(pluginName, log::LogLevel::INFO);
 
    std::shared_ptr<log::ILogDestination> stderrLogDestination = log::getStderrLogDestination();
    if (!stderrLogDestination)
@@ -191,12 +191,14 @@ ProgramStatus initialize(
    // initialize debug logging if requested
    if (options->enableDebugLogging())
    {
+      core::log::FileLogOptions opts(options->loggingDir(), false);
+
       log::addLogDestination(std::shared_ptr<log::ILogDestination>(
          new log::FileLogDestination(core::system::generateShortenedUuid(),
                                      log::LogLevel::DEBUG,
                                      log::LogMessageFormatType::PRETTY,
                                      pluginName,
-                                     options->loggingDir())));
+                                     opts)));
    }
 
    comms.reset(new impls::FrameworkCommunicator(

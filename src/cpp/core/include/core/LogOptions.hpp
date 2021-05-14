@@ -78,6 +78,8 @@ public:
 
    std::vector<std::string> loggerOverrides() const;
 
+   static FilePath defaultLogDirectory();
+
 private:
    void initProfile();
 

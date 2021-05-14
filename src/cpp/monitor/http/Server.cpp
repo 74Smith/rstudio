@@ -111,7 +111,7 @@ public:
          log::LogLevel::WARN,
          log::LogMessageFormatType::PRETTY,
          kMonitorLogFileStem,
-         log::FileLogOptions(logDirectory),
+         log::FileLogOptions(logDirectory, false),
          false)
    {
    }

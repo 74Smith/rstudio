@@ -339,6 +339,7 @@ log-level=debug
 logger-type=file
 max-size-mb=10
 rotate-days=7
+warn-syslog=0
 
 [file-locking]
 log-dir=/var/log/file-locking
@@ -367,6 +368,7 @@ log-file-include-pid     | Whether to include the process id in the filename. Us
 rotate                   | Whether or not to rotate the log file as it reaches maximum size. Can be `0` (false) or `1` (true) | `1` (true)
 max-size-mb              | Maximum allowable size of the file before it is rotated. Only applicable if rotate is enabled.     | `2` (MB)
 rotate-days              | Number of days before a log file is rotated. Set to `0` to disable rotation by time. Only applicable if rotate is enabled. | `7`
+warn-syslog              | Whether or not to also send warn/error logs to syslog in addition to file for better admin visibility. | `1` (true)
 
 Note that if it does not exist, the specified `log-dir` will be created automatically with full 777 permissions. This ensures that all processes and users can write logs to that directory. If you want to use stricter permissioning, you should ensure that the directory is created with the desired permissions before starting any RStudio services.
 

@@ -125,7 +125,7 @@ void printVersion()
 void initLog(const std::string& programId, core::log::LogLevel logLevel)
 {
    core::log::setProgramId(programId);
-   initializeSystemLog(programId, logLevel);
+   initializeLog(programId, logLevel);
 }
 
 } // anyonymous namespace
@@ -239,6 +239,7 @@ int main (int argc, char * const argv[])
    // initialize debug logging if requested
    if (config.enableDebugLogging())
    {
+      core::log::FileLogOptions options(config.loggingDir(), false);
       core::log::addLogDestination(
          std::shared_ptr<core::log::ILogDestination>(
             new core::log::FileLogDestination(
@@ -246,7 +247,7 @@ int main (int argc, char * const argv[])
                log::LogLevel::DEBUG,
                log::LogMessageFormatType::PRETTY,
                "rstudio-launcher",
-               config.loggingDir())));
+               options)));
    }
 
    // ensure that we can dump if something goes wrong

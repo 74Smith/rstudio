@@ -35,6 +35,7 @@
 
 #ifndef _WIN32
 #include <shared_core/system/PosixSystem.hpp>
+#include <shared_core/system/SyslogDestination.hpp>
 #endif
 
 namespace rstudio {
@@ -48,7 +49,20 @@ FileLogOptions::FileLogOptions(FilePath in_directory) :
    m_maxSizeMb(s_defaultMaxSizeMb),
    m_rotationDays(s_defaultRotationDays),
    m_doRotation(s_defaultDoRotation),
-   m_includePid(s_defaultIncludePid)
+   m_includePid(s_defaultIncludePid),
+   m_warnSyslog(s_defaultWarnSyslog)
+{
+}
+
+FileLogOptions::FileLogOptions(FilePath in_directory,
+                               bool in_warnSyslog) :
+   m_directory(std::move(in_directory)),
+   m_fileMode(s_defaultFileMode),
+   m_maxSizeMb(s_defaultMaxSizeMb),
+   m_rotationDays(s_defaultRotationDays),
+   m_doRotation(s_defaultDoRotation),
+   m_includePid(s_defaultIncludePid),
+   m_warnSyslog(in_warnSyslog)
 {
 }
 
@@ -58,13 +72,15 @@ FileLogOptions::FileLogOptions(
    double in_maxSizeMb,
    int in_rotationDays,
    bool in_doRotation,
-   bool in_includePid) :
+   bool in_includePid,
+   bool in_warnSyslog) :
       m_directory(std::move(in_directory)),
       m_fileMode(std::move(in_fileMode)),
       m_maxSizeMb(in_maxSizeMb),
       m_rotationDays(in_rotationDays),
       m_doRotation(in_doRotation),
-      m_includePid(in_includePid)
+      m_includePid(in_includePid),
+      m_warnSyslog(in_warnSyslog)
 {
 }
 
@@ -93,9 +109,44 @@ bool FileLogOptions::doRotation() const
    return m_doRotation;
 }
 
+bool FileLogOptions::warnSyslog() const
+{
+   return m_warnSyslog;
+}
+
 bool FileLogOptions::includePid() const
 {
    return m_includePid;
+}
+
+void FileLogOptions::setDirectory(const FilePath& in_directory)
+{
+   m_directory = in_directory;
+}
+
+void FileLogOptions::setFileMode(const std::string& in_fileMode)
+{
+   m_fileMode = in_fileMode;
+}
+
+void FileLogOptions::setMaxSizeMb(double in_maxSizeMb)
+{
+   m_maxSizeMb = in_maxSizeMb;
+}
+
+void FileLogOptions::setDoRotation(bool in_doRotation)
+{
+   m_doRotation = in_doRotation;
+}
+
+void FileLogOptions::setRotationDays(int in_rotationDays)
+{
+   m_rotationDays = in_rotationDays;
+}
+
+void FileLogOptions::setWarnSyslog(bool in_warnSyslog)
+{
+   m_warnSyslog = in_warnSyslog;
 }
 
 // FileLogDestination ==================================================================================================
@@ -297,6 +348,7 @@ struct FileLogDestination::Impl
    std::string LogName;
    boost::mutex Mutex;
    std::shared_ptr<std::ostream> LogOutputStream;
+   std::shared_ptr<core::system::SyslogDestination> SyslogDest;
 };
 
 FileLogDestination::FileLogDestination(
@@ -309,6 +361,16 @@ FileLogDestination::FileLogDestination(
       ILogDestination(in_id, in_logLevel, in_formatType, in_reloadable),
       m_impl(new Impl(in_programId, std::move(in_logOptions)))
 {
+#ifndef _WIN32
+   if (in_logOptions.warnSyslog())
+   {
+      // We need to duplicate warn/error logs to syslog
+      // To accomplish this, we will manage or own SyslogDestination which we will
+      // forward logging calls to
+      m_impl->SyslogDest = std::make_shared<core::system::SyslogDestination>(
+               in_id, log::LogLevel::WARN, in_formatType, in_programId);
+   }
+#endif
 }
 
 FileLogDestination::~FileLogDestination()
@@ -329,6 +391,9 @@ void FileLogDestination::refresh(const RefreshParams& in_refreshParams)
       // that we can continue writing to the log if we just changed our running user
       m_impl->chownLogs(m_impl->LogFile, in_refreshParams.newUser.get());
    }
+
+   if (m_impl->SyslogDest)
+      m_impl->SyslogDest->refresh();
 #endif
 }
 
@@ -364,6 +429,10 @@ void FileLogDestination::writeLog(LogLevel in_logLevel, const std::string& in_me
          (*m_impl->LogOutputStream) << in_message;
          m_impl->LogOutputStream->flush();
       }
+
+      // Finally, send warn and error to syslog if configured
+      if (in_logLevel < LogLevel::WARN && m_impl->SyslogDest)
+         m_impl->SyslogDest->writeLog(in_logLevel, in_message);
    }
    catch (...)
    {

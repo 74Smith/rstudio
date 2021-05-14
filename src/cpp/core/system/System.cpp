@@ -365,6 +365,13 @@ Error initializeLog(const std::string& programIdentity,
    return Success();
 }
 
+Error initializeLog(const std::string& programIdentity,
+                    log::LogLevel logLevel,
+                    bool enableConfigReload)
+{
+   return initializeLog(programIdentity, logLevel, log::LogOptions::defaultLogDirectory(), enableConfigReload);
+}
+
 void initFileLogDestination(log::LogLevel level, FilePath defaultLogDir)
 {
    std::shared_ptr<log::ILogDestination> fileLog = log::getFileLogDestination();

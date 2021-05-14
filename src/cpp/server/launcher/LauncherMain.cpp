@@ -435,7 +435,7 @@ int main(int argc, char * const argv[])
    {
       // initialize log
       core::log::setProgramId(kProgramIdentity);
-      system::initializeSystemLog(kProgramIdentity, core::log::LogLevel::WARN);
+      system::initializeLog(kProgramIdentity, core::log::LogLevel::WARN);
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);

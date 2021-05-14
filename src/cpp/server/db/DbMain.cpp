@@ -251,7 +251,7 @@ int main(int argc, char * const argv[])
    {
       // initialize log
       log::setProgramId("rserver-db");
-      core::system::initializeSystemLog("rserver-db", core::log::LogLevel::WARN);
+      core::system::initializeLog("rserver-db", core::log::LogLevel::WARN);
 
       // catch unhandled exceptions
       Error error = crash_handler::initialize();

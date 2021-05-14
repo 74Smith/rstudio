@@ -230,7 +230,7 @@ int main(int argc, char * const argv[])
       // initialize log
       const char * const kProgramIdentity = "rserver-admin";
       rstudio::core::log::setProgramId(kProgramIdentity);
-      rstudio::core::system::initializeSystemLog(
+      rstudio::core::system::initializeLog(
          kProgramIdentity,
          rstudio::core::log::LogLevel::WARN);
 

@@ -549,7 +549,7 @@ int main(int argc, char * const argv[])
 {
    try
    {
-      Error error = core::system::initializeSystemLog(kProgramIdentity, core::log::LogLevel::WARN, false);
+      Error error = core::system::initializeLog(kProgramIdentity, core::log::LogLevel::WARN, false);
       if (error)
       {
          core::log::writeError(error, std::cerr);

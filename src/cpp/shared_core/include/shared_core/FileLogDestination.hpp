@@ -53,12 +53,24 @@ public:
    /**
     * @brief Constructor.
     *
+    * This constructor is intentionally not explicit to allow for conversion from FilePath to FileLogOptions.
+    *
+    * @param in_directory      The directory in which to create log files.
+    * @param in_warnSyslog     Whether or not to also send warn/error logs to syslog for admin visibility.
+    */
+   FileLogOptions(FilePath in_directory,
+                  bool in_warnSyslog);
+
+   /**
+    * @brief Constructor.
+    *
     * @param in_directory      The directory in which to create log files.
     * @param in_fileMode       The permissions to set on log files.
     * @param in_maxSizeMb      The maximum size of log files, in MB, before they are rotated and/or overwritten.
     * @param in_rotationDays   The number of days a log file should be kept before being rotated.
     * @param in_doRotation     Whether to rotate log files or not.
-    * @param in_includePid     Whether to include the PID of the process in the logs.
+    * @param in_includePid     Whether to include the PID of the process in the log filename.
+    * @param in_warnSyslog     Whether or not to also send warn/error logs to syslog for admin visibility.
     */
    FileLogOptions(
       FilePath in_directory,
@@ -66,7 +78,8 @@ public:
       double in_maxSizeMb,
       int in_rotationDays,
       bool in_doRotation,
-      bool in_includePid);
+      bool in_includePid,
+      bool in_warnSyslog);
 
    /**
     * @brief Gets the directory where log files should be written.
@@ -104,11 +117,70 @@ public:
    bool doRotation() const;
 
    /**
-    * @brief Returns whether or not to include the PID in the logs.
+    * @brief Returns whether or not to include the PID in the log filename.
     *
-    * @return True if the PID should be included in the logs; false otherwise.
+    * @return True if the PID should be included in the log filename; false otherwise.
     */
    bool includePid() const;
+
+   /**
+    * @brief Returns whether or not to also send warn/error logs to syslog for admin visibility.
+    *
+    * @return True if warn/error logs should be duplicated to syslog; false otherwise.
+    */
+   bool warnSyslog() const;
+
+   /**
+    * @brief Sets the directory where log files should be written.
+    *
+    * * @param in_directory      The directory in which to create log files.
+    *
+    */
+   void setDirectory(const FilePath& in_directory);
+
+   /**
+    * @brief Sets the permissions with which the log files should be created.
+    *
+    * @param in_fileMode      The permissions to set on log files.
+    *
+    */
+   void setFileMode(const std::string& in_fileMode);
+
+   /**
+    * @brief Sets the maximum size of the log files, in MB.
+    *
+    * @param in_maxSizeMb  The maximum size of log files, in MB, before they are rotated and/or overwritten.
+    */
+   void setMaxSizeMb(double in_maxSizeMb);
+
+   /**
+    * @brief Sets the number of days a log file should persist before being rotated.
+    *
+    * @param in_rotationDays   The number of days a log file should be kept before being rotated.
+    */
+   void setRotationDays(int in_rotationDays);
+
+   /**
+    * @brief Sets whether or not to rotate log files before overwriting them.
+    *
+    * @param in_doRotation     Whether to rotate log files or not.
+    */
+   void setDoRotation(bool in_doRotation);
+
+   /**
+    * @brief Sets whether or not to include the PID of the process in the log filename.
+    *
+    * @param in_includePid   Whether to include the PID of the process in the log file name.
+    */
+   void setIncludePid(bool in_includePid);
+
+   /**
+    * @brief Sets whether or not to also send warn/error logs to syslog for admin visibility.
+    *
+    * @param in_warnSyslog Whether or not to also send warn/error logs to syslog for admin visibility.
+    */
+   void setWarnSyslog(bool in_warnSyslog);
+
 
 private:
    // Default values.
@@ -117,6 +189,7 @@ private:
    static constexpr int s_defaultRotationDays = 7;
    static constexpr bool s_defaultDoRotation = true;
    static constexpr bool s_defaultIncludePid = false;
+   static constexpr bool s_defaultWarnSyslog = true;
 
    // The directory where log files should be written.
    FilePath m_directory;
@@ -135,6 +208,9 @@ private:
 
    // Whether to include the PID in logs.
    bool m_includePid;
+
+   // Whetheror not to also send warn/error logs to syslog for admin visibility.
+   bool m_warnSyslog;
 };
 
 /**
