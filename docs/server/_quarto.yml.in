@@ -45,6 +45,8 @@ format:
     classoption: oneside
     geometry: margin=1in
     fontsize: 11pt
+    header-includes: |
+      \renewcommand{\maketitle}{}
     include-before-body: cover.tex
   epub: default
   docx: default
