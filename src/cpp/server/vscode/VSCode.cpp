@@ -216,7 +216,7 @@ FilePath localExtensionsDir(const core::system::User& user)
 bool localExtensionInstalled(const core::system::User& user)
 {
    FilePath dir = localExtensionsDir(user);
-   return dir.exists() && dir.completePath(extensionDirectoryName()).exists();
+   return dir.exists() && dir.completePath(extensionDownloadName()).exists();
 }
 
 Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable)
