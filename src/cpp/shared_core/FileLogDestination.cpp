@@ -122,7 +122,10 @@ struct FileLogDestination::Impl
             if (part.empty())
                continue;
 
-            path = path.completeChildPath(part);
+            Error error = path.completeChildPath(part, path);
+            if (error)
+               return;
+
             if (!path.exists())
             {
                Error error = path.ensureDirectory();
@@ -184,9 +187,9 @@ struct FileLogDestination::Impl
 
       std::string stem = logFile.getStem();
       stem = stem.substr(0, stem.find_first_of('.'));
-      FilePath rotatedLogFile =
-            FilePath(LogOptions.getDirectory()).
-            completeChildPath(stem + "." + numberStr + ".log");
+
+      FilePath rotatedLogFile;
+      FilePath(LogOptions.getDirectory()).completeChildPath(stem + "." + numberStr + ".log", rotatedLogFile);
 
       return rotatedLogFile;
    }
