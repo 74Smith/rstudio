@@ -2,14 +2,17 @@ project:
   type: book
 
 book:
-  title: "RStudio Workbench Edition ${CPACK_PACKAGE_VERSION}"
+  title: "RStudio Workbench ${CPACK_PACKAGE_VERSION}"
   subtitle: "Administration Guide"
   date: "${TODAY}"
+  logo: logo.png
   output-file: "rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide"
   downloads: [docx, pdf, epub]
   sharing: [twitter, facebook, linkedin]
   site-url: https://docs.rstudio.com/ide/server-pro/
   repo-url: https://github.com/rstudio/rstudio/
+  sidebar:
+    style: docked
   chapters:
     - index.Rmd
     - server-management.Rmd
