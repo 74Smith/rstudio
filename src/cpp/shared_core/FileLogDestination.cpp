@@ -119,6 +119,9 @@ struct FileLogDestination::Impl
          FilePath path("/");
          for (const auto& part : pathParts)
          {
+            if (part.empty())
+               continue;
+
             path = path.completeChildPath(part);
             if (!path.exists())
             {
