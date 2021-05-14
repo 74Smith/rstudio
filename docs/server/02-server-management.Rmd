@@ -370,6 +370,8 @@ rotate-days              | Number of days before a log file is rotated. Set to `
 
 Note that if it does not exist, the specified `log-dir` will be created automatically with full 777 permissions. This ensures that all processes and users can write logs to that directory. If you want to use stricter permissioning, you should ensure that the directory is created with the desired permissions before starting any RStudio services.
 
+It is expected that any log files not owned by the `root` user will still be modifiable by `root`. You must ensure that the log directory that you specified is not a root squash mount, otherwise logs will not be writeable during initialization of RStudio processes.
+
 #### List of Logging Sections
 
 The following is a list of logging sections that may be used within the logging configuration file.
