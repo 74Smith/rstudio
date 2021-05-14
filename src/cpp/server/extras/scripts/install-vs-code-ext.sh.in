@@ -3,7 +3,7 @@
 
 set -e
 
-default_ext_version=0.0.53
+default_ext_version=1.0.2
 
 while getopts d:lv: flag
 do
