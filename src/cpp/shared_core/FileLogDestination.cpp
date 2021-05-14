@@ -265,8 +265,8 @@ struct FileLogDestination::Impl
       {
          std::time_t lastWrite = LogFile.getLastWriteTime();
          boost::posix_time::ptime lastWriteTime = lastWrite != 0 ? core::system::date_time::timeFromStdTime(lastWrite) :
-                                                                   boost::posix_time::second_clock::local_time();
-         boost::posix_time::ptime now = boost::posix_time::second_clock::local_time();
+                                                                   boost::posix_time::second_clock::universal_time();
+         boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
 
          if (LogFile.getSize() >= maxSize ||
             (LogOptions.getRotationDays() != 0 && (now - lastWriteTime) > boost::posix_time::hours(24) * LogOptions.getRotationDays()))
