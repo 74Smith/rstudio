@@ -6,7 +6,7 @@
 unlink('_book', recursive = TRUE)
 
 # render various versions
-quarto render --to all -P 'version:${CPACK_PACKAGE_VERSION}'
+quarto render --to all
 
 # build zipfile for transfer
 oldwd <- setwd('_book')

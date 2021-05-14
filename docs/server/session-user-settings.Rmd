@@ -5,6 +5,7 @@ knit: quarto render
 # Session User Settings
 
 The following table enumerates the settings supported in the user (or system) `rstudio-prefs.json` file, along with their type, allowable values, and defaults. 
+
 ```{r, echo = FALSE}
 # Read the schema from the repo
 json <- jsonlite::read_json("../../src/cpp/session/resources/schema/user-prefs-schema.json")

@@ -6,37 +6,40 @@ book:
   subtitle: "Administration Guide"
   date: "${TODAY}"
   output-file: "rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide"
-  download: [docx, pdf, epub]
+  downloads: [docx, pdf, epub]
   sharing: [twitter, facebook, linkedin]
   site-url: https://docs.rstudio.com/ide/server-pro/
   repo-url: https://github.com/rstudio/rstudio/
   chapters:
     - index.Rmd
-    - 02-server-management.Rmd
-    - 03-user-authentication.Rmd
-    - 04-access-and-security.Rmd
-    - 05-r-sessions.Rmd
-    - 06-r-versions.Rmd
-    - 07-load-balancing.Rmd
-    - 08-auditing-and-monitoring.Rmd
-    - 09-license-management.Rmd
-    - 10-data-connectivity.Rmd
-    - 11-job-launcher.Rmd
-    - 12-tutorial-api.Rmd
-    - 13-jupyter-sessions.Rmd
-    - 14-vscode-sessions.Rmd
-    - 15-database.Rmd
-    - 16-hardening.Rmd
+    - server-management.Rmd
+    - authenticating-users.Rmd
+    - access-and-security.Rmd
+    - r-sessions.Rmd
+    - r-versions-1.Rmd
+    - load-balancing.Rmd
+    - auditing-and-monitoring.Rmd
+    - license-management.Rmd
+    - data-connectivity.Rmd
+    - job-launcher.Rmd
+    - tutorial-api.Rmd
+    - jupyter-sessions.Rmd
+    - vscode-sessions-preview.Rmd
+    - database.Rmd
+    - hardening.Rmd
   appendices:
-    - 99-A-session-user-settings.Rmd
-    - 99-B-rstudio-ide-commands.Rmd
-    - 99-C-r-package-dependencies.Rmd
-    - 99-D-rstudio-configuration.Rmd
+    - session-user-settings.Rmd
+    - rstudio-ide-commands.Rmd
+    - r-package-dependencies.Rmd
+    - rstudio-server-configuration.Rmd
+
+number-depth: 2
 
 format:
   html:
+    theme: cosmo
     css: styles/guide.css
-    include-in-header: google_analytics.html 
+    include-in-header: google_analytics.html
   pdf:
     documentclass: book
     classoption: oneside
@@ -46,5 +49,3 @@ format:
   epub: default
   docx: default
 
-params:
-  version: "${CPACK_PACKAGE_VERSION}"

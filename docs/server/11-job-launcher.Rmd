@@ -3,7 +3,7 @@ knit: quarto render
 ---
 
 # Job Launcher {.pro-header}
- 
+
 ## Overview
 
 The RStudio Job Launcher provides the ability for RStudio Workbench to start processes within various batch processing systems (e.g., Slurm) and container orchestration platforms (e.g., Kubernetes). RStudio Workbench integrates with the Job Launcher to allow you to run your R Sessions within your compute cluster software of choice, and allows you to containerize your sessions for maximum process isolation and operations efficiency. Furthermore, users can submit standalone adhoc jobs to your compute cluster(s) to run computationally expensive R scripts.
@@ -16,7 +16,7 @@ Integration with the Job Launcher is not enabled in all editions of RStudio Work
 
 ### Job Launcher Configuration
 
-Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html) for supported configuration options. If the Launcher was installed with RStudio Workbench, a default working configuration that uses the Local plugin is installed for your convenience.
+Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/99.9.9/index.html) for supported configuration options. If the Launcher was installed with RStudio Workbench, a default working configuration that uses the Local plugin is installed for your convenience.
 
 The Launcher configuration parameter `admin-group` should be configured to the group value of the RStudio Workbench server user, specified in the `server-user` configuration parameter in `rserver.conf` (which defaults to  rstudio-server). This makes the server user a Job Launcher admin, which is necessary to properly launch sessions on behalf of other users.
 
@@ -35,13 +35,13 @@ Config Option | Description | Required (Y/N) | Default Value
 launcher-sessions-enabled | Enables launching of rsession processes via the Job Launcher. This must be enabled to use the Job Launcher. | **N** | 0
 launcher-address | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf` configuration value). If using the default launcher configuration that ships with RStudio, this should be `localhost` (assuming you run the launcher side-by-side with RStudio Workbench). | **Y** |
 launcher-port | Port that the launcher is listening on. Only required if not using unix domain sockets. If using the default launcher configuration that ships with RStudio, this should be `5559`. | **Y** |
-launcher-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **N** | 
+launcher-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **N** |
 launcher-sessions-callback-address | Address (HTTP or HTTPS) of RStudio Workbench that will be used by launcher sessions to communicate back for project sharing and launcher features. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. If RStudio is configured to use SSL, you must also ensure that the callback address hostname matches the FQDN of the Common Name or one of the Subject Alternate Names on the HTTPS certificate. See the example configuration below for more details. | **Y** |
 launcher-sessions-callback-verify-ssl-certs | Whether or not to verify SSL certificates when Launcher sessions are connecting to RStudio. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N** | 1 |
 launcher-use-ssl | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets. | **N** | 0
 launcher-verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to the launcher. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N** | 1 |
-launcher-sessions-clusters | Whitelist of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N** | 
-launcher-adhoc-clusters | Whitelist of clusters to allow for submitting adhoc jobs from the Launcher pane. The default allows all job launcher clusters to run adhoc jobs. | **N** | 
+launcher-sessions-clusters | Whitelist of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N** |
+launcher-adhoc-clusters | Whitelist of clusters to allow for submitting adhoc jobs from the Launcher pane. The default allows all job launcher clusters to run adhoc jobs. | **N** |
 launcher-sessions-container-image | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. If none is specified, the Job launcher-specified default will be used, if the plugin supports it. | **N** |
 launcher-sessions-container-images | Comma-separated list of images which may be used for launching sessions. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running the session. Leave blank to allow all images to be used. | **N** |
 launcher-adhoc-container-images | Comma-separated list of images which may be used for launching adhoc jobs. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running an adhoc job. Leave blank to allow all images to be used. | **N** |
@@ -93,7 +93,7 @@ To do this, create a secure cookie key file on one of the nodes like so:
 
 ```
 # generate secure-cookie-key as a simple UUID
-sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key" 
+sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
 
 # ensure that the cookie is only readable by root
 sudo chmod 0600 /etc/rstudio/secure-cookie-key
@@ -131,7 +131,7 @@ See the [Launcher Mounts] section for more details about how to configure this c
 
 #### Containerized Sessions
 
-In order to run your R sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. RStudio provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete). 
+In order to run your R sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. RStudio provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete).
 
 For example, to get the RHEL6 image, you would run:
 
@@ -168,7 +168,7 @@ JobType | What type of jobs the mount is applied to. Can be `session`, `adhoc`, 
 Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, `vs code`, or `any`. | **N** | any
 Cluster | The specific cluster that this mount applies to. Applies to all clusters if not specified. | **N** |
 
-Depending on the `MountType` specified above, different settings may be used to control the mount. 
+Depending on the `MountType` specified above, different settings may be used to control the mount.
 
 **MountType: Host**
 
@@ -179,16 +179,16 @@ Path | The source directory of the mount, i.e. where the mount data comes from. 
 **MountType: NFS**
 
 Field | Description | Required (Y/N)
------- | ---------------------------------------------- | ---- 
-Path | The source directory of the mount, i.e. where the mount data comes from. | **Y** 
-Host | The NFS host name for the NFS mount. | **N** 
+------ | ---------------------------------------------- | ----
+Path | The source directory of the mount, i.e. where the mount data comes from. | **Y**
+Host | The NFS host name for the NFS mount. | **N**
 
 **MountType: CephFs**
 
 Field | Description | Required (Y/N)
------- | ---------------------------------------------- | ---- 
-Monitors | A comma-separated list of Ceph monitor addresses. For example: `192.168.1.200:8765,192.168.1.200:8766` | **Y** 
-Path | The path within the Ceph filesystem to mount | **N** 
+------ | ---------------------------------------------- | ----
+Monitors | A comma-separated list of Ceph monitor addresses. For example: `192.168.1.200:8765,192.168.1.200:8766` | **Y**
+Path | The path within the Ceph filesystem to mount | **N**
 User | The Ceph username to use | **N**
 SecretFile | The file which contains the Ceph keyring for authentication | **N**
 SecretRef | Reference to Ceph authentication secrets, which overrides `SecretFile` if specified | **N**
@@ -196,21 +196,21 @@ SecretRef | Reference to Ceph authentication secrets, which overrides `SecretFil
 **MountType: GlusterFs**
 
 Field | Description | Required (Y/N)
------- | ---------------------------------------------- | ---- 
-Endpoints | The name of the endpoints object that represents a Gluster cluster configuration | **Y** 
+------ | ---------------------------------------------- | ----
+Endpoints | The name of the endpoints object that represents a Gluster cluster configuration | **Y**
 Path | The name of the GlusterFs volume | **Y**
 
 **MountType: AzureFile**
 
 Field | Description | Required (Y/N)
------- | ---------------------------------------------- | ---- 
+------ | ---------------------------------------------- | ----
 SecretName | The name of the secret that contains both the Azure storage account name and the key | **Y**
 ShareName | The share name to be used
 
 **MountType: KubernetesPersistentVolumeClaim**
 
 Field | Description | Required (Y/N)
------- | ---------------------------------------------- | ---- 
+------ | ---------------------------------------------- | ----
 ClaimName | The name of the Kubernetes Persistent Volume Claim to use | **Y**
 
 **MountType: Passthrough**
@@ -379,9 +379,9 @@ Both RStudio Workbench and the Job Launcher services can be load balanced, provi
 In this mode, when using the local Launcher, sessions will be balanced according to the setting you have defined under `balancer` in */etc/rstudio/load-balancer*.
 :::
 
-However, in some cases, you may want to scale the Job Launcher separately from RStudio Workbench. For example, if your Launcher cluster needs to exist in a different network for security reasons, such as to limit node connectivity to backend services (e.g., Kubernetes). In such cases, you will need to scale the Job Launcher separately via an external load balancer, and Workbench should be configured to point to this load balanced instance of the Job Launcher. In most cases, the external load balancer should be configured for sticky sessions, which will ensure that each instance of Workbench connects to just one Job Launcher node, providing the most consistent view of the current job state. For more information on configuring the Job Launcher for load balancing, see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html).
+However, in some cases, you may want to scale the Job Launcher separately from RStudio Workbench. For example, if your Launcher cluster needs to exist in a different network for security reasons, such as to limit node connectivity to backend services (e.g., Kubernetes). In such cases, you will need to scale the Job Launcher separately via an external load balancer, and Workbench should be configured to point to this load balanced instance of the Job Launcher. In most cases, the external load balancer should be configured for sticky sessions, which will ensure that each instance of Workbench connects to just one Job Launcher node, providing the most consistent view of the current job state. For more information on configuring the Job Launcher for load balancing, see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/99.9.9/index.html).
 
-It should be noted that in most cases, load balancing is not needed for performance reasons, and is generally used for redundancy purposes. 
+It should be noted that in most cases, load balancing is not needed for performance reasons, and is generally used for redundancy purposes.
 
 ## Creating plugins
 

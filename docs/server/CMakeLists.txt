@@ -7,7 +7,7 @@
 cmake_minimum_required(VERSION 2.6)
 project (Doc)
 
-# version info; copied from CMakeGlobals so this directory can be built 
+# version info; copied from CMakeGlobals so this directory can be built
 # independently (without reading the entire rstudio-pro repo)
 if ("$ENV{RSTUDIO_VERSION_MAJOR}" STREQUAL "")
   set(CPACK_PACKAGE_VERSION_MAJOR "99")
@@ -37,6 +37,7 @@ endif()
 
 configure_file(cover.tex.in ${CMAKE_CURRENT_SOURCE_DIR}/cover.tex)
 configure_file(_quarto.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/_quarto.yml)
+configure_file(11-job-launcher.Rmd.in ${CMAKE_CURRENT_SOURCE_DIR}/11-job-launcher.Rmd)
 
 # build book
 add_custom_target(build_book ALL)
