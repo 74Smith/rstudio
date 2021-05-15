@@ -2,8 +2,8 @@ project:
   type: book
 
 book:
-  title: "RStudio Workbench ${CPACK_PACKAGE_VERSION}"
-  subtitle: "Administration Guide"
+  title: "RStudio Workbench Administration"
+  subtitle: "Version ${CPACK_PACKAGE_VERSION}"
   date: "${TODAY}"
   logo: logo.png
   output-file: "rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide"
