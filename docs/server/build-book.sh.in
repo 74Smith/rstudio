@@ -3,6 +3,9 @@
 # TODO: ensure that quarto is installed
 # Releases are here: https://github.com/quarto-dev/quarto-cli/releases
 
+# install latex
+system2("quarto", c("install", "tinytex"))
+
 # ensure that rmarkdown is installed
 if (!require("rmarkdown"))
   install.packages("rmarkdown", repos = "https://cran.rstudio.com")

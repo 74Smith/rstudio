@@ -16,3 +16,7 @@ rstudio-server-pro-*-admin-guide.*
 _main.html
 _main.Rmd
 *.zip
+
+.quarto/
+*_cache/
+

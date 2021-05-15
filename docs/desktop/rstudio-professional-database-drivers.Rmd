@@ -1,5 +1,5 @@
 ---
-knit: bookdown::preview_chapter
+knit: quarto render
 ---
 
 # RStudio Professional Database Drivers {.pro-header}

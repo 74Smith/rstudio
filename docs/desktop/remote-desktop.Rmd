@@ -1,5 +1,5 @@
 ---
-knit: bookdown::preview_chapter
+knit: quarto render
 ---
 
 # Remote Desktop {.pro-header}

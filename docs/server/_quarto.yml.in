@@ -5,7 +5,7 @@ book:
   title: "RStudio Workbench Administration"
   subtitle: "Version ${CPACK_PACKAGE_VERSION}"
   date: "${TODAY}"
-  logo: logo.png
+  logo: images/logo.png
   output-file: "rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide"
   downloads: [docx, pdf, epub]
   sharing: [twitter, facebook, linkedin]
@@ -13,6 +13,7 @@ book:
   repo-url: https://github.com/rstudio/rstudio/
   sidebar:
     style: docked
+    background: light
   chapters:
     - index.Rmd
     - server-management.Rmd
@@ -44,10 +45,7 @@ format:
     css: styles/guide.css
     include-in-header: google_analytics.html
   pdf:
-    documentclass: book
-    classoption: oneside
     geometry: margin=1in
-    fontsize: 11pt
     header-includes: |
       \renewcommand{\maketitle}{}
     include-before-body: cover.tex
