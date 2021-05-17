@@ -33,6 +33,12 @@ pre {
    width: 85%;
 }
 
+@media (prefers-color-scheme: dark) {
+   pre {
+       #303030;
+   }
+}
+
 </style>
 
 </head>
@@ -40,7 +46,12 @@ pre {
 <body>
 
 <header role="banner">
-    <h1 id="banner"><img src="images/rstudio.png" height="17" alt="Enabling RStudio Admin Tools"/></h1>
+    <h1 id="banner">
+        <picture>
+           <source srcset="images/rstudio-dark.png" media="(prefers-color-scheme: dark)">
+           <img src="images/rstudio.png" width="78" height="27" alt="RStudio Logo">
+        </picture>
+    </h1>
 </header>
 <main role="main">
 <p>RStudio Server Administrative tools are not currently enabled.
