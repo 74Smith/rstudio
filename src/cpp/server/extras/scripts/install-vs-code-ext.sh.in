@@ -83,18 +83,23 @@ codeServerMinor=$(echo $codeServerVersion | sed 's/\([0-9]*\)\.\([0-9]*\)\.\([0-
 codeServerPatch=$(echo $codeServerVersion | sed 's/\([0-9]*\)\.\([0-9]*\)\.\([0-9]*\)/\3/')
 
 # check if upgrade required
-if [[ $codeServerMajor -lt $minCodeServerMajor ]]; then
-   needToUpgrade=1
-elif [[ $codeServerMajor -eq $minCodeServerMajor &&
-        $codeServerMinor -lt $minCodeServerMinor ]]; then
-   needToUpgrade=1
-elif [[ $codeServerMajor -eq $minCodeServerMajor &&
-        $codeServerMinor -eq $minCodeServerMinor &&
-        $codeServerPatch -lt $minCodeServerPatch ]]; then
-   needToUpgrade=1
+if [[ -z "$codeServerVersion" || -z "$codeServerMajor" || -z "$codeServerMinor" || -z "$codeServerPatch" ]]
+then
+  echo "Warning: Could not parse code-server version. Required version is $minCodeServerVersion."
+else
+   if [[ $codeServerMajor -lt $minCodeServerMajor ]]; then
+      needToUpgrade=1
+   elif [[ $codeServerMajor -eq $minCodeServerMajor &&
+           $codeServerMinor -lt $minCodeServerMinor ]]; then
+      needToUpgrade=1
+   elif [[ $codeServerMajor -eq $minCodeServerMajor &&
+           $codeServerMinor -eq $minCodeServerMinor &&
+           $codeServerPatch -lt $minCodeServerPatch ]]; then
+      needToUpgrade=1
+   fi
 fi
 
-if [[ $needToUpgrade -eq 1 ]]
+if [[ $installDirectory || $needToUpgrade -eq 1 ]]
 then
    if [ -z $installDirectory ]
    then
