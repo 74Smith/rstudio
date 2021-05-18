@@ -65,7 +65,7 @@ rm vs-code-server.tar.gz
 
 #### Requirements
 
-The RStudio Workbench extensions requires `code-server` 3.9.3. While later versions may work as expected, compatability is only guaranteed with version 3.9.3. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
+The RStudio Workbench extension requires `code-server` 3.9.3. While later versions may work as expected, compatibility is only guaranteed with version 3.9.3. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
 
 ``` {.bash}
 rstudio-server install-vs-code-ext -d /opt/code-server
