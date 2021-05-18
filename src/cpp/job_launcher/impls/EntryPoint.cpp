@@ -191,13 +191,16 @@ ProgramStatus initialize(
    // initialize debug logging if requested
    if (options->enableDebugLogging())
    {
-      core::log::FileLogOptions opts(options->loggingDir(), false);
+      // file log destination might already exist (by default logging.conf, most likely)
+      // log to file with a different name so we don't clobber over the regular log file
+      std::string logName = pluginName + "-debug";
 
+      core::log::FileLogOptions opts(options->loggingDir(), false);
       log::addLogDestination(std::shared_ptr<log::ILogDestination>(
          new log::FileLogDestination(core::system::generateShortenedUuid(),
                                      log::LogLevel::DEBUG,
                                      log::LogMessageFormatType::PRETTY,
-                                     pluginName,
+                                     logName,
                                      opts)));
    }
 

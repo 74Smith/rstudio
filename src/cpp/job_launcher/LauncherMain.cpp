@@ -239,6 +239,10 @@ int main (int argc, char * const argv[])
    // initialize debug logging if requested
    if (config.enableDebugLogging())
    {
+      // file log destination might already exist (by default logging.conf, most likely)
+      // log to file with a different name so we don't clobber over the regular log file
+      std::string logName = "rstudio-launcher-debug";
+
       core::log::FileLogOptions options(config.loggingDir(), false);
       core::log::addLogDestination(
          std::shared_ptr<core::log::ILogDestination>(
@@ -246,7 +250,7 @@ int main (int argc, char * const argv[])
                core::system::generateShortenedUuid(),
                log::LogLevel::DEBUG,
                log::LogMessageFormatType::PRETTY,
-               "rstudio-launcher",
+               logName,
                options)));
    }
 
