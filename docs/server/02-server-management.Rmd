@@ -355,7 +355,7 @@ The following settings may be specified:
 Config Option            | Description                                                                                        | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------
 log-level                | The minimum log level to capture. Can be one of `debug`, `info`, `warn`, or `error`.               | `warn`
-logger-type              | The type of logger to use. Can be one of `stderr`, `syslog`, or `file`.                            | `syslog`
+logger-type              | The type of logger to use. Can be one of `stderr`, `syslog`, or `file`.                            | `file`
 log-message-format       | The format of log messages. Can be one of `pretty` or `json`.                                      | `pretty`
 
 When using the file logger, the following can also be specified:
