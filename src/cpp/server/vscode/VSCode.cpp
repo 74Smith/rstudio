@@ -70,7 +70,7 @@ core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-Version kDefaultRSWExtensionVersion(0, 0, 53);
+Version kDefaultRSWExtensionVersion(1, 0, 2);
 const char* kRSWExtensionName = "rstudio-workbench";
 
 std::string extensionDownloadName()
@@ -216,7 +216,7 @@ FilePath localExtensionsDir(const core::system::User& user)
 bool localExtensionInstalled(const core::system::User& user)
 {
    FilePath dir = localExtensionsDir(user);
-   return dir.exists() && dir.completePath(extensionDirectoryName()).exists();
+   return dir.exists() && dir.completePath(extensionDownloadName()).exists();
 }
 
 Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable)

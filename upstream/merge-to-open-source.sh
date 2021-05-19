@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# determine branch (default to master)
-BRANCH=master
+# determine branch (default to main)
+BRANCH=main
 if [ "$1" != "" ]
 then
   BRANCH=$1
