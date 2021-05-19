@@ -186,7 +186,7 @@ private:
    // Default values.
    static constexpr const char* s_defaultFileMode = "600";
    static constexpr int s_defaultMaxSizeMb = 2;
-   static constexpr int s_defaultRotationDays = 7;
+   static constexpr int s_defaultRotationDays = 1;
    static constexpr bool s_defaultDoRotation = true;
    static constexpr bool s_defaultIncludePid = false;
    static constexpr bool s_defaultWarnSyslog = true;

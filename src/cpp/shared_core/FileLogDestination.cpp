@@ -273,9 +273,9 @@ struct FileLogDestination::Impl
       // if this newly rotated file is stale (older than 30 days)
       // then we should delete it as it is no longer relevant
       std::time_t lastWrite = rotatedLogFile.getLastWriteTime();
-      boost::posix_time::ptime lastWriteTime = lastWrite != 0 ? core::system::date_time::timeFromStdTime(lastWrite) :
-                                                                boost::posix_time::second_clock::local_time();
-      boost::posix_time::ptime now = boost::posix_time::second_clock::local_time();
+      boost::posix_time::ptime lastWriteTime = lastWrite != 0 ? core::date_time::timeFromStdTime(lastWrite) :
+                                                                boost::posix_time::microsec_clock::universal_time();
+      boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
       if ((now - lastWriteTime) > boost::posix_time::hours(24) * 30)
          rotatedLogFile.remove();
 
@@ -305,6 +305,101 @@ struct FileLogDestination::Impl
    }
 #endif
 
+   boost::posix_time::ptime getTimestampFromLogLine(const std::string& line)
+   {
+      // Check for time in human readable log format first
+      size_t pos = line.find(' ');
+      if (pos == std::string::npos)
+         return boost::posix_time::microsec_clock::universal_time();
+
+      std::string timeStr = line.substr(0, pos);
+
+      boost::posix_time::ptime time;
+      if (core::date_time::parseUtcTimeFromIso8601String(timeStr, &time))
+         return time;
+
+      // First bit of text was not a valid timestamp, so this is JSON
+      pos = line.find("\"time\":");
+      if (pos == std::string::npos)
+         return boost::posix_time::microsec_clock::universal_time();
+
+      // Skip over "time":" to get to the start of the timestamp
+      pos += 8;
+      size_t endPos = line.find('"', pos);
+      if (endPos == std::string::npos)
+         return boost::posix_time::microsec_clock::universal_time();
+
+      timeStr = line.substr(pos, endPos - pos);
+      if (core::date_time::parseUtcTimeFromIso8601String(timeStr, &time))
+         return time;
+
+      // Couldn't find it - return the current time to ensure no rotation is actually done
+      return boost::posix_time::microsec_clock::universal_time();
+   }
+
+   boost::posix_time::ptime getFirstEntryTimestamp()
+   {
+      std::string firstLogLine;
+
+      // Read the first log line from the file to determine when the file was initially created
+      std::shared_ptr<std::istream> fileStream;
+      Error error = LogFile.openForRead(fileStream);
+      if (error)
+         return boost::posix_time::microsec_clock::universal_time();
+
+      try
+      {
+         fileStream->exceptions(std::istream::badbit);
+
+         std::string line;
+         std::getline(*fileStream, line);
+
+         return getTimestampFromLogLine(line);
+      }
+      catch (const std::exception&)
+      {
+         // Swallow errors - we can't log them!
+         return boost::posix_time::microsec_clock::universal_time();
+      }
+   }
+
+   bool shouldTimeRotate()
+   {
+      if (LogOptions.getRotationDays() == 0)
+         return false;
+
+      // If this new logging entry is X days after the initial log entry, rotate the log
+      //
+      // We cache the result of the first entry timestamp because time always marches forward -
+      // if another process or another logger within this same process rotates the file without us realizing,
+      // this logger should still never rotate sooner than X days after what we read as the initial timestamp.
+      // We will periodically recheck the initial timestamp again, but caching it will greatly improve performance
+      boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+      boost::posix_time::time_duration rotateTime = boost::posix_time::hours(24) * LogOptions.getRotationDays();
+
+      if (FirstLogLineTime)
+      {
+         if ((now - FirstLogLineTime.get()) >= rotateTime)
+         {
+            // We should rotate based on the cached entry, but it's possible we were already rotated
+            // by some other logger - check the timestamp again
+            FirstLogLineTime = getFirstEntryTimestamp();
+         }
+         else
+         {
+            // Too soon to rotate
+            return false;
+         }
+      }
+      else
+      {
+         // No cached entry - get it
+         FirstLogLineTime = getFirstEntryTimestamp();
+      }
+
+      return ((now - FirstLogLineTime.get()) >= rotateTime);
+   }
+
    // Returns true if it is safe to log; false otherwise.
    bool rotateLogFile()
    {
@@ -314,13 +409,7 @@ struct FileLogDestination::Impl
       // Only rotate if we're configured to rotate.
       if (LogOptions.doRotation())
       {
-         std::time_t lastWrite = LogFile.getLastWriteTime();
-         boost::posix_time::ptime lastWriteTime = lastWrite != 0 ? core::system::date_time::timeFromStdTime(lastWrite) :
-                                                                   boost::posix_time::second_clock::universal_time();
-         boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-
-         if (LogFile.getSize() >= maxSize ||
-            (LogOptions.getRotationDays() != 0 && (now - lastWriteTime) > boost::posix_time::hours(24) * LogOptions.getRotationDays()))
+         if (LogFile.getSize() >= maxSize || shouldTimeRotate())
          {
             closeLogFile();
 
@@ -349,6 +438,7 @@ struct FileLogDestination::Impl
    boost::mutex Mutex;
    std::shared_ptr<std::ostream> LogOutputStream;
    std::shared_ptr<core::system::SyslogDestination> SyslogDest;
+   boost::optional<boost::posix_time::ptime> FirstLogLineTime;
 };
 
 FileLogDestination::FileLogDestination(

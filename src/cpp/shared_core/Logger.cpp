@@ -26,6 +26,7 @@
 #include <cassert>
 #include <sstream>
 
+#include <boost/algorithm/string.hpp>
 #include <boost/noncopyable.hpp>
 #include <boost/optional.hpp>
 
@@ -89,17 +90,6 @@ std::ostream& operator<<(std::ostream& io_ostream, LogLevel in_logLevel)
    return io_ostream;
 }
 
-std::string zeroPad(const std::string& in, const unsigned int width)
-{
-   if (in.length() >= width)
-      return in;
-
-   std::ostringstream oss;
-   oss << std::setw(width) << std::setfill('0') << in;
-
-   return oss.str();
-}
-
 std::string formatLogMessage(
    LogLevel in_logLevel,
    const std::string& in_message,
@@ -110,15 +100,18 @@ std::string formatLogMessage(
    using namespace boost::posix_time;
    ptime time = microsec_clock::universal_time();
 
+   // Don't allow newlines in messages since each log message should be one distinct line
+   std::string message = boost::algorithm::trim_right_copy(in_message);
+   boost::algorithm::replace_all(message, "\n", "|||");
+
    if (humanReadableFormat)
    {
       std::ostringstream oss;
 
-      oss << system::date_time::format(time, "%d %b %Y %H:%M:%S")
-          << "." << zeroPad(std::to_string(time.time_of_day().total_milliseconds() % 1000), 3)
+      oss << core::date_time::format(time, core::date_time::kIso8601Format)
           << " [" << in_programId << "] ";
 
-      oss << in_logLevel << " " << in_message;
+      oss << in_logLevel << " " << message;
 
       if (in_loggedFrom.hasLocation())
          oss << s_delim << " " << s_loggedFrom << ": " << cleanDelimiters(in_loggedFrom.asString());
@@ -130,14 +123,14 @@ std::string formatLogMessage(
    else
    {
       json::Object logObject;
-      logObject["time"] = system::date_time::format(time, "%d %b %Y %H:%M:%S");
+      logObject["time"] = core::date_time::format(time, core::date_time::kIso8601Format);
       logObject["service"] = in_programId;
 
       std::ostringstream logLevel;
       logLevel << in_logLevel;
       logObject["level"] = logLevel.str();
 
-      logObject["message"] = in_message;
+      logObject["message"] = message;
 
       return logObject.write() + "\n";
    }

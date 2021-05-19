@@ -118,13 +118,9 @@ void SyslogDestination::writeLog(
    if (in_logLevel > m_logLevel)
       return;
 
-   // Don't allow newlines in syslog messages since they delimit distinct log entries. Strip trailing whitespace first.
-   std::string forSyslog = boost::algorithm::trim_right_copy(in_message);
-   boost::algorithm::replace_all(forSyslog, "\n", "|||");
-
-   // Also remove the leading date and program ID, since those are set by syslog directly.
-   forSyslog = boost::regex_replace(forSyslog, boost::regex("^[^\\]]*\\]\\s"), "");
-   ::syslog(logLevelToLogPriority(in_logLevel), "%s", forSyslog.c_str());
+   // Remove the leading date and program ID, since those are set by syslog directly.
+   std::string message = boost::regex_replace(in_message, boost::regex("^[^\\]]*\\]\\s"), "");
+   ::syslog(logLevelToLogPriority(in_logLevel), "%s", message.c_str());
 
    // Also log to stderr if there is a tty attached.
    if (::isatty(STDERR_FILENO) == 1)

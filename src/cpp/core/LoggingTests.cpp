@@ -22,8 +22,11 @@
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 
+#include <shared_core/DateTime.hpp>
 #include <shared_core/FilePath.hpp>
 #include <shared_core/json/Json.hpp>
+
+#include <boost/algorithm/string.hpp>
 
 namespace rstudio {
 namespace core {
@@ -284,53 +287,81 @@ test_context("Logging")
          REQUIRE(logFile.exists());
          REQUIRE(rotatedLogFile.exists());
 
-         // below tests check for time-based rotation, which do not work on Windows
-         // since we rely on modifying the modification time of the file
-#ifndef _WIN32
+         // check for time-based rotation
          REQUIRE_FALSE(logFile.remove());
          REQUIRE_FALSE(rotatedLogFile.remove());
 
          FilePath rotatedLogFile2 = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".2.log");
-         FilePath rotatedLogFile3 = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".3.log");
 
          LOG_INFO_MESSAGE("Test");
          REQUIRE(logFile.exists());
          REQUIRE_FALSE(rotatedLogFile.exists());
          REQUIRE_FALSE(rotatedLogFile2.exists());
-         REQUIRE_FALSE(rotatedLogFile3.exists());
 
-         boost::posix_time::ptime time = boost::posix_time::second_clock::local_time() - boost::gregorian::days(15);
-         logFile.setLastWriteTime(boost::posix_time::to_time_t(time));
+         // modify the timestamp of the first log entry to test timestamp-based rotation
+         std::string logFileContents;
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
 
-         LOG_INFO_MESSAGE("Test 2");
-         REQUIRE(logFile.exists());
+         size_t pos = logFileContents.find(' ');
+         REQUIRE_FALSE(pos == std::string::npos);
+
+         std::string timeStr = logFileContents.substr(0, pos);
+
+         boost::posix_time::ptime time;
+         REQUIRE(core::date_time::parseUtcTimeFromIso8601String(timeStr, &time));
+
+         time -= boost::posix_time::hours(24) * 13;
+         std::string newTimeStr = core::date_time::format(time, core::date_time::kIso8601Format);
+
+         boost::replace_first(logFileContents, timeStr, newTimeStr);
+         REQUIRE_FALSE(core::writeStringToFile(logFile, logFileContents));
+
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_INFO_MESSAGE("Time-based rotation");
+
+         REQUIRE_FALSE(rotatedLogFile.exists());
+         REQUIRE_FALSE(rotatedLogFile2.exists());
+
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
+
+         pos = logFileContents.find(' ');
+         REQUIRE_FALSE(pos == std::string::npos);
+
+         timeStr = logFileContents.substr(0, pos);
+         REQUIRE(core::date_time::parseUtcTimeFromIso8601String(timeStr, &time));
+
+         time -= boost::posix_time::hours(24) * 15;
+         newTimeStr = core::date_time::format(time, core::date_time::kIso8601Format);
+
+         boost::replace_first(logFileContents, timeStr, newTimeStr);
+         REQUIRE_FALSE(core::writeStringToFile(logFile, logFileContents));
+
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_INFO_MESSAGE("Time-based rotation 2");
          REQUIRE(rotatedLogFile.exists());
          REQUIRE_FALSE(rotatedLogFile2.exists());
-         REQUIRE_FALSE(rotatedLogFile3.exists());
 
-         logFile.setLastWriteTime(boost::posix_time::to_time_t(time));
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
 
-         LOG_INFO_MESSAGE("Test 3");
-         REQUIRE(logFile.exists());
+         pos = logFileContents.find(' ');
+         REQUIRE_FALSE(pos == std::string::npos);
+
+         timeStr = logFileContents.substr(0, pos);
+         REQUIRE(core::date_time::parseUtcTimeFromIso8601String(timeStr, &time));
+
+         time -= boost::posix_time::hours(24) * 15;
+         newTimeStr = core::date_time::format(time, core::date_time::kIso8601Format);
+
+         boost::replace_first(logFileContents, timeStr, newTimeStr);
+         REQUIRE_FALSE(core::writeStringToFile(logFile, logFileContents));
+
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_INFO_MESSAGE("Time-based rotation 3");
          REQUIRE(rotatedLogFile.exists());
          REQUIRE(rotatedLogFile2.exists());
-         REQUIRE_FALSE(rotatedLogFile3.exists());
-
-         std::string logFileContents, logFileContents2, logFileContents3;
-         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
-         REQUIRE_FALSE(core::readStringFromFile(rotatedLogFile, &logFileContents2));
-         REQUIRE_FALSE(core::readStringFromFile(rotatedLogFile2, &logFileContents3));
-
-         REQUIRE(logFileContents.find("Test 3") != std::string::npos);
-         REQUIRE(logFileContents2.find("Test 2") != std::string::npos);
-         REQUIRE(logFileContents3.find("Test") != std::string::npos);
-
-         time = boost::posix_time::second_clock::local_time() - boost::gregorian::days(5);
-         logFile.setLastWriteTime(boost::posix_time::to_time_t(time));
-
-         LOG_INFO_MESSAGE("Test 4");
-         REQUIRE_FALSE(rotatedLogFile3.exists());
-#endif
       }
    }
 }

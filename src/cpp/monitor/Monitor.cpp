@@ -282,7 +282,7 @@ void timestampsFromFile(const FilePath& logFilePath,
    // get the final record time by checking the file modified timestamp
    // we use this heuristic because it is much, much more performant
    // than attempting to read the entire file to get to the last line
-   boost::posix_time::ptime lastRecordTime = core::system::date_time::timeFromStdTime(logFilePath.getLastWriteTime());
+   boost::posix_time::ptime lastRecordTime = core::date_time::timeFromStdTime(logFilePath.getLastWriteTime());
 
    // if the last record time is somehow less than the start time
    // (for example, if the modified time was mucked with or not available on this filesystem)
