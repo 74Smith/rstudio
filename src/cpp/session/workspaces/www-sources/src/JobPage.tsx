@@ -67,6 +67,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
                         <JobResources resources={this.state.resources} 
                                       running={running}/> 
                      </div>) }
+                  <h3>Output</h3>
                   <JobOutput ref={this.output} output={this.state.output} 
                              running={running}/>
                </div>

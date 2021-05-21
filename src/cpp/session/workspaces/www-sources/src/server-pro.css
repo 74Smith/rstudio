@@ -1967,12 +1967,6 @@ table.contentListing {
     background-color: #3cc94c;
 }
 
-.job-details h3 {
-    text-transform: none;
-    font-weight: bold;
-    font-size: 14px;
-}
-
 .job-details {
     border-bottom: 1px dotted #909090;
     padding-bottom: 20px;

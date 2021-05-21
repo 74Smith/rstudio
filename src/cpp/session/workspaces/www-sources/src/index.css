@@ -466,7 +466,7 @@ input[type="checkbox"].task-checkbox
     margin: 3px;
     display: inline-block;
     background-color: #f0f0f0;
-    font-size: 10px;
+    font-size: 12px;
 }
 
 .tag .glyphicon {
@@ -503,7 +503,7 @@ input[type="checkbox"].task-checkbox
 .job-details h3 {
     text-transform: none;
     font-weight: bold;
-    font-size: 14px;
+    font-size: 20px;
 }
 
 .job-details {
@@ -524,6 +524,13 @@ input[type="checkbox"].task-checkbox
     vertical-align: top;
 }
 
+.job-details tr th {
+    padding-left: 0px;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #505050;
+}
+
 .session-details {
     margin-top: 20px; 
 }
@@ -531,6 +538,11 @@ input[type="checkbox"].task-checkbox
 .session-info-tabs .tab-pane {
     height: 300px; 
     overflow-y: auto;
+}
+
+.job-details code {
+    font-family: monospace;
+    color: black;
 }
 
 /*
