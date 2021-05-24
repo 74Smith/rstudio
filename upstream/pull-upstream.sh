@@ -12,7 +12,7 @@ if [ "$1" = "--help" ]; then
 fi
 
 # get script directory
-SCRIPTDIR=$(cd "$(dirname -- "$0")"; pwd -P)
+SCRIPTDIR=$(cd "$(dirname -- "${BASH_SOURCE[0]}")"; pwd -P)
 
 # automatically add upstream remote
 # (swallow errors, assuming the remote already exists)
