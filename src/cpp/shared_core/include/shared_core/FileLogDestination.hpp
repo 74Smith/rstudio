@@ -68,6 +68,7 @@ public:
     * @param in_fileMode       The permissions to set on log files.
     * @param in_maxSizeMb      The maximum size of log files, in MB, before they are rotated and/or overwritten.
     * @param in_rotationDays   The number of days a log file should be kept before being rotated.
+    * @param in_deleteDays     The number of days a rotated log file should be kept before being deleted.
     * @param in_doRotation     Whether to rotate log files or not.
     * @param in_includePid     Whether to include the PID of the process in the log filename.
     * @param in_warnSyslog     Whether or not to also send warn/error logs to syslog for admin visibility.
@@ -77,9 +78,17 @@ public:
       std::string in_fileMode,
       double in_maxSizeMb,
       int in_rotationDays,
+      int in_deletionDays,
       bool in_doRotation,
       bool in_includePid,
       bool in_warnSyslog);
+
+   /**
+    * @brief Gets the number of days a rotated log file should persist before being deleted.
+    *
+    * @return The number of days a rotated log file should persist before being deleted.
+    */
+   int getDeletionDays() const;
 
    /**
     * @brief Gets the directory where log files should be written.
@@ -129,6 +138,13 @@ public:
     * @return True if warn/error logs should be duplicated to syslog; false otherwise.
     */
    bool warnSyslog() const;
+
+   /**
+    * @brief Sets the number of days a rotated log file should persist before being deleted.
+    *
+    * @param in_deletionDays   The number of days a rotated log file should be kept before being deleted.
+    */
+   void setDeletionDays(int in_deletionDays);
 
    /**
     * @brief Sets the directory where log files should be written.
@@ -187,6 +203,7 @@ private:
    static constexpr const char* s_defaultFileMode = "600";
    static constexpr int s_defaultMaxSizeMb = 2;
    static constexpr int s_defaultRotationDays = 1;
+   static constexpr int s_defaultDeletionDays = 30;
    static constexpr bool s_defaultDoRotation = true;
    static constexpr bool s_defaultIncludePid = false;
    static constexpr bool s_defaultWarnSyslog = true;
@@ -202,6 +219,9 @@ private:
 
    // The number of days a log file should persist before being rotated.
    int m_rotationDays;
+
+   // The number of days a log file should persist before being deleted.
+   int m_deletionDays;
 
    // Whether to rotate log files or not.
    bool m_doRotation;

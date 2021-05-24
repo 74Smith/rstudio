@@ -101,8 +101,8 @@ void onSighup()
       error.addProperty("description", "Error occurred while notifying child plugins of SIGHUP");
       LOG_ERROR(error);
    }
-
-   LOG_INFO_MESSAGE("Successfully notified children of SIGHUP");
+   else
+      LOG_INFO_MESSAGE("Successfully notified children of SIGHUP");
 }
 
 void onTotalFailure()

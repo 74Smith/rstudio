@@ -177,15 +177,25 @@ test_context("Logging")
          // reload logging configuration by sending SIGHUP to ourselves
          // we also have to wait awhile because this is an asynchronous process handled by another thread
          core::system::sendSignalToSelf(core::system::SigHup);
-         boost::this_thread::sleep(boost::posix_time::seconds(3));
+         bool success = false;
+         for (int i = 0; i < 5; ++i)
+         {
+            boost::this_thread::sleep(boost::posix_time::milliseconds(250));
 
-         LOG_DEBUG_MESSAGE("Debug message");
-         LOG_INFO_MESSAGE("Info message");
+            LOG_DEBUG_MESSAGE("Debug message");
+            LOG_INFO_MESSAGE("Info message");
 
-         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
+            REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
 
-         REQUIRE(logFileContents.find("Debug message") != std::string::npos);
-         REQUIRE(logFileContents.find("Info message") != std::string::npos);
+            success =
+                  logFileContents.find("Debug message") != std::string::npos &&
+                  logFileContents.find("Info message") != std::string::npos;
+
+            if (success)
+               break;
+         }
+
+         REQUIRE(success);
       }
 
       test_that("Can log to named loggers")
@@ -362,6 +372,100 @@ test_context("Logging")
          LOG_INFO_MESSAGE("Time-based rotation 3");
          REQUIRE(rotatedLogFile.exists());
          REQUIRE(rotatedLogFile2.exists());
+      }
+
+      test_that("Environment variables override logging.conf configuration")
+      {
+         FilePath tmpConfPath;
+         REQUIRE_FALSE(FilePath::tempFilePath(".conf", tmpConfPath));
+
+         // log configured to rotate after 1KB
+         std::string confFileContents =
+               "[*]\n"
+               "logger-type=stderr\n"
+               "log-level=info\n"
+               "max-size-mb=0.001\n"
+               "log-dir=" + tmpConfPath.getParent().getAbsolutePath() +
+               "\n\n" +
+               "[bob]\n" +
+               "log-level=warn";
+
+         REQUIRE_FALSE(core::writeStringToFile(tmpConfPath, confFileContents));
+
+         clearLogEnvVars();
+         core::system::setenv("RS_LOG_CONF_FILE", tmpConfPath.getAbsolutePath());
+         core::system::setenv("RS_LOGGER_TYPE", "file");
+
+         std::string id = core::system::generateShortenedUuid();
+         REQUIRE_FALSE(core::system::initializeLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_DEBUG_MESSAGE("Debug");
+         LOG_INFO_MESSAGE("Info");
+         LOG_DEBUG_MESSAGE_NAMED("bob", "This is bob");
+
+         FilePath logFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".log");
+         REQUIRE(logFile.exists());
+
+         std::string logFileContents;
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
+
+         REQUIRE(logFileContents.find("Debug") == std::string::npos);
+         REQUIRE(logFileContents.find("Info") != std::string::npos);
+
+         core::system::setenv("RS_LOG_LEVEL", "WARN");
+         REQUIRE_FALSE(core::system::initializeLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_INFO_MESSAGE("Info 2");
+
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
+         REQUIRE(logFileContents.find("Info 2") == std::string::npos);
+
+         core::system::setenv("RS_LOG_MESSAGE_FORMAT", "JSON");
+         REQUIRE_FALSE(core::system::initializeLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_ERROR_MESSAGE("This is JSON");
+
+         std::vector<std::string> logLines;
+         REQUIRE_FALSE(core::readStringVectorFromFile(logFile, &logLines));
+
+         bool found = false;
+         for (const std::string& line : logLines)
+         {
+            if (line.find("This is JSON") != std::string::npos)
+            {
+               found = true;
+
+               json::Object obj;
+               REQUIRE_FALSE(obj.parse(line));
+               break;
+            }
+         }
+
+         REQUIRE(found);
+
+         FilePath tmpConfPath2;
+         REQUIRE_FALSE(FilePath::tempFilePath(".conf", tmpConfPath2));
+         tmpConfPath2 = tmpConfPath2.completeChildPath("subdir");
+
+         core::system::setenv("RS_LOG_LEVEL", "ERROR");
+         core::system::setenv("RS_LOG_DIR", tmpConfPath2.getAbsolutePath());
+         REQUIRE_FALSE(core::system::initializeLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_INFO_MESSAGE("Info 3");
+         LOG_WARNING_MESSAGE_NAMED("bob", "This is bob");
+         LOG_ERROR_MESSAGE_NAMED("bob", "Now this is bob!");
+
+         FilePath newLogFile = tmpConfPath2.completeChildPath("logging-tests-" + id + ".log");
+         REQUIRE(tmpConfPath2.exists());
+         REQUIRE_FALSE(core::readStringFromFile(newLogFile, &logFileContents));
+
+         REQUIRE(logFileContents.find("Info 3") == std::string::npos);
+         REQUIRE(logFileContents.find("This is bob") == std::string::npos);
+         REQUIRE(logFileContents.find("Now this is bob!") != std::string::npos);
       }
    }
 }

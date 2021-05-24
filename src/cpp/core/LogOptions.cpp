@@ -39,6 +39,7 @@ namespace log {
 #define kRotate            "rotate"
 #define kMaxSizeMb         "max-size-mb"
 #define kRotateDays        "rotate-days"
+#define kDeleteDays        "delete-days"
 #define kWarnSyslog        "warn-syslog"
 #define kLogConfFile       "logging.conf"
 
@@ -171,6 +172,7 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
          kLogFileIncludePid, defaultOptions.includePid(),
          kMaxSizeMb, defaultOptions.getMaxSizeMb(),
          kRotateDays, defaultOptions.getRotationDays(),
+         kDeleteDays, defaultOptions.getDeletionDays(),
          kWarnSyslog, defaultOptions.warnSyslog());
    }
 
@@ -194,6 +196,7 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
          kLogFileIncludePid, options.includePid(),
          kLogFileMode, options.getFileMode(),
          kRotateDays, options.getRotationDays(),
+         kDeleteDays, options.getDeletionDays(),
          kWarnSyslog, options.warnSyslog());
    }
 
@@ -257,71 +260,28 @@ void LogOptions::initProfile()
 
 Error LogOptions::read()
 {
-   // first, check environment variable overrides which allow the configuration
-   // of a single global logger for convenience
-   std::string logLevel = core::system::getenv(kLogLevelEnvVar);
-   std::string logType = core::system::getenv(kLogTypeEnvVar);
-   std::string logFormat = core::system::getenv(kLogFormatEnvVar);
-   if (!(logLevel.empty() && logType.empty() && logFormat.empty()))
+   // look for config file in a specific environment variable
+   FilePath optionsFile(core::system::getenv(kLogConfEnvVar));
+   if (!optionsFile.exists())
    {
-      // at least one env var specified - use that instead of reading from configuration file
-      if (logLevel.empty())
-         logLevel = defaultLogLevel_;
-      if (logType.empty())
-         logType = defaultLoggerType_;
-      if (logFormat.empty())
-         logFormat = defaultMessageFormatType_;
-
-      boost::format profileFormatStr(
-            "[*]\n"
-            "%1%=%2%\n"
-            "%3%=%4%\n"
-            "%5%=%6%");
-
-      std::string profileStr = boost::str(profileFormatStr %
-                                          kLogLevel % logLevel %
-                                          kLoggerType % logType %
-                                          kLogMessageFormat % logFormat);
-
-      if (boost::iequals(logType, kFileLogger))
-      {
-         std::string logDir = core::system::getenv(kLogDirEnvVar);
-         if (!logDir.empty())
-         {
-            profileFormatStr = boost::format("%1%\n%2%=%3%");
-            profileStr = boost::str(profileFormatStr % profileStr %
-                                    kLogDir % logDir);
-         }
-      }
-
-      Error error = profile_.parseString(profileStr);
-      if (error)
-         return error;
-   }
-   else
-   {
-      // then, look for config file in a specific environment variable
-      FilePath optionsFile(core::system::getenv(kLogConfEnvVar));
+   #ifdef RSTUDIO_SERVER
+      optionsFile = core::system::xdg::systemConfigFile(kLogConfFile);
+   #else
+      // desktop - read user file first, and only read admin file if the user file does not exist
+      optionsFile = core::system::xdg::userConfigDir().completeChildPath(kLogConfFile);
       if (!optionsFile.exists())
-      {
-      #ifdef RSTUDIO_SERVER
-         optionsFile = core::system::xdg::systemConfigFile(kLogConfFile);
-      #else
-         // desktop - read user file first, and only read admin file if the user file does not exist
-         optionsFile = core::system::xdg::userConfigDir().completeChildPath(kLogConfFile);
-         if (!optionsFile.exists())
-               optionsFile = core::system::xdg::systemConfigFile(kLogConfFile);
-      #endif
+            optionsFile = core::system::xdg::systemConfigFile(kLogConfFile);
+   #endif
 
-         // if the options file does not exist, that's fine - we'll just use default values
-         if (!optionsFile.exists())
-            return Success();
-      }
-
-      Error error = profile_.load(optionsFile);
-      if (error)
-         return error;
+      // if the options file does not exist, that's fine - we'll just use default values
+      if (!optionsFile.exists())
+         return Success();
    }
+
+   Error error = profile_.load(optionsFile);
+   if (error)
+      return error;
+
 
    setLowestLogLevel();
 
@@ -331,14 +291,21 @@ Error LogOptions::read()
 void LogOptions::setLowestLogLevel()
 {
    // first, set the log level for this particular binary
+   // override with env var setting if set
    std::string logLevel;
-   profile_.getParam(
-      kLogLevel, &logLevel, {{ kBaseLevel,   std::string() },
-                             { kBinaryLevel, executableName_ }});
+   std::string envValue = core::system::getenv(kLogLevelEnvVar);
+   if (!envValue.empty())
+      logLevel = envValue;
+   else
+      profile_.getParam(
+         kLogLevel, &logLevel, {{ kBaseLevel,   std::string() },
+                                { kBinaryLevel, executableName_ }});
+
    lowestLogLevel_ = strToLogLevel(logLevel);
 
    // break out early if we are already at debug level (since we cannot go lower)
-   if (lowestLogLevel_ == LogLevel::DEBUG)
+   // or if the env var was set (the env var overrides all named loggers)
+   if (lowestLogLevel_ == LogLevel::DEBUG || !envValue.empty())
       return;
 
    // now, override it with the lowest log level specified for named loggers
@@ -364,7 +331,11 @@ LogLevel LogOptions::logLevel(const std::string& loggerName) const
 
    std::string logLevel = defaultLogLevel_;
 
-   profile_.getParam(kLogLevel, &logLevel, levels);
+   std::string envValue = core::system::getenv(kLogLevelEnvVar);
+   if (!envValue.empty())
+      logLevel = envValue;
+   else
+      profile_.getParam(kLogLevel, &logLevel, levels);
 
    return strToLogLevel(logLevel);
 }
@@ -380,7 +351,11 @@ LoggerType LogOptions::loggerType(const std::string& loggerName) const
 
    std::string loggerType = defaultLoggerType_;
 
-   profile_.getParam(kLoggerType, &loggerType, levels);
+   std::string envValue = core::system::getenv(kLogTypeEnvVar);
+   if (!envValue.empty())
+      loggerType = envValue;
+   else
+      profile_.getParam(kLoggerType, &loggerType, levels);
 
    return strToLoggerType(loggerType);
 }
@@ -390,7 +365,12 @@ LogMessageFormatType LogOptions::logMessageFormatType(const std::string& loggerN
    std::vector<ConfigProfile::Level> levels = getLevels(loggerName);
 
    std::string messageFormatStr;
-   profile_.getParam(kLogMessageFormat, &messageFormatStr, levels);
+
+   std::string envValue = core::system::getenv(kLogFormatEnvVar);
+   if (!envValue.empty())
+      messageFormatStr = envValue;
+   else
+      profile_.getParam(kLogMessageFormat, &messageFormatStr, levels);
 
    return strToLogMessageFormatType(messageFormatStr);
 }
@@ -408,7 +388,7 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
          std::string logDir, fileMode, messageFormatStr;
          bool rotate, includePid, warnSyslog;
          double maxSizeMb;
-         int rotateDays;
+         int rotateDays, deleteDays;
 
          profile_.getParam(kLogDir, &logDir, levels);
          profile_.getParam(kRotate, &rotate, levels);
@@ -416,9 +396,14 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
          profile_.getParam(kLogFileIncludePid, &includePid, levels);
          profile_.getParam(kLogFileMode, &fileMode, levels);
          profile_.getParam(kRotateDays, &rotateDays, levels);
+         profile_.getParam(kDeleteDays, &deleteDays, levels);
          profile_.getParam(kWarnSyslog, &warnSyslog, levels);
 
-         return FileLogOptions(FilePath(logDir), fileMode, maxSizeMb, rotateDays, rotate, includePid, warnSyslog);
+         std::string logDirOverride = core::system::getenv(kLogDirEnvVar);
+         if (!logDirOverride.empty())
+            logDir = logDirOverride;
+
+         return FileLogOptions(FilePath(logDir), fileMode, maxSizeMb, rotateDays, deleteDays, rotate, includePid, warnSyslog);
       }
 
       case LoggerType::kStdErr:
@@ -449,29 +434,10 @@ std::vector<std::string> LogOptions::loggerOverrides() const
 void forwardLogOptionsEnvVars(core::system::Options* pEnvironment)
 {
    // forward relevant log configuration environment variables (i.e. all those we respect above)
-   for (auto&& envVar: {kLogLevelEnvVar, kLogTypeEnvVar,
-                        kLogFormatEnvVar,   kLogDirEnvVar,
-                        kLogConfEnvVar})
-   {
-      // only forward value if non-empty; avoid overwriting a previously set
-      // value with an empty one
-      std::string val = core::system::getenv(envVar);
-      if (!val.empty())
-      {
-         // warn if we're changing values; we typically are forwarding values in
-         // order to ensure a consistent view of configuration and state across
-         // RStudio processes, which merits overwriting, but it's also hard to
-         // imagine that these vars would be set unintentionally in the existing
-         // environment.
-         std::string oldVal = core::system::getenv(*pEnvironment, envVar);
-         if (!oldVal.empty() && oldVal != val)
-         {
-             LOG_WARNING_MESSAGE("Overriding " + std::string(envVar) +
-                                 ": '" + oldVal + "' => '" + val + "'");
-         }
-         core::system::setenv(pEnvironment, envVar, val);
-      }
-   }
+   core::system::forwardEnvVars({kLogLevelEnvVar, kLogTypeEnvVar,
+                                 kLogFormatEnvVar,   kLogDirEnvVar,
+                                 kLogConfEnvVar},
+                                pEnvironment);
 }
 
 } // namespace log

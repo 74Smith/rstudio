@@ -48,6 +48,7 @@ FileLogOptions::FileLogOptions(FilePath in_directory) :
    m_fileMode(s_defaultFileMode),
    m_maxSizeMb(s_defaultMaxSizeMb),
    m_rotationDays(s_defaultRotationDays),
+   m_deletionDays(s_defaultDeletionDays),
    m_doRotation(s_defaultDoRotation),
    m_includePid(s_defaultIncludePid),
    m_warnSyslog(s_defaultWarnSyslog)
@@ -71,6 +72,7 @@ FileLogOptions::FileLogOptions(
    std::string in_fileMode,
    double in_maxSizeMb,
    int in_rotationDays,
+   int in_deletionDays,
    bool in_doRotation,
    bool in_includePid,
    bool in_warnSyslog) :
@@ -82,6 +84,11 @@ FileLogOptions::FileLogOptions(
       m_includePid(in_includePid),
       m_warnSyslog(in_warnSyslog)
 {
+}
+
+int FileLogOptions::getDeletionDays() const
+{
+   return m_deletionDays;
 }
 
 const FilePath& FileLogOptions::getDirectory() const
@@ -117,6 +124,11 @@ bool FileLogOptions::warnSyslog() const
 bool FileLogOptions::includePid() const
 {
    return m_includePid;
+}
+
+void FileLogOptions::setDeletionDays(int in_deletionDays)
+{
+   m_deletionDays = in_deletionDays;
 }
 
 void FileLogOptions::setDirectory(const FilePath& in_directory)
@@ -265,19 +277,25 @@ struct FileLogDestination::Impl
             return false;
       }
 
+      if (LogOptions.getDeletionDays() > 0)
+      {
+         // Check to see if the logfile is stale
+         // If so, we will delete it instead of rotating it
+         std::time_t lastWrite = logFile.getLastWriteTime();
+         boost::posix_time::ptime lastWriteTime = lastWrite != 0 ? core::date_time::timeFromStdTime(lastWrite) :
+                                                                   boost::posix_time::microsec_clock::universal_time();
+         boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+         if ((now - lastWriteTime) > boost::posix_time::hours(24) * LogOptions.getDeletionDays())
+         {
+            logFile.remove();
+            return true;
+         }
+      }
+
       // Now do the current rotation for this file
       Error error = logFile.move(rotatedLogFile);
       if (error)
          return false;
-
-      // if this newly rotated file is stale (older than 30 days)
-      // then we should delete it as it is no longer relevant
-      std::time_t lastWrite = rotatedLogFile.getLastWriteTime();
-      boost::posix_time::ptime lastWriteTime = lastWrite != 0 ? core::date_time::timeFromStdTime(lastWrite) :
-                                                                boost::posix_time::microsec_clock::universal_time();
-      boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
-      if ((now - lastWriteTime) > boost::posix_time::hours(24) * 30)
-         rotatedLogFile.remove();
 
       return true;
    }

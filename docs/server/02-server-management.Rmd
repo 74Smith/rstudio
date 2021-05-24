@@ -339,6 +339,7 @@ log-level=debug
 logger-type=file
 max-size-mb=10
 rotate-days=2
+delete-days=10
 warn-syslog=0
 
 [file-locking]
@@ -368,6 +369,7 @@ log-file-include-pid     | Whether to include the process id in the filename. Us
 rotate                   | Whether or not to rotate the log file as it reaches maximum size. Can be `0` (false) or `1` (true) | `1` (true)
 max-size-mb              | Maximum allowable size of the file before it is rotated. Only applicable if rotate is enabled.     | `2` (MB)
 rotate-days              | Number of days before a log file is rotated. Set to `0` to disable rotation by time. Only applicable if rotate is enabled. | `1`
+delete-days              | Number of days before a rotated log file is deleted. Set to `0` to disable deletion of old log files. Only applicable if rotate is enabled. | `30
 warn-syslog              | Whether or not to also send warn/error logs to syslog in addition to file for better admin visibility. | `1` (true)
 
 Note that if it does not exist, the specified `log-dir` will be created automatically with full 777 permissions. This ensures that all processes and users can write logs to that directory. If you want to use stricter permissioning, you should ensure that the directory is created with the desired permissions before starting any RStudio services.
@@ -395,9 +397,9 @@ pidof rserver | sudo xargs kill -s SIGHUP
 
 ### Environment Variable Configuration
 
-Logging can also be controlled using environment variables. The environment variables only allow you to specify one logger with a subset of functionality of the previously discussed file-based approach, so it should only be used for convenience. 
+Logging can also be controlled using environment variables. The environment variables allow you to override logger settings specified in a logging.conf file. The environment variables *always* take precedence.
 
-You can set the following environment variables to configure a single logger to handle all sections within a particular process. Note that if any of these environment variables are set, any `logging.conf` files will be ignored entirely.
+You can set the following environment variables to configure various facets of the logger. Note that the environment variable values will apply to all logging sections.
 
 Environment Variable     | Description                                                                                        
 ------------------------ | -------------------------------------------------------------------------------------------------- 
@@ -405,7 +407,7 @@ RS_LOG_LEVEL             | The desired level to log at. See `log-level` above fo
 RS_LOGGER_TYPE           | The type of logger to use. See `logger-type` above for supported values.
 RS_LOG_MESSAGE_FORMAT    | The log message format to use. See `log-message-format` above for supported values.
 RS_LOG_DIR               | The directory where logs should be written if using the file logger.
-RS_LOG_CONF_FILE         | Specifies a specific `logging.conf` file to use for configuring logging. If any other logging environment variables are set, this will be ignored.
+RS_LOG_CONF_FILE         | Specifies a specific `logging.conf` file to use for configuring logging. If any other logging environment variables are set, they will take precedence over any of the `logging.conf` settings.
 
 ## Administrative Dashboard {.pro-header}
 
