@@ -1,49 +1,61 @@
 #!/bin/bash
 
+read -r -d '' USAGE <<- EOF
+Usage: ./upstream/pull-upstream.sh [branch]
+
+Pull upstream changes from the open source RStudio repository into the Pro repository.
+EOF
+
+if [ "$1" = "--help" ]; then
+  printf "%s\n" "${USAGE}"
+  exit 0
+fi
+
+# automatically add upstream remote
+./upstream/add-upstream-remote.sh &> /dev/null
+
 # fail on error
 set -e
 
-# determine branch (default to main)
-BRANCH=main
-if [ "$1" != "" ]
-then
-  BRANCH=$1
+# determine branch name; default to active branch
+if [ -z "$1" ]; then
+  BRANCH=$(git rev-parse --abbrev-ref HEAD)
+  echo "Merging upstream branch: ${BRANCH}"
+else
+  BRANCH="$1"
 fi
 
 # fetch remote
 git fetch
 
-# don't allow merge unless HEAD is theh same branch as the origin
-if [ "`git rev-parse origin/$BRANCH`" != "`git rev-parse HEAD`" ]
-then
-  echo "ERROR: Can't merge, HEAD is not same commit as origin/$BRANCH"
+# don't allow merge unless HEAD is the same branch as the origin
+if [ "$(git rev-parse "origin/${BRANCH}")" != "$(git rev-parse HEAD)" ]; then
+  echo "ERROR: Can't merge, HEAD is not same commit as origin/${BRANCH}"
   exit 1
 fi
 
 # don't allow merge if tree is dirty
-if [ "`git status --porcelain`" != "" ]
-then
+if [ -n "$(git status --porcelain)" ]; then
   echo "ERROR: Can't merge, working tree is dirty"
   exit 1
 fi
 
 # fetch open source upstream and get the version
 git fetch open-source
-UPSTREAM_VERSION=`git rev-parse open-source/$BRANCH`
+UPSTREAM_VERSION=$(git rev-parse "open-source/${BRANCH}")
 
 # don't merge if we are already up to date
-CURRENT_VERSION=`cat upstream/VERSION`
-if [ $UPSTREAM_VERSION == $CURRENT_VERSION ]
-then
+CURRENT_VERSION=$(cat upstream/VERSION)
+if [ "${UPSTREAM_VERSION}" = "${CURRENT_VERSION}" ]; then
   echo "Not merging (already up to date)"
   exit 0
 fi
 
 # perform the merge
-git merge open-source/$BRANCH
+git merge "open-source/${BRANCH}"
 
 # record the version merged and amend the merge commit with it
-echo $UPSTREAM_VERSION > upstream/VERSION
+echo "${UPSTREAM_VERSION}" > upstream/VERSION
 git add upstream/VERSION
-git commit --amend --reuse-message $BRANCH
+git commit --amend --reuse-message "${BRANCH}"
 
