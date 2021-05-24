@@ -11,8 +11,12 @@ if [ "$1" = "--help" ]; then
   exit 0
 fi
 
+# get script directory
+SCRIPTDIR=$(cd "$(dirname -- "$0")"; pwd -P)
+
 # automatically add upstream remote
-./upstream/add-upstream-remote.sh &> /dev/null
+# (swallow errors, assuming the remote already exists)
+"${SCRIPTDIR}/add-upstream-remote.sh" &> /dev/null
 
 # fail on error
 set -e
