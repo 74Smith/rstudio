@@ -33,7 +33,7 @@ To install everything at `/opt/code-server` with a global extensions directory a
 
 ``` {.bash}
 # likely need root privilege to install to /opt
-sudo rstudio-server install-vs-code /opt/code-server --extensions-directory=/opt/code-server/extensions
+sudo rstudio-server install-vs-code /opt/code-server --extensions-dir=/opt/code-server/extensions
 ```
 
 Any arguments after the installation directory will be added to the `args` entry in `vscode.conf`, which is supplied to the `code-server` binary when the session is started. Note that if a global extensions directory is provided this way, this command will also automatically install the RStudio Workbench VS Code extension as described in the [Installing the RStudio Workbench Extension] section.
