@@ -3,7 +3,7 @@
 
 set -e
 
-default_ext_version=1.0.2
+default_ext_version=1.0.3
 
 while getopts d:lv: flag
 do
@@ -47,7 +47,7 @@ then
    fi
 else
    cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
-   ext_dir=$(grep 'extensions-dir' $configFile | sed 's/.*\(extensions-dir=\)\(.[^ ]*\).*/\2/')
+   ext_dir=$(grep 'extensions-dir[= ]' $configFile | sed 's/.*\(extensions-dir[= ]\)\(.[^ ]*\).*/\2/')
    if [ ! -z "$ext_dir" ] && [ ! -d "$ext_dir" ]
    then
       echo "$ext_dir does not exist - creating..."
