@@ -458,6 +458,10 @@ input[type="checkbox"].task-checkbox
     transition: opacity 0.5s ease-out;
 }
 
+.job-details .task {
+    margin-left: 20px;
+}
+
 .job-details .tag,
 .job-details .limit,
 .job-details .constraint {
@@ -504,6 +508,8 @@ input[type="checkbox"].task-checkbox
     text-transform: none;
     font-weight: bold;
     font-size: 20px;
+    margin-top: 15px;
+    margin-bottom: 15px;
 }
 
 .job-details {
@@ -524,11 +530,32 @@ input[type="checkbox"].task-checkbox
     vertical-align: top;
 }
 
+.job-output-header {
+    display: flex;
+    flex-direction: row;
+}
+
+.job-output-header .resources {
+    flex-grow: 1;
+}
+
+.job-output-header .resources .stat {
+    font-size: 14px;
+}
+
 .job-details tr th {
+    vertical-align: middle;
+}
+
+.job-details tr th, .job-output-header h3, .job-output-header strong {
     padding-left: 0px;
     font-size: 12px;
     text-transform: uppercase;
     color: #505050;
+}
+
+.job-output-header {
+    margin-bottom: 10px;
 }
 
 .session-details {
@@ -543,6 +570,7 @@ input[type="checkbox"].task-checkbox
 .job-details code {
     font-family: monospace;
     color: black;
+    line-height: normal;
 }
 
 /*
