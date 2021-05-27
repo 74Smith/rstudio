@@ -20,7 +20,7 @@ VS Code sessions are intended to be used with the RStudio Workbench VS Code exte
 
 ### General Installation
 
-In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper, available at <https://rstd.io/vs-code-server-3-9-3>. This wrapper allows access to VS Code via a web server in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
+In order to add VS Code integration to RStudio Workbench, you must first install the open-source `code-server` wrapper. This wrapper allows access to VS Code via a web server in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
 
 To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, and automatically configure `/etc/rstudio/vscode.conf`. 
 
@@ -46,7 +46,29 @@ Once the installation completes, you'll need to restart the RStudio service for 
 
 > **Note:** You must also install code-server on all Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes).
 
-If you'd like to install everything manually, simply download the `code-server` Linux distributable and extract it to the desired location on the RStudio Workbench host(s).
+### Installing the RStudio Workbench Extension
+
+#### Requirements
+
+The RStudio Workbench extension requires `code-server` 3.9.3. While later versions may work as expected, compatibility is only guaranteed with version 3.9.3. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
+
+``` {.bash}
+rstudio-server install-vs-code-ext -d /opt/code-server
+```
+
+#### Installation
+
+If using a global extensions directory, the `install-vs-code-ext` script can be used to install the latest version of the extension. This script is run while upgrading RStudio Workbench, but may fail with a warning if the version requirement is not met.
+
+If allowing user extension directories, and the requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session.
+
+### Manual Installation
+
+`code-server` can be installed manually, if desired. Additionally, if you have opted for a global extensions directory you can also opt to manually install the RStudio Workbench VS Code extension and it will be necessary to manually install any other extensions that you require.
+
+#### Manually Installing `code-server`
+
+If you'd like to install `code-server` manually, simply download the `code-server` Linux distributable (available at <https://rstd.io/vs-code-server-3-9-3>) and extract it to the desired location on the RStudio Workbench host(s).
 
 For example, to manually install `code-server` under `/opt`:
 
@@ -65,23 +87,46 @@ tar zxvf vs-code-server.tar.gz --strip 1
 rm vs-code-server.tar.gz
 ```
 
-### Installing the RStudio Workbench Extension
+#### Manually Installing the RStudio Workbench VS Code Extension
 
-#### Requirements
+When VS Code sessions are configured with a global extensions directory, it is possible to manually install the VS Code extension rather than using the provided `install-vs-code-ext` script. If VS Code sessions are not configured with a global extensions directory, the RStudio Workbench VS Code Extension will be automatically installed the first time a user launches a VS Code session. It is still possible to manually install the extension in this circumstance, however the operation will have to be performed for every user.
 
-The RStudio Workbench extension requires `code-server` 3.9.3. While later versions may work as expected, compatibility is only guaranteed with version 3.9.3. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
+The RStudio Workbench VS Code extension can be downloaded from <https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-1.0.4.vsix>. The current latest version is 1.0.4.
 
-``` {.bash}
-rstudio-server install-vs-code-ext -d /opt/code-server
+For example, to install the RStudio Workbench VS Code extension to the global extension directory `/opt/code-server/extensions`:
+
+```{.bash}
+# Ensure the extension directory exists
+mkdir -p /opt/code-server/extensions
+cd /opt/code-server/extensions
+
+# Download the extension
+export RSW_EXT_VERSION=1.0.4
+wget https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-${RSW_EXT_VERSION}.vsix -O rstudio-workbench-${RSW_EXT_VERSION}.vsix
+
+# Install the extension
+/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension ./rstudio-workbench-${RSW_EXT_VERSION}.vsix
 ```
 
-#### Installation
 
-If using a global extensions directory, the `install-vs-code-ext` script can be used to install the latest version of the extension. This script is run while upgrading RStudio Workbench, but may fail with a warning if the version requirement is not met.
+To install the extension manually on behalf of a particular user, when not using a global installation directory, run the following commands as the desired user:
 
-If allowing user extension directories, and the requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session.
+```{.bash}
+# Ensure the extension directory exists
+mkdir -p "${XDG_DATA_HOME:-~/.local/share}/rstudio"
+cd "${XDG_DATA_HOME:-~/.local/share}/rstudio"
 
-### Installing Language Extensions
+# Download the extension
+export RSW_EXT_VERSION=1.0.4
+wget https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-${RSW_EXT_VERSION}.vsix -O rstudio-workbench-${RSW_EXT_VERSION}.vsix
+
+# Install the extension
+/opt/code-server/code-server --install-extension ./rstudio-workbench-${RSW_EXT_VERSION}.vsix
+```
+
+> **Note:** Installing the extension manually when a global installation directory is not in use will require you to repeat the operation for every user.
+
+#### Manually Installing Language Extensions
 
 When VS Code sessions are configured with a global extensions directory, users without write access to this directory will not be able to install extensions and the extensions marketplace will be disabled. Otherwise, users are able to manage their own extensions, and installs must be performed on a per user basis by the user. There are three ways in which extensions can be installed:
 
