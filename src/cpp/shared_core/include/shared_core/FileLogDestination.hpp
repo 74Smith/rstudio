@@ -229,7 +229,7 @@ private:
    // Whether to include the PID in logs.
    bool m_includePid;
 
-   // Whetheror not to also send warn/error logs to syslog for admin visibility.
+   // Whether to also send warn/error logs to syslog for admin visibility.
    bool m_warnSyslog;
 };
 
