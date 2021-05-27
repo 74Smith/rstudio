@@ -200,7 +200,7 @@ When running VS Code sessions in containers, such as by using the Kubernetes Job
 2)  RStudio Workbench session binaries
 3)  If creating container users (see [Server Configuration]), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
 
-For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any VS Code session images you intend to create.
+For ease of use, it is recommended that you use the [`r-session-complete` Docker image](https://hub.docker.com/r/rstudio/r-session-complete) as a base for any VS Code session images you intend to create.
 
 ## Multiple Sessions
 
