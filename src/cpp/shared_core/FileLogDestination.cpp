@@ -325,31 +325,48 @@ struct FileLogDestination::Impl
 
    boost::posix_time::ptime getTimestampFromLogLine(const std::string& line)
    {
-      // Check for time in human readable log format first
-      size_t pos = line.find(' ');
-      if (pos == std::string::npos)
+      // Empty line means the file hasn't actually been written to yet, so bail early
+      if (line.empty())
          return boost::posix_time::microsec_clock::universal_time();
-
-      std::string timeStr = line.substr(0, pos);
 
       boost::posix_time::ptime time;
-      if (core::date_time::parseUtcTimeFromIso8601String(timeStr, &time))
-         return time;
+      std::string timeStr;
 
-      // First bit of text was not a valid timestamp, so this is JSON
+      // Check for time in human readable log format first
+      size_t pos = line.find(' ');
+      if (pos != std::string::npos)
+      {
+         timeStr = line.substr(0, pos);
+         if (core::date_time::parseUtcTimeFromIso8601String(timeStr, &time))
+            return time;
+      }
+
+      // First bit of text was not a valid timestamp, so maybe this is JSON
       pos = line.find("\"time\":");
-      if (pos == std::string::npos)
-         return boost::posix_time::microsec_clock::universal_time();
-
-      // Skip over "time":" to get to the start of the timestamp
-      pos += 8;
-      size_t endPos = line.find('"', pos);
-      if (endPos == std::string::npos)
-         return boost::posix_time::microsec_clock::universal_time();
-
-      timeStr = line.substr(pos, endPos - pos);
-      if (core::date_time::parseUtcTimeFromIso8601String(timeStr, &time))
-         return time;
+      if (pos != std::string::npos)
+      {
+         // Skip over "time":" to get to the start of the timestamp
+         pos += 8;
+         size_t endPos = line.find('"', pos);
+         if (endPos != std::string::npos)
+         {
+            timeStr = line.substr(pos, endPos - pos);
+            if (core::date_time::parseUtcTimeFromIso8601String(timeStr, &time))
+               return time;
+         }
+      }
+      else
+      {
+         // Time is not in new ISO format - look for our old format
+         // Example: 28 Nov 2018 22:50:50.345 [rserver]
+         pos = line.find('[');
+         if (pos != std::string::npos)
+         {
+            timeStr = line.substr(0, pos - 1);
+            if (core::date_time::parseUtcTimeFromFormatString(timeStr, "%d %b %Y %H:%M:%S.%Z", &time))
+               return time;
+         }
+      }
 
       // Couldn't find it - return the current time to ensure no rotation is actually done
       return boost::posix_time::microsec_clock::universal_time();

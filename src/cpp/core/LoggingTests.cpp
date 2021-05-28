@@ -41,6 +41,17 @@ void clearLogEnvVars()
    core::system::setenv("RS_LOG_CONF_FILE", std::string());
 }
 
+std::string zeroPad(const std::string& in, const unsigned int width)
+{
+   if (in.length() >= width)
+      return in;
+
+   std::ostringstream oss;
+   oss << std::setw(width) << std::setfill('0') << in;
+
+   return oss.str();
+}
+
 test_context("Logging")
 {
    test_that("Can find logging.conf from env var")
@@ -302,11 +313,13 @@ test_context("Logging")
          REQUIRE_FALSE(rotatedLogFile.remove());
 
          FilePath rotatedLogFile2 = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".2.log");
+         FilePath rotatedLogFile3 = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".3.log");
 
          LOG_INFO_MESSAGE("Test");
          REQUIRE(logFile.exists());
          REQUIRE_FALSE(rotatedLogFile.exists());
          REQUIRE_FALSE(rotatedLogFile2.exists());
+         REQUIRE_FALSE(rotatedLogFile3.exists());
 
          // modify the timestamp of the first log entry to test timestamp-based rotation
          std::string logFileContents;
@@ -332,6 +345,7 @@ test_context("Logging")
 
          REQUIRE_FALSE(rotatedLogFile.exists());
          REQUIRE_FALSE(rotatedLogFile2.exists());
+         REQUIRE_FALSE(rotatedLogFile3.exists());
 
          REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
 
@@ -352,6 +366,7 @@ test_context("Logging")
          LOG_INFO_MESSAGE("Time-based rotation 2");
          REQUIRE(rotatedLogFile.exists());
          REQUIRE_FALSE(rotatedLogFile2.exists());
+         REQUIRE_FALSE(rotatedLogFile3.exists());
 
          REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
 
@@ -372,6 +387,46 @@ test_context("Logging")
          LOG_INFO_MESSAGE("Time-based rotation 3");
          REQUIRE(rotatedLogFile.exists());
          REQUIRE(rotatedLogFile2.exists());
+         REQUIRE_FALSE(rotatedLogFile3.exists());
+
+         // Check to make sure we can rotate old log files (prior to standard logging)
+         // which relied on a different format for the timestamp
+         time = boost::posix_time::microsec_clock::universal_time();
+         time -= boost::posix_time::hours(24) * 13;
+         newTimeStr = core::date_time::format(time, "%d %b %Y %H:%M:%S") + "." +
+               zeroPad(std::to_string(time.time_of_day().total_milliseconds() % 1000), 3);
+
+         REQUIRE_FALSE(core::readStringFromFile(logFile, &logFileContents));
+
+         pos = logFileContents.find(' ');
+         REQUIRE_FALSE(pos == std::string::npos);
+
+         timeStr = logFileContents.substr(0, pos);
+         REQUIRE(core::date_time::parseUtcTimeFromIso8601String(timeStr, &time));
+
+         boost::replace_first(logFileContents, timeStr, newTimeStr);
+         REQUIRE_FALSE(core::writeStringToFile(logFile, logFileContents));
+
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_INFO_MESSAGE("Time-based rotation 4");
+         REQUIRE(rotatedLogFile.exists());
+         REQUIRE(rotatedLogFile2.exists());
+         REQUIRE_FALSE(rotatedLogFile3.exists());
+
+         time -= boost::posix_time::hours(24) * 15;
+         std::string newTimeStr2 = core::date_time::format(time, "%d %b %Y %H:%M:%S") + "." +
+              zeroPad(std::to_string(time.time_of_day().total_milliseconds() % 1000), 3);
+
+         boost::replace_first(logFileContents, newTimeStr, newTimeStr2);
+         REQUIRE_FALSE(core::writeStringToFile(logFile, logFileContents));
+
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_INFO_MESSAGE("Time-based rotation 5");
+         REQUIRE(rotatedLogFile.exists());
+         REQUIRE(rotatedLogFile2.exists());
+         REQUIRE(rotatedLogFile3.exists());
       }
 
       test_that("Environment variables override logging.conf configuration")
