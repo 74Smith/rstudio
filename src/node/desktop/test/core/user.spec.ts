@@ -1,5 +1,5 @@
 /*
- * RScriptCallbacks.hpp
+ * user.spec.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -13,22 +13,19 @@
  *
  */
 
-#ifndef R_SESSION_SCRIPT_CALLBACKS_HPP
-#define R_SESSION_SCRIPT_CALLBACKS_HPP
+import { describe } from "mocha";
+import { expect } from "chai";
 
-namespace rstudio {
-namespace r {
-namespace session {
+import fs from 'fs';
 
-void setRunScript(const std::string& runScript);
+import { User } from '../../src/core/user';
 
-int RReadScript (const char *pmt, CONSOLE_BUFFER_CHAR* buf, int buflen, int hist);
-
-void RWriteStdout (const char *buf, int buflen, int otype);
-
-
-} // namespace session
-} // namespace r
-} // namespace rstudio
-
-#endif // R_SESSION_SCRIPT_CALLBACKS_HPP 
+describe("User", () => {
+  describe("Static helpers", () => {
+    it("getUserHomePath returns a valid path", () => {
+      const path = User.getUserHomePath();
+      expect(fs.existsSync(path.getAbsolutePath())).is.true;
+    });
+  });
+});
+ 
