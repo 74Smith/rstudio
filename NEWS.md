@@ -8,6 +8,7 @@
 * Fixed issue where RStudio could crash when viewing a malformed data.frame (#9364)
 * Fixed issue where completion tooltip was erroneously shown in multi-line strings in some cases (#8677)
 * Fixed issue with autocompletion of column names within native-piped R expressions (#9385)
+* Fixed issue where help requests for Python objects would fail with reticulate 1.20 (#9311)
 
 ### Misc
 
@@ -18,4 +19,4 @@
 * The "auto-detect indentation" preference is now off by default. (#9211) 
 * **BREAKING:** RStudio Desktop Pro only supports activation with license files (Pro #2300)
 * Added AWS Cognito support to openid integration (Pro #2313)
-
+* Add file uploads and downloads to session audit log (Pro #2226)
