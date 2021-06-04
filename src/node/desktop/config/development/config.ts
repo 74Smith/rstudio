@@ -1,5 +1,5 @@
 /*
- * main.spec.ts
+ * config.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -13,11 +13,4 @@
  *
  */
 
-import { describe } from 'mocha';
-import { expect } from 'chai';
-
-import Main from '../../src/main/main';
-
-describe('Main', () => {
-  describe('Static helpers', () => {});
-});
+export enum BuildType { Development, Release, Current = Development }
