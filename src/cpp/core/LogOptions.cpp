@@ -284,7 +284,6 @@ Error LogOptions::read()
    if (error)
       return error;
 
-
    setLowestLogLevel();
 
    return Success();
