@@ -2393,9 +2393,6 @@ Error temporarilyDropPriv(const std::string& newUsername)
    // owner of any file logs so we can ensure that we can keep writing to them
    core::log::refreshAllLogDestinations(core::log::RefreshParams{ user });
 
-   // clear error state
-   errno = 0;
-
    return posix::temporarilyDropPrivileges(user);
 }
 
