@@ -1,5 +1,5 @@
 /*
- * xdg.spec.ts
+ * xdg.test.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -14,7 +14,7 @@
  */
 
 import { describe } from 'mocha';
-import { expect } from 'chai';
+import { assert } from 'chai';
 
 import fs from 'fs';
 import os from 'os';
@@ -35,9 +35,17 @@ function randomString() {
   return Math.trunc(Math.random() * 2147483647).toString();
 }
 
+function addDrive(path: string): string {
+  if (process.platform === 'win32') {
+    return 'C:' + path;
+  } else {
+    return path;
+  }
+}
+
 describe('Xdg', () => {
   // store env values at start of each test so we can restore them
-  let xdgVars: Record<string, string> = {
+  const xdgVars: Record<string, string> = {
     RSTUDIO_CONFIG_HOME: '',
     RSTUDIO_CONFIG_DIR: '',
     RSTUDIO_DATA_HOME: '',
@@ -50,7 +58,7 @@ describe('Xdg', () => {
 
   // save and clear any XDG-related env vars
   beforeEach(() => {
-    for (let name in xdgVars) {
+    for (const name in xdgVars) {
       xdgVars[name] = process.env[name] ?? '';
       delete process.env[name];
     }
@@ -58,7 +66,7 @@ describe('Xdg', () => {
 
   // put back the original XDG env vars
   afterEach(() => {
-    for (let name in xdgVars) {
+    for (const name in xdgVars) {
       if (xdgVars[name]) {
         process.env[name] = xdgVars[name];
         xdgVars[name] = '';
@@ -71,122 +79,122 @@ describe('Xdg', () => {
   describe('Fetch Xdg paths', () => {
     it('userConfigDir returns default path', () => {
       const result = Xdg.userConfigDir();
-      expect(hasExpectedEnding(result)).is.true;
-      expect(result.getAbsolutePath().length).is.greaterThan(folder().length);
+      assert.isTrue(hasExpectedEnding(result));
+      assert.isAbove(result.getAbsolutePath().length, folder().length);
     });
     it('userConfigDir returns path set with RSTUDIO_CONFIG_HOME', () => {
-      const p = '/once/upon/a/time/rstudio';
+      const p = addDrive('/once/upon/a/time/rstudio');
       process.env.RSTUDIO_CONFIG_HOME = p;
       const result = Xdg.userConfigDir();
-      expect(result.getAbsolutePath()).equals(p);
+      assert.strictEqual(result.getAbsolutePath(), p);
     });
     it('userConfigDir returns path set with XDG_CONFIG_HOME', () => {
-      const p = '/once/upon/a/time';
+      const p = addDrive('/once/upon/a/time/rstudio');
       process.env.XDG_CONFIG_HOME = p;
       const result = Xdg.userConfigDir();
-      expect(result.getAbsolutePath().startsWith(p)).is.true;
-      expect(hasExpectedEnding(result)).is.true;
+      assert.isTrue(result.getAbsolutePath().startsWith(p));
+      assert.isTrue(hasExpectedEnding(result));
     });
     it('userConfigDir expands placeholders', () => {
       const p = '${HOME}/a/$USER/stuff';
       const user = 'fred';
-      const home = '/somewhere/nifty';
-      const expected = '/somewhere/nifty/a/fred/stuff';
+      const home = addDrive('/somewhere/nifty');
+      const expected = addDrive('/somewhere/nifty/a/fred/stuff');
       process.env.XDG_CONFIG_HOME = p;
       const result = Xdg.userConfigDir(user, new FilePath(home));
-      expect(result.getAbsolutePath().startsWith(expected)).is.true;
-      expect(hasExpectedEnding(result)).is.true;
+      assert.isTrue(result.getAbsolutePath().startsWith(expected));
+      assert.isTrue(hasExpectedEnding(result));
     });
 
     it('userDataDir returns default path', () => {
       const result = Xdg.userDataDir();
-      expect(hasExpectedEnding(result)).is.true;
-      expect(result.getAbsolutePath().length).is.greaterThan(folder().length);
+      assert.isTrue(hasExpectedEnding(result));
+      assert.isAbove(result.getAbsolutePath().length, folder().length);
     });
     it('userDataDir returns path set with RSTUDIO_DATA_HOME', () => {
-      const p = '/once/upon/a/time/rstudio';
+      const p = addDrive('/once/upon/a/time/rstudio');
       process.env.RSTUDIO_DATA_HOME = p;
       const result = Xdg.userDataDir();
-      expect(result.getAbsolutePath()).equals(p);
+      assert.strictEqual(result.getAbsolutePath(), p);
     });
     it('userDataDir returns path set with XDG_DATA_HOME', () => {
-      const p = '/once/upon/a/time';
+      const p = addDrive('/once/upon/a/time');
       process.env.XDG_DATA_HOME = p;
       const result = Xdg.userDataDir();
-      expect(result.getAbsolutePath().startsWith(p)).is.true;
-      expect(hasExpectedEnding(result)).is.true;
+      assert.isTrue(result.getAbsolutePath().startsWith(p));
+      assert.isTrue(hasExpectedEnding(result));
     });
     it('userDataDir expands placeholders', () => {
       const p = '${HOME}/a/$USER/stuff';
       const user = 'fred';
-      const home = '/somewhere/nifty';
-      const expected = '/somewhere/nifty/a/fred/stuff';
+      const home = addDrive('/somewhere/nifty');
+      const expected = addDrive('/somewhere/nifty/a/fred/stuff');
       process.env.XDG_DATA_HOME = p;
       const result = Xdg.userDataDir(user, new FilePath(home));
-      expect(result.getAbsolutePath().startsWith(expected)).is.true;
-      expect(hasExpectedEnding(result)).is.true;
+      assert.isTrue(result.getAbsolutePath().startsWith(expected));
+      assert.isTrue(hasExpectedEnding(result));
     });
 
     it('systemConfigDir returns default path', () => {
       const result = Xdg.systemConfigDir();
-      expect(hasExpectedEnding(result)).is.true;
-      expect(result.getAbsolutePath().length).is.greaterThan(folder().length);
+      assert.isTrue(hasExpectedEnding(result));
+      assert.isAbove(result.getAbsolutePath().length, folder().length);
     });
     it('systemConfigDir returns path set with RSTUDIO_CONFIG_DIR', () => {
-      const p = '/config/goes/here';
+      const p = addDrive('/config/goes/here');
       process.env.RSTUDIO_CONFIG_DIR = p;
       const result = Xdg.systemConfigDir();
-      expect(result.getAbsolutePath()).equals(p);
+      assert.strictEqual(result.getAbsolutePath(), p);
     });
     it('systemConfigDir returns path set with single-path XDG_CONFIG_DIRS', () => {
-      const p = '/once/upon/a/time';
+      const p = addDrive('/once/upon/a/time');
       process.env.XDG_CONFIG_DIRS = p;
       const result = Xdg.systemConfigDir();
-      expect(result.getAbsolutePath().startsWith(p)).is.true;
-      expect(hasExpectedEnding(result)).is.true;
+      assert.isTrue(result.getAbsolutePath().startsWith(p));
+      assert.isTrue(hasExpectedEnding(result));
     });
     it('systemConfigDir returns path set with multi-path XDG_CONFIG_DIRS', () => {
       if (process.platform === 'win32') return; // not supported on Windows
 
       // path must end with 'rstudio' and exist to be returned
-      let baseDir = path.join(os.tmpdir(), randomString());
-      let fullDir = path.join(baseDir, 'rstudio');
+      const baseDir = path.join(os.tmpdir(), randomString());
+      const fullDir = path.join(baseDir, 'rstudio');
       fs.mkdirSync(fullDir, { recursive: true });
-      expect(fs.existsSync(fullDir)).is.true;
+      assert.isTrue(fs.existsSync(fullDir));
       const p = `/once/upon/a/time:${baseDir}:/something/else/rstudio`;
       process.env.XDG_CONFIG_DIRS = p;
       const result = Xdg.systemConfigDir();
-      expect(result.getAbsolutePath().startsWith(fullDir)).is.true;
-      expect(hasExpectedEnding(result)).is.true;
+      assert.isTrue(result.getAbsolutePath().startsWith(fullDir));
+      assert.isTrue(hasExpectedEnding(result));
       fs.rmdirSync(fullDir, { recursive: true });
-      expect(fs.existsSync(fullDir)).is.false;
+      assert.isFalse(fs.existsSync(fullDir));
     });
     it('systemConfigFile returns default location if requested file not found', () => {
       const result = Xdg.systemConfigFile('fake-config-file.foo');
-      expect(result.isEmpty()).is.false;
-      expect(result.getAbsolutePath().endsWith('fake-config-file.foo')).is.true;
+      assert.isFalse(result.isEmpty());
+      assert.isTrue(result.getAbsolutePath().endsWith('fake-config-file.foo'));
     });
     it('systemConfigFile ignores bogus XDG_CONFIG_DIRS and eturns default location', () => {
       process.env.XDG_CONFIG_DIRS = '/once/upon/a/time:/somewhere/else';
       const result = Xdg.systemConfigFile('fake-config-file.foo');
-      expect(result.isEmpty()).is.false;
-      expect(result.getAbsolutePath().endsWith('fake-config-file.foo')).is.true;
+      assert.isFalse(result.isEmpty());
+      assert.isTrue(result.getAbsolutePath().endsWith('fake-config-file.foo'));
     });
   });
-  describe("Misc helpers", () => {
-    it("SHGetKnownFolderPath returns a string", () => {
+  describe('Misc helpers', () => {
+    it('SHGetKnownFolderPath returns a string', () => {
       if (process.platform === 'win32') {
         // TODO, actually check results?
       } else {
-        let result = SHGetKnownFolderPath(WinFolderID.FOLDERID_LocalAppData);
-        expect(result).equals('');
+        const result = SHGetKnownFolderPath(WinFolderID.FOLDERID_LocalAppData);
+        assert.strictEqual(result, '');
       }
     });
   });
-  describe("NYI placeholders", () => {
-    it("sync methods should throw exception", () => {
-      expect(() => Xdg.verifyUserDirs()).to.throw();
-      expect(() => Xdg.forwardXdgEnvVars({"FOO": "bar"})).to.throw();
+  describe('NYI placeholders', () => {
+    it('sync methods should throw exception', () => {
+      assert.throws(() => Xdg.verifyUserDirs());
+      assert.throws(() => Xdg.forwardXdgEnvVars({'FOO': 'bar'}));
     });
   });
- });
+});

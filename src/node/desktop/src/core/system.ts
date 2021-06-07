@@ -19,7 +19,7 @@ import { Err, Success } from './err';
 import { User } from './user';
 import { FilePath } from './file-path';
 
-export function initHook() {
+export function initHook(): void {
   if (process.platform !== 'win32' ) {
     return;
   }
@@ -28,12 +28,12 @@ export function initHook() {
 }
 
 // logger's program identity (this process's binary name)
-export let s_programIdentity = "";
+export const s_programIdentity = '';
 
 // logging options representing the latest state of the logging configuration file
 // export let s_logOptions: LogOptions;
 
-function initLog() {
+function initLog(): Err {
   // requires prior synchronization
 
   // Error error = s_logOptions.read();
@@ -49,6 +49,7 @@ export function initializeLog(
   programIdentity: string,
   logLevel: log.LogLevel,
   logDir: FilePath,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   enableConfigReload = true
 ): Err {
   // // create default file logger options
@@ -57,7 +58,7 @@ export function initializeLog(
   // s_logOptions = new LogOptions(programIdentity, logLevel, log.LoggerType.kFile, options);
   // s_programIdentity = programIdentity;
 
-  let error = initLog();
+  const error = initLog();
   if (error) {
     return error;
   }
@@ -68,11 +69,11 @@ export function initializeLog(
   return Success();
 }
 
-export function username() {
+export function username(): string {
   const userVar = process.platform === 'win32' ? 'USERNAME' : 'USER';
   return getenv(userVar);
 }
 
-export function userHomePath() {
-   return User.getUserHomePath();
+export function userHomePath(): FilePath {
+  return User.getUserHomePath();
 }

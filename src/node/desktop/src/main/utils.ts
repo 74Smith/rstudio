@@ -13,18 +13,24 @@
  *
  */
 
+import fs from 'fs';
+import path from 'path';
+import { app } from 'electron';
+
 import { Xdg } from '../core/xdg';
 import { getenv } from '../core/environment';
+import { FilePath } from '../core/file-path';
+import { getRStudioVersion } from './product-info';
 
-export function reattachConsoleIfNecessary() {
+export function reattachConsoleIfNecessary(): void {
   // TODO Windows-only
 }
 
-export function userLogPath() {
+export function userLogPath(): FilePath {
   return Xdg.userDataDir().completeChildPath('log');
 }
 
-export function userWebCachePath() {
+export function userWebCachePath(): FilePath {
   return Xdg.userDataDir().completeChildPath('web-cache');
 }
 
@@ -33,7 +39,11 @@ export function devicePixelRatio(/*QMainWindow * pMainWindow*/): number {
   return 1.0;
 }
 
-export function initializeLang() {
+export function randomString(): string {
+  return Math.trunc(Math.random() * 2147483647).toString();
+}
+
+export function initializeLang(): void {
   if (process.platform !== 'darwin') {
     return;
   }
@@ -62,7 +72,7 @@ export function initializeLang() {
 
   // Next highest precedence: LANG environment variable.
   if (!lang) {
-    let envLang = getenv('LANG');
+    const envLang = getenv('LANG');
     if (!envLang) {
       lang = envLang;
     }
@@ -180,8 +190,7 @@ export function initializeLang() {
 // }
 
 export function isMacOS(): boolean {
-  // TODO
-  return true;
+  return process.platform === 'darwin';
 }
 
 // bool isCentOS()
@@ -1018,3 +1027,65 @@ export function isMacOS(): boolean {
 
 // } // namespace desktop
 // } // namespace rstudio
+
+export interface VersionInfo  {
+  electron: string;
+  rstudio?: string;
+  node: string;
+  v8: string;
+}
+
+export function getComponentVersions(): string {
+  const componentVers: VersionInfo = process.versions;
+  componentVers['rstudio'] = getRStudioVersion();
+  return JSON.stringify(componentVers, null, 2);
+}
+
+/**
+ * Pass additional Chromium arguments set by user via RSTUDIO_CHROMIUM_ARGUMENTS
+ * environment variable.
+ */
+export function augmentCommandLineArguments(): void {
+  const user = getenv('RSTUDIO_CHROMIUM_ARGUMENTS');
+  if (!user) {
+    return;
+  }
+
+  const pieces = user.split(' ');
+  pieces.forEach((piece) => {
+    if (piece.startsWith('-')) {
+      app.commandLine.appendSwitch(piece);
+    } else {
+      app.commandLine.appendArgument(piece);
+    }
+  });
+}
+
+/**
+ * Attempt to remove stale lockfiles that might inhibit
+ * RStudio startup (currently Windows only). Throws
+ * an error only when a stale lockfile exists, but
+ * we could not successfully remove it
+ */
+export function removeStaleOptionsLockfile(): void {
+  if (process.platform !== 'win32') {
+    return;
+  }
+
+  const appData = getenv('APPDATA');
+  if (!appData) {
+    return;
+  }
+
+  const lockFilePath = path.join(appData, 'RStudio/desktop.ini.lock');
+  if (!fs.existsSync(lockFilePath)) {
+    return;
+  }
+
+  const diff = (Date.now() - fs.statSync(lockFilePath).mtimeMs) / 1000;
+  if (diff < 10) {
+    return;
+  }
+
+  fs.unlinkSync(lockFilePath);
+}

@@ -1,5 +1,5 @@
 /*
- * user.spec.ts
+ * user.test.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -13,18 +13,18 @@
  *
  */
 
-import { describe } from "mocha";
-import { expect } from "chai";
+import { describe } from 'mocha';
+import { assert } from 'chai';
 
 import fs from 'fs';
 
 import { User } from '../../src/core/user';
 
-describe("User", () => {
-  describe("Static helpers", () => {
-    it("getUserHomePath returns a valid path", () => {
+describe('User', () => {
+  describe('Static helpers', () => {
+    it('getUserHomePath returns a valid path', () => {
       const path = User.getUserHomePath();
-      expect(fs.existsSync(path.getAbsolutePath())).is.true;
+      assert.isTrue(fs.existsSync(path.getAbsolutePath()));
     });
   });
 });
