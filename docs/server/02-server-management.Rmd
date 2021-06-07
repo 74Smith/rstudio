@@ -339,6 +339,7 @@ log-level=debug
 logger-type=file
 max-size-mb=10
 rotate-days=2
+max-rotations=50
 delete-days=10
 warn-syslog=0
 
@@ -347,7 +348,7 @@ log-dir=/var/log/file-locking
 log-file-mode=600
 ```
 
-This configuration specifies that by default, all logging should be sent to `syslog` at `info` level or higher. Debug logging is enabled for the `rserver` binary specifically, where logs are written to file with a maximum log file size of 10MB, in the default `/var/log/rstudio/rstudio-server` directory. File locking logging is also specifically redirected to a different logging directory, `/var/log/file-locking`, with a specific file creation mode of `600`. All logging sections named `file-locking` which occur in the `rserver` process will be logged to file, whereas the same logging sections in other binaries will continue to be logged to `syslog`.
+This configuration specifies that by default, all logging should be sent to `syslog` at `info` level or higher. Debug logging is enabled for the `rserver` binary specifically, where logs are written to file with a maximum log file size of 10MB, in the default `/var/log/rstudio/rstudio-server` directory, with a maximum of 50 log file rotations to be retained for up to 10 days before they are deleted. File locking logging is also specifically redirected to a different logging directory, `/var/log/file-locking`, with a specific file creation mode of `600`. All logging sections named `file-locking` which occur in the `rserver` process will be logged to file, whereas the same logging sections in other binaries will continue to be logged to `syslog`.
 
 The following settings may be specified:
 
@@ -369,6 +370,7 @@ log-file-include-pid     | Whether to include the process id in the filename. Us
 rotate                   | Whether or not to rotate the log file as it reaches maximum size. Can be `0` (false) or `1` (true) | `1` (true)
 max-size-mb              | Maximum allowable size of the file before it is rotated. Only applicable if rotate is enabled.     | `2` (MB)
 rotate-days              | Number of days before a log file is rotated. Set to `0` to disable rotation by time. Only applicable if rotate is enabled. | `1`
+max-rotations            | Number of maximum log rotation files that can be created. Set to `0` to allow an unbounded amount of rotated log files. | `100`
 delete-days              | Number of days before a rotated log file is deleted. Set to `0` to disable deletion of old log files. Only applicable if rotate is enabled. | `30
 warn-syslog              | Whether or not to also send warn/error logs to syslog in addition to file for better admin visibility. | `1` (true)
 

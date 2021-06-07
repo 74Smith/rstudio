@@ -39,6 +39,7 @@ namespace log {
 #define kRotate            "rotate"
 #define kMaxSizeMb         "max-size-mb"
 #define kRotateDays        "rotate-days"
+#define kMaxRotations      "max-rotations"
 #define kDeleteDays        "delete-days"
 #define kWarnSyslog        "warn-syslog"
 #define kLogConfFile       "logging.conf"
@@ -172,6 +173,7 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
          kLogFileIncludePid, defaultOptions.includePid(),
          kMaxSizeMb, defaultOptions.getMaxSizeMb(),
          kRotateDays, defaultOptions.getRotationDays(),
+         kMaxRotations, defaultOptions.getMaxRotations(),
          kDeleteDays, defaultOptions.getDeletionDays(),
          kWarnSyslog, defaultOptions.warnSyslog());
    }
@@ -196,6 +198,7 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
          kLogFileIncludePid, options.includePid(),
          kLogFileMode, options.getFileMode(),
          kRotateDays, options.getRotationDays(),
+         kMaxRotations, options.getMaxRotations(),
          kDeleteDays, options.getDeletionDays(),
          kWarnSyslog, options.warnSyslog());
    }
@@ -388,7 +391,7 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
          std::string logDir, fileMode, messageFormatStr;
          bool rotate, includePid, warnSyslog;
          double maxSizeMb;
-         int rotateDays, deleteDays;
+         int rotateDays, maxRotations, deleteDays;
 
          profile_.getParam(kLogDir, &logDir, levels);
          profile_.getParam(kRotate, &rotate, levels);
@@ -396,6 +399,7 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
          profile_.getParam(kLogFileIncludePid, &includePid, levels);
          profile_.getParam(kLogFileMode, &fileMode, levels);
          profile_.getParam(kRotateDays, &rotateDays, levels);
+         profile_.getParam(kMaxRotations, &maxRotations, levels);
          profile_.getParam(kDeleteDays, &deleteDays, levels);
          profile_.getParam(kWarnSyslog, &warnSyslog, levels);
 
@@ -403,7 +407,7 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
          if (!logDirOverride.empty())
             logDir = logDirOverride;
 
-         return FileLogOptions(FilePath(logDir), fileMode, maxSizeMb, rotateDays, deleteDays, rotate, includePid, warnSyslog);
+         return FileLogOptions(FilePath(logDir), fileMode, maxSizeMb, rotateDays, maxRotations, deleteDays, rotate, includePid, warnSyslog);
       }
 
       case LoggerType::kStdErr:

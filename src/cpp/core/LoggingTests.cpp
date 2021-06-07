@@ -25,6 +25,7 @@
 #include <shared_core/DateTime.hpp>
 #include <shared_core/FilePath.hpp>
 #include <shared_core/json/Json.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <boost/algorithm/string.hpp>
 
@@ -521,6 +522,103 @@ test_context("Logging")
          REQUIRE(logFileContents.find("Info 3") == std::string::npos);
          REQUIRE(logFileContents.find("This is bob") == std::string::npos);
          REQUIRE(logFileContents.find("Now this is bob!") != std::string::npos);
+      }
+
+      test_that("File log rotations cap")
+      {
+         FilePath tmpConfPath;
+         REQUIRE_FALSE(FilePath::tempFilePath(".conf", tmpConfPath));
+
+         // log configured to rotate after 10B
+         std::string confFileContents =
+               "[*]\n"
+               "logger-type=file\n"
+               "log-level=info\n"
+               "max-size-mb=0.00001\n"
+               "max-rotations=15\n"
+               "log-dir=" + tmpConfPath.getParent().getAbsolutePath();
+
+         REQUIRE_FALSE(core::writeStringToFile(tmpConfPath, confFileContents));
+
+         clearLogEnvVars();
+         core::system::setenv("RS_LOG_CONF_FILE", tmpConfPath.getAbsolutePath());
+
+         std::string id = core::system::generateShortenedUuid();
+         REQUIRE_FALSE(core::system::initializeStderrLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         for (int i = 0; i < 1000; ++i)
+         {
+            std::string logStr = "Log line " + safe_convert::numberToString(i);
+            LOG_INFO_MESSAGE(logStr);
+         }
+
+         FilePath logFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".log");
+         REQUIRE(logFile.exists());
+
+         for (int i = 1; i <= 15; ++i)
+         {
+            FilePath rotatedLogFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + "." + safe_convert::numberToString(i) + ".log");
+            REQUIRE(rotatedLogFile.exists());
+
+            std::string logContents;
+            REQUIRE_FALSE(core::readStringFromFile(rotatedLogFile, &logContents));
+
+            std::string logStr = "Log line " + safe_convert::numberToString(999 - i) + "\n";
+            REQUIRE(boost::ends_with(logContents, logStr));
+         }
+
+         // No more log files should exist because we capped number of rotations at 15
+         for (int i = 16; i < 1000; ++i)
+         {
+            FilePath rotatedLogFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + "." + safe_convert::numberToString(i) + ".log");
+            REQUIRE_FALSE(rotatedLogFile.exists());
+         }
+      }
+
+      test_that("File log rotations cap can be disabled")
+      {
+         FilePath tmpConfPath;
+         REQUIRE_FALSE(FilePath::tempFilePath(".conf", tmpConfPath));
+
+         // log configured to rotate after 10B
+         std::string confFileContents =
+               "[*]\n"
+               "logger-type=file\n"
+               "log-level=info\n"
+               "max-size-mb=0.00001\n"
+               "max-rotations=0\n"
+               "log-dir=" + tmpConfPath.getParent().getAbsolutePath();
+
+         REQUIRE_FALSE(core::writeStringToFile(tmpConfPath, confFileContents));
+
+         clearLogEnvVars();
+         core::system::setenv("RS_LOG_CONF_FILE", tmpConfPath.getAbsolutePath());
+
+         std::string id = core::system::generateShortenedUuid();
+         REQUIRE_FALSE(core::system::initializeStderrLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         for (int i = 0; i < 200; ++i)
+         {
+            std::string logStr = "Log line " + safe_convert::numberToString(i);
+            LOG_INFO_MESSAGE(logStr);
+         }
+
+         FilePath logFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + ".log");
+         REQUIRE(logFile.exists());
+
+         for (int i = 1; i < 199; ++i)
+         {
+            FilePath rotatedLogFile = tmpConfPath.getParent().completeChildPath("logging-tests-" + id + "." + safe_convert::numberToString(i) + ".log");
+            REQUIRE(rotatedLogFile.exists());
+
+            std::string logContents;
+            REQUIRE_FALSE(core::readStringFromFile(rotatedLogFile, &logContents));
+
+            std::string logStr = "Log line " + safe_convert::numberToString(199 - i) + "\n";
+            REQUIRE(boost::ends_with(logContents, logStr));
+         }
       }
    }
 }

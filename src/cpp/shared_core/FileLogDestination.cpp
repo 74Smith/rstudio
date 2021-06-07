@@ -61,6 +61,7 @@ FileLogOptions::FileLogOptions(FilePath in_directory,
    m_fileMode(s_defaultFileMode),
    m_maxSizeMb(s_defaultMaxSizeMb),
    m_rotationDays(s_defaultRotationDays),
+   m_maxRotations(s_defaultRotationDays),
    m_doRotation(s_defaultDoRotation),
    m_includePid(s_defaultIncludePid),
    m_warnSyslog(in_warnSyslog)
@@ -72,6 +73,7 @@ FileLogOptions::FileLogOptions(
    std::string in_fileMode,
    double in_maxSizeMb,
    int in_rotationDays,
+   int in_maxRotations,
    int in_deletionDays,
    bool in_doRotation,
    bool in_includePid,
@@ -80,6 +82,7 @@ FileLogOptions::FileLogOptions(
       m_fileMode(std::move(in_fileMode)),
       m_maxSizeMb(in_maxSizeMb),
       m_rotationDays(in_rotationDays),
+      m_maxRotations(in_maxRotations),
       m_doRotation(in_doRotation),
       m_includePid(in_includePid),
       m_warnSyslog(in_warnSyslog)
@@ -99,6 +102,11 @@ const FilePath& FileLogOptions::getDirectory() const
 const std::string& FileLogOptions::getFileMode() const
 {
    return m_fileMode;
+}
+
+int FileLogOptions::getMaxRotations() const
+{
+   return m_maxRotations;
 }
 
 double FileLogOptions::getMaxSizeMb() const
@@ -139,6 +147,11 @@ void FileLogOptions::setDirectory(const FilePath& in_directory)
 void FileLogOptions::setFileMode(const std::string& in_fileMode)
 {
    m_fileMode = in_fileMode;
+}
+
+void FileLogOptions::setMaxRotations(int in_maxRotations)
+{
+   m_maxRotations = in_maxRotations;
 }
 
 void FileLogOptions::setMaxSizeMb(double in_maxSizeMb)
@@ -264,7 +277,7 @@ struct FileLogDestination::Impl
 
       // Defensive break in case we somehow find ourselves in a situation where
       // we have an unreasonable amount of log files to rotate
-      if (logFileNumber > 1000)
+      if (LogOptions.getMaxRotations() < 1000 && logFileNumber > 1000)
          return false;
 
       FilePath rotatedLogFile = getLogRotationFile(logFile, logFileNumber);
@@ -275,6 +288,17 @@ struct FileLogDestination::Impl
       {
          if (!rotateLogFileImpl(rotatedLogFile, logFileNumber))
             return false;
+      }
+
+      if (LogOptions.getMaxRotations() > 0)
+      {
+         // If we are over the maximum configured allowed rotated log files, delete this
+         // file instead of rotating it
+         if (logFileNumber > LogOptions.getMaxRotations())
+         {
+            logFile.remove();
+            return true;
+         }
       }
 
       if (LogOptions.getDeletionDays() > 0)

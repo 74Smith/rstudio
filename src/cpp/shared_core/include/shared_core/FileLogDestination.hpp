@@ -68,6 +68,7 @@ public:
     * @param in_fileMode       The permissions to set on log files.
     * @param in_maxSizeMb      The maximum size of log files, in MB, before they are rotated and/or overwritten.
     * @param in_rotationDays   The number of days a log file should be kept before being rotated.
+    * @param in_maxRotations   The maximum number of allowed rotated log files.
     * @param in_deleteDays     The number of days a rotated log file should be kept before being deleted.
     * @param in_doRotation     Whether to rotate log files or not.
     * @param in_includePid     Whether to include the PID of the process in the log filename.
@@ -78,6 +79,7 @@ public:
       std::string in_fileMode,
       double in_maxSizeMb,
       int in_rotationDays,
+      int in_maxRotations,
       int in_deletionDays,
       bool in_doRotation,
       bool in_includePid,
@@ -103,6 +105,13 @@ public:
     * @return The permissions with which log files should be created.
     */
    const std::string& getFileMode() const;
+
+   /**
+    * @brief Gets the maximum number of allowed rotated log files.
+    *
+    * @return The maximum number of allowed rotated log files.
+    */
+   int getMaxRotations() const;
 
    /**
     * @brief Gets the maximum size of log files, in MB.
@@ -163,6 +172,13 @@ public:
    void setFileMode(const std::string& in_fileMode);
 
    /**
+    * @brief Sets the maximum number of allowed rotated log files.
+    *
+    * @param in_maxRotations  The maximum number of allowed rotated log files.
+    */
+   void setMaxRotations(int in_maxRotations);
+
+   /**
     * @brief Sets the maximum size of the log files, in MB.
     *
     * @param in_maxSizeMb  The maximum size of log files, in MB, before they are rotated and/or overwritten.
@@ -203,6 +219,7 @@ private:
    static constexpr const char* s_defaultFileMode = "600";
    static constexpr int s_defaultMaxSizeMb = 2;
    static constexpr int s_defaultRotationDays = 1;
+   static constexpr int s_defaultMaxRotations = 100;
    static constexpr int s_defaultDeletionDays = 30;
    static constexpr bool s_defaultDoRotation = true;
    static constexpr bool s_defaultIncludePid = false;
@@ -219,6 +236,9 @@ private:
 
    // The number of days a log file should persist before being rotated.
    int m_rotationDays;
+
+   // The maximum number of rotated log files that are allowed to exist.
+   int m_maxRotations;
 
    // The number of days a log file should persist before being deleted.
    int m_deletionDays;
