@@ -545,6 +545,14 @@ SEXP rs_setRpcDelay(SEXP delayMsSEXP)
    return delayMsSEXP;
 }
 
+// Force background processing to occur; used during testing since the user is never idle during
+// headless test execution
+SEXP rs_performBackgroundProcessing(SEXP isIdle)
+{
+   onBackgroundProcessing(r::sexp::asLogical(isIdle));
+   return R_NilValue;
+}
+
 } // anonymous namespace
 
 
@@ -1900,8 +1908,8 @@ Error sourceModuleRFileWithResult(const std::string& rSourceFile,
 
    // vanilla execution of a single expression
    std::vector<std::string> args;
-   args.push_back("--slave");
    args.push_back("--vanilla");
+   args.push_back("-s");
    args.push_back("-e");
 
    // build source command
@@ -2925,6 +2933,7 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_threadSleep);
    RS_REGISTER_CALL_METHOD(rs_userPrompt);
    RS_REGISTER_CALL_METHOD(rs_setRpcDelay);
+   RS_REGISTER_CALL_METHOD(rs_performBackgroundProcessing);
 
    // initialize monitored scratch dir
    initializeMonitoredUserScratchDir();

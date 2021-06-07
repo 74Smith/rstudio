@@ -1106,20 +1106,19 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
             if (error)
                return error;
 
-            if (!value.empty())
+            json::Object valueFrom;
+            error = json::getOptionalParam(envObj, "valueFrom", json::Object(), &valueFrom);
+            if (error)
+               return error;
+
+            if (valueFrom.isEmpty())
             {
                // regular env var
                pJob->environment.emplace_back(name, value);
             }
             else
-            {
+            {               
                // secret
-               json::Object valueFrom;
-               error = json::readObject(envObj,
-                                        "valueFrom", valueFrom);
-               if (error)
-                  return error;
-
                json::Object secretKeyRef;
                error = json::readObject(valueFrom,
                                         "secretKeyRef", secretKeyRef);

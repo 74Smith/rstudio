@@ -116,13 +116,13 @@ The R session event log is written by default to the file at `/var/lib/rstudio-s
 | username    | Unix user that the event is associated with. |
 | timestamp   | Timestamp of event in milliseconds since the epoch.  |
 | type    | Event type (see documentation on event types below).    |
-| data    | Administrative user that initiated event (only applies to admin events and `auth_login` for login-as-user by admin).  |
+| data    | Event data (see documentation on event types below).    |
 
 The following values are valid for the event `type` field:
 
 |       |      | 
 |:--------------------|:--------------------------------------------------|
-| auth_login    | User logged in to RStudio Workbench |
+| auth_login    | User logged in to RStudio Workbench; `data` contains name of admin user if they are impersonating the user |
 | auth_throttled | User temporarily blocked due to multiple login attempts (as defined by the option `auth-sign-in-throttle-seconds`) |
 | auth_unlicensed | User is locked or there is no license available |
 | auth_license_failed | User blocked due to a failure in obtaining a license |
@@ -131,10 +131,12 @@ The following values are valid for the event `type` field:
 | session_start    |  R session started   |
 | session_suicide    | R session exiting due to suicide (internal error)    |
 | session_suspend    |  R session exiting due to suspend   |
+| session_file_upload | File uploaded from browser to R session; `data` field contains file name |
+| session_file_download | File downloaded from R session to browser; `data` field contains file name |
 | session_quit    |  R session exiting due to user quit  |
 | session_exit    |  R session exited    |
-| session\_admin\_suspend    | Administrator attempt to suspend R session     |
-| session\_admin\_terminate    |  Administrator attempt to terminate R session   |
+| session\_admin\_suspend    | Administrator attempt to suspend R session; `data` field contains administrative user who initiated the event    |
+| session\_admin\_terminate    |  Administrator attempt to terminate R session ; `data` field contains administrative user who initiated the event   |
 
 The default format for the log file is CSV (Comma Separated Values). It's also possible to write the data to [Newline Delimited JSON](http://ndjson.org/) by using the `audit-r-sessions-format` option. For example:
 

@@ -50,8 +50,7 @@ try {
           [os: 'centos8', arch: 'x86_64'],
           [os: 'debian9', arch: 'x86_64'],
           [os: 'opensuse', arch: 'x86_64'],
-          [os: 'opensuse15', arch: 'x86_64'],
-          [os: 'xenial', arch: 'amd64']
+          [os: 'opensuse15', arch: 'x86_64']
         ]
 
         def parallel_containers = [:]
