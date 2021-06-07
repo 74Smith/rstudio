@@ -24,7 +24,7 @@ static const int versionMajor = 2;
 static const int versionMinor = 2;
 
 
-static const int kPluginApiVersionMajor = 2;
+static const int kPluginApiVersionMajor = 3;
 static const int kPluginApiVersionMinor = 0;
 static const int kPluginApiVersionPatch = 0;
 
