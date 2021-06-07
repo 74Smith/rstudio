@@ -116,7 +116,6 @@ std::string logMessageFormatTypeToString(LogMessageFormatType formatType)
       case LogMessageFormatType::JSON:
          return kLogMessageFormatJson;
       case LogMessageFormatType::PRETTY:
-         return kLogMessageFormatPretty;
       default:
          return kLogMessageFormatPretty;
    }
