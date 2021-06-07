@@ -333,7 +333,7 @@ struct FileLogDestination::Impl
 
       // Defensive break in case we somehow find ourselves in a situation where
       // we have an unreasonable amount of log files to chown
-      if (logFileNumber > 1000)
+      if (LogOptions.getMaxRotations() < 1000 && logFileNumber > 1000)
          return;
 
       FilePath rotatedLogFile = getLogRotationFile(logFile, logFileNumber);
