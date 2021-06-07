@@ -298,9 +298,11 @@ void LogOptions::setLowestLogLevel()
    if (!envValue.empty())
       logLevel = envValue;
    else
+   {
       profile_.getParam(
          kLogLevel, &logLevel, {{ kBaseLevel,   std::string() },
                                 { kBinaryLevel, executableName_ }});
+   }
 
    lowestLogLevel_ = strToLogLevel(logLevel);
 
