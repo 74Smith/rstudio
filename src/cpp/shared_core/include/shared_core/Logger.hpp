@@ -140,18 +140,18 @@ void addLogDestination(const std::shared_ptr<ILogDestination>& in_destination);
 void addLogDestination(const std::shared_ptr<ILogDestination>& in_destination, const std::string& in_section);
 
 /**
- * @brief Returns the reference to a default file log destination or an empty shared_ptr if there isn't one
+ * @brief Returns whether or not a file log destination is configured.
  *
- * @return shared_ptr to the FileLogDestination.
+ * @return Whether or not a file log destination is configured.
  */
-std::shared_ptr<ILogDestination> getFileLogDestination();
+bool hasFileLogDestination();
 
 /**
- * @brief Returns the reference to a default stderr log destination or an empty shared_ptr if there isn't one
+ * @brief Returns whether or not a stderr log destination is configured.
  *
- * @return shared_ptr to the StderrLogDestination.
+ * @return Whether or not a stderr log destination is configured.
  */
-std::shared_ptr<ILogDestination> getStderrLogDestination();
+bool hasStderrLogDestination();
 
 /**
  * @brief Replaces logging delimiters with ' ' in the specified string.

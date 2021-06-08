@@ -374,8 +374,7 @@ Error initializeLog(const std::string& programIdentity,
 
 void initFileLogDestination(log::LogLevel level, FilePath defaultLogDir)
 {
-   std::shared_ptr<log::ILogDestination> fileLog = log::getFileLogDestination();
-   if (!fileLog)
+   if (!log::hasFileLogDestination())
    {
       log::FileLogOptions defaultOptions(defaultLogDir);
       log::addLogDestination(std::shared_ptr<core::log::ILogDestination>(

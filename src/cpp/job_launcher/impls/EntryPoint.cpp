@@ -84,8 +84,7 @@ ProgramStatus initialize(
    log::setProgramId(pluginName);
    initializeLog(pluginName, log::LogLevel::INFO);
 
-   std::shared_ptr<log::ILogDestination> stderrLogDestination = log::getStderrLogDestination();
-   if (!stderrLogDestination)
+   if (!log::hasStderrLogDestination())
    {
       // turn on stderr logging while we handle options parsing
       // this ensures that any configuration-related error information

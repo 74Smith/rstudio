@@ -550,7 +550,7 @@ std::string writeError(const Error& in_error)
 namespace {
 
 template <typename T>
-std::shared_ptr<ILogDestination> getLogDestination()
+bool hasLogDestination()
 {
    Logger& log = logger();
    WRITE_LOCK_BEGIN(log.Mutex)
@@ -561,23 +561,23 @@ std::shared_ptr<ILogDestination> getLogDestination()
          for (auto iter = logMap->begin(); iter != destEnd; ++iter)
          {
             if (std::dynamic_pointer_cast<T, ILogDestination>(iter->second) != nullptr)
-               return std::shared_ptr<ILogDestination>(iter->second);
+               return true;
          }
       }
    RW_LOCK_END(false);
-   return std::shared_ptr<ILogDestination>();
+   return false;
 }
 
 } // anonymous namespace
 
-std::shared_ptr<ILogDestination> getFileLogDestination()
+bool hasFileLogDestination()
 {
-   return getLogDestination<FileLogDestination>();
+   return hasLogDestination<FileLogDestination>();
 }
 
-std::shared_ptr<ILogDestination> getStderrLogDestination()
+bool hasStderrLogDestination()
 {
-   return getLogDestination<StderrLogDestination>();
+   return hasLogDestination<StderrLogDestination>();
 }
 
 } // namespace log
