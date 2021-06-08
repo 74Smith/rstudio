@@ -479,9 +479,8 @@ struct FileLogDestination::Impl
                return false;
          }
 
-         // we only sucessfully rotated (and thus are safe to log) if the
-         // file size is lower than the limit
-         return LogFile.getSize() < maxSize;
+         // successfully rotated the log (no errors while performing rotation)
+         return true;
       }
       else
       {

@@ -29,8 +29,8 @@ namespace {
 class MonitorLogDestination : public core::log::ILogDestination
 {
 public:
-   MonitorLogDestination(const std::string& id, core::log::LogLevel logLevel, const std::string& programIdentity, bool reloadable) :
-      ILogDestination(id, logLevel, core::log::LogMessageFormatType::PRETTY, reloadable),
+   MonitorLogDestination(const std::string& id, core::log::LogLevel logLevel, const std::string& programIdentity) :
+      ILogDestination(id, logLevel, core::log::LogMessageFormatType::PRETTY, false),
       programIdentity_(programIdentity)
    {
    }
@@ -62,10 +62,9 @@ Client* s_pClient = NULL;
 std::shared_ptr<core::log::ILogDestination> Client::createLogDestination(
                                     const std::string& id,
                                     core::log::LogLevel logLevel,
-                                    const std::string& programIdentity,
-                                    bool reloadable)
+                                    const std::string& programIdentity)
 {
-   return std::shared_ptr<core::log::ILogDestination>(new MonitorLogDestination(id, logLevel, programIdentity, reloadable));
+   return std::shared_ptr<core::log::ILogDestination>(new MonitorLogDestination(id, logLevel, programIdentity));
 }
 
 void initializeMonitorClient(const std::string& metricsSocket,

@@ -79,8 +79,7 @@ public:
 
    static std::shared_ptr<core::log::ILogDestination> createLogDestination(const std::string& id,
                                                                            core::log::LogLevel logLevel,
-                                                                           const std::string& programIdentity,
-                                                                           bool reloadable = false);
+                                                                           const std::string& programIdentity);
 
    virtual void sendMetrics(const std::vector<metrics::Metric>& metrics) = 0;
 
