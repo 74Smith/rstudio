@@ -173,7 +173,7 @@ std::string expandEnvVars(const Options& environment, const std::string& str)
 
 void forwardEnvVars(const std::vector<std::string>& vars, Options* pEnvironment)
 {
-   // forward relevant XDG environment variables (i.e. all those we respect above)
+   // forward specified environment variables
    for (const std::string& envVar : vars)
    {
       // only forward value if non-empty; avoid overwriting a previously set
