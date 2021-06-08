@@ -579,7 +579,7 @@ void FileLogDestination::writeLog(LogLevel in_logLevel, const std::string& in_me
       }
 
       // Finally, send warn and error to syslog if configured
-      if (in_logLevel < LogLevel::WARN && m_impl->SyslogDest)
+      if (in_logLevel <= LogLevel::WARN && m_impl->SyslogDest)
          m_impl->SyslogDest->writeLog(in_logLevel, in_message);
    }
    catch (...)
