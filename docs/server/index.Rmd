@@ -163,6 +163,8 @@ For RStudio Workbench, you can also consult the server log to see if there are a
 /var/lib/rstudio-server/monitor/log/rstudio-server.log
 ```
 
+Additional log files can be found under `/var/log/rstudio/rstudio-server` by default. See [Logging] for more information.
+
 ## Community Resources
 
 RStudio provides a community website where open-source RStudio users can go to get help with issues related to RStudio Server, R, R code, and the various R packages available in the R ecosystem. If you have such an issue, please visit <https://community.rstudio.com> and post a message on the community forum, where other users and RStudio employees can help you.

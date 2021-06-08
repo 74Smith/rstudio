@@ -21,6 +21,7 @@
 #include <shared_core/FilePath.hpp>
 #include <shared_core/Error.hpp>
 #include <core/DateTime.hpp>
+#include <shared_core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <core/text/CsvParser.hpp>
@@ -281,7 +282,7 @@ void timestampsFromFile(const FilePath& logFilePath,
    // get the final record time by checking the file modified timestamp
    // we use this heuristic because it is much, much more performant
    // than attempting to read the entire file to get to the last line
-   boost::posix_time::ptime lastRecordTime = date_time::timeFromStdTime(logFilePath.getLastWriteTime());
+   boost::posix_time::ptime lastRecordTime = core::date_time::timeFromStdTime(logFilePath.getLastWriteTime());
 
    // if the last record time is somehow less than the start time
    // (for example, if the modified time was mucked with or not available on this filesystem)

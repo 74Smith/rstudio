@@ -760,7 +760,7 @@ int main(int argc, char* const argv[])
    {
       // initialize log
       core::log::setProgramId("rserver-acls");
-      core::system::initializeSystemLog("rserver-acls", core::log::LogLevel::WARN);
+      core::system::initializeLog("rserver-acls", core::log::LogLevel::WARN);
 
       // catch unhandled exceptions
       Error error = core::crash_handler::initialize();

@@ -42,7 +42,7 @@ namespace {
 bool s_exit = false;
 boost::mutex s_mutex;
 boost::condition_variable s_cond;
-int s_stderrLogId = 0;
+std::string s_stderrLogId;
 
 void signalShutdown()
 {
@@ -82,15 +82,24 @@ ProgramStatus initialize(
 
    // initialize system log so we capture all errors including ones which occur reading the config file
    log::setProgramId(pluginName);
-   initializeSystemLog(pluginName, log::LogLevel::INFO);
+   initializeLog(pluginName, log::LogLevel::INFO);
 
-   // turn on stderr logging while we handle options parsing
-   // this ensures that any configuration-related error information
-   // is delivered to the job launcher service so the user can see it
-   // afterwards, we will disable it to continue logging to syslog
-   std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(log::LogLevel::INFO));
-   log::addLogDestination(stderrLogDest);
-   s_stderrLogId = stderrLogDest->getId();
+   if (!log::hasStderrLogDestination())
+   {
+      // turn on stderr logging while we handle options parsing
+      // this ensures that any configuration-related error information
+      // is delivered to the job launcher service so the user can see it
+      // afterwards, we will disable it to continue logging to syslog
+      //
+      // note we only do this if stderr wasn't already configured to be logged to
+      // otherwise we would log all plugin messages twice during startup
+      std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination(
+                                                             core::system::generateShortenedUuid(),
+                                                             log::LogLevel::INFO,
+                                                             log::LogMessageFormatType::PRETTY));
+      log::addLogDestination(stderrLogDest);
+      s_stderrLogId = stderrLogDest->getId();
+   }
 
    std::ostringstream osWarnings;
    ProgramStatus status = options->read(argc, argv, osWarnings);
@@ -181,9 +190,17 @@ ProgramStatus initialize(
    // initialize debug logging if requested
    if (options->enableDebugLogging())
    {
-      // Only one file log per plugin, ID can't be 0 or 1 since those are used for stderr and syslog.
+      // file log destination might already exist (by default logging.conf, most likely)
+      // log to file with a different name so we don't clobber over the regular log file
+      std::string logName = pluginName + "-debug";
+
+      core::log::FileLogOptions opts(options->loggingDir(), false);
       log::addLogDestination(std::shared_ptr<log::ILogDestination>(
-         new log::FileLogDestination(3, log::LogLevel::DEBUG, pluginName, options->scratchPath())));
+         new log::FileLogDestination(core::system::generateShortenedUuid(),
+                                     log::LogLevel::DEBUG,
+                                     log::LogMessageFormatType::PRETTY,
+                                     logName,
+                                     opts)));
    }
 
    comms.reset(new impls::FrameworkCommunicator(
@@ -226,7 +243,8 @@ int run(
 
    // now that plugin initialization is complete,
    // disable stderr logging and just log to the configured logger(s)
-   log::removeLogDestination(s_stderrLogId);
+   if (!s_stderrLogId.empty())
+      log::removeLogDestination(s_stderrLogId);
 
    // wait for exit signal
    boost::unique_lock<boost::mutex> lock(s_mutex);

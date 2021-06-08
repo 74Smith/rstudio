@@ -107,10 +107,12 @@ class MonitorLogDestination : public log::FileLogDestination
 public:
    explicit MonitorLogDestination(const FilePath& logDirectory) :
       log::FileLogDestination(
-         38,
+         core::system::generateShortenedUuid(),
          log::LogLevel::WARN,
+         log::LogMessageFormatType::PRETTY,
          kMonitorLogFileStem,
-         log::FileLogOptions(logDirectory))
+         log::FileLogOptions(logDirectory, false),
+         false)
    {
    }
 };

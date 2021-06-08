@@ -91,7 +91,7 @@ cat_config () {
 	find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f; do
 		vcat "${f}"
 		echo ""
-	done
+      done
 
 }
 
@@ -303,15 +303,15 @@ fi
 
 h1 "Job Launcher debug logs"
 LAUNCHER_CONF_FILE="/etc/rstudio/launcher.conf"
-LAUNCHER_SCRATCH_PATH="/var/lib/rstudio-launcher"
+LAUNCHER_LOG_PATH="/var/log/rstudio/launcher"
 declare -a LAUNCHER_CONF_FILES
 cat $LAUNCHER_CONF_FILE | while read LINE; do
-	if [[ $LINE =~ "scratch-path" ]]; then
-		scratchPath=$(echo $LINE | sed -n /^scratch-path=/s/^scratch-path=//p)
-		if [ -z "$scratchPath" ]; then
-			continue
-		fi
-		LAUNCHER_SCRATCH_PATH="${scratchPath}"
+      if [[ $LINE =~ "logging-dir" ]]; then
+            launcherLoggingDir=$(echo $LINE | sed -n /^logging-dir=/s/^logging-dir=//p)
+            if [ -z "$launcherLoggingDir" ]; then
+              continue
+            fi
+            LAUNCHER_LOG_PATH="${launcherLoggingDir}"
 	elif [[ $LINE =~ "config-file" ]]; then
 		configFile=$(echo $LINE | sed -n /^config-file=/s/^config-file=//p)
 		if [ -z "$configFile" ]; then
@@ -321,18 +321,18 @@ cat $LAUNCHER_CONF_FILE | while read LINE; do
 	fi
 done
 
-LAUNCHER_LOG_FILES=($(find $LAUNCHER_SCRATCH_PATH -name "*.log"))
+LAUNCHER_LOG_FILES=($(find $LAUNCHER_LOG_PATH -name "*.log"))
 for LOG_FILE in "${LAUNCHER_LOG_FILES[@]}"; do 
 	vcat "$LOG_FILE"
 done
 
 for CONF_FILE in "${LAUNCHER_CONF_FILES[@]}"; do
 	cat $CONF_FILE | while read LINE; do
-		if [[ $LINE =~ "scratch-path" ]]; then
-			scratchPath=$(echo $LINE | sed -n /^scratch-path=/s/^scratch-path=//p)
-			if [ -z "$scratchPath" ]; then
-				continue
-			fi
+            if [[ $LINE =~ "logging-dir" ]]; then
+                  launcherLoggingDir=$(echo $LINE | sed -n /^logging-dir=/s/^logging-dir=//p)
+                  if [ -z "$launcherLoggingDir" ]; then
+                        continue
+                  fi
 			PLUGIN_LOG_FILES=($(find $scratchPath -name "*.log"))
 			for LOG_FILE in "${PLUGIN_LOG_FILES[@]}"; do
 				vcat $LOG_FILE

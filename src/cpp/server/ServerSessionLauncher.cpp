@@ -27,6 +27,7 @@
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
+#include <core/LogOptions.hpp>
 
 #include <core/system/Crypto.hpp>
 #include <core/system/Xdg.hpp>
@@ -778,6 +779,9 @@ Error initialize()
    // forward XDG env vars so that the session launcher has the same state view as the
    // sessions themselves
    core::system::xdg::forwardXdgEnvVars(&environment);
+
+   // forward logging env vars if set so session logging is configured as desired
+   log::forwardLogOptionsEnvVars(&environment);
 
    // register the launcher executable with the process monitor
    processMonitor().registerProcess(

@@ -208,7 +208,7 @@ int main(int argc, char * const argv[])
    {
       // initialize log
       core::log::setProgramId(kProgramIdentity);
-      core::system::initializeSystemLog(kProgramIdentity, core::log::LogLevel::WARN);
+      core::system::initializeLog(kProgramIdentity, core::log::LogLevel::WARN);
 
       // restore root privilege
       Error error = core::system::restoreRoot();

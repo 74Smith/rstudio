@@ -17,6 +17,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/LogOptions.hpp>
 #include <core/text/TemplateFilter.hpp>
 #include <core/SocketRpc.hpp>
 
@@ -375,6 +376,7 @@ Error initialize()
                                  sessionTmpDir().getAbsolutePath()));
 
       core::system::xdg::forwardXdgEnvVars(&environment);
+      log::forwardLogOptionsEnvVars(&environment);
 
       // register
       FilePath adminPath = getServerPathOption(kAdminPath);
