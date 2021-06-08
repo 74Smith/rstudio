@@ -1,5 +1,5 @@
 /*
- * desktop-utils.test.ts
+ * utils.test.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -16,9 +16,9 @@
 import { describe } from 'mocha';
 import { assert } from 'chai';
 
-import * as Utils from '../../src/main/utils';
+import * as Utils from '../../../src/main/utils';
 import { app } from 'electron';
-import * as env from '../../src/core/environment';
+import * as env from '../../../src/core/environment';
 
 describe('DesktopUtils', () => {
   describe('Static helpers', () => {
@@ -48,7 +48,7 @@ describe('DesktopUtils', () => {
       if (process.platform === 'darwin') {
         assert.isTrue(result);
       } else {
-        assert.isTrue(result);
+        assert.isFalse(result);
       }
     });
     it('randomString genereates a random string', () => {
