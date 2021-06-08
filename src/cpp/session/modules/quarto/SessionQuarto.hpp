@@ -1,5 +1,5 @@
 /*
- * log.test.ts
+ * SessionQuarto.hpp
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -13,17 +13,28 @@
  *
  */
 
-import { describe } from 'mocha';
-import { assert } from 'chai';
+#ifndef SESSION_QUARTO_HPP
+#define SESSION_QUARTO_HPP
 
-import { FileLogOptions } from '../../src/core/log';
+namespace rstudio {
+namespace core {
+   class Error;
+}
+}
 
-describe('Log', () => {
-  describe('Constructions', () => {
-    it('FileLogOptions construction works', () => {
-      const flo = new FileLogOptions('/somewhere');
-      assert.strictEqual(flo.directory, '/somewhere');
-    });
-  });
-});
- 
+namespace rstudio {
+namespace session {
+namespace modules {
+namespace quarto {
+
+bool isInstalled(bool check = false);
+bool projectIsQuarto();
+
+core::Error initialize();
+   
+} // namespace quarto
+} // namespace modules
+} // namespace session
+} // namespace rstudio
+
+#endif

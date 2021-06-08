@@ -16,7 +16,7 @@
 import { describe } from 'mocha';
 import { assert } from 'chai';
 
-import { Err, Success } from '../../src/core/err';
+import { Err, Success } from '../../../src/core/err';
 
 function beSuccessful(): Err {
   return Success();
