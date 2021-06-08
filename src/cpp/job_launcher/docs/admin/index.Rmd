@@ -45,6 +45,7 @@ There should be one [server] section in the configuration file (see sample confi
 | max-message-size        | Maximum allowed message size of messages sent by plugins in bytes. It is **strongly** recommended you do not change this, but it may be bumped higher if you run into the limit. | **N** | 5242880 |
 | enable-debug-logging    | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                            | **N**          | 0             |
 | scratch-path            | Scratch directory where the launcher and its plugins write temporary state                                                             | **N**          | /var/lib/rstudio-launcher  |
+| logging-dir             | Specifies the path where debug logs should be written.                                                                                | **N**           | /var/log/rstudio/launcher  |
 | secure-cookie-key-file  | Location of the secure cookie key, which is used to perform authorization/authentication. It is **strongly** recommended you do not change this. | **N** | /etc/rstudio/secure-cookie-key |
 
 **Cluster Options**
