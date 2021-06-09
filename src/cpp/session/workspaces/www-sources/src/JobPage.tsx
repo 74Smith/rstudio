@@ -62,11 +62,14 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
                   <div>
                      <JobDetails job={this.state.job} embedded={false} /> 
                   </div>
-                  { this.state.job.status === "Running" && (
-                     <div className="resources">
-                        <JobResources resources={this.state.resources} 
-                                      running={running}/> 
-                     </div>) }
+                  <div className="job-output-header">
+                    <h3>Output</h3>
+                    { this.state.job.status === "Running" && (
+                       <div className="resources">
+                          <JobResources resources={this.state.resources} 
+                                        running={running}/> 
+                       </div>) }
+                  </div>
                   <JobOutput ref={this.output} output={this.state.output} 
                              running={running}/>
                </div>
