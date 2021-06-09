@@ -14,6 +14,7 @@
 
 ### Bugfixes
 
+* Fixed issue where running Python chunk in notebook did not validate reticulate was installed (#9471)
 * Fixed issue where .md, .py, .sql, and .stan files had duplicate event handlers (#9106)
 * Fixed issue where output when running tests could be emitted in wrong order in Build pane (#5126)
 * Fixed issue where RStudio could crash when viewing a malformed data.frame (#9364)
@@ -35,3 +36,4 @@
 * **BREAKING:** RStudio Desktop Pro only supports activation with license files (Pro #2300)
 * Added AWS Cognito support to openid integration (Pro #2313)
 * Add file uploads and downloads to session audit log (Pro #2226)
+* Make Cmd+Shift+0 the shortcut for restarting session on MacOS (#7695)
