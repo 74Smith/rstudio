@@ -58,6 +58,11 @@ username=rstudio
 # The encrypted password can be generated using the helper command rstudio-server encrypt-password.
 # It is strongly recommended that you encrypt the password!
 password=test
+
+# Specifies the maximum amount of seconds allowed before a database connection attempt
+# is considered failed. The default if not specified is 10 seconds. Corresponds to the
+# PostgreSQL "connect_timeout=" connection string parameter. 
+connection-timeout-seconds=12
 ```
 
 PostgreSQL connection URIs are also supported if preferred. If specifying additional options other than the ones provided above, such as `sslmode`, the use of a URI is required.
