@@ -25,6 +25,7 @@ import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.application.Desktop;
+import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.launcher.model.Container;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
@@ -39,37 +40,41 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                JobLauncherDialog.JobSource source,
                                String userName,
                                FileSystemItem scriptPath,
+                               RVersionsInfo rVersionsInfo,
                                OperationWithInput<LauncherJob> operation)
    {
-      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, "../..", null);
+      this(caption, source, userName, scriptPath, rVersionsInfo, scriptPath.getParentPath(), null, operation, "../..", null);
    }
 
    public JobLauncherDialogPro(String caption,
                                JobLauncherDialog.JobSource source,
                                String userName,
                                FileSystemItem scriptPath,
+                               RVersionsInfo rVersionsInfo,
                                OperationWithInput<LauncherJob> operation,
                                String rpcUrlPrefix,
                                SessionServer server)
    {
-      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, rpcUrlPrefix, server);
+      this(caption, source, userName, scriptPath, rVersionsInfo, scriptPath.getParentPath(), null, operation, rpcUrlPrefix, server);
    }
 
    public JobLauncherDialogPro(String caption,
                                JobLauncherDialog.JobSource source,
                                String userName,
                                FileSystemItem scriptPath,
+                               RVersionsInfo rVersionsInfo,
                                FileSystemItem workingDir,
                                String code,
                                OperationWithInput<LauncherJob> operation)
    {
-      this(caption, source, userName, scriptPath, workingDir, code, operation, "../..", null);
+      this(caption, source, userName, scriptPath, rVersionsInfo, workingDir, code, operation, "../..", null);
    }
 
    public JobLauncherDialogPro(String caption,
                                JobLauncherDialog.JobSource source,
                                String userName,
                                FileSystemItem scriptPath,
+                               RVersionsInfo rVersionsInfo,
                                FileSystemItem workingDir,
                                String code,
                                OperationWithInput<LauncherJob> operation,
@@ -96,7 +101,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       {
          jobName = JobLauncherDialog.computeSelectionJobName(scriptPath.getPath());
       }
-      envControls_ = new JobLauncherEnvironmentControls(browseButtonDisabled);
+      envControls_ = new JobLauncherEnvironmentControls(browseButtonDisabled, rVersionsInfo);
       clusterControls_ = new JobLauncherClusterControls(jobName, rpcUrlPrefix);
 
       if (scriptPath != null)

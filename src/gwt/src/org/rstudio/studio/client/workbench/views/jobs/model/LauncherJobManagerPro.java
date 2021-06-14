@@ -321,6 +321,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
                               JobLauncherDialog.JobSource.Script,
                               user.username(),
                               pendingJobLauncherDialogInfo_.path(),
+                              session_.getSessionInfo().getRVersionsInfo(),
                               this::submitJob,
                               rpcUrlPrefix,
                               sessionServer_).showModal();
@@ -331,6 +332,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
                               JobLauncherDialog.JobSource.Selection,
                               user.username(),
                               pendingJobLauncherDialogInfo_.path(),
+                              session_.getSessionInfo().getRVersionsInfo(),
                               pendingJobLauncherDialogInfo_.workingDir(),
                               pendingJobLauncherDialogInfo_.code(),
                               this::submitJob,
@@ -491,6 +493,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
                   JobLauncherDialog.JobSource.Selection,
                   session_.getSessionInfo().getSystemUsername(),
                   path,
+                  session_.getSessionInfo().getRVersionsInfo(),
                   workingDir,
                   code,
                   this::submitJob).showModal();
@@ -512,6 +515,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
                   JobLauncherDialog.JobSource.Script,
                   session_.getSessionInfo().getSystemUsername(),
                   path,
+                  session_.getSessionInfo().getRVersionsInfo(),
                   this::submitJob).showModal();
          }
       });
