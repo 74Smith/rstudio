@@ -16,7 +16,7 @@
          font-weight: bold;
       }
    </ui:style>
-   <g:VerticalPanel styleName="{style.outer}" ui:field="panel_" width="350px">
+   <g:VerticalPanel styleName="{style.outer}" width="350px">
       <g:Label styleName="{style.header}" text="Script Paths"></g:Label>
       <rw:FileChooserTextBox styleName="{style.spaced}" ui:field="file_"></rw:FileChooserTextBox>
       <rw:DirectoryChooserTextBox styleName="{style.spaced}" ui:field="dir_"></rw:DirectoryChooserTextBox>

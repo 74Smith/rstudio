@@ -17,7 +17,6 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.JsArray;
 
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.SessionServerPathMapping;
