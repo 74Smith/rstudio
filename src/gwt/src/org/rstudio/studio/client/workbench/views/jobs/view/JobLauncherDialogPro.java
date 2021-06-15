@@ -16,6 +16,8 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.JsArray;
+
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.SessionServerPathMapping;
@@ -25,6 +27,7 @@ import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.application.Desktop;
+import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.launcher.model.Container;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
@@ -163,7 +166,16 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          rCommand = "cd " + StringUtil.escapeBashPath(workingDir, false /*encodeLeadingTilde*/) + " && ";
       }
 
-      rCommand += "R --slave --no-save --no-restore";
+      RVersionSpec rVersion = envControls_.getRVersion();
+      if (rVersion != null && rVersion.getRHome() != null)
+      {
+         rCommand += rVersion.getRHome() + "/bin/R";
+      }
+      else
+      {
+         rCommand += "R";
+      }
+      rCommand += " --slave --no-save --no-restore";
 
       if (code_ == null)
       {
