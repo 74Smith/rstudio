@@ -49,6 +49,7 @@ pipeline {
     }
 
     stage('Publish to PyPI') {
+      when { expression { params.PYPI_UPLOAD } }
       steps {
         dir(srcDir) {
           withCredentials([usernamePassword(credentialsId: 'pypi', usernameVariable: "PYPI_CREDS_USR", passwordVariable: "PYPI_CREDS_PSW")]) {

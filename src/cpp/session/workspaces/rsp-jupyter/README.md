@@ -56,3 +56,23 @@ pip uninstall rsp_jupyter
 
 To upgrade `rsp-jupyter`, first uninstall the extension and then re-install it.
 
+# Jenkins
+
+The `rsp-jupyter` plugin is published to PyPI
+(https://pypi.org/project/rsp-jupyter/) as part of a Jenkins job:
+
+https://build.rstudioservices.com/job/IDE/job/rsp-jupyter/
+
+Currently, because this code base is only touched rarely, Jenkins builds are
+only triggered manually. If you need to build and publish a new version of the
+plugin, you can use the "Build with Parameters" button in Jenkins.
+
+The plugin version uses the RStudio version, and so the major + minor + patch
+version numbers used should match the version of RStudio this copy of the
+plugin is associated with.
+
+Note that because we always instruct customers to install the latest-available
+version of the `rsp-jupyter` plugin, it's important that any changes made are
+backwards-compatible with other currently-supported versions of RStudio.
+
+
