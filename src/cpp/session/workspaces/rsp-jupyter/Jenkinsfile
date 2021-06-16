@@ -52,7 +52,7 @@ def build_args(pyVersion) {
   else {
     imageName='miniconda'
   }
-  def image = "continuumio/${imageName}:4.4.10"
+  def image = "continuumio/${imageName}:4.9.2"
   return " --build-arg PY_VERSION=${pyVersion} --build-arg BASE_IMAGE=${image} --build-arg NB_UID=${uid} --build-arg NB_GID=${gid} "
 }
 
