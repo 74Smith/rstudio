@@ -18,5 +18,10 @@ Note that because we always instruct customers to install the latest-available
 version of the `rsp-jupyter` plugin, it's important that any changes made are
 backwards-compatible with other currently-supported versions of RStudio.
 
+Currently, Jenkins is configured to build off of the `feature/rsp-jupyter-jenkins`
+branch. For future builds, you might want to either:
+
+1. Reset this branch to the commit of your choice, or
+2. Tell Jenkins to start building off of a separate branch altogether.
 
 
