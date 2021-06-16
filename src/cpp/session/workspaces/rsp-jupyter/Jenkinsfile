@@ -50,18 +50,17 @@ pipeline {
 
     stage('Publish to PyPI') {
       when { expression { params.PYPI_UPLOAD } }
+      environment { PYPI_CREDS = credentials('pypi') }
       steps {
         dir(srcDir) {
-          withCredentials([usernamePassword(credentialsId: 'pypi', usernameVariable: "PYPI_CREDS_USR", passwordVariable: "PYPI_CREDS_PSW")]) {
-            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl ."
-            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}.tar.gz ."
-            sh """python3 -m twine upload \
-               -u ${PYPI_CREDS_USR} \
-               -p ${PYPI_CREDS_PSW} \
-               rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl \
-               rsp_jupyter-${rstudioVersion}.tar.gz \
-               """  
-          }
+          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl ."
+          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}.tar.gz ."
+          sh """python3 -m twine upload \
+             -u ${PYPI_CREDS_USR} \
+             -p ${PYPI_CREDS_PSW} \
+             rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl \
+             rsp_jupyter-${rstudioVersion}.tar.gz \
+             """  
         }
       }
     }
