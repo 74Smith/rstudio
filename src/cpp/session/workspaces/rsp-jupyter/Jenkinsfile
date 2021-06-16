@@ -97,17 +97,17 @@ try {
         
         stage('Docker build') {
           parallel(
+
             'python2.7': {
                buildAndTest("2.7")
             },
+
             'python3.6': {
               img = buildAndTest("3.6")
             },
+
             'python3.7': {
               img = buildAndTest("3.7")
-            },
-            'python3.8': {
-              img = buildAndTest("3.8")
 
               if ("${params.PYPI_UPLOAD}" == "1") {
                 img.inside("-v ${env.WORKSPACE}:/rsp_jupyter") {
