@@ -109,12 +109,14 @@ try {
             'python3.8': {
               img = buildAndTest("3.8")
 
-              img.inside("-v ${env.WORKSPACE}:/rsp_jupyter") {
-                sh "pip install --user --upgrade twine setuptools wheel"
-                print "building python wheel package"
-                sh 'python setup.py sdist bdist_wheel --universal'
-                archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
-                stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
+              if ("${params.PYPI_UPLOAD}" == "1") {
+                img.inside("-v ${env.WORKSPACE}:/rsp_jupyter") {
+                  sh "pip install --user --upgrade twine setuptools wheel"
+                  print "building python wheel package"
+                  sh 'python setup.py sdist bdist_wheel --universal'
+                  archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
+                  stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
+                }
               }
 
             }
