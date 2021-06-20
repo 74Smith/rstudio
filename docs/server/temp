@@ -1,0 +1,194 @@
+project:
+  type: site
+
+site:
+  title: "RStudio Workbench Administration"
+  #  subtitle: "Version ${CPACK_PACKAGE_VERSION}"
+  #  date: "${TODAY}"
+  logo: images/logo.png
+  #  output-file: "rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide"
+  downloads: [docx, pdf, epub]
+  sharing: [twitter, facebook, linkedin]
+  site-url: https://docs.rstudio.com/ide/server-pro/
+  repo-url: https://github.com/rstudio/rstudio/
+  sidebar:
+    style: docked
+    background: light
+  contents:
+    - section: index
+      href: index_splits/index.sub_00.md
+      contents:
+        - index_splits/index.sub_01.md
+        - index_splits/index.sub_02.md
+        - index_splits/index.sub_03.md
+        - index_splits/index.sub_04.md
+        - index_splits/index.sub_05.md
+        - index_splits/index.sub_06.md
+        - index_splits/index.sub_07.md
+    - section: server-management
+      href: server-management_splits/server-management.sub_00.md
+      contents:
+        - server-management_splits/server-management.sub_01.md
+        - server-management_splits/server-management.sub_02.md
+        - server-management_splits/server-management.sub_03.md
+        - server-management_splits/server-management.sub_04.md
+    - section: authenticating-users
+      href: authenticating-users_splits/authenticating-users.sub_00.md
+      contents:
+        - authenticating-users_splits/authenticating-users.sub_01.md
+        - authenticating-users_splits/authenticating-users.sub_02.md
+        - authenticating-users_splits/authenticating-users.sub_03.md
+        - authenticating-users_splits/authenticating-users.sub_04.md
+        - authenticating-users_splits/authenticating-users.sub_05.md
+        - authenticating-users_splits/authenticating-users.sub_06.md
+        - authenticating-users_splits/authenticating-users.sub_07.md
+        - authenticating-users_splits/authenticating-users.sub_08.md
+        - authenticating-users_splits/authenticating-users.sub_09.md
+        - authenticating-users_splits/authenticating-users.sub_10.md
+        - authenticating-users_splits/authenticating-users.sub_11.md
+    - section: access-and-security
+      href: access-and-security_splits/access-and-security.sub_00.md
+      contents:
+        - access-and-security_splits/access-and-security.sub_01.md
+        - access-and-security_splits/access-and-security.sub_02.md
+        - access-and-security_splits/access-and-security.sub_03.md
+        - access-and-security_splits/access-and-security.sub_04.md
+        - access-and-security_splits/access-and-security.sub_05.md
+        - access-and-security_splits/access-and-security.sub_06.md
+        - access-and-security_splits/access-and-security.sub_07.md
+        - access-and-security_splits/access-and-security.sub_08.md
+        - access-and-security_splits/access-and-security.sub_09.md
+        - access-and-security_splits/access-and-security.sub_10.md
+        - access-and-security_splits/access-and-security.sub_11.md
+        - access-and-security_splits/access-and-security.sub_12.md
+    - section: r-sessions
+      href: r-sessions_splits/r-sessions.sub_00.md
+      contents:
+        - r-sessions_splits/r-sessions.sub_01.md
+        - r-sessions_splits/r-sessions.sub_02.md
+        - r-sessions_splits/r-sessions.sub_03.md
+        - r-sessions_splits/r-sessions.sub_04.md
+        - r-sessions_splits/r-sessions.sub_05.md
+        - r-sessions_splits/r-sessions.sub_06.md
+        - r-sessions_splits/r-sessions.sub_07.md
+        - r-sessions_splits/r-sessions.sub_08.md
+        - r-sessions_splits/r-sessions.sub_09.md
+        - r-sessions_splits/r-sessions.sub_10.md
+        - r-sessions_splits/r-sessions.sub_11.md
+        - r-sessions_splits/r-sessions.sub_12.md
+        - r-sessions_splits/r-sessions.sub_13.md
+        - r-sessions_splits/r-sessions.sub_14.md
+        - r-sessions_splits/r-sessions.sub_15.md
+        - r-sessions_splits/r-sessions.sub_16.md
+    - section: r-versions-1
+      href: r-versions-1_splits/r-versions-1.sub_00.md
+      contents:
+        - r-versions-1_splits/r-versions-1.sub_01.md
+        - r-versions-1_splits/r-versions-1.sub_02.md
+        - r-versions-1_splits/r-versions-1.sub_03.md
+        - r-versions-1_splits/r-versions-1.sub_04.md
+        - r-versions-1_splits/r-versions-1.sub_05.md
+        - r-versions-1_splits/r-versions-1.sub_06.md
+    - section: load-balancing
+      href: load-balancing_splits/load-balancing.sub_00.md
+      contents:
+        - load-balancing_splits/load-balancing.sub_01.md
+        - load-balancing_splits/load-balancing.sub_02.md
+        - load-balancing_splits/load-balancing.sub_03.md
+        - load-balancing_splits/load-balancing.sub_04.md
+        - load-balancing_splits/load-balancing.sub_05.md
+    - section: auditing-and-monitoring
+      href: auditing-and-monitoring_splits/auditing-and-monitoring.sub_00.md
+      contents:
+        - auditing-and-monitoring_splits/auditing-and-monitoring.sub_01.md
+        - auditing-and-monitoring_splits/auditing-and-monitoring.sub_02.md
+        - auditing-and-monitoring_splits/auditing-and-monitoring.sub_03.md
+    - section: license-management
+      href: license-management_splits/license-management.sub_00.md
+      contents:
+        - license-management_splits/license-management.sub_01.md
+        - license-management_splits/license-management.sub_02.md
+        - license-management_splits/license-management.sub_03.md
+        - license-management_splits/license-management.sub_04.md
+        - license-management_splits/license-management.sub_05.md
+        - license-management_splits/license-management.sub_06.md
+    - section: data-connectivity
+      href: data-connectivity_splits/data-connectivity.sub_00.md
+      contents:
+        - data-connectivity_splits/data-connectivity.sub_01.md
+        - data-connectivity_splits/data-connectivity.sub_02.md
+        - data-connectivity_splits/data-connectivity.sub_03.md
+    - section: job-launcher
+      href: job-launcher_splits/job-launcher.sub_00.md
+      contents:
+        - job-launcher_splits/job-launcher.sub_01.md
+        - job-launcher_splits/job-launcher.sub_02.md
+        - job-launcher_splits/job-launcher.sub_03.md
+        - job-launcher_splits/job-launcher.sub_04.md
+        - job-launcher_splits/job-launcher.sub_05.md
+        - job-launcher_splits/job-launcher.sub_06.md
+    - section: tutorial-api
+      href: tutorial-api_splits/tutorial-api.sub_00.md
+      contents:
+        - tutorial-api_splits/tutorial-api.sub_01.md
+        - tutorial-api_splits/tutorial-api.sub_02.md
+        - tutorial-api_splits/tutorial-api.sub_03.md
+        - tutorial-api_splits/tutorial-api.sub_04.md
+        - tutorial-api_splits/tutorial-api.sub_05.md
+    - section: jupyter-sessions
+      href: jupyter-sessions_splits/jupyter-sessions.sub_00.md
+      contents:
+        - jupyter-sessions_splits/jupyter-sessions.sub_01.md
+        - jupyter-sessions_splits/jupyter-sessions.sub_02.md
+        - jupyter-sessions_splits/jupyter-sessions.sub_03.md
+    - section: vscode-sessions-preview
+      href: vscode-sessions-preview_splits/vscode-sessions-preview.sub_00.md
+      contents:
+        - vscode-sessions-preview_splits/vscode-sessions-preview.sub_01.md
+        - vscode-sessions-preview_splits/vscode-sessions-preview.sub_02.md
+        - vscode-sessions-preview_splits/vscode-sessions-preview.sub_03.md
+        - vscode-sessions-preview_splits/vscode-sessions-preview.sub_04.md
+        - vscode-sessions-preview_splits/vscode-sessions-preview.sub_05.md
+    - section: database
+      href: database_splits/database.sub_00.md
+      contents:
+        - database_splits/database.sub_01.md
+        - database_splits/database.sub_02.md
+    - section: hardening
+      href: hardening_splits/hardening.sub_00.md
+      contents:
+        - hardening_splits/hardening.sub_01.md
+        - hardening_splits/hardening.sub_02.md
+        - hardening_splits/hardening.sub_03.md
+        - hardening_splits/hardening.sub_04.md
+        - hardening_splits/hardening.sub_05.md
+    - section: session-user-settings
+      href: session-user-settings_splits/session-user-settings.sub_00.md
+      contents:
+    - section: rstudio-ide-commands
+      href: rstudio-ide-commands_splits/rstudio-ide-commands.sub_00.md
+      contents:
+    - section: r-package-dependencies
+      href: r-package-dependencies_splits/r-package-dependencies.sub_00.md
+      contents:
+    - section: rstudio-server-configuration
+      href: rstudio-server-configuration_splits/rstudio-server-configuration.sub_00.md
+      contents:
+        - rstudio-server-configuration_splits/rstudio-server-configuration.sub_01.md
+        - rstudio-server-configuration_splits/rstudio-server-configuration.sub_02.md
+
+number-depth: 2
+
+format:
+  html:
+    theme: cosmo
+    css: styles/guide.css
+    include-in-header: google_analytics.html
+  pdf:
+    geometry: margin=1in
+    header-includes: |
+      \renewcommand{\maketitle}{}
+    include-before-body: cover.tex
+  epub: default
+  docx: default
+

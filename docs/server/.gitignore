@@ -18,3 +18,5 @@ _main.html
 
 .quarto/
 *_cache/
+
+/.quarto/
