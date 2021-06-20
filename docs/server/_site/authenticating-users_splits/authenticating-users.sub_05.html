@@ -81,6 +81,10 @@
   <![endif]-->
   <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
   <script src="../site_libs/quarto-nav/headroom.min.js"></script>
+  <meta name="quarto:offset" content="..">
+  <script src="../site_libs/quarto-search/autocomplete.min.js"></script>
+  <script src="../site_libs/quarto-search/fuse.min.js"></script>
+  <script src="../site_libs/quarto-search/quarto-search.js"></script>
   <link href="../authenticating-users_splits/authenticating-users.sub_06.html" rel="next">
   <link href="../authenticating-users_splits/authenticating-users.sub_04.html" rel="prev">
   <script src="../site_libs/quarto-html/quarto.js"></script>
@@ -153,12 +157,15 @@
   <div id="quarto-sidebar" class="col col-12 col-lg-3 d-lg-flex px-0 pt-0 sidebar collapse sidebar-navigation">
     <nav class="me-lg-auto py-2 docked  overflow-scroll">
   <div class="px-3 pt-lg-2 mt-1 text-left">
-    <div class="sidebar-title mt-1 mb-0 py-0">
-      <a href="../">
-      RStudio Workbench Administration
-      </a>
-    </div>
+    <img src="../images/logo.png" alt="" class="sidebar-logo py-0 d-lg-inline d-none">
   </div>
+    <div class="d-flex px-3 mt-2 flex-shrink-0 align-items-center">
+      <div class="sidebar-search">
+      <form class="d-flex mb-0">
+  <input id="quarto-search" class="form-control" type="search" placeholder="Search" aria-label="Search">
+</form>
+      </div>
+    </div>
   <div class="sidebar-menu-container"> 
   <ul class="list-unstyled mt-3 px-3">
       <ul class="list-unstyled sidebar-section depth1">
@@ -166,35 +173,35 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../index_splits/index.sub_00.html" class="">index</a>
+            <a href="../getting_started/getting_started.html" class="">Getting Started</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#index-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#gettingstarted-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="index-collapse">
+      <div class="collapse  show" id="gettingstarted-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_01.html" class="">Introduction</a>
+  <a href="../getting_started/introduction.html" class="">Introduction</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_02.html" class="">Installation</a>
+  <a href="../getting_started/installation.html" class="">Installation</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_03.html" class="">Management Script</a>
+  <a href="../getting_started/management_script.html" class="">Management Script</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_04.html" class="">Activation</a>
+  <a href="../getting_started/activation.html" class="">Activation</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_05.html" class="">Accessing the Server</a>
+  <a href="../getting_started/accessing_the_server.html" class="">Accessing the Server</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_06.html" class="">Community Resources</a>
+  <a href="../getting_started/community_resources.html" class="">Community Resources</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_07.html" class="">Professional Support</a>
+  <a href="../getting_started/professional_support.html" class="">Professional Support</a>
 </li>
         </ul>
       </div>
@@ -205,26 +212,26 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../server-management_splits/server-management.sub_00.html" class="">server-management</a>
+            <a href="../server_management/server-management.qmd" class="">Server Management</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#server-management-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#servermanagement-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="server-management-collapse">
+      <div class="collapse  show" id="servermanagement-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../server-management_splits/server-management.sub_01.html" class="">Core Administrative Tasks</a>
+  <a href="../server_management/core_administrative_tasks.html" class="">Core Administrative Tasks</a>
 </li>
           <li class="sidebar-item">
-  <a href="../server-management_splits/server-management.sub_02.html" class="">Logging</a>
+  <a href="../server_management/logging.html" class="">Logging</a>
 </li>
           <li class="sidebar-item">
-  <a href="../server-management_splits/server-management.sub_03.html" class="">Administrative Dashboard</a>
+  <a href="../server_management/administrative_dashboard.html" class="">Administrative Dashboard</a>
 </li>
           <li class="sidebar-item">
-  <a href="../server-management_splits/server-management.sub_04.html" class="">Automated Crash Reporting</a>
+  <a href="../server_management/automated_crash_reporting.html" class="">Automated Crash Reporting</a>
 </li>
         </ul>
       </div>
@@ -235,14 +242,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../authenticating-users_splits/authenticating-users.sub_00.html" class="">authenticating-users</a>
+            <a href="../authenticating-users_splits/authenticating-users.sub_00.html" class="">Authenticating Users</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#authenticating-users-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#authenticatingusers-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="authenticating-users-collapse">
+      <div class="collapse  show" id="authenticatingusers-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../authenticating-users_splits/authenticating-users.sub_01.html" class="">User Provisioning</a>
@@ -286,14 +293,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../access-and-security_splits/access-and-security.sub_00.html" class="">access-and-security</a>
+            <a href="../access-and-security_splits/access-and-security.sub_00.html" class="">Access and Security</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#access-and-security-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#accessandsecurity-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="access-and-security-collapse">
+      <div class="collapse  show" id="accessandsecurity-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../access-and-security_splits/access-and-security.sub_01.html" class="">Network Port and Address</a>
@@ -340,14 +347,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../r-sessions_splits/r-sessions.sub_00.html" class="">r-sessions</a>
+            <a href="../r-sessions_splits/r-sessions.sub_00.html" class="">R Sessions</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#r-sessions-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#rsessions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="r-sessions-collapse">
+      <div class="collapse  show" id="rsessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../r-sessions_splits/r-sessions.sub_01.html" class="">R Executable and Libraries</a>
@@ -406,14 +413,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../r-versions-1_splits/r-versions-1.sub_00.html" class="">r-versions-1</a>
+            <a href="../r-versions-1_splits/r-versions-1.sub_00.html" class="">R Versions</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#r-versions-1-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#rversions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="r-versions-1-collapse">
+      <div class="collapse  show" id="rversions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../r-versions-1_splits/r-versions-1.sub_01.html" class="">Overview</a>
@@ -442,14 +449,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../load-balancing_splits/load-balancing.sub_00.html" class="">load-balancing</a>
+            <a href="../load-balancing_splits/load-balancing.sub_00.html" class="">Load Balancing</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#load-balancing-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#loadbalancing-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="load-balancing-collapse">
+      <div class="collapse  show" id="loadbalancing-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../load-balancing_splits/load-balancing.sub_01.html" class="">Overview</a>
@@ -475,14 +482,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../auditing-and-monitoring_splits/auditing-and-monitoring.sub_00.html" class="">auditing-and-monitoring</a>
+            <a href="../auditing-and-monitoring_splits/auditing-and-monitoring.sub_00.html" class="">Auditing and Monitoring</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#auditing-and-monitoring-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#auditingandmonitoring-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="auditing-and-monitoring-collapse">
+      <div class="collapse  show" id="auditingandmonitoring-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../auditing-and-monitoring_splits/auditing-and-monitoring.sub_01.html" class="">Auditing Configuration</a>
@@ -502,14 +509,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../license-management_splits/license-management.sub_00.html" class="">license-management</a>
+            <a href="../license-management_splits/license-management.sub_00.html" class="">License Management</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#license-management-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#licensemanagement-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="license-management-collapse">
+      <div class="collapse  show" id="licensemanagement-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../license-management_splits/license-management.sub_01.html" class="">Product Activation</a>
@@ -538,14 +545,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../data-connectivity_splits/data-connectivity.sub_00.html" class="">data-connectivity</a>
+            <a href="../data-connectivity_splits/data-connectivity.sub_00.html" class="">Data Connectivity</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#data-connectivity-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#dataconnectivity-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="data-connectivity-collapse">
+      <div class="collapse  show" id="dataconnectivity-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../data-connectivity_splits/data-connectivity.sub_01.html" class="">Connectivity using ODBC</a>
@@ -565,14 +572,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../job-launcher_splits/job-launcher.sub_00.html" class="">job-launcher</a>
+            <a href="../job-launcher_splits/job-launcher.sub_00.html" class="">Job Launcher</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#job-launcher-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#joblauncher-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="job-launcher-collapse">
+      <div class="collapse  show" id="joblauncher-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../job-launcher_splits/job-launcher.sub_01.html" class="">Overview</a>
@@ -601,14 +608,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../tutorial-api_splits/tutorial-api.sub_00.html" class="">tutorial-api</a>
+            <a href="../tutorial-api_splits/tutorial-api.sub_00.html" class="">Tutorial API</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#tutorial-api-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#tutorialapi-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="tutorial-api-collapse">
+      <div class="collapse  show" id="tutorialapi-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../tutorial-api_splits/tutorial-api.sub_01.html" class="">Overview</a>
@@ -634,14 +641,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../jupyter-sessions_splits/jupyter-sessions.sub_00.html" class="">jupyter-sessions</a>
+            <a href="../jupyter-sessions_splits/jupyter-sessions.sub_00.html" class="">Jupyter Sessions</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#jupyter-sessions-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#jupytersessions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="jupyter-sessions-collapse">
+      <div class="collapse  show" id="jupytersessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../jupyter-sessions_splits/jupyter-sessions.sub_01.html" class="">Overview</a>
@@ -661,14 +668,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../vscode-sessions-preview_splits/vscode-sessions-preview.sub_00.html" class="">vscode-sessions-preview</a>
+            <a href="../vscode-sessions-preview_splits/vscode-sessions-preview.sub_00.html" class="">VS Code Sessions</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#vscode-sessions-preview-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#vscodesessions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="vscode-sessions-preview-collapse">
+      <div class="collapse  show" id="vscodesessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../vscode-sessions-preview_splits/vscode-sessions-preview.sub_01.html" class="">Overview</a>
@@ -694,7 +701,7 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../database_splits/database.sub_00.html" class="">database</a>
+            <a href="../database_splits/database.sub_00.html" class="">Database</a>
             </div>
             <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#database-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
@@ -718,7 +725,7 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../hardening_splits/hardening.sub_00.html" class="">hardening</a>
+            <a href="../hardening_splits/hardening.html" class="">Hardening</a>
             </div>
             <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#hardening-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
@@ -728,46 +735,46 @@
       <div class="collapse  show" id="hardening-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_01.html" class="">Set up SSL</a>
+  <a href="../hardening_splits/set_up_ssl.html" class="">Set up SSL</a>
 </li>
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_02.html" class="">Browser Security</a>
+  <a href="../hardening_splits/browser_security.html" class="">Browser Security</a>
 </li>
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_03.html" class="">R Session Security</a>
+  <a href="../hardening_splits/r_session_security.html" class="">R Session Security</a>
 </li>
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_04.html" class="">Other</a>
+  <a href="../hardening_splits/other.html" class="">Other</a>
 </li>
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_05.html" class="">Example Secure Configuration</a>
+  <a href="../hardening_splits/example_secure_configuration.html" class="">Example Secure Configuration</a>
 </li>
         </ul>
       </div>
     </li>
   </ul>
       <li class="sidebar-item">
-  <a href="../session-user-settings_splits/session-user-settings.sub_00.html" class="">session-user-settings</a>
+  <a href="../session-user-settings_splits/session-user-settings.sub_00.html" class="">Session User Settings</a>
 </li>
       <li class="sidebar-item">
-  <a href="../rstudio-ide-commands_splits/rstudio-ide-commands.sub_00.html" class="">rstudio-ide-commands</a>
+  <a href="../rstudio-ide-commands_splits/rstudio-ide-commands.sub_00.html" class="">R Studio IDE Commands</a>
 </li>
       <li class="sidebar-item">
-  <a href="../r-package-dependencies_splits/r-package-dependencies.sub_00.html" class="">r-package-dependencies</a>
+  <a href="../r-package-dependencies_splits/r-package-dependencies.sub_00.html" class="">R Package Dependencies</a>
 </li>
       <ul class="list-unstyled sidebar-section depth1">
     <li class="">
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../rstudio-server-configuration_splits/rstudio-server-configuration.sub_00.html" class="">rstudio-server-configuration</a>
+            <a href="../rstudio-server-configuration_splits/rstudio-server-configuration.sub_00.html" class="">R Studio Configuration</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#rstudio-server-configuration-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#rstudioconfiguration-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="rstudio-server-configuration-collapse">
+      <div class="collapse  show" id="rstudioconfiguration-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../rstudio-server-configuration_splits/rstudio-server-configuration.sub_01.html" class="">rserver.conf</a>
@@ -783,8 +790,19 @@
   </div>
 </nav>
   </div>
-  <div class="col mx-auto col-sm-12 col-md-11 col-lg-9 px-lg-4">
+  <div id="quarto-toc-sidebar" class="col col-md-3 col-lg-2 d-none d-md-block sidebar sidebar-toc order-last"><nav id="TOC" role="doc-toc">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li><a href="#restricting-access-to-specific-users" class="nav-link active" data-scroll-target="#restricting-access-to-specific-users">Restricting Access to Specific Users</a>
+<ul class="collapse">
+<li><a href="#minimum-user-id" class="nav-link" data-scroll-target="#minimum-user-id">Minimum User Id</a></li>
+<li><a href="#restricting-by-group" class="nav-link" data-scroll-target="#restricting-by-group">Restricting by Group</a></li>
+</ul></li>
+</ul>
+</nav></div>
+  <div class="col mx-auto col-sm-12 col-md-9 col-lg-7 px-lg-4">
 <main>
+
 <section id="restricting-access-to-specific-users" class="level2">
 <h2 class="anchored" data-anchor-id="restricting-access-to-specific-users">Restricting Access to Specific Users</h2>
 <section id="minimum-user-id" class="level3">

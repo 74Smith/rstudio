@@ -81,6 +81,10 @@
   <![endif]-->
   <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
   <script src="../site_libs/quarto-nav/headroom.min.js"></script>
+  <meta name="quarto:offset" content="..">
+  <script src="../site_libs/quarto-search/autocomplete.min.js"></script>
+  <script src="../site_libs/quarto-search/fuse.min.js"></script>
+  <script src="../site_libs/quarto-search/quarto-search.js"></script>
   <link href="../vscode-sessions-preview_splits/vscode-sessions-preview.sub_03.html" rel="next">
   <link href="../vscode-sessions-preview_splits/vscode-sessions-preview.sub_01.html" rel="prev">
   <script src="../site_libs/quarto-html/quarto.js"></script>
@@ -152,13 +156,16 @@
 <div class="row flex-fill" id="quarto-content">
   <div id="quarto-sidebar" class="col col-12 col-lg-3 d-lg-flex px-0 pt-0 sidebar collapse sidebar-navigation">
     <nav class="me-lg-auto py-2 docked  overflow-scroll">
-  <div class="px-3 pt-lg-2 mt-1 text-left">
-    <div class="sidebar-title mt-1 mb-0 py-0">
-      <a href="../">
-      RStudio Workbench Administration
-      </a>
-    </div>
+  <div class="px-3 pt-lg-2 mt-1 text-left sidebar-header">
+    <img src="../images/logo.png" alt="" class="sidebar-logo py-0 d-lg-inline d-none">
   </div>
+    <div class="d-flex px-3 mt-2 flex-shrink-0 align-items-center">
+      <div class="sidebar-search">
+      <form class="d-flex mb-0">
+  <input id="quarto-search" class="form-control" type="search" placeholder="Search" aria-label="Search">
+</form>
+      </div>
+    </div>
   <div class="sidebar-menu-container"> 
   <ul class="list-unstyled mt-3 px-3">
       <ul class="list-unstyled sidebar-section depth1">
@@ -166,35 +173,35 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../index_splits/index.sub_00.html" class="">index</a>
+            <a href="../getting_started/getting_started.html" class="">Getting Started</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#index-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#gettingstarted-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="index-collapse">
+      <div class="collapse  show" id="gettingstarted-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_01.html" class="">Introduction</a>
+  <a href="../getting_started/introduction.html" class="">Introduction</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_02.html" class="">Installation</a>
+  <a href="../getting_started/installation.html" class="">Installation</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_03.html" class="">Management Script</a>
+  <a href="../getting_started/management_script.html" class="">Management Script</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_04.html" class="">Activation</a>
+  <a href="../getting_started/activation.html" class="">Activation</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_05.html" class="">Accessing the Server</a>
+  <a href="../getting_started/accessing_the_server.html" class="">Accessing the Server</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_06.html" class="">Community Resources</a>
+  <a href="../getting_started/community_resources.html" class="">Community Resources</a>
 </li>
           <li class="sidebar-item">
-  <a href="../index_splits/index.sub_07.html" class="">Professional Support</a>
+  <a href="../getting_started/professional_support.html" class="">Professional Support</a>
 </li>
         </ul>
       </div>
@@ -205,26 +212,26 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../server-management_splits/server-management.sub_00.html" class="">server-management</a>
+            <a href="../server_management/server-management.qmd" class="">Server Management</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#server-management-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#servermanagement-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="server-management-collapse">
+      <div class="collapse  show" id="servermanagement-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../server-management_splits/server-management.sub_01.html" class="">Core Administrative Tasks</a>
+  <a href="../server_management/core_administrative_tasks.html" class="">Core Administrative Tasks</a>
 </li>
           <li class="sidebar-item">
-  <a href="../server-management_splits/server-management.sub_02.html" class="">Logging</a>
+  <a href="../server_management/logging.html" class="">Logging</a>
 </li>
           <li class="sidebar-item">
-  <a href="../server-management_splits/server-management.sub_03.html" class="">Administrative Dashboard</a>
+  <a href="../server_management/administrative_dashboard.html" class="">Administrative Dashboard</a>
 </li>
           <li class="sidebar-item">
-  <a href="../server-management_splits/server-management.sub_04.html" class="">Automated Crash Reporting</a>
+  <a href="../server_management/automated_crash_reporting.html" class="">Automated Crash Reporting</a>
 </li>
         </ul>
       </div>
@@ -235,47 +242,47 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../authenticating-users_splits/authenticating-users.sub_00.html" class="">authenticating-users</a>
+            <a href="../authenticating_users/authenticating_users.html" class="">Authenticating Users</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#authenticating-users-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#authenticatingusers-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="authenticating-users-collapse">
+      <div class="collapse  show" id="authenticatingusers-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_01.html" class="">User Provisioning</a>
+  <a href="../authenticating_users/user_provisioning.html" class="">User Provisioning</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_02.html" class="">PAM Basics</a>
+  <a href="../authenticating_users/pam_basics.html" class="">PAM Basics</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_03.html" class="">Authentication Migration</a>
+  <a href="../authenticating_users/authentication_migration.html" class="">Authentication Migration</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_04.html" class="">PAM Authentication</a>
+  <a href="../authenticating_users/pam_authentication.html" class="">PAM Authentication</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_05.html" class="">Restricting Access to Specific Users</a>
+  <a href="../authenticating_users/restricting_access.html" class="">Restricting Access to Specific Users</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_06.html" class="">SAML Single Sign-On Authentication</a>
+  <a href="../authenticating_users/saml_sso.html" class="">SAML Single Sign-On Authentication</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_07.html" class="">OpenID Connect Authentication</a>
+  <a href="../authenticating_users/openid_connect_authentication.html" class="">OpenID Connect Authentication</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_08.html" class="">Proxied Authentication</a>
+  <a href="../authenticating_users/proxied_authentication.html" class="">Proxied Authentication</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_09.html" class="">Google Accounts (deprecated)</a>
+  <a href="../authenticating_users/google_accounts.html" class="">Google Accounts (deprecated)</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_10.html" class="">Customizing the Sign-In Page</a>
+  <a href="../authenticating_users/customizing_signin.html" class="">Customizing the Sign-In Page</a>
 </li>
           <li class="sidebar-item">
-  <a href="../authenticating-users_splits/authenticating-users.sub_11.html" class="">Authorization Timeout</a>
+  <a href="../authenticating_users/authorization_timeout.html" class="">Authorization Timeout</a>
 </li>
         </ul>
       </div>
@@ -286,14 +293,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../access-and-security_splits/access-and-security.sub_00.html" class="">access-and-security</a>
+            <a href="../access-and-security_splits/access-and-security.sub_00.html" class="">Access and Security</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#access-and-security-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#accessandsecurity-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="access-and-security-collapse">
+      <div class="collapse  show" id="accessandsecurity-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../access-and-security_splits/access-and-security.sub_01.html" class="">Network Port and Address</a>
@@ -340,14 +347,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../r-sessions_splits/r-sessions.sub_00.html" class="">r-sessions</a>
+            <a href="../r-sessions_splits/r-sessions.sub_00.html" class="">R Sessions</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#r-sessions-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#rsessions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="r-sessions-collapse">
+      <div class="collapse  show" id="rsessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../r-sessions_splits/r-sessions.sub_01.html" class="">R Executable and Libraries</a>
@@ -406,14 +413,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../r-versions-1_splits/r-versions-1.sub_00.html" class="">r-versions-1</a>
+            <a href="../r-versions-1_splits/r-versions-1.sub_00.html" class="">R Versions</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#r-versions-1-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#rversions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="r-versions-1-collapse">
+      <div class="collapse  show" id="rversions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../r-versions-1_splits/r-versions-1.sub_01.html" class="">Overview</a>
@@ -442,14 +449,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../load-balancing_splits/load-balancing.sub_00.html" class="">load-balancing</a>
+            <a href="../load-balancing_splits/load-balancing.sub_00.html" class="">Load Balancing</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#load-balancing-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#loadbalancing-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="load-balancing-collapse">
+      <div class="collapse  show" id="loadbalancing-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../load-balancing_splits/load-balancing.sub_01.html" class="">Overview</a>
@@ -475,14 +482,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../auditing-and-monitoring_splits/auditing-and-monitoring.sub_00.html" class="">auditing-and-monitoring</a>
+            <a href="../auditing-and-monitoring_splits/auditing-and-monitoring.sub_00.html" class="">Auditing and Monitoring</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#auditing-and-monitoring-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#auditingandmonitoring-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="auditing-and-monitoring-collapse">
+      <div class="collapse  show" id="auditingandmonitoring-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../auditing-and-monitoring_splits/auditing-and-monitoring.sub_01.html" class="">Auditing Configuration</a>
@@ -502,14 +509,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../license-management_splits/license-management.sub_00.html" class="">license-management</a>
+            <a href="../license-management_splits/license-management.sub_00.html" class="">License Management</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#license-management-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#licensemanagement-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="license-management-collapse">
+      <div class="collapse  show" id="licensemanagement-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../license-management_splits/license-management.sub_01.html" class="">Product Activation</a>
@@ -538,14 +545,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../data-connectivity_splits/data-connectivity.sub_00.html" class="">data-connectivity</a>
+            <a href="../data-connectivity_splits/data-connectivity.sub_00.html" class="">Data Connectivity</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#data-connectivity-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#dataconnectivity-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="data-connectivity-collapse">
+      <div class="collapse  show" id="dataconnectivity-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../data-connectivity_splits/data-connectivity.sub_01.html" class="">Connectivity using ODBC</a>
@@ -565,14 +572,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../job-launcher_splits/job-launcher.sub_00.html" class="">job-launcher</a>
+            <a href="../job-launcher_splits/job-launcher.sub_00.html" class="">Job Launcher</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#job-launcher-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#joblauncher-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="job-launcher-collapse">
+      <div class="collapse  show" id="joblauncher-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../job-launcher_splits/job-launcher.sub_01.html" class="">Overview</a>
@@ -601,14 +608,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../tutorial-api_splits/tutorial-api.sub_00.html" class="">tutorial-api</a>
+            <a href="../tutorial-api_splits/tutorial-api.sub_00.html" class="">Tutorial API</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#tutorial-api-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#tutorialapi-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="tutorial-api-collapse">
+      <div class="collapse  show" id="tutorialapi-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../tutorial-api_splits/tutorial-api.sub_01.html" class="">Overview</a>
@@ -634,14 +641,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../jupyter-sessions_splits/jupyter-sessions.sub_00.html" class="">jupyter-sessions</a>
+            <a href="../jupyter-sessions_splits/jupyter-sessions.sub_00.html" class="">Jupyter Sessions</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#jupyter-sessions-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#jupytersessions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="jupyter-sessions-collapse">
+      <div class="collapse  show" id="jupytersessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../jupyter-sessions_splits/jupyter-sessions.sub_01.html" class="">Overview</a>
@@ -661,14 +668,14 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../vscode-sessions-preview_splits/vscode-sessions-preview.sub_00.html" class="">vscode-sessions-preview</a>
+            <a href="../vscode-sessions-preview_splits/vscode-sessions-preview.sub_00.html" class="">VS Code Sessions</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#vscode-sessions-preview-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#vscodesessions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="vscode-sessions-preview-collapse">
+      <div class="collapse  show" id="vscodesessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../vscode-sessions-preview_splits/vscode-sessions-preview.sub_01.html" class="">Overview</a>
@@ -694,7 +701,7 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../database_splits/database.sub_00.html" class="">database</a>
+            <a href="../database_splits/database.sub_00.html" class="">Database</a>
             </div>
             <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#database-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
@@ -718,7 +725,7 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../hardening_splits/hardening.sub_00.html" class="">hardening</a>
+            <a href="../hardening_splits/hardening.html" class="">Hardening</a>
             </div>
             <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#hardening-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
@@ -728,46 +735,46 @@
       <div class="collapse  show" id="hardening-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_01.html" class="">Set up SSL</a>
+  <a href="../hardening_splits/set_up_ssl.html" class="">Set up SSL</a>
 </li>
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_02.html" class="">Browser Security</a>
+  <a href="../hardening_splits/browser_security.html" class="">Browser Security</a>
 </li>
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_03.html" class="">R Session Security</a>
+  <a href="../hardening_splits/r_session_security.html" class="">R Session Security</a>
 </li>
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_04.html" class="">Other</a>
+  <a href="../hardening_splits/other.html" class="">Other</a>
 </li>
           <li class="sidebar-item">
-  <a href="../hardening_splits/hardening.sub_05.html" class="">Example Secure Configuration</a>
+  <a href="../hardening_splits/example_secure_configuration.html" class="">Example Secure Configuration</a>
 </li>
         </ul>
       </div>
     </li>
   </ul>
       <li class="sidebar-item">
-  <a href="../session-user-settings_splits/session-user-settings.sub_00.html" class="">session-user-settings</a>
+  <a href="../session-user-settings_splits/session-user-settings.sub_00.html" class="">Session User Settings</a>
 </li>
       <li class="sidebar-item">
-  <a href="../rstudio-ide-commands_splits/rstudio-ide-commands.sub_00.html" class="">rstudio-ide-commands</a>
+  <a href="../rstudio-ide-commands_splits/rstudio-ide-commands.sub_00.html" class="">R Studio IDE Commands</a>
 </li>
       <li class="sidebar-item">
-  <a href="../r-package-dependencies_splits/r-package-dependencies.sub_00.html" class="">r-package-dependencies</a>
+  <a href="../r-package-dependencies_splits/r-package-dependencies.sub_00.html" class="">R Package Dependencies</a>
 </li>
       <ul class="list-unstyled sidebar-section depth1">
     <li class="">
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../rstudio-server-configuration_splits/rstudio-server-configuration.sub_00.html" class="">rstudio-server-configuration</a>
+            <a href="../rstudio-server-configuration_splits/rstudio-server-configuration.sub_00.html" class="">R Studio Configuration</a>
             </div>
-            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#rstudio-server-configuration-collapse" aria-expanded="true">
+            <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#rstudioconfiguration-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
             </a>
             </div>
         </div>
-      <div class="collapse  show" id="rstudio-server-configuration-collapse">
+      <div class="collapse  show" id="rstudioconfiguration-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
   <a href="../rstudio-server-configuration_splits/rstudio-server-configuration.sub_01.html" class="">rserver.conf</a>
@@ -783,8 +790,20 @@
   </div>
 </nav>
   </div>
-  <div class="col mx-auto col-sm-12 col-md-11 col-lg-9 px-lg-4">
+  <div id="quarto-toc-sidebar" class="col col-md-3 col-lg-2 d-none d-md-block sidebar sidebar-toc order-last"><nav id="TOC" role="doc-toc">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li><a href="#installation" class="nav-link active" data-scroll-target="#installation">Installation</a>
+<ul class="collapse">
+<li><a href="#general-installation" class="nav-link" data-scroll-target="#general-installation">General Installation</a></li>
+<li><a href="#installing-the-rstudio-workbench-extension" class="nav-link" data-scroll-target="#installing-the-rstudio-workbench-extension">Installing the RStudio Workbench Extension</a></li>
+<li><a href="#manual-installation" class="nav-link" data-scroll-target="#manual-installation">Manual Installation</a></li>
+</ul></li>
+</ul>
+</nav></div>
+  <div class="col mx-auto col-sm-12 col-md-9 col-lg-7 px-lg-4">
 <main>
+
 <section id="installation" class="level2">
 <h2 class="anchored" data-anchor-id="installation">Installation</h2>
 <section id="general-installation" class="level3">
@@ -793,10 +812,10 @@
 <p>To install, simply run the command <code>rstudio-server install-vs-code &lt;path to installation directory&gt;</code>. This will install the <code>code-server</code> binary, and automatically configure <code>/etc/rstudio/vscode.conf</code>.</p>
 <p>VS Code utilizes extensions to provide support for different languages and other features, such as custom themes. Normally extensions are managed by a user who installs them through an extension marketplace onto their desktop. For RStudio Workbench, you need to decide if users will be able to install extensions individually themselves, or if you will provide a global installation of extensions. User installation of extensions provides the most flexibility and is consistent with a user’s desktop experience. However, if RStudio Workbench will be in a restricted or airgapped network, admins may need to install extensions globally for users.</p>
 <p>The default configuration will allow users to manage their own extensions; if use of a global extensions directory is desired, then it may be passed as an option to the install-vs-code command. Alternatively, <code>vscode.conf</code> can be manually updated to include <code>--extensions-dir</code> after it has been created. For example, to install everything at <code>/opt/code-server</code> with per-user extensions directories:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># likely need root privilege to install to /opt</span></span>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># likely need root privilege to install to /opt</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> rstudio-server install-vs-code /opt/code-server</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>To install everything at <code>/opt/code-server</code> with a global extensions directory at <code>/opt/code-server/extensions</code>:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># likely need root privilege to install to /opt</span></span>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># likely need root privilege to install to /opt</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> rstudio-server install-vs-code /opt/code-server <span class="at">--extensions-dir</span><span class="op">=</span>/opt/code-server/extensions</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Any arguments after the installation directory will be added to the <code>args</code> entry in <code>vscode.conf</code>, which is supplied to the <code>code-server</code> binary when the session is started. Note that if a global extensions directory is provided this way, this command will also automatically install the RStudio Workbench VS Code extension as described in the <a href="#installing-the-rstudio-workbench-extension">Installing the RStudio Workbench Extension</a> section.</p>
 <p>Once the installation completes, you’ll need to restart the RStudio service for it to detect availability of VS Code sessions.</p>
@@ -809,7 +828,7 @@
 <section id="requirements" class="level4">
 <h4 class="anchored" data-anchor-id="requirements">Requirements</h4>
 <p>The RStudio Workbench extension requires <code>code-server</code> 3.9.3. While later versions may work as expected, compatibility is only guaranteed with version 3.9.3. The <code>install-vs-code-ext</code> command can upgrade <code>code-server</code> automatically for you if you include the <code>-d</code> flag with the directory that <code>code-server</code> should be installed in. For example, your command may look like this:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">rstudio-server</span> install-vs-code-ext <span class="at">-d</span> /opt/code-server</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">rstudio-server</span> install-vs-code-ext <span class="at">-d</span> /opt/code-server</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </section>
 <section id="installation-1" class="level4">
 <h4 class="anchored" data-anchor-id="installation-1">Installation</h4>
@@ -824,7 +843,7 @@
 <h4 class="anchored" data-anchor-id="manually-installing-code-server">Manually Installing <code>code-server</code></h4>
 <p>If you’d like to install <code>code-server</code> manually, simply download the <code>code-server</code> Linux distributable (available at <a href="https://rstd.io/vs-code-server-3-9-3" class="uri">https://rstd.io/vs-code-server-3-9-3</a>) and extract it to the desired location on the RStudio Workbench host(s).</p>
 <p>For example, to manually install <code>code-server</code> under <code>/opt</code>:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># create directory to house code-server</span></span>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># create directory to house code-server</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> /opt/code-server</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> /opt/code-server</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
@@ -842,7 +861,7 @@
 <p>When VS Code sessions are configured with a global extensions directory, it is possible to manually install the VS Code extension rather than using the provided <code>install-vs-code-ext</code> script. If VS Code sessions are not configured with a global extensions directory, the RStudio Workbench VS Code Extension will be automatically installed the first time a user launches a VS Code session. It is still possible to manually install the extension in this circumstance, however the operation will have to be performed for every user.</p>
 <p>The RStudio Workbench VS Code extension can be downloaded from <a href="https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-1.0.4.vsix" class="uri">https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-1.0.4.vsix</a>. The current latest version is 1.0.4.</p>
 <p>For example, to install the RStudio Workbench VS Code extension to the global extension directory <code>/opt/code-server/extensions</code>:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ensure the extension directory exists</span></span>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ensure the extension directory exists</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> /opt/code-server/extensions</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> /opt/code-server/extensions</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
@@ -853,7 +872,7 @@
 <span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Install the extension</span></span>
 <span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="ex">/opt/code-server/code-server</span> <span class="at">--extensions-dir</span> /opt/code-server/extensions <span class="at">--install-extension</span> ./rstudio-workbench-<span class="va">${RSW_EXT_VERSION}</span>.vsix</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>To install the extension manually on behalf of a particular user, when not using a global installation directory, run the following commands as the desired user:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ensure the extension directory exists</span></span>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ensure the extension directory exists</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> <span class="st">"</span><span class="va">${XDG_DATA_HOME</span><span class="op">:-</span>~/.local/share<span class="va">}</span><span class="st">/rstudio"</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">"</span><span class="va">${XDG_DATA_HOME</span><span class="op">:-</span>~/.local/share<span class="va">}</span><span class="st">/rstudio"</span></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
@@ -873,7 +892,7 @@
 <ol type="1">
 <li>Install the extension through <code>code-server</code>’s hosted repository. This can be done from within a VS Code session via the UI. Alternatively, this can be done via the command line with the following command, with the <code>--extensions-dir</code> argument omitted when a global directory is not in use:</li>
 </ol>
-<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">/opt/code-server/code-server</span> <span class="at">--extensions-dir</span> /opt/code-server/extensions <span class="at">--install-extension</span> <span class="op">&lt;</span>extension name<span class="op">&gt;</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">/opt/code-server/code-server</span> <span class="at">--extensions-dir</span> /opt/code-server/extensions <span class="at">--install-extension</span> <span class="op">&lt;</span>extension name<span class="op">&gt;</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <ol start="2" type="1">
 <li>Download an extension in VSIX format from an online marketplace such as <a href="https://open-vsx.org">Open VSX</a>. Then, install it using the <code>--install-extension</code> command like the example above, passing the VSIX file path as the extension name. Note that if the latest version of the extension is incompatible with the version of <code>code-server</code>, it will fail to install. You can try using an older version of the extension in this case.</li>
 </ol>
