@@ -2,7 +2,7 @@
 
 ### Encrypt Database Password
 
-When using PostgreSQL as a database provider, ensure that you're using an encrypted database password as described in [PostgreSQL password encryption].
+When using PostgreSQL as a database provider, ensure that you're using an encrypted database password as described in [PostgreSQL password encryption](../database/configuration.qmd#postgresql-password-encryption).
 
 */etc/rstudio/database.conf*
 
