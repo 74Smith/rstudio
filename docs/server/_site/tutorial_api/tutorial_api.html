@@ -22,7 +22,7 @@
   <script src="../site_libs/quarto-search/autocomplete.min.js"></script>
   <script src="../site_libs/quarto-search/fuse.min.js"></script>
   <script src="../site_libs/quarto-search/quarto-search.js"></script>
-  <link href="../tutorial_api/overview.html" rel="next">
+  <link href="../tutorial_api/configuration.html" rel="next">
   <link href="../job_launcher/troubleshooting.html" rel="prev">
   <script src="../site_libs/quarto-html/quarto.js"></script>
   <script src="../site_libs/quarto-html/popper.min.js"></script>
@@ -360,9 +360,6 @@
       <div class="collapse  show" id="rversions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../r_versions/overview.html" class="">Overview</a>
-</li>
-          <li class="sidebar-item">
   <a href="../r_versions/installing_r.html" class="">Installing R</a>
 </li>
           <li class="sidebar-item">
@@ -395,9 +392,6 @@
         </div>
       <div class="collapse  show" id="loadbalancing-collapse">
         <ul class="list-unstyled sidebar-item-contents">
-          <li class="sidebar-item">
-  <a href="../load_balancing/overview.html" class="">Overview</a>
-</li>
           <li class="sidebar-item">
   <a href="../load_balancing/load_balancing_vs_job_launcher.html" class="">Load Balancing vs. Job Launcher</a>
 </li>
@@ -519,9 +513,6 @@
       <div class="collapse  show" id="joblauncher-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../job_launcher/overview.html" class="">Overview</a>
-</li>
-          <li class="sidebar-item">
   <a href="../job_launcher/configuration.html" class="">Configuration</a>
 </li>
           <li class="sidebar-item">
@@ -555,9 +546,6 @@
       <div class="collapse  show" id="tutorialapi-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../tutorial_api/overview.html" class="">Overview</a>
-</li>
-          <li class="sidebar-item">
   <a href="../tutorial_api/configuration.html" class="">Configuration</a>
 </li>
           <li class="sidebar-item">
@@ -578,7 +566,7 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../jupyter_sessionss/jupyter_sessions.qmd" class="">Jupyter Sessions</a>
+            <a href="../jupyter_sessions/jupyter_sessions.html" class="">Jupyter Sessions</a>
             </div>
             <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#jupytersessions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
@@ -587,9 +575,6 @@
         </div>
       <div class="collapse  show" id="jupytersessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
-          <li class="sidebar-item">
-  <a href="../jupyter_sessions/overview.html" class="">Overview</a>
-</li>
           <li class="sidebar-item">
   <a href="../jupyter_sessions/configuration.html" class="">Configuration</a>
 </li>
@@ -614,9 +599,6 @@
         </div>
       <div class="collapse  show" id="vscodesessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
-          <li class="sidebar-item">
-  <a href="../vscode_sessions/overview.html" class="">Overview</a>
-</li>
           <li class="sidebar-item">
   <a href="../vscode_sessions/installation.html" class="">Installation</a>
 </li>
@@ -724,7 +706,10 @@
   <div id="quarto-toc-sidebar" class="col col-md-3 col-lg-2 d-none d-md-block sidebar sidebar-toc order-last"><nav id="TOC" role="doc-toc">
 <h2 id="toc-title">On this page</h2>
 <ul>
-<li><a href="#tutorial-api" class="nav-link active" data-scroll-target="#tutorial-api">Tutorial API</a></li>
+<li><a href="#tutorial-api" class="nav-link active" data-scroll-target="#tutorial-api">Tutorial API</a>
+<ul class="collapse">
+<li><a href="#overview" class="nav-link" data-scroll-target="#overview">Overview</a></li>
+</ul></li>
 </ul>
 </nav></div>
   <div class="col mx-auto col-sm-12 col-md-9 col-lg-7 px-lg-4">
@@ -732,7 +717,38 @@
 
 <section id="tutorial-api" class="level1 pro-header">
 <h1 class="pro-header">Tutorial API</h1>
+<section id="overview" class="level2">
+<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<p>The Tutorial API provides an interface for driving automated interactions with the RStudio IDE. The Tutorial API assumes that RStudio is hosted within an <code>&lt;iframe&gt;</code> with the hosting page content surrounding it (e.g.&nbsp;in a sidebar).</p>
+<p>The hosting <code>&lt;iframe&gt;</code> must be connected to the DOM and have non-zero dimensions (including not having the <code>display: none</code> style) when the IDE is loaded into it.</p>
+<p>The API supports a variety of interactions with the IDE including typing console input, opening source files, opening projects, creating projects, showing help topics, and executing arbitrary R code.</p>
+<p>This document describes the basic workings of the Tutorial API, and related settings. A simple example page is provided to demonstrate invoking the APIs.</p>
+<p>The Tutorial API files are installed with RStudio Workbench in:</p>
+<p><em>/usr/lib/rstudio-server/extras/tutorial</em></p>
+<ul>
+<li><strong>demo.htm</strong> is an example host page</li>
+<li><strong>rstudio.js</strong> is used by a hosting page to interact with the Tutorial API; always use the version of rstudio.js that came with the installed version of RStudio Workbench and ensure it is cache-busted to prevent web browsers from using an older cached version (one option would be to rename it and reference it via that new name, e.g.&nbsp;rstudio001.js)</li>
+</ul>
+<div class="callout-important callout callout-style-default callout-captioned">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-caption-container flex-fill">
+Important
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These instructions, and the example page itself, assume the following regarding the domains utilized:</p>
+<ul>
+<li>The demo host page is served from domain <a href="http://localhost:8080" class="uri">http://localhost:8080</a></li>
+<li>The RStudio IDE is served from domain <a href="http://localhost:8787" class="uri">http://localhost:8787</a></li>
+</ul>
+<p>If the IDE is being served from a different domain than <a href="http://localhost:8787" class="uri">http://localhost:8787</a> edit the <strong>demo.htm</strong> file and change all instances of <a href="http://localhost:8787" class="uri">http://localhost:8787</a> to the actual domain where the IDE is available.</p>
+</div>
+</div>
 <!-- -->
+</section>
 </section>
 </main>
 <div class="page-navigation page-navigation-docked">
@@ -742,8 +758,8 @@
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../tutorial_api/overview.html">
-        <span class="nav-page-text">Overview</span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../tutorial_api/configuration.html">
+        <span class="nav-page-text">Configuration</span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </div>

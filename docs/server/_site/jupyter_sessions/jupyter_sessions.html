@@ -22,6 +22,8 @@
   <script src="../site_libs/quarto-search/autocomplete.min.js"></script>
   <script src="../site_libs/quarto-search/fuse.min.js"></script>
   <script src="../site_libs/quarto-search/quarto-search.js"></script>
+  <link href="../jupyter_sessions/configuration.html" rel="next">
+  <link href="../tutorial_api/tutorial_api_callbacks.html" rel="prev">
   <script src="../site_libs/quarto-html/quarto.js"></script>
   <script src="../site_libs/quarto-html/popper.min.js"></script>
   <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
@@ -358,9 +360,6 @@
       <div class="collapse  show" id="rversions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../r_versions/overview.html" class="">Overview</a>
-</li>
-          <li class="sidebar-item">
   <a href="../r_versions/installing_r.html" class="">Installing R</a>
 </li>
           <li class="sidebar-item">
@@ -393,9 +392,6 @@
         </div>
       <div class="collapse  show" id="loadbalancing-collapse">
         <ul class="list-unstyled sidebar-item-contents">
-          <li class="sidebar-item">
-  <a href="../load_balancing/overview.html" class="">Overview</a>
-</li>
           <li class="sidebar-item">
   <a href="../load_balancing/load_balancing_vs_job_launcher.html" class="">Load Balancing vs. Job Launcher</a>
 </li>
@@ -517,9 +513,6 @@
       <div class="collapse  show" id="joblauncher-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../job_launcher/overview.html" class="">Overview</a>
-</li>
-          <li class="sidebar-item">
   <a href="../job_launcher/configuration.html" class="">Configuration</a>
 </li>
           <li class="sidebar-item">
@@ -553,9 +546,6 @@
       <div class="collapse  show" id="tutorialapi-collapse">
         <ul class="list-unstyled sidebar-item-contents">
           <li class="sidebar-item">
-  <a href="../tutorial_api/overview.html" class="">Overview</a>
-</li>
-          <li class="sidebar-item">
   <a href="../tutorial_api/configuration.html" class="">Configuration</a>
 </li>
           <li class="sidebar-item">
@@ -576,7 +566,7 @@
         <div class="me-auto ">
           <div class="d-inline-flex w-100 sidebar-section-item">
             <div class="sidebar-section-link me-auto ">
-            <a href="../jupyter_sessionss/jupyter_sessions.qmd" class="">Jupyter Sessions</a>
+            <a href="../jupyter_sessions/jupyter_sessions.html" class="active">Jupyter Sessions</a>
             </div>
             <a class="text-start  " data-bs-toggle="collapse" data-bs-target="#jupytersessions-collapse" aria-expanded="true">
               <div><i class="bi bi-chevron-right ms-2 "></i></div>
@@ -585,9 +575,6 @@
         </div>
       <div class="collapse  show" id="jupytersessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
-          <li class="sidebar-item">
-  <a href="../jupyter_sessions/overview.html" class="">Overview</a>
-</li>
           <li class="sidebar-item">
   <a href="../jupyter_sessions/configuration.html" class="">Configuration</a>
 </li>
@@ -612,9 +599,6 @@
         </div>
       <div class="collapse  show" id="vscodesessions-collapse">
         <ul class="list-unstyled sidebar-item-contents">
-          <li class="sidebar-item">
-  <a href="../vscode_sessions/overview.html" class="">Overview</a>
-</li>
           <li class="sidebar-item">
   <a href="../vscode_sessions/installation.html" class="">Installation</a>
 </li>
@@ -722,7 +706,10 @@
   <div id="quarto-toc-sidebar" class="col col-md-3 col-lg-2 d-none d-md-block sidebar sidebar-toc order-last"><nav id="TOC" role="doc-toc">
 <h2 id="toc-title">On this page</h2>
 <ul>
-<li><a href="#jupyter-sessions" class="nav-link active" data-scroll-target="#jupyter-sessions">Jupyter Sessions</a></li>
+<li><a href="#jupyter-sessions" class="nav-link active" data-scroll-target="#jupyter-sessions">Jupyter Sessions</a>
+<ul class="collapse">
+<li><a href="#overview" class="nav-link" data-scroll-target="#overview">Overview</a></li>
+</ul></li>
 </ul>
 </nav></div>
   <div class="col mx-auto col-sm-12 col-md-9 col-lg-7 px-lg-4">
@@ -730,13 +717,36 @@
 
 <section id="jupyter-sessions" class="level1 pro-header">
 <h1 class="pro-header">Jupyter Sessions</h1>
+<section id="overview" class="level2">
+<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<p>RStudio Workbench allows you to launch Jupyter sessions from the home page via the Job Launcher, if configured. Users have the option of starting either JupyterLab or Jupyter Notebook sessions that allow them to work with Jupyter while still working within the administrative framework provided by RStudio, such as authentication, PAM session management, etc.</p>
+<div class="callout-note callout callout-style-default callout-captioned">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-caption-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Before Jupyter sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher] section.</p>
+</div>
+</div>
 <!-- -->
+</section>
 </section>
 </main>
 <div class="page-navigation page-navigation-docked">
   <div class="nav-page nav-page-previous">
+      <a href="../tutorial_api/tutorial_api_callbacks.html">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Tutorial API Callbacks</span>
+      </a>          
   </div>
   <div class="nav-page nav-page-next">
+      <a href="../jupyter_sessions/configuration.html">
+        <span class="nav-page-text">Configuration</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
   </div>
 </div>
 </div> <!-- /main column -->
