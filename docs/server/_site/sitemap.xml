@@ -2,490 +2,502 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/access_and_security.html</loc>
-    <lastmod>2021-06-21T02:13:28.763Z</lastmod>
+    <lastmod>2021-06-21T02:28:53.433Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/additional_headers.html</loc>
-    <lastmod>2021-06-21T02:13:29.467Z</lastmod>
+    <lastmod>2021-06-21T02:28:53.977Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/additional_security_considerations.html</loc>
-    <lastmod>2021-06-21T02:13:29.990Z</lastmod>
+    <lastmod>2021-06-21T02:28:54.486Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/compatibility_with_safari.html</loc>
-    <lastmod>2021-06-21T02:13:30.462Z</lastmod>
+    <lastmod>2021-06-21T02:28:54.930Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/cookies.html</loc>
-    <lastmod>2021-06-21T02:13:30.984Z</lastmod>
+    <lastmod>2021-06-21T02:28:55.439Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/frame_origin.html</loc>
-    <lastmod>2021-06-21T02:13:31.509Z</lastmod>
+    <lastmod>2021-06-21T02:28:55.958Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/ip_access_rules.html</loc>
-    <lastmod>2021-06-21T02:13:32.003Z</lastmod>
+    <lastmod>2021-06-21T02:28:56.504Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/network_port_and_address.html</loc>
-    <lastmod>2021-06-21T02:13:32.509Z</lastmod>
+    <lastmod>2021-06-21T02:28:57.153Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/running_with_a_proxy.html</loc>
-    <lastmod>2021-06-21T02:13:33.282Z</lastmod>
+    <lastmod>2021-06-21T02:28:57.928Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/same_site_cookies.html</loc>
-    <lastmod>2021-06-21T02:13:33.803Z</lastmod>
+    <lastmod>2021-06-21T02:28:58.420Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/secure_sockets.html</loc>
-    <lastmod>2021-06-21T02:13:34.325Z</lastmod>
+    <lastmod>2021-06-21T02:28:58.920Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/server_permissions.html</loc>
-    <lastmod>2021-06-21T02:13:34.891Z</lastmod>
+    <lastmod>2021-06-21T02:28:59.434Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/access_and_security/ssl_ports.html</loc>
-    <lastmod>2021-06-21T02:13:35.417Z</lastmod>
+    <lastmod>2021-06-21T02:28:59.932Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/auditing_and_monitoring/auditing_and_monitoring.html</loc>
-    <lastmod>2021-06-21T02:13:35.862Z</lastmod>
+    <lastmod>2021-06-21T02:29:00.384Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/auditing_and_monitoring/auditing_configuration.html</loc>
-    <lastmod>2021-06-21T02:13:36.500Z</lastmod>
+    <lastmod>2021-06-21T02:29:01.153Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/auditing_and_monitoring/monitoring_configuration.html</loc>
-    <lastmod>2021-06-21T02:13:37.048Z</lastmod>
+    <lastmod>2021-06-21T02:29:01.669Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/auditing_and_monitoring/server_health_checks.html</loc>
-    <lastmod>2021-06-21T02:13:37.573Z</lastmod>
+    <lastmod>2021-06-21T02:29:02.179Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/authenticating_users.html</loc>
-    <lastmod>2021-06-21T02:13:38.061Z</lastmod>
+    <lastmod>2021-06-21T02:29:02.672Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/authentication_migration.html</loc>
-    <lastmod>2021-06-21T02:13:38.595Z</lastmod>
+    <lastmod>2021-06-21T02:29:03.149Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/authorization_timeout.html</loc>
-    <lastmod>2021-06-21T02:13:39.120Z</lastmod>
+    <lastmod>2021-06-21T02:29:03.634Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/customizing_signin.html</loc>
-    <lastmod>2021-06-21T02:13:39.631Z</lastmod>
+    <lastmod>2021-06-21T02:29:04.146Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/google_accounts.html</loc>
-    <lastmod>2021-06-21T02:13:40.231Z</lastmod>
+    <lastmod>2021-06-21T02:29:04.739Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/openid_connect_authentication.html</loc>
-    <lastmod>2021-06-21T02:13:40.886Z</lastmod>
+    <lastmod>2021-06-21T02:29:05.310Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/pam_authentication.html</loc>
-    <lastmod>2021-06-21T02:13:41.470Z</lastmod>
+    <lastmod>2021-06-21T02:29:05.963Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/pam_basics.html</loc>
-    <lastmod>2021-06-21T02:13:41.949Z</lastmod>
+    <lastmod>2021-06-21T02:29:06.478Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/proxied_authentication.html</loc>
-    <lastmod>2021-06-21T02:13:42.589Z</lastmod>
+    <lastmod>2021-06-21T02:29:07.091Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/restricting_access.html</loc>
-    <lastmod>2021-06-21T02:13:43.110Z</lastmod>
+    <lastmod>2021-06-21T02:29:07.633Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/saml_sso.html</loc>
-    <lastmod>2021-06-21T02:13:43.834Z</lastmod>
+    <lastmod>2021-06-21T02:29:08.320Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/authenticating_users/user_provisioning.html</loc>
-    <lastmod>2021-06-21T02:13:44.332Z</lastmod>
+    <lastmod>2021-06-21T02:29:08.784Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/database/configuration.html</loc>
-    <lastmod>2021-06-21T02:13:44.923Z</lastmod>
+    <lastmod>2021-06-21T02:29:09.388Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/database/database.html</loc>
-    <lastmod>2021-06-21T02:13:45.376Z</lastmod>
+    <lastmod>2021-06-21T02:29:09.844Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/database/migration.html</loc>
-    <lastmod>2021-06-21T02:13:45.856Z</lastmod>
+    <lastmod>2021-06-21T02:29:10.306Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/data_connectivity/connectivity_using_odbc.html</loc>
-    <lastmod>2021-06-21T02:13:46.434Z</lastmod>
+    <lastmod>2021-06-21T02:29:10.790Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/data_connectivity/connectivity_using_r_packages.html</loc>
-    <lastmod>2021-06-21T02:13:46.882Z</lastmod>
+    <lastmod>2021-06-21T02:29:11.278Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/data_connectivity/data_connectivity.html</loc>
-    <lastmod>2021-06-21T02:13:47.331Z</lastmod>
+    <lastmod>2021-06-21T02:29:11.742Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/data_connectivity/snippet_files.html</loc>
-    <lastmod>2021-06-21T02:13:47.947Z</lastmod>
+    <lastmod>2021-06-21T02:29:12.294Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/getting_started/accessing_the_server.html</loc>
-    <lastmod>2021-06-21T02:13:48.438Z</lastmod>
+    <lastmod>2021-06-21T02:29:12.814Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/getting_started/activation.html</loc>
-    <lastmod>2021-06-21T02:13:48.899Z</lastmod>
+    <lastmod>2021-06-21T02:29:13.269Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/getting_started/community_resources.html</loc>
-    <lastmod>2021-06-21T02:13:49.363Z</lastmod>
+    <lastmod>2021-06-21T02:29:13.741Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/getting_started/getting_started.html</loc>
-    <lastmod>2021-06-21T02:13:50.281Z</lastmod>
+    <lastmod>2021-06-21T02:29:14.657Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/getting_started/installation.html</loc>
-    <lastmod>2021-06-21T02:13:51.175Z</lastmod>
+    <lastmod>2021-06-21T02:29:15.484Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/getting_started/introduction.html</loc>
-    <lastmod>2021-06-21T02:13:51.670Z</lastmod>
+    <lastmod>2021-06-21T02:29:15.947Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/getting_started/management_script.html</loc>
-    <lastmod>2021-06-21T02:13:52.143Z</lastmod>
+    <lastmod>2021-06-21T02:29:16.471Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/getting_started/professional_support.html</loc>
-    <lastmod>2021-06-21T02:13:52.604Z</lastmod>
+    <lastmod>2021-06-21T02:29:16.936Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/hardening_splits/browser_security.html</loc>
-    <lastmod>2021-06-21T02:13:53.117Z</lastmod>
+    <lastmod>2021-06-21T02:29:17.436Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/hardening_splits/example_secure_configuration.html</loc>
-    <lastmod>2021-06-21T02:13:53.666Z</lastmod>
+    <lastmod>2021-06-21T02:29:17.961Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/hardening_splits/hardening.html</loc>
-    <lastmod>2021-06-21T02:13:54.140Z</lastmod>
+    <lastmod>2021-06-21T02:29:18.410Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/hardening_splits/other.html</loc>
-    <lastmod>2021-06-21T02:13:54.636Z</lastmod>
+    <lastmod>2021-06-21T02:29:18.888Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/hardening_splits/r_session_security.html</loc>
-    <lastmod>2021-06-21T02:13:55.157Z</lastmod>
+    <lastmod>2021-06-21T02:29:19.414Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/hardening_splits/set_up_ssl.html</loc>
-    <lastmod>2021-06-21T02:13:55.695Z</lastmod>
+    <lastmod>2021-06-21T02:29:19.926Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/index.html</loc>
-    <lastmod>2021-06-21T02:13:56.319Z</lastmod>
+    <lastmod>2021-06-21T02:40:06.718Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/job_launcher/configuration.html</loc>
-    <lastmod>2021-06-21T02:13:57.139Z</lastmod>
+    <lastmod>2021-06-21T02:29:21.291Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/job_launcher/creating_plugins.html</loc>
-    <lastmod>2021-06-21T02:13:57.611Z</lastmod>
+    <lastmod>2021-06-21T02:29:21.736Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/job_launcher/job_launcher.html</loc>
-    <lastmod>2021-06-21T02:13:58.073Z</lastmod>
+    <lastmod>2021-06-21T02:29:22.164Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/job_launcher/load_balancing.html</loc>
-    <lastmod>2021-06-21T02:13:58.541Z</lastmod>
+    <lastmod>2021-06-21T02:29:22.620Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/job_launcher/overview.html</loc>
-    <lastmod>2021-06-21T02:13:59.050Z</lastmod>
+    <lastmod>2021-06-21T02:29:23.089Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/job_launcher/running_the_launcher.html</loc>
-    <lastmod>2021-06-21T02:13:59.523Z</lastmod>
+    <lastmod>2021-06-21T02:29:23.535Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/job_launcher/troubleshooting.html</loc>
-    <lastmod>2021-06-21T02:14:00.024Z</lastmod>
+    <lastmod>2021-06-21T02:29:24.016Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/jupyter_sessions/configuration.html</loc>
-    <lastmod>2021-06-21T02:14:00.688Z</lastmod>
+    <lastmod>2021-06-21T02:29:24.730Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/jupyter_sessions/jupyter_sessions.html</loc>
-    <lastmod>2021-06-21T02:14:01.191Z</lastmod>
+    <lastmod>2021-06-21T02:29:25.165Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/jupyter_sessions/overview.html</loc>
-    <lastmod>2021-06-21T02:14:01.643Z</lastmod>
+    <lastmod>2021-06-21T02:29:25.600Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/jupyter_sessions/troubleshooting.html</loc>
-    <lastmod>2021-06-21T02:14:02.096Z</lastmod>
+    <lastmod>2021-06-21T02:29:26.052Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/license_management/connectivity_requirements.html</loc>
-    <lastmod>2021-06-21T02:14:02.610Z</lastmod>
+    <lastmod>2021-06-21T02:29:26.571Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/license_management/evaluations.html</loc>
-    <lastmod>2021-06-21T02:14:03.100Z</lastmod>
+    <lastmod>2021-06-21T02:29:27.041Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/license_management/floating_licensing.html</loc>
-    <lastmod>2021-06-21T02:14:03.712Z</lastmod>
+    <lastmod>2021-06-21T02:29:27.632Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/license_management/license_details.html</loc>
-    <lastmod>2021-06-21T02:14:04.188Z</lastmod>
+    <lastmod>2021-06-21T02:29:28.203Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/license_management/license_management.html</loc>
-    <lastmod>2021-06-21T02:14:04.749Z</lastmod>
+    <lastmod>2021-06-21T02:29:28.648Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/license_management/product_activation.html</loc>
-    <lastmod>2021-06-21T02:14:05.202Z</lastmod>
+    <lastmod>2021-06-21T02:29:29.100Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/license_management/userspace_licensing.html</loc>
-    <lastmod>2021-06-21T02:14:05.670Z</lastmod>
+    <lastmod>2021-06-21T02:29:29.585Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/load_balancing/access_and_availability.html</loc>
-    <lastmod>2021-06-21T02:14:06.227Z</lastmod>
+    <lastmod>2021-06-21T02:29:30.499Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/load_balancing/balancing_methods.html</loc>
-    <lastmod>2021-06-21T02:14:06.769Z</lastmod>
+    <lastmod>2021-06-21T02:29:31.018Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/load_balancing/configuration.html</loc>
-    <lastmod>2021-06-21T02:14:07.474Z</lastmod>
+    <lastmod>2021-06-21T02:29:31.724Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/load_balancing/load_balancing.html</loc>
-    <lastmod>2021-06-21T02:14:07.972Z</lastmod>
+    <lastmod>2021-06-21T02:29:32.181Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/load_balancing/load_balancing_vs_job_launcher.html</loc>
-    <lastmod>2021-06-21T02:14:08.451Z</lastmod>
+    <lastmod>2021-06-21T02:29:32.626Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/load_balancing/overview.html</loc>
-    <lastmod>2021-06-21T02:14:08.923Z</lastmod>
+    <lastmod>2021-06-21T02:29:33.102Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/rstudio_ide_commands/rstudio_ide_commands.html</loc>
-    <lastmod>2021-06-21T02:14:10.256Z</lastmod>
+    <lastmod>2021-06-21T02:29:34.340Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/rstudio_server_configuration/rserver_conf.html</loc>
-    <lastmod>2021-06-21T02:14:11.101Z</lastmod>
+    <lastmod>2021-06-21T02:29:35.152Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/rstudio_server_configuration/rsession_conf.html</loc>
-    <lastmod>2021-06-21T02:14:11.861Z</lastmod>
+    <lastmod>2021-06-21T02:29:35.756Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/rstudio_server_configuration/rstudio_server_configuration.html</loc>
-    <lastmod>2021-06-21T02:14:12.311Z</lastmod>
+    <lastmod>2021-06-21T02:29:36.244Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_package_dependencies/r_package_dependencies.html</loc>
-    <lastmod>2021-06-21T02:14:12.893Z</lastmod>
+    <lastmod>2021-06-21T02:29:36.797Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/customizing_session_settings.html</loc>
-    <lastmod>2021-06-21T02:14:13.658Z</lastmod>
+    <lastmod>2021-06-21T02:29:37.486Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/directory_management.html</loc>
-    <lastmod>2021-06-21T02:14:14.162Z</lastmod>
+    <lastmod>2021-06-21T02:29:38.001Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/feature_limits.html</loc>
-    <lastmod>2021-06-21T02:14:14.788Z</lastmod>
+    <lastmod>2021-06-21T02:29:38.600Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/first_project_template.html</loc>
-    <lastmod>2021-06-21T02:14:15.314Z</lastmod>
+    <lastmod>2021-06-21T02:29:39.112Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/kerberos.html</loc>
-    <lastmod>2021-06-21T02:14:15.860Z</lastmod>
+    <lastmod>2021-06-21T02:29:39.665Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/multiple_r_sessions.html</loc>
-    <lastmod>2021-06-21T02:14:16.376Z</lastmod>
+    <lastmod>2021-06-21T02:29:40.162Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/notifications.html</loc>
-    <lastmod>2021-06-21T02:14:16.971Z</lastmod>
+    <lastmod>2021-06-21T02:29:40.722Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/package_installation.html</loc>
-    <lastmod>2021-06-21T02:14:17.550Z</lastmod>
+    <lastmod>2021-06-21T02:29:41.268Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/pam_sessions.html</loc>
-    <lastmod>2021-06-21T02:14:18.206Z</lastmod>
+    <lastmod>2021-06-21T02:29:41.893Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/project_sharing.html</loc>
-    <lastmod>2021-06-21T02:14:18.816Z</lastmod>
+    <lastmod>2021-06-21T02:29:42.707Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/rstudio_connect_server.html</loc>
-    <lastmod>2021-06-21T02:14:19.416Z</lastmod>
+    <lastmod>2021-06-21T02:29:43.185Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/r_executable_and_libraries.html</loc>
-    <lastmod>2021-06-21T02:14:19.997Z</lastmod>
+    <lastmod>2021-06-21T02:29:43.745Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/r_sessions.html</loc>
-    <lastmod>2021-06-21T02:14:20.457Z</lastmod>
+    <lastmod>2021-06-21T02:29:44.225Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/session_startup_scripts.html</loc>
-    <lastmod>2021-06-21T02:14:21.052Z</lastmod>
+    <lastmod>2021-06-21T02:29:44.790Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/terminal_websockets.html</loc>
-    <lastmod>2021-06-21T02:14:21.532Z</lastmod>
+    <lastmod>2021-06-21T02:29:45.249Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/user_and_group_profiles.html</loc>
-    <lastmod>2021-06-21T02:14:22.145Z</lastmod>
+    <lastmod>2021-06-21T02:29:45.889Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_sessions/workspace_management.html</loc>
-    <lastmod>2021-06-21T02:14:22.902Z</lastmod>
+    <lastmod>2021-06-21T02:29:46.602Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_versions/configuring_default.html</loc>
-    <lastmod>2021-06-21T02:14:23.423Z</lastmod>
+    <lastmod>2021-06-21T02:29:47.101Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_versions/installing_r.html</loc>
-    <lastmod>2021-06-21T02:14:23.888Z</lastmod>
+    <lastmod>2021-06-21T02:29:47.601Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_versions/managing_upgrades.html</loc>
-    <lastmod>2021-06-21T02:14:24.384Z</lastmod>
+    <lastmod>2021-06-21T02:29:48.065Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_versions/overview.html</loc>
-    <lastmod>2021-06-21T02:14:24.870Z</lastmod>
+    <lastmod>2021-06-21T02:29:48.513Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_versions/r_versions.html</loc>
-    <lastmod>2021-06-21T02:14:25.319Z</lastmod>
+    <lastmod>2021-06-21T02:29:48.962Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_versions/session_initialization.html</loc>
-    <lastmod>2021-06-21T02:14:25.778Z</lastmod>
+    <lastmod>2021-06-21T02:29:49.496Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/r_versions/using_multiple_versions_of_r.html</loc>
-    <lastmod>2021-06-21T02:14:26.405Z</lastmod>
+    <lastmod>2021-06-21T02:29:50.075Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/server_management/administrative_dashboard.html</loc>
-    <lastmod>2021-06-21T02:14:26.964Z</lastmod>
+    <lastmod>2021-06-21T02:29:50.608Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/server_management/automated_crash_reporting.html</loc>
-    <lastmod>2021-06-21T02:14:27.495Z</lastmod>
+    <lastmod>2021-06-21T02:29:51.151Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/server_management/core_administrative_tasks.html</loc>
-    <lastmod>2021-06-21T02:14:28.327Z</lastmod>
+    <lastmod>2021-06-21T02:29:51.906Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/server_management/logging.html</loc>
-    <lastmod>2021-06-21T02:14:28.880Z</lastmod>
+    <lastmod>2021-06-21T02:29:52.455Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/server_management/server_management.html</loc>
-    <lastmod>2021-06-21T02:14:29.326Z</lastmod>
+    <lastmod>2021-06-21T02:29:52.906Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/session_user_settings/session_user_settings.html</loc>
-    <lastmod>2021-06-21T02:14:30.752Z</lastmod>
+    <lastmod>2021-06-21T02:29:54.240Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/tutorial_api/configuration.html</loc>
-    <lastmod>2021-06-21T02:14:31.285Z</lastmod>
+    <lastmod>2021-06-21T02:29:54.773Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/tutorial_api/interface.html</loc>
-    <lastmod>2021-06-21T02:14:31.920Z</lastmod>
+    <lastmod>2021-06-21T02:29:55.357Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/tutorial_api/overview.html</loc>
-    <lastmod>2021-06-21T02:14:32.401Z</lastmod>
+    <lastmod>2021-06-21T02:29:55.871Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/tutorial_api/tutorial_api.html</loc>
-    <lastmod>2021-06-21T02:14:32.873Z</lastmod>
+    <lastmod>2021-06-21T02:29:56.360Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/tutorial_api/tutorial_api_callbacks.html</loc>
-    <lastmod>2021-06-21T02:14:33.440Z</lastmod>
+    <lastmod>2021-06-21T02:29:56.824Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/tutorial_api/tutorial_api_methods.html</loc>
-    <lastmod>2021-06-21T02:14:34.067Z</lastmod>
+    <lastmod>2021-06-21T02:29:57.563Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/vscode_sessions/configuration.html</loc>
-    <lastmod>2021-06-21T02:14:34.660Z</lastmod>
+    <lastmod>2021-06-21T02:29:58.136Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html</loc>
-    <lastmod>2021-06-21T02:14:35.253Z</lastmod>
+    <lastmod>2021-06-21T02:29:58.652Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/vscode_sessions/multiple_sessions.html</loc>
-    <lastmod>2021-06-21T02:14:35.728Z</lastmod>
+    <lastmod>2021-06-21T02:29:59.261Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/vscode_sessions/overview.html</loc>
-    <lastmod>2021-06-21T02:14:36.189Z</lastmod>
+    <lastmod>2021-06-21T02:29:59.910Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/vscode_sessions/troubleshooting.html</loc>
-    <lastmod>2021-06-21T02:14:36.691Z</lastmod>
+    <lastmod>2021-06-21T02:30:00.380Z</lastmod>
   </url>
   <url>
     <loc>https:/docs.rstudio.com/ide/server-pro/vscode_sessions/vs_code_sessions.html</loc>
-    <lastmod>2021-06-21T02:14:37.184Z</lastmod>
+    <lastmod>2021-06-21T02:30:00.921Z</lastmod>
+  </url>
+  <url>
+    <loc>https:/docs.rstudio.com/ide/server-pro/test.html</loc>
+    <lastmod>2021-06-21T02:38:33.201Z</lastmod>
+  </url>
+  <url>
+    <loc>https:/docs.rstudio.com/ide/server-pro/test_2.html</loc>
+    <lastmod>2021-06-21T02:43:07.520Z</lastmod>
+  </url>
+  <url>
+    <loc>https:/docs.rstudio.com/ide/server-pro/example.html</loc>
+    <lastmod>2021-06-21T02:55:50.106Z</lastmod>
   </url>
 </urlset>
