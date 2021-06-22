@@ -1,5 +1,5 @@
 /*
- * app.test.ts
+ * application-launch.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -13,11 +13,13 @@
  *
  */
 
-import { describe } from 'mocha';
-
-// IMPORTANT: Cannot unit-test app.ts, because it will cause app.WhenReady() to
-// start up RStudio, instead of the tests!
-describe('App', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  describe('No tests (by design)', () => {});
-});
+/**
+ * Not clear yet if we'll need this class from the Qt implementation, but keeping
+ * it for now. If it ends up being useful, probably need to create an interface
+ * describing behavior (for easier unit testing).
+ */
+export class ApplicationLaunch {
+  static init(): ApplicationLaunch {
+    return new ApplicationLaunch();
+  }
+}

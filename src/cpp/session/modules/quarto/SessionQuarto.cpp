@@ -15,11 +15,14 @@
 
 #include "SessionQuarto.hpp"
 
+#include <yaml-cpp/yaml.h>
+
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 
 #include <core/Exec.hpp>
 #include <core/YamlUtil.hpp>
+#include <core/FileSerializer.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
@@ -36,19 +39,60 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace session {
-namespace modules {
-namespace quarto {
+
 namespace {
 
 const char * const kQuartoXt = "quarto-document";
 
 FilePath s_quartoPath;
 
+core::FilePath quartoConfigFilePath(const FilePath& dirPath)
+{
+   FilePath quartoYml = dirPath.completePath("_quarto.yml");
+   if (quartoYml.exists())
+      return quartoYml;
+
+   FilePath quartoYaml = dirPath.completePath("_quarto.yaml");
+   if (quartoYaml.exists())
+      return quartoYaml;
+
+   return FilePath();
+}
+
+
 bool pathHasQuartoConfig(const FilePath& filePath)
 {
-   return filePath.completePath("_quarto.yml").exists() ||
-          filePath.completePath("_quarto.yaml").exists();
+   return !quartoConfigFilePath(filePath).isEmpty();
 }
+
+core::FilePath quartoProjectConfigFile(const core::FilePath& filePath)
+{
+   // list all paths up to root from home dir
+   // if we hit the anchor path, or any parent directory of that path
+   FilePath anchorPath = module_context::userHomePath();
+   std::vector<FilePath> anchorPaths;
+   for (; anchorPath.exists(); anchorPath = anchorPath.getParent())
+      anchorPaths.push_back(anchorPath);
+
+   // scan through parents
+   for (FilePath targetPath = filePath.getParent(); targetPath.exists(); targetPath = targetPath.getParent())
+   {
+      // bail if we've hit our anchor
+      for (const FilePath& anchorPath : anchorPaths)
+      {
+         if (targetPath == anchorPath)
+            return FilePath();
+      }
+
+      // see if we have a config
+      FilePath configFile = quartoConfigFilePath(targetPath);
+      if (!configFile.isEmpty())
+         return configFile;
+   }
+
+   return FilePath();
+}
+
 
 std::string onDetectQuartoSourceType(
       boost::shared_ptr<source_database::SourceDocument> pDoc)
@@ -93,36 +137,13 @@ std::string onDetectQuartoSourceType(
             return kQuartoXt;
          }
          // project has quarto config in build target dir
-         else if (filePath.isWithin(projects::projectContext().directory()) && projectIsQuarto())
+         else if (filePath.isWithin(projects::projectContext().directory()) && modules::quarto::projectIsQuarto())
          {
             return kQuartoXt;
 
          // file has a parent directory with a quarto config
-         } else if (isInstalled()) {
-
-            // list all paths up to root from home dir
-            // if we hit the anchor path, or any parent directory of that path
-            FilePath anchorPath = module_context::userHomePath();
-            std::vector<FilePath> anchorPaths;
-            for (; anchorPath.exists(); anchorPath = anchorPath.getParent())
-               anchorPaths.push_back(anchorPath);
-
-            // scan through parents
-            for (FilePath targetPath = filePath.getParent(); targetPath.exists(); targetPath = targetPath.getParent())
-            {
-               // bail if we've hit our anchor
-               for (const FilePath& anchorPath : anchorPaths)
-               {
-                  if (targetPath == anchorPath)
-                     return "";
-               }
-
-               // see if we have a config
-               if (pathHasQuartoConfig(targetPath))
-               {
-                  return kQuartoXt;
-               }
-            }
+         } else if (modules::quarto::isInstalled() && !quartoProjectConfigFile(filePath).isEmpty()) {
+            return kQuartoXt;
          }
       }
    }
@@ -130,6 +151,7 @@ std::string onDetectQuartoSourceType(
    // quarto type not detected
    return "";
 }
+
 
 core::system::ProcessOptions quartoOptions()
 {
@@ -193,26 +215,128 @@ Error quartoCapabilities(const json::JsonRpcRequest&,
    return Success();
 }
 
+}
 
-} // anonymous namespace
+namespace module_context {
+
+bool isQuartoWebsiteDoc(const core::FilePath& filePath)
+{
+   if (modules::quarto::isInstalled())
+   {
+      std::string extendedType;
+      Error error = source_database::detectExtendedType(filePath, &extendedType);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return false;
+      }
+      if (extendedType == kQuartoXt)
+      {
+         auto config = quartoConfig();
+         return (config.project_type == "site" || config.project_type == "book");
+      }
+      else
+      {
+         return false;
+      }
+   }
+   else
+   {
+      return false;
+   }
+
+}
+
+QuartoConfig quartoConfig(bool refresh)
+{
+   static module_context::QuartoConfig s_quartoConfig;
+
+   if (refresh || s_quartoConfig.empty)
+   {
+      s_quartoConfig = QuartoConfig();
+      s_quartoConfig.installed = modules::quarto::isInstalled(true);
+      using namespace session::projects;
+      const ProjectContext& context = projectContext();
+      if (context.hasProject())
+      {
+         FilePath configFile = quartoConfigFilePath(context.directory());
+         if (configFile.exists())
+         {
+            // confirm that it's a project
+            s_quartoConfig.is_project = true;
+
+            // read the config
+            std::string config;
+            Error error = core::readStringFromFile(configFile, &config);
+            if (!error)
+            {
+               try
+               {
+                  YAML::Node node = YAML::Load(config);
+                  for (auto it = node.begin(); it != node.end(); ++it)
+                  {
+                     std::string key = it->first.as<std::string>();
+                     if (key == "project" && it->second.Type() == YAML::NodeType::Map)
+                     {
+                        for (auto projIt = it->second.begin(); projIt != it->second.end(); ++projIt)
+                        {
+                           if (projIt->second.Type() == YAML::NodeType::Scalar)
+                           {
+                              std::string projKey = projIt->first.as<std::string>();
+                              std::string projValue = projIt->second.Scalar();
+                              if (projKey == "type")
+                                 s_quartoConfig.project_type = projValue;
+                              else if (projKey == "output-dir")
+                                 s_quartoConfig.project_output_dir = projValue;
+                           }
+                        }
+                        // got the project config so break
+                        break;
+                     }
+                  }
+               }
+               CATCH_UNEXPECTED_EXCEPTION;
+            }
+            else
+            {
+               LOG_ERROR(error);
+            }
+         }
+      }
+   }
+   return s_quartoConfig;
+}
+
+
+}
+
+namespace modules {
+namespace quarto {
 
 bool isInstalled(bool refresh)
 {
    if (refresh)
    {
-      s_quartoPath = module_context::findProgram("quarto");
+      Error error = core::system::findProgramOnPath("quarto", &s_quartoPath);
+      if (error)
+         LOG_ERROR(error);
    }
 
    return !s_quartoPath.isEmpty();
 }
 
-json::Object quartoConfig(bool refresh)
-{
-   json::Object jsonConfig;
-   jsonConfig["installed"] = isInstalled(refresh);
-   return jsonConfig;
-}
 
+
+json::Object quartoConfigJSON(bool refresh)
+{
+   module_context::QuartoConfig config = module_context::quartoConfig(refresh);
+   json::Object quartoConfigJSON;
+   quartoConfigJSON["installed"] = config.installed;
+   quartoConfigJSON["is_project"] = config.is_project;
+   quartoConfigJSON["project_type"] = config.project_type;
+   quartoConfigJSON["project_output_dir"] = config.project_output_dir;
+   return quartoConfigJSON;
+}
 
 bool projectIsQuarto()
 {

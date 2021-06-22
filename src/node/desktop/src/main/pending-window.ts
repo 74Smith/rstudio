@@ -1,5 +1,5 @@
 /*
- * log.test.ts
+ * pending-window.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -13,17 +13,19 @@
  *
  */
 
-import { describe } from 'mocha';
-import { assert } from 'chai';
+export class PendingWindow {
+  isSatellite = true;
+  allowExternalNavigate = false; // for RDP
+  showToolbar = false;
 
-import { FileLogOptions } from '../../../src/core/log';
+  constructor(public name: string,
+              public x: number,
+              public y: number,
+              public width: number,
+              public height: number) {
+  }
 
-describe('Log', () => {
-  describe('Constructions', () => {
-    it('FileLogOptions construction works', () => {
-      const flo = new FileLogOptions('/somewhere');
-      assert.strictEqual(flo.directory, '/somewhere');
-    });
-  });
-});
- 
+  get isEmpty(): boolean {
+    return !this.name;
+  }
+}

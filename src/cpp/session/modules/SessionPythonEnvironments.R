@@ -43,6 +43,160 @@
    .rs.python.describeInterpreter(pythonPath)
 })
 
+.rs.addFunction("python.findCondaForEnvironment", function(envPath)
+{
+   # locate history file
+   historyFile <- file.path(envPath, "conda-meta/history")
+   if (!file.exists(historyFile))
+      return("")
+   
+   # read first few lines
+   contents <- readLines(historyFile, n = 2L, warn = FALSE)
+   if (length(contents) < 2L)
+    return("")
+
+   # parse conda path
+   line <- substring(contents[2L], 8L)
+   index <- regexpr(" ", line, fixed = TRUE)
+   if (index == -1L)
+      return("")
+
+   conda <- substring(line, 1L, index - 1L)
+   if (.rs.platform.isWindows)
+      conda <- file.path(dirname(conda), "conda.exe")
+
+   # prefer condabin if it exists
+   condabin <- file.path(dirname(conda), "../condabin", basename(conda))
+   if (file.exists(condabin))
+      conda <- condabin
+   
+   # bail if conda wasn't found
+   if (!file.exists(conda))
+      return("")
+   
+   .rs.canonicalizePath(conda)
+  
+})
+
+.rs.addFunction("python.configuredInterpreterPath", function(projectDir)
+{
+   # check some pre-defined environment variables
+   vars <- c("RENV_PYTHON", "RETICULATE_PYTHON")
+   for (var in vars) {
+      value <- Sys.getenv(var, unset = NA)
+      if (!is.na(value))
+         return(value)
+   }
+   
+   # if this project has a local interpreter, use it
+   if (!is.null(projectDir))
+   {
+      projectPython <- .rs.python.projectInterpreterPath(projectDir)
+      if (file.exists(projectPython))
+         return(projectPython)
+   }
+   
+   # check version of Python configured by user
+   prefsPython <- .rs.readUiPref("python_path")
+   if (file.exists(prefsPython))
+      return(path.expand(prefsPython))
+   
+   # no python found; return empty string placeholder
+   ""
+   
+})
+
+.rs.addFunction("python.projectInterpreterPath", function(projectDir)
+{
+   # check for virtual environments / conda environments
+   pythonSuffixes <- if (.rs.platform.isWindows)
+      c("Scripts/python.exe", "python.exe")
+   else
+      c("bin/python", "bin/python3")
+   
+   # look within all top-level directories for an environment
+   envNames <- list.dirs(
+      path = projectDir,
+      full.names = TRUE,
+      recursive = FALSE
+   )
+   
+   for (envName in envNames)
+   {
+      envPath <- file.path(projectDir, envName)
+      if (!file.exists(envPath))
+         next
+      
+      for (pythonSuffix in pythonSuffixes)
+      {
+         pythonPath <- file.path(envPath, pythonSuffix)
+         if (file.exists(pythonPath))
+            return(pythonPath)
+      }
+   }
+   
+   ""
+})
+
+.rs.addFunction("python.initialize", function(projectDir)
+{
+   # do nothing if the user hasn't opted in
+   activate <- .rs.readUiPref("python_project_environment_automatic_activate")
+   if (!identical(activate, TRUE))
+      return()
+   
+   # find path to python interpreter for this project
+   pythonPath <- .rs.python.configuredInterpreterPath(projectDir)
+   if (!file.exists(pythonPath))
+      return()
+   
+   # normalize path (avoid following symlinks)
+   pythonPath <- file.path(
+      normalizePath(dirname(pythonPath), winslash = "/", mustWork = FALSE),
+      basename(pythonPath)
+   )
+ 
+   # add the Python directory to the PATH
+   pythonBin <- dirname(pythonPath)
+   .rs.prependToPath(pythonBin)
+   
+   # if we have a Scripts directory, place that on the PATH as well
+   # (primarily for Windows + conda environments)
+   scriptsPath <- file.path(pythonBin, "Scripts")
+   if (file.exists(scriptsPath))
+      .rs.prependToPath(scriptsPath)
+   
+   pythonInfo <- .rs.python.getPythonInfo(pythonPath, strict = TRUE)
+   
+   # if this is a virtual environment, set VIRTUAL_ENV
+   if (identical(pythonInfo$type, "virtualenv"))
+   {
+      envPath <- dirname(dirname(pythonPath))
+      Sys.setenv(VIRTUAL_ENV = envPath)
+   }
+   
+   # if this is a conda environment, set CONDA_PREFIX
+   if (identical(pythonInfo$type, "conda"))
+   {
+      condaPrefix <- pythonBin
+      if (!.rs.platform.isWindows)
+         condaPrefix <- dirname(condaPrefix)
+      
+      Sys.setenv(CONDA_PREFIX = condaPrefix)
+      
+      # also ensure that conda is placed on the PATH
+      condaPath <- .rs.python.findCondaForEnvironment(condaPrefix)
+      if (file.exists(condaPath))
+         .rs.prependToPath(dirname(condaPath))
+   }
+   
+   # also set RETICULATE_PYTHON so this python is used by default
+   Sys.setenv(RETICULATE_PYTHON = pythonPath)
+   
+   # return path to python
+   invisible(pythonPath)
+})
+
 .rs.addFunction("python.execute", function(python, code)
 {
    python <- normalizePath(python, winslash = "/", mustWork = TRUE)
@@ -181,6 +335,7 @@
 .rs.addFunction("python.findPythonInterpreters", function()
 {
    interpreters <- unname(c(
+      .rs.python.findPythonProjectInterpreters(),
       .rs.python.findPythonSystemInterpreters(),
       .rs.python.findPythonInterpretersInKnownLocations(),
       .rs.python.findPythonPyenvInterpreters(),
@@ -195,6 +350,24 @@
       default_interpreter = .rs.scalar(default)
    )
    
+})
+
+.rs.addFunction("python.findPythonProjectInterpreters", function()
+{
+   projectDir <- .rs.getProjectDirectory()
+   if (is.null(projectDir))
+      return(list())
+   
+   candidateDirs <- list.files(
+      path = projectDir,
+      all.files = TRUE,
+      full.names = TRUE
+   )
+   
+   pythonSuffix <- if (.rs.platform.isWindows) "Scripts/python.exe" else "bin/python"
+   candidatePaths <- file.path(candidateDirs, pythonSuffix)
+   pythonPaths <- Filter(file.exists, candidatePaths)
+   lapply(pythonPaths, .rs.python.getPythonInfo, strict = TRUE)
 })
 
 .rs.addFunction("python.findPythonSystemInterpreters", function()
