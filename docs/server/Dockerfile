@@ -34,7 +34,7 @@ RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", r
 
 # download and install last tested working version of quarto
 RUN cd /tmp \
-	&& wget https://github.com/quarto-dev/quarto-cli/releases/download/v0.1.289/quarto-0.1.289-amd64.deb \
+	&& wget https://github.com/quarto-dev/quarto-cli/releases/download/v0.1.290/quarto-0.1.290-amd64.deb \
 	&& dpkg -i quarto-0.1.289-amd64.deb
 
 # set up LANG for building books; otherwise pandoc writes "C" as the language,
