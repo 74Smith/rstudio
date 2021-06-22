@@ -52,6 +52,7 @@
 
 #include <session/SessionOptionsOverlay.hpp>
 
+#include "../load_balancer/LoadBalancer.hpp"
 #include "ServerUserProfiles.hpp"
 #include "ServerActivation.hpp"
 #include "ServerPAMAuth.hpp"
@@ -610,6 +611,16 @@ void applyLicenseWarning(r_util::SessionLaunchProfile& profile)
    profile.config.environment.push_back({kRStudioSessionUserLicenseSoftLimitReached, "1"});
 }
 
+void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Array nodes = load_balancer::getAllNodes();
+   json::JsonRpcResponse response;
+   response.setResult(nodes);
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
 Error enqueueSessionLaunch(
       boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
       UidType serverUserUid,
@@ -826,6 +837,10 @@ Error initialize()
    session_rpc::addHandler("/set-admin",
                            boost::bind(setAdmin, _2),
                            false);
+
+   // uri handler for getting the status of all nodes
+   session_rpc::addHandler("/all-nodes",
+                           boost::bind(getAllNodes, _2));
 
    return Success();
 }
