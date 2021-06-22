@@ -25,6 +25,7 @@
 
 #include <core/Thread.hpp>
 #include <shared_core/FilePath.hpp>
+#include <server_core/ServerDatabase.hpp>
 
 #include "Node.hpp"
 
@@ -64,6 +65,7 @@ private:
    friend Config& config();
 
 public:
+   core::Error initCluster();
    core::Error read();
 
    bool isActive() const
@@ -89,6 +91,9 @@ public:
 
    bool verifySslCerts() const;
 
+   bool clusterInitialized();
+   core::Error queryForCluster(bool exists);
+
 private:
    mutable boost::mutex mutex_;
    Node localNode_;
@@ -99,6 +104,7 @@ private:
    Diagnostics diagnostics_;
    boost::posix_time::time_duration connectionTimeout_;
    bool verifySslCerts_;
+   bool clusterInitialized_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

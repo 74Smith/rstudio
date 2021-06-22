@@ -37,6 +37,7 @@
 #include "NodeResolver.hpp"
 
 using namespace rstudio::core;
+using namespace rstudio::core::database;
 
 namespace rstudio {
 namespace server {
@@ -56,13 +57,22 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
       location);
 }
 
+void getConnection(boost::shared_ptr<IConnection> pConnection)
+{
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &pConnection))
+   {
+      LOG_ERROR_MESSAGE("Could not initialize load balancing -"
+                        "timed out while attempting to get database connection");
+   }
+}
 } // anonymous namespace
-
 
 Error Config::read()
 {
    LOCK_MUTEX(mutex_)
    {
+      initCluster();
+
       // clear existing data
       localNode_ = Node();
       nodes_.clear();
@@ -434,6 +444,56 @@ bool Config::verifySslCerts() const
    END_LOCK_MUTEX
 
    return verifySslCerts;
+}
+
+bool Config::clusterInitialized()
+{
+   if (clusterInitialized_)
+      return clusterInitialized_;
+
+   Error error = queryForCluster(clusterInitialized_);
+   if (error)
+   {
+      error.addProperty("description", "Database error");
+      LOG_ERROR(error);
+   }
+
+   return clusterInitialized_;
+}
+
+Error Config::initCluster()
+{
+   if (!clusterInitialized())
+   {
+      boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
+      getConnection(connection);
+   
+      std::string keyHash;
+      std::string protocol;
+      Query query = connection->query("INSERT INTO cluster VALUES (:keyHash, :protocol)")
+            .withInput(keyHash)
+            .withInput(protocol);
+      clusterInitialized_ = true;
+   }
+
+   return Success();
+}
+
+Error Config::queryForCluster(bool exists)
+{
+   exists = false;
+   boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
+   getConnection(connection);
+
+   Rowset rows;
+   Query query = connection->query("SELECT * FROM cluster");
+   Error error = connection->execute(query, rows);
+   if (error)
+      return error;
+
+   if (rows.begin() != rows.end())
+      exists = true;
+   return Success();
 }
 
 std::vector<Node> Config::nodes(const Node& priorityNode) const
