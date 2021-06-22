@@ -245,6 +245,37 @@ Error setAdmin(const std::string& user, bool isAdmin)
    return Success();
 }
 
+Error listNodes()
+{
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/all-nodes", json::Array(), &response);
+   if (error)
+      return error;
+
+   std::cout << std::setw(30) << std::left << "Host"
+             << std::setw(10) << std::left << "Port"
+             << std::setw(10) << std::left << "Last Seen"
+             << std::setw(10) << std::left << "Status" << std::endl;
+
+   json::Value result = response.result();
+   json::Array resultArray = result.getArray();
+   for (const auto& val : resultArray)
+   {
+      json::Object nodeObj = val.getObject();
+      std::string host = nodeObj["host"].getString();
+      int port = nodeObj["port"].getInt();
+      std::string lastSeen = nodeObj["lastSeen"].getString();
+      std::string status = nodeObj["status"].getString();
+
+      std::cout << std::setw(30) << std::left << host
+                << std::setw(10) << std::left << std::to_string(port)
+                << std::setw(10) << std::left << lastSeen
+                << std::setw(10) << std::left << status << std::endl;
+   }
+
+   return Success();
+}
+
 int main(int argc, char * const argv[])
 {
    try
@@ -320,6 +351,15 @@ int main(int argc, char * const argv[])
       else if (options.command() == "unlock-user")
       {
          Error error = unlockUser(options.user());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "list-nodes")
+      {
+         Error error = listNodes();
          if (error)
          {
             LOG_ERROR(error);

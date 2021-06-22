@@ -50,6 +50,10 @@ unlockUser() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1
 }
 
+listNodes() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db list-nodes
+}
+
 encryptPass() {
   secureCookieKey=$(sed -n /^secure-cookie-key-file=/s/^secure-cookie-key-file=//p /etc/rstudio/rserver.conf)
   if [ -z "$secureCookieKey" ]; then
@@ -381,6 +385,10 @@ case "$1" in
         unlockUser $2
         ;;
 
+    list-nodes)
+       listNodes
+       ;;
+
     encrypt-password)
         if [[ $EUID -ne 0 ]]; then
           echo "encrypt-password must be executed as root"
@@ -402,6 +410,6 @@ case "$1" in
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes}"
         exit 2
 esac
