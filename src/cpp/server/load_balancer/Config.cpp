@@ -29,11 +29,13 @@
 #include <core/system/Xdg.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 #include <shared_core/SafeConvert.hpp>
 
+#include "CityHash.hpp"
 #include "NodeResolver.hpp"
 
 using namespace rstudio::core;
@@ -65,7 +67,24 @@ void getConnection(boost::shared_ptr<IConnection> pConnection)
                         "timed out while attempting to get database connection");
    }
 }
+
+Error getDefaultLocalClusterHost(std::string* pHost)
+{
+   *pHost = server::options().wwwAddress();
+   if (pHost->empty())
+   {
+      std::vector<core::system::posix::IpAddress> addresses;
+      Error error = core::system::ipAddresses(&addresses);
+      if (error)
+      {
+         return error;
+      }
+      *pHost = addresses[0].Name;
+   }
+   return Success();
+}
 } // anonymous namespace
+
 
 Error Config::read()
 {
@@ -337,6 +356,10 @@ Error Config::read()
                ERROR_LOCATION);
          }
       }
+      else
+      {
+
+      }
    }
    END_LOCK_MUTEX
 
@@ -451,37 +474,83 @@ bool Config::clusterInitialized()
    if (clusterInitialized_)
       return clusterInitialized_;
 
-   Error error = queryForCluster(clusterInitialized_);
+   Error error = queryForCluster();
    if (error)
    {
-      error.addProperty("description", "Database error");
+      error.addProperty("description", "Could not verify cluster is initialized");
       LOG_ERROR(error);
    }
 
    return clusterInitialized_;
 }
 
+bool Config::localNodeInitialized()
+{
+   if (localNodeInitialized_)
+      return localNodeInitialized_;
+
+   Error error = queryForLocalNode();
+   if (error)
+   {
+      error.addProperty("description", "Could not verify node is initialized");
+      LOG_ERROR(error);
+   }
+
+   return localNodeInitialized_;
+}
+
+Error Config::queryForLocalNode()
+{
+   localNodeInitialized_ = false;
+   boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
+   getConnection(connection);
+
+   Rowset rows;
+   std:: string host;
+   getDefaultLocalClusterHost(&host);
+   Query query = connection->query("SELECT PORT FROM node WHERE HOST=':host'")
+         .withInput(host);
+
+   Error error = connection->execute(query, rows);
+   if (error)
+      return error;
+
+   if (rows.begin() != rows.end())
+   {
+      localNodeInitialized_ = true;
+      RowsetIterator it = rows.begin();
+      localNode_ = Node(host, it->get<std::string>(0));
+   }
+   return Success();
+}
+
 Error Config::initCluster()
 {
    if (!clusterInitialized())
    {
+      LOG_INFO_MESSAGE("Cluster not found, performing INSERT");
       boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
       getConnection(connection);
    
-      std::string keyHash;
-      std::string protocol;
+      uint64 hash = CityHash64(http::secure_cookie::getKey().data(), http::secure_cookie::getKey().length());
+      std::string keyHash = std::to_string(hash);
+      std::string protocol = getServerBoolOption(kSslEnabled) ? "https" : "http";
       Query query = connection->query("INSERT INTO cluster VALUES (:keyHash, :protocol)")
-            .withInput(keyHash)
+            .withInput(std::to_string(hash))
             .withInput(protocol);
       clusterInitialized_ = true;
+   }
+   else
+   {
+      LOG_INFO_MESSAGE("Cluster has already been initialized.");
    }
 
    return Success();
 }
 
-Error Config::queryForCluster(bool exists)
+Error Config::queryForCluster()
 {
-   exists = false;
+   clusterInitialized_ = false;
    boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
    getConnection(connection);
 
@@ -492,7 +561,7 @@ Error Config::queryForCluster(bool exists)
       return error;
 
    if (rows.begin() != rows.end())
-      exists = true;
+      clusterInitialized_ = true;
    return Success();
 }
 

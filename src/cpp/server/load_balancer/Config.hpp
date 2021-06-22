@@ -92,7 +92,10 @@ public:
    bool verifySslCerts() const;
 
    bool clusterInitialized();
-   core::Error queryForCluster(bool exists);
+   core::Error queryForCluster();
+
+   bool localNodeInitialized();
+   core::Error queryForLocalNode();
 
 private:
    mutable boost::mutex mutex_;
@@ -105,6 +108,7 @@ private:
    boost::posix_time::time_duration connectionTimeout_;
    bool verifySslCerts_;
    bool clusterInitialized_;
+   bool localNodeInitialized_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

@@ -225,7 +225,7 @@ bool reloadConfiguration()
    return !static_cast<bool>(error);
 }
 
-void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+json::Array getAllNodes()
 {
    boost::shared_ptr<IConnection> dbConnection;
    json::Array nodes;
@@ -233,6 +233,7 @@ void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    {
       LOG_ERROR_MESSAGE("Could not get nodes -"
                         "timed out while attempting to get database dbConnection");
+      return json::Array();
    }
    else
    {
@@ -263,11 +264,7 @@ void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
          nodes.push_back(node);
       }
    }
-   json::JsonRpcResponse response;
-   response.setResult(nodes);
-
-   json::setJsonRpcResponse(response, &(pConnection->response()));
-   pConnection->writeResponse();
+   return nodes;
 }
 
 Error initialize()
@@ -309,8 +306,6 @@ Error initialize()
       sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
    }
 
-   session_rpc::addHandler("/all-nodes",
-                           boost::bind(getAllNodes, _2));
    return Success();
 }
 
