@@ -313,4 +313,3 @@ For openSUSE / SLES:
 ```bash
 $ sudo zypper install <rstudio-package.rpm>
 ```
-

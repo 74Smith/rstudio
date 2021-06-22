@@ -93,7 +93,7 @@ int main(int argc, char * const argv[])
          result().reportFailed("exe path", core::activation::LicError::FAIL, error);
          return EXIT_FAILURE;
       }
-      core::system::initializeSystemLog(exePath.getStem(), core::log::LogLevel::WARN, false);
+      core::system::initializeLog(exePath.getStem(), core::log::LogLevel::WARN, false);
 
       // ignore SIGPIPE
       error = core::system::ignoreSignal(core::system::SigPipe);

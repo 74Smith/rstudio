@@ -36,7 +36,7 @@ int main(int argc, char* const argv[])
    {
       // initialize log
       core::log::setProgramId("rserver-encrypt");
-      core::system::initializeSystemLog("rserver-encrypt", core::log::LogLevel::WARN);
+      core::system::initializeLog("rserver-encrypt", core::log::LogLevel::WARN);
 
       // catch unhandled exceptions
       Error error = core::crash_handler::initialize();

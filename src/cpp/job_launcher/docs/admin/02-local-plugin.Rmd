@@ -18,6 +18,7 @@ The local plugin does not require configuration, and it is recommended you do no
 | thread-pool-size | Size of the thread pool used by the plugin. It is recommended not to change the default value, as this is populated by the Launcher service itself. | **N**          | Number of CPUs * 2 |
 | enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                    | **N**          | 0              |
 | scratch-path | Scratch directory where the plugin writes temporary state                                                                             | **N**          | /var/lib/rstudio-launcher/{name of plugin} |
+| logging-dir             | Specifies the path where debug logs should be written.                                                                                | **N**           | /var/log/rstudio/launcher  |
 | job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
 | save-unspecified-output | Enables/disables saving of stdout/stderr that was not specified in submitted jobs. This will allow users to view their output even if they do not explicitly save it, at the cost of disk space. | **N** | 1 |
 | rsandbox-path | Location of `rsandbox` executable. | **N** | /usr/lib/rstudio-server/bin/rsandbox |

@@ -47,7 +47,10 @@ core::ProgramStatus OptionsBase::read(
        "name of this plugin")
       (kConfigScratchPath,
        value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-launcher"),
-       "scratch path where logs and job state data are stored")
+       "scratch path where job state and plugin data are stored")
+      (kConfigLoggingDir,
+       value<std::string>(&loggingDir_)->default_value("/var/log/rstudio/launcher"),
+       "directory where debug logs should be written")
       ("job-expiry-hours",
        value<unsigned int>(&jobExpiryHours_)->default_value(24),
        "amount of hours before completed jobs are removed from the system")

@@ -59,6 +59,8 @@ int main(int argc, char * const argv[])
       }
 
       core::log::setProgramId(exePath.getStem());
+
+      // monitor also logs to file, so we initialize a system logger here
       core::system::initializeSystemLog(exePath.getStem(), core::log::LogLevel::WARN);
 
       // ignore SIGPIPE

@@ -19,6 +19,7 @@
 #include <core/Exec.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/http/Request.hpp>
+#include <core/LogOptions.hpp>
 #include <core/r_util/RUserData.hpp>
 #include <server_core/SecureKeyFile.hpp>
 #include <core/SocketRpc.hpp>
@@ -117,6 +118,7 @@ bool deleteStaleSessions()
    env.push_back(std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().getAbsolutePath()));
 
    core::system::xdg::forwardXdgEnvVars(&env);
+   log::forwardLogOptionsEnvVars(&env);
 
    system::ProcessOptions processOptions;
    processOptions.environment = env;

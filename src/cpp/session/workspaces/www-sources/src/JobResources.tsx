@@ -86,10 +86,10 @@ export default class JobResources extends React.Component <IJobResourcesProps, {
          }
 
          return (
-            <div>
-               <strong>CPU</strong> {cpuResourceStr}
+            <div className="job-resources">
+               <strong>CPU</strong> <span className="stat">{cpuResourceStr}</span>
                &nbsp; &nbsp; 
-               <strong>Mem</strong> {memoryResourceStr}
+               <strong>Mem</strong> <span className="stat">{memoryResourceStr}</span>
             </div>);
       }
    }

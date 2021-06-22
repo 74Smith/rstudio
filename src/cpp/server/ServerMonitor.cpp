@@ -19,6 +19,7 @@
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 
+#include <core/LogOptions.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Environment.hpp>
@@ -187,6 +188,7 @@ void registerMonitorProcess()
    setSharedSecret(&environment);
 
    core::system::xdg::forwardXdgEnvVars(&environment);
+   log::forwardLogOptionsEnvVars(&environment);
 
    // register the monitor executable with the process monitor
    FilePath monitorPath = getServerPathOption(kMonitorPath);

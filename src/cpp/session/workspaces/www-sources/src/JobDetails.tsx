@@ -46,6 +46,7 @@ export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
       });
       const queues = job.queues ? job.queues.join(", ") : "";
       const submitted = new Date(job.submissionTime);
+      const clazz = "task " + job.status;
 
       return (
          <div className="job-details">
@@ -57,7 +58,7 @@ export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
                   </a>
                 }
               </div>
-            <h3 style={{margin: '5px 0 0 0'}}>
+            <h3>
               {job.name}
             </h3>
             <table>
@@ -65,6 +66,12 @@ export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
                   <tr>
                      <th>Cluster</th>
                      <td>{job.cluster}</td>
+                  </tr>
+               }
+               {job.status && 
+                  <tr>
+                     <th>Status</th>
+                     <td><span className={clazz}><span className="status"></span>{job.status}</span></td>
                   </tr>
                }
                {typeof(job.exitCode) === "number" && 

@@ -45,6 +45,7 @@ public abstract class
    public abstract AppCommand newD3Doc();
    public abstract AppCommand newSweaveDoc();
    public abstract AppCommand newRMarkdownDoc();
+   public abstract AppCommand newQuartoDoc();
    public abstract AppCommand newRShinyApp();
    public abstract AppCommand newRHTMLDoc();
    public abstract AppCommand newRDocumentationDoc();
@@ -120,6 +121,7 @@ public abstract class
    public abstract AppCommand browseCheatSheets();
    public abstract AppCommand toggleRmdVisualMode();
    public abstract AppCommand enableProsemirrorDevTools();
+   public abstract AppCommand quartoRenderDocument();
    public abstract AppCommand knitDocument();
    public abstract AppCommand previewHTML();
    public abstract AppCommand publishHTML();

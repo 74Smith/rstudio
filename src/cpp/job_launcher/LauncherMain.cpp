@@ -87,6 +87,24 @@ void onSignal(int signal)
    signalShutdown();
 }
 
+void onSighup()
+{
+   // forward SIGHUP signal to child plugins so that they can reload configuration
+   // (if applicable)
+   std::set<std::string> procs;
+   for (const auto& cluster : job_launcher::config().clusters())
+      procs.insert(cluster->pluginFile().getFilename());
+
+   Error error = core::system::sendSignalToSpecifiedChildProcesses(procs, SIGHUP);
+   if (error)
+   {
+      error.addProperty("description", "Error occurred while notifying child plugins of SIGHUP");
+      LOG_ERROR(error);
+   }
+   else
+      LOG_INFO_MESSAGE("Successfully notified children of SIGHUP");
+}
+
 void onTotalFailure()
 {
    LOG_ERROR_MESSAGE("All plugins have failed");
@@ -107,7 +125,7 @@ void printVersion()
 void initLog(const std::string& programId, core::log::LogLevel logLevel)
 {
    core::log::setProgramId(programId);
-   initializeSystemLog(programId, logLevel);
+   initializeLog(programId, logLevel);
 }
 
 } // anyonymous namespace
@@ -116,6 +134,8 @@ int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
    initLog("rstudio-launcher", core::log::LogLevel::INFO);
+
+   registerSighupHandler(onSighup);
 
    // read command-line options
    std::ostringstream osWarnings;
@@ -219,14 +239,19 @@ int main (int argc, char * const argv[])
    // initialize debug logging if requested
    if (config.enableDebugLogging())
    {
-      // Use 3 for the ID because syslog is 1 and stderr is 0 and there are no other loggers in Launcher.
+      // file log destination might already exist (by default logging.conf, most likely)
+      // log to file with a different name so we don't clobber over the regular log file
+      std::string logName = "rstudio-launcher-debug";
+
+      core::log::FileLogOptions options(config.loggingDir(), false);
       core::log::addLogDestination(
          std::shared_ptr<core::log::ILogDestination>(
             new core::log::FileLogDestination(
-               3,
+               core::system::generateShortenedUuid(),
                log::LogLevel::DEBUG,
-               "rstudio-launcher",
-               config.scratchPath())));
+               log::LogMessageFormatType::PRETTY,
+               logName,
+               options)));
    }
 
    // ensure that we can dump if something goes wrong
