@@ -33,7 +33,10 @@ props <- data.frame(
         "Empty"
       }
     }
-    else
+    else if (identical(x$type, "boolean")) {
+       # R uses "TRUE"/"FALSE" for booleans but JSON wants "true"/"false"
+       tolower(x$default)
+    } else
       as.character(x$default)
   }, ""),
   stringsAsFactors = FALSE
