@@ -820,7 +820,7 @@ Error initialize()
                            boost::bind(addUser, _2),
                            false);
 
-   // uri handler for setting amin status of existing user - this lets other admins
+   // uri handler for setting admin status of existing user - this lets other admins
    // ensure that the user does not have to be part of the admin group in order
    // to use the admin panel
    session_rpc::addHandler("/set-admin",
