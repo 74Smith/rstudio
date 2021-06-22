@@ -225,45 +225,49 @@ bool reloadConfiguration()
    return !static_cast<bool>(error);
 }
 
-json::Array getAllNodes()
+void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    boost::shared_ptr<IConnection> dbConnection;
+   json::Array nodes;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
    {
       LOG_ERROR_MESSAGE("Could not get nodes -"
                         "timed out while attempting to get database dbConnection");
-      return json::Array();
    }
-
-   Rowset rows;
-   Query query = dbConnection->query("SELECT * FROM nodes");
-   Error error = dbConnection->execute(query, rows);
-   if (error)
+   else
    {
-      error.addProperty("description",
-                        "Could not get nodes due to database error");
-      LOG_ERROR(error);
+      Rowset rows;
+      Query query = dbConnection->query("SELECT * FROM node");
+      Error error = dbConnection->execute(query, rows);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Could not get nodes due to database error");
+         LOG_ERROR(error);
+      }
+   
+      for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
+      {
+         // host, port, last_seen, status
+         Row& row = *it;
+         std::string host = row.get<std::string>("host");
+         std::string port = std::to_string(row.get<int>("port"));
+         std::string last_seen = row.get<std::string>("last_seen");
+         std::string status = row.get<std::string>("status");
+   
+         json::Object node;
+         node["host"] = host;
+         node["port"] = port;
+         node["last_seen"] = last_seen;
+         node["status"] = status;
+         nodes.push_back(node);
+      }
    }
-  
-   json::Array nodes;
-   for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
-   {
-      // host, port, last_seen, status
-      Row& row = *it;
-      std::string host = row.get<std::string>("host");
-      std::string port = std::to_string(row.get<int>("port"));
-      std::string last_seen = row.get<std::string>("last_seen");
-      std::string status = row.get<std::string>("status");
- 
-      json::Object node;
-      node["host"] = host;
-      node["port"] = port;
-      node["last_seen"] = last_seen;
-      node["status"] = status;
-      nodes.push_back(node);
-   }
+   json::JsonRpcResponse response;
+   response.setResult(nodes);
 
-   return nodes;
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
 }
 
 Error initialize()
@@ -305,6 +309,8 @@ Error initialize()
       sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
    }
 
+   session_rpc::addHandler("/all-nodes",
+                           boost::bind(getAllNodes, _2));
    return Success();
 }
 
