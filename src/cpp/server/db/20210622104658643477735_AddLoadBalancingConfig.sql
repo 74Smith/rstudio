@@ -1,7 +1,7 @@
 /* Creates Cluster table to manage load-balancing nodes */
 CREATE TABLE cluster(
    /* The id of the Cluster */
-   id integer NOT NULL AUTO_INCREMENT,
+   id integer NOT NULL,
 
    /* Hash of cluster's secure cookie key, used to generate mismatch warnings */
    key_hash text,
@@ -15,7 +15,7 @@ CREATE TABLE cluster(
 /* Creates Node table to store each load-balancing node */
 CREATE TABLE node(
   /* The id of the node */
-  id integer NOT NULL AUTO_INCREMENT,
+  id integer NOT NULL,
 
   /* Foreign key to cluster to which the node belongs */
   cluster_id integer NOT NULL,
