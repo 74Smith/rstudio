@@ -18,10 +18,10 @@
 /* eslint-disable @typescript-eslint/no-empty-function */
 
 import { ipcMain, dialog, BrowserWindow } from 'electron';
+import { MessageBoxOptions, OpenDialogOptions } from 'electron/main';
 
 import { PendingWindow } from './pending-window';
 import { MainWindow } from './main-window';
-import { MessageBoxOptions, OpenDialogOptions } from 'electron/main';
 
 export const PendingQuit = {
   'PendingQuitNone': 0,
@@ -45,13 +45,12 @@ export class DesktopCallback {
       (event, caption, label, dir, filter, canChooseDirectories, focusOwner) => {
 
         // TODO: apply filter
-        const openDialogOptions: OpenDialogOptions =
-      {
-        properties: [canChooseDirectories ? 'openDirectory' : 'openFile'],
-        title: caption,
-        defaultPath: dir,
-        buttonLabel: label,
-      };
+        const openDialogOptions: OpenDialogOptions = {
+          properties: [canChooseDirectories ? 'openDirectory' : 'openFile'],
+          title: caption,
+          defaultPath: dir,
+          buttonLabel: label,
+        };
 
         const focusedWindow = BrowserWindow.getFocusedWindow();
         if (focusedWindow) {
