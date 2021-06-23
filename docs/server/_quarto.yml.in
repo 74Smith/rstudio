@@ -160,6 +160,7 @@ site:
           - hardening/r_session_security.qmd
           - hardening/other.qmd
           - hardening/example_secure_configuration.qmd
+      - section: "---"
       - section: "Session User Settings"
         href: session_user_settings/session_user_settings.qmd
       - section: "R Studio IDE Commands"
