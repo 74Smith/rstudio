@@ -7,7 +7,7 @@ By default RStudio only allows normal (as opposed to system) users to successful
 You change the minimum user id by specifying the `auth-minimum-user-id` option. For example:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-minimum-user-id=100
 ```
 
@@ -22,7 +22,7 @@ You can specify that only users of certain groups are allowed to access RStudio.
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-required-user-group=rstudio-users
 ```
 
@@ -31,7 +31,7 @@ You can specify a single group as the above example does or a comma-delimited li
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-required-user-group=analysts,admins,rstudio-users
 ```
 

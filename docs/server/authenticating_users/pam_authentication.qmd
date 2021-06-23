@@ -15,7 +15,7 @@ On Debian and Ubuntu systems RStudio does not provide an RStudio specific PAM co
 
 
 ```css
-; /etc/pam.d/other
+/* /etc/pam.d/other */
   @include common-auth
   @include common-account
   @include common-password

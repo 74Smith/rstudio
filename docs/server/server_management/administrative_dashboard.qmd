@@ -26,14 +26,14 @@ The administrative dashboard is disabled by default. To enable it you set the `a
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 admin-enabled=1
 admin-group=rstudio-admins
 ```
 You can specify a single group as the above example does or a comma-delimited list of groups. For example:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 admin-group=server-admins,rstudio-admins,domain-admins
 ```
 
@@ -52,7 +52,7 @@ Administrative superusers do not have root privilege on the system, but rather h
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 admin-superuser-group=rstudio-superuser-admins
 ```
 Note that as with the admin groups above, you can specify a single group as the above example does or a comma-delimited list of groups. For example:
@@ -60,7 +60,7 @@ Note that as with the admin groups above, you can specify a single group as the 
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 admin-superuser-group=rstudio-superuser-admins,domain-admins
 ```
 
@@ -75,7 +75,7 @@ Note that the ability to login as other users and assume control of existing ses
 You can control the time zone in which the server logs are displayed in the admin dashboard by the use of the `admin-monitor-log-use-server-time-zone` option. For example:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 admin-monitor-log-use-server-time-zone=1
 ```
 

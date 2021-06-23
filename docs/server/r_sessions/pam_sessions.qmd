@@ -29,7 +29,7 @@ The `/etc/pam.d/su` profile has different default behavior depending upon your v
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-pam-sessions-profile=rstudio-session
 ```
 
@@ -38,7 +38,7 @@ Here is in turn what the custom profile might contain in order to enable a few c
 
 
 ```ini
-; /etc/pam.d/rstudio-session
+# /etc/pam.d/rstudio-session
 # This allows root to su without passwords (this is required)
 auth       sufficient pam_rootok.so
 
@@ -68,7 +68,7 @@ Note that in the above configuration we rely on `pam_rootok.so` to enable authen
 In some situations however passwords are important for more than just authentication. PAM profiles support a `use_first_pass` directive to forward passwords used during authentication  into other modules (for example, to request a Kerberos ticket with `pam_krb5.so` or to mount an encrypted or remote drive with `pam_mount.so`). For these scenarios RStudio Workbench supports an optional mode to retain passwords after login and then forward them into the PAM session profile. This is enabled via the `auth-pam-sessions-use-password` setting:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-pam-sessions-use-password=1
 ```
 
@@ -81,7 +81,7 @@ In this scenario you should remove the `auth sufficient pam_rootok.so` directive
 For example, here's a very simple RedHat/CentOS PAM configuration file that uses system default authentication and forwards the password into the `pam_mount.so` module. Note that we are no longer using `pam_rootok.so` because the password is now available when the session is created.
 
 ```ini
-; /etc/pam.d/rstudio-session
+# /etc/pam.d/rstudio-session
 # Auth/account (use system auth and forward password to pam_mount)
 auth     include    system-auth
 auth     optional   pam_mount.so use_first_pass
@@ -121,7 +121,7 @@ It is however possible to manually close the PAM session associated with an R se
 If you prefer that PAM sessions be closed whenever their associated R session exits you can use the `auth-pam-sessions-close` setting. For example:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-pam-sessions-close=1
 ```
 
@@ -144,7 +144,7 @@ When forwarding credentials over a TCP connection, we require that Job Launcher 
 The following sample configuration demonstrates forwarding of PAM user credentials to Job Launcher sessions. This is only recommended if it is absolutely necessary to start PAM sessions whenever Launcher sessions are started, and it is not sufficient to simply start a PAM session whenever the user accesses the homepage for the first time:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 launcher-sessions-enabled=1
 launcher-use-ssl=1
 auth-pam-sessions-enabled=1
@@ -155,7 +155,7 @@ auth-pam-sessions-use-password=1
 The following sample configuration demonstrates a basic PAM setup where it is sufficient to only start PAM sessions when users visit the homepage, and thus no PAM sessions are started when Launcher sessions are started:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 launcher-sessions-enabled=1
 auth-pam-sessions-enabled=1
 auth-pam-sessions-profile=rstudio
@@ -166,7 +166,7 @@ auth-pam-sessions-profile=rstudio
 If you don't want RStudio Workbench to utilize PAM sessions you can disable this feature using the `auth-pam-sessions-enabled` setting. For example:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-pam-sessions-enabled=0
 ```
 

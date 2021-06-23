@@ -30,7 +30,7 @@ This will result in two values which you'll need to provide as part of the RStud
 To enable authentication with Google Accounts you add the `auth-google-accounts` option to the RStudio configuration file:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-google-accounts=1
 ```
 
@@ -41,7 +41,7 @@ In addition, you need to add a configuration file (`/etc/rstudio/google-client-s
 
 
 ```ini
-; /etc/rstudio/google-client-secret
+# /etc/rstudio/google-client-secret
 client-id=lllllllllllll-xxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
 client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
 ```
@@ -86,7 +86,7 @@ $ sudo adduser --force-badname --disabled-login --disabled-password <username>
 Alternatively, you map create local accounts that do not match Google email addresses and then specify a mapping of Google accounts to local accounts via the `/etc/rstudio/google-accounts` configuration file. For example:
 
 ```ini
-; /etc/rstudio/google-accounts
+# /etc/rstudio/google-accounts
 john.smith@gmail.com=jsmith
 sally.jones@gmail.com=sjones
 ```
@@ -108,7 +108,7 @@ If your proxy does not add path prefixes, RStudio is also compatible with two op
 When using path-rewriting proxies, it's also recommended to use either the header `X-RStudio-Root-Path` or the option `www-root-path` to indicate the path defined for RStudio by the proxy. For example, if your URL to RStudio is `www.example.com/rstudio` your proxy should send the header `X-RStudio-Root-Path: /rstudio` or you should use:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 www-root-path=/rstudio
 ```
 
@@ -119,7 +119,7 @@ If you are running behind a proxy but cannot set headers for whatever reason, an
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-google-accounts-redirect-base-uri=http://testdomain.com/rstudio/
 ```
 

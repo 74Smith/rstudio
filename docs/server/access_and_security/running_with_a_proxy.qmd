@@ -99,7 +99,7 @@ The header `X-RStudio-Root-Path` and the configuration option `www-root-path` se
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 www-root-path=/rstudio
 ```
 
@@ -205,7 +205,7 @@ The header `X-RStudio-Root-Path` and the configuration option `www-root-path` se
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 www-root-path=/rstudio
 ```
 

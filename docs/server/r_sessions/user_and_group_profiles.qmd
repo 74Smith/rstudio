@@ -24,7 +24,7 @@ Profiles are defined within the file `/etc/rstudio/profiles`. Note that this fil
 Here's an example profiles file that illustrates each of these types:
 
 ```ini
-; /etc/rstudio/profiles
+# /etc/rstudio/profiles
 [*]
 cpu-affinity = 1-4
 max-processes = 800

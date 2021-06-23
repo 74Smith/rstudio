@@ -13,7 +13,7 @@ The logging configuration file is located at `/etc/rstudio/logging.conf`. It all
 For example:
 
 ```ini
-; /etc/rstudio/logging.conf
+# /etc/rstudio/logging.conf
 [*]
 log-level=info
 logger-type=syslog

@@ -40,7 +40,7 @@ launcher-sessions-container-forward-groups | Whether or not to forward the user'
 For example, your `rserver.conf` file might look like the following:
 
 ```ini
-; */etc/rstudio/rserver.conf*
+# /etc/rstudio/rserver.conf
 launcher-address=localhost
 launcher-port=5559
 launcher-sessions-enabled=1
@@ -89,7 +89,6 @@ Once this file has been created, copy it to the other node to the same location 
 The path to the `secure-cookie-key` file can be changed, but it is not recommended in most cases. If you need to change it, it can be done by adding the following line to the `/etc/rstudio/rserver.conf` and `/etc/rstudio/launcher.conf` configuration files:
 
 ```bash
-; /etc/rstudio/rserver.conf** and **/etc/rstudio/launcher.conf
 secure-cookie-key-file=/path/to/secure-cookie-key
 ```
 
@@ -208,7 +207,7 @@ Note that for many mount types, paths may contain the special variable `{USER}` 
 An example `/etc/rstudio/launcher-mounts` file is shown below.
 
 ```ini
-; /etc/rstudio/launcher-mounts
+# /etc/rstudio/launcher-mounts
 # User home mount - This is REQUIRED for the session to run
 MountType: NFS
 Host: nfs01
@@ -238,7 +237,7 @@ It is important that each entry consists of the fields as specified above. Each 
 If you choose to run your containers as root, the user home drive **must** be mapped to `/root`. For example:
 
 ```ini
-; /etc/rstudio/launcher-mounts
+# /etc/rstudio/launcher-mounts
 MountType: NFS
 Host: nfs01
 Path: /home/{USER}
@@ -249,7 +248,7 @@ ReadOnly: false
 As noted in the [Launcher Sessions] section, it is recommended that you also mount the Shared Storage path (see [Shared Storage] for configuration) into the session container to support various RStudio features. When mounting the shared storage path, ensure that the folder is mounted to the same path within the container to ensure that the `rsession` executable will correctly find it. For example:
 
 ```ini
-; /etc/rstudio/launcher-mounts
+# /etc/rstudio/launcher-mounts
 MountType: NFS
 Host: nfs01
 Path: /rstudio/shared-storage
@@ -275,7 +274,7 @@ Additionally, you can use the special `{USER}` variable to specify the value of 
 An example `/etc/rstudio/launcher-env` file is shown below.
 
 ```ini
-; /etc/rstudio/launcher-env
+# /etc/rstudio/launcher-env
 JobType: session
 Environment: IS_LAUNCHER_SESSION=1
  IS_ADHOC_JOB=0
@@ -314,7 +313,7 @@ Ports | The ports to expose, one per line (each subsequent line must be indented
 An example `/etc/rstudio/launcher-ports` file is shown below.
 
 ```ini
-; /etc/rstudio/launcher-ports
+# /etc/rstudio/launcher-ports
 JobType: adhoc
 Ports: 6210
  6143
@@ -330,7 +329,7 @@ Ports: 4434
 If you do not need to set different exposed ports for different job types or different clusters, you may simply specify port values, one per line, which will be applied to all launcher ad-hoc jobs and sessions. For example:
 
 ```ini
-; /etc/rstudio/launcher-ports
+# /etc/rstudio/launcher-ports
 5873
 5874
 64234

@@ -17,7 +17,7 @@ upload-proxy | Proxy server to connect to when submitting the minidump. Only app
 For most RStudio installations, it is sufficient to merely set `crash-handling-enabled=1` in the config file , like so:
 
 ```ini
-; /etc/rstudio/crash-handler.conf
+# /etc/rstudio/crash-handler.conf
 crash-handling-enabled=1
 ```
 

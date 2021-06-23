@@ -23,6 +23,7 @@ The `getState()` method returns the path to the currently loaded .Rproj (if any)
 The results come via the callback. Here are some examples.
 
 ### Project with remotes
+
 ```json
 {
   "message": "getState",
@@ -44,7 +45,9 @@ The results come via the callback. Here are some examples.
   ]
 }
 ```
+
 ### Project with no remotes
+
 ```json
 {
   "message": "getState",

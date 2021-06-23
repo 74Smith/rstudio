@@ -13,7 +13,7 @@ To enable proxied authentication you need to specify both the `auth-proxy` and `
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-proxy=1
 auth-proxy-sign-in-url=http://example.com/sign-in
 ```
@@ -42,7 +42,7 @@ RStudio will redirect to the sign in URL under the following conditions:
 The sign out URL should host a page responsible for finishing the user session in the authentication proxy. If such a URL is URL available in your proxy, the absolute URL should be configured in RStudio using the setting `auth-proxy-sign-out-url`. When the user clicks the "Sign out" button in the RStudio IDE user interface the browser will be taken to the configured sign out URL.
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-proxy-sign-out-url=http://example.com/sign-out
 ```
 
@@ -55,7 +55,7 @@ During proxied authentication in RStudio, there is a brief transition page that 
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-proxy-sign-in-delay=4
 ```
 
@@ -128,7 +128,7 @@ This should not be considered an exhaustive list. Please consult with your secur
 If you want to see exactly which requests RStudio is receiving and whether they include the expected username information, you can temporarily enable server access logs using the `server-access-log` setting as follows:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 server-access-log=1
 ```
 

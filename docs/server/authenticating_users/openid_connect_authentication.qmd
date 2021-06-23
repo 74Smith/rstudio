@@ -9,7 +9,7 @@ To enable authentication with OpenID you add the `auth-openid` option to the RSt
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-openid=1
 ```
 
@@ -39,7 +39,7 @@ As part of the RStudio Workbench registration on your OP, a "client ID" and a "c
 
 
 ```ini
-; /etc/rstudio/openid-client-secret
+# /etc/rstudio/openid-client-secret
 client-id=lllllllllllll-xxxxxxxxxxxxxxxxxxxxxx
 client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
 ```
@@ -82,7 +82,7 @@ cat secretfile | sudo rstudio-server encrypt-password
 RStudio Workbench also needs to be configured to be able to authenticate the authorization codes returned by the OP. In order to do that, RStudio needs to know the location of the OP with its "issuer" URL. This can be done by adding the option `auth-openid-issuer`. This must be an HTTPS URL and the location of the `/.well-known/openid-configuration` metadata discovery. For example, if your OpenID issuer is `https://op.example.com/` the discovery endpoint should be `https://op.example.com/.well-known/openid-configuration`.
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-openid-issuer=https://op.example.com
 ```
 
@@ -93,7 +93,7 @@ Your OP must return at least one claim matching the user's Linux account usernam
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-openid-username-claim=other
 ```
 
@@ -104,7 +104,7 @@ Depending on your choice for the username claim your OpenID Provider may require
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-openid-scopes=scope1 scope2
 ```
 
@@ -128,7 +128,7 @@ When using path-rewriting proxies, it's also recommended to use either the heade
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 www-root-path=/rstudio
 ```
 
@@ -139,7 +139,7 @@ If you are running behind a proxy but cannot set headers for whatever reason, an
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-openid-base-uri=http://testdomain.com/rstudio/
 ```
 
@@ -152,7 +152,7 @@ One way to do this is to add the variables to `env-vars`; for example:
 
 
 ```ini
-; /etc/rstudio/env-vars
+# /etc/rstudio/env-vars
 HTTP_PROXY=http://192.168.1.1:8080
 HTTPS_PROXY=http://192.168.1.1:8080
 NO_PROXY=localhost,192.168.1.10

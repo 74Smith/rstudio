@@ -29,9 +29,11 @@ Method                   | Description                                          
 Here are some sample JavaScript calls, followed by the response JSON.
 
 ### Clone project from github and open it (with callerID = 'abcd')
+
 ```js
 createProjFromGit('https://github.com/rstudio/rstudioapi', 'rstudioapi', '~/R', 'abcd');
 ```
+
 ```json
 {
   "message":"success",
@@ -42,9 +44,11 @@ createProjFromGit('https://github.com/rstudio/rstudioapi', 'rstudioapi', '~/R', 
 ```
 
 ### Create an new project but don't create a git repo (no callerID)
+
 ```js
 createNewProj('myproj', '~/R', false);
 ```
+
 ```json
 {
   "message":"success",
@@ -54,9 +58,11 @@ createNewProj('myproj', '~/R', false);
 ```
 
 ### Try to open a project that doesn't exist
+
 ```js
 openProj('~/myproj', 'abcd');
 ```
+
 ```json
 {
   "message":"error",

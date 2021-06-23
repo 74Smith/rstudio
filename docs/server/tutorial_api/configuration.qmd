@@ -12,7 +12,7 @@ To enable the Tutorial API example page to host RStudio Workbench on a **non-pro
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 www-frame-origin=http://localhost:8080
 ```
 
@@ -20,7 +20,7 @@ www-frame-origin=http://localhost:8080
 If the `www-frame-origin` option is set to `same` or `any` instead of a URI, you must add the following setting with the actual URI:
 
 ```ini
-; /etc/rstudio/rsession.conf
+# /etc/rstudio/rsession.conf
 tutorial-api-client-origin=http://localhost:8080
 ```
 :::
@@ -29,7 +29,7 @@ tutorial-api-client-origin=http://localhost:8080
 To enable calling the Tutorial APIs from the hosting page:
 
 ```ini
-; /etc/rstudio/rsession.conf
+# /etc/rstudio/rsession.conf
 tutorial-api-enabled=1
 ```
 
@@ -43,7 +43,7 @@ To enable callbacks:
 
 
 ```ini
-; /etc/rstudio/rsession.conf
+# /etc/rstudio/rsession.conf
 tutorial-api-parent-notify-enabled=1
 ```
 
@@ -52,7 +52,7 @@ The Tutorial API cannot be used to manipulate the RStudio Workbench Home Page. T
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 server-user-home-page=0
 ```
 
@@ -65,7 +65,7 @@ The `server-user-home-page` setting is automatically forced on if Job Launcher s
 Even with the Home Page disabled, a user can still open new sessions via Session / New Session which will open a new IDE instance outside of the host page. To prevent this:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 server-multiple-sessions=0
 ```
 

@@ -21,8 +21,8 @@ If you want to override which version of R is used, then you can use the `rsessi
 
 
 
-```ini
-; /etc/rstudio/rserver.conf
+```bash
+# /etc/rstudio/rserver.conf
 rsession-which-r=/usr/local/lib/R
 ```
 

@@ -7,7 +7,7 @@ RStudio Workbench can be configured to authenticate users via SAML. This enables
 To enable authentication with SAML you add the `auth-saml` option to the RStudio configuration file `/etc/rstudio/rserver.conf`:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml=1
 ```
 
@@ -41,14 +41,14 @@ RStudio Workbench expects the IdP metadata to contain the service name (`EntityI
 The easiest way to configure RStudio Workbench is to point it to the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-metadata-url=https://idp.example.com/saml/metadata
 ```
 
 If you want to avoid direct connectivity between your server and the IdP or if that setup is not possible you should use an offline setup. In this scenario, you should download the metadata from your IdP and upload it to your server. Then, add the option `auth-saml-metadata-path` pointing to the file location within your server. This option requires manual intervention if the metadata or the signing certificate expires.
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-metadata-path=/path/to/saml/metadata.xml
 ```
 
@@ -68,7 +68,7 @@ The following required options must be added to your server configuration:
 - `auth-saml-idp-sign-cert-path` - The path to a PEM file containing the public trust certificate for verifying the assertions' signatures.
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-idp-entity-id=https://idp.example.com/saml/metadata
 auth-saml-idp-sso-url=https://idp.example.com/saml/sso
 auth-saml-idp-sign-cert-path=/path/to/saml.cert
@@ -92,7 +92,7 @@ Your IdP must return in the assertion at least one attribute (or `NameID`) match
 By default, RStudio Workbench will look for an attribute called `Username` (case-sensitive). If you wish to use a different attribute or the assertion's `NameID` value, add the option `auth-saml-sp-attribute-username` with the appropriate value.
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-sp-attribute-username=NameID
 ```
 
@@ -139,19 +139,19 @@ Depending on your IdP capabilities you may need to add a few more options to you
 Here are some examples of valid configurations of the aforementioned advanced options:
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-idp-post-binding=1
 auth-saml-idp-sso-url=https://idp.example.com/saml/sso
 ```
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-sso-initiation=idp
 auth-saml-idp-sso-url=https://idp.example.com/login
 ```
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-sp-name-id-format=persistent
 ```
 
@@ -167,7 +167,7 @@ The following options should be added to your server:
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-sp-encryption-key-path=/path/to/saml.key
 auth-saml-sp-encryption-cert-path=/path/to/saml.cert
 ```
@@ -191,7 +191,7 @@ In most situations, SAML authentication request signing is not required or even 
 To enable support for signed SAML authentication requests, you need to set a signing method in your server configuration with the option `auth-saml-sp-request-signing-method`. The algorithms `sha1`, `sha256`, or `sha512` are supported. When in doubt, try `sha256` first which offers a good balance between security and compatibility.
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-sp-request-signing-method=sha256
 ```
 
@@ -212,9 +212,10 @@ If you are not currently using SAML encryption, the following options should be 
 - `auth-saml-sp-signing-key-path` - The path to a PEM file containing the private RSA key for decrypting the assertion.
 - `auth-saml-sp-signing-cert-path` - The path to a PEM file containing the public certificate for encrypting the assertion. The contents of this file will be present in your server metadata after configured. You may also be asked to upload this certificate to the IdP instead.
 
-*/etc/rstudio/rserver.conf*
+
 
 ```ini
+# /etc/rstudio/rserver.conf
 auth-saml-sp-signing-key-path=/path/to/signing.key
 auth-saml-sp-signing-cert-path=/path/to/signing.cert
 ```
@@ -255,7 +256,7 @@ When using path-rewriting proxies, it's also recommended to use either the heade
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 www-root-path=/rstudio
 ```
 
@@ -266,7 +267,7 @@ If you are running behind a proxy but cannot set headers for whatever reason, an
 
 
 ```ini
-; /etc/rstudio/rserver.conf
+# /etc/rstudio/rserver.conf
 auth-saml-sp-base-uri=http://testdomain.com/rstudio/
 ```
 
@@ -279,7 +280,7 @@ One way to do this is to add the variables to the `env-vars` file as follows:
 
 
 ```ini
-; /etc/rstudio/env-vars
+# /etc/rstudio/env-vars
 HTTP_PROXY=http://192.168.1.1:8080
 HTTPS_PROXY=http://192.168.1.1:8080
 NO_PROXY=localhost,192.168.1.10

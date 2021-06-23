@@ -13,7 +13,7 @@ The default global setting is `ask` and the default project-level setting is der
 The default global setting can also be changed via the `session-save-action-default` configuration parameter in the `rsession.conf` config file. For example, to change the default value to `no` you would use this:
 
 ```ini
-; /etc/rstudio/rsession.conf
+# /etc/rstudio/rsession.conf
 session-save-action-default=no
 ```
 
@@ -28,7 +28,7 @@ When R sessions have been idle (no processing or user interaction) for a specifi
 To configure the amount of idle time to wait before suspending sessions you can use the `session-timeout-minutes` setting in the `/etc/rstudio/rsession.conf` file. For example:
 
 ```ini
-; /etc/rstudio/rsession.conf
+# /etc/rstudio/rsession.conf
 session-timeout-minutes=360
 ```
 
@@ -47,7 +47,7 @@ There are some conditions where an R session will not be suspended, these includ
 You can also specify that R sessions should never be suspended by setting the `session-timeout-minutes` to zero. For example:
 
 ```ini
-; /etc/rstudio/rsession.conf
+# /etc/rstudio/rsession.conf
 session-timeout-minutes=0
 ```
 
@@ -78,7 +78,7 @@ By default the `Rprofile.site` and `.Rprofile` files are not re-run when a sessi
 In some configurations it might be desirable to force the re-execution of profile files. There is an end user option that controls this on the *General* options pane which defaults to false. However, server administrators may wish to ensure that this option defaults to true. To do this you use the `session-rprofile-on-resume-default` option. For example:
 
 ```ini
-; /etc/rstudio/rsession.conf
+# /etc/rstudio/rsession.conf
 session-rprofile-on-resume-default=1
 ```
 
@@ -91,7 +91,7 @@ By default, when sessions are quit or suspended, child processes created in the 
 For example, to quit child processes when the session exits:
 
 ```ini
-; /etc/rstudio/rsession.conf
+# /etc/rstudio/rsession.conf
 session-quit-child-processes-on-exit=1
 ```
 
@@ -113,7 +113,7 @@ This setting can also be used in conjunction with `session-timeout-minutes`, all
 For example:
 
 ```ini
-; /etc/rstudio/rsession.conf
+# /etc/rstudio/rsession.conf
 session-timeout-kill-hours=48
 ```
 
@@ -138,7 +138,7 @@ See <https://stat.ethz.ch/R-manual/R-devel/library/base/html/save.html> for addi
 
 By default, RStudio stores each user's state in their home directory, in the following folder:
 
-```
+```bash
 ~/.local/share/rstudio
 ```
 

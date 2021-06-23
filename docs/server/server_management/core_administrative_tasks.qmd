@@ -111,7 +111,7 @@ You can set environment variables for RStudio's server process using the `env-va
 
 
 ```ini
-; /etc/rstudio/env-vars
+# /etc/rstudio/env-vars
 # Set proxy for outbound HTTP requests
 HTTP_PROXY=http://192.168.1.1
 
