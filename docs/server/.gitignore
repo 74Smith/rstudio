@@ -6,7 +6,6 @@ kindlegen*
 rsconnect
 CMake*
 Makefile
-_quarto.yml
 cover.tex
 build-book.sh
 cmake_install.cmake
@@ -18,3 +17,5 @@ _main.html
 
 /.quarto/
 _site
+_variables.yml
+_quarto.yml
