@@ -1,7 +1,7 @@
 /* Creates Cluster table to manage load-balancing nodes */
 CREATE TABLE cluster(
    /* The id of the Cluster */
-   id integer NOT NULL,
+   id text NOT NULL,
 
    /* Hash of cluster's secure cookie key, used to generate mismatch warnings */
    key_hash text,
@@ -15,16 +15,16 @@ CREATE TABLE cluster(
 /* Creates Node table to store each load-balancing node */
 CREATE TABLE node(
   /* The id of the node */
-  id integer NOT NULL,
+  id text NOT NULL,
 
   /* Foreign key to cluster to which the node belongs */
-  cluster_id integer NOT NULL,
+  cluster_id text NOT NULL,
 
   /* Hostname or IP address */
   host text,
 
   /* Port to connect to; defaults to 443 for https and 8787 for http */
-  port integer,
+  port text,
 
   /* The date time the the node was last seen */
   last_seen text,
