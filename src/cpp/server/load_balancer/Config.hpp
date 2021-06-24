@@ -57,9 +57,25 @@ enum Diagnostics
    DiagnosticsTmp
 };
 
+enum ClusterProtocol
+{
+   Http,
+   Https,
+   HttpsNoVerify
+};
+
 class Config : boost::noncopyable
 {
 private:
+  struct Cluster
+  {
+     std::string id;
+     std::string keyHash;
+     ClusterProtocol protocol;
+  };
+
+  //typedef std::map<std::string,std::vector<Cluster>> ClustersById;
+
    // singleton
    Config() : balancer_(BalancerSessions) {}
    friend Config& config();
@@ -92,8 +108,8 @@ public:
 
    bool verifySslCerts() const;
 
-   bool clusterInitialized(int id, std::string* pHash, std::string* pProtocol);
-   core::Error queryForCluster(int id, std::string* pHash, std::string* pProtocol);
+   bool clusterInitialized(Cluster* pCluster);
+   core::Error queryForCluster(Cluster* pCluster);
 
    bool localNodeInitialized();
    core::Error queryForLocalNode();
