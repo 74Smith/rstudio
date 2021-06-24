@@ -752,6 +752,10 @@ private:
 
 void addViewerHistoryEntry(const ViewerHistoryEntry& entry);
 
+// pass 0 for no height change
+// pass -1 for maximize
+void viewer(const std::string& url, int height = 0);
+
 core::Error recursiveCopyDirectory(const core::FilePath& fromDir,
                                    const core::FilePath& toDir);
 
@@ -872,6 +876,10 @@ void initializeConsoleCtrlHandler();
 
 bool isPythonReplActive();
 
+
+extern const char* const kQuartoProjectSite;
+extern const char* const kQuartoProjectBook;
+
 struct QuartoConfig
 {
    QuartoConfig() : empty(true), installed(false), is_project(false) {}
@@ -879,11 +887,14 @@ struct QuartoConfig
    bool installed;
    bool is_project;
    std::string project_type;
+   std::string project_dir;
    std::string project_output_dir;
 };
 
 QuartoConfig quartoConfig(bool refresh = false);
-bool isQuartoWebsiteDoc(const core::FilePath& filePath);
+
+// ability for modules to handle rmd previews
+bool onHandleRmdPreview(const core::FilePath& filePath);
 
 std::vector<core::FilePath> ignoreContentDirs();
 bool isIgnoredContent(const core::FilePath& filePath, const std::vector<core::FilePath>& ignoreDirs);

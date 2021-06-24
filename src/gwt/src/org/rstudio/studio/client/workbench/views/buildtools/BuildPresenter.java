@@ -42,6 +42,7 @@ import org.rstudio.studio.client.common.sourcemarkers.SourceMarker;
 import org.rstudio.studio.client.common.sourcemarkers.SourceMarkerList;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.WorkbenchView;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -305,6 +306,11 @@ public class BuildPresenter extends BasePresenter
          });
       }, () -> {}, "Build");
    }
+   
+   void onServeQuartoSite()
+   {
+      server_.quartoServe(new SimpleRequestCallback<Void>("Quarto Serve Error"));
+   }
 
    void onBuildSourcePackage()
    {
@@ -377,7 +383,8 @@ public class BuildPresenter extends BasePresenter
 
    private void executeBuild(final String type, final String subType)
    {
-      if (type != "build-all" && type != "rebuild-all")
+      if ((type != "build-all" && type != "rebuild-all") ||
+            session_.getSessionInfo().getBuildToolsType() == SessionInfo.BUILD_TOOLS_QUARTO)
       {
          executeBuildNoBusyCheck(type, subType);
          return;
