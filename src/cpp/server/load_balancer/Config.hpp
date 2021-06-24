@@ -66,6 +66,7 @@ private:
 
 public:
    core::Error initCluster();
+   core::Error initLocalNode();
    core::Error read();
 
    bool isActive() const
@@ -91,8 +92,8 @@ public:
 
    bool verifySslCerts() const;
 
-   bool clusterInitialized();
-   core::Error queryForCluster();
+   bool clusterInitialized(int id, std::string* pHash, std::string* pProtocol);
+   core::Error queryForCluster(int id, std::string* pHash, std::string* pProtocol);
 
    bool localNodeInitialized();
    core::Error queryForLocalNode();
