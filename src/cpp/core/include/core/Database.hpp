@@ -317,6 +317,10 @@ Error createConnectionPool(size_t poolSize,
                            const ConnectionOptions& options,
                            boost::shared_ptr<ConnectionPool>* pPool);
 
+Error execAndProcessQuery(boost::shared_ptr<database::IConnection> pConnection,
+                          const std::string& sql,
+                          boost::function<void(const database::Row&)> rowHandler);
+
 } // namespace database
 } // namespace core
 } // namespace rstudio

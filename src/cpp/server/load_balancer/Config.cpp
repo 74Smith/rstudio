@@ -62,30 +62,6 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
       location);
 }
 
-Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
-                  const std::string& sql,
-                  boost::function<void(const database::Row&)> rowHandler)
-{
-   Rowset rows;
-   Query query = pConnection->query(sql);
-   Error error = pConnection->execute(query, rows);
-   if (error)
-      return error;
-
-   std::size_t rowCount = 0;
-   for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
-   {
-      const Row& row = *it;
-      rowHandler(row);
-      rowCount++;
-   }
-
-   LOG_DEBUG_MESSAGE("SQL Executed: " + std::to_string(rowCount) + " rows");
-   LOG_DEBUG_MESSAGE(sql);
-
-   return Success();
-}
-
 std::string selectClusterSQL()
 {
    return std::string("SELECT id as id, key_hash as hash, protocol as protocol "
@@ -697,7 +673,7 @@ Error Config::queryForCluster(Cluster* cluster)
 
    boost::shared_ptr<IConnection> pConnection = server_core::database::getConnection();
    Transaction transaction(pConnection);
-   execQuery(pConnection, selectClusterSQL(), [&cluster](const Row& row) {
+   execAndProcessQuery(pConnection, selectClusterSQL(), [&cluster](const Row& row) {
       std::string id = row.get<std::string>("id");
       if (id != "1")
       {

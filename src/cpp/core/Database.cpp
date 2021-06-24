@@ -972,6 +972,30 @@ Error createConnectionPool(size_t poolSize,
    return Success();
 }
 
+Error execAndProcessQuery(boost::shared_ptr<database::IConnection> pConnection,
+                          const std::string& sql,
+                          boost::function<void(const database::Row&)> rowHandler)
+{
+   Rowset rows;
+   Query query = pConnection->query(sql);
+   Error error = pConnection->execute(query, rows);
+   if (error)
+      return error;
+
+   std::size_t rowCount = 0;
+   for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
+   {
+      const Row& row = *it;
+      rowHandler(row);
+      rowCount++;
+   }
+
+   LOG_DEBUG_MESSAGE("SQL Executed: " + std::to_string(rowCount) + " rows");
+   LOG_DEBUG_MESSAGE(sql);
+
+   return Success();
+}
+
 } // namespace database
 } // namespace core
 } // namespace rstudio
