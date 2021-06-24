@@ -33,6 +33,7 @@ CREATE TABLE node(
   status text,
 
   PRIMARY KEY(id),
-  FOREIGN KEY(cluster_id) REFERENCES cluster(id)
+  FOREIGN KEY(cluster_id) REFERENCES cluster(id),
+  UNIQUE(host)
 );
 
