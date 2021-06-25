@@ -64,28 +64,11 @@ enum ClusterProtocol
    HttpsNoVerify
 };
 
-enum DbNodeStatus
-{
-   Offline,
-   Starting,
-   Online
-};
-
 struct Cluster
 {
    std::string id;
    std::string keyHash;
    ClusterProtocol protocol;
-};
-
-struct DbNode
-{
-   std::string id_;
-   std::string clusterId_;
-   std::string host_;
-   std::string port_;
-   std::string lastSeen_;
-   DbNodeStatus status_;
 };
 
 class Config : boost::noncopyable
@@ -129,13 +112,14 @@ public:
    bool clusterInitialized();
    core::Error queryForCluster(Cluster* pCluster);
 
-   bool localNodeInitialized(DbNode* pNode);
-   core::Error readNode(const std::string& host, DbNode* pNode);
+   bool localNodeInitialized();
+   core::Error readNode(const std::string& host, Node* pNode);
 
 private:
    mutable boost::mutex mutex_;
    Node localNode_;
    std::vector<Node> nodes_;
+   Node localDbNode_;
    std::set<std::string> ipAddresses_;
    Balancer balancer_;
    core::FilePath balancerScript_;
@@ -143,7 +127,6 @@ private:
    boost::posix_time::time_duration connectionTimeout_;
    bool verifySslCerts_;
    bool clusterInitialized_;
-   bool localNodeInitialized_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

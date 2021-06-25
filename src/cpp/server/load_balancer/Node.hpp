@@ -22,6 +22,7 @@
 
 #include <boost/foreach.hpp>
 
+#include <core/StringUtils.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #define kLoadBalancerPath "/load-balancer"
@@ -29,6 +30,13 @@
 namespace rstudio {
 namespace server {
 namespace load_balancer {
+
+enum DbNodeStatus
+{
+   Offline,
+   Starting,
+   Online
+};
 
 struct Node
 {
@@ -58,6 +66,12 @@ struct Node
       }
    }
 
+   // The node's ID, Primary Key in DB
+   std::string id;
+
+   // The node's Cluster ID
+   std::string clusterId;
+
    // The node's host, either a hostname (e.g. server1.corpname.com) or a raw IP
    std::string host;
 
@@ -67,6 +81,11 @@ struct Node
    // The node's TCP port (e.g., 8787)
    std::string port;
 
+   // DateTime value that the node last updated its entry
+   std::string lastSeen;
+
+   // Status field in database
+   DbNodeStatus dbStatus;
    bool empty() const { return host.empty(); }
 
    std::string toString() const
@@ -96,9 +115,34 @@ struct Node
       return !(*this == other);
    }
 
-   bool operator<(const Node &other) const {
+   bool operator<(const Node &other) const
+   {
        return host < other.host ||
               (host == other.host && port < other.port);
+   }
+
+   std::string getDbStatus() const
+   {
+      switch (dbStatus)
+      {
+         case DbNodeStatus::Starting:
+            return "Starting";
+         case DbNodeStatus::Online:
+            return "Online";
+   
+         default:
+            return "Offline";
+      }
+   }
+
+   void setDbStatus(const std::string& status)
+   {
+      if (core::string_utils::toUpper(status).compare("ONLINE") == 0)
+         dbStatus = DbNodeStatus::Online;
+      else if (core::string_utils::toUpper(status).compare("STARTING") == 0)
+         dbStatus = DbNodeStatus::Starting;
+      else
+         dbStatus = DbNodeStatus::Offline;
    }
 };
 
