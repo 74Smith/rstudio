@@ -507,8 +507,9 @@ bool Config::localNodeInitialized()
       return true;
 
    LOG_DEBUG_MESSAGE("variable not set, setting up query");
-   resolveHost(&localDbNode_.host);
-   Error error = readNode(localDbNode_.host, &localDbNode_);
+   Node node;
+   resolveHost(&node.host);
+   Error error = readNode(node.host, &localDbNode_);
    if (error)
    {
       error.addProperty("description", "Could not verify node is initialized");
