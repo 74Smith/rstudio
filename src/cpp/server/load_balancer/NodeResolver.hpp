@@ -28,7 +28,8 @@ namespace load_balancer {
 
 Cluster resolveCluster(bool sslEnabled, bool verifySslCerts);
 
-core::Error resolveHost(std::string* pHost, std::string* pIpv4=nullptr);
+core::Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pIpv4=nullptr);
+void getDefaultPort(const Cluster& cluster, std::string* pPort);
 void resolveIpv4(Node* pNode);
 
 Node resolveNode(const Cluster& cluster,

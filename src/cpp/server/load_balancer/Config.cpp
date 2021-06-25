@@ -65,13 +65,21 @@ std::string selectClusterSQL()
                       "FROM cluster");
 }
 
-std::string selectNodeSQL(const std::string& hostName)
+std::string selectNodeSQL(const std::string& host, const std::string& port)
 {
    std::string query("SELECT id as id, cluster_id as cluster_id, host as host, port as port, last_seen as last_seen, status as status "
                      "FROM node");
-   if (!hostName.empty())
+   if (!host.empty() || !port.empty())
    {
-      query.append(" WHERE host = '" + hostName + "'");
+      query.append(" WHERE ");
+      if (!host.empty())
+      {
+         query.append("host = '" + host + "'");
+         if (!port.empty())
+            query.append(" AND ");
+      }
+      if (!port.empty())
+         query.append("port = '" + port + "'");
    }
    LOG_INFO_MESSAGE("selectNodeSQL >" + query + "<");
    return query;
@@ -537,10 +545,10 @@ bool Config::localNodeInitialized()
    if (!localDbNode_.empty())
       return true;
 
-   LOG_DEBUG_MESSAGE("variable not set, setting up query");
    Node node;
-   resolveHost(&node.host);
-   Error error = readNode(node.host, &localDbNode_);
+   getDefaultHost(localCluster_, &node.host);
+   getDefaultPort(localCluster_, &node.port);
+   Error error = readNode(node.host, node.port, &localDbNode_);
    if (error)
    {
       error.addProperty("description", "Could not verify node is initialized");
@@ -555,14 +563,14 @@ bool Config::localNodeInitialized()
    return !localDbNode_.empty();
 }
 
-Error Config::readNode(const std::string& host, Node* pNode)
+Error Config::readNode(const std::string& host, const std::string& port, Node* pNode)
 {
-   LOG_INFO_MESSAGE("Querying for local node with host >" + host + "<");
+   LOG_INFO_MESSAGE("Querying for local node with host >" + host + "< and port >" + port + "<");
 
    boost::shared_ptr<IConnection> pConnection = server_core::database::getConnection();
    Transaction transaction(pConnection);
    Error error =
-   execAndProcessQuery(pConnection, selectNodeSQL(host), [pNode](const Row& row) {
+   execAndProcessQuery(pConnection, selectNodeSQL(host, port), [pNode](const Row& row) {
       pNode->id = row.get<std::string>("id");
       pNode->clusterId = row.get<std::string>("cluster_id");
       pNode->host = row.get<std::string>("host");
@@ -573,7 +581,7 @@ Error Config::readNode(const std::string& host, Node* pNode)
    });
    if (error)
    {
-      error.addProperty("description", "Could not query for node with host " + host + ".");
+      error.addProperty("description", "Could not query for node with host " + host + " and port " + port + ".");
       return error;
    }
    transaction.commit();

@@ -99,7 +99,7 @@ public:
    core::Error queryForCluster();
 
    bool localNodeInitialized();
-   core::Error readNode(const std::string& host, Node* pNode);
+   core::Error readNode(const std::string& host, const std::string& port, Node* pNode);
 
 private:
    mutable boost::mutex mutex_;

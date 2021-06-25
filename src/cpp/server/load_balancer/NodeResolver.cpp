@@ -64,10 +64,15 @@ Cluster resolveCluster(bool sslEnabled, bool verifySslCerts)
    return cluster;
 }
 
-Error resolveHost(std::string* pHost, std::string* pIpv4)
+void getDefaultPort(const Cluster& cluster, std::string* pPort)
+{
+   *pPort = server::options().wwwPort(cluster.protocol != ClusterProtocol::Http);
+}
+
+Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pIpv4)
 {
    *pHost = server::options().wwwAddress();
-   if (pHost->empty())
+   if (*pHost == "0.0.0.0")
    {
       std::vector<core::system::posix::IpAddress> addresses;
       Error error = core::system::ipAddresses(&addresses);
@@ -77,8 +82,19 @@ Error resolveHost(std::string* pHost, std::string* pIpv4)
                            "Could not resolve host from IP address");
          return error;
       }
-      *pHost = addresses[0].Name;
-      *pIpv4 = addresses[0].Address;
+
+      // If the ip address isn't specified, we use a non-local ipv4 address
+      for (const core::system::posix::IpAddress& ip : addresses)
+      {
+         boost::system::error_code ec;
+         boost::asio::ip::address address = boost::asio::ip::address::from_string(ip.Address);
+         if (address.is_v4() && !address.is_loopback())
+         {
+            LOG_INFO_MESSAGE("Found host address");
+            *pHost = ip.Address;
+         }
+      }
+
    }
    return Success();
 }
@@ -152,7 +168,7 @@ Node resolveNode(const Cluster& cluster, const std::string& nodeText)
    {
       // resolve host before setting any variables so if we fail, an empty node
       // is returned
-      Error error = resolveHost(&node.host, &node.ipv4);
+      Error error = getDefaultHost(cluster, &node.host, &node.ipv4);
       if (error)
       {
          node.dbStatus = DbNodeStatus::FailedToResolve;
@@ -190,7 +206,7 @@ Node resolveNode(const Cluster& cluster, const std::string& nodeText)
    }
 
    if (node.port.empty())
-      node.port = server::options().wwwPort(cluster.protocol != ClusterProtocol::Http);
+      getDefaultPort(cluster, &node.port);
 
    if (node.ipv4.empty())
    {
