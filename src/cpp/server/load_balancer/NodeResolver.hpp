@@ -28,11 +28,11 @@ namespace load_balancer {
 
 Cluster resolveCluster(bool sslEnabled, bool verifySslCerts);
 
-core::Error resolveHost(std::string* pHost);
+core::Error resolveHost(std::string* pHost, std::string* pIpv4=nullptr);
+void resolveIpv4(Node* pNode);
 
-Node resolveNode(const Cluster& cluster, const std::string& wwwAddress);
-Node resolveNode(const std::string& nodeText,
-                 const std::string& defaultWwwPort);
+Node resolveNode(const Cluster& cluster,
+                 const std::string& nodeText);
 
 } // namespace load_balancer
 } // namespace server

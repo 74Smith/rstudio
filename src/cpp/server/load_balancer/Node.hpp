@@ -44,6 +44,7 @@ enum DbNodeStatus
 {
    Offline,
    Starting,
+   FailedToResolve,
    Online
 };
 
@@ -168,6 +169,8 @@ struct Node
       {
          case DbNodeStatus::Starting:
             return "Starting";
+         case DbNodeStatus::FailedToResolve:
+            return "Failed to resolve";
          case DbNodeStatus::Online:
             return "Online";
    
@@ -180,6 +183,8 @@ struct Node
    {
       if (core::string_utils::toUpper(status).compare("ONLINE") == 0)
          dbStatus = DbNodeStatus::Online;
+      else if (core::string_utils::toUpper(status).compare("FAILED TO RESOLVE") == 0)
+         dbStatus = DbNodeStatus::FailedToResolve;
       else if (core::string_utils::toUpper(status).compare("STARTING") == 0)
          dbStatus = DbNodeStatus::Starting;
       else

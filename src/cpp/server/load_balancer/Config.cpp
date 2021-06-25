@@ -198,7 +198,7 @@ Error Config::read()
             }
             else if (section == "nodes")
             {
-               Node node = resolveNode(line, wwwPort);
+               Node node = resolveNode(localCluster_, line);
                if (!node.empty())
                {
                   nodes_.push_back(node);
@@ -592,7 +592,7 @@ Error Config::initLocalNode()
       }
 
       // verify key hash
-      localDbNode_ = resolveNode(localCluster_, server::options().wwwAddress());
+      localDbNode_ = resolveNode(localCluster_, std::string());
 
       boost::shared_ptr<IConnection> pConnection = server_core::database::getConnection();
       Transaction transaction(pConnection);
