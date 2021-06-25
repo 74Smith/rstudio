@@ -18,9 +18,17 @@
 #include <boost/regex.hpp>
 #include <boost/asio.hpp>
 
+#include <core/DateTime.hpp>
+#include <core/Log.hpp>
+#include <core/Random.hpp>
+
 #include <shared_core/Error.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+
+#include <server_core/http/SecureCookie.hpp>
+
+#include "CityHash.hpp"
 
 using namespace rstudio::core;
 
@@ -31,6 +39,74 @@ namespace load_balancer {
 namespace {
 
 } // anonymous namespace
+
+Cluster resolveCluster(bool sslEnabled, bool verifySslCerts)
+{
+   Cluster cluster;
+   cluster.id = "1";
+   uint64 hash = CityHash64(http::secure_cookie::getKey().data(), http::secure_cookie::getKey().length());
+   cluster.keyHash = std::to_string(hash);
+   cluster.protocol = sslEnabled ?
+                     (verifySslCerts ? ClusterProtocol::HttpsNoVerify : ClusterProtocol::Https) :
+                     ClusterProtocol::Http;
+
+   LOG_DEBUG_MESSAGE("Resolved Cluster with the following data");
+   LOG_DEBUG_MESSAGE("id >" + cluster.id + "<");
+   LOG_DEBUG_MESSAGE("keyHash >" + cluster.keyHash + "<");
+   LOG_DEBUG_MESSAGE("protocol >" + cluster.getProtocolAsString() + "<");
+
+   return cluster;
+}
+
+Error resolveHost(std::string* pHost)
+{
+   *pHost = server::options().wwwAddress();
+   if (pHost->empty())
+   {
+      std::vector<core::system::posix::IpAddress> addresses;
+      Error error = core::system::ipAddresses(&addresses);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Could not resolve host from IP address");
+         return error;
+      }
+      *pHost = addresses[0].Name;
+   }
+   return Success();
+}
+
+Node resolveNode(const Cluster& cluster)
+{
+   Node node;
+
+   // resolve host before setting any variables so if we fail, an empty node is returned
+   Error error = resolveHost(&node.host);
+   if (error)
+   {
+      error.addProperty("description", "Could not resolve node - unknown host.");
+      LOG_ERROR(error);
+      return node;
+   }
+
+   node.id = std::to_string(std::abs(core::random::uniformRandomInteger<int>()));
+   node.clusterId = cluster.id;
+
+   node.port = server::options().wwwPort(cluster.protocol != ClusterProtocol::Http);
+   node.lastSeen = date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                                     date_time::kIso8601Format);
+   node.dbStatus = DbNodeStatus::Starting;
+
+   LOG_DEBUG_MESSAGE("Resolved Node with the following data");
+   LOG_DEBUG_MESSAGE("id >" + node.id + "<");
+   LOG_DEBUG_MESSAGE("cluster_id >" + node.clusterId + "<");
+   LOG_DEBUG_MESSAGE("host >" + node.host + "<");
+   LOG_DEBUG_MESSAGE("port >" + node.port + "<");
+   LOG_DEBUG_MESSAGE("lastSeen >" + node.lastSeen + "<");
+   LOG_DEBUG_MESSAGE("dbStatus >" + node.getDbStatus() + "<");
+
+   return node;
+}
 
 Node resolveNode(const std::string& nodeText,
                  const std::string& defaultWwwPort)

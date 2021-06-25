@@ -57,20 +57,6 @@ enum Diagnostics
    DiagnosticsTmp
 };
 
-enum ClusterProtocol
-{
-   Http,
-   Https,
-   HttpsNoVerify
-};
-
-struct Cluster
-{
-   std::string id;
-   std::string keyHash;
-   ClusterProtocol protocol;
-};
-
 class Config : boost::noncopyable
 {
 private:
@@ -110,13 +96,14 @@ public:
    bool verifySslCerts() const;
 
    bool clusterInitialized();
-   core::Error queryForCluster(Cluster* pCluster);
+   core::Error queryForCluster();
 
    bool localNodeInitialized();
    core::Error readNode(const std::string& host, Node* pNode);
 
 private:
    mutable boost::mutex mutex_;
+   Cluster localCluster_;
    Node localNode_;
    std::vector<Node> nodes_;
    Node localDbNode_;
@@ -126,7 +113,6 @@ private:
    Diagnostics diagnostics_;
    boost::posix_time::time_duration connectionTimeout_;
    bool verifySslCerts_;
-   bool clusterInitialized_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

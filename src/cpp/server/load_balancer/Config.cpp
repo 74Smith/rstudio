@@ -24,10 +24,8 @@
 #include <boost/regex.hpp>
 
 #include <core/Algorithm.hpp>
-#include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
-#include <core/Random.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
@@ -38,7 +36,6 @@
 #include <shared_core/FilePath.hpp>
 #include <shared_core/SafeConvert.hpp>
 
-#include "CityHash.hpp"
 #include "NodeResolver.hpp"
 
 using namespace rstudio::core;
@@ -80,20 +77,6 @@ std::string selectNodeSQL(const std::string& hostName)
    return query;
 }
 
-std::string getStringFromProtocol(const ClusterProtocol protocol)
-{
-   switch (protocol)
-   {
-      case ClusterProtocol::Https:
-         return "Https";
-      case ClusterProtocol::HttpsNoVerify:
-         return "HttpsNoVerify";
-
-      default:
-         return "Http";
-   }
-}
-
 std::string insertNodeSQL(const Node& node)
 {
    std::string query("INSERT INTO node "
@@ -108,35 +91,6 @@ std::string insertNodeSQL(const Node& node)
    return (query);
 }
 
-Error getDefaultLocalClusterHost(std::string* pHost)
-{
-   *pHost = server::options().wwwAddress();
-   if (pHost->empty())
-   {
-      std::vector<core::system::posix::IpAddress> addresses;
-      Error error = core::system::ipAddresses(&addresses);
-      if (error)
-      {
-         return error;
-      }
-      *pHost = addresses[0].Name;
-   }
-   return Success();
-}
-
-void getDefaultNodePort(const Cluster& cluster, std::string* pPort)
-{
-   *pPort = cluster.protocol == ClusterProtocol::Http ? "8787" : "443";
-}
-
-ClusterProtocol getProtocolFromString(const std::string& protocol)
-{
-   if (string_utils::toUpper(protocol).compare("HTTPS") == 0)
-      return ClusterProtocol::Https;
-   else if (string_utils::toUpper(protocol).compare("HTTPSNOVERIFY") == 0)
-      return ClusterProtocol::HttpsNoVerify;
-   return ClusterProtocol::Http;
-}
 
 } // anonymous namespace
 
@@ -145,20 +99,21 @@ Error Config::read()
 {
    LOCK_MUTEX(mutex_)
    {
-      initCluster();
-      Error error = initLocalNode();
-      if (error)
-      {
-         LOG_ERROR(error);
-      }
-
       // clear existing data
       localNode_ = Node();
+      localDbNode_ = Node();
       nodes_.clear();
       ipAddresses_.clear();
       balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
       diagnostics_ = DiagnosticsNone;
+
+      Error error = initCluster();
+      error = initLocalNode();
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
 
       // check for load balancer config file
       FilePath configFile = core::system::xdg::systemConfigFile(kLoadBalancerConfig);
@@ -531,18 +486,18 @@ bool Config::verifySslCerts() const
 
 bool Config::clusterInitialized()
 {
-   if (clusterInitialized_)
-      return clusterInitialized_;
+   if (!localCluster_.empty())
+      return true;
 
    Cluster cluster;
-   Error error = queryForCluster(&cluster);
+   Error error = queryForCluster();
    if (error)
    {
       error.addProperty("description", "Could not verify cluster is initialized");
       LOG_ERROR(error);
    }
 
-   return clusterInitialized_;
+   return !localCluster_.empty();
 }
 
 bool Config::localNodeInitialized()
@@ -552,9 +507,8 @@ bool Config::localNodeInitialized()
       return true;
 
    LOG_DEBUG_MESSAGE("variable not set, setting up query");
-   std::string host;
-   getDefaultLocalClusterHost(&host);
-   Error error = readNode(host, &localDbNode_);
+   resolveHost(&localDbNode_.host);
+   Error error = readNode(localDbNode_.host, &localDbNode_);
    if (error)
    {
       error.addProperty("description", "Could not verify node is initialized");
@@ -597,33 +551,24 @@ Error Config::readNode(const std::string& host, Node* pNode)
 
 Error Config::initCluster()
 {
-   Cluster cluster;
    if (!clusterInitialized())
    {
       LOG_INFO_MESSAGE("Cluster not found, performing INSERT");
       boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
       Transaction transaction(connection);
    
-      cluster.id = "1";
-      uint64 hash = CityHash64(http::secure_cookie::getKey().data(), http::secure_cookie::getKey().length());
-      cluster.keyHash = std::to_string(hash);
-      cluster.protocol = getServerBoolOption(kSslEnabled) ? ClusterProtocol::Https : ClusterProtocol::Http;
-
-      LOG_INFO_MESSAGE("id >" + cluster.id + "<");
-      LOG_INFO_MESSAGE("keyHash >" + cluster.keyHash + "<");
-      LOG_INFO_MESSAGE("protocol >" + getStringFromProtocol(cluster.protocol) + "<");
+      localCluster_ = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
 
       Query query = connection->query("INSERT INTO cluster VALUES (:id, :keyHash, :protocol)")
-            .withInput(cluster.id)
-            .withInput(cluster.keyHash)
-            .withInput(getStringFromProtocol(cluster.protocol));
+            .withInput(localCluster_.id)
+            .withInput(localCluster_.keyHash)
+            .withInput(localCluster_.getProtocolAsString());
       Error error = connection->execute(query);
       if (error)
       {
          error.addProperty("description", "Could not insert cluster table");
-         LOG_ERROR(error);
+         return error;
       }
-      clusterInitialized_ = true;
       transaction.commit();
    }
    else
@@ -636,41 +581,18 @@ Error Config::initCluster()
 
 Error Config::initLocalNode()
 {
-   localDbNode_ = Node();
    if (!localNodeInitialized())
    {
       LOG_INFO_MESSAGE("Local node not found, performing INSERT");
 
-      Cluster cluster;
       if (!clusterInitialized())
       {
          LOG_ERROR_MESSAGE("Cluster must be initiated before node.");
          return Success();
       }
 
-      queryForCluster(&cluster);
-      LOG_INFO_MESSAGE("FOUND CLUSTER");
-      LOG_INFO_MESSAGE("cluster_id >" + cluster.id + "<");
-      LOG_INFO_MESSAGE("keyHash >" + cluster.keyHash + "<");
-      LOG_INFO_MESSAGE("protocol >" + getStringFromProtocol(cluster.protocol) + "<");
-
       // verify key hash
-
-      localDbNode_.id = std::to_string(std::abs(core::random::uniformRandomInteger<int>()));
-      localDbNode_.clusterId = cluster.id;
-      getDefaultLocalClusterHost(&localDbNode_.host);
-      getDefaultNodePort(cluster, &localDbNode_.port);
-      localDbNode_.lastSeen = date_time::format(boost::posix_time::microsec_clock::universal_time(),
-                                        date_time::kIso8601Format);
-      localDbNode_.dbStatus = DbNodeStatus::Starting; // should use enum
-
-      LOG_DEBUG_MESSAGE("Initializing node with...");
-      LOG_DEBUG_MESSAGE("id >" + localDbNode_.id + "<");
-      LOG_DEBUG_MESSAGE("cluster_id >" + localDbNode_.clusterId + "<");
-      LOG_DEBUG_MESSAGE("host >" + localDbNode_.host + "<");
-      LOG_DEBUG_MESSAGE("port >" + localDbNode_.port + "<");
-      LOG_DEBUG_MESSAGE("lastSeen >" + localDbNode_.lastSeen + "<");
-      LOG_DEBUG_MESSAGE("dbStatus >" + localDbNode_.getDbStatus() + "<");
+      localDbNode_ = resolveNode(localCluster_, server::options().wwwAddress());
 
       boost::shared_ptr<IConnection> pConnection = server_core::database::getConnection();
       Transaction transaction(pConnection);
@@ -691,27 +613,23 @@ Error Config::initLocalNode()
    return Success();
 }
 
-Error Config::queryForCluster(Cluster* cluster)
+Error Config::queryForCluster()
 {
-   clusterInitialized_ = false;
-
+   localCluster_ = Cluster();
    boost::shared_ptr<IConnection> pConnection = server_core::database::getConnection();
    Transaction transaction(pConnection);
-   execAndProcessQuery(pConnection, selectClusterSQL(), [&cluster](const Row& row) {
+   execAndProcessQuery(pConnection, selectClusterSQL(), [&](const Row& row) {
       std::string id = row.get<std::string>("id");
       if (id != "1")
       {
          LOG_ERROR_MESSAGE("Unexpected Cluster ID. Expected 1 and found " + id + ".");
          return;
       }
-      cluster->id = id;
-      cluster->keyHash = row.get<std::string>("hash");
-      cluster->protocol = getProtocolFromString(row.get<std::string>("protocol"));
+      localCluster_.id = id;
+      localCluster_.keyHash = row.get<std::string>("hash");
+      localCluster_.setProtocol(row.get<std::string>("protocol"));
    });
    transaction.commit();
-
-   if (cluster != nullptr)
-      clusterInitialized_ = true;
 
    return Success();
 }

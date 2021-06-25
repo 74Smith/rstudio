@@ -26,6 +26,11 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
+Cluster resolveCluster(bool sslEnabled, bool verifySslCerts);
+
+core::Error resolveHost(std::string* pHost);
+
+Node resolveNode(const Cluster& cluster, const std::string& wwwAddress);
 Node resolveNode(const std::string& nodeText,
                  const std::string& defaultWwwPort);
 

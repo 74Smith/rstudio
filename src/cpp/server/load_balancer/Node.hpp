@@ -27,15 +27,56 @@
 
 #define kLoadBalancerPath "/load-balancer"
 
+using namespace rstudio::core;
+
 namespace rstudio {
 namespace server {
 namespace load_balancer {
+
+enum ClusterProtocol
+{
+   Http,
+   Https,
+   HttpsNoVerify
+};
 
 enum DbNodeStatus
 {
    Offline,
    Starting,
    Online
+};
+
+struct Cluster
+{
+   std::string id;
+   std::string keyHash;
+   ClusterProtocol protocol;
+
+   bool empty() const { return id.empty(); }
+
+   std::string getProtocolAsString() const
+   {
+      switch (protocol)
+      {
+         case ClusterProtocol::Https:
+            return "Https";
+         case ClusterProtocol::HttpsNoVerify:
+            return "HttpsNoVerify";
+         default:
+            return "Http";
+     }
+   }
+
+   void setProtocol(const std::string& value)
+   {
+      if (string_utils::toUpper(value).compare("HTTPS") == 0)
+         protocol = ClusterProtocol::Https;
+      else if (string_utils::toUpper(value).compare("HTTPSNOVERIFY") == 0)
+         protocol = ClusterProtocol::HttpsNoVerify;
+      else
+         protocol =  ClusterProtocol::Http;
+   }
 };
 
 struct Node
