@@ -33,6 +33,8 @@ void resolveIpv4(Node* pNode);
 
 Node resolveNode(const Cluster& cluster,
                  const std::string& nodeText);
+               
+void resolveNodeLastSeen(Node* pNode);
 
 } // namespace load_balancer
 } // namespace server

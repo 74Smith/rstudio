@@ -215,6 +215,12 @@ Node resolveNode(const Cluster& cluster, const std::string& nodeText)
    return node;
 }
 
+void resolveNodeLastSeen(Node* pNode)
+{
+   pNode->lastSeen = date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                                       date_time::kIso8601Format);
+}
+
 } // namespace load_balancer
 } // namespace server
 } // namespace rstudio

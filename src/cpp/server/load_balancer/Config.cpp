@@ -77,11 +77,13 @@ std::string selectNodeSQL(const std::string& hostName)
    return query;
 }
 
-std::string updateNodeStatusSQL(const Node& node)
+std::string updateNodeStatusSQL(Node* pNode)
 {
+   resolveNodeLastSeen(pNode);
    std::string query("UPDATE node "
-                     "SET status = '" + node.getDbStatus() + "' "
-                     "WHERE id = '" + node.id + "' ");
+                     "SET status = '" + pNode->getDbStatus() + "', " +
+                     "last_seen = '" + pNode->lastSeen + "' " + 
+                     "WHERE id = '" + pNode->id + "' ");
    LOG_DEBUG_MESSAGE("Preparing status update as: " + query);
    return query;
 }
@@ -139,7 +141,7 @@ Error Config::read()
       else if (localDbNode_.dbStatus == DbNodeStatus::Starting)
       {
          localDbNode_.dbStatus = DbNodeStatus::Online;
-         execQuery(updateNodeStatusSQL(localDbNode_),
+         execQuery(updateNodeStatusSQL(&localDbNode_),
                    "Could not update node status to " + localNode_.getDbStatus() +
                    ". Database may contain incorrect status.");
       }
@@ -627,13 +629,13 @@ Error Config::initLocalNode()
    else
    {
       localDbNode_.dbStatus = DbNodeStatus::Starting;
-      execQuery(updateNodeStatusSQL(localDbNode_), "Could not update node status to " + localNode_.getDbStatus());
+      execQuery(updateNodeStatusSQL(&localDbNode_), "Could not update node status to " + localNode_.getDbStatus());
 
       if (localDbNode_.ipv4.empty())
       {
          resolveIpv4(&localDbNode_);
          if (localDbNode_.dbStatus != DbNodeStatus::Starting)
-            execQuery(updateNodeStatusSQL(localDbNode_), "Could not update node status to " + localNode_.getDbStatus());
+            execQuery(updateNodeStatusSQL(&localDbNode_), "Could not update node status to " + localNode_.getDbStatus());
       }
    }
 
