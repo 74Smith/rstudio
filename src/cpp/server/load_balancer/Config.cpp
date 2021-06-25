@@ -77,6 +77,15 @@ std::string selectNodeSQL(const std::string& hostName)
    return query;
 }
 
+std::string updateNodeStatusSQL(const Node& node)
+{
+   std::string query("UPDATE node "
+                     "SET status = '" + node.getDbStatus() + "' "
+                     "WHERE id = '" + node.id + "' ");
+   LOG_DEBUG_MESSAGE("Preparing status update as: " + query);
+   return query;
+}
+
 std::string insertNodeSQL(const Node& node)
 {
    std::string query("INSERT INTO node "
@@ -88,9 +97,22 @@ std::string insertNodeSQL(const Node& node)
                      node.lastSeen + "', '" +
                      node.getDbStatus() + "')");
    LOG_DEBUG_MESSAGE("Prepaing insert node SQL as: " + query);
-   return (query);
+   return query;
 }
 
+
+void execQuery(const std::string& query, const std::string& errorDescription)
+{
+   boost::shared_ptr<IConnection> pConnection = server_core::database::getConnection();
+   Transaction transaction(pConnection);
+   Error error = execQuery(pConnection, query);
+   transaction.commit();
+   if (error)
+   {
+      error.addProperty("description", errorDescription);
+      LOG_ERROR(error);
+   }
+}
 
 } // anonymous namespace
 
@@ -113,6 +135,13 @@ Error Config::read()
       if (error)
       {
          LOG_ERROR(error);
+      }
+      else if (localDbNode_.dbStatus == DbNodeStatus::Starting)
+      {
+         localDbNode_.dbStatus = DbNodeStatus::Online;
+         execQuery(updateNodeStatusSQL(localDbNode_),
+                   "Could not update node status to " + localNode_.getDbStatus() +
+                   ". Database may contain incorrect status.");
       }
 
       // check for load balancer config file
@@ -592,24 +621,23 @@ Error Config::initLocalNode()
          return Success();
       }
 
-      // verify key hash
       localDbNode_ = resolveNode(localCluster_, std::string());
-
-      boost::shared_ptr<IConnection> pConnection = server_core::database::getConnection();
-      Transaction transaction(pConnection);
-      LOG_INFO_MESSAGE("inserting localDbNode_ into table....");
-      Error error = execQuery(pConnection, insertNodeSQL(localDbNode_));
-      if (error)
-      {
-         error.addProperty("description", "Could not insert node.");
-         return error;
-      }
-      transaction.commit();
+      execQuery(insertNodeSQL(localDbNode_), "Could not insert node with host " + localDbNode_.host + ". ");
    }
    else
    {
-      LOG_INFO_MESSAGE("Local node has already been initialized for host " + localDbNode_.host + ".");
+      localDbNode_.dbStatus = DbNodeStatus::Starting;
+      execQuery(updateNodeStatusSQL(localDbNode_), "Could not update node status to " + localNode_.getDbStatus());
+
+      if (localDbNode_.ipv4.empty())
+      {
+         resolveIpv4(&localDbNode_);
+         if (localDbNode_.dbStatus != DbNodeStatus::Starting)
+            execQuery(updateNodeStatusSQL(localDbNode_), "Could not update node status to " + localNode_.getDbStatus());
+      }
    }
+
+   // verify key hash
 
    return Success();
 }

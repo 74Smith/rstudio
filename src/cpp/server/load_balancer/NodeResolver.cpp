@@ -102,6 +102,7 @@ void resolveIpv4(Node* pNode)
    }
    else if (it == tcp::resolver::iterator())
    {
+      pNode->dbStatus = DbNodeStatus::FailedToResolve;
       Error error = systemError(boost::system::errc::bad_address,
                                 "Failed to find host '" + pNode->host + "'",
                                 ERROR_LOCATION);
