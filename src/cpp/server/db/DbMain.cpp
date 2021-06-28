@@ -252,25 +252,28 @@ Error listNodes()
    if (error)
       return error;
 
-   std::cout << std::setw(30) << std::left << "Host"
-             << std::setw(10) << std::left << "Port"
-             << std::setw(10) << std::left << "Last Seen"
-             << std::setw(10) << std::left << "Status" << std::endl;
+   std::cout << std::setw(12) << std::left << "ID"
+             << std::setw(30) << std::left << "Host"
+             << std::setw(8) << std::left << "Port"
+             << std::setw(10) << std::left << "Status"
+             << std::setw(20) << std::left << "Last Seen" << std::endl;
 
    json::Value result = response.result();
    json::Array resultArray = result.getArray();
    for (const auto& val : resultArray)
    {
       json::Object nodeObj = val.getObject();
+      std::string id = nodeObj["id"].getString();
       std::string host = nodeObj["host"].getString();
       std::string port = nodeObj["port"].getString();
       std::string lastSeen = nodeObj["lastSeen"].getString();
       std::string status = nodeObj["status"].getString();
 
-      std::cout << std::setw(30) << std::left << host
-                << std::setw(10) << std::left << port
-                << std::setw(10) << std::left << lastSeen
-                << std::setw(10) << std::left << status << std::endl;
+      std::cout << std::setw(12) << std::left << id
+                << std::setw(30) << std::left << host
+                << std::setw(8) << std::left << port
+                << std::setw(10) << std::left << status
+                << std::setw(20) << std::left << lastSeen << std::endl;
    }
 
    return Success();

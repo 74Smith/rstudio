@@ -235,10 +235,11 @@ json::Array getAllNodes()
    for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
    {
       json::Object node;
-      //node["id"] = it->id;
+      node["id"] = it->id;
       node["host"] = it->host;
+      node["ipv4"] = it->ipv4;
       node["port"] = it->port;
-      node["last_seen"] = it->lastSeen;
+      node["lastSeen"] = it->lastSeen;
       node["status"] = it->getDbStatus();
       jsonNodes.push_back(node);
    }
