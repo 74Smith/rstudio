@@ -28,12 +28,13 @@ namespace load_balancer {
 
 Cluster resolveCluster(bool sslEnabled, bool verifySslCerts);
 
+int getNextId(const std::vector<Node>& nodes);
+
 core::Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pIpv4=nullptr);
 void getDefaultPort(const Cluster& cluster, std::string* pPort);
 void resolveIpv4(Node* pNode);
 
-Node resolveNode(const Cluster& cluster,
-                 const std::string& nodeText);
+Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText);
                
 void resolveNodeLastSeen(Node* pNode);
 

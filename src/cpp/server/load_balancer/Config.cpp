@@ -106,12 +106,14 @@ Error Config::read()
       localNode_ = Node();
       localDbNode_ = Node();
       nodes_.clear();
+      dbNodes_.clear();
       ipAddresses_.clear();
       balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
       diagnostics_ = DiagnosticsNone;
 
       Error error = initCluster();
+      readNodes(&dbNodes_);
 
       // check for load balancer config file
       FilePath configFile =
@@ -197,7 +199,7 @@ Error Config::read()
             }
             else if (section == "nodes")
             {
-               Node node = resolveNode(localCluster_, line);
+               Node node = resolveNode(getNextId(dbNodes_), localCluster_, line);
                if (!node.empty())
                {
                   nodes_.push_back(node);
@@ -386,8 +388,10 @@ Error Config::read()
                 ERROR_LOCATION);
          }
       }
-      else
+      // else
+      if (true)
       {
+         LOG_INFO_MESSAGE("On start up there are " + std::to_string(dbNodes_.size()) + " nodes in the database.");
          error = initLocalNode();
          if (error)
          {
@@ -528,8 +532,8 @@ Error Config::readNode(const std::string& host,
                        const std::string& port,
                        Node* pNode)
 {
-   boost::shared_ptr<std::vector<Node>> nodes;
-   Error error = readNodes(host, port, nodes.get());
+   std::vector<Node> nodes;
+   Error error = readNodes(host, port, &nodes);
    if (error)
    {
       error.addProperty("description",
@@ -537,8 +541,8 @@ Error Config::readNode(const std::string& host,
                             " and port " + port + ".");
       return error;
    }
-   if (!nodes->empty())
-      *pNode=nodes->front();
+   if (!nodes.empty())
+      *pNode = *nodes.begin();
 
    return Success();
 }
@@ -586,7 +590,7 @@ Error Config::initLocalNode()
                        ERROR_LOCATION));
       }
 
-      localDbNode_ = resolveNode(localCluster_, std::string());
+      localDbNode_ = resolveNode(getNextId(dbNodes_), localCluster_, std::string());
       execQuery(insertNodeSQL(localDbNode_),
                 "Could not insert node with host " + localDbNode_.host + ". ");
    }

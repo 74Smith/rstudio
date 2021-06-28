@@ -987,6 +987,20 @@ Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
    return Success();
 }
 
+Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
+                const std::string& sql, Rowset* pRows)
+{
+   Query query = pConnection->query(sql);
+   Error error = pConnection->execute(query, *pRows);
+   if (error)
+      return error;
+
+   LOG_DEBUG_MESSAGE("SQL Executed");
+   LOG_DEBUG_MESSAGE(sql);
+
+   return Success();
+}
+
 Error execAndProcessQuery(boost::shared_ptr<database::IConnection> pConnection,
                           const std::string& sql,
                           boost::function<void(const database::Row&)> rowHandler)

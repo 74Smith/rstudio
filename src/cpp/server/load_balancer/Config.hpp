@@ -105,6 +105,7 @@ private:
    Cluster localCluster_;
    Node localNode_;
    std::vector<Node> nodes_;
+   std::vector<Node> dbNodes_;
    Node localDbNode_;
    std::set<std::string> ipAddresses_;
    Balancer balancer_;

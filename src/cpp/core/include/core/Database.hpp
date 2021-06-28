@@ -320,6 +320,9 @@ Error createConnectionPool(size_t poolSize,
 Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
                 const std::string& sql);
 
+Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
+                const std::string& sql, database::Rowset* pRows);
+
 Error execAndProcessQuery(boost::shared_ptr<database::IConnection> pConnection,
                           const std::string& sql,
                           boost::function<void(const database::Row&)> rowHandler);

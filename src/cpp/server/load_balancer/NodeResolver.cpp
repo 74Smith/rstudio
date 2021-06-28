@@ -44,6 +44,27 @@ namespace
 
 } // anonymous namespace
 
+int getNextId(const std::vector<Node>& nodes)
+{
+   int nodeId = 1;
+   if (!nodes.empty())
+   {
+      try
+      {
+         auto max = std::max_element(nodes.begin(),
+                                     nodes.end(),
+                                     [](const Node& a, const Node& b)
+                                     { return std::stoi(a.id) < std::stoi(b.id); });
+         nodeId = std::stoi(max->id) + 1;
+      }
+      catch(const std::exception& e)
+      {
+         LOG_ERROR_MESSAGE("Could not determine next Node ID.");
+      }
+   }
+   return nodeId;
+}
+
 Cluster resolveCluster(bool sslEnabled, bool verifySslCerts)
 {
    Cluster cluster;
@@ -157,7 +178,7 @@ void resolveIpv4(Node* pNode)
 
 // Add option to resolveNode with known host so we don't reset what we've stored
 // in the DB
-Node resolveNode(const Cluster& cluster, const std::string& nodeText)
+Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
 {
    Node node;
    node.dbStatus = DbNodeStatus::Starting;
@@ -213,8 +234,7 @@ Node resolveNode(const Cluster& cluster, const std::string& nodeText)
       resolveIpv4(&node);
    }
 
-   node.id =
-       std::to_string(std::abs(core::random::uniformRandomInteger<int>()));
+   node.id = std::to_string(id);
    node.clusterId = cluster.id;
    node.lastSeen = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                      date_time::kIso8601Format);

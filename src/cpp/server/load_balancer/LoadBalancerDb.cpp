@@ -27,6 +27,7 @@
 #include "NodeResolver.hpp"
 
 using namespace rstudio::core;
+using namespace rstudio::core::database;
 
 namespace rstudio
 {
@@ -46,11 +47,9 @@ Error readNodes(const std::string& host,
                   const std::string& port,
                   std::vector<Node>* pNodes)
 {
-   pNodes->clear();
-
-   boost::shared_ptr<database::IConnection> dbConnection;
+   boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5),
-                                             &dbConnection))
+                                             &connection))
    {
       LOG_ERROR_MESSAGE(
           "Could not get nodes -"
@@ -58,9 +57,9 @@ Error readNodes(const std::string& host,
       return Success();
    }
 
-   database::Transaction transaction(dbConnection);
-   Error error = database::execAndProcessQuery(dbConnection, selectNodeSQL(host, port),
-   [pNodes](const database::Row& row)
+   Transaction transaction(connection);
+   Error error = execAndProcessQuery(connection, selectNodeSQL(host, port),
+   [&pNodes](const Row& row)
    {
       Node node;
       node.id = row.get<std::string>("id");
@@ -73,6 +72,30 @@ Error readNodes(const std::string& host,
    });
    transaction.commit();
    return Success();
+}
+
+std::string readHighestNodeId()
+{
+   std::string query("SELECT id "
+                     "FROM node "
+                     "ORDER BY id DESC "
+                     "FETCH FIRST ROW ONLY");
+
+   boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
+   Transaction transaction(connection);
+
+   Rowset rows;
+   Error error = execQuery(connection, query, &rows);
+   transaction.commit();
+   RowsetIterator it = rows.begin();
+   if (it == rows.end())
+   {
+      return "";
+   }
+   else
+   {
+      return it->get<std::string>("id");
+   }
 }
 
 std::string insertNodeSQL(const Node& node)

@@ -29,6 +29,8 @@ namespace load_balancer {
 core::Error readNodes(std::vector<Node>* pNodes);
 core::Error readNodes(const std::string& host, const std::string& port, std::vector<Node>* pNodes);
 
+core::Error readHighestNodeId(std::string& pId);
+
 std::string insertNodeSQL(const Node& node);
 
 std::string selectClusterSQL();
