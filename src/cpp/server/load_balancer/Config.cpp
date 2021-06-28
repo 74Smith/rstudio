@@ -45,6 +45,22 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
+namespace errc {
+
+enum errc_t
+{
+   Success = 0,
+   ClusterError = 1,
+   NodeError = 2
+};
+
+const std::string& configCategory()
+{
+   static const std::string category = "load_balancer_config_error";
+   return category;
+}
+} // namespace errc
+
 namespace {
 
 Error invalidLineError(const std::string& line, const ErrorLocation& location)
@@ -610,8 +626,11 @@ Error Config::initLocalNode()
 
       if (!clusterInitialized())
       {
-         LOG_ERROR_MESSAGE("Cluster must be initiated before node.");
-         return Success();
+         return (Error(
+                  errc::configCategory(),
+                  errc::NodeError,
+                  "Cluster must be initiated before node.",
+                  ERROR_LOCATION));
       }
 
       localDbNode_ = resolveNode(localCluster_, std::string());
@@ -644,8 +663,11 @@ Error Config::queryForCluster()
       std::string id = row.get<std::string>("id");
       if (id != "1")
       {
-         LOG_ERROR_MESSAGE("Unexpected Cluster ID. Expected 1 and found " + id + ".");
-         return;
+         LOG_ERROR(Error(
+                   errc::configCategory(),
+                   errc::ClusterError,
+                   ("Unexpected Cluster ID. Expected 1 and found " + id + "."),
+                   ERROR_LOCATION));
       }
       localCluster_.id = id;
       localCluster_.keyHash = row.get<std::string>("hash");

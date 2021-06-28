@@ -41,7 +41,6 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-
 enum Balancer
 {
    BalancerSessions,
