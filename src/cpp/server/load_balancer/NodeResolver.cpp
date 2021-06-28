@@ -22,6 +22,8 @@
 #include <core/Log.hpp>
 #include <core/Random.hpp>
 
+#include <openssl/x509.h>
+
 #include <shared_core/Error.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
@@ -51,13 +53,14 @@ int getNextId(const std::vector<Node>& nodes)
    {
       try
       {
-         auto max = std::max_element(nodes.begin(),
-                                     nodes.end(),
-                                     [](const Node& a, const Node& b)
-                                     { return std::stoi(a.id) < std::stoi(b.id); });
+         auto max =
+             std::max_element(nodes.begin(),
+                              nodes.end(),
+                              [](const Node& a, const Node& b)
+                              { return std::stoi(a.id) < std::stoi(b.id); });
          nodeId = std::stoi(max->id) + 1;
       }
-      catch(const std::exception& e)
+      catch (const std::exception& e)
       {
          LOG_ERROR_MESSAGE("Could not determine next Node ID.");
       }
@@ -76,49 +79,114 @@ Cluster resolveCluster(bool sslEnabled, bool verifySslCerts)
                           ? (verifySslCerts ? ClusterProtocol::HttpsNoVerify
                                             : ClusterProtocol::Https)
                           : ClusterProtocol::Http;
-               
+
    return cluster;
 }
 
 void getDefaultPort(const Cluster& cluster, std::string* pPort)
 {
-   *pPort = server::options().wwwPort(cluster.protocol != ClusterProtocol::Http);
+   *pPort =
+       server::options().wwwPort(cluster.protocol != ClusterProtocol::Http);
 }
 
-Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pIpv4)
+Error getDefaultHost(const Cluster& cluster,
+                     std::string* pHost,
+                     std::string* pIpv4)
 {
-   *pHost = server::options().wwwAddress();
-   if (*pHost == "0.0.0.0")
-   {
-      std::vector<core::system::posix::IpAddress> addresses;
-      Error error = core::system::ipAddresses(&addresses);
-      if (error)
-      {
-         error.addProperty("description",
-                           "Could not resolve host from IP address");
-         return error;
-      }
+   // When a host is not explicitly defined, we need to do some guess work
+   // to determine the address other nodes can reach us at
 
-      // If the ip address isn't specified, we use a non-local ipv4 address
-      for (const core::system::posix::IpAddress& ip : addresses)
+   // First check if wwwAddress and wwwRootPath have been set
+   *pHost = server::options().wwwAddress();
+   if (*pHost != "0.0.0.0")
+   {
+      if (server::options().wwwRootPath() != kRequestDefaultRootPath)
+         pHost->append(server::options().wwwRootPath());
+      if (pIpv4 != nullptr)
       {
-         boost::system::error_code ec;
-         boost::asio::ip::address address = boost::asio::ip::address::from_string(ip.Address);
-         if (address.is_v4() && !address.is_loopback())
+         Node node;
+         node.host = *pHost;
+         getDefaultPort(cluster, &node.port);
+         resolveIpv4(&node);
+         *pIpv4 = node.ipv4;
+      }
+      return Success();
+   }
+
+   // Attempt to retrieve hostname from syscall
+   char buffer[256];
+   int status = ::gethostname(buffer, 255);
+   if (status == 0)
+   {
+      // If successful, attempt to resolve this to an IP
+      std::string hostname = std::string(buffer);
+      Node node;
+      node.host = hostname;
+      getDefaultPort(cluster, &node.port);
+      Error error = resolveIpv4(&node);
+      if (!error)
+      {
+         *pHost = hostname;
+         if (pIpv4 != nullptr)
+            *pIpv4 = node.ipv4;
+         return Success();
+      }
+   }
+
+   // If using SSL, attempt to resolve the hostnmae from the installed
+   // certificate Iterate over raw IP addresses and choose first IPv4 non-local
+   if (cluster.protocol != ClusterProtocol::Http)
+   {
+      /*
+      char* subjectName =
+          X509_NAME_oneline(X509_get_subject_name(cert), nullptr, 0);
+      std::string subjectNameStr(subjectName);
+      OPENSSL_free(subjectName);
+
+      if (!subjectNameStr.empty())
+      {
+         Node node;
+         node.host = subjectNameStr;
+         getDefaultPort(cluster, &node.port);
+         Error error = resolveIpv4(&node);
+         if (!error)
          {
-            *pHost = ip.Address;
+            *pHost = subjectNameStr;
             if (pIpv4 != nullptr)
-            {
-               *pIpv4 = ip.Address;
-            }
+               *pIpv4 = node.ipv4;
+            return Success();
          }
       }
+      */
+   }
 
+   std::vector<core::system::posix::IpAddress> addresses;
+   Error error = core::system::ipAddresses(&addresses);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not resolve host from IP address");
+      return error;
+   }
+
+   for (const core::system::posix::IpAddress& ip : addresses)
+   {
+      boost::system::error_code ec;
+      boost::asio::ip::address address =
+          boost::asio::ip::address::from_string(ip.Address);
+      if (address.is_v4() && !address.is_loopback())
+      {
+         *pHost = ip.Address;
+         if (pIpv4 != nullptr)
+         {
+            *pIpv4 = ip.Address;
+         }
+      }
    }
    return Success();
 }
 
-void resolveIpv4(Node* pNode)
+Error resolveIpv4(Node* pNode)
 {
    using namespace boost::asio::ip;
    boost::asio::io_service ioService;
@@ -134,6 +202,7 @@ void resolveIpv4(Node* pNode)
       error.addProperty("host", pNode->host);
       error.addProperty("port", pNode->port);
       LOG_ERROR(error);
+      return error;
    }
    else if (it == tcp::resolver::iterator())
    {
@@ -142,6 +211,7 @@ void resolveIpv4(Node* pNode)
                                 "Failed to find host '" + pNode->host + "'",
                                 ERROR_LOCATION);
       LOG_ERROR(error);
+      return error;
    }
    else
    {
@@ -154,11 +224,12 @@ void resolveIpv4(Node* pNode)
          error.addProperty("host", pNode->host);
          error.addProperty("port", pNode->port);
          LOG_ERROR(error);
+         return error;
       }
       else
       {
-         LOG_DEBUG_MESSAGE("Resolved load-balanced host '" + pNode->host + "' to '" +
-                           endpointAddress + "'");
+         LOG_DEBUG_MESSAGE("Resolved load-balanced host '" + pNode->host +
+                           "' to '" + endpointAddress + "'");
 
          // Save the resolved IP
          pNode->ipv4 = endpointAddress;
@@ -174,6 +245,7 @@ void resolveIpv4(Node* pNode)
          }
       }
    }
+   return Success();
 }
 
 // Add option to resolveNode with known host so we don't reset what we've stored
@@ -236,16 +308,18 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
 
    node.id = std::to_string(id);
    node.clusterId = cluster.id;
-   node.lastSeen = date_time::format(boost::posix_time::microsec_clock::universal_time(),
-                                     date_time::kIso8601Format);
+   node.lastSeen =
+       date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                         date_time::kIso8601Format);
 
    return node;
 }
 
 void resolveNodeLastSeen(Node* pNode)
 {
-   pNode->lastSeen = date_time::format(boost::posix_time::microsec_clock::universal_time(),
-                                       date_time::kIso8601Format);
+   pNode->lastSeen =
+       date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                         date_time::kIso8601Format);
 }
 
 } // namespace load_balancer
