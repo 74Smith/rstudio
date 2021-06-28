@@ -86,6 +86,10 @@ Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pI
          if (address.is_v4() && !address.is_loopback())
          {
             *pHost = ip.Address;
+            if (pIpv4 != nullptr)
+            {
+               *pIpv4 = ip.Address;
+            }
          }
       }
 
