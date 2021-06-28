@@ -81,7 +81,6 @@ std::string selectNodeSQL(const std::string& host, const std::string& port)
       if (!port.empty())
          query.append("port = '" + port + "'");
    }
-   LOG_INFO_MESSAGE("selectNodeSQL >" + query + "<");
    return query;
 }
 
@@ -92,7 +91,6 @@ std::string updateNodeStatusSQL(Node* pNode)
                      "SET status = '" + pNode->getDbStatus() + "', " +
                      "last_seen = '" + pNode->lastSeen + "' " + 
                      "WHERE id = '" + pNode->id + "' ");
-   LOG_DEBUG_MESSAGE("Preparing status update as: " + query);
    return query;
 }
 
@@ -106,7 +104,6 @@ std::string insertNodeSQL(const Node& node)
                      node.port + "', '" +
                      node.lastSeen + "', '" +
                      node.getDbStatus() + "')");
-   LOG_DEBUG_MESSAGE("Prepaing insert node SQL as: " + query);
    return query;
 }
 
@@ -541,7 +538,6 @@ bool Config::clusterInitialized()
 
 bool Config::localNodeInitialized()
 {
-   LOG_INFO_MESSAGE("checking if local node initialized...");
    if (!localDbNode_.empty())
       return true;
 
@@ -554,19 +550,12 @@ bool Config::localNodeInitialized()
       error.addProperty("description", "Could not verify node is initialized");
       LOG_ERROR(error);
    }
-   LOG_DEBUG_MESSAGE("Completed reading node...");
-   if (!localDbNode_.empty())
-      LOG_DEBUG_MESSAGE("Found node, setting variable to true");
-   else
-      LOG_DEBUG_MESSAGE("node not found");
 
    return !localDbNode_.empty();
 }
 
 Error Config::readNode(const std::string& host, const std::string& port, Node* pNode)
 {
-   LOG_INFO_MESSAGE("Querying for local node with host >" + host + "< and port >" + port + "<");
-
    boost::shared_ptr<IConnection> pConnection = server_core::database::getConnection();
    Transaction transaction(pConnection);
    Error error =
@@ -577,7 +566,6 @@ Error Config::readNode(const std::string& host, const std::string& port, Node* p
       pNode->port = row.get<std::string>("port");
       pNode->lastSeen = row.get<std::string>("last_seen");
       pNode->setDbStatus(row.get<std::string>("status"));
-      LOG_INFO_MESSAGE("processing node...");
    });
    if (error)
    {
@@ -593,7 +581,6 @@ Error Config::initCluster()
 {
    if (!clusterInitialized())
    {
-      LOG_INFO_MESSAGE("Cluster not found, performing INSERT");
       boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
       Transaction transaction(connection);
    
@@ -610,10 +597,6 @@ Error Config::initCluster()
          return error;
       }
       transaction.commit();
-   }
-   else
-   {
-      LOG_INFO_MESSAGE("Cluster has already been initialized.");
    }
 
    return Success();

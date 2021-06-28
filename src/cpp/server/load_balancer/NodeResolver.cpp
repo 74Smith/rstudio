@@ -55,12 +55,7 @@ Cluster resolveCluster(bool sslEnabled, bool verifySslCerts)
                           ? (verifySslCerts ? ClusterProtocol::HttpsNoVerify
                                             : ClusterProtocol::Https)
                           : ClusterProtocol::Http;
-
-   LOG_DEBUG_MESSAGE("Resolved Cluster with the following data");
-   LOG_DEBUG_MESSAGE("id >" + cluster.id + "<");
-   LOG_DEBUG_MESSAGE("keyHash >" + cluster.keyHash + "<");
-   LOG_DEBUG_MESSAGE("protocol >" + cluster.getProtocolAsString() + "<");
-
+               
    return cluster;
 }
 
@@ -90,7 +85,6 @@ Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pI
          boost::asio::ip::address address = boost::asio::ip::address::from_string(ip.Address);
          if (address.is_v4() && !address.is_loopback())
          {
-            LOG_INFO_MESSAGE("Found host address");
             *pHost = ip.Address;
          }
       }
@@ -221,13 +215,6 @@ Node resolveNode(const Cluster& cluster, const std::string& nodeText)
    node.lastSeen = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                      date_time::kIso8601Format);
 
-   LOG_DEBUG_MESSAGE("Resolved Node with the following data");
-   LOG_DEBUG_MESSAGE("id >" + node.id + "<");
-   LOG_DEBUG_MESSAGE("cluster_id >" + node.clusterId + "<");
-   LOG_DEBUG_MESSAGE("host >" + node.host + "<");
-   LOG_DEBUG_MESSAGE("port >" + node.port + "<");
-   LOG_DEBUG_MESSAGE("lastSeen >" + node.lastSeen + "<");
-   LOG_DEBUG_MESSAGE("dbStatus >" + node.getDbStatus() + "<");
    return node;
 }
 
