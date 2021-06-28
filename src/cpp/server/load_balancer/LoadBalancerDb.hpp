@@ -17,12 +17,17 @@
 #define SERVER_LOAD_BALANCER_DB_HPP
 
 #include <string>
+#include <vector>
 
+#include <shared_core/Error.hpp>
 #include "Node.hpp"
 
 namespace rstudio {
 namespace server {
 namespace load_balancer {
+
+core::Error readNodes(std::vector<Node>* pNodes);
+core::Error readNodes(const std::string& host, const std::string& port, std::vector<Node>* pNodes);
 
 std::string insertNodeSQL(const Node& node);
 

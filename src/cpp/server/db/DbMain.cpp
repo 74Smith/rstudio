@@ -263,12 +263,12 @@ Error listNodes()
    {
       json::Object nodeObj = val.getObject();
       std::string host = nodeObj["host"].getString();
-      int port = nodeObj["port"].getInt();
+      std::string port = nodeObj["port"].getString();
       std::string lastSeen = nodeObj["lastSeen"].getString();
       std::string status = nodeObj["status"].getString();
 
       std::cout << std::setw(30) << std::left << host
-                << std::setw(10) << std::left << std::to_string(port)
+                << std::setw(10) << std::left << port
                 << std::setw(10) << std::left << lastSeen
                 << std::setw(10) << std::left << status << std::endl;
    }

@@ -13,9 +13,20 @@
  *
  */
 
-#include "LoadBalancerDb.hpp"
 
+#include <boost/algorithm/string/predicate.hpp>
+#include <boost/foreach.hpp>
+#include <boost/format.hpp>
+#include <boost/regex.hpp>
+
+#include <core/Database.hpp>
+
+#include <server_core/ServerDatabase.hpp>
+
+#include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
+
+using namespace rstudio::core;
 
 namespace rstudio
 {
@@ -23,6 +34,46 @@ namespace server
 {
 namespace load_balancer
 {
+
+Error readNodes(std::vector<Node>* pNodes)
+{
+   std::string host;
+   std::string port;
+   return readNodes(host, port, pNodes);
+}
+
+Error readNodes(const std::string& host,
+                  const std::string& port,
+                  std::vector<Node>* pNodes)
+{
+   pNodes->clear();
+
+   boost::shared_ptr<database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5),
+                                             &dbConnection))
+   {
+      LOG_ERROR_MESSAGE(
+          "Could not get nodes -"
+          "timed out while attempting to get database dbConnection");
+      return Success();
+   }
+
+   database::Transaction transaction(dbConnection);
+   Error error = database::execAndProcessQuery(dbConnection, selectNodeSQL(host, port),
+   [pNodes](const database::Row& row)
+   {
+      Node node;
+      node.id = row.get<std::string>("id");
+      node.clusterId = row.get<std::string>("cluster_id");
+      node.host = row.get<std::string>("host");
+      node.port = row.get<std::string>("port");
+      node.lastSeen = row.get<std::string>("last_seen");
+      node.setDbStatus(row.get<std::string>("status"));
+      pNodes->push_back(node);
+   });
+   transaction.commit();
+   return Success();
+}
 
 std::string insertNodeSQL(const Node& node)
 {
@@ -70,7 +121,6 @@ std::string updateNodeStatusSQL(Node* pNode)
                      "' ");
    return query;
 }
-
 
 } // namespace load_balancer
 } // namespace server

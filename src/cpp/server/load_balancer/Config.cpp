@@ -528,21 +528,8 @@ Error Config::readNode(const std::string& host,
                        const std::string& port,
                        Node* pNode)
 {
-   boost::shared_ptr<IConnection> pConnection =
-       server_core::database::getConnection();
-   Transaction transaction(pConnection);
-   Error error = execAndProcessQuery(
-       pConnection,
-       selectNodeSQL(host, port),
-       [pNode](const Row& row)
-       {
-          pNode->id = row.get<std::string>("id");
-          pNode->clusterId = row.get<std::string>("cluster_id");
-          pNode->host = row.get<std::string>("host");
-          pNode->port = row.get<std::string>("port");
-          pNode->lastSeen = row.get<std::string>("last_seen");
-          pNode->setDbStatus(row.get<std::string>("status"));
-       });
+   boost::shared_ptr<std::vector<Node>> nodes;
+   Error error = readNodes(host, port, nodes.get());
    if (error)
    {
       error.addProperty("description",
@@ -550,7 +537,8 @@ Error Config::readNode(const std::string& host,
                             " and port " + port + ".");
       return error;
    }
-   transaction.commit();
+   if (!nodes->empty())
+      *pNode=nodes->front();
 
    return Success();
 }

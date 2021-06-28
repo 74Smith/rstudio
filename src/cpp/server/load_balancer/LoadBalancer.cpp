@@ -52,6 +52,7 @@
 
 #include "Common.hpp"
 #include "Config.hpp"
+#include "LoadBalancerDb.hpp"
 #include "NodeStatus.hpp"
 #include "NodeSelector.hpp"
 #include "SessionProxy.hpp"
@@ -227,44 +228,21 @@ bool reloadConfiguration()
 
 json::Array getAllNodes()
 {
-   boost::shared_ptr<IConnection> dbConnection;
-   json::Array nodes;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
+   std::vector<Node> nodes;
+   Error error = readNodes(&nodes);
+
+   json::Array jsonNodes;
+   for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
    {
-      LOG_ERROR_MESSAGE("Could not get nodes -"
-                        "timed out while attempting to get database dbConnection");
-      return json::Array();
+      json::Object node;
+      //node["id"] = it->id;
+      node["host"] = it->host;
+      node["port"] = it->port;
+      node["last_seen"] = it->lastSeen;
+      node["status"] = it->getDbStatus();
+      jsonNodes.push_back(node);
    }
-   else
-   {
-      Rowset rows;
-      Query query = dbConnection->query("SELECT * FROM node");
-      Error error = dbConnection->execute(query, rows);
-      if (error)
-      {
-         error.addProperty("description",
-                           "Could not get nodes due to database error");
-         LOG_ERROR(error);
-      }
-   
-      for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
-      {
-         // host, port, last_seen, status
-         Row& row = *it;
-         std::string host = row.get<std::string>("host");
-         std::string port = std::to_string(row.get<int>("port"));
-         std::string last_seen = row.get<std::string>("last_seen");
-         std::string status = row.get<std::string>("status");
-   
-         json::Object node;
-         node["host"] = host;
-         node["port"] = port;
-         node["last_seen"] = last_seen;
-         node["status"] = status;
-         nodes.push_back(node);
-      }
-   }
-   return nodes;
+   return jsonNodes;
 }
 
 Error initialize()
