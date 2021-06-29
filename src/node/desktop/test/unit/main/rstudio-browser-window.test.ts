@@ -1,5 +1,5 @@
 /*
- * log.test.ts
+ * rstudio-browser-window.test.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -16,14 +16,11 @@
 import { describe } from 'mocha';
 import { assert } from 'chai';
 
-import { FileLogOptions } from '../../../src/core/log';
+import { RStudioBrowserWindow } from '../../../src/main/rstudio-browser-window';
 
-describe('Log', () => {
-  describe('Constructions', () => {
-    it('FileLogOptions construction works', () => {
-      const flo = new FileLogOptions('/somewhere');
-      assert.strictEqual(flo.directory, '/somewhere');
-    });
+describe('RStudioBrowserWindow', () => {
+  it('can be created', () => {
+    const win = new RStudioBrowserWindow();
+    assert.isObject(win);
   });
 });
- 

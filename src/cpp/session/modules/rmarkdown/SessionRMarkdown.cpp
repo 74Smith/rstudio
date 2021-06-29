@@ -725,7 +725,15 @@ private:
       FilePath outputFile = module_context::extractOutputFileCreated
                                                    (targetFile_, allOutput_);
       if (!outputFile.isEmpty())
+      {
+         // record ouptut file
          outputFile_ = outputFile;
+
+         // see if another module wants to handle the preview
+         if (module_context::onHandleRmdPreview(targetFile_, outputFile_))
+            viewerType_ = kRmdViewerTypeNone;
+      }
+
 
       // the process may be terminated normally by the IDE (e.g. to stop the
       // Shiny server); alternately, a termination is considered normal if

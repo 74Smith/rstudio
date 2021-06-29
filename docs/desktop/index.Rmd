@@ -22,7 +22,7 @@ RStudio Desktop requires a previous installation of R version 3.0.1 or higher. I
 ## Installation
 
 ### Microsoft Windows
-RStudio Pro for Windows requires a 64-bit edition of Microsoft Windows 7 or newer.
+RStudio Pro for Windows requires a 64-bit edition of Microsoft Windows 10 or newer.
 
 #### Installer
 Download the self-extracting installer (.exe) and execute it. Follow the prompts in the setup wizard. Administrator access is required to complete the installation. The installer will create a shortcut for RStudio and an Add/Remove Programs entry for uninstall.

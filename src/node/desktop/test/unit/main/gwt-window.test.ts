@@ -1,5 +1,5 @@
 /*
- * app.test.ts
+ * gwt-window.test.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -14,10 +14,13 @@
  */
 
 import { describe } from 'mocha';
+import { assert } from 'chai';
 
-// IMPORTANT: Cannot unit-test app.ts, because it will cause app.WhenReady() to
-// start up RStudio, instead of the tests!
-describe('App', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  describe('No tests (by design)', () => {});
+import { GwtWindow } from '../../../src/main/gwt-window';
+
+describe('GwtWindow', () => {
+  it('can be created', () => {
+    const gwtWin = new GwtWindow();
+    assert.isObject(gwtWin);
+  });
 });

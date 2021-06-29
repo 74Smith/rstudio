@@ -244,11 +244,13 @@ Error addLauncherJob(const json::Object& job,
                 {}, /*status*/
                 {}, /*group*/
                 0, /*progress*/
+                false, /*confirmTermination*/
                 state,
                 jobs::JobType::JobTypeLauncher,
                 cluster,
                 false,/*autoRemove*/
                 R_NilValue, /*actions*/
+                {}, /*cppActions*/
                 false, /*show*/
                 false, /*saveOutput*/
                 tags);
