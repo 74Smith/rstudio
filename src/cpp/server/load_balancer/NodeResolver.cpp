@@ -110,6 +110,9 @@ Error getDefaultHost(const Cluster& cluster,
          resolveIpv4(&node);
          *pIpv4 = node.ipv4;
       }
+      std::string port;
+      getDefaultPort(cluster, &port);
+      LOG_INFO_MESSAGE("Retrieved default address from www-address and www-root-path at " + *pHost + ":" + port);
       return Success();
    }
 
@@ -129,6 +132,7 @@ Error getDefaultHost(const Cluster& cluster,
          *pHost = hostname;
          if (pIpv4 != nullptr)
             *pIpv4 = node.ipv4;
+         LOG_INFO_MESSAGE("Retrieved default address from hostname syscall at " + *pHost + ":" + node.port);
          return Success();
       }
    }
@@ -154,6 +158,7 @@ Error getDefaultHost(const Cluster& cluster,
             *pHost = subjectNameStr;
             if (pIpv4 != nullptr)
                *pIpv4 = node.ipv4;
+            LOG_INFO_MESSAGE("Retrieved default address from SSL certificate at " + *pHost + ":" + port);
             return Success();
          }
       }
@@ -181,6 +186,9 @@ Error getDefaultHost(const Cluster& cluster,
          {
             *pIpv4 = ip.Address;
          }
+         std::string port;
+         getDefaultPort(cluster, &port);
+         LOG_INFO_MESSAGE("Retrieved default address from IP address iteration at " + *pHost + ":" + port);
       }
    }
    return Success();
@@ -257,6 +265,7 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
 
    if (nodeText.empty())
    {
+      LOG_INFO_MESSAGE("www-host-name was not provided - attempting to determine the host for this node.");
       // resolve host before setting any variables so if we fail, an empty node
       // is returned
       Error error = getDefaultHost(cluster, &node.host, &node.ipv4);

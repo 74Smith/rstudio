@@ -995,8 +995,8 @@ Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
    if (error)
       return error;
 
-   LOG_DEBUG_MESSAGE("SQL Executed");
    LOG_DEBUG_MESSAGE(sql);
+   LOG_DEBUG_MESSAGE("SQL Executed");
 
    return Success();
 }
@@ -1019,8 +1019,8 @@ Error execAndProcessQuery(boost::shared_ptr<database::IConnection> pConnection,
       rowCount++;
    }
 
-   LOG_DEBUG_MESSAGE("SQL Executed: " + std::to_string(rowCount) + " rows");
    LOG_DEBUG_MESSAGE(sql);
+   LOG_DEBUG_MESSAGE("SQL Executed: " + std::to_string(rowCount) + " rows");
 
    return Success();
 }

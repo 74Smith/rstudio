@@ -180,12 +180,12 @@ Error Config::read()
                       "[config] section title is no longer required in " +
                       configFile.getAbsolutePath());
                }
-               else
+               else if (!section.empty())
                {
                   return invalidLineError(line, ERROR_LOCATION);
                }
 
-               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-]+)");
+               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-\\.]+)");
                boost::smatch matches;
                if (boost::regex_match(line, matches, re))
                {
@@ -256,6 +256,11 @@ Error Config::read()
                }
             }
          }
+         else if (!wwwHostName.empty())
+         {
+            LOG_INFO_MESSAGE("Attempting to initialize node from wwwHostName: " + wwwHostName);
+         }
+         
 
          // do additional validation
          if (!balancer.empty())
@@ -585,6 +590,7 @@ Error Config::initLocalNode(const std::string& wwwHostName)
 
       localNode_ =
           resolveNode(getNextId(nodes_), localCluster_, wwwHostName);
+      nodes_.push_back(localNode_);
       LOG_INFO_MESSAGE("Starting up new node " + localNode_.id + " at " + localNode_.host + ":" + localNode_.port);
       execQuery(insertNodeSQL(localNode_),
                 "Could not insert node " + localNode_.id + ". ");
