@@ -68,7 +68,7 @@ private:
 
 public:
    core::Error initCluster();
-   core::Error initLocalNode();
+   core::Error initLocalNode(const std::string& wwwHostName);
    core::Error read();
 
    bool isActive() const
@@ -97,7 +97,7 @@ public:
    bool clusterInitialized();
    core::Error queryForCluster();
 
-   bool localNodeInitialized();
+   bool localNodeInitialized(const std::string& wwwHostName);
    core::Error readNode(const std::string& host, const std::string& port, Node* pNode);
 
 private:
@@ -105,8 +105,6 @@ private:
    Cluster localCluster_;
    Node localNode_;
    std::vector<Node> nodes_;
-   std::vector<Node> dbNodes_;
-   Node localDbNode_;
    std::set<std::string> ipAddresses_;
    Balancer balancer_;
    core::FilePath balancerScript_;

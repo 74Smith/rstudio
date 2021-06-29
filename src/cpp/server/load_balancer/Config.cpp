@@ -104,20 +104,19 @@ Error Config::read()
    {
       // clear existing data
       localNode_ = Node();
-      localDbNode_ = Node();
       nodes_.clear();
-      dbNodes_.clear();
       ipAddresses_.clear();
       balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
       diagnostics_ = DiagnosticsNone;
 
       Error error = initCluster();
-      readNodes(&dbNodes_);
+      readNodes(&nodes_);
 
       // check for load balancer config file
       FilePath configFile =
           core::system::xdg::systemConfigFile(kLoadBalancerConfig);
+      std::string wwwHostName;
       if (configFile.exists())
       {
          // determine the port we are listening on
@@ -136,6 +135,7 @@ Error Config::read()
          std::string diagnostics;
          std::string connectionTimeout;
          std::string verifySslCerts;
+         std::vector<Node> legacyNodes;
          BOOST_FOREACH (const std::string& line, lines)
          {
             // skip comments
@@ -152,17 +152,39 @@ Error Config::read()
                {
                   section = name;
                }
-               else
+            }
+            else if (section == "nodes")
+            {
+               LOG_WARNING_MESSAGE("The current Load-Balancing configuration "
+                                   "is no longer used. "
+                                   "Please reference the Admin guide to update "
+                                   "your configuration to avoid "
+                                   "future errors.");
+
+               // We will temporarily attempt to parse this in case it helps us
+               // determine the node's hostname to prevent clients from having
+               // lots of upgrade errors
+               Node node =
+                   resolveNode(getNextId(nodes_), localCluster_, line);
+               if (!node.empty())
                {
-                  return systemError(
-                      boost::system::errc::protocol_error,
-                      "Unknown section name in " kLoadBalancerConfig ": '" +
-                          name + "'.",
-                      ERROR_LOCATION);
+                  legacyNodes.push_back(node);
+                  ipAddresses_.insert(node.ipv4);
                }
             }
-            else if (section == "config")
+            else
             {
+               if (section == "config")
+               {
+                  LOG_INFO_MESSAGE(
+                      "[config] section title is no longer required in " +
+                      configFile.getAbsolutePath());
+               }
+               else
+               {
+                  return invalidLineError(line, ERROR_LOCATION);
+               }
+
                boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-]+)");
                boost::smatch matches;
                if (boost::regex_match(line, matches, re))
@@ -184,11 +206,15 @@ Error Config::read()
                   {
                      verifySslCerts = matches[2];
                   }
+                  else if (name == "www-host-name")
+                  {
+                     wwwHostName = matches[2];
+                  }
                   else
                   {
                      return systemError(
                          boost::system::errc::protocol_error,
-                         "Unrecognized field in [config] section: " + name,
+                         "Unrecognized field in load_balancer file: " + name,
                          ERROR_LOCATION);
                   }
                }
@@ -197,64 +223,38 @@ Error Config::read()
                   return invalidLineError(line, ERROR_LOCATION);
                }
             }
-            else if (section == "nodes")
-            {
-               Node node = resolveNode(getNextId(dbNodes_), localCluster_, line);
-               if (!node.empty())
-               {
-                  nodes_.push_back(node);
-                  ipAddresses_.insert(node.ipv4);
-               }
-               else
-               {
-                  LOG_WARNING_MESSAGE(
-                      "Invalid node specifier found in " kLoadBalancerConfig
-                      ": '" +
-                      line +
-                      "'. This "
-                      "node will be ignored.");
-               }
-            }
-            else
-            {
-               return invalidLineError(line, ERROR_LOCATION);
-            }
          }
 
-         // determine the local ip
-         std::vector<core::system::posix::IpAddress> addresses;
-         error = core::system::ipAddresses(&addresses);
-         if (error)
-            return error;
-         BOOST_FOREACH (const core::system::posix::IpAddress address, addresses)
-         {
-            // create a temporary "node" that represents this host
-            Node localNode(address.Name, address.Address, wwwPort);
+         // parse www-host-name
 
-            // find the node in the cluster that corresponds to it, if we can
-            auto clusterNode =
-                std::find(nodes_.begin(), nodes_.end(), localNode);
-            if (clusterNode != nodes_.end())
+         // If legacy [nodes] section exists in config file, attempt to parse
+         // hostname from that. This code should eventually be removed.
+         if (wwwHostName.empty() && !legacyNodes.empty())
+         {
+            // determine the local ip
+            std::vector<core::system::posix::IpAddress> addresses;
+            error = core::system::ipAddresses(&addresses);
+            if (error)
+               return error;
+            BOOST_FOREACH (const core::system::posix::IpAddress address,
+                           addresses)
             {
-               // note that we need to use the node we found in the cluster (not
-               // the temporary node) since it will have the external hostname
-               localNode_ = *clusterNode;
-               break;
-            }
-         }
+               // create a temporary "node" that represents this host
+               Node localNode(address.Name, address.Address, wwwPort);
 
-         // fatal error if we don't have a local ip
-         if (localNode_.empty())
-         {
-            return systemError(
-                boost::system::errc::address_not_available,
-                "Load balancer configuration error: This server's address and "
-                "port were not found within the list of available nodes. "
-                "Please ensure that the nodes defined in " kLoadBalancerConfig
-                " include one of this machine's "
-                "addresses (use the ifconfig or ip address utility to "
-                "enumerate the addresses)",
-                ERROR_LOCATION);
+               // find the node in the cluster that corresponds to it, if we can
+               auto clusterNode =
+                   std::find(legacyNodes.begin(), legacyNodes.end(), localNode);
+               if (clusterNode != legacyNodes.end())
+               {
+                  // note that we need to use the node we found in the cluster
+                  // (not the temporary node) since it will have the external
+                  // hostname
+                  wwwHostName = clusterNode->host + ":" + clusterNode->port;
+                  LOG_INFO_MESSAGE("Attempting to initialize node from legacy configuration with " + wwwHostName);
+                  break;
+               }
+            }
          }
 
          // do additional validation
@@ -388,23 +388,20 @@ Error Config::read()
                 ERROR_LOCATION);
          }
       }
-      // else
-      if (true)
+      LOG_INFO_MESSAGE("On start up there are " + std::to_string(nodes_.size()) +
+                       " nodes in the database.");
+      error = initLocalNode(wwwHostName);
+      if (error)
       {
-         LOG_INFO_MESSAGE("On start up there are " + std::to_string(dbNodes_.size()) + " nodes in the database.");
-         error = initLocalNode();
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-         else if (localDbNode_.dbStatus == DbNodeStatus::Starting)
-         {
-            localDbNode_.dbStatus = DbNodeStatus::Online;
-            execQuery(updateNodeStatusSQL(&localDbNode_),
-                      "Could not update node status to " +
-                          localNode_.getDbStatus() +
-                          ". Database may contain incorrect status.");
-         }
+         LOG_ERROR(error);
+      }
+      else if (localNode_.dbStatus == DbNodeStatus::Starting)
+      {
+         localNode_.dbStatus = DbNodeStatus::Online;
+         execQuery(updateNodeStatusSQL(&localNode_),
+                   "Could not update node status to " +
+                       localNode_.getDbStatus() +
+                       ". Database may contain incorrect status.");
       }
    }
    END_LOCK_MUTEX
@@ -510,22 +507,20 @@ bool Config::clusterInitialized()
    return !localCluster_.empty();
 }
 
-bool Config::localNodeInitialized()
+bool Config::localNodeInitialized(const std::string& wwwHostName)
 {
-   if (!localDbNode_.empty())
+   if (!localNode_.empty())
       return true;
 
-   Node node;
-   getDefaultHost(localCluster_, &node.host);
-   getDefaultPort(localCluster_, &node.port);
-   Error error = readNode(node.host, node.port, &localDbNode_);
+   Node node = resolveNode(-1, localCluster_, wwwHostName);
+   Error error = readNode(node.host, node.port, &localNode_);
    if (error)
    {
       error.addProperty("description", "Could not verify node is initialized");
       LOG_ERROR(error);
    }
 
-   return !localDbNode_.empty();
+   return !localNode_.empty();
 }
 
 Error Config::readNode(const std::string& host,
@@ -576,12 +571,10 @@ Error Config::initCluster()
    return Success();
 }
 
-Error Config::initLocalNode()
+Error Config::initLocalNode(const std::string& wwwHostName)
 {
-   if (!localNodeInitialized())
+   if (!localNodeInitialized(wwwHostName))
    {
-      LOG_INFO_MESSAGE("Local node not found, performing INSERT");
-
       if (!clusterInitialized())
       {
          return (Error(errc::configCategory(),
@@ -590,21 +583,23 @@ Error Config::initLocalNode()
                        ERROR_LOCATION));
       }
 
-      localDbNode_ = resolveNode(getNextId(dbNodes_), localCluster_, std::string());
-      execQuery(insertNodeSQL(localDbNode_),
-                "Could not insert node with host " + localDbNode_.host + ". ");
+      localNode_ =
+          resolveNode(getNextId(nodes_), localCluster_, wwwHostName);
+      LOG_INFO_MESSAGE("Starting up new node " + localNode_.id + " at " + localNode_.host + ":" + localNode_.port);
+      execQuery(insertNodeSQL(localNode_),
+                "Could not insert node " + localNode_.id + ". ");
    }
    else
    {
-      localDbNode_.dbStatus = DbNodeStatus::Starting;
-      execQuery(updateNodeStatusSQL(&localDbNode_),
+      localNode_.dbStatus = DbNodeStatus::Starting;
+      execQuery(updateNodeStatusSQL(&localNode_),
                 "Could not update node status to " + localNode_.getDbStatus());
 
-      if (localDbNode_.ipv4.empty())
+      if (localNode_.ipv4.empty())
       {
-         resolveIpv4(&localDbNode_);
-         if (localDbNode_.dbStatus != DbNodeStatus::Starting)
-            execQuery(updateNodeStatusSQL(&localDbNode_),
+         resolveIpv4(&localNode_);
+         if (localNode_.dbStatus != DbNodeStatus::Starting)
+            execQuery(updateNodeStatusSQL(&localNode_),
                       "Could not update node status to " +
                           localNode_.getDbStatus());
       }
