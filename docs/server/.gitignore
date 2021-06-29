@@ -19,3 +19,6 @@ _main.html
 _site
 _variables.yml
 _quarto.yml
+
+# Holding on to backup files to help with Quarto conversion
+_backups
