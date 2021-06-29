@@ -15,12 +15,20 @@
 
 import { describe } from 'mocha';
 import { assert } from 'chai';
+import sinon from 'sinon';
+
+import { BrowserWindow } from 'electron';
 
 import { SatelliteWindow } from '../../../src/main/satellite-window';
+import { MainWindow } from '../../../src/main/main-window';
 
 describe('SatelliteWindow', () => {
-  it('can be created', () => {
-    const satelliteWin = new SatelliteWindow();
-    assert.isObject(satelliteWin);
+  it('construction creates a hidden BrowserWindow', () => {
+    const mainWindowStub = sinon.createStubInstance(MainWindow);
+    const browserWin = new BrowserWindow({show: false});
+    const win = new SatelliteWindow(mainWindowStub, 'satellite window', browserWin.webContents);
+    assert.isObject(win);
+    assert.isObject(win.window);
+    assert.isFalse(win.window?.isVisible());
   });
 });

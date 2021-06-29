@@ -1,5 +1,5 @@
 /*
- * rstudio-browser-window.ts
+ * string-utils.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -13,8 +13,6 @@
  *
  */
 
-import { BrowserWindow } from 'electron';
-
-export class RStudioBrowserWindow {
-  window?: BrowserWindow;
+export function removeDups(strings: string[]): string[] {
+  return [...new Set(strings)];
 }

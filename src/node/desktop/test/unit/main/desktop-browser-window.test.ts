@@ -1,5 +1,5 @@
 /*
- * rstudio-browser-window.test.ts
+ * desktop-browser-window.test.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -16,11 +16,13 @@
 import { describe } from 'mocha';
 import { assert } from 'chai';
 
-import { RStudioBrowserWindow } from '../../../src/main/rstudio-browser-window';
+import { DesktopBrowserWindow } from '../../../src/main/desktop-browser-window';
 
-describe('RStudioBrowserWindow', () => {
-  it('can be created', () => {
-    const win = new RStudioBrowserWindow();
+describe('DesktopBrowserWindow', () => {
+  it('construction creates a hidden BrowserWindow', () => {
+    const win = new DesktopBrowserWindow(false, '_blank');
     assert.isObject(win);
+    assert.isObject(win.window);
+    assert.isFalse(win.window?.isVisible());
   });
 });
