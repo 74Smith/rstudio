@@ -253,7 +253,7 @@ ProgramStatus Options::read(int argc,
    {
       // it's an error to run with no server user at all, so presume root
       serverUser_ = "root";
-      LOG_WARNING_MESSAGE("No server user specified, running as root root instead "
+      LOG_WARNING_MESSAGE("No server user specified, running as root instead "
             "(not recommended)");
    }
    else
