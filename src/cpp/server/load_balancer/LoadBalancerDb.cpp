@@ -38,14 +38,38 @@ namespace load_balancer
 
 Error readNodes(std::vector<Node>* pNodes)
 {
-   std::string host;
-   std::string port;
-   return readNodes(host, port, pNodes);
+   return readNodes(std::string(), std::string(), std::string(), pNodes);
+}
+
+Error readNodes(DbNodeStatus status, std::vector<Node>* pNodes)
+{
+   std::string statusString;
+   switch (status)
+   {
+      case DbNodeStatus::Starting:
+         statusString = "Starting";
+      case DbNodeStatus::FailedToResolve:
+         statusString = "Failed to resolve";
+      case DbNodeStatus::Online:
+         statusString = "Online";
+  
+      default:
+         statusString = "Offline";
+   }
+   return readNodes(std::string(), std::string(), statusString, pNodes);
 }
 
 Error readNodes(const std::string& host,
-                  const std::string& port,
-                  std::vector<Node>* pNodes)
+                const std::string& port,
+                std::vector<Node>* pNodes)
+{
+   return readNodes(host, port, std::string(), pNodes);
+}
+
+Error readNodes(const std::string& host,
+                const std::string& port,
+                const std::string& status,
+                std::vector<Node>* pNodes)
 {
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(5),
@@ -58,7 +82,7 @@ Error readNodes(const std::string& host,
    }
 
    Transaction transaction(connection);
-   Error error = execAndProcessQuery(connection, selectNodeSQL(host, port),
+   Error error = execAndProcessQuery(connection, selectNodeSQL(host, port, status),
    [&pNodes](const Row& row)
    {
       Node node;
@@ -114,12 +138,14 @@ std::string selectClusterSQL()
                       "FROM cluster");
 }
 
-std::string selectNodeSQL(const std::string& host, const std::string& port)
+std::string selectNodeSQL(const std::string& host,
+                          const std::string& port,
+                          const std::string& status)
 {
    std::string query("SELECT id as id, cluster_id as cluster_id, host as host, "
                      "port as port, last_seen as last_seen, status as status "
                      "FROM node");
-   if (!host.empty() || !port.empty())
+   if (!host.empty() || !port.empty() || !status.empty())
    {
       query.append(" WHERE ");
       if (!host.empty())
@@ -129,7 +155,15 @@ std::string selectNodeSQL(const std::string& host, const std::string& port)
             query.append(" AND ");
       }
       if (!port.empty())
+      {
          query.append("port = '" + port + "'");
+         if (!status.empty())
+            query.append(" AND ");
+      }
+      if (!status.empty())
+      {
+         query.append("status = '" + status + "'");
+      }
    }
    return query;
 }

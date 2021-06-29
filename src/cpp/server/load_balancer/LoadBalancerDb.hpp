@@ -27,14 +27,24 @@ namespace server {
 namespace load_balancer {
 
 core::Error readNodes(std::vector<Node>* pNodes);
-core::Error readNodes(const std::string& host, const std::string& port, std::vector<Node>* pNodes);
+core::Error readNodes(DbNodeStatus status,
+                      std::vector<Node>* pNodes);
+core::Error readNodes(const std::string& host,
+                      const std::string& port,
+                      std::vector<Node>* pNodes);
+core::Error readNodes(const std::string& host,
+                      const std::string& port,
+                      const std::string& status,
+                      std::vector<Node>* pNodes);
 
 core::Error readHighestNodeId(std::string& pId);
 
 std::string insertNodeSQL(const Node& node);
 
 std::string selectClusterSQL();
-std::string selectNodeSQL(const std::string& host, const std::string& port);
+std::string selectNodeSQL(const std::string& host,
+                          const std::string& port,
+                          const std::string& status);
 
 std::string updateNodeStatusSQL(Node* pNode);
 
