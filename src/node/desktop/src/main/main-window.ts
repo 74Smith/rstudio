@@ -17,25 +17,28 @@ import { BrowserWindow, session } from 'electron';
 import path from 'path';
 import { ChildProcess } from 'child_process';
 
-import { DesktopCallback } from './desktop-callback';
+import { logger } from '../core/logger';
+
+import { GwtCallback } from './gwt-callback';
 import { MenuCallback } from './menu-callback';
 import { PendingWindow } from './pending-window';
 import { RCommandEvaluator } from './r-command-evaluator';
 import { SessionLauncher } from './session-launcher';
+import { ApplicationLaunch } from './application-launch';
 
-// corresponds to DesktopMainWindow.cpp/hpp
-export class MainWindow {
+export class MainWindow { // TODO: extends GwtWindow
   sessionLauncher?: SessionLauncher;
   sessionProcess?: ChildProcess;
+  appLauncher?: ApplicationLaunch;
   window?: BrowserWindow;
-  desktopCallback: DesktopCallback;
+  desktopCallback: GwtCallback;
   menuCallback: MenuCallback;
   quitConfirmed = false;
   workbenchInitialized = false;
   pendingWindows = new Array<PendingWindow>();
 
   constructor(public url: string, public isRemoteDesktop: boolean) {
-    this.desktopCallback = new DesktopCallback(this, this, isRemoteDesktop);
+    this.desktopCallback = new GwtCallback(this, isRemoteDesktop);
     this.menuCallback = new MenuCallback(this);
 
     RCommandEvaluator.setMainWindow(this);
@@ -81,7 +84,7 @@ export class MainWindow {
   invokeCommand(cmdId: string): void {
     this.window?.webContents.executeJavaScript(`window.desktopHooks.invokeCommand("${cmdId}")`)
       .catch(() => {
-        console.error(`Error: failed to execute desktopHooks.invokeCommand("${cmdId}")`);
+        logger().logErrorMessage(`Error: failed to execute desktopHooks.invokeCommand("${cmdId}")`);
       });
   }
 
@@ -114,6 +117,7 @@ export class MainWindow {
         enableRemoteModule: false,
         nodeIntegration: false,
         contextIsolation: true,
+        additionalArguments: ['desktop|desktopInfo|desktopMenuCallback'],
         preload: path.join(__dirname, '../renderer/preload.js'),
       },
     });
