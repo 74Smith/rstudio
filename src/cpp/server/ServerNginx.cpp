@@ -482,11 +482,11 @@ Error initialize()
    if (!ldPath.empty())
       nginxOptions.push_back(std::make_pair("LD_LIBRARY_PATH", ldPath));
 
-   // register the nginx executable with the process monitor
+   // register the nginx executable with the process monitor; run as root if we have privilege
    processMonitor().registerProcess(nginxPath,
                                     std::vector<std::string>(),
                                     nginxOptions,
-                                    true);
+                                    core::system::realUserIsRoot());
    
    return Success();
 }
