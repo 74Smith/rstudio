@@ -1,0 +1,7 @@
+.bg-primary {
+    background-color: #ffffff !important;
+}
+
+.navbar-dark .navbar-nav .show>.nav-link, .navbar-dark .navbar-nav .nav-link.active {
+    color: #000000DE;
+}
