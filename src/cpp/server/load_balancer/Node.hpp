@@ -45,6 +45,9 @@ enum DbNodeStatus
    Offline,
    Starting,
    FailedToResolve,
+   CookieInvalidHash,
+   CookieInvalidPermissions,
+   CookieMissing,
    Online
 };
 
@@ -178,6 +181,12 @@ struct Node
             return "Starting";
          case DbNodeStatus::FailedToResolve:
             return "Failed to resolve";
+         case DbNodeStatus::CookieInvalidHash:
+            return "Invalid secure cookie key";
+         case DbNodeStatus::CookieInvalidPermissions:
+            return "Invalid permissions on secure cookie key";
+         case DbNodeStatus::CookieMissing:
+            return "Missing secure cookie key";
          case DbNodeStatus::Online:
             return "Online";
    
@@ -192,6 +201,12 @@ struct Node
          dbStatus = DbNodeStatus::Online;
       else if (core::string_utils::toUpper(status).compare("FAILED TO RESOLVE") == 0)
          dbStatus = DbNodeStatus::FailedToResolve;
+      else if (core::string_utils::toUpper(status).compare("INVALID SECURE COOKIE KEY") == 0)
+         dbStatus = DbNodeStatus::CookieInvalidHash;
+      else if (core::string_utils::toUpper(status).compare("INVALID PERMISSIONS ON SECURE COOKIE KEY") == 0)
+         dbStatus = DbNodeStatus::CookieInvalidPermissions;
+      else if (core::string_utils::toUpper(status).compare("MISSING SECURE COOKIE KEY") == 0)
+         dbStatus = DbNodeStatus::CookieMissing;
       else if (core::string_utils::toUpper(status).compare("STARTING") == 0)
          dbStatus = DbNodeStatus::Starting;
       else

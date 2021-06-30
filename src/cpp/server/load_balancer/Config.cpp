@@ -38,6 +38,7 @@
 #include <shared_core/SafeConvert.hpp>
 #include <shared_core/json/Json.hpp>
 
+#include "CityHash.hpp"
 #include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
 #include "../ServerDistributedEvents.hpp"
@@ -284,8 +285,12 @@ Error Config::read()
          {
             LOG_INFO_MESSAGE("Attempting to initialize node from wwwHostName: " + wwwHostName);
          }
-         
 
+         error = initLocalNode(wwwHostName);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
          // do additional validation
          if (!balancer.empty())
          {
@@ -370,69 +375,73 @@ Error Config::read()
             verifySslCerts_ = true;
          else
             verifySslCerts_ = (verifySslCerts != "0");
+      }
 
-         // validate that there is a secure-cookie-key and that it
-         // has the correct permissions
-         // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
-         // sudo chmod 0600 /etc/rstudio/secure-cookie-key
-         FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
-         FilePath cookieKey =
-             cookieKeyOverride.isEmpty()
-                 ? core::system::xdg::systemConfigFile("secure-cookie-key")
-                 : cookieKeyOverride;
-         if (cookieKey.exists())
-         {
-            using namespace core::system;
-            FileMode fileMode = FileMode::USER_READ_WRITE_ALL_READ;
-            Error error = cookieKey.getFileMode(fileMode);
-            if (error &&
-                (error.getCode() != boost::system::errc::not_supported))
-               return error;
+      // validate that there is a secure-cookie-key and that it
+      // has the correct permissions
+      // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
+      // sudo chmod 0600 /etc/rstudio/secure-cookie-key
+      FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
+      FilePath cookieKey =
+          cookieKeyOverride.isEmpty()
+              ? core::system::xdg::systemConfigFile("secure-cookie-key")
+              : cookieKeyOverride;
+      if (cookieKey.exists())
+      {
+         using namespace core::system;
+         FileMode fileMode = FileMode::USER_READ_WRITE_ALL_READ;
+         Error error = cookieKey.getFileMode(fileMode);
+         if (error && (error.getCode() != boost::system::errc::not_supported))
+            return error;
 
-            if (fileMode != FileMode::USER_READ_WRITE)
-            {
-               return systemError(
-                   boost::system::errc::permission_denied,
-                   "The config file " + cookieKey.getAbsolutePath() +
-                       " must have "
-                       "user read/write permissions (to protect its contents). "
-                       "Please change it's permissions to user read/write as "
-                       "follows: sudo chmod 0600 " +
-                       cookieKey.getAbsolutePath(),
-                   ERROR_LOCATION);
-            }
-         }
-         else
+         if (fileMode != FileMode::USER_READ_WRITE)
          {
+            updateNodeStatus(CookieInvalidPermissions);
             return systemError(
-                boost::system::errc::no_such_file_or_directory,
+                boost::system::errc::permission_denied,
                 "The config file " + cookieKey.getAbsolutePath() +
-                    " must be "
-                    "provided for all servers defined as load-balancer nodes. "
-                    "Create this file, write a unique key (e.g. a uuid) into "
-                    "it "
-                    "and change it's file permissions to user read/write "
-                    "as follows: sudo chmod 0600 " +
+                    " must have "
+                    "user read/write permissions (to protect its contents). "
+                    "Please change it's permissions to user read/write as "
+                    "follows: sudo chmod 0600 " +
                     cookieKey.getAbsolutePath(),
                 ERROR_LOCATION);
          }
+         uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
+                                  http::secure_cookie::getKey().length());
+         if (std::to_string(hash) != localCluster_.keyHash)
+         {
+            updateNodeStatus(CookieInvalidHash);
+            return Error(errc::configCategory(),
+                         errc::NodeError,
+                         "Could not verify Node's secure cookie key. If the Cluster's key needs "
+                            " to be updated, run 'rstudio-server reset-cookie-key'.",
+                         ERROR_LOCATION);
+         }
       }
-      LOG_INFO_MESSAGE("On start up there are " + std::to_string(nodes_.size()) +
+      else
+      {
+         updateNodeStatus(CookieMissing);
+         return systemError(
+             boost::system::errc::no_such_file_or_directory,
+             "The config file " + cookieKey.getAbsolutePath() +
+                 " must be "
+                 "provided for all servers defined as load-balancer nodes. "
+                 "Create this file, write a unique key (e.g. a uuid) into "
+                 "it "
+                 "and change it's file permissions to user read/write "
+                 "as follows: sudo chmod 0600 " +
+                 cookieKey.getAbsolutePath(),
+             ERROR_LOCATION);
+      }
+
+      if (localNode_.dbStatus == DbNodeStatus::Starting)
+      {
+         updateNodeStatus(DbNodeStatus::Online);
+      }
+      LOG_INFO_MESSAGE("On start up there are " +
+                       std::to_string(nodes_.size()) +
                        " nodes in the database.");
-      error = initLocalNode(wwwHostName);
-      if (error)
-      {
-         LOG_ERROR(error);
-      }
-      else if (localNode_.dbStatus == DbNodeStatus::Starting)
-      {
-         localNode_.dbStatus = DbNodeStatus::Online;
-         execQuery(updateNodeStatusSQL(&localNode_),
-                   "Could not update node status to " +
-                       localNode_.getDbStatus() +
-                       ". Database may contain incorrect status.");
-         onNodeUpdate(localNode_);
-      }
    }
    END_LOCK_MUTEX
 
@@ -643,19 +652,14 @@ Error Config::initLocalNode(const std::string& wwwHostName)
    }
    else
    {
-      localNode_.dbStatus = DbNodeStatus::Starting;
-      execQuery(updateNodeStatusSQL(&localNode_),
-                "Could not update node status to " + localNode_.getDbStatus());
+      updateNodeStatus(DbNodeStatus::Starting);
 
       if (localNode_.ipv4.empty())
       {
          resolveIpv4(&localNode_);
          if (localNode_.dbStatus != DbNodeStatus::Starting)
-            execQuery(updateNodeStatusSQL(&localNode_),
-                      "Could not update node status to " +
-                          localNode_.getDbStatus());
+            updateNodeStatus(DbNodeStatus::Starting);
       }
-      onNodeUpdate(localNode_);
    }
 
    // verify key hash
@@ -710,6 +714,18 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
    END_LOCK_MUTEX
 
    return nodes;
+}
+
+void Config::updateNodeStatus(const DbNodeStatus& status)
+{
+   if (localNode_.dbStatus == status)
+      return;
+
+   localNode_.dbStatus = status;
+   execQuery(updateNodeStatusSQL(&localNode_),
+            "Could not update node status to " + localNode_.getDbStatus() +
+            ". Database may contain incorrect status.");
+   onNodeUpdate(localNode_);
 }
 
 std::ostream& operator<<(std::ostream& os, const Config& config)

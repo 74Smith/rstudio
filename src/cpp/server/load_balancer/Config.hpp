@@ -63,6 +63,8 @@ private:
    Config() : balancer_(BalancerSessions) {}
    friend Config& config();
 
+   void updateNodeStatus(const DbNodeStatus& status);
+
 public:
    core::Error initCluster();
    core::Error initLocalNode(const std::string& wwwHostName);
