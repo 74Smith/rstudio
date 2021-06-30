@@ -23,6 +23,7 @@
 
 #include <shared_core/Error.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/DistributedEvents.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -56,6 +57,7 @@
 #include "NodeStatus.hpp"
 #include "NodeSelector.hpp"
 #include "SessionProxy.hpp"
+#include "../ServerDistributedEvents.hpp"
 #include "../ServerSessionRpc.hpp"
 
 using namespace rstudio::core;
@@ -237,13 +239,39 @@ json::Array getAllNodes()
       json::Object node;
       node["id"] = it->id;
       node["host"] = it->host;
-      node["ipv4"] = it->ipv4;
+      //node["ipv4"] = it->ipv4;
       node["port"] = it->port;
       node["lastSeen"] = it->lastSeen;
       node["status"] = it->getDbStatus();
       jsonNodes.push_back(node);
    }
    return jsonNodes;
+}
+
+
+void handleDistributedEvent(const DistributedEvent& event)
+{
+   const json::Object& data = event.data();
+
+   if (event.type() == DistEvtServerNodeUpdate)
+   {
+      std::string id, host, ipv4, port, lastSeen, status;
+      Error error = json::readObject(data,
+                                     "id", id,
+                                     "host", host,
+                                     "ipv4", ipv4,
+                                     "port", port,
+                                     "lastSeen", lastSeen,
+                                     "status", status);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      Node node(id, host, ipv4, port, lastSeen, status);
+      config().readNodeUpdate(node);
+   }
 }
 
 Error initialize()
@@ -283,6 +311,10 @@ Error initialize()
       // conditions whereby an R session is created simultaneous on more
       // than one node)
       sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
+
+      // add and event handler to learn about status changes from nodes
+      // that happen after the initial database read
+      distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
    }
 
    return Success();

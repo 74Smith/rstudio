@@ -59,9 +59,6 @@ enum Diagnostics
 class Config : boost::noncopyable
 {
 private:
-  
-  //typedef std::map<std::string,std::vector<Cluster>> ClustersById;
-
    // singleton
    Config() : balancer_(BalancerSessions) {}
    friend Config& config();
@@ -70,6 +67,7 @@ public:
    core::Error initCluster();
    core::Error initLocalNode(const std::string& wwwHostName);
    core::Error read();
+   void readNodeUpdate(const Node& node);
 
    bool isActive() const
    {

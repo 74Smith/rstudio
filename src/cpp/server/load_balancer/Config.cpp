@@ -24,6 +24,7 @@
 #include <boost/regex.hpp>
 
 #include <core/Algorithm.hpp>
+#include <core/DistributedEvents.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -35,9 +36,11 @@
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 #include <shared_core/SafeConvert.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
+#include "../ServerDistributedEvents.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -94,6 +97,27 @@ void execQuery(const std::string& query, const std::string& errorDescription)
       error.addProperty("description", errorDescription);
       LOG_ERROR(error);
    }
+}
+
+void onNodeUpdate(const Node& node)
+{
+   // create and send update node event
+   json::Object data;
+   data["id"] = node.id;
+   data["host"] = node.host;
+   data["ipv4"] = node.ipv4;
+   data["port"] = node.port;
+   data["lastSeen"] = node.lastSeen;
+   data["status"] = node.getDbStatus();
+
+   DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
+
+   Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
+                                                          kDistEvtTargetServer,
+                                                          event);
+
+   if (error)
+      LOG_ERROR(error);
 }
 
 } // anonymous namespace
@@ -407,11 +431,32 @@ Error Config::read()
                    "Could not update node status to " +
                        localNode_.getDbStatus() +
                        ". Database may contain incorrect status.");
+         onNodeUpdate(localNode_);
       }
    }
    END_LOCK_MUTEX
 
    return Success();
+}
+
+void Config::readNodeUpdate(const Node& node)
+{
+   auto it = std::find_if(nodes_.begin(), nodes_.end(), [node](const Node& value)
+   {
+      return value.id == node.id;
+   });
+   if (it == nodes_.end())
+   {
+      LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                       " has joined the cluster.");
+      nodes_.push_back(node);
+   }
+   else
+   {
+      LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                       " has been updated.");
+      *it = node;
+   }
 }
 
 Node Config::localNode() const
@@ -594,6 +639,7 @@ Error Config::initLocalNode(const std::string& wwwHostName)
       LOG_INFO_MESSAGE("Starting up new node " + localNode_.id + " at " + localNode_.host + ":" + localNode_.port);
       execQuery(insertNodeSQL(localNode_),
                 "Could not insert node " + localNode_.id + ". ");
+      onNodeUpdate(localNode_);
    }
    else
    {
@@ -609,6 +655,7 @@ Error Config::initLocalNode(const std::string& wwwHostName)
                       "Could not update node status to " +
                           localNode_.getDbStatus());
       }
+      onNodeUpdate(localNode_);
    }
 
    // verify key hash

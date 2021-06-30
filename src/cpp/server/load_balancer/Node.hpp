@@ -94,6 +94,13 @@ struct Node
    {
    }
 
+   Node(const std::string& id, const std::string& host, const std::string& ipv4,
+        const std::string& port, const std::string& lastSeen, const std::string& statusString)
+      : id(id), host(host), ipv4(ipv4), port(port), lastSeen(lastSeen)
+   {
+      setDbStatus(statusString);
+   }
+
    Node(const std::string& node)
    {
       size_t idx = node.find(':');
