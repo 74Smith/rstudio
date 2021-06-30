@@ -46,11 +46,11 @@
 #include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
 
-#include <client/LauncherClient.hpp>
-
 #include "ServerJobLauncher.hpp"
 #include "ServerMultiSession.hpp"
 #include "JobLauncherVerification.hpp"
+
+#include "job_launcher/LauncherClient.hpp"
 
 #define kMinutesPerDay 1440
 

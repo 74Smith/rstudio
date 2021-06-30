@@ -80,6 +80,8 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    auth/ServerAuthHandlerOverlay.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
+   job_launcher/Job.cpp
+   job_launcher/LauncherClient.cpp
    jupyter/Jupyter.cpp
    jupyter/JupyterOptions.cpp
    load_balancer/CityHash.cpp
@@ -195,8 +197,6 @@ target_link_libraries(rserver
    rstudio-core
    rstudio-server-core
    rstudio-monitor
-   rstudio-launcher-impls-lib
-   rstudio-launcher-client-lib
    ${CRASHPAD_LIBRARIES}
    ${SOCI_LIBRARIES}
    ${SERVER_SYSTEM_LIBRARIES}
@@ -371,8 +371,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      rstudio-core
      rstudio-server-core
      rstudio-monitor
-     rstudio-launcher-impls-lib
-     rstudio-launcher-client-lib
      ${CRASHPAD_LIBRARIES}
      ${SOCI_LIBRARIES}
      ${SERVER_SYSTEM_LIBRARIES}

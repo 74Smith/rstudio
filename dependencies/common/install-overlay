@@ -74,8 +74,9 @@ else
    rm $PCRE_TARBALL
 fi
 
-# download saml and openid modules
+# linux specifics
 if [ "$PLATFORM" == "Linux" ]; then
+   # SAML
    SAML_BIN=rserver-saml
    if [ -d $SAML_BIN ]
    then
@@ -92,6 +93,7 @@ if [ "$PLATFORM" == "Linux" ]; then
       rm $SAML_MOD-$SAML_VER.tgz
    fi
 
+   # OPENID
    OPENID_BIN=rserver-openid
    if [ -d $OPENID_BIN ]
    then
@@ -107,6 +109,9 @@ if [ "$PLATFORM" == "Linux" ]; then
       # clean up
       rm $OPENID_MOD-$OPENID_VER.tgz
    fi
+
+   # launcher - requires linux flavor
+   ../install-launcher $1
 fi
 
 # back to install dir
