@@ -19,27 +19,27 @@ import { ChildProcess } from 'child_process';
 
 import { logger } from '../core/logger';
 
-import { GwtCallback } from './gwt-callback';
+import { GwtCallback, PendingQuit } from './gwt-callback';
 import { MenuCallback } from './menu-callback';
 import { PendingWindow } from './pending-window';
 import { RCommandEvaluator } from './r-command-evaluator';
 import { SessionLauncher } from './session-launcher';
 import { ApplicationLaunch } from './application-launch';
 import { GwtWindow } from './gwt-window';
+import { appState } from './app-state';
 
 export class MainWindow extends GwtWindow {
   sessionLauncher?: SessionLauncher;
   sessionProcess?: ChildProcess;
   appLauncher?: ApplicationLaunch;
-  desktopCallback: GwtCallback;
   menuCallback: MenuCallback;
   quitConfirmed = false;
   workbenchInitialized = false;
   pendingWindows = new Array<PendingWindow>();
 
   constructor(url: string, public isRemoteDesktop: boolean) {
-    super(false, '', url, undefined, undefined, isRemoteDesktop, ['desktop', 'desktopMenuCallback']);
-    this.desktopCallback = new GwtCallback(this, isRemoteDesktop);
+    super(false, false, '', url, undefined, undefined, isRemoteDesktop, ['desktop', 'desktopMenuCallback']);
+    appState().gwtCallback = new GwtCallback(this, isRemoteDesktop);
     this.menuCallback = new MenuCallback(this);
 
     RCommandEvaluator.setMainWindow(this);
@@ -94,14 +94,15 @@ export class MainWindow extends GwtWindow {
         } else {
           this.window.setTitle('RStudio');
         }
+        this.avoidMoveCursorIfNecessary();
       })
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
-      .catch(() => {
+      .catch((error) => {
+        logger().logError(error);
       });
   }
 
   collectPendingQuitRequest(): number {
-    return this.desktopCallback.collectPendingQuitRequest();
+    return appState().gwtCallback?.collectPendingQuitRequest() ?? PendingQuit.PendingQuitNone;
   }
 
   createWindow(width: number, height: number): BrowserWindow {
