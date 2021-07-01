@@ -287,8 +287,11 @@ Use a configuration like the following to run in single user mode; in this examp
 # Run the server under the single user account
 server-user=rstudiouser
 
-# Disable authentication altogether (as only one user can authenticate)
+# Disable authentication altogether, since only one user can authenticate
 auth-none=1
+
+# Disable project sharing, since adjusting file permissions requires privilege
+server-project-sharing=0
 
 # Disable PAM sessions, since privilege is required to open and close PAM sessions
 auth-pam-sessions-enabled=0
