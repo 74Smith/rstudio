@@ -67,6 +67,8 @@ private:
 
 public:
    core::Error initCluster();
+   core::Error updateCluster(const Cluster& cluster);
+
    core::Error initLocalNode(const std::string& wwwHostName);
    core::Error read();
    void readNodeUpdate(const Node& node);
@@ -76,6 +78,7 @@ public:
       return !localNode().empty();
    }
 
+   Cluster cluster() const;
    Node localNode() const;
 
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
@@ -102,7 +105,7 @@ public:
 
 private:
    mutable boost::mutex mutex_;
-   Cluster localCluster_;
+   Cluster cluster_;
    Node localNode_;
    std::vector<Node> nodes_;
    std::set<std::string> ipAddresses_;

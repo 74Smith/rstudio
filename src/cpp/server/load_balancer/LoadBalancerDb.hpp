@@ -42,6 +42,8 @@ core::Error readHighestNodeId(std::string& pId);
 std::string insertNodeSQL(const Node& node);
 
 std::string selectClusterSQL();
+Error updateClusterDb(Cluster cluster);
+
 std::string selectNodeSQL(const std::string& host,
                           const std::string& port,
                           const std::string& status);

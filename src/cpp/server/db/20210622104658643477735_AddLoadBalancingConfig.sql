@@ -7,7 +7,7 @@ CREATE TABLE cluster(
    key_hash text,
 
    /* Protocol used to connect between nodes, either "http", "https", or "https_noverify" */
-   protocol text NOT NULL DEFAULT 'http',
+   protocol text DEFAULT 'http',
 
    PRIMARY KEY (id)
 );

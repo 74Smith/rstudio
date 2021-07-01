@@ -621,6 +621,16 @@ void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    pConnection->writeResponse();
 }
 
+void clearCluster(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Object cluster= load_balancer::clearCluster();
+   json::JsonRpcResponse response;
+   response.setResult(cluster);
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
 Error enqueueSessionLaunch(
       boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
       UidType serverUserUid,
@@ -841,6 +851,10 @@ Error initialize()
    // uri handler for getting the status of all nodes
    session_rpc::addHandler("/all-nodes",
                            boost::bind(getAllNodes, _2));
+
+   // uri handler for getting the status of all nodes
+   session_rpc::addHandler("/clear-cluster",
+                           boost::bind(clearCluster, _2));
 
    return Success();
 }

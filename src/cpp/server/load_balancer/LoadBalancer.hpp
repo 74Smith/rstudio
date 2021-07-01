@@ -42,6 +42,7 @@ std::vector<Node> nodes();
 bool isLoadBalanced();
 bool reloadConfiguration();
 core::json::Array getAllNodes();
+core::json::Object clearCluster();
 core::Error initialize();
 
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,

@@ -248,6 +248,16 @@ json::Array getAllNodes()
    return jsonNodes;
 }
 
+json::Object clearCluster()
+{
+   Cluster newCluster("1", "", ClusterProtocol::Undefined);
+   config().updateCluster(newCluster);
+
+   json::Object cluster;
+   cluster["keyHash"] = config().cluster().keyHash;
+   cluster["protocol"] = config().cluster().getProtocolAsString();
+   return cluster;
+}
 
 void handleDistributedEvent(const DistributedEvent& event)
 {

@@ -122,6 +122,21 @@ std::string readHighestNodeId()
    }
 }
 
+Error updateClusterDb(Cluster cluster)
+{
+   boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
+   Transaction transaction(connection);
+   
+   std::string queryStr("UPDATE cluster "
+                        "SET key_hash = '" + cluster.keyHash + "', "
+                        "protocol = '" + cluster.getProtocolAsString() + "'");
+
+   Query query = connection->query(queryStr);
+   Error error = connection->execute(query);
+   transaction.commit();
+   return error;
+}
+
 std::string insertNodeSQL(const Node& node)
 {
    std::string query("INSERT INTO node "

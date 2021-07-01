@@ -190,7 +190,7 @@ Error Config::read()
                // determine the node's hostname to prevent clients from having
                // lots of upgrade errors
                Node node =
-                   resolveNode(getNextId(nodes_), localCluster_, line);
+                   resolveNode(getNextId(nodes_), cluster_, line);
                if (!node.empty())
                {
                   legacyNodes.push_back(node);
@@ -409,7 +409,7 @@ Error Config::read()
          }
          uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
                                   http::secure_cookie::getKey().length());
-         if (std::to_string(hash) != localCluster_.keyHash)
+         if (std::to_string(hash) != cluster_.keyHash)
          {
             updateNodeStatus(CookieInvalidHash);
             return Error(errc::configCategory(),
@@ -475,6 +475,17 @@ Node Config::localNode() const
    END_LOCK_MUTEX
 
    return localNode;
+}
+
+Cluster Config::cluster() const
+{
+   LOG_INFO_MESSAGE("retrieving cluster");
+   Cluster cluster;
+   LOCK_MUTEX(mutex_) { cluster = cluster_; }
+   END_LOCK_MUTEX
+   LOG_INFO_MESSAGE("end lock");
+
+   return cluster;
 }
 
 std::set<std::string> Config::ipAddresses() const
@@ -551,7 +562,7 @@ bool Config::verifySslCerts() const
 
 bool Config::clusterInitialized()
 {
-   if (!localCluster_.empty())
+   if (!cluster_.empty())
       return true;
 
    Cluster cluster;
@@ -563,7 +574,7 @@ bool Config::clusterInitialized()
       LOG_ERROR(error);
    }
 
-   return !localCluster_.empty();
+   return !cluster_.empty();
 }
 
 bool Config::localNodeInitialized(const std::string& wwwHostName)
@@ -571,7 +582,7 @@ bool Config::localNodeInitialized(const std::string& wwwHostName)
    if (!localNode_.empty())
       return true;
 
-   Node node = resolveNode(-1, localCluster_, wwwHostName);
+   Node node = resolveNode(-1, cluster_, wwwHostName);
    Error error = readNode(node.host, node.port, &localNode_);
    if (error)
    {
@@ -609,15 +620,15 @@ Error Config::initCluster()
           server_core::database::getConnection();
       Transaction transaction(connection);
 
-      localCluster_ =
+      cluster_ =
           resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
 
       Query query =
           connection
               ->query("INSERT INTO cluster VALUES (:id, :keyHash, :protocol)")
-              .withInput(localCluster_.id)
-              .withInput(localCluster_.keyHash)
-              .withInput(localCluster_.getProtocolAsString());
+              .withInput(cluster_.id)
+              .withInput(cluster_.keyHash)
+              .withInput(cluster_.getProtocolAsString());
       Error error = connection->execute(query);
       if (error)
       {
@@ -626,7 +637,29 @@ Error Config::initCluster()
       }
       transaction.commit();
    }
+   else if (cluster_.keyHash.empty() || cluster_.protocol == ClusterProtocol::Undefined)
+   {
+      Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
+      updateCluster(cluster);
+   }
 
+   return Success();
+}
+
+Error Config::updateCluster(const Cluster& cluster)
+{
+   if (clusterInitialized())
+   {
+      if (cluster_.keyHash != cluster.keyHash ||
+          (cluster_.protocol != cluster.protocol ||
+           cluster_.protocol == ClusterProtocol::Undefined))
+      {
+         cluster_ = cluster;
+         Error  error = updateClusterDb(cluster_);
+         if (error)
+            return error;
+      }
+   }
    return Success();
 }
 
@@ -643,7 +676,7 @@ Error Config::initLocalNode(const std::string& wwwHostName)
       }
 
       localNode_ =
-          resolveNode(getNextId(nodes_), localCluster_, wwwHostName);
+          resolveNode(getNextId(nodes_), cluster_, wwwHostName);
       nodes_.push_back(localNode_);
       LOG_INFO_MESSAGE("Starting up new node " + localNode_.id + " at " + localNode_.host + ":" + localNode_.port);
       execQuery(insertNodeSQL(localNode_),
@@ -662,14 +695,12 @@ Error Config::initLocalNode(const std::string& wwwHostName)
       }
    }
 
-   // verify key hash
-
    return Success();
 }
 
 Error Config::queryForCluster()
 {
-   localCluster_ = Cluster();
+   cluster_ = Cluster();
    boost::shared_ptr<IConnection> pConnection =
        server_core::database::getConnection();
    Transaction transaction(pConnection);
@@ -687,9 +718,9 @@ Error Config::queryForCluster()
                  ("Unexpected Cluster ID. Expected 1 and found " + id + "."),
                  ERROR_LOCATION));
           }
-          localCluster_.id = id;
-          localCluster_.keyHash = row.get<std::string>("hash");
-          localCluster_.setProtocol(row.get<std::string>("protocol"));
+          cluster_.id = id;
+          cluster_.keyHash = row.get<std::string>("hash");
+          cluster_.setProtocol(row.get<std::string>("protocol"));
        });
    transaction.commit();
 

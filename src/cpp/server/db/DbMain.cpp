@@ -279,6 +279,30 @@ Error listNodes()
    return Success();
 }
 
+Error refreshCluster()
+{
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/clear-cluster", json::Array(), &response);
+   if (error)
+      return error;
+
+   json::Value result = response.result();
+   if (result.isObject())
+   {
+      json::Object obj = result.getObject();
+      std::string keyHash = obj["keyHash"].getString();
+      std::string protocol = obj["protocol"].getString();
+
+      if (keyHash.empty() && protocol.empty())
+         std::cout << "Cluster has been cleared." << std::endl;
+      else
+         std::cout << "An unknown error occured, and the cluster was not cleared."
+                      "All nodes should be offline when running this command." << std::endl;
+   }
+
+   return Success();
+}
+
 int main(int argc, char * const argv[])
 {
    try
@@ -363,6 +387,15 @@ int main(int argc, char * const argv[])
       else if (options.command() == "list-nodes")
       {
          Error error = listNodes();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "refresh-cluster")
+      {
+         Error error = refreshCluster();
          if (error)
          {
             LOG_ERROR(error);

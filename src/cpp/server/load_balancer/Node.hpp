@@ -35,6 +35,7 @@ namespace load_balancer {
 
 enum ClusterProtocol
 {
+   Undefined,
    Http,
    Https,
    HttpsNoVerify
@@ -53,6 +54,12 @@ enum DbNodeStatus
 
 struct Cluster
 {
+   Cluster() {}
+   Cluster(std::string id, std::string keyHash, ClusterProtocol protocol)
+      : id(id), keyHash(keyHash), protocol(protocol)
+   {
+   }
+
    std::string id;
    std::string keyHash;
    ClusterProtocol protocol;
@@ -67,8 +74,10 @@ struct Cluster
             return "Https";
          case ClusterProtocol::HttpsNoVerify:
             return "HttpsNoVerify";
-         default:
+         case ClusterProtocol::Http:
             return "Http";
+         default:
+            return "";
      }
    }
 
@@ -78,8 +87,10 @@ struct Cluster
          protocol = ClusterProtocol::Https;
       else if (string_utils::toUpper(value).compare("HTTPSNOVERIFY") == 0)
          protocol = ClusterProtocol::HttpsNoVerify;
-      else
+      else if (string_utils::toUpper(value).compare("HTTP") == 0)
          protocol =  ClusterProtocol::Http;
+      else
+         protocol = ClusterProtocol::Undefined;
    }
 };
 
