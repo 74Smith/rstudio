@@ -168,7 +168,8 @@ public:
       {
          profileTree_.clear();
 
-         profileFile_ = core::system::xdg::systemConfigFile("profiles").getAbsolutePath();
+         profileFile_ = core::system::xdg::findSystemConfigFile(
+               "user profiles", "profiles").getAbsolutePath();
          if (FilePath::exists(profileFile_))
          {
             try

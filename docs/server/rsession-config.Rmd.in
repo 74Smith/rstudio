@@ -183,6 +183,30 @@ Specifies whether the session should be allowed to suspend when a user has enter
 Type: bool  
 Default: `0  `
   
+#### **session-async-rpc-enabled**   
+Enables async responses to rpc requests to prevent connection logjams in the browser, allowing interrupt of busy sessions  
+  
+Type: bool  
+Default: `1  `
+  
+#### **session-async-rpc-timeout-ms**   
+Duration in millis before requests are converted to async - i.e. how fast will the server free up connections when it's busy  
+  
+Type: int  
+Default: `200  `
+  
+#### **session-handle-offline-enabled**   
+Enables offline request handling. When the R session is busy, some requests are allowed to run  
+  
+Type: bool  
+Default: `1  `
+  
+#### **session-handle-offline-timeout-ms**   
+Duration in millis before requests that can be handled offline are processed by the offline handler thread.  
+  
+Type: int  
+Default: `200  `
+  
 
 ### *allow* Settings
 

@@ -72,7 +72,8 @@ Error Config::read()
       diagnostics_ = DiagnosticsNone;
 
       // check for load balancer config file
-      FilePath configFile = core::system::xdg::systemConfigFile(kLoadBalancerConfig);
+      FilePath configFile = core::system::xdg::findSystemConfigFile(
+            "load balancing configuration", kLoadBalancerConfig);
       if (configFile.exists())
       {
          // determine the port we are listening on
@@ -294,7 +295,9 @@ Error Config::read()
          // sudo chmod 0600 /etc/rstudio/secure-cookie-key
          FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
          FilePath cookieKey = cookieKeyOverride.isEmpty() ?
-                                 core::system::xdg::systemConfigFile("secure-cookie-key") :
+                                 core::system::xdg::findSystemConfigFile(
+                                       "secure cookie key", 
+                                       "secure-cookie-key") :
                                  cookieKeyOverride;
          if (cookieKey.exists())
          {

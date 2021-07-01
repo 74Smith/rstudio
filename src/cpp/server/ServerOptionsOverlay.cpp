@@ -369,7 +369,8 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    // see if there is a file with the kAuthProxyUserHeader value in
    // it (this would take precedence over the option)
-   FilePath secureUserHeaderPath = core::system::xdg::systemConfigFile("secure-proxy-user-header");
+   FilePath secureUserHeaderPath = core::system::xdg::findSystemConfigFile(
+         "secure proxy header", "secure-proxy-user-header");
    if (secureUserHeaderPath.exists())
    {
       std::string headerName;

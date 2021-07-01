@@ -42,6 +42,7 @@
 
 #define kAuthGoogleSignIn "auth-google-sign-in"
 #define kAuthGoogleCallback "auth-google-callback"
+#define kGoogleClientSecretFile "google-client-secret"
 
 using namespace rstudio::core;
 
@@ -54,7 +55,7 @@ namespace {
 
 FilePath clientSecretPath()
 {
-   return core::system::xdg::systemConfigFile("google-client-secret");
+   return core::system::xdg::systemConfigFile(kGoogleClientSecretFile);
 }
 
 struct ClientSecret
@@ -71,7 +72,9 @@ ClientSecret& clientSecret()
 
    if (instance.empty())
    {
-      FilePath secretFilePath = clientSecretPath();
+      FilePath secretFilePath = 
+         core::system::xdg::findSystemConfigFile("Google client secret", 
+               kGoogleClientSecretFile);
       core::Settings settings;
       Error error = settings.initialize(secretFilePath);
       if (error)

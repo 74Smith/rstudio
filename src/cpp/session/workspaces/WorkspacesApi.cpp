@@ -147,7 +147,8 @@ struct SessionInfo
 void copyVSCodeUserSettingsTemplate()
 {
    // load user settings template
-   FilePath templatePath = core::system::xdg::systemConfigFile("vscode-user-settings.json");
+   FilePath templatePath = core::system::xdg::findSystemConfigFile(
+         "VS Code user settings", "vscode-user-settings.json");
    if (!templatePath.exists())
       return;
 
