@@ -81,7 +81,6 @@ Error readNodes(const std::string& host,
       return Success();
    }
 
-   Transaction transaction(connection);
    Error error = execAndProcessQuery(connection, selectNodeSQL(host, port, status),
    [&pNodes](const Row& row)
    {
@@ -94,7 +93,6 @@ Error readNodes(const std::string& host,
       node.setDbStatus(row.get<std::string>("status"));
       pNodes->push_back(node);
    });
-   transaction.commit();
    return Success();
 }
 
@@ -106,11 +104,9 @@ std::string readHighestNodeId()
                      "FETCH FIRST ROW ONLY");
 
    boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
-   Transaction transaction(connection);
 
    Rowset rows;
    Error error = execQuery(connection, query, &rows);
-   transaction.commit();
    RowsetIterator it = rows.begin();
    if (it == rows.end())
    {
@@ -125,7 +121,6 @@ std::string readHighestNodeId()
 Error updateClusterDb(Cluster cluster)
 {
    boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
-   Transaction transaction(connection);
    
    std::string queryStr("UPDATE cluster "
                         "SET key_hash = '" + cluster.keyHash + "', "
@@ -133,7 +128,6 @@ Error updateClusterDb(Cluster cluster)
 
    Query query = connection->query(queryStr);
    Error error = connection->execute(query);
-   transaction.commit();
    return error;
 }
 

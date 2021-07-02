@@ -90,9 +90,7 @@ void execQuery(const std::string& query, const std::string& errorDescription)
 {
    boost::shared_ptr<IConnection> pConnection =
        server_core::database::getConnection();
-   Transaction transaction(pConnection);
    Error error = execQuery(pConnection, query);
-   transaction.commit();
    if (error)
    {
       error.addProperty("description", errorDescription);
@@ -618,7 +616,6 @@ Error Config::initCluster()
    {
       boost::shared_ptr<IConnection> connection =
           server_core::database::getConnection();
-      Transaction transaction(connection);
 
       cluster_ =
           resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
@@ -635,7 +632,6 @@ Error Config::initCluster()
          error.addProperty("description", "Could not insert cluster table");
          return error;
       }
-      transaction.commit();
    }
    else if (cluster_.keyHash.empty() || cluster_.protocol == ClusterProtocol::Undefined)
    {
@@ -703,7 +699,6 @@ Error Config::queryForCluster()
    cluster_ = Cluster();
    boost::shared_ptr<IConnection> pConnection =
        server_core::database::getConnection();
-   Transaction transaction(pConnection);
    execAndProcessQuery(
        pConnection,
        selectClusterSQL(),
@@ -722,7 +717,6 @@ Error Config::queryForCluster()
           cluster_.keyHash = row.get<std::string>("hash");
           cluster_.setProtocol(row.get<std::string>("protocol"));
        });
-   transaction.commit();
 
    return Success();
 }
