@@ -19,6 +19,8 @@
 #include <string>
 #include <vector>
 
+#include <core/Database.hpp>
+
 #include <shared_core/Error.hpp>
 #include "Node.hpp"
 
@@ -26,28 +28,29 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-core::Error readNodes(std::vector<Node>* pNodes);
+core::Error readNodes(std::vector<Node>* pNodes,
+                      boost::shared_ptr<database::IConnection> pConnection);
 core::Error readNodes(DbNodeStatus status,
-                      std::vector<Node>* pNodes);
+                      std::vector<Node>* pNodes,
+                      boost::shared_ptr<database::IConnection> pConnection);
 core::Error readNodes(const std::string& host,
                       const std::string& port,
-                      std::vector<Node>* pNodes);
+                      std::vector<Node>* pNodes,
+                      boost::shared_ptr<database::IConnection> pConnection);
 core::Error readNodes(const std::string& host,
                       const std::string& port,
                       const std::string& status,
-                      std::vector<Node>* pNodes);
+                      std::vector<Node>* pNodes,
+                      boost::shared_ptr<database::IConnection> pConnection);
 
-core::Error readHighestNodeId(std::string& pId);
+Error updateClusterDb(Cluster cluster,
+                      boost::shared_ptr<database::IConnection> pConnection);
 
 std::string insertNodeSQL(const Node& node);
-
 std::string selectClusterSQL();
-Error updateClusterDb(Cluster cluster);
-
 std::string selectNodeSQL(const std::string& host,
                           const std::string& port,
                           const std::string& status);
-
 std::string updateNodeStatusSQL(Node* pNode);
 
 } // namespace load_balancer

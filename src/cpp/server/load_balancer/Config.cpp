@@ -132,9 +132,10 @@ Error Config::read()
       balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
       diagnostics_ = DiagnosticsNone;
+      ptrConnection_ = server_core::database::getConnection();
 
       Error error = initCluster();
-      readNodes(&nodes_);
+      readNodes(&nodes_, ptrConnection_);
 
       // check for load balancer config file
       FilePath configFile =
@@ -596,7 +597,7 @@ Error Config::readNode(const std::string& host,
                        Node* pNode)
 {
    std::vector<Node> nodes;
-   Error error = readNodes(host, port, &nodes);
+   Error error = readNodes(host, port, &nodes, ptrConnection_);
    if (error)
    {
       error.addProperty("description",
@@ -651,7 +652,7 @@ Error Config::updateCluster(const Cluster& cluster)
            cluster_.protocol == ClusterProtocol::Undefined))
       {
          cluster_ = cluster;
-         Error  error = updateClusterDb(cluster_);
+         Error  error = updateClusterDb(cluster_, ptrConnection_);
          if (error)
             return error;
       }

@@ -114,6 +114,8 @@ private:
    Diagnostics diagnostics_;
    boost::posix_time::time_duration connectionTimeout_;
    bool verifySslCerts_;
+
+   boost::shared_ptr<database::IConnection> ptrConnection_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

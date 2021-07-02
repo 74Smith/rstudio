@@ -19,8 +19,6 @@
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
-#include <core/Database.hpp>
-
 #include <server_core/ServerDatabase.hpp>
 
 #include "LoadBalancerDb.hpp"
@@ -36,12 +34,28 @@ namespace server
 namespace load_balancer
 {
 
-Error readNodes(std::vector<Node>* pNodes)
+namespace
 {
-   return readNodes(std::string(), std::string(), std::string(), pNodes);
+   void verifyConnection(boost::shared_ptr<IConnection> pConnection)
+   {
+      if (!pConnection)
+      {
+         if (!server_core::database::getConnection(boost::posix_time::seconds(5),
+                                                   &pConnection))
+            LOG_ERROR_MESSAGE("Timeout occured while trying to connect to database.");
+      }
+   }
+} // anonymous namespace
+
+Error readNodes(std::vector<Node>* pNodes,
+                boost::shared_ptr<IConnection> pConnection)
+{
+   return readNodes(std::string(), std::string(), std::string(), pNodes, pConnection);
 }
 
-Error readNodes(DbNodeStatus status, std::vector<Node>* pNodes)
+Error readNodes(DbNodeStatus status,
+                std::vector<Node>* pNodes,
+                boost::shared_ptr<IConnection> pConnection)
 {
    std::string statusString;
    switch (status)
@@ -56,32 +70,24 @@ Error readNodes(DbNodeStatus status, std::vector<Node>* pNodes)
       default:
          statusString = "Offline";
    }
-   return readNodes(std::string(), std::string(), statusString, pNodes);
+   return readNodes(std::string(), std::string(), statusString, pNodes, pConnection);
 }
 
 Error readNodes(const std::string& host,
                 const std::string& port,
-                std::vector<Node>* pNodes)
+                std::vector<Node>* pNodes, boost::shared_ptr<IConnection> pConnection)
 {
-   return readNodes(host, port, std::string(), pNodes);
+   return readNodes(host, port, std::string(), pNodes, pConnection);
 }
 
 Error readNodes(const std::string& host,
                 const std::string& port,
                 const std::string& status,
-                std::vector<Node>* pNodes)
+                std::vector<Node>* pNodes, boost::shared_ptr<IConnection> pConnection)
 {
-   boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5),
-                                             &connection))
-   {
-      LOG_ERROR_MESSAGE(
-          "Could not get nodes -"
-          "timed out while attempting to get database dbConnection");
-      return Success();
-   }
+   verifyConnection(pConnection);
 
-   Error error = execAndProcessQuery(connection, selectNodeSQL(host, port, status),
+   Error error = execAndProcessQuery(pConnection, selectNodeSQL(host, port, status),
    [&pNodes](const Row& row)
    {
       Node node;
@@ -96,38 +102,15 @@ Error readNodes(const std::string& host,
    return Success();
 }
 
-std::string readHighestNodeId()
+Error updateClusterDb(Cluster cluster, boost::shared_ptr<database::IConnection> pConnection)
 {
-   std::string query("SELECT id "
-                     "FROM node "
-                     "ORDER BY id DESC "
-                     "FETCH FIRST ROW ONLY");
-
-   boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
-
-   Rowset rows;
-   Error error = execQuery(connection, query, &rows);
-   RowsetIterator it = rows.begin();
-   if (it == rows.end())
-   {
-      return "";
-   }
-   else
-   {
-      return it->get<std::string>("id");
-   }
-}
-
-Error updateClusterDb(Cluster cluster)
-{
-   boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
-   
+   verifyConnection(pConnection);
    std::string queryStr("UPDATE cluster "
                         "SET key_hash = '" + cluster.keyHash + "', "
                         "protocol = '" + cluster.getProtocolAsString() + "'");
 
-   Query query = connection->query(queryStr);
-   Error error = connection->execute(query);
+   Query query = pConnection->query(queryStr);
+   Error error = pConnection->execute(query);
    return error;
 }
 

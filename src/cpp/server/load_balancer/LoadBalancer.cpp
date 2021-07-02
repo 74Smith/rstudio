@@ -231,7 +231,8 @@ bool reloadConfiguration()
 json::Array getAllNodes()
 {
    std::vector<Node> nodes;
-   Error error = readNodes(&nodes);
+   boost::shared_ptr<IConnection> connection;
+   Error error = readNodes(&nodes, connection);
 
    json::Array jsonNodes;
    for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
