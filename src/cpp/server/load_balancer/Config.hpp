@@ -108,7 +108,6 @@ private:
    Cluster cluster_;
    Node localNode_;
    std::vector<Node> nodes_;
-   std::set<std::string> ipAddresses_;
    Balancer balancer_;
    core::FilePath balancerScript_;
    Diagnostics diagnostics_;

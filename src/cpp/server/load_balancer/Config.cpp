@@ -129,7 +129,6 @@ Error Config::read()
       // clear existing data
       localNode_ = Node();
       nodes_.clear();
-      ipAddresses_.clear();
       balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
       diagnostics_ = DiagnosticsNone;
@@ -194,7 +193,6 @@ Error Config::read()
                if (!node.empty())
                {
                   legacyNodes.push_back(node);
-                  ipAddresses_.insert(node.ipv4);
                }
             }
             else
@@ -498,7 +496,8 @@ std::set<std::string> Config::ipAddresses() const
    {
       BOOST_FOREACH (const Node& node, nodes_)
       {
-         ipAddresses.insert(node.ipv4);
+         if (node.dbStatus == DbNodeStatus::Online)
+            ipAddresses.insert(node.ipv4);
       }
    }
    END_LOCK_MUTEX
