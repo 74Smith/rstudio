@@ -111,6 +111,7 @@ void onNodeUpdate(const Node& node)
 
    DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
 
+   LOG_INFO_MESSAGE("Send node update distributed event");
    Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
                                                           kDistEvtTargetServer,
                                                           event);
@@ -441,6 +442,9 @@ Error Config::read()
       LOG_INFO_MESSAGE("On start up there are " +
                        std::to_string(nodes_.size()) +
                        " nodes in the database.");
+      // read nodes again to get our latest updates
+      nodes_.clear();
+      readNodes(&nodes_, ptrConnection_);
    }
    END_LOCK_MUTEX
 
@@ -490,7 +494,13 @@ Cluster Config::cluster() const
 std::set<std::string> Config::ipAddresses() const
 {
    std::set<std::string> ipAddresses;
-   LOCK_MUTEX(mutex_) { ipAddresses = ipAddresses_; }
+   LOCK_MUTEX(mutex_)
+   {
+      BOOST_FOREACH (const Node& node, nodes_)
+      {
+         ipAddresses.insert(node.ipv4);
+      }
+   }
    END_LOCK_MUTEX
 
    return ipAddresses;

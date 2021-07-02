@@ -269,6 +269,7 @@ void handleDistributedEvent(const DistributedEvent& event)
 
    if (event.type() == DistEvtServerNodeUpdate)
    {
+      LOG_INFO_MESSAGE("Received node update distributed event");
       std::string id, host, ipv4, port, lastSeen, status;
       Error error = json::readObject(data,
                                      "id", id,
