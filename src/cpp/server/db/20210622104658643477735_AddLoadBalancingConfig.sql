@@ -26,6 +26,9 @@ CREATE TABLE node(
   /* Port to connect to; defaults to 443 for https and 8787 for http */
   port text,
 
+  /* IP address if resolved from host */
+  ipv4 text,
+
   /* The date time the the node was last seen */
   last_seen text,
   

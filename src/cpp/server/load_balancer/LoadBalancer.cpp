@@ -231,8 +231,10 @@ bool reloadConfiguration()
 json::Array getAllNodes()
 {
    std::vector<Node> nodes;
-   boost::shared_ptr<IConnection> connection;
+   boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
    Error error = readNodes(&nodes, connection);
+   if (error)
+      LOG_ERROR(error);
 
    json::Array jsonNodes;
    for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
@@ -240,11 +242,12 @@ json::Array getAllNodes()
       json::Object node;
       node["id"] = it->id;
       node["host"] = it->host;
-      //node["ipv4"] = it->ipv4;
+      node["ipv4"] = it->ipv4;
       node["port"] = it->port;
       node["lastSeen"] = it->lastSeen;
       node["status"] = it->getDbStatus();
       jsonNodes.push_back(node);
+      LOG_INFO_MESSAGE("Pushed back node >" + it->id + "<");
    }
    return jsonNodes;
 }

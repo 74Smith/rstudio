@@ -36,12 +36,12 @@ namespace load_balancer
 
 namespace
 {
-   void verifyConnection(boost::shared_ptr<IConnection> pConnection)
+   void verifyConnection(boost::shared_ptr<IConnection>* pConnection)
    {
-      if (!pConnection)
+      if (!*pConnection)
       {
          if (!server_core::database::getConnection(boost::posix_time::seconds(5),
-                                                   &pConnection))
+                                                   pConnection))
             LOG_ERROR_MESSAGE("Timeout occured while trying to connect to database.");
       }
    }
@@ -85,7 +85,7 @@ Error readNodes(const std::string& host,
                 const std::string& status,
                 std::vector<Node>* pNodes, boost::shared_ptr<IConnection> pConnection)
 {
-   verifyConnection(pConnection);
+   verifyConnection(&pConnection);
 
    Error error = execAndProcessQuery(pConnection, selectNodeSQL(host, port, status),
    [&pNodes](const Row& row)
@@ -95,6 +95,7 @@ Error readNodes(const std::string& host,
       node.clusterId = row.get<std::string>("cluster_id");
       node.host = row.get<std::string>("host");
       node.port = row.get<std::string>("port");
+      node.ipv4 = row.get<std::string>("ipv4");
       node.lastSeen = row.get<std::string>("last_seen");
       node.setDbStatus(row.get<std::string>("status"));
       pNodes->push_back(node);
@@ -104,7 +105,7 @@ Error readNodes(const std::string& host,
 
 Error updateClusterDb(Cluster cluster, boost::shared_ptr<database::IConnection> pConnection)
 {
-   verifyConnection(pConnection);
+   verifyConnection(&pConnection);
    std::string queryStr("UPDATE cluster "
                         "SET key_hash = '" + cluster.keyHash + "', "
                         "protocol = '" + cluster.getProtocolAsString() + "'");
@@ -119,8 +120,8 @@ std::string insertNodeSQL(const Node& node)
    std::string query("INSERT INTO node "
                      "VALUES ('" +
                      node.id + "', '" + node.clusterId + "', '" + node.host +
-                     "', '" + node.port + "', '" + node.lastSeen + "', '" +
-                     node.getDbStatus() + "')");
+                     "', '" + node.port + "', '" + node.ipv4 + "', '" + node.lastSeen +
+                      "', '" + node.getDbStatus() + "')");
    return query;
 }
 
@@ -135,7 +136,7 @@ std::string selectNodeSQL(const std::string& host,
                           const std::string& status)
 {
    std::string query("SELECT id as id, cluster_id as cluster_id, host as host, "
-                     "port as port, last_seen as last_seen, status as status "
+                     "port as port, ipv4 as ipv4, last_seen as last_seen, status as status "
                      "FROM node");
    if (!host.empty() || !port.empty() || !status.empty())
    {

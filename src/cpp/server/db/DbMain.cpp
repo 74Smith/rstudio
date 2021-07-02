@@ -254,6 +254,7 @@ Error listNodes()
 
    std::cout << std::setw(12) << std::left << "ID"
              << std::setw(30) << std::left << "Host"
+             << std::setw(20) << std::left << "IPv4"
              << std::setw(8) << std::left << "Port"
              << std::setw(10) << std::left << "Status"
              << std::setw(20) << std::left << "Last Seen" << std::endl;
@@ -265,12 +266,14 @@ Error listNodes()
       json::Object nodeObj = val.getObject();
       std::string id = nodeObj["id"].getString();
       std::string host = nodeObj["host"].getString();
+      std::string ipv4 = nodeObj["ipv4"].getString();
       std::string port = nodeObj["port"].getString();
       std::string lastSeen = nodeObj["lastSeen"].getString();
       std::string status = nodeObj["status"].getString();
 
       std::cout << std::setw(12) << std::left << id
                 << std::setw(30) << std::left << host
+                << std::setw(20) << std::left << ipv4
                 << std::setw(8) << std::left << port
                 << std::setw(10) << std::left << status
                 << std::setw(20) << std::left << lastSeen << std::endl;
