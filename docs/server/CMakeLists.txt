@@ -38,6 +38,7 @@ endif()
 configure_file(build-book.sh.in ${CMAKE_CURRENT_SOURCE_DIR}/build-book.sh)
 configure_file(_quarto.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/_quarto.yml)
 configure_file(cover.tex.in ${CMAKE_CURRENT_SOURCE_DIR}/cover.tex)
+configure_file(_variables.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/_variables.yml)
 
 # build book
 add_custom_target(build_book ALL)
