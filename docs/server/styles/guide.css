@@ -3,7 +3,6 @@
   width: 60%;
 }
 
-.pro-header > title:after,
 .pro-header > h1:after,
 .pro-header > h2:after,
 .pro-header > h3:after,
@@ -14,7 +13,6 @@
     top: -0.5em;
 }
 
-.pro-header > title:after,
 .pro-header > h1:after,
 .pro-header > h2:after,
 .pro-header > h3:after,
