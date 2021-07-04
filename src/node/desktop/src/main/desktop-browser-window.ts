@@ -16,7 +16,10 @@
 import { BrowserWindow, WebContents } from 'electron';
 
 import path from 'path';
+import { EventEmitter } from 'stream';
 import { logger } from '../core/logger';
+import { executeJavaScript } from './utils';
+import { WebView } from './web-view';
 
 /**
  * Base class for browser-based windows. Subclasses include GwtWindow, SecondaryWindow,
@@ -25,12 +28,15 @@ import { logger } from '../core/logger';
  * Porting note: This corresponds to a combination of the QMainWindow/BrowserWindow and 
  * QWebEngineView/WebView in the Qt desktop app.
  */
-export class DesktopBrowserWindow {
+export class DesktopBrowserWindow extends EventEmitter {
+  static WINDOW_DESTROYED = 'desktop-browser-window_destroyed';
+
   window: BrowserWindow;
+  webView: WebView;
 
   /**
    * @param adjustTitle Automatically set window title to match web page title
-   * @param name 
+   * @param name  Internal window name (or an empty string)
    * @param baseUrl 
    * @param parent 
    * @param opener 
@@ -40,13 +46,14 @@ export class DesktopBrowserWindow {
   constructor(
     private showToolbar: boolean,
     private adjustTitle: boolean,
-    private name: string,
+    protected name: string,
     private baseUrl?: string,
     private parent?: DesktopBrowserWindow,
     private opener?: WebContents,
     private allowExternalNavigate = false,
     addApiKeys: string[] = []
   ) {
+    super();
     const apiKeys = [['desktopInfo', ...addApiKeys].join('|')];
     this.window = new BrowserWindow({
       // https://github.com/electron/electron/blob/master/docs/faq.md#the-font-looks-blurry-what-is-this-and-what-can-i-do
@@ -61,25 +68,57 @@ export class DesktopBrowserWindow {
       show: false
     });
 
-    this.window.webContents.on('page-title-updated', (event, title, explicitSet) => {
+    this.webView = new WebView(this.window.webContents, baseUrl, allowExternalNavigate);
+    this.webView.webContents.on('page-title-updated', (event, title, explicitSet) => {
       this.adjustWindowTitle(title, explicitSet);
     });
-    this.window.webContents.on('did-finish-load', () => {
+    this.webView.webContents.on('did-finish-load', () => {
       this.finishLoading(true);
     });
-    this.window.webContents.on('did-fail-load', () => {
+    this.webView.webContents.on('did-fail-load', () => {
       this.finishLoading(false);
+    });
+    this.window.on('close', this.closeEvent.bind(this));
+    this.window.on('closed', () => {
+      this.emit(DesktopBrowserWindow.WINDOW_DESTROYED);
     });
 
     // set zoom factor
     // TODO: double zoomLevel = options().zoomLevel();
     const zoomLevel = 1.0;
-    this.window.webContents.setZoomFactor(zoomLevel);
+    this.webView.webContents.setZoomFactor(zoomLevel);
 
     if (this.showToolbar) {
       logger().logDebug('toolbar NYI');
       // TODO: add another BrowserView to hold an HTML-based toolbar?
     }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  closeEvent(event: Electron.Event): void {
+    if (!this.opener) {
+      // if we don't know where we were opened from, check window.opener
+      // (note that this could also be empty)
+      const cmd =
+        `if (window.opener && window.opener.unregisterDesktopChildWindow)
+           window.opener.unregisterDesktopChildWindow('${this.name}');`;
+      this.executeJavaScript(cmd).catch((error) => {
+        logger().logError(error);
+      });
+    } else {
+      // if we do know where we were opened from and it has the appropriate
+      // handlers, let it know we're closing
+      const cmd =
+        `if (window.unregisterDesktopChildWindow)
+           window.unregisterDesktopChildWindow('${this.name}');`;
+      this.executeJavaScript(cmd).catch((error) => {
+        logger().logError(error);
+      });
+    }
+
+    // forward the close event to the page
+    // TODO
+    // webPage()->event(event);
   }
 
   adjustWindowTitle(title: string, explicitSet: boolean): void {
@@ -90,7 +129,7 @@ export class DesktopBrowserWindow {
 
   syncWindowTitle(): void {
     if (this.adjustTitle) {
-      this.window.setTitle(this.window.webContents.getTitle());
+      this.window.setTitle(this.webView.webContents.getTitle());
     }
   }
 
@@ -105,13 +144,34 @@ export class DesktopBrowserWindow {
       const cmd =
         `if (window.opener && window.opener.registerDesktopChildWindow)
          window.opener.registerDesktopChildWindow('${this.name}', window);`;
-      this.window.webContents.executeJavaScript(cmd);
+      this.executeJavaScript(cmd).catch((error) => {
+        logger().logError(error);
+      });
     }
   }
 
   avoidMoveCursorIfNecessary(): void {
     if (process.platform === 'darwin') {
-      this.window.webContents.executeJavaScript('document.body.className = document.body.className + \' avoid-move-cursor\'');
+      this.executeJavaScript('document.body.className = document.body.className + \' avoid-move-cursor\'')
+        .catch((error) => {
+          logger().logError(error);
+        });
     }
+  }
+
+  /**
+   * Execute javascript in this window's page
+   * 
+   * @param cmd javascript to execute in this window
+   * @returns promise with result of execution
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  executeJavaScript(cmd: string): Promise<any> {
+    return executeJavaScript(this.webView.webContents, cmd);
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  setViewerUrl(url: string): void {
+    // TODO: in the Qt version this is implemented in webPage()
   }
 }

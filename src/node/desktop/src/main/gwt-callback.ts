@@ -17,7 +17,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-empty-function */
 
-import { ipcMain, dialog, BrowserWindow } from 'electron';
+import { ipcMain, dialog, BrowserWindow, webFrameMain } from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions } from 'electron/main';
 import assert from 'assert';
 
@@ -193,7 +193,8 @@ export class GwtCallback {
     ipcMain.on('desktop_open_minimal_window', (event: IpcMainEvent, name: string, url: string,
       width: number, height: number
     ) => {
-      const minimalWindow = openMinimalWindow(name, url, width, height, this.mainWindow);
+      const sender = this.getSender('desktop_open_minimal_window', event.processId, event.frameId);
+      const minimalWindow = openMinimalWindow(sender, name, url, width, height);
       minimalWindow.window.once('ready-to-show', () => {
         minimalWindow.window.show();
       });
@@ -340,21 +341,16 @@ export class GwtCallback {
       GwtCallback.unimpl('desktop_set_zoom_level');
     });
 
-    ipcMain.on('desktop_zoom_in', () => {
-      GwtCallback.unimpl('desktop_zoom_in');
+    ipcMain.on('desktop_zoom_in', (event) => {
+      this.getSender('desktop_zoom_in', event.processId, event.frameId).zoomIn();
     });
 
-    ipcMain.on('desktop_zoom_out', () => {
-      GwtCallback.unimpl('desktop_zoom_out');
+    ipcMain.on('desktop_zoom_out', (event) => {
+      this.getSender('desktop_zoom_out', event.processId, event.frameId).zoomOut();
     });
 
     ipcMain.on('desktop_zoom_actual_size', (event) => {
-      const owner = this.getOwner(event.processId, event.frameId);
-      if (owner) {
-        owner.window.webContents.zoomFactor = 1.0;
-      } else {
-        logger().logWarning('received zoom_actual_size from unknown window');
-      }
+      this.getSender('desktop_zoom_actual_size', event.processId, event.frameId).zoomActualSize();
     });
 
     ipcMain.on('desktop_set_background_color', (event, rgbColor) => {
@@ -465,7 +461,7 @@ export class GwtCallback {
     });
   
     ipcMain.on('desktop_set_viewer_url', (event, url) => {
-      GwtCallback.unimpl('desktop_set_viewer_url');
+      this.getSender('desktop_set_viewer_url', event.processId, event.frameId).setViewerUrl(url);
     });
 
     ipcMain.on('desktop_reload_viewer_zoom_window', (event, url) => {
@@ -647,14 +643,19 @@ export class GwtCallback {
 
   /**
    * @param event
-   * @returns Registered GwtWindow that sent the event (or undefined if not found)
+   * @returns Registered GwtWindow that sent the event (throws if not found)
    */
-  getOwner(processId: number, frameId: number): GwtWindow | undefined {
-    for (const win of this.owners) {
-      if (win.window.webContents.getProcessId() === processId) {
-        return win;
+  getSender(message: string, processId: number, frameId: number): GwtWindow {
+    const frame = webFrameMain.fromId(processId, frameId);
+    if (frame) {
+      for (const win of this.owners) {
+        if (win.window.webContents.mainFrame === frame) {
+          return win;
+        }
       }
     }
-    return undefined;
+    const err = new Error(`Received callback ${message} from unknown window`);
+    logger().logError(err);
+    throw err;
   }
 }
