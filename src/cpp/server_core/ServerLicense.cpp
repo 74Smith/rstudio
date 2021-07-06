@@ -5,14 +5,14 @@
  *
  */
 
-#include <server/ServerLicense.hpp>
+#include <server_core/ServerLicense.hpp>
 
 #include <shared_core/Error.hpp>
 
 using namespace rstudio::core;
 
 namespace rstudio {
-namespace server {
+namespace server_core {
 namespace license {
 
 bool isProfessionalEdition()
