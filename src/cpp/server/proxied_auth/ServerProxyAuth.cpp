@@ -22,13 +22,14 @@
 
 #include <session/SessionConstants.hpp> //for kRStudioSystemUserIdentity
 
-#include <server/ServerLicense.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
+
+#include <server_core/ServerLicense.hpp>
 
 #include "../ServerLoginPages.hpp"
 
@@ -265,7 +266,7 @@ Error initialize()
    if (server::getServerBoolOption(kAuthProxy))
    {
       // license check
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
            "SSO authentication using the " + std::string(kAuthProxy) +
