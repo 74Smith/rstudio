@@ -1,5 +1,5 @@
 /*
- * rstudio-browser-window.ts
+ * web-view.test.ts
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -13,8 +13,16 @@
  *
  */
 
+import { describe } from 'mocha';
+import { assert } from 'chai';
+
+import { WebView } from '../../../src/main/web-view';
 import { BrowserWindow } from 'electron';
 
-export class RStudioBrowserWindow {
-  window?: BrowserWindow;
-}
+describe('WebView', () => {
+  it('can be created', () => {
+    const window = new BrowserWindow({ show: false });
+    const webView = new WebView(window.webContents);
+    assert.isObject(webView);
+  });
+});

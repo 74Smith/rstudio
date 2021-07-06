@@ -14,8 +14,18 @@
  *
  */
 
-import { RStudioBrowserWindow } from './rstudio-browser-window';
+import { WebContents } from 'electron';
+import { DesktopBrowserWindow } from './desktop-browser-window';
 
-export class SecondaryWindow extends RStudioBrowserWindow {
-
+export class SecondaryWindow extends DesktopBrowserWindow {
+  constructor(
+    showToolbar: boolean,
+    name: string,
+    baseUrl?: string,
+    parent?: DesktopBrowserWindow,
+    opener?: WebContents,
+    allowExternalNavigate = false
+  ) {
+    super(showToolbar, true, name, baseUrl, parent, opener, allowExternalNavigate);
+  }
 }

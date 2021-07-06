@@ -1534,6 +1534,17 @@ private:
       rExecute(command, websitePath, options, false /* --vanilla */, cb);
    }
 
+   void enquePreviewRmdEvent(const FilePath& sourceFile, const FilePath& outputFile)
+   {
+      json::Object previewRmdJson;
+      using namespace module_context;
+      previewRmdJson["source_file"] = createAliasedPath(sourceFile);
+      previewRmdJson["encoding"] = projects::projectContext().config().encoding;
+      previewRmdJson["output_file"] = createAliasedPath(outputFile);
+      ClientEvent event(client_events::kPreviewRmd, previewRmdJson);
+      enqueClientEvent(event);
+   }
+
    void showWebsitePreview(const FilePath& websitePath)
    {
       // determine source file
@@ -1543,23 +1554,41 @@ private:
          return;
 
       // look for Output created message
-      FilePath outputFile = module_context::extractOutputFileCreated(sourceFile,
+      FilePath outputFile = module_context::extractOutputFileCreated(sourceFile.getParent(),
                                                                      output);
       if (!outputFile.isEmpty())
       {
-         json::Object previewRmdJson;
-         using namespace module_context;
-         previewRmdJson["source_file"] = createAliasedPath(sourceFile);
-         previewRmdJson["encoding"] = projects::projectContext().config().encoding;
-         previewRmdJson["output_file"] = createAliasedPath(outputFile);
-         ClientEvent event(client_events::kPreviewRmd, previewRmdJson);
-         enqueClientEvent(event);
+         enquePreviewRmdEvent(sourceFile, outputFile);
       }
    }
 
    void showQuartoSitePreview()
    {
-      showWebsitePreview(projects::projectContext().directory());
+      // determine source file
+      auto config = module_context::quartoConfig();
+      auto quartoProjectDir = module_context::resolveAliasedPath(config.project_dir);
+      std::string output = outputAsText();
+      FilePath sourceFile = websiteSourceFile(quartoProjectDir);
+      if (sourceFile.isEmpty())
+         return;
+
+      // look for Output created message
+      FilePath outputFile = module_context::extractOutputFileCreated(
+         projects::projectContext().directory(),
+         output
+      );
+      if (!outputFile.isEmpty())
+      {
+         // it will be html if we did a sub-project render.
+         if (outputFile.hasExtensionLowerCase(".html"))
+         {
+            module_context::handleQuartoPreview(sourceFile, outputFile, output, false);
+         }
+         else
+         {
+            enquePreviewRmdEvent(sourceFile, outputFile);
+         }
+      }
    }
 
    FilePath websiteSourceFile(const FilePath& websiteDir)

@@ -19,8 +19,10 @@
 
 #include <shared_core/Error.hpp>
 #include <core/Exec.hpp>
+#include <core/RegexUtils.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Process.hpp>
+#include <core/WaitUtils.hpp>
 
 #include <r/RExec.hpp>
 
@@ -38,6 +40,8 @@ namespace quarto {
 namespace serve {
 
 namespace {
+
+const char * const kRenderNone = "none";
 
 FilePath quartoProjectDir()
 {
@@ -71,10 +75,12 @@ class QuartoServe : boost::noncopyable,
                     public boost::enable_shared_from_this<QuartoServe>
 {
 public:
-   static Error create(const core::FilePath& initialDocPath, boost::shared_ptr<QuartoServe>* pServe)
+   static Error create(const std::string& render,
+                       const core::FilePath& initialDocPath,
+                       boost::shared_ptr<QuartoServe>* pServe)
    {
       pServe->reset(new QuartoServe(initialDocPath));
-      return (*pServe)->start();
+      return (*pServe)->start(render);
    }
 
    bool isRunning()
@@ -111,7 +117,7 @@ private:
    {
    }
 
-   Error start()
+   Error start(const std::string& render)
    {
       // quarto binary
       FilePath quartoProgramPath;
@@ -120,7 +126,12 @@ private:
          return error;
 
       // args
-      std::vector<std::string> args({"serve", "--no-browse", "--debug"});
+      std::vector<std::string> args({"serve", "--no-browse"});
+      if (render != kRenderNone)
+      {
+         args.push_back("--render");
+         args.push_back(render);
+      }
 
       // options
       core::system::ProcessOptions options;
@@ -152,7 +163,7 @@ private:
 
       // determine job name
       const std::string type = quartoConfig().project_type == kQuartoProjectBook ? "Book" : "Site";
-      const std::string name = "Serve " + type;
+      const std::string name = (render != kRenderNone ? "Render and " : "")  + std::string("Serve ") + type;
 
       // create job and emit some output (to prevent the "has not emitted output" message)
       using namespace jobs;
@@ -228,9 +239,9 @@ private:
 // serve singleton
 static boost::shared_ptr<QuartoServe> s_pServe;
 
-Error quartoServe(const core::FilePath& docPath = FilePath())
+// stop any running server and remove the job
+void stopServer()
 {
-   // stop any running server and remove the job
    if (s_pServe)
    {
       // stop the job if it's running
@@ -240,15 +251,28 @@ Error quartoServe(const core::FilePath& docPath = FilePath())
       // remove the job (will be replaced by a new quarto serve)
       s_pServe->remove();
    }
-
-   // start a new server
-   return QuartoServe::create(docPath, &s_pServe);
 }
 
-Error quartoServeRpc(const json::JsonRpcRequest&,
-                  json::JsonRpcResponse*)
+Error quartoServe(const std::string& render = kRenderNone,
+                  const core::FilePath& docPath = FilePath())
 {
-   return quartoServe();
+   // stop any running server
+   stopServer();
+
+   // start a new server
+   return QuartoServe::create(render, docPath, &s_pServe);
+}
+
+Error quartoServeRpc(const json::JsonRpcRequest& request,
+                     json::JsonRpcResponse*)
+{
+   // read params
+   std::string render;
+   Error error = json::readParams(request.params, &render);
+   if (error)
+      return error;
+
+   return quartoServe(render);
 }
 
 bool isJobServeRunning()
@@ -282,12 +306,18 @@ void navigateToViewer(long port, const core::FilePath& docPath)
    }
 }
 
+bool isNewQuartoBuild(const std::string& renderOutput)
+{
+   static const boost::regex quartoBuildRe("file:\\/.*?\\/src\\/quarto.ts\\s");
+   return regex_utils::textMatches(renderOutput, quartoBuildRe, false, true);
+}
+
 
 } // anonymous namespace
 
-void previewDoc(const core::FilePath& docPath)
+void previewDoc(const std::string& renderOutput, const core::FilePath& docPath)
 {
-   if (isJobServeRunning())
+   if (isJobServeRunning() && !isNewQuartoBuild(renderOutput))
    {
       navigateToViewer(s_pServe->port(), docPath);
    }
@@ -300,7 +330,7 @@ void previewDoc(const core::FilePath& docPath)
        }
        else
        {
-          Error error = quartoServe(docPath);
+          Error error = quartoServe(kRenderNone, docPath);
           if (error)
              LOG_ERROR(error);
        }
