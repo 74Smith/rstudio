@@ -102,7 +102,12 @@ std::string getUsernameFromHeader(const core::http::Request& request)
    // might be something fishy going on - returns no username and issue a warning in that case
    std::string headerName = server::options().getOverlayOption(kAuthProxyUserHeader);
    std::vector<std::string> usernameHeaders = http::headerValues(request.headers(), headerName);
-   if (usernameHeaders.size() != 1)
+   if (usernameHeaders.size() == 0)
+   {
+      LOG_WARNING_MESSAGE("Rejected request because it did not contain the header defined by the option " kAuthProxyUserHeader ". Please see the server documentation section on [Proxy Security Considerations] for details.");
+      return std::string();
+   }
+   else if (usernameHeaders.size() > 1)
    {
       LOG_WARNING_MESSAGE("Rejected request due to multiple occurrences of the header defined by the option " kAuthProxyUserHeader ". Please see the server documentation section on [Proxy Security Considerations] for details.");
       return std::string();
