@@ -36,10 +36,11 @@
 #include <core/system/Xdg.hpp>
 
 #include <server/ServerConstants.hpp>
-#include <server/ServerLicense.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
+
+#include <server_core/ServerLicense.hpp>
 
 #include "load_balancer/LoadBalancer.hpp"
 
@@ -87,7 +88,7 @@ std::vector<std::string> readIpRules()
    if (ipRulesPath.exists())
    {
       // license check for professional
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
              "IP rules specified in " + ipRulesPath.getAbsolutePath() +

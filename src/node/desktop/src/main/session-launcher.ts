@@ -24,7 +24,7 @@ import { getenv, setenv } from '../core/environment';
 
 import { ApplicationLaunch } from './application-launch';
 import { appState } from './app-state';
-import { ActivationEvents } from './activation-overlay';
+import { DesktopActivation } from './activation-overlay';
 import { EXIT_FAILURE } from './program-status';
 import { MainWindow } from './main-window';
 import { PendingQuit } from './gwt-callback';
@@ -51,8 +51,8 @@ export class SessionLauncher {
   ) { }
 
   launchFirstSession(): void {
-    appState().activation().on(ActivationEvents.LAUNCH_FIRST_SESSION, this.onLaunchFirstSession.bind(this));
-    appState().activation().on(ActivationEvents.LAUNCH_ERROR, this.onLaunchError.bind(this));
+    appState().activation().on(DesktopActivation.LAUNCH_FIRST_SESSION, this.onLaunchFirstSession.bind(this));
+    appState().activation().on(DesktopActivation.LAUNCH_ERROR, this.onLaunchError.bind(this));
 
     // This will ultimately trigger one of the above events to continue with startup (or failure).
     appState().activation().getInitialLicense();
@@ -100,7 +100,8 @@ export class SessionLauncher {
     this.appLaunch.setActivationWindow(this.mainWindow);
 
     // TODO - reimplement
-    // desktop::options().restoreMainWindowBounds(pMainWindow_);
+    // desktop::options().restoreMainWindowBounds(this.mainWindow);
+    this.mainWindow.window.setSize(1200, 900); // TEMP
 
     logger().logDiagnostic('\nConnected to R session, attempting to initialize...\n');
 
@@ -137,11 +138,16 @@ export class SessionLauncher {
     // show the window (but don't if we are doing a --run-diagnostics)
     if (!appState().runDiagnostics) {
       finalPlatformInitialize(this.mainWindow);
-      this.mainWindow.window?.show(); // TODO - don't show until 'ready-to-show' event to avoid flashing?
+      this.mainWindow.window.once('ready-to-show', () => {
+        this.mainWindow?.window.show();
+      });
       appState().activation().setMainWindow(this.mainWindow.window);
       this.appLaunch.activateWindow();
-      this.mainWindow.load(launchContext.url);
+      this.mainWindow.loadUrl(launchContext.url);
     }
+
+    // TODO
+    // qApp->setQuitOnLastWindowClosed(true);
     return Success();
   }
 
@@ -160,19 +166,19 @@ export class SessionLauncher {
 
     const sessionProc = spawn(this.sessionPath.getAbsolutePath(), argList);
     sessionProc.stdout.on('data', (data) => {
-      console.log(`rsession stdout: ${data}`);
+      logger().logDebug(`rsession stdout: ${data}`);
     });
     sessionProc.stderr.on('data', (data) => {
-      console.log(`rsession stderr: ${data}`);
+      logger().logDebug(`rsession stderr: ${data}`);
     });
     sessionProc.on('exit', (code, signal) => {
       if (code !== null) {
-        console.log(`rsession exited: code=${code}`);
+        logger().logDebug(`rsession exited: code=${code}`);
         if (code !== 0) {
-          console.log(`${this.sessionPath} ${argList}`);
+          logger().logDebug(`${this.sessionPath} ${argList}`);
         }
       } else {
-        console.log(`rsession terminated: signal=${signal}`);
+        logger().logDebug(`rsession terminated: signal=${signal}`);
       }
       this.onRSessionExited();
     });
@@ -192,8 +198,8 @@ export class SessionLauncher {
     if (message) {
       dialog.showErrorBox(appState().activation().editionName(), message);
     }
-    if (appState().mainWindow) {
-      appState().mainWindow?.close();
+    if (this.mainWindow) {
+      this.mainWindow.window.close();
     } else {
       app.exit(EXIT_FAILURE);
     }
@@ -210,6 +216,12 @@ export class SessionLauncher {
   }
 
   onRSessionExited(): void {
+    // if this is a verify-installation session then just quit
+    if (appState().runDiagnostics) {
+      this.mainWindow?.quit();
+      return;
+    }
+
     const pendingQuit = this.mainWindow?.collectPendingQuitRequest();
 
     // if there was no pending quit set then this is a crash
@@ -217,7 +229,7 @@ export class SessionLauncher {
 
       // closeAllSatellites();
 
-      this.mainWindow?.window?.webContents.executeJavaScript('window.desktopHooks.notifyRCrashed()')
+      this.mainWindow?.window.webContents.executeJavaScript('window.desktopHooks.notifyRCrashed()')
         .catch(() => {
           // The above can throw if the window has no desktop hooks; this is normal
           // if we haven't loaded the initial session.
