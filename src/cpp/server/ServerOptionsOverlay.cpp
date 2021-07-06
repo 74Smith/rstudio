@@ -612,14 +612,27 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       }
    }
 
-   // forcefully disable project sharing
-   // launcher validation above may have enabled multi session
-   if (!getServerBoolOption(kServerMultiSession) && getServerBoolOption(kServerProjectSharing))
+   if (getServerBoolOption(kServerProjectSharing))
    {
-      LOG_WARNING_MESSAGE("Multi session support is required for project sharing "
-                           "so it has automatically been disabled.");
-      overlayOptions_[kServerProjectSharing] = "0";
+      if (!getServerBoolOption(kServerMultiSession))
+      {
+         // forcefully disable project sharing
+         // launcher validation above may have enabled multi session
+         LOG_WARNING_MESSAGE("Multi session support is required for project sharing "
+                              "so it has automatically been disabled.");
+         overlayOptions_[kServerProjectSharing] = "0";
+      }
+      else if (!core::system::realUserIsRoot())
+      {
+         // warn if trying to use project sharing without privilege
+         LOG_WARNING_MESSAGE("Privilege (root access) is required for project sharing "
+                              "so it has automatically been disabled.");
+         overlayOptions_[kServerProjectSharing] = "0";
+      }
    }
+
+   // disable project sharing if we don't have privilege
+   //
 
    // currently, there is no way to cleanly propagate errors after daemonization through
    // init systems, such that failure to initialize the process reports the error cleanly
