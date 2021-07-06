@@ -89,6 +89,8 @@ public:
 
    bool verifySslCerts() const;
 
+   bool isValidNode(const std::string hostName) const;
+
 private:
    mutable boost::mutex mutex_;
    Node localNode_;

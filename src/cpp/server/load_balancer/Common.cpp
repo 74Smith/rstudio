@@ -157,7 +157,14 @@ Node connectionRoute(
       std::size_t colonPos = route.find(':');
       if (colonPos != std::string::npos)
       {
-         return Node(route.substr(0, colonPos), route.substr(colonPos+1));
+         std::string nodeName = route.substr(0, colonPos);
+         if (!config().isValidNode(nodeName))
+         {
+            LOG_WARNING_MESSAGE("Route cookie: " + nodeName + " is not in load-balancer nodes list");
+            // Question: should we just ignore the route cookie referring to a host-name no longer in the list?
+            //return Node();
+         }
+         return Node(nodeName, route.substr(colonPos+1));
       }
       else
       {
@@ -200,7 +207,7 @@ void DIAGNOSTICS(const std::string& diagnostics,
                  const core::r_util::SessionContext& context)
 {
    Diagnostics diagnosticsType = config().diagnostics();
-   if (diagnosticsType != DiagnosticsNone)
+   if (diagnosticsType != DiagnosticsNone || log::needsDebugLog())
    {
       std::string output = diagnostics + "\n";
 
@@ -220,13 +227,16 @@ void DIAGNOSTICS(const std::string& diagnostics,
       {
          std::cerr << output;
       }
-      else
+      else if (diagnosticsType != DiagnosticsNone)
       {
          FilePath diagFile("/tmp/rstudio-load-balancer-diagnostics");
          Error error = core::appendToFile(diagFile, output);
          if (error)
             LOG_ERROR(error);
       }
+
+      if (log::needsDebugLog())
+         LOG_DEBUG_MESSAGE(output);
    }
 }
 

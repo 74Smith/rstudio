@@ -144,10 +144,24 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
 
    // check to see if the host node has been specified already
    std::string hostNode = ptrConnection->request().queryParamValue("host_node");
+   if (!hostNode.empty())
+   {
+      if (!config().isValidNode(hostNode))
+      {
+         LOG_WARNING_MESSAGE("Warning host_node query param that's not in load-balancer nodes list: " + hostNode);
+
+         // TODO: can we just ignore these?
+         //hostNode = std::string();
+      }
+   }
+
+   bool fromCookie = false;
    if (hostNode.empty())
    {
       // no node specified;  look for a route hint
       Node route = connectionRoute(ptrConnection);
+
+      fromCookie = !route.empty();
 
       // get the list of nodes (with route ordered first)
       nodes = config().nodes(route);
@@ -160,6 +174,27 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       // if so, route to the node specified (and don't require a session)
       nodes.push_back(Node(hostNode));
    }
+
+   if (log::needsDebugLog())
+   {
+      std::ostringstream nodesOut;
+      bool first = true;
+      BOOST_FOREACH(const Node& node, nodes)
+      {
+         if (!first)
+            nodesOut << std::string(", ");
+         nodesOut << node.toString();
+         if (first)
+         {
+            first = false;
+            if (fromCookie)
+                nodesOut << " (from route-cookie)";
+         }
+      }
+
+      LOG_DEBUG_MESSAGE("Start load balanced request with node list: " + nodesOut.str() + " for: " + ptrConnection->request().uri());
+   }
+
 
    // try to proxy to an existing R session on one of the nodes
    SessionProxy::start(
@@ -181,7 +216,11 @@ bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection
    // leave the request alone if it came from us
    std::string via = ptrConnection->request().headerValue(kViaHeader);
    if (boost::algorithm::contains(via, kViaHeaderValue))
+   {
+      if (log::needsDebugLog())
+         LOG_DEBUG_MESSAGE("Request already balanced to this host for: " + ptrConnection->request().uri());
       return false;
+   }
 
    nodeStatus(ptrConnection->ioService(),
               boost::bind(handleNodeStatus, context, ptrConnection, _1));
