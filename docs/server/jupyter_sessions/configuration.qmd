@@ -1,5 +1,7 @@
 ---
 title: "Configuration"
+aliases:
+	- /jupyter-sessions.html#configuration-2
 ---
 
 ### Jupyter configuration

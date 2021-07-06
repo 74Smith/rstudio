@@ -1,5 +1,8 @@
 ---
 title: "Overview"
+aliases:
+	- /load-balancing.html
+	- /load-balancing.html#overview-4
 ---
 
 ## Load Balancing {.pro-header}

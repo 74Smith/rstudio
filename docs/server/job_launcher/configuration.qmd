@@ -1,5 +1,7 @@
 ---
 title: "Configuration"
+aliases:
+	- job-launcher.html#launcher-configuration
 ---
 
 ### Job Launcher Configuration

@@ -1,5 +1,8 @@
 ---
 title: "Overview"
+aliases:
+	- /job-launcher.html
+	- /job-launcher.html#overview-5
 ---
 
 ## Job Launcher {.pro-header}
