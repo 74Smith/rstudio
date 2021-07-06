@@ -17,7 +17,7 @@ namespace license {
 
 bool isProfessionalEdition()
 {
-   return false;
+   return true;
 }
 
 Error initialize()
