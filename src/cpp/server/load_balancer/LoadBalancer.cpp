@@ -175,7 +175,7 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       nodes.push_back(Node(hostNode));
    }
 
-   if (log::needsDebugLog())
+   if (log::isLogLevel(log::LogLevel::DEBUG))
    {
       std::ostringstream nodesOut;
       bool first = true;
@@ -217,7 +217,7 @@ bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection
    std::string via = ptrConnection->request().headerValue(kViaHeader);
    if (boost::algorithm::contains(via, kViaHeaderValue))
    {
-      if (log::needsDebugLog())
+      if (log::isLogLevel(log::LogLevel::DEBUG))
          LOG_DEBUG_MESSAGE("Request already balanced to this host for: " + ptrConnection->request().uri());
       return false;
    }

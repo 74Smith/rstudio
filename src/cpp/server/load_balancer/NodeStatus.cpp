@@ -80,7 +80,7 @@ private:
          request.setHeader("Accept", "application/json");
          request.setHeader("Connection", "close");
 
-         if (log::needsDebugLog())
+         if (log::isLogLevel(log::LogLevel::DEBUG))
             LOG_DEBUG_MESSAGE("- Checking node status for: " + node.toString());
 
          sendRequest(ioService_,
@@ -118,14 +118,14 @@ private:
             }
             else
             {
-               if (log::needsDebugLog())
+               if (log::isLogLevel(log::LogLevel::DEBUG))
                   LOG_DEBUG_MESSAGE("--- Node status result for: " + node.toString() + ": " + (nodeStatus.online ? "online" : "offline"));
                nodeStatus_.push_back(nodeStatus);
             }
          }
          else if (response.statusCode() == http::status::ServiceUnavailable)
          {
-            if (log::needsDebugLog())
+            if (log::isLogLevel(log::LogLevel::DEBUG))
                LOG_DEBUG_MESSAGE("Node status returns service unavailable for: " + node.toString());
             nodeStatus_.push_back(NodeStatus::offline(node));
          }

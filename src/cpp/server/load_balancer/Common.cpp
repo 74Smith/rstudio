@@ -207,7 +207,7 @@ void DIAGNOSTICS(const std::string& diagnostics,
                  const core::r_util::SessionContext& context)
 {
    Diagnostics diagnosticsType = config().diagnostics();
-   if (diagnosticsType != DiagnosticsNone || log::needsDebugLog())
+   if (diagnosticsType != DiagnosticsNone || log::isLogLevel(log::LogLevel::DEBUG))
    {
       std::string output = diagnostics + "\n";
 
@@ -235,7 +235,7 @@ void DIAGNOSTICS(const std::string& diagnostics,
             LOG_ERROR(error);
       }
 
-      if (log::needsDebugLog())
+      if (log::isLogLevel(log::LogLevel::DEBUG))
          LOG_DEBUG_MESSAGE(output);
    }
 }
