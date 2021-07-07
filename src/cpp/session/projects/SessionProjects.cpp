@@ -196,6 +196,7 @@ Error getNewProjectContext(const json::JsonRpcRequest& request,
    contextJson["packrat_available"] =
          module_context::packratContext().available &&
          module_context::canBuildCpp();
+   contextJson["quarto_capabilities"] = module_context::quartoCapabilities();
    contextJson["working_directory"] = module_context::createAliasedPath(
          r::session::utils::safeCurrentPath());
 
@@ -230,6 +231,19 @@ Error initializeProjectFromTemplate(const FilePath& projectFilePath,
 
 }
 
+void addFirstRunDocs(const FilePath& projectFilePath, const std::vector<std::string>& docs)
+{
+   FilePath scratchPath, sharedScratchPath;
+   Error error = computeScratchPaths(
+            projectFilePath,
+            &scratchPath,
+            &sharedScratchPath);
+
+   for(auto doc : docs) {
+      addFirstRunDoc(scratchPath, doc);
+   }
+}
+
 Error createProject(const json::JsonRpcRequest& request,
                     json::JsonRpcResponse* pResponse)
 {
@@ -237,20 +251,22 @@ Error createProject(const json::JsonRpcRequest& request,
    std::string projectFile;
    json::Value newPackageJson;
    json::Value newShinyAppJson;
+   json::Value newQuartoProjectJson;
    json::Value projectTemplateOptions;
    Error error = json::readParams(request.params,
                                   &projectFile,
                                   &newPackageJson,
                                   &newShinyAppJson,
+                                  &newQuartoProjectJson,
                                   &projectTemplateOptions);
    if (error)
       return error;
    FilePath projectFilePath = module_context::resolveAliasedPath(projectFile);
 
-   // Shiny application
-   if (!newShinyAppJson.isNull())
+   // new shiny or quarto project
+   if (!newShinyAppJson.isNull() || !newQuartoProjectJson.isNull())
    {
-      // error if the shiny app dir already exists
+      // error if the dir already exists
       FilePath appDir = projectFilePath.getParent();
       if (appDir.exists())
          return core::fileExistsError(ERROR_LOCATION);
@@ -260,16 +276,55 @@ Error createProject(const json::JsonRpcRequest& request,
       if (error)
          return error;
 
-      // copy app.R into the project
-      FilePath shinyDir = session::options().rResourcesPath()
-                                            .completeChildPath("templates/shiny");
-      
-      error = shinyDir.completeChildPath("app.R").copy(appDir.completeChildPath("app.R"));
-      if (error)
-         LOG_ERROR(error);
+      // new shiny project
+      if (!newShinyAppJson.isNull())
+      {
+         // copy app.R into the project
+         FilePath shinyDir = session::options().rResourcesPath()
+                                               .completeChildPath("templates/shiny");
 
-      // add first run actions for the source files
-      addFirstRunDoc(projectFilePath, "app.R");
+         error = shinyDir.completeChildPath("app.R").copy(appDir.completeChildPath("app.R"));
+         if (error)
+            LOG_ERROR(error);
+
+         // add first run actions for the source files
+         addFirstRunDocs(projectFilePath, { "app.R" });
+      }
+
+      // new quarto project
+      if (newQuartoProjectJson.isObject())
+      {
+         std::string type, engine, kernel, venv, packages;
+         error = json::readObject(newQuartoProjectJson.getObject(),
+                                  "type", type,
+                                  "engine", engine,
+                                  "kernel", kernel,
+                                  "venv", venv,
+                                  "packages", packages);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return error;
+         }
+
+         std::vector<std::string> projFiles;
+         error = module_context::createQuartoProject(appDir,
+                                                     type,
+                                                     engine,
+                                                     kernel,
+                                                     venv,
+                                                     packages,
+                                                     &projFiles);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return error;
+         }
+
+         // add first run actions
+         addFirstRunDocs(projectFilePath, projFiles);
+      }
+
 
       std::string existingProjectFilePath;
       if (!findProjectFile(projectFilePath.getParent().getAbsolutePath(), &existingProjectFilePath))
@@ -284,8 +339,10 @@ Error createProject(const json::JsonRpcRequest& request,
          pResponse->setResult(existingProjectFilePath);
          return Success();
       }
-      
+
+
    }
+
    
    // if we have a custom project template, call that first
    if (!projectTemplateOptions.isNull() &&

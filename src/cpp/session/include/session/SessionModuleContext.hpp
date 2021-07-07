@@ -754,7 +754,7 @@ void addViewerHistoryEntry(const ViewerHistoryEntry& entry);
 
 // pass 0 for no height change
 // pass -1 for maximize
-void viewer(const std::string& url, int height = 0);
+void viewer(const std::string& url, bool isQuartoWebsite = false, int height = 0);
 std::string viewerCurrentUrl(bool mapped = true);
 
 core::Error recursiveCopyDirectory(const core::FilePath& fromDir,
@@ -877,7 +877,7 @@ void initializeConsoleCtrlHandler();
 
 bool isPythonReplActive();
 
-
+extern const char* const kQuartoProjectDefault;
 extern const char* const kQuartoProjectSite;
 extern const char* const kQuartoProjectBook;
 
@@ -895,11 +895,21 @@ struct QuartoConfig
 
 QuartoConfig quartoConfig(bool refresh = false);
 
+core::json::Value quartoCapabilities();
+
 // see if quarto wants to handle the preview
 bool handleQuartoPreview(const core::FilePath& sourceFile,
                          const core::FilePath& outputFile,
                          const std::string& renderOutput,
                          bool validateExtendedType);
+
+core::Error createQuartoProject(const core::FilePath& projDir,
+                                const std::string& type,
+                                const std::string& engine,
+                                const std::string& kernel,
+                                const std::string& venv,
+                                const std::string& packages,
+                                std::vector<std::string>* pProjFiles);
 
 std::vector<core::FilePath> ignoreContentDirs();
 bool isIgnoredContent(const core::FilePath& filePath, const std::vector<core::FilePath>& ignoreDirs);

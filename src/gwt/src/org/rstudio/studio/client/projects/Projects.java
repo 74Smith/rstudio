@@ -62,6 +62,7 @@ import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
 import org.rstudio.studio.client.projects.ui.newproject.NewProjectWizard;
 import org.rstudio.studio.client.projects.ui.prefs.ProjectPreferencesDialog;
+import org.rstudio.studio.client.quarto.model.QuartoConstants;
 import org.rstudio.studio.client.renv.model.RenvServerOperations;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
@@ -233,11 +234,17 @@ public class Projects implements OpenProjectFileEvent.Handler,
            @Override
            public void onReadyToQuit(final boolean saveChanges)
            {
+              final ProgressIndicator indicator =
+                    globalDisplay_.getProgressIndicator("Error");
+                 indicator.onProgress("New Project...");
+              
               projServer_.getNewProjectContext(
                 new SimpleRequestCallback<NewProjectContext>() {
                    @Override
                    public void onResponseReceived(NewProjectContext context)
                    {
+                      indicator.onCompleted();
+                      
                       NewProjectWizard wiz = new NewProjectWizard(
                          session_.getSessionInfo(),
                          pUserPrefs_.get(),
@@ -261,6 +268,14 @@ public class Projects implements OpenProjectFileEvent.Handler,
                       });
                       wiz.showModal();
                    }
+                   
+                   @Override
+                   public void onError(ServerError error)
+                   {
+                      indicator.onCompleted();
+                      super.onError(error);
+                   }
+                   
               });
            }
       });
@@ -305,6 +320,7 @@ public class Projects implements OpenProjectFileEvent.Handler,
                options,
                null /*newPackageOptions*/,
                null /*newShinyAppOptions*/,
+               null /*newQuartoProjectOptions*/,
                null /*projectTemplateOptions*/,
                event.getCallContext());
 
@@ -329,6 +345,7 @@ public class Projects implements OpenProjectFileEvent.Handler,
                null/*vcsCloneOptions*/,
                null/*newPackageOptions*/,
                null/*newShinyAppOptions*/,
+               null/*newQuartoProjectOptions*/,
                null/*projectTemplateOptions*/,
                event.getCallContext());
 
@@ -532,6 +549,7 @@ public class Projects implements OpenProjectFileEvent.Handler,
                         newProject.getProjectFile(),
                         newProject.getNewPackageOptions(),
                         newProject.getNewShinyAppOptions(),
+                        newProject.getNewQuartoProjectOptions(),
                         newProject.getProjectTemplateOptions(),
                         new ServerRequestCallback<String>()
                         {
@@ -666,7 +684,7 @@ public class Projects implements OpenProjectFileEvent.Handler,
          }, false);
       }
 
-      if (newProject.getUseRenv())
+      if (initializeRenv(newProject))
       {
          createProjectCmds.addCommand((final Command continuation) -> {
             indicator.onProgress("Initializing renv...");
@@ -1026,6 +1044,16 @@ public class Projects implements OpenProjectFileEvent.Handler,
             }
          }
       });
+   }
+   
+   // initialize renv if requested AND this isn't a quarto project with 
+   // an engine incompatible with renv
+   private boolean initializeRenv(NewProjectResult newProject)
+   {
+      return newProject.getUseRenv() &&
+             (newProject.getNewQuartoProjectOptions() == null ||
+             newProject.getNewQuartoProjectOptions().getEngine()
+                .equals(QuartoConstants.ENGINE_KNITR));
    }
 
    private void showOpenProjectDialog(
