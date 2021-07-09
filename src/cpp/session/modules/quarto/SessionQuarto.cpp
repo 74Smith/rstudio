@@ -24,6 +24,7 @@
 #include <shared_core/json/Json.hpp>
 
 #include <r/RExec.hpp>
+#include <r/RRoutines.hpp>
 
 #include <core/Exec.hpp>
 #include <core/Version.hpp>
@@ -39,6 +40,7 @@
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionSourceDatabase.hpp>
+#include <session/SessionConsoleProcess.hpp>
 #include <session/projects/SessionProjects.hpp>
 
 #include <session/prefs/UserPrefs.hpp>
@@ -243,14 +245,14 @@ Error quartoCapabilitiesRpc(const json::JsonRpcRequest&,
    return Success();
 }
 
-// Given a path to a Quarto file (usually .qmd), attempt to extract its metadata as a JSON object
-Error quartoMetadata(const std::string& path,
-                     json::Object *pResultObject)
+// Given a path to a Quarto file (usually .qmd), attempt to inspect it
+Error quartoInspect(const std::string& path,
+                    json::Object *pResultObject)
 {
    // Run quarto and retrieve metadata
    std::string output;
    core::system::ProcessResult result;
-   Error error = runQuarto({"metadata", path, "--json"}, FilePath(), &result);
+   Error error = runQuarto({"inspect", path}, FilePath(), &result);
    if (error)
    {
       return error;
@@ -330,13 +332,15 @@ Error getQmdPublishDetails(const json::JsonRpcRequest& request,
    FilePath qmdPath = module_context::resolveAliasedPath(target);
 
    // Ask Quarto to get the metadata for the file
-   json::Object metadata;
-   error = quartoMetadata(qmdPath.getAbsolutePath(), &metadata);
+   json::Object inspect;
+   error = quartoInspect(qmdPath.getAbsolutePath(), &inspect);
    if (error)
    {
        return error;
    }
-   auto format = (*metadata.begin()).getValue().getObject();
+
+   auto formats = inspect["formats"].getObject();
+   auto format = (*formats.begin()).getValue().getObject();
 
    json::Object result;
 
@@ -463,49 +467,89 @@ Error getQmdPublishDetails(const json::JsonRpcRequest& request,
    return Success();
 }
 
+SEXP rs_quartoFileResources(SEXP targetSEXP)
+{
+   std::vector<std::string> resources;
+   std::string target = r::sexp::safeAsString(targetSEXP);
+   if (!target.empty())
+   {
+      FilePath qmdPath = module_context::resolveAliasedPath(target);
+      json::Object jsonInspect;
+      Error error = quartoInspect(
+        string_utils::utf8ToSystem(qmdPath.getAbsolutePath()), &jsonInspect
+      );
+      if (!error)
+      {
+         jsonInspect["resources"].getArray().toVectorString(resources);
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
+
+   r::sexp::Protect protect;
+   return r::sexp::create(resources, &protect);
 }
 
-namespace module_context {
-
-json::Value quartoCapabilities()
+Error quartoCreateProject(const json::JsonRpcRequest& request,
+                          json::JsonRpcResponse* pResponse)
 {
-   if (module_context::quartoConfig().installed)
+   std::string projectFile;
+   json::Object projectOptionsJson;
+   Error error = json::readParams(request.params,
+                                  &projectFile,
+                                  &projectOptionsJson);
+   if (error)
+      return error;
+   FilePath projectFilePath = module_context::resolveAliasedPath(projectFile);
+
+   // error if the dir already exists
+   FilePath projDir = projectFilePath.getParent();
+   if (projDir.exists())
+      return core::fileExistsError(ERROR_LOCATION);
+
+   // now create it
+   error = projDir.ensureDirectory();
+   if (error)
+      return error;
+
+   std::string type, engine, kernel, venv, packages;
+   error = json::readObject(projectOptionsJson,
+                            "type", type,
+                            "engine", engine,
+                            "kernel", kernel,
+                            "venv", venv,
+                            "packages", packages);
+   if (error)
    {
-      core::system::ProcessResult result;
-      Error error = quartoExec({ "capabilities" }, &result);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return json::Value();
-      }
-      json::Value jsonCapabilities;
-      error = jsonCapabilities.parse(result.stdOut);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return json::Value();
-      }
-      if (!jsonCapabilities.isObject())
-      {
-         LOG_ERROR_MESSAGE("Unexpected quarto capabilities json: " + result.stdErr);
-         return json::Value();
-      }
-      return jsonCapabilities;
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // add some first run files
+   using namespace module_context;
+   std::vector<std::string> projFiles;
+   if (type == kQuartoProjectSite || type == kQuartoProjectBook)
+   {
+      projFiles.push_back("index.qmd");
+      projFiles.push_back("_quarto.yml");
    }
    else
    {
-      return json::Value();
+      projFiles.push_back(projDir.getFilename() + ".qmd");
    }
-}
+   projects::addFirstRunDocs(projectFilePath, projFiles);
 
-Error createQuartoProject(const core::FilePath& projDir,
-                          const std::string& type,
-                          const std::string& engine,
-                          const std::string& kernel,
-                          const std::string& venv,
-                          const std::string& packages,
-                          std::vector<std::string>* pProjFiles)
-{
+   // create the project file
+   using namespace projects;
+   error = r_util::writeProjectFile(projectFilePath,
+                                    ProjectContext::buildDefaults(),
+                                    ProjectContext::defaultConfig());
+   if (error)
+      LOG_ERROR(error);
+
+
    // create-project command
    std::vector<std::string> args({
       "create-project",
@@ -541,34 +585,62 @@ Error createQuartoProject(const core::FilePath& projDir,
                                  boost::algorithm::is_any_of(", "));
          args.push_back(boost::algorithm::join(pkgVector, ","));
       }
-
    }
 
-   // run using R system2 so the user can see the ouptut
-   r::exec::RFunction system2("system2",
-                              string_utils::utf8ToSystem(s_quartoPath.getAbsolutePath()),
-                              args);
-   int exitCode;
-   Error error = system2.call(&exitCode);
-   if (error)
-      return error;
-   if (exitCode != 0)
-      return systemError(boost::system::errc::state_not_recoverable, ERROR_LOCATION);
+   // create the console process
+   using namespace console_process;
+   core::system::ProcessOptions options = quartoOptions();
+#ifdef _WIN32
+   options.detachProcess = true;
+#endif
+   boost::shared_ptr<ConsoleProcessInfo> pCPI =
+         boost::make_shared<ConsoleProcessInfo>("Creating project...",
+                                                console_process::InteractionNever);
+   boost::shared_ptr<console_process::ConsoleProcess> pCP = ConsoleProcess::create(
+     string_utils::utf8ToSystem(s_quartoPath.getAbsolutePath()),
+      args,
+      options,
+      pCPI);
 
-   // initial files to open
-   using namespace module_context;
-   if (type == kQuartoProjectSite || type == kQuartoProjectBook)
+   pResponse->setResult(pCP->toJson(console_process::ClientSerialization));
+   return Success();
+}
+
+
+
+} // anonymous namespace
+
+namespace module_context {
+
+json::Value quartoCapabilities()
+{
+   if (module_context::quartoConfig().installed)
    {
-      pProjFiles->push_back("index.qmd");
-      pProjFiles->push_back("_quarto.yml");
+      core::system::ProcessResult result;
+      Error error = quartoExec({ "capabilities" }, &result);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return json::Value();
+      }
+      json::Value jsonCapabilities;
+      error = jsonCapabilities.parse(result.stdOut);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return json::Value();
+      }
+      if (!jsonCapabilities.isObject())
+      {
+         LOG_ERROR_MESSAGE("Unexpected quarto capabilities json: " + result.stdErr);
+         return json::Value();
+      }
+      return jsonCapabilities;
    }
    else
    {
-      pProjFiles->push_back(projDir.getFilename() + ".qmd");
+      return json::Value();
    }
-
-   // success!
-   return Success();
 }
 
 bool handleQuartoPreview(const core::FilePath& sourceFile,
@@ -798,6 +870,8 @@ bool projectIsQuarto()
 
 Error initialize()
 {
+   RS_REGISTER_CALL_METHOD(rs_quartoFileResources, 1);
+
    // initialize config at startup
    module_context::quartoConfig(true);
 
@@ -809,6 +883,7 @@ Error initialize()
    initBlock.addFunctions()
      (boost::bind(module_context::registerRpcMethod, "quarto_capabilities", quartoCapabilitiesRpc))
      (boost::bind(module_context::registerRpcMethod, "get_qmd_publish_details", getQmdPublishDetails))
+     (boost::bind(module_context::registerRpcMethod, "quarto_create_project", quartoCreateProject))
      (boost::bind(module_context::sourceModuleRFile, "SessionQuarto.R"))
      (boost::bind(quarto::serve::initialize))
    ;
