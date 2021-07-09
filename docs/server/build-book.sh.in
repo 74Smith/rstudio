@@ -1,6 +1,5 @@
 #! /usr/bin/env Rscript
 
-
 # ensure that rmarkdown is installed
 if (!require("rmarkdown"))
   install.packages("rmarkdown", repos = "https://cran.rstudio.com")
