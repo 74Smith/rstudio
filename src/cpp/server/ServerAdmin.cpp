@@ -26,12 +26,12 @@
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
-#include <server/ServerLicense.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
+#include <server_core/ServerLicense.hpp>
 #include <server_core/http/HeaderConstants.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
@@ -56,7 +56,7 @@ std::string adminSuGroupOption()
 void validateAdminSuperuserLicense()
 {
    if (!adminSuGroupOption().empty() &&
-       !server::license::isProfessionalEdition())
+       !server_core::license::isProfessionalEdition())
    {
       LOG_WARNING_MESSAGE(
         "The " + std::string(kAdminSuperuserGroup) + " option has been"
@@ -67,7 +67,7 @@ void validateAdminSuperuserLicense()
 
 bool isAdminSuperuser(const std::string& username)
 {
-   if (server::license::isProfessionalEdition())
+   if (server_core::license::isProfessionalEdition())
    {
       std::string adminSuGroup = adminSuGroupOption();
       if (!adminSuGroup.empty() && auth::validateUser(username,
@@ -89,7 +89,7 @@ bool isAdminSuperuser(const std::string& username)
 bool canSetSignInCookies()
 {
    return auth::handler::canSetSignInCookies() &&
-          server::license::isProfessionalEdition();
+          server_core::license::isProfessionalEdition();
 }
 
 void showErrorPage(const std::string& userIdentifier,

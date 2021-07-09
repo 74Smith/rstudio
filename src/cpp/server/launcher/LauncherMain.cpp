@@ -466,17 +466,21 @@ int main(int argc, char * const argv[])
       {
          // default mode - this launcher process runs as a service that launches all rsession processes
 
-         // must have priv to run
-         if (!core::system::realUserIsRoot())
+         if (core::system::realUserIsRoot())
          {
-            LOG_ERROR_MESSAGE("Must run rserver-launcher as root");
+            // if we have privilege, drop it
+            error = core::system::temporarilyDropPriv(options.serverUser());
+            if (error)
+               return core::system::exitFailure(error, ERROR_LOCATION);
+         }
+         else if (options.pamSessionsEnabled())
+         {
+            // if we don't have privilege, ensure we're not trying to use PAM sessions; we need
+            // privilege to start and end them
+            LOG_ERROR_MESSAGE("Must run rserver-launcher as root when PAM sessions are enabled");
             return EXIT_FAILURE;
          }
 
-         // drop priv
-         error = core::system::temporarilyDropPriv(options.serverUser());
-         if (error)
-            return core::system::exitFailure(error, ERROR_LOCATION);
 
          setDeathSig();
 

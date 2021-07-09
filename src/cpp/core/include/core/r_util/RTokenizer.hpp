@@ -213,12 +213,12 @@ private:
    Error matchRawStringLiteral(RToken* pToken);
    
    RToken matchWhitespace();
-   RToken matchStringLiteral();
    RToken matchNumber();
    RToken matchIdentifier();
-   RToken matchQuotedIdentifier();
    RToken matchComment();
+   RToken matchDelimited();
    RToken matchUserOperator();
+   RToken matchKnitrEmbeddedChunk();
    RToken matchOperator();
    bool eol();
    wchar_t peek();

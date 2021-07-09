@@ -15,7 +15,7 @@ namespace core {
 }
 
 namespace rstudio {
-namespace server {
+namespace server_core {
 namespace license {
 
 bool isProfessionalEdition();

@@ -16,7 +16,6 @@
 #include <shared_core/Error.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
-#include <server/ServerLicense.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -24,6 +23,8 @@
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
+
+#include <server_core/ServerLicense.hpp>
 
 #include "../ServerLoginPages.hpp"
 #include "../ServerEnvVars.hpp"
@@ -176,7 +177,7 @@ Error initialize()
    if (server::getServerBoolOption(kAuthSaml))
    {
       // license check
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
            "SSO authentication using the " + std::string(kAuthSaml) +
