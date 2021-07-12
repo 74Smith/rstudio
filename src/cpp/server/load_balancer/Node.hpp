@@ -76,7 +76,7 @@ struct Cluster
          case ClusterProtocol::Https:
             return "Https";
          case ClusterProtocol::HttpsNoVerify:
-            return "HttpsNoVerify";
+            return "Https no verify";
          case ClusterProtocol::Http:
             return "Http";
          default:
@@ -88,7 +88,7 @@ struct Cluster
    {
       if (string_utils::toUpper(value).compare("HTTPS") == 0)
          protocol = ClusterProtocol::Https;
-      else if (string_utils::toUpper(value).compare("HTTPSNOVERIFY") == 0)
+      else if (string_utils::toUpper(value).compare("HTTPS NO VERIFY") == 0)
          protocol = ClusterProtocol::HttpsNoVerify;
       else if (string_utils::toUpper(value).compare("HTTP") == 0)
          protocol =  ClusterProtocol::Http;
