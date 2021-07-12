@@ -30,12 +30,13 @@
 
 #include <shared_core/json/Json.hpp>
 
-#include <server/ServerLicense.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
+
+#include <server_core/ServerLicense.hpp>
 
 #include "AccountsMapping.hpp"
 #include "../ServerLoginPages.hpp"
@@ -338,7 +339,7 @@ Error initialize()
    if (server::getServerBoolOption(kAuthGoogleAccounts) && isConfigured())
    {
       // license check
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
             "Google authentication using the " + std::string(kAuthGoogleAccounts) +

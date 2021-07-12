@@ -1343,22 +1343,25 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
          job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
                                                        false,
-          [=, &portToken](const rstudio::job_launcher::impls::JobPtr& pJob)
-          {
-             retrieveVSCodePortTokenFromJob(pContext->context().username,
-                                            pContext->sessionIdentifier(),
-                                            pJob,
-                                            &portToken);
-             int port = detransformVSCodePort(pContext, match[1], &portToken, ptrConnection);
-             // this is done after detransformVSCodePort because it may change the value of portToken
-             addVSCodePortTokenCookie(portToken, pContext);
-             if (port > -1)
-             {
-                // proxy the request to the /proxy/port endpoint
-                pRequest->setUri(proxyUrl + std::to_string(port) + match[2]);
-                proxyWorkbenchRequest(pContext, context, errorHandler);
-             }
-          },
+            [pContext, ptrConnection, pRequest, proxyUrl, context, errorHandler]
+            (const rstudio::job_launcher::impls::JobPtr& pJob)
+            {
+               std::string portToken;
+               boost::smatch match;
+               retrieveVSCodePortTokenFromJob(pContext->context().username,
+                                             pContext->sessionIdentifier(),
+                                             pJob,
+                                             &portToken);
+               int port = detransformVSCodePort(pContext, match[1], &portToken, ptrConnection);
+               // this is done after detransformVSCodePort because it may change the value of portToken
+               addVSCodePortTokenCookie(portToken, pContext);
+               if (port > -1)
+               {
+                  // proxy the request to the /proxy/port endpoint
+                  pRequest->setUri(proxyUrl + std::to_string(port) + match[2]);
+                  proxyWorkbenchRequest(pContext, context, errorHandler);
+               }
+            },
           errorHandler);
          return;
       }

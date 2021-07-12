@@ -36,10 +36,11 @@
 #include <core/system/Xdg.hpp>
 
 #include <server/ServerConstants.hpp>
-#include <server/ServerLicense.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
+
+#include <server_core/ServerLicense.hpp>
 
 #include "load_balancer/LoadBalancer.hpp"
 
@@ -87,7 +88,7 @@ std::vector<std::string> readIpRules()
    if (ipRulesPath.exists())
    {
       // license check for professional
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
              "IP rules specified in " + ipRulesPath.getAbsolutePath() +
@@ -482,11 +483,11 @@ Error initialize()
    if (!ldPath.empty())
       nginxOptions.push_back(std::make_pair("LD_LIBRARY_PATH", ldPath));
 
-   // register the nginx executable with the process monitor
+   // register the nginx executable with the process monitor; run as root if we have privilege
    processMonitor().registerProcess(nginxPath,
                                     std::vector<std::string>(),
                                     nginxOptions,
-                                    true);
+                                    core::system::realUserIsRoot());
    
    return Success();
 }
