@@ -60,11 +60,10 @@ tar xvf "${LAUNCHER_PACKAGE}"
 mv "${LAUNCHER_PACKAGE_NAME}" "${LAUNCHER_BIN_DIR}"
 
 if ! test -e "${LAUNCHER_BIN_DIR}/rstudio-launcher"; then
-	echo "An error occured installing pre-built Launcher binaries - $(pwd)/${LAUNCHER_BIN_DIR}/rstudio-launcher does not exist"
+	echo "An error occured installing pre-built Launcher binaries - $(pwd)/${LAUNCHER_BIN_DIR}/rstudio-launcher was not created"
    exit 1
 else
    rm "./${LAUNCHER_PACKAGE}"
    echo "Successfully installed pre-built Launcher binaries to '$(pwd)/${LAUNCHER_BIN_DIR}'"
    exit 0
 fi
-
