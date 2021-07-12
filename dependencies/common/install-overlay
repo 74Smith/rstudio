@@ -84,7 +84,8 @@ if [ "$PLATFORM" == "Linux" ]; then
    PLATFORMS="$PLATFORMS\nfocal"
 
    if [ ! $(grep -w "$1" <<< "$PLATFORMS") ]; then
-      echo "You must specify a valid flavor of Linux as the first command line parameter to this script."
+      echo "Error: You must specify a valid flavor of Linux as the first command line parameter to this script."
+      echo "Ex: ./install-common <flavor>"
       echo -e "Supported flavors:\n$PLATFORMS"
       exit 1
    fi
