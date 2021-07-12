@@ -127,6 +127,7 @@ Error Config::read()
    LOCK_MUTEX(mutex_)
    {
       // clear existing data
+      cluster_ = Cluster();
       localNode_ = Node();
       nodes_.clear();
       balancer_ = BalancerSessions;
@@ -134,18 +135,24 @@ Error Config::read()
       diagnostics_ = DiagnosticsNone;
       ptrConnection_ = server_core::database::getConnection();
 
+      bool clusterExistsPriorToNode = clusterInitialized();
+
       Error error = initCluster();
       readNodes(&nodes_, ptrConnection_);
 
-      // if we are first node online, allow cluster table updates
-      auto it = std::find_if(nodes_.begin(), nodes_.end(), [](const Node& value)
+      // If this node did not insert the cluster into the database, but will be the first node
+      // Online, allow it to update the cluster's database table
+      if (clusterExistsPriorToNode && !server::options().serverOffline())
       {
-         return value.dbStatus == DbNodeStatus::Online;
-      });
-      if (it == nodes_.end())
-      {
-         Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
-         updateCluster(cluster);
+         auto it = std::find_if(nodes_.begin(),
+                                nodes_.end(),
+                                [](const Node& value)
+                                { return value.dbStatus == DbNodeStatus::Online; });
+         if (it == nodes_.end())
+         {
+            Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
+            updateCluster(cluster);
+         }
       }
 
       // check for load balancer node config file
@@ -445,11 +452,12 @@ Error Config::read()
 
       if (localNode_.dbStatus == DbNodeStatus::Starting)
       {
-         updateNodeStatus(DbNodeStatus::Online);
+         if (server::options().serverOffline())
+            updateNodeStatus(DbNodeStatus::Offline);
+         else
+            updateNodeStatus(DbNodeStatus::Online);
       }
-      LOG_INFO_MESSAGE("On start up there are " +
-                       std::to_string(nodes_.size()) +
-                       " nodes in the database.");
+
       // read nodes again to get our latest updates
       nodes_.clear();
       readNodes(&nodes_, ptrConnection_);
