@@ -750,7 +750,8 @@ void Config::updateNodeStatus(const DbNodeStatus& status)
    execQuery(updateNodeStatusSQL(&localNode_),
             "Could not update node status to " + localNode_.getDbStatus() +
             ". Database may contain incorrect status.");
-   onNodeUpdate(localNode_);
+   if (localNode_.dbStatus != DbNodeStatus::Offline)
+      onNodeUpdate(localNode_);
 }
 
 std::ostream& operator<<(std::ostream& os, const Config& config)

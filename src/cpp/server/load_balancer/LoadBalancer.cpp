@@ -342,6 +342,10 @@ Error initialize()
    return Success();
 }
 
+void stopNode()
+{
+   config().updateNodeStatus(DbNodeStatus::Offline);
+}
 
 
 } // namespace load_balancer

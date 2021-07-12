@@ -45,6 +45,8 @@ core::json::Array getAllNodes();
 core::json::Object clearCluster();
 core::Error initialize();
 
+void stopNode();
+
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context);
 

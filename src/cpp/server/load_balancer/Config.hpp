@@ -63,8 +63,6 @@ private:
    Config() : balancer_(BalancerSessions) {}
    friend Config& config();
 
-   void updateNodeStatus(const DbNodeStatus& status);
-
 public:
    core::Error initCluster();
    core::Error updateCluster(const Cluster& cluster);
@@ -101,6 +99,8 @@ public:
 
    bool localNodeInitialized(const std::string& wwwHostName);
    core::Error readNode(const std::string& host, const std::string& port, Node* pNode);
+
+   void updateNodeStatus(const DbNodeStatus& status);
 
 private:
    mutable boost::mutex mutex_;

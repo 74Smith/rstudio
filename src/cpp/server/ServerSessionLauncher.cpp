@@ -621,9 +621,18 @@ void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    pConnection->writeResponse();
 }
 
+void stopNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   load_balancer::stopNode();
+   json::JsonRpcResponse response;
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
 void clearCluster(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   json::Object cluster= load_balancer::clearCluster();
+   json::Object cluster = load_balancer::clearCluster();
    json::JsonRpcResponse response;
    response.setResult(cluster);
 
@@ -848,11 +857,16 @@ Error initialize()
                            boost::bind(setAdmin, _2),
                            false);
 
-   // uri handler for getting the status of all nodes
+   // uri handler for getting the status of all load balancer nodes
    session_rpc::addHandler("/all-nodes",
                            boost::bind(getAllNodes, _2));
 
-   // uri handler for getting the status of all nodes
+   // uri handler for stopping the current load balance node
+   session_rpc::addHandler("/stop-node",
+                           boost::bind(stopNode, _2),
+                           false);
+
+   // uri handler for clearing the load balance cluster settings
    session_rpc::addHandler("/clear-cluster",
                            boost::bind(clearCluster, _2));
 

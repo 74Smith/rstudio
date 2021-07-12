@@ -245,6 +245,16 @@ Error setAdmin(const std::string& user, bool isAdmin)
    return Success();
 }
 
+Error stopNode()
+{
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/stop-node", json::Array(), &response);
+   if (error)
+      return error;
+   
+   return Success();
+}
+
 Error listNodes()
 {
    json::JsonRpcResponse response;
@@ -406,6 +416,15 @@ int main(int argc, char * const argv[])
       else if (options.command() == "unlock-user")
       {
          Error error = unlockUser(options.user());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "stop-node")
+      {
+         Error error = stopNode();
          if (error)
          {
             LOG_ERROR(error);
