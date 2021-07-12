@@ -41,6 +41,9 @@ enum ClusterProtocol
    HttpsNoVerify
 };
 
+// The DbNodeStatus represents what this node believes its own status to be. This differs from the
+// NodeStatus class, which represents the current status of external nodes from the POV of the local
+// node based on HTTP messages.
 enum DbNodeStatus
 {
    Offline,
