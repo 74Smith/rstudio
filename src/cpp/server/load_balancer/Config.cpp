@@ -137,9 +137,19 @@ Error Config::read()
       Error error = initCluster();
       readNodes(&nodes_, ptrConnection_);
 
-      // check for load balancer config file
-      FilePath configFile =
-          core::system::xdg::systemConfigFile(kLoadBalancerConfig);
+      // if we are first node online, allow cluster table updates
+      auto it = std::find_if(nodes_.begin(), nodes_.end(), [](const Node& value)
+      {
+         return value.dbStatus == DbNodeStatus::Online;
+      });
+      if (it == nodes_.end())
+      {
+         Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
+         updateCluster(cluster);
+      }
+
+      // check for load balancer node config file
+      FilePath configFile = core::system::xdg::systemConfigFile(kLoadBalancerConfig);
       std::string wwwHostName;
       if (configFile.exists())
       {
