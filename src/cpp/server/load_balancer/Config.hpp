@@ -98,7 +98,6 @@ public:
    bool verifySslCerts() const;
 
    bool clusterInitialized();
-   core::Error queryForCluster();
 
    bool localNodeInitialized(const std::string& wwwHostName);
    core::Error readNode(const std::string& host, const std::string& port, Node* pNode);

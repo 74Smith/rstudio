@@ -591,8 +591,7 @@ bool Config::clusterInitialized()
    if (!cluster_.empty())
       return true;
 
-   Cluster cluster;
-   Error error = queryForCluster();
+   Error error = readCluster(&cluster_, ptrConnection_);
    if (error)
    {
       error.addProperty("description",
@@ -718,33 +717,6 @@ Error Config::initLocalNode(const std::string& wwwHostName)
             updateNodeStatus(DbNodeStatus::Starting);
       }
    }
-
-   return Success();
-}
-
-Error Config::queryForCluster()
-{
-   cluster_ = Cluster();
-   boost::shared_ptr<IConnection> pConnection =
-       server_core::database::getConnection();
-   execAndProcessQuery(
-       pConnection,
-       selectClusterSQL(),
-       [&](const Row& row)
-       {
-          std::string id = row.get<std::string>("id");
-          if (id != "1")
-          {
-             LOG_ERROR(Error(
-                 errc::configCategory(),
-                 errc::ClusterError,
-                 ("Unexpected Cluster ID. Expected 1 and found " + id + "."),
-                 ERROR_LOCATION));
-          }
-          cluster_.id = id;
-          cluster_.keyHash = row.get<std::string>("hash");
-          cluster_.setProtocol(row.get<std::string>("protocol"));
-       });
 
    return Success();
 }

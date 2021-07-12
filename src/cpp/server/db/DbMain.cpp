@@ -252,18 +252,43 @@ Error listNodes()
    if (error)
       return error;
 
-   std::cout << std::setw(12) << std::left << "ID"
-             << std::setw(30) << std::left << "Host"
-             << std::setw(20) << std::left << "IPv4"
-             << std::setw(8) << std::left << "Port"
-             << std::setw(10) << std::left << "Status"
-             << std::setw(20) << std::left << "Last Seen" << std::endl;
+   int idWidth = 12;
+   int protocolWidth = 16;
+   int hostWidth = 30;
+   int ipv4Width = 16;
+   int portWidth = 8;
+   int statusWidth = 10;
+   int lastSeenWidth = 20;
+
+   std::cout << "Cluster" << std::endl << "-------" << std::endl;
+   std::cout << std::setw(protocolWidth) << std::left << "Protocol" << std::endl;
 
    json::Value result = response.result();
    json::Array resultArray = result.getArray();
+
    for (const auto& val : resultArray)
    {
       json::Object nodeObj = val.getObject();
+      // read cluster info from first node
+      if (val == *resultArray.begin())
+      {
+         std::string protocol = nodeObj["protocol"].getString();
+         
+         std::cout << std::setw(protocolWidth) << std::left << protocol
+                   << std::endl;
+
+         // add node headings
+         std::cout << std::endl << "Nodes" << std::endl << "-----" << std::endl;
+         std::cout << std::setfill(' ') 
+                   << std::setw(idWidth) << std::left << "ID"
+                   << std::setw(hostWidth) << std::left << "Host"
+                   << std::setw(ipv4Width) << std::left << "IPv4"
+                   << std::setw(portWidth) << std::left << "Port"
+                   << std::setw(statusWidth) << std::left << "Status"
+                   << std::setw(lastSeenWidth) << std::left << "Last Seen"
+                   << std::endl;
+      }
+
       std::string id = nodeObj["id"].getString();
       std::string host = nodeObj["host"].getString();
       std::string ipv4 = nodeObj["ipv4"].getString();
@@ -271,12 +296,12 @@ Error listNodes()
       std::string lastSeen = nodeObj["lastSeen"].getString();
       std::string status = nodeObj["status"].getString();
 
-      std::cout << std::setw(12) << std::left << id
-                << std::setw(30) << std::left << host
-                << std::setw(20) << std::left << ipv4
-                << std::setw(8) << std::left << port
-                << std::setw(10) << std::left << status
-                << std::setw(20) << std::left << lastSeen << std::endl;
+      std::cout << std::setw(idWidth) << std::left << id
+                << std::setw(hostWidth) << std::left << host
+                << std::setw(ipv4Width) << std::left << ipv4
+                << std::setw(portWidth) << std::left << port
+                << std::setw(statusWidth) << std::left << status
+                << std::setw(lastSeenWidth) << std::left << lastSeen << std::endl;
    }
 
    return Success();

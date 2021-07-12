@@ -230,9 +230,14 @@ bool reloadConfiguration()
 
 json::Array getAllNodes()
 {
-   std::vector<Node> nodes;
    boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
-   Error error = readNodes(&nodes, connection);
+   Cluster cluster;
+   Error error = readCluster(&cluster, connection);
+   if (error)
+      LOG_ERROR(error);
+
+   std::vector<Node> nodes;
+   error = readNodes(&nodes, connection);
    if (error)
       LOG_ERROR(error);
 
@@ -240,6 +245,8 @@ json::Array getAllNodes()
    for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
    {
       json::Object node;
+      node["protocol"] = cluster.getProtocolAsString();
+
       node["id"] = it->id;
       node["host"] = it->host;
       node["ipv4"] = it->ipv4;

@@ -103,6 +103,31 @@ Error readNodes(const std::string& host,
    return Success();
 }
 
+Error readCluster(Cluster* pCluster, boost::shared_ptr<IConnection> pConnection)
+{
+   verifyConnection(&pConnection);
+
+   *pCluster = Cluster();
+   Error error = execAndProcessQuery(pConnection, selectClusterSQL(),
+   [&pCluster](const Row& row)
+   {
+      if (!pCluster->empty())
+      {
+         /*
+         LOG_ERROR(Error(errc::configCategory(),
+            errc::ClusterError,
+            ("Unexpected Cluster: found multiple clusters in database."),
+            ERROR_LOCATION));
+            */
+         LOG_ERROR_MESSAGE("Unexpected Cluster: found multiple clusters in database. Manual delete required.");
+      }
+      pCluster->id = row.get<std::string>("id");
+      pCluster->keyHash = row.get<std::string>("hash");
+      pCluster->setProtocol(row.get<std::string>("protocol"));
+   });
+   return Success();
+}
+
 Error updateClusterDb(Cluster cluster, boost::shared_ptr<database::IConnection> pConnection)
 {
    verifyConnection(&pConnection);

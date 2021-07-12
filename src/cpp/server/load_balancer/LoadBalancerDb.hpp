@@ -43,6 +43,8 @@ core::Error readNodes(const std::string& host,
                       std::vector<Node>* pNodes,
                       boost::shared_ptr<database::IConnection> pConnection);
 
+Error readCluster(Cluster* pCluster, boost::shared_ptr<database::IConnection> pConnection);
+
 Error updateClusterDb(Cluster cluster,
                       boost::shared_ptr<database::IConnection> pConnection);
 
