@@ -982,17 +982,18 @@ Error execAndProcessQuery(boost::shared_ptr<database::IConnection> pConnection,
    if (error)
       return error;
 
-   std::size_t rowCount = 0;
-   for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
+   LOG_DEBUG_MESSAGE("SQL Executed: " + sql);
+   if (!rowHandler.empty())
    {
-      const Row& row = *it;
-      if (!rowHandler.empty())
+      std::size_t rowCount = 0;
+      for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
+      {
+         const Row& row = *it;
          rowHandler(row);
-      rowCount++;
+         rowCount++;
+      }
+      LOG_DEBUG_MESSAGE("SQL Processed: " + std::to_string(rowCount) + " rows");
    }
-
-   LOG_DEBUG_MESSAGE("SQL Executed: " + std::to_string(rowCount) + " rows");
-   LOG_DEBUG_MESSAGE(sql);
 
    return Success();
 }
