@@ -699,15 +699,15 @@ std::vector<Node> Config::onlineNodes(const Node& priorityNode) const
    if (!priorityNode.empty())
       nodes.push_back(priorityNode);
 
-   //LOCK_MUTEX(mutex_)
-   //{
+   LOCK_MUTEX(mutex_)
+   {
       BOOST_FOREACH (const Node& node, nodes_)
       {
          if (node.dbStatus == DbNodeStatus::Online)
             nodes.push_back(node);
       }
-  // }
-   //END_LOCK_MUTEX
+   }
+   END_LOCK_MUTEX
 
    return nodes;
 }
