@@ -53,6 +53,10 @@ namespace
       return Success();
    }
 
+   // database table names
+   std::string clusterTable() { return "cluster"; }
+   std::string nodeTable() { return "node"; }
+
    // cluster table column names
    std::string clusterId() { return "id"; }
    std::string clusterKeyHash() { return "key_hash"; }
@@ -154,9 +158,9 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
    Error error = verifyConnection(&pConnection);
    if (error)
       return error;
-   std::string queryStr("UPDATE cluster "
-                        "SET key_hash = '" + cluster.keyHash + "', "
-                        "protocol = '" + cluster.getProtocolAsString() + "'");
+   std::string queryStr("UPDATE " + clusterTable() +
+                        " SET " + clusterKeyHash() + " = '" + cluster.keyHash + "', "
+                                + clusterProtocol() + " = '" + cluster.getProtocolAsString() + "'");
 
    Query query = pConnection->query(queryStr);
    error = pConnection->execute(query);
@@ -165,45 +169,52 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
 
 std::string insertNodeSQL(const Node& node)
 {
-   std::string query("INSERT INTO node "
-                     "VALUES ('" +
-                     node.id + "', '" + node.clusterId + "', '" + node.host +
-                     "', '" + node.port + "', '" + node.ipv4 + "', '" + node.lastSeen +
-                      "', '" + node.getDbStatus() + "')");
-   return query;
+   return std::string("INSERT INTO " + nodeTable() +
+                      " VALUES ('" + node.id + "', '" +
+                                     node.clusterId + "', '" +
+                                     node.host + "', '" +
+                                     node.port + "', '" +
+                                     node.ipv4 + "', '" +
+                                     node.lastSeen + "', '" +
+                                     node.getDbStatus() + "')");
 }
 
 std::string selectClusterSQL()
 {
-   return std::string("SELECT id, key_hash, protocol "
-                      "FROM cluster");
+   return std::string("SELECT " + clusterId() + ", " + clusterKeyHash() + ", " + clusterProtocol() +
+                      " FROM " + clusterTable());
 }
 
 std::string selectNodeSQL(const std::string& host,
                           const std::string& port,
                           const std::string& status)
 {
-   std::string query("SELECT id , cluster_id , host , "
-                     "port , ipv4 , last_seen , status "
-                     "FROM node");
+   std::string query("SELECT " + nodeId() + ", " +
+                                 nodeClusterId() + ", " +
+                                 nodeHost() + ", " +
+                                 nodePort() + ", " +
+                                 nodeIpv4() + ", " +
+                                 nodeLastSeen() + ", " +
+                                 nodeStatus() +
+                     " FROM " + nodeTable());
    if (!host.empty() || !port.empty() || !status.empty())
    {
       query.append(" WHERE ");
       if (!host.empty())
       {
-         query.append("host = '" + host + "'");
-         if (!port.empty())
+         query.append(nodeHost() + " = '" + host + "'");
+         if (!port.empty() || !status.empty())
             query.append(" AND ");
       }
       if (!port.empty())
       {
-         query.append("port = '" + port + "'");
+         query.append(nodePort() + " = '" + port + "'");
          if (!status.empty())
             query.append(" AND ");
       }
       if (!status.empty())
       {
-         query.append("status = '" + status + "'");
+         query.append(nodeStatus() + " = '" + status + "'");
       }
    }
    return query;
@@ -212,11 +223,10 @@ std::string selectNodeSQL(const std::string& host,
 std::string updateNodeStatusSQL(Node* pNode)
 {
    resolveNodeLastSeen(pNode);
-   std::string query("UPDATE node "
-                     "SET status = '" +
-                     pNode->getDbStatus() + "', " + "last_seen = '" +
-                     pNode->lastSeen + "' " + "WHERE id = '" + pNode->id +
-                     "' ");
+   std::string query("UPDATE " + nodeTable() +
+                     " SET " + nodeStatus() + " = '" + pNode->getDbStatus() + "', " +
+                               nodeLastSeen() + " = '" + pNode->lastSeen + "'" +
+                     " WHERE " + nodeId() + " = '" + pNode->id + "' ");
    return query;
 }
 
