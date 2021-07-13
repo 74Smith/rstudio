@@ -73,7 +73,7 @@ public:
 
    bool isActive() const
    {
-      return !localNode().empty();
+      return !localNode().empty() &&  nodes_.size() > 1;
    }
 
    Cluster cluster() const;

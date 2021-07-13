@@ -85,40 +85,6 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
                       location);
 }
 
-void onNodeUpdate(const Node& node)
-{
-   std::vector<Node> onlineNodes = config().onlineNodes();
-   onlineNodes.erase(std::remove_if(onlineNodes.begin(),
-                                    onlineNodes.end(),
-                                    [node](const Node& onlineNode)
-                                    {
-                                       return onlineNode.id == node.id;
-                                    }));
-   LOG_INFO_MESSAGE("Online Nodes other than me >" + std::to_string(onlineNodes.size()) + "<");
-
-
-   if (!onlineNodes.empty())
-   {
-      // create and send update node event
-      json::Object data;
-      data["id"] = node.id;
-      data["host"] = node.host;
-      data["ipv4"] = node.ipv4;
-      data["port"] = node.port;
-      data["lastSeen"] = node.lastSeen;
-      data["status"] = node.getDbStatus();
-
-      DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
-
-      LOG_INFO_MESSAGE("Send node update distributed event");
-      Error error = core::distributed_events::emitDistributedEvent(
-          kDistEvtTargetServer, kDistEvtTargetServer, event);
-
-      if (error)
-         LOG_ERROR(error);
-   }
-}
-
 } // anonymous namespace
 
 Error Config::read()
@@ -709,7 +675,6 @@ Error Config::initLocalNode(const std::string& wwwHostName)
          error.addProperty("description", "Could not insert node " + localNode_.id + " into database.");
          LOG_ERROR(error);
       }
-      onNodeUpdate(localNode_);
    }
    else
    {
@@ -772,10 +737,6 @@ void Config::updateNodeStatus(const DbNodeStatus& status)
    if (localNode_.dbStatus == status)
       return;
 
-   // only notify other nodes of our status if we're switching to or from Online
-   bool sendDistributedEvent = localNode_.dbStatus == DbNodeStatus::Online || 
-                               status == DbNodeStatus::Online;
-
    localNode_.dbStatus = status;
    Error error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
    if (error)
@@ -784,8 +745,6 @@ void Config::updateNodeStatus(const DbNodeStatus& status)
                         localNode_.getDbStatus() + ". Database may contain inaccurate status.");
       LOG_ERROR(error);
    }
-   if (sendDistributedEvent && localNode_.dbStatus != DbNodeStatus::Offline)
-      onNodeUpdate(localNode_);
 }
 
 std::ostream& operator<<(std::ostream& os, const Config& config)

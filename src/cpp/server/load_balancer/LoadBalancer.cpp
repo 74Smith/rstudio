@@ -295,6 +295,31 @@ void handleDistributedEvent(const DistributedEvent& event)
    }
 }
 
+void distributeNodeStatus()
+{
+   if (!config().localNode().empty())
+   {
+      Node node = config().localNode();
+      // create and send update node event
+      json::Object data;
+      data["id"] = node.id;
+      data["host"] = node.host;
+      data["ipv4"] = node.ipv4;
+      data["port"] = node.port;
+      data["lastSeen"] = node.lastSeen;
+      data["status"] = node.getDbStatus();
+
+      DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
+
+      LOG_INFO_MESSAGE("Emit node update distributed event");
+      Error error = core::distributed_events::emitDistributedEvent(
+          kDistEvtTargetServer, kDistEvtTargetServer, event);
+
+      if (error)
+         LOG_ERROR(error);
+   }
+}
+
 Error initialize()
 {
    // read the current load balancing configuration
@@ -336,6 +361,9 @@ Error initialize()
       // add and event handler to learn about status changes from nodes
       // that happen after the initial database read
       distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
+
+      // announce ourselves to the other nodes
+      distributeNodeStatus();
    }
 
    return Success();
