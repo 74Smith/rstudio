@@ -709,7 +709,12 @@ SchemaVersion::SchemaVersion(const SchemaVersion& other) :
 
 bool SchemaVersion::isEmpty() const
 {
-   return false;
+   return Date.empty() && Flower.empty();
+}
+
+std::string SchemaVersion::toString() const
+{
+   return Date + "_" + Flower;
 }
 
 SchemaVersion& SchemaVersion::operator=(const SchemaVersion& other)
@@ -737,7 +742,7 @@ bool SchemaVersion::operator<(const SchemaVersion& other) const
    if (*this == other)
       return false;
 
-   if (isEmpty())
+   if (isEmpty() && !other.isEmpty())
       return true;
 
    if (other.isEmpty())
@@ -1004,12 +1009,25 @@ Error SchemaUpdater::update()
       SchemaVersion currentVersion;
       error = databaseSchemaVersion(&currentVersion);
       if (currentVersion < migrationVersion)
+      {
+         LOG_INFO_MESSAGE(
+            "Updating database schema version from version " +
+            currentVersion.toString() +
+            " to version " +
+            migrationVersion.toString());
          return updateToVersion(migrationVersion);
+      }
       else
+      {
+         LOG_INFO_MESSAGE("Database schema version is up to date.");
          return Success();
+      }
    }
    else
+   {
+      LOG_INFO_MESSAGE("Database schema has not been created yet. Creating database schema...");
       return createSchema();
+   }
 }
 
 Error SchemaUpdater::createSchema()
@@ -1049,6 +1067,8 @@ Error SchemaUpdater::createSchema()
 
 Error SchemaUpdater::updateToVersion(const SchemaVersion& maxVersion)
 {
+
+
    // create a transaction to perform the following steps:
    // 1. Check the current database schema version
    // 2. Check if we need to update
@@ -1084,14 +1104,6 @@ Error SchemaUpdater::updateToVersion(const SchemaVersion& maxVersion)
 
    for (const std::pair<SchemaVersion, FilePath>& migrationFile : files)
    {
-      // // if the version has already been applied (database version is newer or same)
-      // // then skip this particular migration
-      // if (migrationFile.getStem() <= currentVersion)
-      //    continue;
-
-      // // if the migration file version is higher than the max specified version, we're done
-      // if (migrationFile.getStem() > maxVersion)
-      //    break;
 
       bool applyMigration = false;
 
