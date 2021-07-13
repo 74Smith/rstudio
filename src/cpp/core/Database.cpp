@@ -972,38 +972,9 @@ Error createConnectionPool(size_t poolSize,
    return Success();
 }
 
-Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
-                const std::string& sql)
-{
-   Rowset rows;
-   Query query = pConnection->query(sql);
-   Error error = pConnection->execute(query, rows);
-   if (error)
-      return error;
-
-   LOG_DEBUG_MESSAGE("SQL Executed");
-   LOG_DEBUG_MESSAGE(sql);
-
-   return Success();
-}
-
-Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
-                const std::string& sql, Rowset* pRows)
-{
-   Query query = pConnection->query(sql);
-   Error error = pConnection->execute(query, *pRows);
-   if (error)
-      return error;
-
-   LOG_DEBUG_MESSAGE(sql);
-   LOG_DEBUG_MESSAGE("SQL Executed");
-
-   return Success();
-}
-
 Error execAndProcessQuery(boost::shared_ptr<database::IConnection> pConnection,
                           const std::string& sql,
-                          boost::function<void(const database::Row&)> rowHandler)
+                          const boost::function<void(const database::Row&)>& rowHandler)
 {
    Rowset rows;
    Query query = pConnection->query(sql);
@@ -1015,14 +986,26 @@ Error execAndProcessQuery(boost::shared_ptr<database::IConnection> pConnection,
    for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
    {
       const Row& row = *it;
-      rowHandler(row);
+      if (!rowHandler.empty())
+         rowHandler(row);
       rowCount++;
    }
 
-   LOG_DEBUG_MESSAGE(sql);
    LOG_DEBUG_MESSAGE("SQL Executed: " + std::to_string(rowCount) + " rows");
+   LOG_DEBUG_MESSAGE(sql);
 
    return Success();
+}
+
+std::string getRowStringValue(const Row& row, const std::string& column)
+{
+   soci::indicator indicator = row.get_indicator(column);
+   if (indicator == soci::i_ok)
+   {
+      return row.get<std::string>(column);
+   }
+   LOG_WARNING_MESSAGE("Could not retrieve " + column + " value from database row.");
+   return std::string();
 }
 
 } // namespace database

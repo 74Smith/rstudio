@@ -703,7 +703,7 @@ Error Config::initLocalNode(const std::string& wwwHostName)
       localNode_ =
           resolveNode(getNextId(nodes_), cluster_, wwwHostName);
       nodes_.push_back(localNode_);
-      Error error = execQuery(ptrConnection_, insertNodeSQL(localNode_));
+      Error error = execAndProcessQuery(ptrConnection_, insertNodeSQL(localNode_));
       if (error)
       {
          error.addProperty("description", "Could not insert node " + localNode_.id + " into database.");
@@ -777,7 +777,7 @@ void Config::updateNodeStatus(const DbNodeStatus& status)
                                status == DbNodeStatus::Online;
 
    localNode_.dbStatus = status;
-   Error error = execQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
+   Error error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
    if (error)
    {
       error.addProperty("description", "Could not update node status to " +

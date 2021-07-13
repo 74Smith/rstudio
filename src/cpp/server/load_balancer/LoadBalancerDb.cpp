@@ -52,6 +52,21 @@ namespace
       }
       return Success();
    }
+
+   // cluster table column names
+   std::string clusterId() { return "id"; }
+   std::string clusterKeyHash() { return "key_hash"; }
+   std::string clusterProtocol() { return "protocol"; }
+
+   // node table column names
+   std::string nodeId() { return "id"; }
+   std::string nodeClusterId() { return "cluster_id"; }
+   std::string nodeHost() { return "host"; }
+   std::string nodePort() { return "port"; }
+   std::string nodeIpv4() { return "ipv4"; }
+   std::string nodeLastSeen() { return "last_seen"; }
+   std::string nodeStatus() { return "status"; }
+
 } // anonymous namespace
 
 Error readNodes(std::vector<Node>* pNodes,
@@ -100,13 +115,14 @@ Error readNodes(const std::string& host,
    [&pNodes](const Row& row)
    {
       Node node;
-      node.id = row.get<std::string>("id");
-      node.clusterId = row.get<std::string>("cluster_id");
-      node.host = row.get<std::string>("host");
-      node.port = row.get<std::string>("port");
-      node.ipv4 = row.get<std::string>("ipv4");
-      node.lastSeen = row.get<std::string>("last_seen");
-      node.setDbStatus(row.get<std::string>("status"));
+      node.id = getRowStringValue(row, nodeId());
+      node.clusterId = getRowStringValue(row, nodeClusterId());
+      node.host = getRowStringValue(row, nodeHost());
+      node.port = getRowStringValue(row, nodePort());
+      node.ipv4 = getRowStringValue(row, nodeIpv4());
+      node.lastSeen = getRowStringValue(row, nodeLastSeen());
+      node.setDbStatus(getRowStringValue(row, nodeStatus()));
+      
       pNodes->push_back(node);
    });
    return error;
@@ -126,14 +142,14 @@ Error readCluster(Cluster* pCluster, boost::shared_ptr<IConnection> pConnection)
       {
          LOG_ERROR_MESSAGE("Unexpected Cluster: found multiple clusters in database. Manual delete required.");
       }
-      pCluster->id = row.get<std::string>("id");
-      pCluster->keyHash = row.get<std::string>("hash");
-      pCluster->setProtocol(row.get<std::string>("protocol"));
+      pCluster->id = getRowStringValue(row, clusterId());
+      pCluster->keyHash = getRowStringValue(row, clusterKeyHash());
+      pCluster->setProtocol(getRowStringValue(row, clusterProtocol()));
    });
    return error;
 }
 
-Error updateClusterDb(Cluster cluster, boost::shared_ptr<database::IConnection> pConnection)
+Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnection)
 {
    Error error = verifyConnection(&pConnection);
    if (error)
@@ -159,7 +175,7 @@ std::string insertNodeSQL(const Node& node)
 
 std::string selectClusterSQL()
 {
-   return std::string("SELECT id as id, key_hash as hash, protocol as protocol "
+   return std::string("SELECT id, key_hash, protocol "
                       "FROM cluster");
 }
 
@@ -167,8 +183,8 @@ std::string selectNodeSQL(const std::string& host,
                           const std::string& port,
                           const std::string& status)
 {
-   std::string query("SELECT id as id, cluster_id as cluster_id, host as host, "
-                     "port as port, ipv4 as ipv4, last_seen as last_seen, status as status "
+   std::string query("SELECT id , cluster_id , host , "
+                     "port , ipv4 , last_seen , status "
                      "FROM node");
    if (!host.empty() || !port.empty() || !status.empty())
    {

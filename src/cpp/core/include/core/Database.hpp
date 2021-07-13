@@ -317,15 +317,14 @@ Error createConnectionPool(size_t poolSize,
                            const ConnectionOptions& options,
                            boost::shared_ptr<ConnectionPool>* pPool);
 
-Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
-                const std::string& sql);
-
-Error execQuery(boost::shared_ptr<database::IConnection> pConnection,
-                const std::string& sql, database::Rowset* pRows);
-
+// execute a provided query and pass each row to the rowHandler
 Error execAndProcessQuery(boost::shared_ptr<database::IConnection> pConnection,
                           const std::string& sql,
-                          boost::function<void(const database::Row&)> rowHandler);
+                          const boost::function<void(const database::Row&)>& rowHandler =
+                             boost::function<void(const database::Row&)>());
+
+// uses soci::indicator to safely parse a string value from a row
+std::string getRowStringValue(const Row& row, const std::string& column);
 
 } // namespace database
 } // namespace core
