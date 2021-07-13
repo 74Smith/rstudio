@@ -59,13 +59,12 @@ namespace errc
 enum errc_t
 {
    Success = 0,
-   ClusterError = 1,
-   NodeError = 2
+   InitError = 1
 };
 
-const std::string& configCategory()
+const std::string& lbCategory()
 {
-   static const std::string category = "load_balancer_config_error";
+   static const std::string category = "load_balancer_error";
    return category;
 }
 } // namespace errc
@@ -84,18 +83,6 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
                           "; Lines must either be section headers or a "
                           "value within a section.",
                       location);
-}
-
-void execQuery(const std::string& query, const std::string& errorDescription)
-{
-   boost::shared_ptr<IConnection> pConnection =
-       server_core::database::getConnection();
-   Error error = execQuery(pConnection, query);
-   if (error)
-   {
-      error.addProperty("description", errorDescription);
-      LOG_ERROR(error);
-   }
 }
 
 void onNodeUpdate(const Node& node)
@@ -439,8 +426,7 @@ Error Config::read()
          if (std::to_string(hash) != cluster_.keyHash)
          {
             updateNodeStatus(CookieInvalidHash);
-            return Error(errc::configCategory(),
-                         errc::NodeError,
+            return Error(boost::system::errc::protocol_error,
                          "Could not verify Node's secure cookie key. If the Cluster's key needs "
                             " to be updated, run 'rstudio-server reset-cookie-key'.",
                          ERROR_LOCATION);
@@ -708,8 +694,8 @@ Error Config::initLocalNode(const std::string& wwwHostName)
    {
       if (!clusterInitialized())
       {
-         return (Error(errc::configCategory(),
-                       errc::NodeError,
+         return (Error(errc::lbCategory(),
+                       errc::InitError,
                        "Cluster must be initiated before node.",
                        ERROR_LOCATION));
       }
@@ -717,9 +703,12 @@ Error Config::initLocalNode(const std::string& wwwHostName)
       localNode_ =
           resolveNode(getNextId(nodes_), cluster_, wwwHostName);
       nodes_.push_back(localNode_);
-      LOG_INFO_MESSAGE("Starting up new node " + localNode_.id + " at " + localNode_.host + ":" + localNode_.port);
-      execQuery(insertNodeSQL(localNode_),
-                "Could not insert node " + localNode_.id + ". ");
+      Error error = execQuery(ptrConnection_, insertNodeSQL(localNode_));
+      if (error)
+      {
+         error.addProperty("description", "Could not insert node " + localNode_.id + " into database.");
+         LOG_ERROR(error);
+      }
       onNodeUpdate(localNode_);
    }
    else
@@ -788,9 +777,13 @@ void Config::updateNodeStatus(const DbNodeStatus& status)
                                status == DbNodeStatus::Online;
 
    localNode_.dbStatus = status;
-   execQuery(updateNodeStatusSQL(&localNode_),
-            "Could not update node status to " + localNode_.getDbStatus() +
-            ". Database may contain incorrect status.");
+   Error error = execQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
+   if (error)
+   {
+      error.addProperty("description", "Could not update node status to " +
+                        localNode_.getDbStatus() + ". Database may contain inaccurate status.");
+      LOG_ERROR(error);
+   }
    if (sendDistributedEvent && localNode_.dbStatus != DbNodeStatus::Offline)
       onNodeUpdate(localNode_);
 }

@@ -21,6 +21,7 @@
 
 #include <server_core/ServerDatabase.hpp>
 
+//#include "Config.hpp"
 #include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
 
@@ -36,14 +37,20 @@ namespace load_balancer
 
 namespace
 {
-   void verifyConnection(boost::shared_ptr<IConnection>* pConnection)
+   Error verifyConnection(boost::shared_ptr<IConnection>* pConnection)
    {
       if (!*pConnection)
       {
          if (!server_core::database::getConnection(boost::posix_time::seconds(5),
                                                    pConnection))
-            LOG_ERROR_MESSAGE("Timeout occured while trying to connect to database.");
+
+         {
+            return Error(boost::system::errc::timed_out,
+                         "Timeout occured while trying to connect to database.",
+                         ERROR_LOCATION);
+         }
       }
+      return Success();
    }
 } // anonymous namespace
 
@@ -85,9 +92,11 @@ Error readNodes(const std::string& host,
                 const std::string& status,
                 std::vector<Node>* pNodes, boost::shared_ptr<IConnection> pConnection)
 {
-   verifyConnection(&pConnection);
+   Error error = verifyConnection(&pConnection);
+   if (error)
+      return error;
 
-   Error error = execAndProcessQuery(pConnection, selectNodeSQL(host, port, status),
+   error = execAndProcessQuery(pConnection, selectNodeSQL(host, port, status),
    [&pNodes](const Row& row)
    {
       Node node;
@@ -100,43 +109,41 @@ Error readNodes(const std::string& host,
       node.setDbStatus(row.get<std::string>("status"));
       pNodes->push_back(node);
    });
-   return Success();
+   return error;
 }
 
 Error readCluster(Cluster* pCluster, boost::shared_ptr<IConnection> pConnection)
 {
-   verifyConnection(&pConnection);
+   Error error = verifyConnection(&pConnection);
+   if (error)
+      return error;
 
    *pCluster = Cluster();
-   Error error = execAndProcessQuery(pConnection, selectClusterSQL(),
+   error = execAndProcessQuery(pConnection, selectClusterSQL(),
    [&pCluster](const Row& row)
    {
       if (!pCluster->empty())
       {
-         /*
-         LOG_ERROR(Error(errc::configCategory(),
-            errc::ClusterError,
-            ("Unexpected Cluster: found multiple clusters in database."),
-            ERROR_LOCATION));
-            */
          LOG_ERROR_MESSAGE("Unexpected Cluster: found multiple clusters in database. Manual delete required.");
       }
       pCluster->id = row.get<std::string>("id");
       pCluster->keyHash = row.get<std::string>("hash");
       pCluster->setProtocol(row.get<std::string>("protocol"));
    });
-   return Success();
+   return error;
 }
 
 Error updateClusterDb(Cluster cluster, boost::shared_ptr<database::IConnection> pConnection)
 {
-   verifyConnection(&pConnection);
+   Error error = verifyConnection(&pConnection);
+   if (error)
+      return error;
    std::string queryStr("UPDATE cluster "
                         "SET key_hash = '" + cluster.keyHash + "', "
                         "protocol = '" + cluster.getProtocolAsString() + "'");
 
    Query query = pConnection->query(queryStr);
-   Error error = pConnection->execute(query);
+   error = pConnection->execute(query);
    return error;
 }
 

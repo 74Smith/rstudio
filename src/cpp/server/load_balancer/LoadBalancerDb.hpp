@@ -28,16 +28,16 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-core::Error readNodes(std::vector<Node>* pNodes,
+Error readNodes(std::vector<Node>* pNodes,
                       boost::shared_ptr<database::IConnection> pConnection);
-core::Error readNodes(DbNodeStatus status,
+Error readNodes(DbNodeStatus status,
                       std::vector<Node>* pNodes,
                       boost::shared_ptr<database::IConnection> pConnection);
-core::Error readNodes(const std::string& host,
+Error readNodes(const std::string& host,
                       const std::string& port,
                       std::vector<Node>* pNodes,
                       boost::shared_ptr<database::IConnection> pConnection);
-core::Error readNodes(const std::string& host,
+Error readNodes(const std::string& host,
                       const std::string& port,
                       const std::string& status,
                       std::vector<Node>* pNodes,
