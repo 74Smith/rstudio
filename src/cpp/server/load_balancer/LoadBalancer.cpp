@@ -155,7 +155,7 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       Node route = connectionRoute(ptrConnection);
 
       // get the list of nodes (with route ordered first)
-      nodes = config().nodes(route);
+      nodes = config().onlineNodes(route);
 
       // require a session
       headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
@@ -254,7 +254,6 @@ json::Array getAllNodes()
       node["lastSeen"] = it->lastSeen;
       node["status"] = it->getDbStatus();
       jsonNodes.push_back(node);
-      LOG_INFO_MESSAGE("Pushed back node >" + it->id + "<");
    }
    return jsonNodes;
 }

@@ -203,7 +203,7 @@ case "$1" in
         ;;
 
     stop)
-        stopNode
+        if isServerRunning ; then stopNode; fi
         daemonCmd "stop"
         if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
         if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi

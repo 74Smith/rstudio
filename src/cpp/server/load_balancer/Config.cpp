@@ -100,24 +100,36 @@ void execQuery(const std::string& query, const std::string& errorDescription)
 
 void onNodeUpdate(const Node& node)
 {
-   // create and send update node event
-   json::Object data;
-   data["id"] = node.id;
-   data["host"] = node.host;
-   data["ipv4"] = node.ipv4;
-   data["port"] = node.port;
-   data["lastSeen"] = node.lastSeen;
-   data["status"] = node.getDbStatus();
+   std::vector<Node> onlineNodes = config().onlineNodes();
+   onlineNodes.erase(std::remove_if(onlineNodes.begin(),
+                                    onlineNodes.end(),
+                                    [node](const Node& onlineNode)
+                                    {
+                                       return onlineNode.id == node.id;
+                                    }));
+   LOG_INFO_MESSAGE("Online Nodes other than me >" + std::to_string(onlineNodes.size()) + "<");
 
-   DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
 
-   LOG_INFO_MESSAGE("Send node update distributed event");
-   Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
-                                                          kDistEvtTargetServer,
-                                                          event);
+   if (!onlineNodes.empty())
+   {
+      // create and send update node event
+      json::Object data;
+      data["id"] = node.id;
+      data["host"] = node.host;
+      data["ipv4"] = node.ipv4;
+      data["port"] = node.port;
+      data["lastSeen"] = node.lastSeen;
+      data["status"] = node.getDbStatus();
 
-   if (error)
-      LOG_ERROR(error);
+      DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
+
+      LOG_INFO_MESSAGE("Send node update distributed event");
+      Error error = core::distributed_events::emitDistributedEvent(
+          kDistEvtTargetServer, kDistEvtTargetServer, event);
+
+      if (error)
+         LOG_ERROR(error);
+   }
 }
 
 } // anonymous namespace
@@ -469,22 +481,26 @@ Error Config::read()
 
 void Config::readNodeUpdate(const Node& node)
 {
-   auto it = std::find_if(nodes_.begin(), nodes_.end(), [node](const Node& value)
+   LOCK_MUTEX(mutex_)
    {
-      return value.id == node.id;
-   });
-   if (it == nodes_.end())
-   {
-      LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
-                       " has joined the cluster.");
-      nodes_.push_back(node);
+      auto it = std::find_if(nodes_.begin(), nodes_.end(), [node](const Node& value)
+      {
+         return value.id == node.id;
+      });
+      if (it == nodes_.end())
+      {
+         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                          " has joined the cluster.");
+         nodes_.push_back(node);
+      }
+      else
+      {
+         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                          " has been updated.");
+         *it = node;
+      }
    }
-   else
-   {
-      LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
-                       " has been updated.");
-      *it = node;
-   }
+   END_LOCK_MUTEX
 }
 
 Node Config::localNode() const
@@ -708,17 +724,38 @@ Error Config::initLocalNode(const std::string& wwwHostName)
    }
    else
    {
-      updateNodeStatus(DbNodeStatus::Starting);
+      if (!server::options().serverOffline())
+         updateNodeStatus(DbNodeStatus::Starting);
 
       if (localNode_.ipv4.empty())
       {
          resolveIpv4(&localNode_);
-         if (localNode_.dbStatus != DbNodeStatus::Starting)
+         if (!server::options().serverOffline())
             updateNodeStatus(DbNodeStatus::Starting);
       }
    }
 
    return Success();
+}
+
+std::vector<Node> Config::onlineNodes(const Node& priorityNode) const
+{
+   std::vector<Node> nodes;
+
+   if (!priorityNode.empty())
+      nodes.push_back(priorityNode);
+
+   //LOCK_MUTEX(mutex_)
+   //{
+      BOOST_FOREACH (const Node& node, nodes_)
+      {
+         if (node.dbStatus == DbNodeStatus::Online)
+            nodes.push_back(node);
+      }
+  // }
+   //END_LOCK_MUTEX
+
+   return nodes;
 }
 
 std::vector<Node> Config::nodes(const Node& priorityNode) const
@@ -746,11 +783,15 @@ void Config::updateNodeStatus(const DbNodeStatus& status)
    if (localNode_.dbStatus == status)
       return;
 
+   // only notify other nodes of our status if we're switching to or from Online
+   bool sendDistributedEvent = localNode_.dbStatus == DbNodeStatus::Online || 
+                               status == DbNodeStatus::Online;
+
    localNode_.dbStatus = status;
    execQuery(updateNodeStatusSQL(&localNode_),
             "Could not update node status to " + localNode_.getDbStatus() +
             ". Database may contain incorrect status.");
-   if (localNode_.dbStatus != DbNodeStatus::Offline)
+   if (sendDistributedEvent && localNode_.dbStatus != DbNodeStatus::Offline)
       onNodeUpdate(localNode_);
 }
 

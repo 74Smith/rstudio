@@ -79,6 +79,7 @@ public:
    Cluster cluster() const;
    Node localNode() const;
 
+   std::vector<Node> onlineNodes(const Node& priorityNode = Node()) const;
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
 
    std::set<std::string> ipAddresses() const;
