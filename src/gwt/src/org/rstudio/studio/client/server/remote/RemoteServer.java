@@ -6385,7 +6385,15 @@ public class RemoteServer implements Server
    public void quartoCapabilities(ServerRequestCallback<QuartoCapabilities> requestCallback)
    {
       sendRequest(RPC_SCOPE, QUARTO_CAPABILITIES, requestCallback);
-      
+   }
+   
+   @Override
+   public void quartoPreview(String file, String format, ServerRequestCallback<Void> requestCallback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(file));
+      params.set(1,  new JSONString(format));
+      sendRequest(RPC_SCOPE, QUARTO_PREVIEW, params, requestCallback);
    }
    
    @Override
@@ -6944,6 +6952,7 @@ public class RemoteServer implements Server
    private static final String XREF_FOR_ID = "xref_for_id";
    
    private static final String QUARTO_CAPABILITIES = "quarto_capabilities";
+   private static final String QUARTO_PREVIEW = "quarto_preview";
    private static final String QUARTO_SERVE = "quarto_serve";
    private static final String QUARTO_CREATE_PROJECT = "quarto_create_project";
    
