@@ -162,17 +162,6 @@ std::string getUsernameFromHeader(const core::http::Request& request)
       return std::string();
    }
 
-   if (usernameHeaders.size() == 0)
-   {
-      return std::string();
-   }
-   else if (usernameHeaders.size() > 1)
-   {
-      LOG_WARNING_MESSAGE("Rejected request due to multiple occurrences of the header defined by the option " kAuthProxyUserHeader ". Please see the server documentation section on [Proxy Security Considerations] for details.");
-      return std::string();
-   }
-   std::string usernameHeader = usernameHeaders[0];
-
    // apply re-write rule if we have one
    std::string rewriteRule = server::options().getOverlayOption(kAuthProxyUserHeaderRewrite);
    if (!rewriteRule.empty())
