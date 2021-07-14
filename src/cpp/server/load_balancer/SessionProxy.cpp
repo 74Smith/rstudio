@@ -222,11 +222,12 @@ void SessionProxy::responseHandler(
    }
    else
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("-- proxying load balanced response to: " + ptrConnection_->request().uri() + " code: " + safe_convert::numberToString(response.statusCode()));
-
       // our work is done -- write the response and allow this object to die
       writeProxyResponse(response, ptrConnection_, ptrDownstreamSocket);
+
+      if (log::isLogLevel(log::LogLevel::DEBUG))
+         LOG_DEBUG_MESSAGE("-- sent load balanced proxy response for: " + ptrConnection_->request().uri() + " code: " + safe_convert::numberToString(response.statusCode()));
+
    }
 }
 
