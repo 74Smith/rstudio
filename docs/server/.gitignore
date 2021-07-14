@@ -20,3 +20,5 @@ _site
 _variables.yml
 _quarto.yml
 
+job_launcher/configuration.qmd
+job_launcher/load_balancing.qmd
