@@ -1,3 +1,12 @@
+/* Stores the version of the schema. */
+CREATE TABLE schema_version(
+   /* The date at which this schema version was created. */
+   current_version text NOT NULL,
+
+   /* The name of the release to which this version of the schema belongs. */
+   release_name text NOT NULL
+);
+
 /* Stores revoked auth cookies - cookies that are not yet expired, but
    have been invalidated due to a user signing out. These cookies will
    not be allowed to be used again for sign-in purposes.
@@ -17,3 +26,31 @@ CREATE TABLE revoked_cookie(
 
 /* Index to be used for sorting revoked cookies by expiration */
 CREATE INDEX revoked_cookie_expiration_index ON revoked_cookie(expiration);
+
+/* Stores users that are licensed to use RStudio Server */
+CREATE TABLE licensed_users(
+   /* The username associated with the user */
+   user_name text NOT NULL,
+
+   /* Whether or not the user is locked (disabled from signing in) */
+   locked boolean NOT NULL,
+
+   /* The date time when the user last signed in */
+   last_sign_in text NOT NULL,
+
+   /* Indicates whether the user is an admin to the licensed_users table */
+   is_admin boolean NOT NULL DEFAULT 0
+
+   PRIMARY KEY (user_name)
+);
+
+/* Index for quick sorting by sign in time */
+CREATE INDEX licensed_users_sign_in_index ON licensed_users(last_sign_in);
+
+/* Stores metadata associated with the current licensed users */
+CREATE TABLE licensed_users_metadata(
+   /* Randomly generated unique ID associated with the current locked users */
+   uid text NOT NULL
+);
+
+INSERT INTO schema_version VALUES ('20210712182145921760944', 'Ghost Orchid');
