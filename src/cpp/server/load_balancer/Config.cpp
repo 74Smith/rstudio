@@ -102,6 +102,21 @@ Error Config::read()
 
       bool clusterExistsPriorToNode = clusterInitialized();
 
+      // check for load balancer node config file
+      FilePath configFile = core::system::xdg::systemConfigFile(kLoadBalancerConfig);
+      if (!configFile.exists())
+      {
+         if (clusterExistsPriorToNode)
+         {
+            LOG_WARNING_MESSAGE("A load balancing cluster exists in the database, "
+                                "but a load balancing config file was not found. "
+                                "Load balancing is not configured for this node and undesired "
+                                "behavior could occur. A minimum of an empty config file "
+                                "is required on each node.");
+         }
+         return Success();
+      }
+
       Error error = initCluster();
       readNodes(&nodes_, ptrConnection_);
 
@@ -120,8 +135,6 @@ Error Config::read()
          }
       }
 
-      // check for load balancer node config file
-      FilePath configFile = core::system::xdg::systemConfigFile(kLoadBalancerConfig);
       std::string wwwHostName;
       if (configFile.exists())
       {
