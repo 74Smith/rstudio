@@ -199,7 +199,6 @@ class ClientEvent extends JavaScriptObject
    public static final String MemoryUsageChanged = "memory_usage_changed";
    public static final String CommandCallbacksChanged = "command_callbacks_changed";
    public static final String ConsoleActivate = "console_activate";
-   public static final String JobsActivate = "jobs_activate";
    
    protected ClientEvent()
    {

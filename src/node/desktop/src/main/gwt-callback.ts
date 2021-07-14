@@ -30,14 +30,13 @@ import { MainWindow } from './main-window';
 import { GwtWindow } from './gwt-window';
 import { openMinimalWindow } from './minimal-window';
 import { appState } from './app-state';
-import { resolveAliasedPath } from './utils';
 
-export enum PendingQuit {
-  PendingQuitNone,
-  PendingQuitAndExit,
-  PendingQuitAndRestart,
-  PendingQuitRestartAndReload
-}
+export const PendingQuit = {
+  'PendingQuitNone': 0,
+  'PendingQuitAndExit': 1,
+  'PendingQuitAndRestart': 2,
+  'PendingQuitRestartAndReload': 3
+};
 
 /**
  * This is the main-process side of the GwtCallbacks; dispatched from renderer processes
@@ -45,7 +44,6 @@ export enum PendingQuit {
  */
 export class GwtCallback extends EventEmitter {
   static WORKBENCH_INITIALIZED = 'gwt-callback-workbench_initialized';
-  static SESSION_QUIT = 'gwt-callback-session_quit';
 
   pendingQuit: number = PendingQuit.PendingQuitNone;
   private owners = new Set<GwtWindow>();
@@ -311,23 +309,11 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_open_project_in_new_window', (event, projectFilePath) => {
-      if (!this.isRemoteDesktop) {
-        const args = [resolveAliasedPath(projectFilePath)];
-        this.mainWindow.launchRStudio(args);
-      } else {
-        // start new Remote Desktop RStudio process with the session URL
-        this.mainWindow.launchRemoteRStudioProject(projectFilePath);
-      }
+      GwtCallback.unimpl('desktop_open_project_in_new_window');
     });
 
     ipcMain.on('desktop_open_session_in_new_window', (event, workingDirectoryPath) => {
-      if (!this.isRemoteDesktop) {
-        workingDirectoryPath = resolveAliasedPath(workingDirectoryPath);
-        this.mainWindow.launchRStudio([], workingDirectoryPath);
-      } else {
-        // start the new session on the currently connected server
-        this.mainWindow.launchRemoteRStudio();
-      }
+      GwtCallback.unimpl('desktop_open_session_in_new_window');
     });
 
     ipcMain.on('desktop_open_terminal', (event, terminalPath, workingDirectory, extraPathEntries, shellType) => {
@@ -467,7 +453,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_launch_session', (event, reload) => {
-      this.mainWindow.launchSession(reload);
+      GwtCallback.unimpl('desktop_launch_session');
     });
 
     ipcMain.on('desktop_reload_zoom_window', () => {
@@ -527,7 +513,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_on_session_quit', () => {
-      this.emit(GwtCallback.SESSION_QUIT);
+      GwtCallback.unimpl('desktop_on_session_quit');
     });
 
     ipcMain.handle('desktop_get_session_server', () => {
@@ -615,7 +601,7 @@ export class GwtCallback extends EventEmitter {
     }
   }
 
-  collectPendingQuitRequest(): PendingQuit {
+  collectPendingQuitRequest(): number {
     if (this.pendingQuit != PendingQuit.PendingQuitNone) {
       const currentPendingQuit = this.pendingQuit;
       this.pendingQuit = PendingQuit.PendingQuitNone;

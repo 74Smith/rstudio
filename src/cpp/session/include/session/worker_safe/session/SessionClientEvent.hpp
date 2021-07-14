@@ -209,7 +209,6 @@ extern const int kDocumentCloseAllNoSave;
 extern const int kMemoryUsageChanged;
 extern const int kCommandCallbacksChanged;
 extern const int kConsoleActivate;
-extern const int kJobsActivate;
 }
    
 class ClientEvent

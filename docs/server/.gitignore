@@ -3,18 +3,15 @@
 .RData
 .DS_Store
 kindlegen*
-_book
 rsconnect
 CMake*
 Makefile
-_bookdown.yml
 cover.tex
 build-book.sh
 cmake_install.cmake
 rstudio-server-pro-*-admin-guide.*
 _main.html
 *.zip
-
 
 *_cache/
 
