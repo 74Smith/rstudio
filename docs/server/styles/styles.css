@@ -25,12 +25,14 @@
 /* Logo
 */
 
+
 /*.navbar-brand img {
     width: 3rem;
     height: 6rem;
     fill: currentColor;
     margin-right: 0rem;
 }*/
+
 
 /* Sidebar */
 #quarto-sidebar [class*="overflow-scroll"] {
@@ -45,5 +47,6 @@
 
 ::-webkit-scrollbar {
     width: 0px;
-    /*background: transparent;*/
+    background: transparent;
 }
+

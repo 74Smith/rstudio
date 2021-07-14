@@ -1,4 +1,9 @@
-## R Executable and Libraries
+---
+title: "R Executable and Libraries"
+aliases:
+    - /r-sessions.html#r-executable-and-libraries
+---
+
 
 ### Locating R
 

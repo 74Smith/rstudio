@@ -200,7 +200,7 @@ void initWebsiteOutputDir()
 
 namespace module_context {
 
-FilePath extractOutputFileCreated(const FilePath& inputFile,
+FilePath extractOutputFileCreated(const FilePath& inputDir,
                                   const std::string& output)
 {
    // check each line of the emitted output; if it starts with a token
@@ -225,7 +225,9 @@ FilePath extractOutputFileCreated(const FilePath& inputFile,
 
             // if the path looks absolute, use it as-is; otherwise, presume
             // it to be in the same directory as the input file
-            FilePath outputFile = inputFile.getParent().completePath(fileName);
+            FilePath outputFile = inputDir.completePath(fileName);
+            if (outputFile.exists())
+               core::system::realPath(outputFile, &outputFile);
 
             // if it's a plain .md file and we are in a Hugo project then
             // don't preview it (as the user is likely running a Hugo preview)
@@ -500,6 +502,12 @@ private:
             isShiny_ = true;
       }
 
+      // if we are using a quarto command to render, we must be a quarto doc
+      if (renderFunc == "quarto run" || renderFunc == "quarto render")
+      {
+          isQuarto_ = true;
+      }
+
       std::string extraParams;
       std::string targetFile =
             utf8ToConsole(targetFile_.getAbsolutePath());
@@ -554,14 +562,17 @@ private:
          renderOptions = "render_args = list(" + renderOptions + ")";
       }
 
-      // fallback for non-function
-      r::sexp::Protect rProtect;
-      SEXP renderFuncSEXP;
-      error = r::exec::evaluateString(renderFunc, &renderFuncSEXP, &rProtect);
-      if (error || !r::sexp::isFunction((renderFuncSEXP)))
+      // fallback for custom render function that isn't actually a function
+      if (renderFunc != kStandardRenderFunc && renderFunc != kShinyRenderFunc)
       {
-         boost::format fmt("(function(input, ...) { invisible(system(paste0('%1% \"', input, '\"'))) })");
-         renderFunc = boost::str(fmt % renderFunc);
+         r::sexp::Protect rProtect;
+         SEXP renderFuncSEXP;
+         error = r::exec::evaluateString(renderFunc, &renderFuncSEXP, &rProtect);
+         if (error || !r::sexp::isFunction((renderFuncSEXP)))
+         {
+            boost::format fmt("(function(input, ...) { invisible(system(paste0('%1% \"', input, '\"'))) })");
+            renderFunc = boost::str(fmt % renderFunc);
+         }
       }
 
       // render command
@@ -702,6 +713,8 @@ private:
 
                startedJson["runtime"] = getRuntime(targetFile_);
 
+               startedJson["is_quarto"] = isQuarto_;
+
                module_context::enqueClientEvent(ClientEvent(
                            client_events::kRmdShinyDocStarted,
                            startedJson));
@@ -723,14 +736,14 @@ private:
    {
       // see if we can determine the output file
       FilePath outputFile = module_context::extractOutputFileCreated
-                                                   (targetFile_, allOutput_);
+                                                   (targetFile_.getParent(), allOutput_);
       if (!outputFile.isEmpty())
       {
          // record ouptut file
          outputFile_ = outputFile;
 
-         // see if another module wants to handle the preview
-         if (module_context::onHandleRmdPreview(targetFile_, outputFile_))
+         // see if the quarto module wants to handle the preview
+         if (module_context::handleQuartoPreview(targetFile_, outputFile_, allOutput_, true))
             viewerType_ = kRmdViewerTypeNone;
       }
 
@@ -787,6 +800,7 @@ private:
 
       resultJson["is_shiny_document"] = isShiny_;
       resultJson["has_shiny_content"] = hasShinyContent_;
+      resultJson["is_quarto"] = isQuarto_;
 
       resultJson["runtime"] = getRuntime(targetFile_);
 
@@ -878,6 +892,7 @@ private:
    RenderTerminateType terminateType_;
    bool isShiny_;
    bool hasShinyContent_;
+   bool isQuarto_ = false;
    FilePath targetFile_;
    int sourceLine_;
    FilePath outputFile_;

@@ -894,7 +894,7 @@ public class TextEditingTargetWidget
       previewHTMLButton_.setVisible(fileType.canPreviewHTML() && !isQuarto);
       quartoRenderButton_.setVisible(isQuarto);
 
-      setRmdFormatButtonVisible(isRMarkdown2 && !isQuarto);
+      setRmdFormatButtonVisible(isRMarkdown2);
       rmdOptionsButton_.setVisible(isRMarkdown2);
       rmdOptionsButton_.setEnabled(isRMarkdown2);
 
@@ -1072,8 +1072,9 @@ public class TextEditingTargetWidget
       else if (extendedType_ != null && 
             (extendedType_.startsWith(SourceDocument.XT_RMARKDOWN_PREFIX) || extendedType_.equals(SourceDocument.XT_QUARTO_DOCUMENT)) )
       {
-         return  extendedType_.equals(SourceDocument.XT_QUARTO_DOCUMENT) ?
-            "Render" : fileType.isRmd() ?  "Knit" : fileType.getPreviewButtonText();
+         boolean isQuarto = extendedType_.equals(SourceDocument.XT_QUARTO_DOCUMENT);
+         String commandText = (isQuarto ? quartoCommandText_ : knitCommandText_).split(" ")[0];
+         return isQuarto || fileType.isRmd() ? commandText : fileType.getPreviewButtonText();
       }
       else
       {
@@ -1395,6 +1396,28 @@ public class TextEditingTargetWidget
       if (publishButton_ != null)
          publishButton_.setIsStatic(true);
    }
+   
+   @Override
+   public void setQuartoFormatOptions(TextFileType fileType, 
+                                      boolean showRmdFormatMenu,
+                                      List<String> formats)
+   {
+      showRmdFormatMenu = showRmdFormatMenu && formats.size() > 1;
+      setRmdFormatButtonVisible(showRmdFormatMenu);
+      rmdFormatButton_.setEnabled(showRmdFormatMenu);
+      rmdFormatButton_.clearMenu();
+      
+      for (int i = 0; i < formats.size(); i++)
+      {
+         String format = formats.get(i);
+         ScheduledCommand cmd = () -> handlerManager_.fireEvent(
+               new RmdOutputFormatChangedEvent(format, true));
+         ImageResource img = fileTypeRegistry_.getIconForFilename("output." + format)
+               .getImageResource();
+         MenuItem item = ImageMenuItem.create(img, "Render " + format, cmd, 2);
+         rmdFormatButton_.addMenuItem(item, format);
+      }
+   }
 
    private void addClearKnitrCacheMenu(ToolbarPopupMenuButton menuButton)
    {
@@ -1512,7 +1535,7 @@ public class TextEditingTargetWidget
          }
          else if (type.equals(SourceDocument.XT_QUARTO_DOCUMENT))
          {
-            publishButton_.setRmd(publishPath, true);
+            publishButton_.setQmd(publishPath);
          }
          else if (type == SourceDocument.XT_PLUMBER_API)
          {

@@ -1,4 +1,8 @@
-## Accessing the Server
+---
+title: "Accessing the Server"
+aliases:
+	- /index.html#accessing-the-server
+---
 
 ### Logging In 
 

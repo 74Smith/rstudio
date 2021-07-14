@@ -24,11 +24,12 @@ import { getenv, setenv } from '../core/environment';
 
 import { ApplicationLaunch } from './application-launch';
 import { appState } from './app-state';
-import { ActivationEvents } from './activation-overlay';
+import { DesktopActivation } from './activation-overlay';
 import { EXIT_FAILURE } from './program-status';
 import { MainWindow } from './main-window';
 import { PendingQuit } from './gwt-callback';
-import { finalPlatformInitialize } from './utils';
+import { finalPlatformInitialize, getCurrentlyUniqueFolderName, userLogPath } from './utils';
+import { productInfo } from './product-info';
 
 export interface LaunchContext {
   host: string;
@@ -36,7 +37,58 @@ export interface LaunchContext {
   url: string;
   argList: string[]
 }
- 
+
+let fallbackInstance: string | null = null;
+
+/**
+ * @returns A "probably unique" temporary folder name (folder isn't created by this call)
+ */
+function fallbackLibraryPath(): string {
+  if (!fallbackInstance) {
+    fallbackInstance = getCurrentlyUniqueFolderName('rstudio-fallback-library-path-').getAbsolutePath();
+  }
+  return fallbackInstance;
+}
+
+function launchProcess(absPath: FilePath, argList: string[]): ChildProcess {
+  if (process.platform === 'darwin') {
+    // on macOS with the hardened runtime, we can no longer rely on dyld
+    // to lazy-load symbols from libR.dylib; to resolve this, we use
+    // DYLD_INSERT_LIBRARIES to inject the library we wish to use on
+    // launch 
+    const rHome = new FilePath(getenv('R_HOME'));
+    const rLib = rHome.completePath('lib/libR.dylib');
+    if (rLib.existsSync()) {
+      setenv('DYLD_INSERT_LIBRARIES', rLib.getAbsolutePath());
+    }
+   
+    // Create fallback library path (use TMPDIR so it's user-specific):
+    // Reticulate needs to do some DYLD_FALLBACK_LIBRARY_PATH shenanigans to work with Anaconda Python;
+    // the solution is to have RStudio launch with a special DYLD_FALLBACK_LIBRARY_PATH, and let 
+    // reticulate set the associated path to a symlink of its choosing on load.
+    const libraryPath = fallbackLibraryPath();
+
+    // set it in environment variable (to be used by R)
+    setenv('RSTUDIO_FALLBACK_LIBRARY_PATH', libraryPath);
+
+    // and ensure it's placed on the fallback library path
+    const dyldFallbackLibraryPath =
+      `${getenv('DYLD_FALLBACK_LIBRARY_PATH')}:${libraryPath}`;
+    setenv('DYLD_FALLBACK_LIBRARY_PATH', dyldFallbackLibraryPath);
+  }
+   
+  if (!appState().runDiagnostics) {
+    return spawn(absPath.getAbsolutePath(), argList);
+  } else {
+    // for diagnostics, redirect child process stdio to this process
+    return spawn(absPath.getAbsolutePath(), argList, { stdio: 'inherit' });
+  }
+}
+
+function abendLogPath(): FilePath {
+  return userLogPath().completePath('rsession_abort_msg.log');
+}
+
 export class SessionLauncher {
   host = '127.0.0.1';
   sessionProcess?: ChildProcess;
@@ -51,8 +103,8 @@ export class SessionLauncher {
   ) { }
 
   launchFirstSession(): void {
-    appState().activation().on(ActivationEvents.LAUNCH_FIRST_SESSION, this.onLaunchFirstSession.bind(this));
-    appState().activation().on(ActivationEvents.LAUNCH_ERROR, this.onLaunchError.bind(this));
+    appState().activation().on(DesktopActivation.LAUNCH_FIRST_SESSION, this.onLaunchFirstSession.bind(this));
+    appState().activation().on(DesktopActivation.LAUNCH_ERROR, this.onLaunchError.bind(this));
 
     // This will ultimately trigger one of the above events to continue with startup (or failure).
     appState().activation().getInitialLicense();
@@ -61,7 +113,7 @@ export class SessionLauncher {
   // Porting note: In the C++ code this was an overload of launchFirstSession(), but
   // but that isn't a thing in TypeScript (at least not without some ugly workarounds)
   // so giving a different name.
-  private async launchFirst(): Promise<Err> {
+  private launchFirst(): Err {
     // build a new new launch context
     const launchContext = this.buildLaunchContext();
 
@@ -86,7 +138,7 @@ export class SessionLauncher {
 
     // launch the process
     try {
-      this.sessionProcess = await this.launchSession(launchContext.argList);
+      this.sessionProcess = this.launchSession(launchContext.argList);
     } catch (err) {
       return err;
     }
@@ -100,7 +152,8 @@ export class SessionLauncher {
     this.appLaunch.setActivationWindow(this.mainWindow);
 
     // TODO - reimplement
-    // desktop::options().restoreMainWindowBounds(pMainWindow_);
+    // desktop::options().restoreMainWindowBounds(this.mainWindow);
+    this.mainWindow.window.setSize(1200, 900); // TEMP
 
     logger().logDiagnostic('\nConnected to R session, attempting to initialize...\n');
 
@@ -137,42 +190,44 @@ export class SessionLauncher {
     // show the window (but don't if we are doing a --run-diagnostics)
     if (!appState().runDiagnostics) {
       finalPlatformInitialize(this.mainWindow);
-      this.mainWindow.window?.show(); // TODO - don't show until 'ready-to-show' event to avoid flashing?
+      this.mainWindow.window.once('ready-to-show', () => {
+        this.mainWindow?.window.show();
+      });
       appState().activation().setMainWindow(this.mainWindow.window);
       this.appLaunch.activateWindow();
-      this.mainWindow.load(launchContext.url);
+      this.mainWindow.loadUrl(launchContext.url);
     }
+
+    // TODO
+    // qApp->setQuitOnLastWindowClosed(true);
     return Success();
   }
 
-  private async launchSession(argList: string[]): Promise<ChildProcess> {
-    if (process.platform === 'darwin') {
-      // on macOS with the hardened runtime, we can no longer rely on dyld
-      // to lazy-load symbols from libR.dylib; to resolve this, we use
-      // DYLD_INSERT_LIBRARIES to inject the library we wish to use on
-      // launch 
-      const rHome = new FilePath(getenv('R_HOME'));
-      const rLib = rHome.completePath('lib/libR.dylib');
-      if (rLib.existsSync()) {
-        setenv('DYLD_INSERT_LIBRARIES', rLib.getAbsolutePath());
-      }
+  private launchSession(argList: string[]): ChildProcess {
+    // always remove the abend log path before launching
+    const error = abendLogPath().removeIfExistsSync();
+    if (error) {
+      logger().logError(error);
     }
 
-    const sessionProc = spawn(this.sessionPath.getAbsolutePath(), argList);
-    sessionProc.stdout.on('data', (data) => {
-      console.log(`rsession stdout: ${data}`);
-    });
-    sessionProc.stderr.on('data', (data) => {
-      console.log(`rsession stderr: ${data}`);
+    // TODO
+    // we need indirection through arch to handle arm64
+    // see C++ sources...
+
+    const sessionProc = launchProcess(this.sessionPath, argList);
+    sessionProc.on('error', (err) => {
+      // Unable to start rsession (at all)
+      logger().logError(err);
+      this.onRSessionExited();
     });
     sessionProc.on('exit', (code, signal) => {
       if (code !== null) {
-        console.log(`rsession exited: code=${code}`);
+        logger().logDebug(`rsession exited: code=${code}`);
         if (code !== 0) {
-          console.log(`${this.sessionPath} ${argList}`);
+          logger().logDebug(`${this.sessionPath} ${argList}`);
         }
       } else {
-        console.log(`rsession terminated: signal=${signal}`);
+        logger().logDebug(`rsession terminated: signal=${signal}`);
       }
       this.onRSessionExited();
     });
@@ -180,8 +235,8 @@ export class SessionLauncher {
     return sessionProc;
   }
 
-  private async onLaunchFirstSession(): Promise<void> {
-    const error = await this.launchFirst();
+  private onLaunchFirstSession(): void {
+    const error = this.launchFirst();
     if (error) {
       logger().logError(error);
       appState().activation().emitLaunchError(this.launchFailedErrorMessage());
@@ -192,8 +247,8 @@ export class SessionLauncher {
     if (message) {
       dialog.showErrorBox(appState().activation().editionName(), message);
     }
-    if (appState().mainWindow) {
-      appState().mainWindow?.close();
+    if (this.mainWindow) {
+      this.mainWindow.window.close();
     } else {
       app.exit(EXIT_FAILURE);
     }
@@ -210,14 +265,20 @@ export class SessionLauncher {
   }
 
   onRSessionExited(): void {
+    // if this is a verify-installation session then just quit
+    if (appState().runDiagnostics) {
+      this.mainWindow?.quit();
+      return;
+    }
+
     const pendingQuit = this.mainWindow?.collectPendingQuitRequest();
 
     // if there was no pending quit set then this is a crash
     if (pendingQuit === PendingQuit.PendingQuitNone) {
 
-      // closeAllSatellites();
+      this.closeAllSatellites();
 
-      this.mainWindow?.window?.webContents.executeJavaScript('window.desktopHooks.notifyRCrashed()')
+      this.mainWindow?.window.webContents.executeJavaScript('window.desktopHooks.notifyRCrashed()')
         .catch(() => {
           // The above can throw if the window has no desktop hooks; this is normal
           // if we haven't loaded the initial session.
@@ -285,7 +346,66 @@ export class SessionLauncher {
   }
 
   showLaunchErrorPage(): void {
-    console.log('Launch error page not implemented');
+    // RS_CALL_ONCE(); TODO, do we need to guard against multiple calls in Electron version?
+
+    // String mapping of template codes to diagnostic information
+    const vars = new Map<string, string>();
+
+    const info = productInfo();
+    const gitCommit = info.RSTUDIO_GIT_COMMIT.substr(0, 8);
+
+    // Create version string
+    const ss =
+      `RStudio ${info.RSTUDIO_VERSION} "${info.RSTUDIO_RELEASE_NAME} " (${gitCommit}, ${info.RSTUDIO_BUILD_DATE}) for ${info.RSTUDIO_PACKAGE_OS}`;
+    vars.set('version', ss);
+
+    // Collect message from the abnormal end log path
+    if (abendLogPath().exists()) {
+      vars.set('launch_failed', this.launchFailedErrorMessage());
+    } else {
+      vars.set('launch_failed', '[No error available]');
+    }
+
+    // Collect the rsession process exit code
+    let exitCode = EXIT_FAILURE;
+    if (this.sessionProcess && this.sessionProcess.exitCode) {
+      exitCode = this.sessionProcess.exitCode;
+    }
+    vars.set('exit_code', exitCode.toString());
+
+    // Read standard output and standard error streams
+    let procStdout = ''; // TODO pRSessionProcess_->readAllStandardOutput().toStdString();
+    if (!procStdout) {
+      procStdout = '[No output emitted]';
+    }
+    vars.set('process_output', procStdout);
+
+    let procStderr = ''; // TODO pRSessionProcess_->readAllStandardError().toStdString();
+    if (!procStderr) {
+      procStderr = '[No errors emitted]';
+    }
+    vars.set('process_error', procStderr);
+
+    // Read recent entries from the rsession log file
+    const logFile = '[TODO]';
+    const logContent = '[TODO]';
+    // TODO const error = getRecentSessionLogs(&logFile, &logContent);
+    // if (error) {
+    //   logger().logError(error);
+    // }
+    vars.set('log_file', logFile);
+    vars.set('log_content', logContent);
+
+    // TODO Read text template, substitute variables, and load HTML into the main window
+    // std::ostringstream oss;
+    // error = text::renderTemplate(options().resourcesPath().completePath("html/error.html"), vars, oss);
+    // if (error) {
+    //   LOG_ERROR(error);
+    // } else {
+    this.mainWindow?.setErrorDisplayed();
+    this.mainWindow?.loadUrl('data:text/html;charset=utf-8,<head> <meta http-equiv="Content-Type" content="text/html; charset=utf-8" /> <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <title>Session Load Failed</title> </head><body>Failed to load session.</body>');
+    // TODO pMainWindow_->loadHtml(QString::fromStdString(oss.str()));
+    // }
   }
 
   closeAllSatellites(): void {

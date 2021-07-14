@@ -1,4 +1,8 @@
-## Secure Sockets (SSL) {.pro-header}
+---
+title: "Secure Sockets (SSL)"
+aliases:
+  - /access-and-security.html#secure-sockets-ssl
+---
 
 ### SSL Configuration
 

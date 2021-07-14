@@ -754,7 +754,7 @@ void addViewerHistoryEntry(const ViewerHistoryEntry& entry);
 
 // pass 0 for no height change
 // pass -1 for maximize
-void viewer(const std::string& url, int height = 0);
+void viewer(const std::string& url, bool isQuartoWebsite = false, int height = 0);
 std::string viewerCurrentUrl(bool mapped = true);
 
 core::Error recursiveCopyDirectory(const core::FilePath& fromDir,
@@ -866,7 +866,7 @@ std::vector<std::string> bookdownZoteroCollections();
 core::json::Value bookdownXRefIndex();
 core::FilePath bookdownCSL();
 
-core::FilePath extractOutputFileCreated(const core::FilePath& inputFile,
+core::FilePath extractOutputFileCreated(const core::FilePath& inputDir,
                                         const std::string& output);
 
 bool isPathViewAllowed(const core::FilePath& path);
@@ -877,7 +877,7 @@ void initializeConsoleCtrlHandler();
 
 bool isPythonReplActive();
 
-
+extern const char* const kQuartoProjectDefault;
 extern const char* const kQuartoProjectSite;
 extern const char* const kQuartoProjectBook;
 
@@ -895,9 +895,13 @@ struct QuartoConfig
 
 QuartoConfig quartoConfig(bool refresh = false);
 
-// ability for modules to handle rmd previews
-bool onHandleRmdPreview(const core::FilePath& sourceFile,
-                        const core::FilePath& outputFile);
+core::json::Value quartoCapabilities();
+
+// see if quarto wants to handle the preview
+bool handleQuartoPreview(const core::FilePath& sourceFile,
+                         const core::FilePath& outputFile,
+                         const std::string& renderOutput,
+                         bool validateExtendedType);
 
 std::vector<core::FilePath> ignoreContentDirs();
 bool isIgnoredContent(const core::FilePath& filePath, const std::vector<core::FilePath>& ignoreDirs);

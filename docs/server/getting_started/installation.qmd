@@ -1,4 +1,8 @@
-## Installation
+---
+title: "Installation"
+aliases:
+	- /index.html#installation
+---
 
 ### Prerequisites
 

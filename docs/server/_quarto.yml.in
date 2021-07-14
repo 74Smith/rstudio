@@ -12,10 +12,11 @@ site:
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/
   repo-url: https://github.com/rstudio/rstudio/
+  repo-actions: [edit, issue]
 
   navbar:
     search: true
-    logo: images/logo.png
+    logo: images/RStudio-ball.svg
     right:
       - text: "Rstudio.com"
         url: 'https://www.rstudio.com/'
@@ -33,7 +34,7 @@ site:
       - section: "Getting Started"
         contents:
           - text: "Introduction" 
-            url: index.qmd
+            url: getting_started/getting_started.qmd
           - getting_started/installation.qmd
           - getting_started/management_script.qmd
           - getting_started/activation.qmd
