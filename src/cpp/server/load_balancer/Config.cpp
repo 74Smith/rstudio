@@ -157,39 +157,36 @@ Error Config::read()
                if (name == "config" || name == "nodes")
                {
                   section = name;
+
+                  if (section == "config")
+                  {
+                     LOG_INFO_MESSAGE(
+                         "[config] section title is no longer required in " +
+                         configFile.getAbsolutePath());
+                  }
+                  else
+                  {
+                     LOG_WARNING_MESSAGE("The current Load-Balancing configuration "
+                                         "is no longer used. "
+                                         "Please reference the Admin guide to update "
+                                         "your configuration to avoid "
+                                         "future errors.");
+                  }
                }
             }
             else if (section == "nodes")
             {
-               LOG_WARNING_MESSAGE("The current Load-Balancing configuration "
-                                   "is no longer used. "
-                                   "Please reference the Admin guide to update "
-                                   "your configuration to avoid "
-                                   "future errors.");
-
                // We will temporarily attempt to parse this in case it helps us
                // determine the node's hostname to prevent clients from having
                // lots of upgrade errors
-               Node node =
-                   resolveNode(getNextId(nodes_), cluster_, line);
+               Node node = resolveNode(-1, cluster_, line);
                if (!node.empty())
                {
                   legacyNodes.push_back(node);
                }
             }
-            else
+            else if (section == "config" || section.empty())
             {
-               if (section == "config")
-               {
-                  LOG_INFO_MESSAGE(
-                      "[config] section title is no longer required in " +
-                      configFile.getAbsolutePath());
-               }
-               else if (!section.empty())
-               {
-                  return invalidLineError(line, ERROR_LOCATION);
-               }
-
                boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-\\.]+)");
                boost::smatch matches;
                if (boost::regex_match(line, matches, re))
@@ -228,6 +225,11 @@ Error Config::read()
                   return invalidLineError(line, ERROR_LOCATION);
                }
             }
+            else
+            {
+               return invalidLineError(line, ERROR_LOCATION);
+            }
+
          }
 
          // parse www-host-name
@@ -387,15 +389,19 @@ Error Config::read()
                     cookieKey.getAbsolutePath(),
                 ERROR_LOCATION);
          }
-         uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
-                                  http::secure_cookie::getKey().length());
-         if (std::to_string(hash) != cluster_.keyHash)
+         // If we did not insert the cluster, validate our key against the cluster's
+         if (clusterExistsPriorToNode)
          {
-            updateNodeStatus(CookieInvalidHash);
-            return Error(boost::system::errc::protocol_error,
-                         "Could not verify Node's secure cookie key. If the Cluster's key needs "
-                            " to be updated, run 'rstudio-server reset-cookie-key'.",
-                         ERROR_LOCATION);
+            uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
+                                     http::secure_cookie::getKey().length());
+            if (std::to_string(hash) != cluster_.keyHash)
+            {
+               updateNodeStatus(CookieInvalidHash);
+               return Error(boost::system::errc::protocol_error,
+                            "Could not verify Node's secure cookie key. If the Cluster's key needs "
+                               " to be updated, run 'rstudio-server reset-cookie-key'.",
+                            ERROR_LOCATION);
+            }
          }
       }
       else
@@ -576,33 +582,26 @@ bool Config::localNodeInitialized(const std::string& wwwHostName)
       return true;
 
    Node node = resolveNode(-1, cluster_, wwwHostName);
-   Error error = readNode(node.host, node.port, &localNode_);
+   std::vector<Node> nodes;
+   Error error = readNodes(node.host, node.port, &nodes, ptrConnection_);
    if (error)
    {
       error.addProperty("description", "Could not verify node is initialized");
       LOG_ERROR(error);
    }
+   if (!nodes.empty())
+   {
+      localNode_ = *nodes.begin();
+      if (nodes.size() > 1)
+      {
+         LOG_WARNING_MESSAGE("Attempted to read node with with address " +
+                             node.host + ":" + node.port +
+                             ", and fould multiple nodes in database. Using first node ID " +
+                             localNode_.id);
+      }
+   }
 
    return !localNode_.empty();
-}
-
-Error Config::readNode(const std::string& host,
-                       const std::string& port,
-                       Node* pNode)
-{
-   std::vector<Node> nodes;
-   Error error = readNodes(host, port, &nodes, ptrConnection_);
-   if (error)
-   {
-      error.addProperty("description",
-                        "Could not query for node with host " + host +
-                            " and port " + port + ".");
-      return error;
-   }
-   if (!nodes.empty())
-      *pNode = *nodes.begin();
-
-   return Success();
 }
 
 Error Config::initCluster()
@@ -668,7 +667,6 @@ Error Config::initLocalNode(const std::string& wwwHostName)
 
       localNode_ =
           resolveNode(getNextId(nodes_), cluster_, wwwHostName);
-      nodes_.push_back(localNode_);
       Error error = execAndProcessQuery(ptrConnection_, insertNodeSQL(localNode_));
       if (error)
       {
