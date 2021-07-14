@@ -34,8 +34,8 @@ RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", r
 
 # download and install last tested working version of quarto
 RUN cd /tmp \
-	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v0.1.351/quarto-0.1.351-amd64.deb \
-	&& dpkg -i quarto-0.1.351-amd64.deb
+	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v0.1.333/quarto-0.1.333-amd64.deb \
+	&& dpkg -i quarto-0.1.333-amd64.deb
 
 # set up LANG for building books; otherwise pandoc writes "C" as the language,
 # which confuses kindlegen
