@@ -25,14 +25,12 @@
 /* Logo
 */
 
-
-/*.navbar-brand img {
+.navbar-brand img {
     width: 3rem;
-    height: 6rem;
+    height: 3rem;
     fill: currentColor;
     margin-right: 0rem;
-}*/
-
+}
 
 /* Sidebar */
 #quarto-sidebar [class*="overflow-scroll"] {
@@ -49,4 +47,3 @@
     width: 0px;
     background: transparent;
 }
-
