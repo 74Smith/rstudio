@@ -29,19 +29,19 @@ namespace server {
 namespace load_balancer {
 
 Error readNodes(std::vector<Node>* pNodes,
-                      boost::shared_ptr<database::IConnection> pConnection);
+                boost::shared_ptr<database::IConnection> pConnection);
 Error readNodes(DbNodeStatus status,
-                      std::vector<Node>* pNodes,
-                      boost::shared_ptr<database::IConnection> pConnection);
+                std::vector<Node>* pNodes,
+                boost::shared_ptr<database::IConnection> pConnection);
 Error readNodes(const std::string& host,
-                      const std::string& port,
-                      std::vector<Node>* pNodes,
-                      boost::shared_ptr<database::IConnection> pConnection);
+                const std::string& port,
+                std::vector<Node>* pNodes,
+                boost::shared_ptr<database::IConnection> pConnection);
 Error readNodes(const std::string& host,
-                      const std::string& port,
-                      const std::string& status,
-                      std::vector<Node>* pNodes,
-                      boost::shared_ptr<database::IConnection> pConnection);
+                const std::string& port,
+                const std::string& status,
+                std::vector<Node>* pNodes,
+                boost::shared_ptr<database::IConnection> pConnection);
 
 Error readCluster(Cluster* pCluster, boost::shared_ptr<database::IConnection> pConnection);
 
