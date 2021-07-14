@@ -40,11 +40,6 @@ configure_file(_quarto.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/_quarto.yml)
 configure_file(cover.tex.in ${CMAKE_CURRENT_SOURCE_DIR}/cover.tex)
 configure_file(_variables.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/_variables.yml)
 
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/build-book.sh
-  DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}
-  FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
-  GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-
 # build book
 add_custom_target(build_book ALL)
 add_custom_command(
