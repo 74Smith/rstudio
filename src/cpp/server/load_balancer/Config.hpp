@@ -64,20 +64,19 @@ private:
    friend Config& config();
 
 public:
-   core::Error initCluster();
-   core::Error updateCluster(const Cluster& cluster);
-
-   core::Error initLocalNode(const std::string& wwwHostName);
    core::Error read();
    void readNodeUpdate(const Node& node);
 
    bool isActive() const
    {
-      return !localNode().empty() &&  nodes_.size() > 1;
+      return !localNode().empty();
    }
 
    Cluster cluster() const;
    Node localNode() const;
+
+   void stopLocalNode();
+   core::Error clearCluster();
 
    std::vector<Node> onlineNodes(const Node& priorityNode = Node()) const;
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
@@ -96,14 +95,15 @@ public:
 
    bool verifySslCerts() const;
 
+private:
+   core::Error initCluster();
    bool clusterInitialized();
+   core::Error updateCluster(const Cluster& cluster);
 
+   core::Error initLocalNode(const std::string& wwwHostName);
    bool localNodeInitialized(const std::string& wwwHostName);
-   core::Error readNode(const std::string& host, const std::string& port, Node* pNode);
-
    void updateNodeStatus(const DbNodeStatus& status);
 
-private:
    mutable boost::mutex mutex_;
    Cluster cluster_;
    Node localNode_;

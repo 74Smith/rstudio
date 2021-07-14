@@ -437,6 +437,21 @@ Error Config::read()
    return Success();
 }
 
+void Config::updateNodeStatus(const DbNodeStatus& status)
+{
+   if (localNode_.dbStatus == status)
+      return;
+
+   localNode_.dbStatus = status;
+   Error error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
+   if (error)
+   {
+      error.addProperty("description", "Could not update node status to " +
+                        localNode_.getDbStatus() + ". Database may contain inaccurate status.");
+      LOG_ERROR(error);
+   }
+}
+
 void Config::readNodeUpdate(const Node& node)
 {
    LOCK_MUTEX(mutex_)
@@ -461,6 +476,15 @@ void Config::readNodeUpdate(const Node& node)
    END_LOCK_MUTEX
 }
 
+Cluster Config::cluster() const
+{
+   Cluster cluster;
+   LOCK_MUTEX(mutex_) { cluster = cluster_; }
+   END_LOCK_MUTEX
+
+   return cluster;
+}
+
 Node Config::localNode() const
 {
    Node localNode;
@@ -470,15 +494,28 @@ Node Config::localNode() const
    return localNode;
 }
 
-Cluster Config::cluster() const
+Error Config::clearCluster()
 {
-   LOG_INFO_MESSAGE("retrieving cluster");
-   Cluster cluster;
-   LOCK_MUTEX(mutex_) { cluster = cluster_; }
+   LOCK_MUTEX(mutex_)
+   {
+      cluster_ = Cluster();
+      Error error = updateClusterDb(cluster_, ptrConnection_);
+      if (error)
+         return error;
+   }
    END_LOCK_MUTEX
-   LOG_INFO_MESSAGE("end lock");
 
-   return cluster;
+   return Success();
+}
+
+// public wrapper function for safely updating the node's status to offline
+void Config::stopLocalNode()
+{
+   LOCK_MUTEX(mutex_)
+   {
+      config().updateNodeStatus(DbNodeStatus::Offline);
+   }
+   END_LOCK_MUTEX
 }
 
 std::set<std::string> Config::ipAddresses() const
@@ -560,49 +597,6 @@ bool Config::verifySslCerts() const
    return verifySslCerts;
 }
 
-bool Config::clusterInitialized()
-{
-   if (!cluster_.empty())
-      return true;
-
-   Error error = readCluster(&cluster_, ptrConnection_);
-   if (error)
-   {
-      error.addProperty("description",
-                        "Could not verify cluster is initialized");
-      LOG_ERROR(error);
-   }
-
-   return !cluster_.empty();
-}
-
-bool Config::localNodeInitialized(const std::string& wwwHostName)
-{
-   if (!localNode_.empty())
-      return true;
-
-   Node node = resolveNode(-1, cluster_, wwwHostName);
-   std::vector<Node> nodes;
-   Error error = readNodes(node.host, node.port, &nodes, ptrConnection_);
-   if (error)
-   {
-      error.addProperty("description", "Could not verify node is initialized");
-      LOG_ERROR(error);
-   }
-   if (!nodes.empty())
-   {
-      localNode_ = *nodes.begin();
-      if (nodes.size() > 1)
-      {
-         LOG_WARNING_MESSAGE("Attempted to read node with with address " +
-                             node.host + ":" + node.port +
-                             ", and fould multiple nodes in database. Using first node ID " +
-                             localNode_.id);
-      }
-   }
-
-   return !localNode_.empty();
-}
 
 Error Config::initCluster()
 {
@@ -636,6 +630,22 @@ Error Config::initCluster()
    return Success();
 }
 
+bool Config::clusterInitialized()
+{
+   if (!cluster_.empty())
+      return true;
+
+   Error error = readCluster(&cluster_, ptrConnection_);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not verify cluster is initialized");
+      LOG_ERROR(error);
+   }
+
+   return !cluster_.empty();
+}
+
 Error Config::updateCluster(const Cluster& cluster)
 {
    if (clusterInitialized())
@@ -645,7 +655,7 @@ Error Config::updateCluster(const Cluster& cluster)
            cluster_.protocol == ClusterProtocol::Undefined))
       {
          cluster_ = cluster;
-         Error  error = updateClusterDb(cluster_, ptrConnection_);
+         Error error = updateClusterDb(cluster_, ptrConnection_);
          if (error)
             return error;
       }
@@ -690,6 +700,34 @@ Error Config::initLocalNode(const std::string& wwwHostName)
    return Success();
 }
 
+bool Config::localNodeInitialized(const std::string& wwwHostName)
+{
+   if (!localNode_.empty())
+      return true;
+
+   Node node = resolveNode(-1, cluster_, wwwHostName);
+   std::vector<Node> nodes;
+   Error error = readNodes(node.host, node.port, &nodes, ptrConnection_);
+   if (error)
+   {
+      error.addProperty("description", "Could not verify node is initialized");
+      LOG_ERROR(error);
+   }
+   if (!nodes.empty())
+   {
+      localNode_ = *nodes.begin();
+      if (nodes.size() > 1)
+      {
+         LOG_WARNING_MESSAGE("Attempted to read node with with address " +
+                             node.host + ":" + node.port +
+                             ", and fould multiple nodes in database. Using first node ID " +
+                             localNode_.id);
+      }
+   }
+
+   return !localNode_.empty();
+}
+
 std::vector<Node> Config::onlineNodes(const Node& priorityNode) const
 {
    std::vector<Node> nodes;
@@ -728,21 +766,6 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
    END_LOCK_MUTEX
 
    return nodes;
-}
-
-void Config::updateNodeStatus(const DbNodeStatus& status)
-{
-   if (localNode_.dbStatus == status)
-      return;
-
-   localNode_.dbStatus = status;
-   Error error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
-   if (error)
-   {
-      error.addProperty("description", "Could not update node status to " +
-                        localNode_.getDbStatus() + ". Database may contain inaccurate status.");
-      LOG_ERROR(error);
-   }
 }
 
 std::ostream& operator<<(std::ostream& os, const Config& config)

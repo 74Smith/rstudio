@@ -260,8 +260,9 @@ json::Array getAllNodes()
 
 json::Object clearCluster()
 {
-   Cluster newCluster("1", "", ClusterProtocol::Undefined);
-   config().updateCluster(newCluster);
+   Error error = config().clearCluster();
+   if (error)
+      LOG_ERROR(error);
 
    json::Object cluster;
    cluster["keyHash"] = config().cluster().keyHash;
@@ -371,7 +372,7 @@ Error initialize()
 
 void stopNode()
 {
-   config().updateNodeStatus(DbNodeStatus::Offline);
+   config().stopLocalNode();
 }
 
 

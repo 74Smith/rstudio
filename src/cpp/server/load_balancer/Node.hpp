@@ -57,7 +57,11 @@ enum DbNodeStatus
 
 struct Cluster
 {
-   Cluster() {}
+   Cluster()
+      : protocol(ClusterProtocol::Undefined)
+   {
+   }
+
    Cluster(std::string id, std::string keyHash, ClusterProtocol protocol)
       : id(id), keyHash(keyHash), protocol(protocol)
    {
