@@ -223,6 +223,13 @@ bool reloadConfiguration()
    else
    {
       LOG_INFO_MESSAGE("Successfully reloaded load-balancer configuration");
+
+      // announce ourselves to the other nodes
+      Error error = distributeNodeStatus();
+      {
+         error.addProperty("description",
+            "Attempt to notify other nodes of our status after the reloaded configuration failed.");
+      }
    }
 
    return !static_cast<bool>(error);
@@ -296,7 +303,7 @@ void handleDistributedEvent(const DistributedEvent& event)
    }
 }
 
-void distributeNodeStatus()
+Error distributeNodeStatus()
 {
    if (!config().localNode().empty())
    {
@@ -317,8 +324,10 @@ void distributeNodeStatus()
           kDistEvtTargetServer, kDistEvtTargetServer, event);
 
       if (error)
-         LOG_ERROR(error);
+         return error;
    }
+
+   return Success();
 }
 
 Error initialize()
@@ -364,7 +373,12 @@ Error initialize()
       distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
 
       // announce ourselves to the other nodes
-      distributeNodeStatus();
+      Error error = distributeNodeStatus();
+      if (error)
+      {
+         error.addProperty("description",
+            "Attempt to notify other nodes of this node's status failed.");
+      }
    }
 
    return Success();
