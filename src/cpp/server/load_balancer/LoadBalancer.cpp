@@ -47,7 +47,9 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerConstants.hpp>
 
+
 #include <session/SessionConstants.hpp>
+#include <session/SessionWorkspaces.hpp>
 #include <session/SessionRoute.hpp>
 
 #include "Common.hpp"
@@ -91,6 +93,60 @@ void handleSelectNodes(
 {
    if (nodes.size() > 0)
    {
+      bool fromCookie = false;
+
+      // If we already have a route cookie and are balancing a new session launch that's not workspace
+      // it means a workspace has already been balanced onto a node for this user.
+      // We need all sessions for the same user to be on the same server as
+      // there is right now only a single route cookie, shared by all sessions
+      Node route = connectionRoute(ptrConnection);
+      if (!route.empty())
+      {
+         // If this is the first request, with no sessions running for a user, ignore the route cookie so we pick a new server based on sessions
+         if (ptrConnection->request().uri() == kWorkspacesPath kWorkspacesDefaultSessionScope)
+         {
+            if (log::isLogLevel(log::LogLevel::DEBUG))
+               LOG_DEBUG_MESSAGE("Ignoring route cookie: " + route.toString() + " for workspaces default session");
+         }
+         // If the route cookie is in the list of online nodes, make it be the priority node to keep all of a users sessions on one node
+         else if (std::find(nodes.begin(), nodes.end(), route) != nodes.end())
+         {
+            if (log::isLogLevel(log::LogLevel::DEBUG))
+               LOG_DEBUG_MESSAGE("Overriding balanced node selection with route cookie: " + route.toString());
+            fromCookie = true;
+            std::vector<Node> newNodes;
+            newNodes.push_back(route);
+            BOOST_FOREACH(const Node& node, nodes)
+            {
+               if (node != route)
+                  newNodes.push_back(node);
+            }
+            nodes = newNodes;
+         }
+         else
+            LOG_WARNING_MESSAGE("Ignoring session route cookie: " + route.toString() + " not found in list of online nodes");
+      }
+
+      if (log::isLogLevel(log::LogLevel::DEBUG))
+      {
+         std::ostringstream nodesOut;
+         bool first = true;
+         BOOST_FOREACH(const Node& node, nodes)
+         {
+            if (!first)
+               nodesOut << std::string(", ");
+            nodesOut << node.toString();
+            if (first)
+            {
+               first = false;
+               if (fromCookie)
+                   nodesOut << " (from route-cookie)";
+            }
+         }
+
+         LOG_DEBUG_MESSAGE("Start load balanced request with node list: " + nodesOut.str() + " for: " + ptrConnection->request().uri());
+      }
+
       SessionProxy::start(nodes,
                           ptrConnection,
                           core::http::Headers(),
