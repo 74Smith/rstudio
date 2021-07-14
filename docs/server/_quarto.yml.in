@@ -189,6 +189,8 @@ number-depth: 2
 format:
   html:
     theme: cosmo
-    css: styles/guide.css
+    css: 
+      - styles/guide.css
+      - styles/styles.css
     include-in-header: google_analytics.html
     toc: true
