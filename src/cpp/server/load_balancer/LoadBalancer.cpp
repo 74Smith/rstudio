@@ -210,6 +210,33 @@ bool isLoadBalanced()
    return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
 
+Error distributeNodeStatus()
+{
+   if (!config().localNode().empty())
+   {
+      Node node = config().localNode();
+      // create and send update node event
+      json::Object data;
+      data["id"] = node.id;
+      data["host"] = node.host;
+      data["ipv4"] = node.ipv4;
+      data["port"] = node.port;
+      data["lastSeen"] = node.lastSeen;
+      data["status"] = node.getDbStatus();
+
+      DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
+
+      LOG_INFO_MESSAGE("Emit node update distributed event");
+      Error error = core::distributed_events::emitDistributedEvent(
+          kDistEvtTargetServer, kDistEvtTargetServer, event);
+
+      if (error)
+         return error;
+   }
+
+   return Success();
+}
+
 bool reloadConfiguration()
 {
    LOG_INFO_MESSAGE("Reloading load-balancer configuration...");
@@ -223,6 +250,14 @@ bool reloadConfiguration()
    else
    {
       LOG_INFO_MESSAGE("Successfully reloaded load-balancer configuration");
+
+      // announce ourselves to the other nodes
+      Error error = distributeNodeStatus();
+      if (error)
+      {
+         error.addProperty("description",
+            "Attempt to notify other nodes of our status after the reloaded configuration failed.");
+      }
    }
 
    return !static_cast<bool>(error);
@@ -296,31 +331,6 @@ void handleDistributedEvent(const DistributedEvent& event)
    }
 }
 
-void distributeNodeStatus()
-{
-   if (!config().localNode().empty())
-   {
-      Node node = config().localNode();
-      // create and send update node event
-      json::Object data;
-      data["id"] = node.id;
-      data["host"] = node.host;
-      data["ipv4"] = node.ipv4;
-      data["port"] = node.port;
-      data["lastSeen"] = node.lastSeen;
-      data["status"] = node.getDbStatus();
-
-      DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
-
-      LOG_INFO_MESSAGE("Emit node update distributed event");
-      Error error = core::distributed_events::emitDistributedEvent(
-          kDistEvtTargetServer, kDistEvtTargetServer, event);
-
-      if (error)
-         LOG_ERROR(error);
-   }
-}
-
 Error initialize()
 {
    // read the current load balancing configuration
@@ -364,7 +374,12 @@ Error initialize()
       distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
 
       // announce ourselves to the other nodes
-      distributeNodeStatus();
+      Error error = distributeNodeStatus();
+      if (error)
+      {
+         error.addProperty("description",
+            "Attempt to notify other nodes of this node's status failed.");
+      }
    }
 
    return Success();
