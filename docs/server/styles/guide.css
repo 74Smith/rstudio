@@ -1,8 +1,4 @@
 
-.sidebar-logo {
-  width: 60%;
-}
-
 .pro-header > h1:after,
 .pro-header > h2:after,
 .pro-header > h3:after,
@@ -13,10 +9,10 @@
     top: -0.5em;
 }
 
-.pro-header > h1:after,
-.pro-header > h2:after,
-.pro-header > h3:after,
-.pro-header > h4:after,
+.pro-header > h1:after, 
+.pro-header > h2:after, 
+.pro-header > h3:after, 
+.pro-header > h4:after, 
 div span.pro-feature {
     display: inline-block;
     color: #909090;
