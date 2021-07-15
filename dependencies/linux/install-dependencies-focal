@@ -93,6 +93,6 @@ cd ../common
 sudo ./install-crashpad bionic
 
 # common
-./install-common focal
+./install-common
 cd ../linux
 

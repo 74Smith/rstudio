@@ -328,7 +328,7 @@
    )
    
    writeLines(paste(getOption("prompt"), format(call), sep = ""))
-   eval(call, envir = globalenv())
+   install.packages(missing)
    
 })
 

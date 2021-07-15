@@ -24,8 +24,6 @@
 #include <soci/session.h>
 #include <soci/sqlite3/soci-sqlite3.h>
 
-#include "config.h"
-
 namespace rstudio {
 namespace unit_tests {
 
@@ -351,13 +349,12 @@ TEST_CASE("Database", "[.database]")
       REQUIRE_FALSE(sqliteUpdater.update());
       REQUIRE_FALSE(postgresUpdater.update());
 
-      SchemaVersion currentSchemaVersion;
+      std::string currentSchemaVersion;
       REQUIRE_FALSE(sqliteUpdater.databaseSchemaVersion(&currentSchemaVersion));
-      REQUIRE(currentSchemaVersion == SchemaVersion("3", RSTUDIO_RELEASE_NAME));
-      
-      currentSchemaVersion = SchemaVersion();
+      REQUIRE(currentSchemaVersion == "3_AddAccountCreationTime");
+      currentSchemaVersion.clear();
       REQUIRE_FALSE(postgresUpdater.databaseSchemaVersion(&currentSchemaVersion));
-      REQUIRE(currentSchemaVersion == SchemaVersion("3", RSTUDIO_RELEASE_NAME));
+      REQUIRE(currentSchemaVersion == "3_AddAccountCreationTime");
 
       // ensure repeated calls to update work without error
       REQUIRE_FALSE(sqliteUpdater.update());

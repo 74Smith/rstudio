@@ -18,7 +18,7 @@
 
 #include <shared_core/json/Json.hpp>
 
-#include "job_launcher/Job.hpp"
+#include <impls/Job.hpp>
 
 namespace rstudio {
 namespace server {

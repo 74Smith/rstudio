@@ -752,34 +752,9 @@ private:
 
 void addViewerHistoryEntry(const ViewerHistoryEntry& entry);
 
-struct QuartoNavigate
-{
-   QuartoNavigate() : website(false) {}
-   bool empty() const { return !website && source.empty(); }
-   static QuartoNavigate navWebsite()
-   {
-      QuartoNavigate nav;
-      nav.website = true;
-      return nav;
-   }
-   static QuartoNavigate navDoc(const std::string& source, const std::string& output)
-   {
-      QuartoNavigate nav;
-      nav.website = false;
-      nav.source = source;
-      nav.output = output;
-      return nav;
-   }
-   bool website;
-   std::string source;
-   std::string output;
-};
-
-
-void viewer(const std::string& url,
-            int height = 0, // pass 0 for no height change, // pass -1 for maximize
-            const QuartoNavigate& quartoNav = QuartoNavigate());
-
+// pass 0 for no height change
+// pass -1 for maximize
+void viewer(const std::string& url, bool isQuartoWebsite = false, int height = 0);
 std::string viewerCurrentUrl(bool mapped = true);
 
 core::Error recursiveCopyDirectory(const core::FilePath& fromDir,
@@ -911,7 +886,6 @@ struct QuartoConfig
    QuartoConfig() : empty(true), installed(false), is_project(false) {}
    bool empty;
    bool installed;
-   std::string version;
    bool is_project;
    std::string project_type;
    std::string project_dir;

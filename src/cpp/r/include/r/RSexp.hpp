@@ -322,9 +322,15 @@ public:
    SEXP get() const { return sexp_; }
    bool isNil() const { return sexp_ == R_NilValue; }
 
-   explicit operator bool() const
+   typedef void (*unspecified_bool_type)();
+   static void unspecified_bool_true() {}
+   operator unspecified_bool_type() const
    {
-      return !isNil();
+      return isNil() ? 0 : unspecified_bool_true;
+   }
+   bool operator!() const
+   {
+      return isNil();
    }
 
    void releaseNow();

@@ -1,24 +1,24 @@
 #! /usr/bin/env Rscript
 
-# ensure that devtools is installed
-if (!require("devtools"))
-  install.packages("devtools", repos = "https://cran.rstudio.com")
+# TODO: ensure that quarto is installed
+# Releases are here: https://github.com/quarto-dev/quarto-cli/releases
 
-# ensure that the latest bookdown and dependencies are installed
-devtools::install_github("rstudio/bookdown", ref = "ff13860382ab87d70977f634884c5d6830bb59c2")
+# install latex
+system2("quarto", c("install", "tinytex"))
+
+# ensure that rmarkdown is installed
+if (!require("rmarkdown"))
+  install.packages("rmarkdown", repos = "https://cran.rstudio.com")
 
 # remove existing _book
 unlink('_book', recursive = TRUE)
 
-# render various versions
-bookdown::render_book('index.Rmd', 'bookdown::epub_book', params = list(version = '${CPACK_PACKAGE_VERSION}'))
-bookdown::render_book('index.Rmd', 'bookdown::gitbook', params = list(version = '${CPACK_PACKAGE_VERSION}'))
+# render all formats
+system2("quarto", c("render", "--to", "all"))
 
 # build zipfile for transfer
 oldwd <- setwd('_book')
 on.exit(setwd(oldwd), add = TRUE)
 book_files <- list.files(recursive = TRUE)
-zip('../rstudio-desktop-pro-${CPACK_PACKAGE_VERSION}-admin-guide.zip', book_files)
-
-
+zip('../rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide.zip', book_files)
 
