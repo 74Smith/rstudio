@@ -42,6 +42,7 @@
 #include <server_core/ServerDatabase.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerScheduler.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/ServerSessionManager.hpp>
@@ -155,7 +156,7 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       Node route = connectionRoute(ptrConnection);
 
       // get the list of nodes (with route ordered first)
-      nodes = config().onlineNodes(route);
+      nodes = config().nodes(route);
 
       // require a session
       headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
@@ -209,7 +210,6 @@ bool isLoadBalanced()
 {
    return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
-
 Error distributeNodeStatus()
 {
    if (!config().localNode().empty())
@@ -308,6 +308,7 @@ json::Object clearCluster()
 void handleDistributedEvent(const DistributedEvent& event)
 {
    const json::Object& data = event.data();
+   LOG_INFO_MESSAGE("load balancer received distributed event");
 
    if (event.type() == DistEvtServerNodeUpdate)
    {
@@ -369,17 +370,26 @@ Error initialize()
       // than one node)
       sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
 
-      // add and event handler to learn about status changes from nodes
+      // add an event handler to learn about status changes from nodes
       // that happen after the initial database read
       distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
 
-      // announce ourselves to the other nodes
-      Error error = distributeNodeStatus();
-      if (error)
-      {
-         error.addProperty("description",
-            "Attempt to notify other nodes of this node's status failed.");
-      }
+      // schedule distributed event to announce ourselves to the other nodes
+      // once the http server is started
+      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+         boost::posix_time::seconds(1), 
+         []()
+         {
+            Error error = distributeNodeStatus();
+            if (error)
+            {
+               error.addProperty("description",
+                  "Attempt to notify other nodes of this node's status failed.");
+            }
+            return false;
+         },
+         true
+      )));
    }
 
    return Success();
@@ -389,7 +399,6 @@ void stopNode()
 {
    config().stopLocalNode();
 }
-
 
 } // namespace load_balancer
 } // namespace server

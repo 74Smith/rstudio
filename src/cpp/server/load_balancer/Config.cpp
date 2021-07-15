@@ -245,8 +245,6 @@ Error Config::read()
 
          }
 
-         // parse www-host-name
-
          // If legacy [nodes] section exists in config file, attempt to parse
          // hostname from that. This code should eventually be removed.
          if (wwwHostName.empty() && !legacyNodes.empty())
@@ -538,8 +536,7 @@ std::set<std::string> Config::ipAddresses() const
    {
       BOOST_FOREACH (const Node& node, nodes_)
       {
-         if (node.dbStatus == DbNodeStatus::Online)
-            ipAddresses.insert(node.ipv4);
+         ipAddresses.insert(node.ipv4);
       }
    }
    END_LOCK_MUTEX

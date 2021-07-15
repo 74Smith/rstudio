@@ -35,11 +35,17 @@ namespace load_balancer {
 namespace {
 
 void responseAccumulator(
-  const rstudio::core::http::Response&,
+  const rstudio::core::http::Response& response,
   boost::weak_ptr<rstudio::core::http::Socket> pDownstreamSocket)
 {
-   // there's currently no need to accumulate these (this stub is a
-   // placeholder)
+   // During implementation there were cases where the nginx server rejected the request,
+   // so we log the error here as well as a fall back.
+   if (response.statusCode() >= 400)
+   {
+      LOG_ERROR_MESSAGE("Node broadcaster received response: " +
+                        std::to_string(response.statusCode()) + ": " +
+                        response.statusMessage());
+   }
 }
 
 } // anonymous namespace
