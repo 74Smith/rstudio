@@ -23,9 +23,8 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include <impls/Job.hpp>
-
-#include <client/LauncherClient.hpp>
+#include "job_launcher/Job.hpp"
+#include "job_launcher/LauncherClient.hpp"
 
 #define kVSCodePortTokenEnvVar     "RS_PORT_TOKEN"
 

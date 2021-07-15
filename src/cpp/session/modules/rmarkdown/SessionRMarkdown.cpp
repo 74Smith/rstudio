@@ -200,7 +200,7 @@ void initWebsiteOutputDir()
 
 namespace module_context {
 
-FilePath extractOutputFileCreated(const FilePath& inputFile,
+FilePath extractOutputFileCreated(const FilePath& inputDir,
                                   const std::string& output)
 {
    // check each line of the emitted output; if it starts with a token
@@ -225,7 +225,9 @@ FilePath extractOutputFileCreated(const FilePath& inputFile,
 
             // if the path looks absolute, use it as-is; otherwise, presume
             // it to be in the same directory as the input file
-            FilePath outputFile = inputFile.getParent().completePath(fileName);
+            FilePath outputFile = inputDir.completePath(fileName);
+            if (outputFile.exists())
+               core::system::realPath(outputFile, &outputFile);
 
             // if it's a plain .md file and we are in a Hugo project then
             // don't preview it (as the user is likely running a Hugo preview)
@@ -450,7 +452,8 @@ private:
       targetFile_(targetFile),
       sourceLine_(sourceLine),
       sourceNavigation_(sourceNavigation)
-   {}
+   {
+   }
 
    void start(const std::string& format,
               const std::string& encoding,
@@ -498,6 +501,16 @@ private:
             renderFunc = kStandardRenderFunc;
          else if (renderFunc == kShinyRenderFunc)
             isShiny_ = true;
+      }
+
+      // if we are using a quarto command to render, we must be a quarto doc. read
+      // all of the input file lines to be used in error navigation
+      if (renderFunc == "quarto run" || renderFunc == "quarto render")
+      {
+          isQuarto_ = true;
+          Error error = core::readStringVectorFromFile(targetFile_, &targetFileLines_, false);
+          if (error)
+             LOG_ERROR(error);
       }
 
       std::string extraParams;
@@ -554,14 +567,17 @@ private:
          renderOptions = "render_args = list(" + renderOptions + ")";
       }
 
-      // fallback for non-function
-      r::sexp::Protect rProtect;
-      SEXP renderFuncSEXP;
-      error = r::exec::evaluateString(renderFunc, &renderFuncSEXP, &rProtect);
-      if (error || !r::sexp::isFunction((renderFuncSEXP)))
+      // fallback for custom render function that isn't actually a function
+      if (renderFunc != kStandardRenderFunc && renderFunc != kShinyRenderFunc)
       {
-         boost::format fmt("(function(input, ...) { invisible(system(paste0('%1% \"', input, '\"'))) })");
-         renderFunc = boost::str(fmt % renderFunc);
+         r::sexp::Protect rProtect;
+         SEXP renderFuncSEXP;
+         error = r::exec::evaluateString(renderFunc, &renderFuncSEXP, &rProtect);
+         if (error || !r::sexp::isFunction((renderFuncSEXP)))
+         {
+            boost::format fmt("(function(input, ...) { invisible(system(paste0('%1% \"', input, '\"'))) })");
+            renderFunc = boost::str(fmt % renderFunc);
+         }
       }
 
       // render command
@@ -702,6 +718,8 @@ private:
 
                startedJson["runtime"] = getRuntime(targetFile_);
 
+               startedJson["is_quarto"] = isQuarto_;
+
                module_context::enqueClientEvent(ClientEvent(
                            client_events::kRmdShinyDocStarted,
                            startedJson));
@@ -723,9 +741,17 @@ private:
    {
       // see if we can determine the output file
       FilePath outputFile = module_context::extractOutputFileCreated
-                                                   (targetFile_, allOutput_);
+                                                   (targetFile_.getParent(), allOutput_);
       if (!outputFile.isEmpty())
+      {
+         // record ouptut file
          outputFile_ = outputFile;
+
+         // see if the quarto module wants to handle the preview
+         if (module_context::handleQuartoPreview(targetFile_, outputFile_, allOutput_, true))
+            viewerType_ = kRmdViewerTypeNone;
+      }
+
 
       // the process may be terminated normally by the IDE (e.g. to stop the
       // Shiny server); alternately, a termination is considered normal if
@@ -779,6 +805,7 @@ private:
 
       resultJson["is_shiny_document"] = isShiny_;
       resultJson["has_shiny_content"] = hasShinyContent_;
+      resultJson["is_quarto"] = isQuarto_;
 
       resultJson["runtime"] = getRuntime(targetFile_);
 
@@ -841,36 +868,74 @@ private:
                           const std::string& output)
    {
       using namespace module_context;
-      if (type == module_context::kCompileOutputError &&  sourceNavigation_)
+      if ((type == module_context::kCompileOutputError || isQuarto_) &&  sourceNavigation_)
       {
          // this is an error, parse it to see if it looks like a knitr error
          const boost::regex knitrErr(
-                  "^Quitting from lines (\\d+)-(\\d+) \\(([^)]+)\\)(.*)");
+                  "Quitting from lines (\\d+)-(\\d+) \\(([^)]+)\\)(.*)");
          boost::smatch matches;
-         if (regex_utils::match(output, matches, knitrErr))
+         if (regex_utils::search(output, matches, knitrErr))
          {
             // looks like a knitr error; compose a compile error object and
             // emit it to the client when the render is complete
-            SourceMarker err(
-                     SourceMarker::Error,
-                     targetFile_.getParent().completePath(matches[3].str()),
-                     boost::lexical_cast<int>(matches[1].str()),
-                     1,
-                     core::html_utils::HTML(matches[4].str()),
-                     true);
-            knitrErrors_.push_back(err);
+            if (isQuarto_)
+            {
+               FilePath errFile = targetFile_.getParent().completePath(matches[3].str());
+               if (targetFile_.getExtensionLowerCase() == ".qmd" &&
+                   targetFile_.getParent() == errFile.getParent() &&
+                   targetFile_.getStem() == errFile.getStem())
+               {
+                  errFile = errFile.getParent().completeChildPath(errFile.getStem() + ".qmd");
+               }
+               navigateToTarget(errFile, boost::lexical_cast<int>(matches[1].str()));
+            }
+            else
+            {
+               SourceMarker err(
+                        SourceMarker::Error,
+                        targetFile_.getParent().completePath(matches[3].str()),
+                        boost::lexical_cast<int>(matches[1].str()),
+                        1,
+                        core::html_utils::HTML(matches[4].str()),
+                        true);
+               knitrErrors_.push_back(err);
+            }
          }
+         // check for a jupyter error if this is quarto
+         else if (isQuarto_)
+         {
+            int errLine = module_context::jupyterErrorLineNumber(targetFileLines_, allOutput_);
+            if (errLine != -1)
+            {
+               navigateToTarget(targetFile_, errLine);
+            }
+          }
       }
+      // always enque quarto as normal output (it does it's own colorizing of error output)
+      if (isQuarto_)
+         type = module_context::kCompileOutputNormal;
       CompileOutput compileOutput(type, output);
       ClientEvent event(client_events::kRmdRenderOutput,
                         compileOutputAsJson(compileOutput));
       module_context::enqueClientEvent(event);
    }
 
+   void navigateToTarget(const FilePath& filePath, int lineNumber)
+   {
+      json::Object openFile;
+      openFile["file_name"] = module_context::createAliasedPath(filePath);
+      openFile["line_number"] = lineNumber;
+      openFile["column_number"] = 1;
+      ClientEvent openEvent(client_events::kOpenSourceFile, openFile);
+      module_context::enqueClientEvent(openEvent);
+   }
+
    RenderTerminateType terminateType_;
    bool isShiny_;
    bool hasShinyContent_;
+   bool isQuarto_ = false;
    FilePath targetFile_;
+   std::vector<std::string> targetFileLines_;
    int sourceLine_;
    FilePath outputFile_;
    std::string encoding_;

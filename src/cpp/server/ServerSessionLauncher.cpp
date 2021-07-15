@@ -32,6 +32,7 @@
 #include <core/system/Crypto.hpp>
 #include <core/system/Xdg.hpp>
 
+#include <server_core/ServerLicense.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/ActiveSessions.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -39,7 +40,6 @@
 #include <monitor/MonitorConstants.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
-#include <server/ServerLicense.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
@@ -73,7 +73,7 @@ std::multiset<std::string> s_pendingLaunchCount;
 bool usePamSessions()
 {
    return getServerBoolOption(kAuthPamSessionsEnabled) &&
-          server::license::isProfessionalEdition();
+          server_core::license::isProfessionalEdition();
 }
 
 bool useJobLauncher()
@@ -85,7 +85,7 @@ bool useJobLauncher()
 bool launcherSsl()
 {
    return getServerBoolOption(kLauncherUseSsl) &&
-         server::license::isProfessionalEdition();
+         server_core::license::isProfessionalEdition();
 }
 
 void removePendingLaunch(const std::string& username)

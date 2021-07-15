@@ -156,6 +156,7 @@ public class ElementIds
    public final static String DIALOG_APPLY_BUTTON = "dlg_apply";
    public final static String DIALOG_RETRY_BUTTON = "dlg_retry";
    public final static String DIALOG_HOME_BUTTON = "dlg_home";
+   public final static String DIALOG_CLEAR_BUTTON = "dlg_clear";
    public final static String SELECT_ALL_BUTTON = "select_all";
    public final static String SELECT_NONE_BUTTON = "select_none";
    public final static String ABOUT_MANAGE_LICENSE_BUTTON = "about_manage_license";
@@ -188,6 +189,8 @@ public class ElementIds
    public final static String NEW_PROJECT_TYPE = "project_type";
    public final static String NEW_PROJECT_GIT_REPO = "git_repo";
    public final static String NEW_PROJECT_RENV = "use_renv";
+   public final static String NEW_PROJECT_VENV = "use_venv";
+   public final static String NEW_PROJECT_VENV_PACKAGES = "use_venv_packages";
    public final static String NEW_PROJECT_SOURCE_FILES = "source_files";
    public final static String NEW_PROJECT_NEW_SESSION = "new_session";
 
@@ -253,6 +256,7 @@ public class ElementIds
    // TextBoxWithButton and subclasses -- prefixes for button/text/help, combined with suffixes
    public final static String TBB_TEXT = "tbb_text";
    public final static String TBB_BUTTON = "tbb_button";
+   public final static String TBB_CLEAR_BUTTON = "tbb_clear_button";
    public final static String TBB_HELP = "tbb_help";
 
    // TextBoxWithButton and subclasses -- unique suffix added to text field, button, and help link;

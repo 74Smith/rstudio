@@ -21,6 +21,7 @@
 namespace rstudio {
 namespace core {
    class Error;
+   class FilePath;
 }
 }
 
@@ -29,10 +30,11 @@ namespace session {
 namespace modules {
 namespace quarto {
 
-bool isInstalled(bool refresh = false);
+core::FilePath quartoBinary();
+
 bool projectIsQuarto();
 
-core::json::Object quartoConfig(bool refresh = false);
+core::json::Object quartoConfigJSON(bool refresh = false);
 
 core::Error initialize();
    

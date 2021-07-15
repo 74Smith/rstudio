@@ -98,6 +98,8 @@ import org.rstudio.studio.client.palette.model.CommandPaletteEntryProvider;
 import org.rstudio.studio.client.plumber.events.LaunchPlumberAPIEvent;
 import org.rstudio.studio.client.plumber.events.PlumberAPIStatusEvent;
 import org.rstudio.studio.client.plumber.model.PlumberAPIParams;
+import org.rstudio.studio.client.quarto.QuartoHelper;
+import org.rstudio.studio.client.quarto.model.QuartoConfig;
 import org.rstudio.studio.client.rmarkdown.RmdOutput;
 import org.rstudio.studio.client.rmarkdown.events.ConvertToShinyDocEvent;
 import org.rstudio.studio.client.rmarkdown.events.RmdOutputFormatChangedEvent;
@@ -192,6 +194,7 @@ import org.rstudio.studio.client.workbench.views.vcs.common.events.VcsViewOnGitH
 import org.rstudio.studio.client.workbench.views.vcs.common.model.GitHubViewRequest;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -259,6 +262,7 @@ public class TextEditingTarget implements
                             List<String> values,
                             List<String> extensions,
                             String selected);
+      void setQuartoFormatOptions(TextFileType fileType, boolean showRmdFormatMenu, List<String> formats);
       HandlerRegistration addRmdFormatChangedHandler(
             RmdOutputFormatChangedEvent.Handler handler);
 
@@ -370,7 +374,7 @@ public class TextEditingTarget implements
             setRMarkdownBehaviorEnabled(newFileType_.isRmd());
 
             events_.fireEvent(new FileTypeChangedEvent());
-            if (!fileType_.canSourceOnSave() && docUpdateSentinel_.sourceOnSave())
+            if (!isSourceOnSaveEnabled() && docUpdateSentinel_.sourceOnSave())
             {
                view_.getSourceOnSave().setValue(false, true);
             }
@@ -1979,7 +1983,10 @@ public class TextEditingTarget implements
          @Override
          public void onRmdOutputFormatChanged(RmdOutputFormatChangedEvent event)
          {
-            setRmdFormat(event.getFormat());
+            if (event.isQuarto())
+               setQuartoFormat(event.getFormat());
+            else
+               setRmdFormat(event.getFormat());
          }
       });
 
@@ -3397,8 +3404,9 @@ public class TextEditingTarget implements
          ((getPath() == null) && docDisplay_.getCode().isEmpty()) ||
 
          // source on save is active
-         (fileType_.canSourceOnSave() && docUpdateSentinel_.sourceOnSave());
+         (isSourceOnSaveEnabled() && docUpdateSentinel_.sourceOnSave());
    }
+
 
    @Override
    public void forceSaveCommandActive()
@@ -4084,6 +4092,12 @@ public class TextEditingTarget implements
             }
       );
    }
+   
+   
+   private boolean isSourceOnSaveEnabled()
+   {
+      return fileType_.canSourceOnSave() || StringUtil.equals(extendedType_, SourceDocument.XT_QUARTO_DOCUMENT);
+   }
 
    private boolean checkSelectionAndAlert(String refactoringName,
                                           String pleaseSelectCodeMessage,
@@ -4693,6 +4707,18 @@ public class TextEditingTarget implements
          formats = new ArrayList<>();
       return formats;
    }
+   
+   
+   private List<String> getQuartoOutputFormats()
+   {
+      String yaml = getRmdFrontMatter();
+      if (yaml == null)
+         return new ArrayList<>();
+      List<String> formats = TextEditingTargetRMarkdownHelper.getQuartoOutputFormats(yaml);
+      if (formats == null)
+         formats = new ArrayList<>();
+      return formats;
+   }
 
    private void updateRmdFormat()
    {
@@ -4713,7 +4739,13 @@ public class TextEditingTarget implements
          else
          {
             view_.setIsNotShinyFormat();
+            
+            List<String> formats = getQuartoOutputFormats();
+            view_.setQuartoFormatOptions(fileType_, 
+                                         getCustomKnit().length() == 0,
+                                         formats);
          }
+        
       }
       else if (selTemplate != null && selTemplate.isShiny)
       {
@@ -4832,6 +4864,22 @@ public class TextEditingTarget implements
             docDisplay_.setShowChunkOutputInline(false);
       }
    }
+   
+   private void setQuartoFormat(String formatName)
+   {
+      // see if we need to change the format
+      List<String> outputFormats = getQuartoOutputFormats();
+      if (outputFormats.size() == 0 || !outputFormats.get(0).equals(formatName))
+      {
+         String yaml = rmarkdownHelper_.setOuartoOutputFormat(getRmdFrontMatter(), formatName);
+         if (yaml != null)
+            applyRmdFrontMatter(yaml);
+      }
+      
+      // render
+      renderRmd();
+   }
+   
 
    private void setRmdFormat(String formatName)
    {
@@ -6637,7 +6685,8 @@ public class TextEditingTarget implements
 
    void renderRmd(final String paramsFile)
    {
-      events_.fireEvent(new RmdRenderPendingEvent(docUpdateSentinel_.getId()));
+      if (extendedType_ != SourceDocument.XT_QUARTO_DOCUMENT)
+         events_.fireEvent(new RmdRenderPendingEvent(docUpdateSentinel_.getId()));
 
       final int type = isShinyDoc() ? RmdOutput.TYPE_SHINY:
                                       isRmdNotebook() ? RmdOutput.TYPE_NOTEBOOK:
@@ -6658,18 +6707,29 @@ public class TextEditingTarget implements
             {
                visualMode_.syncSourceOutlineLocation();
             }
-
-            rmarkdownHelper_.renderRMarkdown(
-                  docUpdateSentinel_.getPath(),
-                  docDisplay_.getCursorPosition().getRow() + 1,
-                  null,
-                  docUpdateSentinel_.getEncoding(),
-                  paramsFile,
-                  asTempfile,
-                  type,
-                  false,
-                  rmarkdownHelper_.getKnitWorkingDir(docUpdateSentinel_),
-                  viewerType);
+            
+            // see if we should be using quarto preview
+            String quartoFormat = useQuartoPreview();
+            if (quartoFormat != null)
+            {
+               server_.quartoPreview(docUpdateSentinel_.getPath(), 
+                                     quartoFormat, 
+                                     new VoidServerRequestCallback());
+            }
+            else
+            {
+               rmarkdownHelper_.renderRMarkdown(
+                     docUpdateSentinel_.getPath(),
+                     docDisplay_.getCursorPosition().getRow() + 1,
+                     null,
+                     docUpdateSentinel_.getEncoding(),
+                     paramsFile,
+                     asTempfile,
+                     type,
+                     false,
+                     rmarkdownHelper_.getKnitWorkingDir(docUpdateSentinel_),
+                     viewerType);
+            }
          }
       };
 
@@ -6760,6 +6820,44 @@ public class TextEditingTarget implements
          return "";
       }
    }
+   
+   
+   private String useQuartoPreview()
+   {
+      if (session_.getSessionInfo().getQuartoConfig().installed &&
+          (extendedType_ == SourceDocument.XT_QUARTO_DOCUMENT) && 
+          !isShinyDoc() && !isRmdNotebook() && !isQuartoWebsiteDoc())
+      {  
+         List<String> outputFormats = getQuartoOutputFormats();
+         if (outputFormats.size() == 0)
+         {
+            return "html";
+         }
+         else
+         {
+            String format = outputFormats.get(0);
+            final ArrayList<String> previewFormats = new ArrayList<String>(
+                  Arrays.asList("pdf", "beamer", "html", "revealjs", "slidy"));
+            return previewFormats.stream()
+               .filter(fmt -> format.startsWith(fmt))
+               .findAny()
+               .orElse(null);
+            
+         }   
+      }
+      else
+      {
+         return null;
+      }
+     
+   }
+   
+   private boolean isQuartoWebsiteDoc()
+   {
+      QuartoConfig config = session_.getSessionInfo().getQuartoConfig();
+      return QuartoHelper.isQuartoWebsiteDoc(docUpdateSentinel_.getPath(), config);
+   }
+   
 
    void previewHTML()
    {
@@ -7459,7 +7557,7 @@ public class TextEditingTarget implements
                                              docDisplay_.getCursorPosition()));
 
             // check for source on save
-            if (fileType_.canSourceOnSave() && docUpdateSentinel_.sourceOnSave())
+            if (isSourceOnSaveEnabled() && docUpdateSentinel_.sourceOnSave())
             {
                if (fileType_.isRd())
                {
@@ -7478,6 +7576,11 @@ public class TextEditingTarget implements
                else if (fileType_.canPreviewFromR())
                {
                   previewFromR();
+               }
+               else if (extendedType_ == SourceDocument.XT_RMARKDOWN_DOCUMENT ||
+                        extendedType_ == SourceDocument.XT_QUARTO_DOCUMENT)
+               {
+                  renderRmd();
                }
                else
                {
