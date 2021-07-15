@@ -216,7 +216,7 @@ public class ViewerPane extends WorkbenchPane implements ViewerPresenter.Display
    @Override
    public void previewQuartoSite(String url)
    {
-      navigate(url, true);
+      navigate(url, quartoNav.isWebsite());
       publishButton_.setManuallyHidden(false);
       publishButton_.setQuartoSitePreview();
       toolbar_.invalidateSeparators();
