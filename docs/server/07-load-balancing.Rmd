@@ -73,9 +73,7 @@ When load balancing is configured, during startup each node will query the inter
 
 3.  Retrieve address from the `hostname` system call.
 
-4.  If SSL is configured, attempt to resolve from the installed certificate.
-
-5.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback address provided.
+4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback address provided.
 
 Most users will want to configure RStudio Workbench to use one of the first two approaches.
 

@@ -137,33 +137,9 @@ Error getDefaultHost(const Cluster& cluster,
       }
    }
 
-   // If using SSL, attempt to resolve the hostnmae from the installed
-   // certificate Iterate over raw IP addresses and choose first IPv4 non-local
-   if (cluster.protocol != ClusterProtocol::Http)
-   {
-      /*
-      char* subjectName =
-          X509_NAME_oneline(X509_get_subject_name(cert), nullptr, 0);
-      std::string subjectNameStr(subjectName);
-      OPENSSL_free(subjectName);
-
-      if (!subjectNameStr.empty())
-      {
-         Node node;
-         node.host = subjectNameStr;
-         getDefaultPort(cluster, &node.port);
-         Error error = resolveIpv4(&node);
-         if (!error)
-         {
-            *pHost = subjectNameStr;
-            if (pIpv4 != nullptr)
-               *pIpv4 = node.ipv4;
-            LOG_INFO_MESSAGE("Retrieved default address from SSL certificate at " + *pHost + ":" + port);
-            return Success();
-         }
-      }
-      */
-   }
+   // TODO: If using SSL, attempt to resolve the hostname from the installed certificate
+   
+   // Iterate over raw IP addresses and choose first IPv4 non-local
 
    std::vector<core::system::posix::IpAddress> addresses;
    Error error = core::system::ipAddresses(&addresses);
