@@ -1,0 +1,14 @@
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <title>Redirect</title>
+  <script type="text/javascript">
+    var redirects = {"customizing-session-settings":"r_sessions/customizing_session_settings.html","directory-management":"r_sessions/directory_management.html","feature-limits":"r_sessions/feature_limits.html","first-project-template":"r_sessions/first_project_template.html","kerberos":"r_sessions/kerberos.html","multiple-r-sessions":"r_sessions/multiple_r_sessions.html","notifications":"r_sessions/notifications.html","package-installation":"r_sessions/package_installation.html","pam-sessions":"r_sessions/pam_sessions.html","project-sharing":"r_sessions/project_sharing.html","rstudio-connect-server":"r_sessions/rstudio_connect_server.html","r-executable-and-libraries":"r_sessions/r_executable_and_libraries.html","":"r_sessions/r_sessions.html","session-startup-scripts":"r_sessions/session_startup_scripts.html","terminal-websockets":"r_sessions/terminal_websockets.html","user-and-group-profiles":"r_sessions/user_and_group_profiles.html","workspace-management":"r_sessions/workspace_management.html"};
+    var hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+    var redirect = redirects[hash] || redirects[""] || "/";
+    window.document.title = 'Redirect to  ' +  redirect;
+    window.location.replace(redirect);
+  </script>
+</head>
+<body>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <title>Redirect</title>
+  <script type="text/javascript">
+    var redirects = {"":"authenticating_users/authenticating_users.html","authentication-migration":"authenticating_users/authentication_migration.html","authorization-timeout":"authenticating_users/authorization_timeout.html","customizing-the-sign-in-page":"authenticating_users/customizing_signin.html","google-accounts-deprecated":"authenticating_users/google_accounts.html","openid-connect-authentication":"authenticating_users/openid_connect_authentication.html","pam-authentication":"authenticating_users/pam_authentication.html","pam-basics":"authenticating_users/pam_basics.html","proxied-authentication":"authenticating_users/proxied_authentication.html","restricting-access-to-specific-users":"authenticating_users/restricting_access.html","saml-single-sign-on-authentication":"authenticating_users/saml_sso.html","user-provisioning":"authenticating_users/user_provisioning.html"};
+    var hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+    var redirect = redirects[hash] || redirects[""] || "/";
+    window.document.title = 'Redirect to  ' +  redirect;
+    window.location.replace(redirect);
+  </script>
+</head>
+<body>
+</body>
+</html>
