@@ -174,6 +174,7 @@ public:
    core::Error getSessionJob(const std::string& sessionIdentifier,
                              const std::string& username,
                              bool includePending,
+                             bool includeFinished,
                              const GetJobCompletionHandler& onComplete,
                              const ErrorHandler& onError);
 

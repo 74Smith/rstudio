@@ -13,6 +13,8 @@
  *
  */
 
+#define RSTUDIO_DEBUG_MACROS_DISABLED
+
 #include "ServerJobLauncherRpc.hpp"
 
 #include <boost/algorithm/string.hpp>
@@ -188,7 +190,7 @@ void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnect
                          const http::ResponseHandler& onResponse,
                          const http::ErrorHandler& onError)
 {
-   Error error = job_launcher::launcherClient()->getSessionJob(sessionId, requestUsername, false,
+   Error error = job_launcher::launcherClient()->getSessionJob(sessionId, requestUsername, false, false,
     [=](const rstudio::job_launcher::impls::JobPtr& pJob)
     {
        http::Request request;
@@ -293,12 +295,17 @@ void launchSession(const std::string& username,
    {
       if (response.statusCode() == http::status::Ok)
       {
+         if (log::isLogLevel(log::LogLevel::DEBUG))
+            LOG_DEBUG_MESSAGE("-- session launch from rpc successful");
+
          // let the client know the launch is underway
          json::setJsonRpcResult(true, &pConnection->response());
          pConnection->writeResponse();
       }
       else
       {
+         LOG_ERROR_MESSAGE("-- error from launcher trying to launch session from rpc request - status code returned: " + response.statusCode());
+
          // failed to submit job
          Error error = systemError(boost::system::errc::protocol_error,
                                    "Invalid launcher response: " + response.body(),
@@ -312,6 +319,8 @@ void launchSession(const std::string& username,
 
    auto onError = [=](const Error& error)
    {
+      LOG_ERROR_MESSAGE("-- error launching session from rpc request: " + error.asString());
+
       // propagate error to client
       if (!handleLicenseError(pConnection, error)) {
          json::setJsonRpcError(error, &pConnection->response(), true);
@@ -319,9 +328,82 @@ void launchSession(const std::string& username,
       pConnection->writeResponse();
    };
 
+   if (log::isLogLevel(log::LogLevel::DEBUG))
+      LOG_DEBUG_MESSAGE("- Launching session from rpc request for: " + context.username + " id: " + context.scope.id());
+
    // launch the session!
-   sessionManager().launchSession(pConnection->ioService(),
-         context, pConnection->request(), onLaunch, onError);
+   bool launched;
+   Error launchError = sessionManager().launchSession(pConnection->ioService(),
+         context, pConnection->request(), launched, onLaunch, onError);
+
+   if (launchError)
+   {
+      LOG_ERROR_MESSAGE("Error submitting job launch: " + launchError.asString());
+
+      json::setJsonRpcError(error, &pConnection->response(), true);
+      pConnection->writeResponse();
+   }
+   else if (!launched) // Found a recent launch of this session
+   {
+      if (job_launcher::launcherSessionsEnabled(false) && load_balancer::isLoadBalanced())
+      {
+         if (log::isLogLevel(log::LogLevel::DEBUG))
+            LOG_DEBUG_MESSAGE("- Checking for session jobs user: " + context.username + " id: " + context.scope.id());
+
+         // See if there is a job for the session because pendingLaunches may not have been removed if the rpc requests
+         // for the session were handled by a different rserver than the one that launched it
+         Error jobError = launcherClient()->getSessionJob(context.scope.id(), requestUsername, true, false,
+          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+          {
+            if (log::isLogLevel(log::LogLevel::DEBUG))
+               LOG_DEBUG_MESSAGE("-- found running session job - not relaunching session for: " + context.username + " id: " + context.scope.id());
+
+            // Returning false here to indicate that we did not launch the session because we found one already running
+            json::setJsonRpcResult(false, &pConnection->response());
+            pConnection->writeResponse();
+
+          },
+          [=](const Error& error)
+          {
+             bool notFoundError = error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound;
+             if (!notFoundError)
+                LOG_ERROR_MESSAGE("Error trying to get jobs for session after recent launch - re-launching - detail error: " + error.asString());
+             else if (log::isLogLevel(log::LogLevel::DEBUG))
+               LOG_DEBUG_MESSAGE("-- no session job found - re-launching session for: " + context.username + " id: " + context.scope.id());
+
+            sessionManager().removePendingLaunch(context);
+
+            bool launched;
+
+            // Retry the launch now that we know it's not pending
+            Error launchError = sessionManager().launchSession(pConnection->ioService(),
+                                                               context, pConnection->request(), launched, onLaunch, onError);
+
+            if (launchError)
+            {
+               LOG_ERROR_MESSAGE("Error submitting job launch: " + launchError.asString());
+
+               json::setJsonRpcError(error, &pConnection->response(), true);
+               pConnection->writeResponse();
+            }
+            else if (!launched)
+            {
+               // Job launched after removePendingLaunch above...
+               json::setJsonRpcResult(false, &pConnection->response());
+               pConnection->writeResponse();
+            }
+          });
+      }
+      else // pendingLaunches is accurate so no need to check for session jobs
+      {
+         if (log::isLogLevel(log::LogLevel::DEBUG))
+            LOG_DEBUG_MESSAGE("Did not launch session job user due to recent launch: " + context.username + " id: " + context.scope.id());
+
+         // Returning false here to indicate that we did not launch the session because we found one already running
+         json::setJsonRpcResult(false, &pConnection->response());
+         pConnection->writeResponse();
+      }
+   }
 }
 
 void stopSession(bool killSession,
@@ -348,6 +430,9 @@ void stopSession(bool killSession,
    if (!validateLauncherRpcAuth(pConnection, username, requestUsername))
       return;
 
+   if (log::isLogLevel(log::LogLevel::DEBUG))
+      LOG_DEBUG_MESSAGE("Stopping session from rpc request for: " + username + " id: " + sessionId);
+
    auto onComplete = [=]()
    {
       json::JsonRpcResponse response;
@@ -360,7 +445,7 @@ void stopSession(bool killSession,
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
    // get the job for the session
-   error = launcherClient()->getSessionJob(sessionId, requestUsername, true,
+   error = launcherClient()->getSessionJob(sessionId, requestUsername, true, false,
     [=](const rstudio::job_launcher::impls::JobPtr& pJob)
     {
       bool jobRunning = (pJob->status == rstudio::job_launcher::impls::Job::Status::Running);
@@ -1820,7 +1905,7 @@ void getSessionResourceUtilization(const std::string& username,
 
    auto onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
-   error = launcherClient()->getSessionJob(sessionId, requestUsername, false,
+   error = launcherClient()->getSessionJob(sessionId, requestUsername, false, false,
     [=](const rstudio::job_launcher::impls::JobPtr& pJob)
     {
        // start the stream
