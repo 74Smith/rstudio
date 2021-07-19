@@ -125,6 +125,9 @@ bool isPdfLatexInstalled();
 // is the file a text file
 bool isTextFile(const core::FilePath& targetPath);
 
+// edit a file
+void editFile(const core::FilePath& targetPath, int lineNumber = -1);
+
 // find the location of the R script
 core::Error rBinDir(core::FilePath* pRBinDirPath);
 core::Error rScriptPath(core::FilePath* pRScriptPath);
@@ -902,32 +905,11 @@ void initializeConsoleCtrlHandler();
 
 bool isPythonReplActive();
 
-extern const char* const kQuartoProjectDefault;
-extern const char* const kQuartoProjectSite;
-extern const char* const kQuartoProjectBook;
 
-struct QuartoConfig
-{
-   QuartoConfig() : empty(true), installed(false), is_project(false) {}
-   bool empty;
-   bool installed;
-   std::string version;
-   bool is_project;
-   std::string project_type;
-   std::string project_dir;
-   std::string project_output_dir;
-   std::vector<std::string> project_formats;
-};
-
-QuartoConfig quartoConfig(bool refresh = false);
-
-core::json::Value quartoCapabilities();
-
-// see if quarto wants to handle the preview
-bool handleQuartoPreview(const core::FilePath& sourceFile,
-                         const core::FilePath& outputFile,
-                         const std::string& renderOutput,
-                         bool validateExtendedType);
+core::Error perFilePathStorage(const std::string& scope,
+                               const core::FilePath& filePath,
+                               bool directory,
+                               core::FilePath* pStorage);
 
 // returns -1 if no error was found in the output
 int jupyterErrorLineNumber(const std::vector<std::string>& srcLines,

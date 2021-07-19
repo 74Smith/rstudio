@@ -22,10 +22,12 @@
 #include <core/RegexUtils.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/system/Environment.hpp>
 
 #include <r/RExec.hpp>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionQuarto.hpp>
 
 #include "SessionQuartoJob.hpp"
 
@@ -34,6 +36,9 @@ using namespace rstudio::session::module_context;
 
 namespace rstudio {
 namespace session {
+
+using namespace quarto;
+
 namespace modules {
 namespace quarto {
 namespace preview {
@@ -113,6 +118,24 @@ protected:
       return args;
    }
 
+   virtual void environment(core::system::Options* pEnv)
+   {
+      // if this file isn't in a project then add the QUARTO_CROSSREF_INDEX_PATH
+      if (!isFileInSessionQuartoProject(previewFile_))
+      {
+         FilePath indexPath;
+         Error error = module_context::perFilePathStorage(
+            kQuartoCrossrefScope, previewFile_, false, &indexPath
+         );
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+         core::system::setenv(pEnv, "QUARTO_CROSSREF_INDEX_PATH", indexPath.getAbsolutePath());
+      }
+   }
+
    virtual core::FilePath workingDir()
    {
       return previewFile_.getParent();
@@ -188,12 +211,6 @@ private:
       {
          errLine = safe_convert::stringTo<int>(matches[1].str(), 1);
          errFile = previewFile_.getParent().completePath(matches[3].str());
-         if (previewFile_.getExtensionLowerCase() == ".qmd" &&
-             previewFile().getParent() == errFile.getParent() &&
-             previewFile().getStem() == errFile.getStem())
-         {
-            errFile = errFile.getParent().completeChildPath(errFile.getStem() + ".qmd");
-         }
       }
 
       // look for jupyter error
@@ -203,12 +220,7 @@ private:
       // if there was an error then navigate to it
       if (errLine != -1)
       {
-         json::Object openFile;
-         openFile["file_name"] = module_context::createAliasedPath(errFile);
-         openFile["line_number"] = errLine;
-         openFile["column_number"] = 1;
-         ClientEvent openEvent(client_events::kOpenSourceFile, openFile);
-         module_context::enqueClientEvent(openEvent);
+         module_context::editFile(errFile, errLine);
       }
 
       // standard output forwarding
@@ -248,7 +260,7 @@ private:
 
    void readInputFileLines()
    {
-      Error error = core::readStringVectorFromFile(previewFile_, &previewFileLines_, false);
+      Error error = core::readLinesFromFile(previewFile_, &previewFileLines_);
       if (error)
          LOG_ERROR(error);
    }
