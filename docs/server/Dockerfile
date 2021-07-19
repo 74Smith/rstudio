@@ -30,7 +30,7 @@ RUN cd /tmp \
     && dpkg -i pandoc-2.5-1-amd64.deb
 
 # install devtools and bookdown
-RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com")' 
+RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com")'
 
 # install quarto manually to a known good version
 RUN cd /tmp \
