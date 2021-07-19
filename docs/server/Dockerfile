@@ -42,3 +42,9 @@ RUN cd /tmp \
 RUN locale-gen en_US.utf8
 ENV LANG=en_US.utf8
 
+# Add Jenkins user
+ARG JENKINS_GID=999
+ARG JENKINS_UID=999
+RUN groupadd -g $JENKINS_GID jenkins && \
+    useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
+    echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
