@@ -15,4 +15,5 @@ rstudio-server-pro-*-admin-guide.*
 _main.html
 *.zip
 
+_site/
 /.quarto/
