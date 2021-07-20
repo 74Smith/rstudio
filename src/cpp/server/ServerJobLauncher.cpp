@@ -217,14 +217,19 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
    if (error)
       return error;
 
+   LOG_INFO_MESSAGE("Successfully generated launcher session RSA key files at " +
+                     publicKeyPath.getAbsolutePath() + " and " + 
+                     privateKeyPath.getAbsolutePath());
    return Success();
 }
 
 Error loadLauncherKeys()
 {
    // validate that the rsa public/private keys exist
-   FilePath privateKey = core::system::xdg::systemConfigFile("launcher.pem");
-   FilePath publicKey = core::system::xdg::systemConfigFile("launcher.pub");
+   FilePath privateKey = core::system::xdg::findSystemConfigFile(
+         "launcher private key", "launcher.pem");
+   FilePath publicKey = core::system::xdg::findSystemConfigFile(
+         "launcher public key", "launcher.pub");
 
    // if we are in load balancing mode and the keys are not generated
    // return an error as the admin needs to set up the keys across nodes
@@ -1894,7 +1899,8 @@ Error initialize()
    }
 
    // container configuration files
-   FilePath mountsFile = core::system::xdg::systemConfigFile(kLauncherMountsFile);
+   FilePath mountsFile = core::system::xdg::findSystemConfigFile(
+         "job launcher mounts", kLauncherMountsFile);
    Error error = parseLauncherMountsFile(mountsFile);
    if (error)
    {
@@ -1902,7 +1908,8 @@ Error initialize()
       return error;
    }
 
-   FilePath envFile = core::system::xdg::systemConfigFile(kLauncherEnvFile);
+   FilePath envFile = core::system::xdg::findSystemConfigFile(
+         "job launcher environment", kLauncherEnvFile);
    error = parseLauncherEnvironmentFile(envFile);
    if (error)
    {
@@ -1910,7 +1917,8 @@ Error initialize()
       return error;
    }
 
-   FilePath portsFile = core::system::xdg::systemConfigFile(kLauncherPortsFile);
+   FilePath portsFile = core::system::xdg::findSystemConfigFile(
+         "job launcher ports", kLauncherPortsFile);
    error = parseLauncherPortsFile(portsFile);
    if (error)
    {

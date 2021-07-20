@@ -37,6 +37,7 @@
 #define kServerOpenIdSocketPathEnvVar "RS_SERVER_OPENID_SOCKET_PATH"
 #define kServerOpenIdSocket           "rserver-openid.socket"
 #define kAuthOpenIdSignIn             "auth-openid-sign-in"
+#define kOpenIdSecretFile             "openid-client-secret"
 
 using namespace rstudio::core;
 
@@ -45,11 +46,6 @@ namespace server {
 namespace openid_auth {
 
 namespace {
-
-FilePath clientSecretPath()
-{
-   return core::system::xdg::systemConfigFile("openid-client-secret");
-}
 
 struct ClientSecret
 {
@@ -65,7 +61,8 @@ ClientSecret& clientSecret()
 
    if (instance.empty())
    {
-      FilePath secretFilePath = clientSecretPath();
+      FilePath secretFilePath = core::system::xdg::findSystemConfigFile(
+            "OpenID secret", kOpenIdSecretFile);
       core::Settings settings;
       Error error = settings.initialize(secretFilePath);
       if (error)

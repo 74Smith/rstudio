@@ -102,7 +102,8 @@ ProgramStatus Options::read()
       "whether or not to cull sessions when a browser is connected");
 
    // define program options
-   FilePath defaultConfigPath = core::system::xdg::systemConfigFile("jupyter.conf");
+   FilePath defaultConfigPath = core::system::xdg::findSystemConfigFile(
+         "Jupyter configuration", "jupyter.conf");
    std::string configFile = defaultConfigPath.exists() ? defaultConfigPath.getAbsolutePath() : "";
    program_options::OptionsDescription optionsDesc("jupyter", configFile);
 
