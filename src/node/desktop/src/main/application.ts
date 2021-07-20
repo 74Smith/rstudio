@@ -13,14 +13,14 @@
  *
  */
 
-import { app, dialog, BrowserWindow } from 'electron';
+import { app, dialog } from 'electron';
 
 import { getenv, setenv } from '../core/environment';
 import { FilePath } from '../core/file-path';
 import { generateRandomPort } from '../core/system';
 import { logger, enableDiagnosticsOutput } from '../core/logger';
 
-import { getRStudioVersion } from './product-info';
+import { productInfo } from './product-info';
 import { findComponents, initializeSharedSecret } from './utils';
 import { augmentCommandLineArguments, getComponentVersions, removeStaleOptionsLockfile } from './utils';
 import { exitFailure, exitSuccess, run, ProgramStatus } from './program-status';
@@ -30,6 +30,7 @@ import { prepareEnvironment } from './detect_r';
 import { SessionLauncher } from './session-launcher';
 import { DesktopActivation } from './activation-overlay';
 import { WindowTracker } from './window-tracker';
+import { GwtCallback } from './gwt-callback';
 
 // RStudio command-line switches
 export const kRunDiagnosticsOption = '--run-diagnostics';
@@ -38,22 +39,24 @@ export const kSessionServerUrlOption = '--session-url';
 export const kTempCookiesOption = '--use-temp-cookies';
 export const kVersion = '--version';
 export const kVersionJson = '--version-json';
+export const kLogLevel = 'log-level';
 
 /**
  * The RStudio application
  */
 export class Application implements AppState {
-  mainWindow?: BrowserWindow;
   runDiagnostics = false;
   scriptsPath?: FilePath;
   sessionPath?: FilePath;
   supportPath?: FilePath;
   port = generateRandomPort();
   windowTracker = new WindowTracker();
+  gwtCallback?: GwtCallback;
 
   appLaunch?: ApplicationLaunch;
   sessionLauncher?: SessionLauncher;
-  activationInst?: DesktopActivation;
+  private activationInst?: DesktopActivation;
+  private scratchPath?: FilePath;
 
   /**
    * Startup code run before app 'ready' event.
@@ -128,13 +131,13 @@ export class Application implements AppState {
   initCommandLine(argv: string[]): ProgramStatus {
     // look for a version check request; if we have one, just do that and exit
     if (argv.indexOf(kVersion) > -1) {
-      logger().logInfo(getRStudioVersion());
+      console.log(productInfo().RSTUDIO_VERSION);
       return exitSuccess();
     }
 
     // report extended version info and exit
     if (argv.indexOf(kVersionJson) > -1) {
-      logger().logInfo(getComponentVersions());
+      console.log(getComponentVersions());
       return exitSuccess();
     }
 
@@ -161,6 +164,14 @@ export class Application implements AppState {
     return this.supportPath;
   }
 
+  resourcesPath(): FilePath {
+    if (app.isPackaged) {
+      return new FilePath(app.getAppPath());
+    } else {
+      return new FilePath(app.getAppPath()).completePath('../..');
+    }
+  }
+
   activation(): DesktopActivation {
     if (!this.activationInst) {
       this.activationInst = new DesktopActivation();
@@ -170,5 +181,21 @@ export class Application implements AppState {
 
   generateNewPort(): void {
     this.port = generateRandomPort();
+  }
+
+  setScratchTempDir(path: FilePath): void {
+    this.scratchPath = path;
+  }
+
+  scratchTempDir(defaultPath: FilePath): FilePath {
+    let dir = this.scratchPath;
+    if (!dir?.isEmpty() && dir?.existsSync()) {
+      dir = dir.completeChildPath('tmp');
+      const error = dir.ensureDirectorySync();
+      if (!error) {
+        return dir;
+      }
+    }
+    return defaultPath;
   }
 }

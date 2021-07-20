@@ -17,27 +17,42 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-empty-function */
 
-import { ipcMain, dialog, BrowserWindow } from 'electron';
+import { ipcMain, dialog, BrowserWindow, webFrameMain } from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions } from 'electron/main';
+
+import EventEmitter from 'events';
+
+import { logger } from '../core/logger';
+import { FilePath } from '../core/file-path';
 
 import { PendingWindow } from './pending-window';
 import { MainWindow } from './main-window';
+import { GwtWindow } from './gwt-window';
 import { openMinimalWindow } from './minimal-window';
+import { appState } from './app-state';
+import { resolveAliasedPath } from './utils';
 
-export const PendingQuit = {
-  'PendingQuitNone': 0,
-  'PendingQuitAndExit': 1,
-  'PendingQuitAndRestart': 2,
-  'PendingQuitRestartAndReload': 3
-};
+export enum PendingQuit {
+  PendingQuitNone,
+  PendingQuitAndExit,
+  PendingQuitAndRestart,
+  PendingQuitRestartAndReload
+}
 
-export class GwtCallback {
+/**
+ * This is the main-process side of the GwtCallbacks; dispatched from renderer processes
+ * via the ContextBridge.
+ */
+export class GwtCallback extends EventEmitter {
+  static WORKBENCH_INITIALIZED = 'gwt-callback-workbench_initialized';
+  static SESSION_QUIT = 'gwt-callback-session_quit';
+
   pendingQuit: number = PendingQuit.PendingQuitNone;
+  private owners = new Set<GwtWindow>();
 
-  constructor(
-    public mainWindow: MainWindow,
-    public isRemoteDesktop: boolean
-  ) {
+  constructor(public mainWindow: MainWindow, public isRemoteDesktop: boolean) {
+    super();
+    this.owners.add(mainWindow);
     ipcMain.on('desktop_browse_url', (event, url: string) => {
       GwtCallback.unimpl('desktop_browser_url');
     });
@@ -138,7 +153,8 @@ export class GwtCallback {
     });
 
     ipcMain.on('desktop_on_workbench_initialized', (event, scratchPath: string) => {
-      this.mainWindow.onWorkbenchInitialized();
+      this.emit(GwtCallback.WORKBENCH_INITIALIZED);
+      appState().setScratchTempDir(new FilePath(scratchPath));
     });
 
     ipcMain.on('desktop_show_folder', (event, path: string) => {
@@ -186,7 +202,8 @@ export class GwtCallback {
     ipcMain.on('desktop_open_minimal_window', (event: IpcMainEvent, name: string, url: string,
       width: number, height: number
     ) => {
-      const minimalWindow = openMinimalWindow(name, url, width, height, this.mainWindow);
+      const sender = this.getSender('desktop_open_minimal_window', event.processId, event.frameId);
+      const minimalWindow = openMinimalWindow(sender, name, url, width, height);
       minimalWindow.window.once('ready-to-show', () => {
         minimalWindow.window.show();
       });
@@ -280,7 +297,7 @@ export class GwtCallback {
       GwtCallback.unimpl('desktop_set_desktop_rendering_engine');
     });
 
-    ipcMain.handle('desktop_filter_text', (event, text) => {
+    ipcMain.handle('desktop_filter_text', (event, text: string) => {
       GwtCallback.unimpl('desktop_filter_text');
       return text;
     });
@@ -289,16 +306,28 @@ export class GwtCallback {
       GwtCallback.unimpl('desktop_clean_clipboard');
     });
 
-    ipcMain.on('desktop_set_pending_quit', (event, pendingQuit) => {
+    ipcMain.on('desktop_set_pending_quit', (event, pendingQuit: number) => {
       this.pendingQuit = pendingQuit;
     });
 
     ipcMain.on('desktop_open_project_in_new_window', (event, projectFilePath) => {
-      GwtCallback.unimpl('desktop_open_project_in_new_window');
+      if (!this.isRemoteDesktop) {
+        const args = [resolveAliasedPath(projectFilePath)];
+        this.mainWindow.launchRStudio(args);
+      } else {
+        // start new Remote Desktop RStudio process with the session URL
+        this.mainWindow.launchRemoteRStudioProject(projectFilePath);
+      }
     });
 
     ipcMain.on('desktop_open_session_in_new_window', (event, workingDirectoryPath) => {
-      GwtCallback.unimpl('desktop_open_session_in_new_window');
+      if (!this.isRemoteDesktop) {
+        workingDirectoryPath = resolveAliasedPath(workingDirectoryPath);
+        this.mainWindow.launchRStudio([], workingDirectoryPath);
+      } else {
+        // start the new session on the currently connected server
+        this.mainWindow.launchRemoteRStudio();
+      }
     });
 
     ipcMain.on('desktop_open_terminal', (event, terminalPath, workingDirectory, extraPathEntries, shellType) => {
@@ -333,16 +362,16 @@ export class GwtCallback {
       GwtCallback.unimpl('desktop_set_zoom_level');
     });
 
-    ipcMain.on('desktop_zoom_in', () => {
-      GwtCallback.unimpl('desktop_zoom_in');
+    ipcMain.on('desktop_zoom_in', (event) => {
+      this.getSender('desktop_zoom_in', event.processId, event.frameId).zoomIn();
     });
 
-    ipcMain.on('desktop_zoom_out', () => {
-      GwtCallback.unimpl('desktop_zoom_out');
+    ipcMain.on('desktop_zoom_out', (event) => {
+      this.getSender('desktop_zoom_out', event.processId, event.frameId).zoomOut();
     });
 
-    ipcMain.on('desktop_zoom_actual_size', () => {
-      GwtCallback.unimpl('desktop_zoom_actual_size');
+    ipcMain.on('desktop_zoom_actual_size', (event) => {
+      this.getSender('desktop_zoom_actual_size', event.processId, event.frameId).zoomActualSize();
     });
 
     ipcMain.on('desktop_set_background_color', (event, rgbColor) => {
@@ -424,12 +453,13 @@ export class GwtCallback {
     });
 
     ipcMain.handle('desktop_supports_fullscreen_mode', () => {
-      GwtCallback.unimpl('desktop_supports_fullscreen_mode');
-      return true;
+      return process.platform === 'darwin';
     });
 
     ipcMain.on('desktop_toggle_fullscreen_mode', () => {
-      GwtCallback.unimpl('desktop_toggle_fullscreen_mode');
+      if (process.platform === 'darwin') {
+        this.mainWindow.window.fullScreen = !this.mainWindow.window.fullScreen;
+      }
     });
 
     ipcMain.on('desktop_show_keyboard_shortcut_help', () => {
@@ -437,10 +467,14 @@ export class GwtCallback {
     });
 
     ipcMain.on('desktop_launch_session', (event, reload) => {
-      GwtCallback.unimpl('desktop_launch)_session');
+      this.mainWindow.launchSession(reload);
     });
 
     ipcMain.on('desktop_reload_zoom_window', () => {
+      const browser = appState().windowTracker.getWindow('_rstudio_zoom');
+      if (browser) {
+        browser.window.webContents.reload();
+      }
     });
 
     ipcMain.on('desktop_set_tutorial_url', (event, url) => {
@@ -448,11 +482,14 @@ export class GwtCallback {
     });
   
     ipcMain.on('desktop_set_viewer_url', (event, url) => {
-      GwtCallback.unimpl('desktop_set_viewer_url');
+      this.getSender('desktop_set_viewer_url', event.processId, event.frameId).setViewerUrl(url);
     });
 
     ipcMain.on('desktop_reload_viewer_zoom_window', (event, url) => {
-      GwtCallback.unimpl('desktop_reload_viewer_zoom_window');
+      const browser = appState().windowTracker.getWindow('_rstudio_viewer_zoom');
+      if (browser) {
+        browser.window.webContents.loadURL(url);
+      }
     });
 
     ipcMain.on('desktop_set_shiny_dialog_url', (event, url) => {
@@ -490,7 +527,7 @@ export class GwtCallback {
     });
 
     ipcMain.on('desktop_on_session_quit', () => {
-      GwtCallback.unimpl('desktop_on_session_quit');
+      this.emit(GwtCallback.SESSION_QUIT);
     });
 
     ipcMain.handle('desktop_get_session_server', () => {
@@ -558,6 +595,10 @@ export class GwtCallback {
     });
   }
 
+  setRemoteDesktop(isRemoteDesktop: boolean): void {
+    this.isRemoteDesktop = isRemoteDesktop;
+  }
+
   static unimpl(ipcName: string): void {
 
     const focusedWindow = BrowserWindow.getFocusedWindow();
@@ -574,7 +615,7 @@ export class GwtCallback {
     }
   }
 
-  collectPendingQuitRequest(): number {
+  collectPendingQuitRequest(): PendingQuit {
     if (this.pendingQuit != PendingQuit.PendingQuitNone) {
       const currentPendingQuit = this.pendingQuit;
       this.pendingQuit = PendingQuit.PendingQuitNone;
@@ -601,5 +642,41 @@ export class GwtCallback {
 
   convertButtons(buttons: string): string[] {
     return buttons.split('|');
+  }
+
+  /**
+   * Register a GwtWindow as a possible GwtCallback recipient
+   * 
+   * @param owner GwtWindow to register for GwtCallbacks
+   */
+  registerOwner(owner: GwtWindow): void {
+    this.owners.add(owner);
+  }
+
+  /**
+   * Unregister a GwtWindow from receiving GwtCallbacks
+   * 
+   * @param owner A GwtWindow that previously registered for GwtCallbacks
+   */
+  unregisterOwner(owner: GwtWindow): void {
+    this.owners.delete(owner);
+  }
+
+  /**
+   * @param event
+   * @returns Registered GwtWindow that sent the event (throws if not found)
+   */
+  getSender(message: string, processId: number, frameId: number): GwtWindow {
+    const frame = webFrameMain.fromId(processId, frameId);
+    if (frame) {
+      for (const win of this.owners) {
+        if (win.window.webContents.mainFrame === frame) {
+          return win;
+        }
+      }
+    }
+    const err = new Error(`Received callback ${message} from unknown window`);
+    logger().logError(err);
+    throw err;
   }
 }

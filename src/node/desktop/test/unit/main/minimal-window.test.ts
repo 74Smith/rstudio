@@ -15,27 +15,29 @@
 
 import { describe } from 'mocha';
 import { assert } from 'chai';
-import sinon from 'sinon';
-import { createSinonStubInstance } from '../unit-utils';
 
-import { MainWindow } from '../../../src/main/main-window';
 import { openMinimalWindow } from '../../../src/main/minimal-window';
 import { clearApplicationSingleton, setApplication } from '../../../src/main/app-state';
 import { Application } from '../../../src/main/application';
+import { GwtWindow } from '../../../src/main/gwt-window';
+
+class TestGwtWindow extends GwtWindow {
+  onActivated(): void {
+    throw new Error('Method not implemented.');
+  }
+}
 
 describe('minimal-window', () => {
   beforeEach(() => {
-    clearApplicationSingleton();
+    setApplication(new Application());
   });
   afterEach(() => {
-    sinon.restore();
+    clearApplicationSingleton();
   });
 
-
   it('can be constructed', () => {
-    setApplication(new Application());
-    const mainWindowStub = createSinonStubInstance(MainWindow);
-    const minWin = openMinimalWindow('test-win', 'about:blank', 640, 480, mainWindowStub);
+    const gwtWindow = new TestGwtWindow(false, false, '');
+    const minWin = openMinimalWindow(gwtWindow, 'test-win', 'about:blank', 640, 480);
     assert.isObject(minWin);
   });
 });

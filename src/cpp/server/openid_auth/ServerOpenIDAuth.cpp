@@ -19,9 +19,9 @@
 #include <shared_core/system/Crypto.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/ServerKeyObfuscation.hpp>
+#include <server_core/ServerLicense.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
-#include <server/ServerLicense.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -231,7 +231,7 @@ Error initialize()
    if (server::getServerBoolOption(kAuthOpenId))
    {
       // license check
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
            "SSO authentication using the " + std::string(kAuthOpenId) +

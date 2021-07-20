@@ -13,27 +13,29 @@
  *
  */
 
-import { BrowserWindow } from 'electron';
-
 import { FilePath } from '../core/file-path';
 
 import { DesktopActivation } from './activation-overlay';
 import { Application } from './application';
+import { GwtCallback } from './gwt-callback';
 import { WindowTracker } from './window-tracker';
 
 /**
  * Global application state
  */
 export interface AppState {
-  mainWindow?: BrowserWindow;
   runDiagnostics: boolean;
   sessionPath?: FilePath;
   scriptsPath?: FilePath;
   supportingFilePath(): FilePath;
+  resourcesPath(): FilePath;
   activation(): DesktopActivation;
   port: number;
   generateNewPort(): void;
   windowTracker: WindowTracker;
+  gwtCallback?: GwtCallback;
+  setScratchTempDir(path: FilePath): void;
+  scratchTempDir(defaultPath: FilePath): FilePath;
 }
 
 let rstudio: AppState | null = null;
