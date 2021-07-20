@@ -1,0 +1,17 @@
+# rstudio-launcher - RStudio Launcher process
+#
+#
+# upstart docs: http://upstart.ubuntu.com/getting-started.html
+#               http://manpages.ubuntu.com/manpages/karmic/man5/init.5.html
+#
+# (note that embedding a script and pre-start and post-start actions are supported)
+#
+
+# Service must be manually started
+# Uncomment the following line to enable automatic start of the launcher
+start on runlevel [2345]
+stop on runlevel [!2345]
+
+respawn limit 5 5
+
+exec ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher

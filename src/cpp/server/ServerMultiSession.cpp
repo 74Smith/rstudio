@@ -115,7 +115,7 @@ void lastProjectResponseHandler(const core::http::Request& request,
    if (response.statusCode() == http::status::Ok)
    {
       using namespace rstudio::core::r_util;
-      std::string urlPath = algorithm::trim_copy(response.body());
+      std::string urlPath = boost::algorithm::trim_copy(response.body());
       pResponse->setMovedTemporarily(request, urlPath);
       continuation(pResponse);
    }

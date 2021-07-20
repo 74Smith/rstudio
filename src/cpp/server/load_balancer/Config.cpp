@@ -98,7 +98,8 @@ Error Config::read()
       bool clusterExistsPriorToNode = clusterInitialized();
 
       // check for load balancer node config file
-      FilePath configFile = core::system::xdg::systemConfigFile(kLoadBalancerConfig);
+      FilePath configFile = core::system::xdg::findSystemConfigFile(
+            "load balancing configuration", kLoadBalancerConfig);
       if (!configFile.exists())
       {
          if (clusterExistsPriorToNode)
@@ -368,10 +369,11 @@ Error Config::read()
       // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
       // sudo chmod 0600 /etc/rstudio/secure-cookie-key
       FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
-      FilePath cookieKey =
-          cookieKeyOverride.isEmpty()
-              ? core::system::xdg::systemConfigFile("secure-cookie-key")
-              : cookieKeyOverride;
+      FilePath cookieKey = cookieKeyOverride.isEmpty() ?
+                              core::system::xdg::findSystemConfigFile(
+                                    "secure cookie key", 
+                                    "secure-cookie-key") :
+                              cookieKeyOverride;
       if (cookieKey.exists())
       {
          using namespace core::system;

@@ -22,10 +22,12 @@
 #include <core/RegexUtils.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/system/Environment.hpp>
 
 #include <r/RExec.hpp>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionQuarto.hpp>
 
 #include "SessionQuartoJob.hpp"
 
@@ -34,6 +36,9 @@ using namespace rstudio::session::module_context;
 
 namespace rstudio {
 namespace session {
+
+using namespace quarto;
+
 namespace modules {
 namespace quarto {
 namespace preview {
@@ -66,6 +71,20 @@ public:
       return format_;
    }
 
+   bool hasModifiedProject()
+   {
+      if (!projectFile_.empty())
+      {
+         return FilePath(projectFile_.absolutePath()).getLastWriteTime() >
+                projectFile_.lastWriteTime();
+      }
+      else
+      {
+         return false;
+      }
+   }
+
+
    int port()
    {
       return port_;
@@ -93,6 +112,10 @@ protected:
       : QuartoJob(), previewFile_(previewFile), format_(format), port_(0)
    {
      readInputFileLines();
+
+     FilePath projectFile = quartoProjectConfigFile(previewFile_);
+     if (!projectFile.isEmpty())
+        projectFile_ = FileInfo(projectFile);
    }
 
    virtual std::string name()
@@ -111,6 +134,24 @@ protected:
       args.push_back("--no-browse");
 
       return args;
+   }
+
+   virtual void environment(core::system::Options* pEnv)
+   {
+      // if this file isn't in a project then add the QUARTO_CROSSREF_INDEX_PATH
+      if (!isFileInSessionQuartoProject(previewFile_))
+      {
+         FilePath indexPath;
+         Error error = module_context::perFilePathStorage(
+            kQuartoCrossrefScope, previewFile_, false, &indexPath
+         );
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+         core::system::setenv(pEnv, "QUARTO_CROSSREF_INDEX_PATH", indexPath.getAbsolutePath());
+      }
    }
 
    virtual core::FilePath workingDir()
@@ -188,12 +229,6 @@ private:
       {
          errLine = safe_convert::stringTo<int>(matches[1].str(), 1);
          errFile = previewFile_.getParent().completePath(matches[3].str());
-         if (previewFile_.getExtensionLowerCase() == ".qmd" &&
-             previewFile().getParent() == errFile.getParent() &&
-             previewFile().getStem() == errFile.getStem())
-         {
-            errFile = errFile.getParent().completeChildPath(errFile.getStem() + ".qmd");
-         }
       }
 
       // look for jupyter error
@@ -203,12 +238,7 @@ private:
       // if there was an error then navigate to it
       if (errLine != -1)
       {
-         json::Object openFile;
-         openFile["file_name"] = module_context::createAliasedPath(errFile);
-         openFile["line_number"] = errLine;
-         openFile["column_number"] = 1;
-         ClientEvent openEvent(client_events::kOpenSourceFile, openFile);
-         module_context::enqueClientEvent(openEvent);
+         module_context::editFile(errFile, errLine);
       }
 
       // standard output forwarding
@@ -248,13 +278,14 @@ private:
 
    void readInputFileLines()
    {
-      Error error = core::readStringVectorFromFile(previewFile_, &previewFileLines_, false);
+      Error error = core::readLinesFromFile(previewFile_, &previewFileLines_);
       if (error)
          LOG_ERROR(error);
    }
 
 private:
    FilePath previewFile_;
+   FileInfo projectFile_;
    std::vector<std::string> previewFileLines_;
    FilePath outputFile_;
    std::string allOutput_;
@@ -309,7 +340,8 @@ Error quartoPreviewRpc(const json::JsonRpcRequest& request,
 
    if (s_pPreview && s_pPreview->isRunning() &&
        (s_pPreview->previewFile() == previewFilePath) &&
-       (s_pPreview->format() == format))
+       (s_pPreview->format() == format &&
+        !s_pPreview->hasModifiedProject()))
    {
       json::Object eventJson;
       eventJson["id"] = s_pPreview->jobId();

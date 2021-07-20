@@ -84,7 +84,8 @@ bool validateRule(const std::string& rule)
 std::vector<std::string> readIpRules()
 {
    std::vector<std::string> noRules;
-   FilePath ipRulesPath = core::system::xdg::systemConfigFile("ip-rules");
+   FilePath ipRulesPath = core::system::xdg::findSystemConfigFile(
+         "IP access restrictions", "ip-rules");
    if (ipRulesPath.exists())
    {
       // license check for professional

@@ -1,25 +1,18 @@
 #! /usr/bin/env Rscript
 
-# ensure that devtools is installed
-if (!require("devtools"))
-  install.packages("devtools", repos = "https://cran.rstudio.com")
 
-# ensure that the latest bookdown and dependencies are installed
-devtools::install_github("rstudio/bookdown", ref = "ff13860382ab87d70977f634884c5d6830bb59c2")
+# ensure that rmarkdown is installed
+# install.packages("rmarkdown", repos = "https://cran.rstudio.com")
 
 # remove existing _book
-unlink('_book', recursive = TRUE)
+unlink('_site', recursive = TRUE)
 
-# render various versions
-bookdown::render_book('index.Rmd', 'bookdown::epub_book', params = list(version = '${CPACK_PACKAGE_VERSION}'))
-bookdown::render_book('index.Rmd', 'bookdown::pdf_book', params = list(version = '${CPACK_PACKAGE_VERSION}'))
-bookdown::render_book('index.Rmd', 'bookdown::gitbook', params = list(version = '${CPACK_PACKAGE_VERSION}'))
+# render all formats
+system2("quarto", c("render", "--to", "all"))
 
 # build zipfile for transfer
-oldwd <- setwd('_book')
+oldwd <- setwd('_site')
 on.exit(setwd(oldwd), add = TRUE)
 book_files <- list.files(recursive = TRUE)
 zip('../rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide.zip', book_files)
-
-
 
