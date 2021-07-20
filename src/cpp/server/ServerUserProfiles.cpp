@@ -169,7 +169,7 @@ public:
          profileTree_.clear();
 
          profileFile_ = core::system::xdg::findSystemConfigFile(
-               "user profiles", "profiles").getAbsolutePath();
+               "server user profiles", "profiles").getAbsolutePath();
          if (FilePath::exists(profileFile_))
          {
             try
@@ -621,4 +621,3 @@ Error initialize()
 } // namespace user_profiles
 } // namespace server
 } // namespace rstudio
-
