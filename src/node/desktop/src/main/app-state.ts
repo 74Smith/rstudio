@@ -28,11 +28,14 @@ export interface AppState {
   sessionPath?: FilePath;
   scriptsPath?: FilePath;
   supportingFilePath(): FilePath;
+  resourcesPath(): FilePath;
   activation(): DesktopActivation;
   port: number;
   generateNewPort(): void;
   windowTracker: WindowTracker;
   gwtCallback?: GwtCallback;
+  setScratchTempDir(path: FilePath): void;
+  scratchTempDir(defaultPath: FilePath): FilePath;
 }
 
 let rstudio: AppState | null = null;

@@ -1,0 +1,7 @@
+---
+title: "Overview"
+aliases:
+	- /data-connectivity.html
+---
+
+You can set up connections to shared data sources which will be available to users in the Connections pane of the RStudio IDE.

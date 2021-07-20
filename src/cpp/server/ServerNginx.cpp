@@ -84,7 +84,8 @@ bool validateRule(const std::string& rule)
 std::vector<std::string> readIpRules()
 {
    std::vector<std::string> noRules;
-   FilePath ipRulesPath = core::system::xdg::systemConfigFile("ip-rules");
+   FilePath ipRulesPath = core::system::xdg::findSystemConfigFile(
+         "IP access restrictions", "ip-rules");
    if (ipRulesPath.exists())
    {
       // license check for professional
@@ -483,11 +484,11 @@ Error initialize()
    if (!ldPath.empty())
       nginxOptions.push_back(std::make_pair("LD_LIBRARY_PATH", ldPath));
 
-   // register the nginx executable with the process monitor
+   // register the nginx executable with the process monitor; run as root if we have privilege
    processMonitor().registerProcess(nginxPath,
                                     std::vector<std::string>(),
                                     nginxOptions,
-                                    true);
+                                    core::system::realUserIsRoot());
    
    return Success();
 }

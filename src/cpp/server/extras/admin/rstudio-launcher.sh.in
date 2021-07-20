@@ -1,0 +1,56 @@
+#!/bin/sh
+
+daemonCmd() {
+  INIT_SYSTEM=`cat /proc/1/comm 2>/dev/null`
+  if test "$INIT_SYSTEM" = "systemd"
+  then
+     eval "systemctl $1 rstudio-launcher.service"
+  elif test -e /etc/init/rstudio-launcher.conf
+  then
+     eval "initctl $1 rstudio-launcher"
+  else
+     eval "/etc/init.d/rstudio-launcher $1"
+  fi
+  return $?
+}
+
+getVersion() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher --version
+}
+
+testConfig() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher --test-config
+}
+
+case "$1" in
+    
+    status)
+        daemonCmd "status"
+        ;;
+    
+    start)
+        testConfig || exit $?
+        daemonCmd "start"
+        ;;
+
+    stop)
+        daemonCmd "stop"
+        ;;
+
+    restart)
+        testConfig || exit $?
+        daemonCmd "restart"
+        ;;
+
+    version)
+        getVersion
+        ;;
+
+    test-config)
+        testConfig
+        ;;
+
+    *)
+        echo "Usage: rstudio-launcher {status|start|stop|restart|version|test-config}"
+        exit 2
+esac
