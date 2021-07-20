@@ -9,7 +9,6 @@ site:
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/
   repo-url: https://github.com/rstudio/rstudio/
-  repo-actions: [edit, issue]
 
   navbar:
     search: true
