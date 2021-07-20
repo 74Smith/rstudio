@@ -46,15 +46,11 @@
 using namespace rstudio::core;
 using namespace rstudio::core::database;
 
-namespace rstudio
-{
-namespace server
-{
-namespace load_balancer
-{
+namespace rstudio { 
+namespace server {
+namespace load_balancer {
 
-namespace errc
-{
+namespace errc {
 
 enum errc_t
 {
@@ -69,8 +65,7 @@ const std::string& lbCategory()
 }
 } // namespace errc
 
-namespace
-{
+namespace {
 
 Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
@@ -155,7 +150,7 @@ Error Config::read()
          std::string connectionTimeout;
          std::string verifySslCerts;
          std::vector<Node> legacyNodes;
-         BOOST_FOREACH (const std::string& line, lines)
+         for (const std::string& line: lines)
          {
             // skip comments
             if (boost::algorithm::starts_with(line, "#"))
@@ -242,7 +237,6 @@ Error Config::read()
             {
                return invalidLineError(line, ERROR_LOCATION);
             }
-
          }
 
          // If legacy [nodes] section exists in config file, attempt to parse
@@ -356,8 +350,7 @@ Error Config::read()
             if (timeout > 0)
                connectionTimeout_ = boost::posix_time::seconds(timeout);
             else
-               connectionTimeout_ = boost::posix_time::time_duration(
-                   boost::posix_time::pos_infin);
+               connectionTimeout_ = boost::posix_time::time_duration(boost::posix_time::pos_infin);
          }
          else
          {
@@ -534,7 +527,7 @@ std::set<std::string> Config::ipAddresses() const
    std::set<std::string> ipAddresses;
    LOCK_MUTEX(mutex_)
    {
-      BOOST_FOREACH (const Node& node, nodes_)
+      for (const Node& node: nodes_)
       {
          ipAddresses.insert(node.ipv4);
       }
@@ -549,7 +542,7 @@ std::set<std::string> Config::hosts() const
    std::set<std::string> hosts;
    LOCK_MUTEX(mutex_)
    {
-      BOOST_FOREACH (const Node& node, nodes_)
+      for (const Node& node: nodes_)
       {
          hosts.insert(node.toString());
       }
@@ -562,7 +555,10 @@ std::set<std::string> Config::hosts() const
 Balancer Config::balancer() const
 {
    Balancer balancer = BalancerSessions;
-   LOCK_MUTEX(mutex_) { balancer = balancer_; }
+   LOCK_MUTEX(mutex_) 
+   {
+      balancer = balancer_;
+   }
    END_LOCK_MUTEX
 
    return balancer;
@@ -571,7 +567,10 @@ Balancer Config::balancer() const
 FilePath Config::balancerScript() const
 {
    FilePath balancerScript;
-   LOCK_MUTEX(mutex_) { balancerScript = balancerScript_; }
+   LOCK_MUTEX(mutex_) 
+   {
+      balancerScript = balancerScript_;
+   }
    END_LOCK_MUTEX
 
    return balancerScript;
@@ -581,7 +580,10 @@ Diagnostics Config::diagnostics() const
 {
    Diagnostics diagnostics = DiagnosticsNone;
 
-   LOCK_MUTEX(mutex_) { diagnostics = diagnostics_; }
+   LOCK_MUTEX(mutex_)
+   {
+      diagnostics = diagnostics_;
+   }
    END_LOCK_MUTEX
 
    return diagnostics;
@@ -591,7 +593,10 @@ boost::posix_time::time_duration Config::connectionTimeout() const
 {
    boost::posix_time::time_duration connectionTimeout;
 
-   LOCK_MUTEX(mutex_) { connectionTimeout = connectionTimeout_; }
+   LOCK_MUTEX(mutex_)
+   {
+      connectionTimeout = connectionTimeout_;
+   }
    END_LOCK_MUTEX
 
    return connectionTimeout;
@@ -601,7 +606,10 @@ bool Config::verifySslCerts() const
 {
    bool verifySslCerts = false;
 
-   LOCK_MUTEX(mutex_) { verifySslCerts = verifySslCerts_; }
+   LOCK_MUTEX(mutex_)
+   {
+      verifySslCerts = verifySslCerts_;
+   }
    END_LOCK_MUTEX
 
    return verifySslCerts;
@@ -730,7 +738,7 @@ bool Config::localNodeInitialized(const std::string& wwwHostName)
       {
          LOG_WARNING_MESSAGE("Attempted to read node with with address " +
                              node.host + ":" + node.port +
-                             ", and fould multiple nodes in database. Using first node ID " +
+                             ", and found multiple nodes in database. Using first node ID " +
                              localNode_.id);
       }
    }
@@ -747,7 +755,7 @@ std::vector<Node> Config::onlineNodes(const Node& priorityNode) const
 
    LOCK_MUTEX(mutex_)
    {
-      BOOST_FOREACH (const Node& node, nodes_)
+      for (const Node& node: nodes_)
       {
          if (node.dbStatus == DbNodeStatus::Online)
             nodes.push_back(node);
@@ -767,7 +775,7 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
 
    LOCK_MUTEX(mutex_)
    {
-      BOOST_FOREACH (const Node& node, nodes_)
+      for (const Node& node: nodes_)
       {
          if (node != priorityNode)
             nodes.push_back(node);
@@ -787,14 +795,14 @@ std::ostream& operator<<(std::ostream& os, const Config& config)
    os << std::endl;
 
    os << "[nodes]" << std::endl;
-   BOOST_FOREACH (const Node& node, config.nodes())
+   for (const Node& node: config.nodes())
    {
       os << node.toString() << std::endl;
    }
    os << std::endl;
 
    os << "[ip-addresses]" << std::endl;
-   BOOST_FOREACH (const std::string& ip, config.ipAddresses())
+   for (const std::string& ip: config.ipAddresses())
    {
       os << ip << std::endl;
    }

@@ -65,7 +65,7 @@ The first of these defines the load balancing strategy and the node's public-fac
 
 Each setting in the load balancing configuration file has a default value, so the file may be empty, but its presence is required to activate load balancing.
 
-When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relative data doesn't exist, it will insert it. It will then alert existing nodes of its presence and configuration. The address that it can be reached at is determined by attempting the following strategies, and using the first that is successful:
+When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. The address that it can be reached at is determined by attempting the following strategies, and using the first that is successful:
 
 1.  Use the value `www-host-name` provided in the configuration file.
 

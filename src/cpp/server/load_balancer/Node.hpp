@@ -156,6 +156,7 @@ struct Node
 
    // Status field in database
    DbNodeStatus dbStatus;
+   
    bool empty() const { return host.empty(); }
 
    std::string toString() const
@@ -302,4 +303,3 @@ inline std::ostream& operator<<(std::ostream& os, const NodeStatus& status)
 } // namespace rstudio
 
 #endif // SERVER_LOAD_BALANCER_NODE_HPP
-

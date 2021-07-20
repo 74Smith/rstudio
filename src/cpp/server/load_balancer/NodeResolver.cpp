@@ -34,17 +34,10 @@
 
 using namespace rstudio::core;
 
-namespace rstudio
-{
-namespace server
-{
-namespace load_balancer
-{
+namespace rstudio {
+namespace server {
+namespace load_balancer {
 
-namespace
-{
-
-} // anonymous namespace
 
 int getNextId(const std::vector<Node>& nodes)
 {
