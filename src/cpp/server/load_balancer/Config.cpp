@@ -67,6 +67,10 @@ const std::string& lbCategory()
 
 namespace {
 
+const std::string kConfigErrorDescription =
+   "Load balancing requires nodes to be able to accurately update the database; "
+   "load balancing has not been configured.";
+
 Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
    std::string configPath =
@@ -114,6 +118,11 @@ Error Config::read()
       }
 
       Error error = initCluster();
+      if (error)
+      {
+         error.addProperty("description", kConfigErrorDescription);
+         return error;
+      }
       readNodes(&nodes_, ptrConnection_);
 
       // If this node did not insert the cluster into the database, but will be the first node
@@ -278,7 +287,8 @@ Error Config::read()
          error = initLocalNode(wwwHostName);
          if (error)
          {
-            LOG_ERROR(error);
+            error.addProperty("description", kConfigErrorDescription);
+            return error;
          }
          // do additional validation
          if (!balancer.empty())
@@ -385,7 +395,9 @@ Error Config::read()
 
          if (fileMode != FileMode::USER_READ_WRITE)
          {
-            updateNodeStatus(CookieInvalidPermissions);
+            error = updateNodeStatus(CookieInvalidPermissions);
+            if (error)
+               LOG_ERROR(error);
             return systemError(
                 boost::system::errc::permission_denied,
                 "The config file " + cookieKey.getAbsolutePath() +
@@ -403,7 +415,9 @@ Error Config::read()
                                      http::secure_cookie::getKey().length());
             if (std::to_string(hash) != cluster_.keyHash)
             {
-               updateNodeStatus(CookieInvalidHash);
+               error = updateNodeStatus(CookieInvalidHash);
+               if (error)
+                  LOG_ERROR(error);
                return Error(boost::system::errc::protocol_error,
                             "Could not verify Node's secure cookie key. If the Cluster's key needs "
                                " to be updated, run 'rstudio-server reset-cookie-key'.",
@@ -413,7 +427,9 @@ Error Config::read()
       }
       else
       {
-         updateNodeStatus(CookieMissing);
+         error = updateNodeStatus(CookieMissing);
+         if (error)
+            LOG_ERROR(error);
          return systemError(
              boost::system::errc::no_such_file_or_directory,
              "The config file " + cookieKey.getAbsolutePath() +
@@ -430,9 +446,14 @@ Error Config::read()
       if (localNode_.dbStatus == DbNodeStatus::Starting)
       {
          if (server::options().serverOffline())
-            updateNodeStatus(DbNodeStatus::Offline);
+            error = updateNodeStatus(DbNodeStatus::Offline);
          else
-            updateNodeStatus(DbNodeStatus::Online);
+            error = updateNodeStatus(DbNodeStatus::Online);
+         if (error)
+         {
+            error.addProperty("description", kConfigErrorDescription);
+            return error;
+         }
       }
 
       // read nodes again to get our latest updates
@@ -444,10 +465,10 @@ Error Config::read()
    return Success();
 }
 
-void Config::updateNodeStatus(const DbNodeStatus& status)
+Error Config::updateNodeStatus(const DbNodeStatus& status)
 {
    if (localNode_.dbStatus == status)
-      return;
+      return Success();
 
    localNode_.dbStatus = status;
    Error error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
@@ -455,8 +476,9 @@ void Config::updateNodeStatus(const DbNodeStatus& status)
    {
       error.addProperty("description", "Could not update node status to " +
                         localNode_.getDbStatus() + ". Database may contain inaccurate status.");
-      LOG_ERROR(error);
+      return error;
    }
+   return Success();
 }
 
 void Config::readNodeUpdate(const Node& node)
@@ -704,22 +726,28 @@ Error Config::initLocalNode(const std::string& wwwHostName)
       if (error)
       {
          error.addProperty("description", "Could not insert node " + localNode_.id + " into database.");
-         LOG_ERROR(error);
+         return error;
       }
    }
    else
    {
+      Error error;
       if (!server::options().serverOffline())
-         updateNodeStatus(DbNodeStatus::Starting);
+         error = updateNodeStatus(DbNodeStatus::Starting);
       else // update status, just in case 
-         updateNodeStatus(DbNodeStatus::Offline);
+         error = updateNodeStatus(DbNodeStatus::Offline);
+
+      if (error)
+         return error;
 
       if (localNode_.ipv4.empty())
       {
          resolveIpv4(&localNode_);
          if (!server::options().serverOffline())
-            updateNodeStatus(DbNodeStatus::Starting);
+            error = updateNodeStatus(DbNodeStatus::Starting);
       }
+      if (error)
+         return error;
    }
 
    return Success();

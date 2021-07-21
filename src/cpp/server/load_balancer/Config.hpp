@@ -102,7 +102,7 @@ private:
 
    core::Error initLocalNode(const std::string& wwwHostName);
    bool localNodeInitialized(const std::string& wwwHostName);
-   void updateNodeStatus(const DbNodeStatus& status);
+   core::Error updateNodeStatus(const DbNodeStatus& status);
 
    mutable boost::mutex mutex_;
    Cluster cluster_;
