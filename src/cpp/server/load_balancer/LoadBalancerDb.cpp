@@ -158,13 +158,17 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
    Error error = verifyConnection(&pConnection);
    if (error)
       return error;
+   Transaction transaction(pConnection);
    std::string queryStr("UPDATE " + clusterTable() +
                         " SET " + clusterKeyHash() + " = '" + cluster.keyHash + "', "
                                 + clusterProtocol() + " = '" + cluster.getProtocolAsString() + "'");
 
    Query query = pConnection->query(queryStr);
    error = pConnection->execute(query);
-   return error;
+   if (error)
+      return error;
+   transaction.commit();
+   return Success();
 }
 
 std::string insertNodeSQL(const Node& node)

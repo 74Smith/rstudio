@@ -225,7 +225,8 @@ Error Config::read()
                   {
                      return systemError(
                          boost::system::errc::protocol_error,
-                         "Unrecognized field in load_balancer file: " + name,
+                         "Unrecognized field: " + name + " in load_balancer file: " +
+                            configFile.getAbsolutePath(),
                          ERROR_LOCATION);
                   }
                }
@@ -624,6 +625,7 @@ Error Config::initCluster()
    {
       boost::shared_ptr<IConnection> connection =
           server_core::database::getConnection();
+      Transaction transaction(connection);
 
       cluster_ =
           resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
@@ -640,6 +642,7 @@ Error Config::initCluster()
          error.addProperty("description", "Could not insert cluster table");
          return error;
       }
+      transaction.commit();
    }
    else if (cluster_.keyHash.empty() || cluster_.protocol == ClusterProtocol::Undefined)
    {
