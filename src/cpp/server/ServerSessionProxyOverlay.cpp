@@ -13,9 +13,6 @@
  *
  */
 
-// We need LogLevel::DEBUG so don't #define DEBUG for this file
-#define RSTUDIO_DEBUG_MACROS_DISABLED
-
 #include <queue>
 
 #include <boost/algorithm/hex.hpp>
@@ -202,8 +199,7 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
          homeUrl += "&projectId=" + pContext->context().scope.projectId().asString();
       }
 
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("JSON rpc redirect to home page: " + homeUrl);
+      LOG_DEBUG_MESSAGE("JSON rpc redirect to home page: " + homeUrl);
 
       core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
                                           homeUrl,
@@ -211,8 +207,7 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
    }
    else
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("Jupyter/vscode - session: redirecting to home page: " + homeUrl);
+      LOG_DEBUG_MESSAGE("Jupyter/vscode - session: redirecting to home page: " + homeUrl);
 
       // other sessions have no RStudio IDE code running, so we just redirect the browser
       // directly back to the home page
@@ -238,8 +233,7 @@ void writeConnectionStatusToConnection(const std::string& clientInitId,
 {
    std::pair<std::string, std::string> connectionInfo = pStatus->message();
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("Reply to getJobConnectionStatus for clientInitId: " + clientInitId + " status: " + connectionInfo.second);
+   LOG_DEBUG_MESSAGE("Reply to getJobConnectionStatus for clientInitId: " + clientInitId + " status: " + connectionInfo.second);
 
    json::Object responseObj;
    responseObj["id"] = connectionInfo.first;
@@ -293,7 +287,7 @@ void emitConnectionStatusInfo(const boost::shared_ptr<AsyncConnectionContext>& p
 
    if (pConnection)
       writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
-   else if (log::isLogLevel(log::LogLevel::DEBUG))
+   else 
       LOG_DEBUG_MESSAGE("Changed server cache of connection status for session: " + pContext->sessionIdentifier() + " to: " + message);
 }
 
@@ -314,10 +308,9 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                  const http::Response& response,
                                  const rstudio::job_launcher::client::SessionEndpoint& endpoint)
 {
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("--- launcher proxy response from: " +
-                        endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port +
-                        pContext->request()->uri());
+   LOG_DEBUG_MESSAGE("--- launcher proxy response from: " +
+                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port +
+                     pContext->request()->uri());
 
    // cache the endpoint for this particular session so future requests
    // can be proxied immediately instead of going through the job launcher APIs to get the address information
@@ -571,10 +564,9 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    emitConnectionStatusInfo(pContext,
                             "Connecting to session at " + endpoint.host + ":" + endpoint.port);
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("- Start proxy to launcher endpoint: " +
-                        endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port +
-                        pContext->request()->uri() + (isAsync ? " (async)" : "") + (isLocal ? " (local)" : ""));
+   LOG_DEBUG_MESSAGE("- Start proxy to launcher endpoint: " +
+                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port +
+                     pContext->request()->uri() + (isAsync ? " (async)" : "") + (isLocal ? " (local)" : ""));
 
    boost::shared_ptr<http::ChunkProxy> chunkProxy;
    if (!pContext->context().scope.isVSCode())
@@ -601,19 +593,17 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       // try all endpoints before retrying them all again via exponential backoff
       if (pSessionEndpoints->size() != 0)
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("--- Error from launcher endpoint (retrying): " +
-                              endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + 
-                              " error: " + error.getSummary());
+         LOG_DEBUG_MESSAGE("--- Error from launcher endpoint (retrying): " +
+                           endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + 
+                           " error: " + error.getSummary());
 
          proxyToLauncherEndpoints(pContext, pSessionEndpoints, errorHandler);
       }
       else
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("--- Final error from launcher endpoint: " +
-                              endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + 
-                              " error: " + error.getSummary());
+         LOG_DEBUG_MESSAGE("--- Final error from launcher endpoint: " +
+                           endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + 
+                           " error: " + error.getSummary());
 
          errorHandler(error);
 
@@ -637,8 +627,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
 
       auto getSessionAuth = [=](const boost::regex& regex, const boost::function<void(const std::string&)>& proxySession)
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("Getting session auth for session: " + pContext->sessionIdentifier() + " username: " + pContext->context().username);
+         LOG_DEBUG_MESSAGE("Getting session auth for session: " + pContext->sessionIdentifier() + " username: " + pContext->context().username);
 
          job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
@@ -813,8 +802,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
    boost::shared_ptr<bool> launchedSession = boost::make_shared<bool>(false);
    boost::shared_ptr<std::string> jobId = boost::make_shared<std::string>();
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("Fetching session ips from launcher for id: " + pContext->sessionIdentifier() + " user: " + pContext->context().username + " request: " + pContext->request()->uri());
+   LOG_DEBUG_MESSAGE("Fetching session ips from launcher for id: " + pContext->sessionIdentifier() + " user: " + pContext->context().username + " request: " + pContext->request()->uri());
 
    auto fetchEndpoints = [=](ExponentialBackoffPtr pBackoff)
    {
@@ -847,8 +835,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
 
          if (!*launchedSession)
          {
-            if (log::isLogLevel(log::LogLevel::DEBUG))
-               LOG_DEBUG_MESSAGE("No session endpoints - checking session job: " + error.asString());
+            LOG_DEBUG_MESSAGE("No session endpoints - checking session job: " + error.asString());
 
             auto streamJobStatus = [=](const std::string& jobId)
             {
@@ -902,20 +889,16 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                    boost::posix_time::ptime recentTime = now - boost::posix_time::minutes(1);
                    if (pJob->submissionTime > recentTime)
                    {
-                      if (log::isLogLevel(log::LogLevel::DEBUG))
-                         LOG_DEBUG_MESSAGE("Found recent session job exited with jobId: " + pJob->id + " - handling failed session start");
+                      LOG_DEBUG_MESSAGE("Found recent session job exited with jobId: " + pJob->id + " - handling failed session start");
 
                       redirectToHomePage(pContext, false);
                    }
                    else
                    {
-                      if (log::isLogLevel(log::LogLevel::DEBUG))
-                      {
-                         boost::posix_time::time_duration td = now - pJob->submissionTime;
-                         LOG_DEBUG_MESSAGE("Found session job that exited: " +
-                                           boost::posix_time::to_simple_string(td) +
-                                           " ago - jobId: " + pJob->id + " redirect to resume session");
-                      }
+                      boost::posix_time::time_duration td = now - pJob->submissionTime;
+                      LOG_DEBUG_MESSAGE("Found session job that exited: " +
+                                        boost::posix_time::to_simple_string(td) +
+                                        " ago - jobId: " + pJob->id + " redirect to resume session");
 
 
                       redirectToHomePage(pContext, true);
@@ -928,8 +911,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                    *launchedSession = true;
                    *jobId = pJob->id;
 
-                   if (log::isLogLevel(log::LogLevel::DEBUG))
-                      LOG_DEBUG_MESSAGE("Found launched session with jobId: " + pJob->id + " status: " + pJob->status);
+                   LOG_DEBUG_MESSAGE("Found launched session with jobId: " + pJob->id + " status: " + pJob->status);
 
                    streamJobStatus(pJob->id);
                 }
@@ -938,8 +920,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
              {
                if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
                {
-                  if (log::isLogLevel(log::LogLevel::DEBUG))
-                     LOG_DEBUG_MESSAGE("Launcher returns job not found for " + pContext->context().username + " session: " + pContext->sessionIdentifier());
+                  LOG_DEBUG_MESSAGE("Launcher returns job not found for " + pContext->context().username + " session: " + pContext->sessionIdentifier());
 
                   // job has not yet been created - redirect back to the homepage to
                   // force the user to launch a new session
@@ -1046,8 +1027,7 @@ void implicitlyProxyToLauncherSession(const boost::shared_ptr<AsyncConnectionCon
            error.getCode() == boost::system::errc::timed_out ||
            error.getCode() == boost::system::errc::host_unreachable)
        {
-          if (log::isLogLevel(log::LogLevel::DEBUG))
-             LOG_DEBUG_MESSAGE("Error proxying request to cached launcher session - retrying: " + error.getSummary());
+          LOG_DEBUG_MESSAGE("Error proxying request to cached launcher session - retrying: " + error.getSummary());
 
           // could not connect to the cached endpoint
           // involve the job launcher APIs and fetch the other available endpoints
@@ -1127,7 +1107,7 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
          }
       }
    }
-   if (!replied && log::isLogLevel(log::LogLevel::DEBUG))
+   if (!replied)
       LOG_DEBUG_MESSAGE("getJobConnectionStatus - waiting for status of: " + sessionIdentifier + " clientInitId: " + clientInitId + " for user: " + username);
 }
 
@@ -1164,8 +1144,7 @@ bool proxyRequest(
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
 
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + sessionEndpoint.protocol + "://" + sessionEndpoint.host + ":" + sessionEndpoint.port);
+      LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + sessionEndpoint.protocol + "://" + sessionEndpoint.host + ":" + sessionEndpoint.port);
 
       implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
    }

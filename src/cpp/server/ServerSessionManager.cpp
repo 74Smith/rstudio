@@ -243,8 +243,7 @@ Error SessionManager::launchSession(boost::asio::io_service& ioService,
          if ( (pos->second + boost::posix_time::minutes(1))
                > microsec_clock::universal_time() )
          {
-            if (log::isLogLevel(log::LogLevel::DEBUG))
-               LOG_DEBUG_MESSAGE("Found existing recent launch < 1 min for: " + context.username + " id: " + context.scope.id());
+            LOG_DEBUG_MESSAGE("Found existing recent launch < 1 min for: " + context.username + " id: " + context.scope.id());
 
             launched = false;
             return Success();
@@ -361,9 +360,8 @@ Error SessionManager::launchAndTrackSession(
       return error;
    }
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("Launched session process for user: " + runAsUser + ": " + profile.executablePath +
-                        " pid: " + safe_convert::numberToString(pid));
+   LOG_DEBUG_MESSAGE("Launched session process for user: " + runAsUser + ": " + profile.executablePath +
+                     " pid: " + safe_convert::numberToString(pid));
 
    // track it for subsequent reaping
    processTracker_.addProcess(pid, boost::bind(onProcessExit,
@@ -390,7 +388,7 @@ void SessionManager::removePendingLaunch(const r_util::SessionContext& context)
 {
    LOCK_MUTEX(launchesMutex_)
    {
-      if (pendingLaunches_.erase(context) && log::isLogLevel(log::LogLevel::DEBUG))
+      if (pendingLaunches_.erase(context))
          LOG_DEBUG_MESSAGE("Removed pending launch for: " + context.username + " id: " + context.scope.id());
    }
    END_LOCK_MUTEX

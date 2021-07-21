@@ -119,7 +119,7 @@ void maybeLogError(const http::Request& request, Error error)
       LOG_ERROR_MESSAGE("Error communicating with another node in load balanced cluster: " + request.host() + ":" + request.uri());
       LOG_ERROR(error);
    }
-   else if (log::isLogLevel(log::LogLevel::DEBUG))
+   else
       LOG_DEBUG_MESSAGE("Load balancer failed to proxy to: " + request.host() + " for request: " + request.uri() + " error: " + error.getSummary());
 }
 
@@ -185,8 +185,7 @@ void SessionProxy::tryNextNode()
       }
       else
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("No more nodes to try - returning error for: " + ptrConnection_->request().uri());
+         LOG_DEBUG_MESSAGE("No more nodes to try - returning error for: " + ptrConnection_->request().uri());
 
          // failed to proxy to a node (this object dies after this call)
          onFailed_();
@@ -211,13 +210,10 @@ void SessionProxy::responseHandler(
    if (response.statusCode() == http::status::ServiceUnavailable ||
        response.body().find("Server is offline") != std::string::npos)
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-      {
-         if (response.statusCode() == http::status::ServiceUnavailable)
-            LOG_DEBUG_MESSAGE("Request for node received service unavailable status - trying next node");
-         else
-            LOG_DEBUG_MESSAGE("Request for node that is offline - trying next node");
-      }
+      if (response.statusCode() == http::status::ServiceUnavailable)
+         LOG_DEBUG_MESSAGE("Request for node received service unavailable status - trying next node");
+      else
+         LOG_DEBUG_MESSAGE("Request for node that is offline - trying next node");
       tryNextNode();
    }
    else
@@ -225,8 +221,7 @@ void SessionProxy::responseHandler(
       // our work is done -- write the response and allow this object to die
       writeProxyResponse(response, ptrConnection_, ptrDownstreamSocket);
 
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("-- sent load balanced proxy response for: " + ptrConnection_->request().uri() + " code: " + safe_convert::numberToString(response.statusCode()));
+      LOG_DEBUG_MESSAGE("-- sent load balanced proxy response for: " + ptrConnection_->request().uri() + " code: " + safe_convert::numberToString(response.statusCode()));
 
    }
 }
@@ -236,9 +231,8 @@ void SessionProxy::responseHandler(
 // node so move on and try to find another node
 void SessionProxy::errorHandler(const Error& error)
 {
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("-- session load balanced proxy error handler: " + error.getSummary() + " for node: " + ptrConnection_->request().host() + 
-                        " - trying next node for: " + ptrConnection_->request().uri());
+   LOG_DEBUG_MESSAGE("-- session load balanced proxy error handler: " + error.getSummary() + " for node: " + ptrConnection_->request().host() + 
+                     " - trying next node for: " + ptrConnection_->request().uri());
 
    tryNextNode();
 

@@ -13,6 +13,8 @@
  *
  */
 
+#define RSTUDIO_DEBUG_MACROS_DISABLED
+
 #include "Common.hpp"
 
 #include <core/Log.hpp>
@@ -235,8 +237,7 @@ void DIAGNOSTICS(const std::string& diagnostics,
             LOG_ERROR(error);
       }
 
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE(output);
+      LOG_DEBUG_MESSAGE(output);
    }
 }
 

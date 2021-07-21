@@ -13,6 +13,8 @@
  *
  */
 
+#define RSTUDIO_DEBUG_MACROS_DISABLED
+
 #include "LoadBalancer.hpp"
 
 #include <set>

@@ -123,9 +123,8 @@ Error launchSessionRecovery(
    // session then return session unavilable error
    if (requiresSession(request))
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("Failed to connect to session for user: " + context.username +
-                           (context.scope.isWorkspaces() ? " - workspaces" : " id:" + context.scope.id()));
+      LOG_DEBUG_MESSAGE("Failed to connect to session for user: " + context.username +
+                        (context.scope.isWorkspaces() ? " - workspaces" : " id:" + context.scope.id()));
 
       return Error(server::errc::SessionUnavailableError, ERROR_LOCATION);
    }
@@ -152,8 +151,7 @@ Error launchSessionRecovery(
    // attempt to launch the session only if this is the first recovery attempt
    if (firstAttempt)
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("Launching session for user: " + context.username + (context.scope.isWorkspaces() ? " - workspaces" : " id:" + context.scope.id()));
+      LOG_DEBUG_MESSAGE("Launching session for user: " + context.username + (context.scope.isWorkspaces() ? " - workspaces" : " id:" + context.scope.id()));
 
       bool launched;
 
@@ -228,11 +226,10 @@ void handleProxyResponse(
    // request are stamped on the response
    ptrConnection->writeResponse(response, true, getAuthCookies(ptrConnection->response()));
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("-- sent server proxy response for: " + ptrConnection->request().uri() +
-                        " user: " + context.username +
-                        (context.scope.isWorkspaces() ? " - workspaces" : " id:" + context.scope.id()) +
-                         ": " + safe_convert::numberToString(ptrConnection->response().statusCode()));
+   LOG_DEBUG_MESSAGE("-- sent server proxy response for: " + ptrConnection->request().uri() +
+                     " user: " + context.username +
+                     (context.scope.isWorkspaces() ? " - workspaces" : " id:" + context.scope.id()) +
+                      ": " + safe_convert::numberToString(ptrConnection->response().statusCode()));
 }
 
 void rewriteLocalhostAddressHeader(const std::string& headerName,
@@ -494,8 +491,7 @@ void handleContentError(
       auth::handler::signInThenContinue(ptrConnection->request(), &ptrConnection->response());
       ptrConnection->writeResponse();
 
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("-- proxy content authentication error for " + ptrConnection->request().uri());
+      LOG_DEBUG_MESSAGE("-- proxy content authentication error for " + ptrConnection->request().uri());
       return;
    }
 
@@ -505,8 +501,7 @@ void handleContentError(
       http::Response& response = ptrConnection->response();
       if (server::isInvalidSessionScopeError(error))
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("-- content error: invalid session scope for " + ptrConnection->request().uri());
+         LOG_DEBUG_MESSAGE("-- content error: invalid session scope for " + ptrConnection->request().uri());
 
          unsigned state = safe_convert::stringTo(error.getProperty("state"), 0);
          if (static_cast<r_util::SessionScopeState>(state) ==
@@ -517,8 +512,7 @@ void handleContentError(
       }
       else
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("-- content error: session unavailable for " + ptrConnection->request().uri());
+         LOG_DEBUG_MESSAGE("-- content error: session unavailable for " + ptrConnection->request().uri());
          response.setStatusCode(http::status::ServiceUnavailable);
       }
       ptrConnection->writeResponse();
@@ -566,8 +560,7 @@ void handleRpcError(
    // check for authentication error
    if (server::isAuthenticationError(error))
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("-- rpc error: authentication error for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
+      LOG_DEBUG_MESSAGE("-- rpc error: authentication error for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
       json::setJsonRpcError(Error(json::errc::Unauthorized, ERROR_LOCATION),
                             &(ptrConnection->response()));
       ptrConnection->writeResponse();
@@ -576,8 +569,7 @@ void handleRpcError(
 
    if (server::isSessionUnavailableError(error))
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("-- rpc error: session unavailable for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
+      LOG_DEBUG_MESSAGE("-- rpc error: session unavailable for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
       http::Response& response = ptrConnection->response();
       response.setStatusCode(http::status::ServiceUnavailable);
       ptrConnection->writeResponse();
@@ -586,8 +578,7 @@ void handleRpcError(
 
    if (server::isInvalidSessionScopeError(error))
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("-- rpc error: session invalid for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
+      LOG_DEBUG_MESSAGE("-- rpc error: session invalid for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
       // prepare client info
       json::Object clJson;
       clJson["scope_path"] = r_util::urlPathForSessionScope(context.scope);
@@ -608,19 +599,17 @@ void handleRpcError(
    // distinguish between connection and other error types
    if (http::isConnectionUnavailableError(error))
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("-- rpc error: connection unavailable for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
+      LOG_DEBUG_MESSAGE("-- rpc error: connection unavailable for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
       json::setJsonRpcError(Error(json::errc::ConnectionError, ERROR_LOCATION),
                             &(ptrConnection->response()));
    }
    else if (!handleLicenseError(ptrConnection, error))
    {
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-         LOG_DEBUG_MESSAGE("-- rpc error: other error for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
+      LOG_DEBUG_MESSAGE("-- rpc error: other error for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
       json::setJsonRpcError(Error(json::errc::TransmissionError, ERROR_LOCATION),
                            &(ptrConnection->response()));
    }
-   else if (log::isLogLevel(log::LogLevel::DEBUG))
+   else
       LOG_DEBUG_MESSAGE("-- rpc error: license error for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
 
    // write the response
@@ -635,8 +624,7 @@ void handleEventsError(
    // NOTE: events requests don't initiate session launches so
    // we don't call removePendingLaunch here
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("-- events error for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
+   LOG_DEBUG_MESSAGE("-- events error for: " + ptrConnection->request().uri() + " error: " + error.getSummary());
 
    // distinguish connection error as (expected) "Unavailable" error state
    if (http::isConnectionUnavailableError(error))
@@ -769,8 +757,7 @@ void proxyRequest(
    // assign request
    pClient->request().assign(*pRequest);
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("- Start server proxy request " + ptrConnection->request().method() + " " + ptrConnection->request().uri() + " user: " + context.username + (context.scope.isWorkspaces() ? " - workspaces" : "") + " for local stream: " + streamPath.getAbsolutePath());
+   LOG_DEBUG_MESSAGE("- Start server proxy request " + ptrConnection->request().method() + " " + ptrConnection->request().uri() + " user: " + context.username + (context.scope.isWorkspaces() ? " - workspaces" : "") + " for local stream: " + streamPath.getAbsolutePath());
 
    // proxy the request
    boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(ptrConnection));
@@ -1059,8 +1046,7 @@ void proxyLocalhostRequest(
    if (applyProxyFilter(ptrConnection, context))
       return;
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("Start localhost proxy request " + ptrConnection->request().method() + " " + ptrConnection->request().uri() + " username: " + username);
+   LOG_DEBUG_MESSAGE("Start localhost proxy request " + ptrConnection->request().method() + " " + ptrConnection->request().uri() + " username: " + username);
 
    // make a copy of the request for forwarding
    http::Request request;

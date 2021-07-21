@@ -295,8 +295,7 @@ void launchSession(const std::string& username,
    {
       if (response.statusCode() == http::status::Ok)
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("-- session launch from rpc successful");
+         LOG_DEBUG_MESSAGE("-- session launch from rpc successful");
 
          // let the client know the launch is underway
          json::setJsonRpcResult(true, &pConnection->response());
@@ -328,8 +327,7 @@ void launchSession(const std::string& username,
       pConnection->writeResponse();
    };
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("- Launching session from rpc request for: " + context.username + " id: " + context.scope.id());
+   LOG_DEBUG_MESSAGE("- Launching session from rpc request for: " + context.username + " id: " + context.scope.id());
 
    // launch the session!
    bool launched;
@@ -347,16 +345,14 @@ void launchSession(const std::string& username,
    {
       if (job_launcher::launcherSessionsEnabled(false) && load_balancer::isLoadBalanced())
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("- Checking for session jobs user: " + context.username + " id: " + context.scope.id());
+         LOG_DEBUG_MESSAGE("- Checking for session jobs user: " + context.username + " id: " + context.scope.id());
 
          // See if there is a job for the session because pendingLaunches may not have been removed if the rpc requests
          // for the session were handled by a different rserver than the one that launched it
          Error jobError = launcherClient()->getSessionJob(context.scope.id(), requestUsername, true, false,
           [=](const rstudio::job_launcher::impls::JobPtr& pJob)
           {
-            if (log::isLogLevel(log::LogLevel::DEBUG))
-               LOG_DEBUG_MESSAGE("-- found running session job - not relaunching session for: " + context.username + " id: " + context.scope.id());
+            LOG_DEBUG_MESSAGE("-- found running session job - not relaunching session for: " + context.username + " id: " + context.scope.id());
 
             // Returning false here to indicate that we did not launch the session because we found one already running
             json::setJsonRpcResult(false, &pConnection->response());
@@ -368,8 +364,8 @@ void launchSession(const std::string& username,
              bool notFoundError = error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound;
              if (!notFoundError)
                 LOG_ERROR_MESSAGE("Error trying to get jobs for session after recent launch - re-launching - detail error: " + error.asString());
-             else if (log::isLogLevel(log::LogLevel::DEBUG))
-               LOG_DEBUG_MESSAGE("-- no session job found - re-launching session for: " + context.username + " id: " + context.scope.id());
+             else
+                LOG_DEBUG_MESSAGE("-- no session job found - re-launching session for: " + context.username + " id: " + context.scope.id());
 
             sessionManager().removePendingLaunch(context);
 
@@ -396,8 +392,7 @@ void launchSession(const std::string& username,
       }
       else // pendingLaunches is accurate so no need to check for session jobs
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("Did not launch session job user due to recent launch: " + context.username + " id: " + context.scope.id());
+         LOG_DEBUG_MESSAGE("Did not launch session job user due to recent launch: " + context.username + " id: " + context.scope.id());
 
          // Returning false here to indicate that we did not launch the session because we found one already running
          json::setJsonRpcResult(false, &pConnection->response());
@@ -430,8 +425,7 @@ void stopSession(bool killSession,
    if (!validateLauncherRpcAuth(pConnection, username, requestUsername))
       return;
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("Stopping session from rpc request for: " + username + " id: " + sessionId);
+   LOG_DEBUG_MESSAGE("Stopping session from rpc request for: " + username + " id: " + sessionId);
 
    auto onComplete = [=]()
    {

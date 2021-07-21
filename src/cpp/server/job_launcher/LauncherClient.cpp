@@ -404,8 +404,7 @@ Error LauncherClient::getInfo(const std::string& username,
    if (error)
       return error;
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("- Launcher start info request");
+   LOG_DEBUG_MESSAGE("- Launcher start info request");
 
    pClient->execute(boost::bind(&LauncherClient::handleGetInfoResponse,
                                 shared_from_this(), _1, onComplete, onError),
@@ -431,8 +430,7 @@ Error LauncherClient::getUser(const std::string& username,
    if (error)
       return error;
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("- Start launcher getUser request for: " + username);
+   LOG_DEBUG_MESSAGE("- Start launcher getUser request for: " + username);
 
    pClient->execute(boost::bind(&LauncherClient::handleGetUserResponse,
                                 shared_from_this(), _1, onComplete, onError),
@@ -459,8 +457,7 @@ Error LauncherClient::getCluster(const std::string& cluster,
    if (error)
       return error;
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("Start cluster request: " + requestUri);
+   LOG_DEBUG_MESSAGE("Start cluster request: " + requestUri);
 
    pClient->execute(boost::bind(&LauncherClient::handleGetClustersResponse,
                                 shared_from_this(), cluster, _1, onComplete, onError),
@@ -494,8 +491,7 @@ Error LauncherClient::getJobState(const std::string& jobId,
    if (error)
       return error;
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("Start launcher job state request: " + requestUri);
+   LOG_DEBUG_MESSAGE("Start launcher job state request: " + requestUri);
 
    pClient->execute(boost::bind(&LauncherClient::handleGetJobResponse,
                                 shared_from_this(), _1, jobId, onComplete, onError),
@@ -548,10 +544,6 @@ Error LauncherClient::getJobs(const std::vector<std::string>& fields,
    if (error)
       return error;
 
-   // TRACE level? this gets called a lot from the workspaces
-   //if (log::isLogLevel(log::LogLevel::DEBUG))
-   //   LOG_DEBUG_MESSAGE("Start launcher jobs request: " + requestUri);
-
    pClient->execute(boost::bind(&LauncherClient::handleGetJobsResponse, shared_from_this(),
                                 _1, onComplete, onError),
                     onError);
@@ -592,8 +584,7 @@ Error LauncherClient::getJobsStatus(const std::string& username,
    if (pStreamHandle)
       pStreamHandle->reset(new StreamHandle(pWeakClient));
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("- Launcher start job status request for: " + username);
+   LOG_DEBUG_MESSAGE("- Launcher start job status request for: " + username);
 
    pClient->execute(
     [=](const http::Response& response)
@@ -676,8 +667,7 @@ Error LauncherClient::getJobStatus(const std::string& jobId,
    if (pStreamHandle)
       pStreamHandle->reset(new StreamHandle(pWeakClient));
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("- Start launcher job status request: " + requestUri);
+   LOG_DEBUG_MESSAGE("- Start launcher job status request: " + requestUri);
 
    pClient->execute(
     [=](const http::Response& response)
@@ -787,6 +777,8 @@ Error LauncherClient::submitJob(const std::string& username,
    req.setBody(job.toJson().write());
    req.setHeader("Cookie", createLauncherAuthCookie(username, req));
 
+   LOG_DEBUG_MESSAGE("Launcher submitJob: " + job.toJson().writeFormatted());
+
    Error error = server_core::sessions::signRequest(launcherKey(), req, false);
    if (error)
       return error;
@@ -890,8 +882,7 @@ Error LauncherClient::getJobResourceUtilization(const std::string& jobId,
    if (pStreamHandle)
       pStreamHandle->reset(new StreamHandle(pWeakClient));
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("- Launcher start utilization request " + requestUri);
+   LOG_DEBUG_MESSAGE("- Launcher start utilization request " + requestUri);
 
    pClient->execute(
     [=](const http::Response& response)
@@ -976,15 +967,9 @@ bool LauncherClient::chunkHandler(const http::Response& response,
       bool continueStream = onData(jsonObject);
       if (!continueStream)
       {
-         // Enable with TRACE level?
-         //if (log::isLogLevel(log::LogLevel::DEBUG))
-         //   LOG_DEBUG_MESSAGE("-- launcher result: " + jsonObject.writeFormatted());
-
          cleanup();
          return false;
       }
-      //else if (log::isLogLevel(log::LogLevel::DEBUG))
-      //   LOG_DEBUG_MESSAGE("-- launcher stream result chunk: " + jsonObject.writeFormatted());
 
    }
 
@@ -1076,8 +1061,7 @@ void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,
          return ip1 < ip2;
    });
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("-- launcher get job ip addrs: " + boost::algorithm::join(ipAddresses, " "));
+   LOG_DEBUG_MESSAGE("-- launcher get job ip addrs: " + boost::algorithm::join(ipAddresses, " "));
 
    onComplete(ipAddresses);
 }
@@ -1100,8 +1084,7 @@ Error LauncherClient::getJobNetwork(const std::string& jobId,
    if (error)
       return error;
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("- Start launcher job ip addrs request for: " + username + " job: " + jobId);
+   LOG_DEBUG_MESSAGE("- Start launcher job ip addrs request for: " + username + " job: " + jobId);
 
    pClient->execute(boost::bind(&LauncherClient::handleGetJobNetworkResponse, shared_from_this(),
                                 _1, jobId, onComplete, onError),
@@ -1169,8 +1152,7 @@ void LauncherClient::handleGetUserResponse(const http::Response& response,
       return;
    }
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("-- launcher getUser response: " + val.writeFormatted());
+   LOG_DEBUG_MESSAGE("-- launcher getUser response: " + val.writeFormatted());
 
    onComplete(val.getObject());
 }
@@ -1276,9 +1258,6 @@ void LauncherClient::handleGetJobResponse(const http::Response& response,
       return;
    }
 
-   //if (log::isLogLevel(log::LogLevel::DEBUG))
-   //   LOG_DEBUG_MESSAGE("-- launcher getJob response: " + val.writeFormatted());
-
    const json::Object& jobObj = val.getObject();
    JobPtr job;
 
@@ -1328,10 +1307,6 @@ void LauncherClient::handleGetJobsResponse(const http::Response& response,
    std::vector<JobPtr> jobs;
 
    const json::Array& jobsArray = val.getArray();
-
-   // TRACE level? this gets called a lot from workspaces to build the model
-   //if (log::isLogLevel(log::LogLevel::DEBUG))
-   //   LOG_DEBUG_MESSAGE("-- launcher getJobs returns: " + std::to_string(jobsArray.getSize()) + " jobs");
 
    for (const json::Value& jobVal : jobsArray)
    {
