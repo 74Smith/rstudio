@@ -478,6 +478,7 @@ Error Config::updateNodeStatus(const DbNodeStatus& status)
                         localNode_.getDbStatus() + ". Database may contain inaccurate status.");
       return error;
    }
+
    return Success();
 }
 
