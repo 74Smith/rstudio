@@ -270,6 +270,8 @@ Error listNodes()
    int statusWidth = 10;
    int lastSeenWidth = 20;
 
+   // This output is formatted to be displayed nicely in the terminal
+   // when `rstudio-server list-nodes` is run
    std::cout << "Cluster" << std::endl << "-------" << std::endl;
    std::cout << std::setw(protocolWidth) << std::left << "Protocol" << std::endl;
 
