@@ -8,7 +8,7 @@ There are several requirements for nodes within RStudio clusters:
 
 1.  All nodes must run the same version of RStudio Workbench.
 
-2.  Server configurations (i.e. contents of the `/etc/rstudio` directory) must be identical, with the exception of the `www-host-name` in the `load-balancer` file.
+2.  Server configurations (i.e. contents of the `/etc/rstudio` directory) must be identical, with the exception of the `www-host-name` option in the `load-balancer` file.
 
 3.  User accounts must be accessible from each node and usernames and user ids must be identical on all nodes. The same applies for any groups used by RStudio users, and also to the rstudio service user account.
 
@@ -38,9 +38,17 @@ The first of these defines the load balancing strategy and the node's public-fac
 
 Each setting in the load balancing configuration file has a default value, so the file may be empty, but its presence is required to activate load balancing.
 
-```bash
-; /etc/rstudio/load-balancer
-[config]
+When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. The address that it can be reached at is determined by attempting the following strategies, and using the first that is successful:
+
+1.  Use the value `www-host-name` provided in the configuration file.
+
+2.  Use the `www-address` defined in `rserver.conf` in combination with `www-port` or the default port.
+
+3.  Retrieve address from the `hostname` system call.
+
+4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback address provided.
+
+Most users will want to configure RStudio Workbench to use one of the first two approaches.
 
 For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running R sessions you could use the following configuration:
 
@@ -49,8 +57,8 @@ On the first node, which can be reached at `server1.example.com`:
 **/etc/rstudio/load-balancer**
 
 ``` {.bash}
-balancer = sessions
-www-host-name = server1.example.com
+balancer=sessions
+www-host-name=server1.example.com
 ```
 
 On the second node, which can be reached at `server2.example.com`:
@@ -58,8 +66,8 @@ On the second node, which can be reached at `server2.example.com`:
 **/etc/rstudio/load-balancer**
 
 ``` {.bash}
-balancer = sessions
-www-host-name = server2.example.com
+balancer=sessions
+www-host-name=server2.example.com
 ```
 
 ```bash
@@ -247,8 +255,8 @@ Some scenarios may causes RStudio to wait a long time for a node to respond due 
 ; /etc/rstudio/load-balancer
 [config]
 
-balancer = sessions
-timeout = 5
+balancer=sessions
+timeout=5
 ...
 ```
 
@@ -262,8 +270,8 @@ If one of the nodes is temporarily using a self-signed or otherwise functional b
 ; /etc/rstudio/load-balancer
 [config]
 
-balancer = sessions
-verify-ssl-certs = 0
+balancer=sessions
+verify-ssl-certs=0
 ...
 ```
 
@@ -299,7 +307,7 @@ To troubleshoot more complicated load balancing issues, RStudio can output detai
 
 ``` {.ini}
 [config]
-diagnostics = tmp
+diagnostics=tmp
 ```
 
 Set this on *every* server in the cluster, and restart the servers to apply the change. This will write a file `/tmp/rstudio-load-balancer-diagnostics` on each server containing the diagnostic information.
