@@ -39,6 +39,7 @@
 #include <shared_core/json/Json.hpp>
 
 #include "CityHash.hpp"
+#include "Common.hpp"
 #include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
 #include "../ServerDistributedEvents.hpp"
@@ -274,14 +275,14 @@ Error Config::read()
                   // (not the temporary node) since it will have the external
                   // hostname
                   wwwHostName = clusterNode->host + ":" + clusterNode->port;
-                  LOG_INFO_MESSAGE("Attempting to initialize node from legacy configuration with " + wwwHostName);
+                  DIAGNOSTICS("Attempting to initialize node from legacy configuration with " + wwwHostName);
                   break;
                }
             }
          }
          else if (!wwwHostName.empty())
          {
-            LOG_INFO_MESSAGE("Attempting to initialize node from wwwHostName: " + wwwHostName);
+            DIAGNOSTICS("Attempting to initialize node from wwwHostName: " + wwwHostName);
          }
 
          error = initLocalNode(wwwHostName);
@@ -492,14 +493,14 @@ void Config::readNodeUpdate(const Node& node)
       });
       if (it == nodes_.end())
       {
-         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
-                          " has joined the cluster.");
+         DIAGNOSTICS("Received Distributed Event that node " + node.id +
+                     " has joined the cluster.");
          nodes_.push_back(node);
       }
       else
       {
-         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
-                          " has been updated.");
+         DIAGNOSTICS("Received Distributed Event that node " + node.id +
+                     " has been updated.");
          *it = node;
       }
    }
