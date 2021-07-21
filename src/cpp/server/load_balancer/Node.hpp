@@ -90,11 +90,11 @@ struct Cluster
 
    void setProtocol(const std::string& value)
    {
-      if (string_utils::toUpper(value).compare("HTTPS") == 0)
+      if (boost::iequals(value, "https"))
          protocol = ClusterProtocol::Https;
-      else if (string_utils::toUpper(value).compare("HTTPS NO VERIFY") == 0)
+      else if (boost::iequals(value, "https no verify"))
          protocol = ClusterProtocol::HttpsNoVerify;
-      else if (string_utils::toUpper(value).compare("HTTP") == 0)
+      else if (boost::iequals(value, "http"))
          protocol =  ClusterProtocol::Http;
       else
          protocol = ClusterProtocol::Undefined;
@@ -216,17 +216,17 @@ struct Node
 
    void setDbStatus(const std::string& status)
    {
-      if (core::string_utils::toUpper(status).compare("ONLINE") == 0)
+      if (boost::iequals(status, "online"))
          dbStatus = DbNodeStatus::Online;
-      else if (core::string_utils::toUpper(status).compare("FAILED TO RESOLVE") == 0)
+      else if (boost::iequals(status, "failed to resolve"))
          dbStatus = DbNodeStatus::FailedToResolve;
-      else if (core::string_utils::toUpper(status).compare("INVALID SECURE COOKIE KEY") == 0)
+      else if (boost::iequals(status, "invalid secure cookie key"))
          dbStatus = DbNodeStatus::CookieInvalidHash;
-      else if (core::string_utils::toUpper(status).compare("INVALID PERMISSIONS ON SECURE COOKIE KEY") == 0)
+      else if (boost::iequals(status, "invalid permissions on secure cookie key"))
          dbStatus = DbNodeStatus::CookieInvalidPermissions;
-      else if (core::string_utils::toUpper(status).compare("MISSING SECURE COOKIE KEY") == 0)
+      else if (boost::iequals(status, "missing secure cookie key"))
          dbStatus = DbNodeStatus::CookieMissing;
-      else if (core::string_utils::toUpper(status).compare("STARTING") == 0)
+      else if (boost::iequals(status, "starting"))
          dbStatus = DbNodeStatus::Starting;
       else
          dbStatus = DbNodeStatus::Offline;
