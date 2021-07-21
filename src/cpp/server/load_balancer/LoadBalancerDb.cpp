@@ -189,6 +189,19 @@ std::string insertNodeSQL(const Node& node)
                                      node.getDbStatus() + "')");
 }
 
+std::string lockClusterSQL(const std::string& lockMode)
+{
+   std::string query("LOCK " + kClusterTable);
+
+   // the default mode is ACCESS EXCLUSIVE
+   if (!lockMode.empty())
+   {
+      query.append( " IN " + lockMode + " MODE");
+   }
+
+   return query;
+}
+
 std::string selectClusterSQL()
 {
    return std::string("SELECT " + kClusterId + ", " + kClusterKeyHash + ", " + kClusterProtocol +

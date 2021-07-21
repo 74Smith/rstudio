@@ -49,6 +49,7 @@ Error updateClusterDb(Cluster cluster,
                       boost::shared_ptr<database::IConnection> pConnection);
 
 std::string insertNodeSQL(const Node& node);
+std::string lockClusterSQL(const std::string& lockMode = std::string());
 std::string selectClusterSQL();
 std::string selectNodeSQL(const std::string& host,
                           const std::string& port,

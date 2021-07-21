@@ -120,6 +120,13 @@ Error Config::read()
          return Success();
       }
 
+      // Querying for and updating the cluster is all performed in a single transaction with a lock
+      // to prevent multiple nodes trying to update the cluster at the same time.
+      // The lock is automatically released at the end of the transaction.
+      Transaction transaction(ptrConnection_);
+      Query query = ptrConnection_->query(lockClusterSQL());
+      ptrConnection_->execute(query);
+
       Error error = initCluster();
       if (error)
       {
@@ -142,6 +149,8 @@ Error Config::read()
             updateCluster(cluster);
          }
       }
+      transaction.commit();
+
 
       std::string wwwHostName;
       if (configFile.exists())
@@ -277,14 +286,14 @@ Error Config::read()
                   // (not the temporary node) since it will have the external
                   // hostname
                   wwwHostName = clusterNode->host + ":" + clusterNode->port;
-                  DIAGNOSTICS("Attempting to initialize node from legacy configuration with " + wwwHostName);
+                  LOG_INFO_MESSAGE("Attempting to initialize node from legacy configuration with " + wwwHostName);
                   break;
                }
             }
          }
          else if (!wwwHostName.empty())
          {
-            DIAGNOSTICS("Attempting to initialize node from wwwHostName: " + wwwHostName);
+            LOG_INFO_MESSAGE("Attempting to initialize node from wwwHostName: " + wwwHostName);
          }
 
          error = initLocalNode(wwwHostName);
@@ -649,26 +658,20 @@ Error Config::initCluster()
 {
    if (!clusterInitialized())
    {
-      boost::shared_ptr<IConnection> connection =
-          server_core::database::getConnection();
-      Transaction transaction(connection);
-
       cluster_ =
           resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
 
-      Query query =
-          connection
+      Query query = ptrConnection_
               ->query("INSERT INTO cluster(id, key_hash, protocol) VALUES (:id, :keyHash, :protocol)")
               .withInput(cluster_.id)
               .withInput(cluster_.keyHash)
               .withInput(cluster_.getProtocolAsString());
-      Error error = connection->execute(query);
+      Error error = ptrConnection_->execute(query);
       if (error)
       {
          error.addProperty("description", "Could not insert cluster table");
          return error;
       }
-      transaction.commit();
    }
    else if (cluster_.keyHash.empty() || cluster_.protocol == ClusterProtocol::Undefined)
    {
