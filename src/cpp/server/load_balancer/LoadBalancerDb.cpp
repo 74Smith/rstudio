@@ -54,22 +54,22 @@ namespace
    }
 
    // database table names
-   std::string clusterTable() { return "cluster"; }
-   std::string nodeTable() { return "node"; }
+   static const std::string kClusterTable = "cluster";
+   static const std::string kNodeTable = "node";
 
    // cluster table column names
-   std::string clusterId() { return "id"; }
-   std::string clusterKeyHash() { return "key_hash"; }
-   std::string clusterProtocol() { return "protocol"; }
+   static const std::string kClusterId = "id";
+   static const std::string kClusterKeyHash = "key_hash";
+   static const std::string kClusterProtocol = "protocol";
 
    // node table column names
-   std::string nodeId() { return "id"; }
-   std::string nodeClusterId() { return "cluster_id"; }
-   std::string nodeHost() { return "host"; }
-   std::string nodePort() { return "port"; }
-   std::string nodeIpv4() { return "ipv4"; }
-   std::string nodeLastSeen() { return "last_seen"; }
-   std::string nodeStatus() { return "status"; }
+   static const std::string kNodeId = "id";
+   static const std::string kNodeClusterId = "cluster_id";
+   static const std::string kNodeHost = "host";
+   static const std::string kNodePort = "port";
+   static const std::string kNodeIpv4 = "ipv4";
+   static const std::string kNodeLastSeen = "last_seen";
+   static const std::string kNodeStatus = "status";
 
 } // anonymous namespace
 
@@ -119,13 +119,13 @@ Error readNodes(const std::string& host,
    [&pNodes](const Row& row)
    {
       Node node;
-      node.id = getRowStringValue(row, nodeId());
-      node.clusterId = getRowStringValue(row, nodeClusterId());
-      node.host = getRowStringValue(row, nodeHost());
-      node.port = getRowStringValue(row, nodePort());
-      node.ipv4 = getRowStringValue(row, nodeIpv4());
-      node.lastSeen = getRowStringValue(row, nodeLastSeen());
-      node.setDbStatus(getRowStringValue(row, nodeStatus()));
+      node.id = getRowStringValue(row, kNodeId);
+      node.clusterId = getRowStringValue(row, kNodeClusterId);
+      node.host = getRowStringValue(row, kNodeHost);
+      node.port = getRowStringValue(row, kNodePort);
+      node.ipv4 = getRowStringValue(row, kNodeIpv4);
+      node.lastSeen = getRowStringValue(row, kNodeLastSeen);
+      node.setDbStatus(getRowStringValue(row, kNodeStatus));
       
       pNodes->push_back(node);
    });
@@ -146,9 +146,9 @@ Error readCluster(Cluster* pCluster, boost::shared_ptr<IConnection> pConnection)
       {
          LOG_ERROR_MESSAGE("Unexpected Cluster: found multiple clusters in database. Manual delete required.");
       }
-      pCluster->id = getRowStringValue(row, clusterId());
-      pCluster->keyHash = getRowStringValue(row, clusterKeyHash());
-      pCluster->setProtocol(getRowStringValue(row, clusterProtocol()));
+      pCluster->id = getRowStringValue(row, kClusterId);
+      pCluster->keyHash = getRowStringValue(row, kClusterKeyHash);
+      pCluster->setProtocol(getRowStringValue(row, kClusterProtocol));
    });
    return error;
 }
@@ -159,9 +159,9 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
    if (error)
       return error;
    Transaction transaction(pConnection);
-   std::string queryStr("UPDATE " + clusterTable() +
-                        " SET " + clusterKeyHash() + " = '" + cluster.keyHash + "', "
-                                + clusterProtocol() + " = '" + cluster.getProtocolAsString() + "'");
+   std::string queryStr("UPDATE " + kClusterTable +
+                        " SET " + kClusterKeyHash + " = '" + cluster.keyHash + "', "
+                                + kClusterProtocol + " = '" + cluster.getProtocolAsString() + "'");
 
    Query query = pConnection->query(queryStr);
    error = pConnection->execute(query);
@@ -173,14 +173,14 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
 
 std::string insertNodeSQL(const Node& node)
 {
-   return std::string("INSERT INTO " + nodeTable() +
-                      "(" + nodeId() + ", " +
-                            nodeClusterId() + ", " +
-                            nodeHost() + ", " +
-                            nodePort() + ", " +
-                            nodeIpv4() + ", " +
-                            nodeLastSeen() + ", " +
-                            nodeStatus() +
+   return std::string("INSERT INTO " + kNodeTable +
+                      "(" + kNodeId + ", " +
+                            kNodeClusterId + ", " +
+                            kNodeHost + ", " +
+                            kNodePort + ", " +
+                            kNodeIpv4 + ", " +
+                            kNodeLastSeen + ", " +
+                            kNodeStatus +
                       ") VALUES ('" + node.id + "', '" +
                                      node.clusterId + "', '" +
                                      node.host + "', '" +
@@ -192,40 +192,40 @@ std::string insertNodeSQL(const Node& node)
 
 std::string selectClusterSQL()
 {
-   return std::string("SELECT " + clusterId() + ", " + clusterKeyHash() + ", " + clusterProtocol() +
-                      " FROM " + clusterTable());
+   return std::string("SELECT " + kClusterId + ", " + kClusterKeyHash + ", " + kClusterProtocol +
+                      " FROM " + kClusterTable);
 }
 
 std::string selectNodeSQL(const std::string& host,
                           const std::string& port,
                           const std::string& status)
 {
-   std::string query("SELECT " + nodeId() + ", " +
-                                 nodeClusterId() + ", " +
-                                 nodeHost() + ", " +
-                                 nodePort() + ", " +
-                                 nodeIpv4() + ", " +
-                                 nodeLastSeen() + ", " +
-                                 nodeStatus() +
-                     " FROM " + nodeTable());
+   std::string query("SELECT " + kNodeId + ", " +
+                                 kNodeClusterId + ", " +
+                                 kNodeHost + ", " +
+                                 kNodePort + ", " +
+                                 kNodeIpv4 + ", " +
+                                 kNodeLastSeen + ", " +
+                                 kNodeStatus +
+                     " FROM " + kNodeTable);
    if (!host.empty() || !port.empty() || !status.empty())
    {
       query.append(" WHERE ");
       if (!host.empty())
       {
-         query.append(nodeHost() + " = '" + host + "'");
+         query.append(kNodeHost + " = '" + host + "'");
          if (!port.empty() || !status.empty())
             query.append(" AND ");
       }
       if (!port.empty())
       {
-         query.append(nodePort() + " = '" + port + "'");
+         query.append(kNodePort + " = '" + port + "'");
          if (!status.empty())
             query.append(" AND ");
       }
       if (!status.empty())
       {
-         query.append(nodeStatus() + " = '" + status + "'");
+         query.append(kNodeStatus + " = '" + status + "'");
       }
    }
    return query;
@@ -234,10 +234,10 @@ std::string selectNodeSQL(const std::string& host,
 std::string updateNodeStatusSQL(Node* pNode)
 {
    resolveNodeLastSeen(pNode);
-   std::string query("UPDATE " + nodeTable() +
-                     " SET " + nodeStatus() + " = '" + pNode->getDbStatus() + "', " +
-                               nodeLastSeen() + " = '" + pNode->lastSeen + "'" +
-                     " WHERE " + nodeId() + " = '" + pNode->id + "' ");
+   std::string query("UPDATE " + kNodeTable +
+                     " SET " + kNodeStatus + " = '" + pNode->getDbStatus() + "', " +
+                               kNodeLastSeen + " = '" + pNode->lastSeen + "'" +
+                     " WHERE " + kNodeId + " = '" + pNode->id + "' ");
    return query;
 }
 
