@@ -632,7 +632,7 @@ Error Config::initCluster()
 
       Query query =
           connection
-              ->query("INSERT INTO cluster VALUES (:id, :keyHash, :protocol)")
+              ->query("INSERT INTO cluster(id, key_hash, protocol) VALUES (:id, :keyHash, :protocol)")
               .withInput(cluster_.id)
               .withInput(cluster_.keyHash)
               .withInput(cluster_.getProtocolAsString());
