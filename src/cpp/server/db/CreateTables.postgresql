@@ -93,7 +93,7 @@ CREATE TABLE node(
   status text,
 
   PRIMARY KEY(id),
-  FOREIGN KEY(cluster_id) REFERENCES cluster(id),
+  FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
 INSERT INTO schema_version VALUES ('20210721143234291050689', 'Ghost Orchid');
