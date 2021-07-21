@@ -40,8 +40,6 @@ cp src/cpp/server/pam-session/pam-session ${OUTPUT_FOLDER}
 cp src/cpp/server/pam/rserver-pam ${OUTPUT_FOLDER}
 cp src/cpp/server/sandbox/rsandbox ${OUTPUT_FOLDER}
 cp ../../../dependencies/common/overlay/launcher/rstudio-launcher ${OUTPUT_FOLDER}
-# The mkcookie util is not in the launcher package 
-#cp src/cpp/job_launcher/utils/mkcookie ${OUTPUT_FOLDER}
 cp ../../../dependencies/common/overlay/launcher/rstudio-local-launcher ${OUTPUT_FOLDER}
 cp ../../../dependencies/common/overlay/launcher/rstudio-kubernetes-launcher ${OUTPUT_FOLDER}
 
