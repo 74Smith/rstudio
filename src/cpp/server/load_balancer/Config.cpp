@@ -711,6 +711,8 @@ Error Config::initLocalNode(const std::string& wwwHostName)
    {
       if (!server::options().serverOffline())
          updateNodeStatus(DbNodeStatus::Starting);
+      else // update status, just in case 
+         updateNodeStatus(DbNodeStatus::Offline);
 
       if (localNode_.ipv4.empty())
       {
