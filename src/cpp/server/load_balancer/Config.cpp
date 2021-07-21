@@ -109,7 +109,7 @@ Error Config::read()
          if (clusterExistsPriorToNode)
          {
             LOG_WARNING_MESSAGE("A load balancing cluster exists in the database, "
-                                "but a load balancing config file was not found. "
+                                "but a load balancing config file was not found at " + configFile.getAbsolutePath() + "."
                                 "Load balancing is not configured for this node and undesired "
                                 "behavior could occur. A minimum of an empty config file "
                                 "is required on each node.");

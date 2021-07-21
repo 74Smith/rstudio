@@ -226,7 +226,7 @@ Error distributeNodeStatus()
 
       DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
 
-      LOG_INFO_MESSAGE("Emit node update distributed event");
+      LOG_INFO_MESSAGE("Emit node update distributed event from " + node.id + " (" + node.host + "): " + node.getDbStatus());
       Error error = core::distributed_events::emitDistributedEvent(
           kDistEvtTargetServer, kDistEvtTargetServer, event);
 
@@ -308,7 +308,6 @@ json::Object clearCluster()
 void handleDistributedEvent(const DistributedEvent& event)
 {
    const json::Object& data = event.data();
-   LOG_INFO_MESSAGE("load balancer received distributed event");
 
    if (event.type() == DistEvtServerNodeUpdate)
    {

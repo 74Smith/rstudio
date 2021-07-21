@@ -21,7 +21,6 @@
 
 #include <server_core/ServerDatabase.hpp>
 
-//#include "Config.hpp"
 #include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
 

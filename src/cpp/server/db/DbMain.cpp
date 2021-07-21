@@ -336,7 +336,7 @@ Error refreshCluster()
       if (keyHash.empty() && protocol.empty())
          std::cout << "Cluster has been cleared." << std::endl;
       else
-         std::cout << "An unknown error occured, and the cluster was not cleared."
+         std::cerr << "An unknown error occurred, and the cluster was not cleared."
                       "All nodes should be offline when running this command." << std::endl;
    }
 
@@ -463,4 +463,3 @@ int main(int argc, char * const argv[])
    // if we got this far we had an unexpected exception
    return EXIT_FAILURE;
 }
-
