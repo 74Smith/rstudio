@@ -179,6 +179,18 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    return true;
 }
 
+json::Object nodeAsJson(const Node& node)
+{
+   json::Object obj;
+   obj["id"] = node.id;
+   obj["host"] = node.host;
+   obj["ipv4"] = node.ipv4;
+   obj["port"] = node.port;
+   obj["lastSeen"] = node.lastSeen;
+   obj["status"] = node.getDbStatus();
+
+   return obj;
+}
 } // anonymous namespace
 
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
@@ -210,20 +222,14 @@ bool isLoadBalanced()
 {
    return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
+
 Error distributeNodeStatus()
 {
    if (!config().localNode().empty())
    {
-      Node node = config().localNode();
       // create and send update node event
-      json::Object data;
-      data["id"] = node.id;
-      data["host"] = node.host;
-      data["ipv4"] = node.ipv4;
-      data["port"] = node.port;
-      data["lastSeen"] = node.lastSeen;
-      data["status"] = node.getDbStatus();
-
+      Node node = config().localNode();
+      json::Object data = nodeAsJson(node);
       DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
 
       LOG_INFO_MESSAGE("Emit node update distributed event from " + node.id + " (" + node.host + "): " + node.getDbStatus());
@@ -277,17 +283,11 @@ json::Array getAllNodes()
       LOG_ERROR(error);
 
    json::Array jsonNodes;
+   std::string protocol = cluster.getProtocolAsString();
    for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
    {
-      json::Object node;
-      node["protocol"] = cluster.getProtocolAsString();
-
-      node["id"] = it->id;
-      node["host"] = it->host;
-      node["ipv4"] = it->ipv4;
-      node["port"] = it->port;
-      node["lastSeen"] = it->lastSeen;
-      node["status"] = it->getDbStatus();
+      json::Object node = nodeAsJson(*it);
+      node["protocol"] = protocol;
       jsonNodes.push_back(node);
    }
    return jsonNodes;
