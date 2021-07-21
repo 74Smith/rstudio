@@ -377,7 +377,7 @@ Error initialize()
       // schedule distributed event to announce ourselves to the other nodes
       // once the http server is started
       scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-         boost::posix_time::seconds(1), 
+         boost::posix_time::seconds(5), 
          []()
          {
             Error error = distributeNodeStatus();
