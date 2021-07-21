@@ -1,9 +1,6 @@
 /* Adds the release_name column to the schema_version table. */
 ALTER TABLE schema_version ADD COLUMN IF NOT EXISTS release_name text NOT NULL DEFAULT '';
 
-/* Update the version to the latest after all alter statements are applied. */
-UPDATE schema_version SET current_version='20210712182145921760944', release_name = 'Ghost Orchid';
-
 /* Stores information about the load balancing cluster */
 CREATE TABLE cluster(
    /* The id of the Cluster */
@@ -44,3 +41,6 @@ CREATE TABLE node(
   PRIMARY KEY(id),
   FOREIGN KEY(cluster_id) REFERENCES cluster(id),
 );
+
+/* Update the version to the latest after all alter statements are applied. */
+UPDATE schema_version SET current_version='20210721143234291050689', release_name = 'Ghost Orchid';
