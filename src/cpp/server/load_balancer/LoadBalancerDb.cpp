@@ -174,7 +174,14 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
 std::string insertNodeSQL(const Node& node)
 {
    return std::string("INSERT INTO " + nodeTable() +
-                      " VALUES ('" + node.id + "', '" +
+                      "(" + nodeId() + ", " +
+                            nodeClusterId() + ", " +
+                            nodeHost() + ", " +
+                            nodePort() + ", " +
+                            nodeIpv4() + ", " +
+                            nodeLastSeen() + ", " +
+                            nodeStatus() +
+                      ") VALUES ('" + node.id + "', '" +
                                      node.clusterId + "', '" +
                                      node.host + "', '" +
                                      node.port + "', '" +
