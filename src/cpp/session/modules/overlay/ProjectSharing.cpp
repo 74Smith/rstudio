@@ -415,7 +415,12 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
       error = server_rpc::invokeServerRpc(kAllUsersEndpoint, json::Object(), &result);
       if (error)
       {
+         // log the error to make it visible to the admin (very likely the result of a misconfigured
+         // callback address)
          LOG_ERROR(error);
+
+         // return the error to the client
+         return error;
       }
       else
       {

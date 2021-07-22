@@ -76,6 +76,7 @@
 #define kLauncherDefaultCluster                      "launcher-default-cluster"
 #define kLauncherSessionsCallbackAddress             "launcher-sessions-callback-address"
 #define kLauncherSessionsCallbackVerifySslCerts      "launcher-sessions-callback-verify-ssl-certs"
+#define kLauncherSessionsCallbackTimeout             "launcher-sessions-callback-timeout"
 #define kLauncherSessionsContainerImage              "launcher-sessions-container-image"
 #define kLauncherSessionsContainerRunAsRoot          "launcher-sessions-container-run-as-root"
 #define kLauncherSessionsCreateContainerUser         "launcher-sessions-create-container-user"
