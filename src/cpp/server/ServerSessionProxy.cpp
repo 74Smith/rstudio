@@ -146,7 +146,11 @@ Error launchSessionRecovery(
    // recreate streams dir if necessary
    Error error = server_core::sessions::local_streams::ensureStreamsDir();
    if (error)
-      LOG_ERROR_MESSAGE("Failed to recreate streamsDir for session: " + context.username + ":" + error.asString());
+   {
+      error.addProperty("description", "Failed to recreate streamsDir for session");
+      error.addProperty("user", context.username);
+      LOG_ERROR(error);
+   }
 
    // attempt to launch the session only if this is the first recovery attempt
    if (firstAttempt)

@@ -163,8 +163,6 @@ Node connectionRoute(
          if (!config().isValidNode(nodeName))
          {
             LOG_WARNING_MESSAGE("Route cookie: " + nodeName + " is not in load-balancer nodes list");
-            // Question: should we just ignore the route cookie referring to a host-name no longer in the list?
-            //return Node();
          }
          return Node(nodeName, route.substr(colonPos+1));
       }

@@ -318,7 +318,7 @@ void launchSession(const std::string& username,
 
    auto onError = [=](const Error& error)
    {
-      LOG_ERROR_MESSAGE("-- error launching session from rpc request: " + error.asString());
+      LOG_ERROR(error);
 
       // propagate error to client
       if (!handleLicenseError(pConnection, error)) {
@@ -336,7 +336,8 @@ void launchSession(const std::string& username,
 
    if (launchError)
    {
-      LOG_ERROR_MESSAGE("Error submitting job launch: " + launchError.asString());
+      launchError.addProperty("description", "Error launching job");
+      LOG_ERROR(launchError);
 
       json::setJsonRpcError(error, &pConnection->response(), true);
       pConnection->writeResponse();
@@ -363,7 +364,7 @@ void launchSession(const std::string& username,
           {
              bool notFoundError = error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound;
              if (!notFoundError)
-                LOG_ERROR_MESSAGE("Error trying to get jobs for session after recent launch - re-launching - detail error: " + error.asString());
+                LOG_ERROR(error);
              else
                 LOG_DEBUG_MESSAGE("-- no session job found - re-launching session for: " + context.username + " id: " + context.scope.id());
 
@@ -377,7 +378,7 @@ void launchSession(const std::string& username,
 
             if (launchError)
             {
-               LOG_ERROR_MESSAGE("Error submitting job launch: " + launchError.asString());
+               LOG_ERROR(launchError);
 
                json::setJsonRpcError(error, &pConnection->response(), true);
                pConnection->writeResponse();

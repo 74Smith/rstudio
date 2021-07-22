@@ -231,7 +231,8 @@ void SessionProxy::responseHandler(
 // node so move on and try to find another node
 void SessionProxy::errorHandler(const Error& error)
 {
-   LOG_DEBUG_MESSAGE("-- session load balanced proxy error handler: " + error.getSummary() + " for node: " + ptrConnection_->request().host() + 
+   LOG_DEBUG_MESSAGE("-- session load balanced proxy error handler: " + error.getSummary() +
+                     " for node: " + ptrConnection_->request().host() +
                      " - trying next node for: " + ptrConnection_->request().uri());
 
    tryNextNode();

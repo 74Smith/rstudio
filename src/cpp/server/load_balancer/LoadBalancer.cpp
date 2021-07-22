@@ -170,8 +170,8 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       {
          LOG_WARNING_MESSAGE("Warning host_node query param that's not in load-balancer nodes list: " + hostNode);
 
-         // TODO: can we just ignore these?
-         //hostNode = std::string();
+         // Ignoring invalid host_node parameters
+         hostNode = std::string();
       }
    }
 

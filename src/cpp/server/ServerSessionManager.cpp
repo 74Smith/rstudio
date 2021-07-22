@@ -262,9 +262,7 @@ Error SessionManager::launchSession(boost::asio::io_service& ioService,
 
       pendingLaunches_[context] =  microsec_clock::universal_time();
 
-      size_t numLaunches = pendingLaunches_.size();
-      if ((numLaunches % 10) == 0 && numLaunches >= 10)
-         cleanStalePendingLaunches();
+      cleanStalePendingLaunches();
    }
    END_LOCK_MUTEX
 
@@ -355,8 +353,9 @@ Error SessionManager::launchAndTrackSession(
                                     &pid);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Error launching session process for user: " + runAsUser + ": " + profile.executablePath +
-                        " error: " + error.asString());
+      error.addProperty("description", "Error launching session process");
+      error.addProperty("user", runAsUser);
+      error.addProperty("executablePath", profile.executablePath);
       return error;
    }
 

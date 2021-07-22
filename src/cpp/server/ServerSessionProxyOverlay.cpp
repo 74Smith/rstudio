@@ -287,7 +287,7 @@ void emitConnectionStatusInfo(const boost::shared_ptr<AsyncConnectionContext>& p
 
    if (pConnection)
       writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
-   else 
+   else
       LOG_DEBUG_MESSAGE("Changed server cache of connection status for session: " + pContext->sessionIdentifier() + " to: " + message);
 }
 
@@ -825,8 +825,6 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
       {
          if (error.getCode() != rstudio::job_launcher::client::errc::ObjectNotFound)
          {
-            LOG_ERROR_MESSAGE("Unexpected error getting endpoints for session: " + error.getSummary());
-
             // some unexpected launcher error occurred - bubble it up
             errorHandler(error);
             return;
