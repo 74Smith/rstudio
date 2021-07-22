@@ -828,6 +828,15 @@ void getJobsFeatureAvailableRpcHandler(const std::string& username,
 
 void ensureServerUserIsLauncherAdmin()
 {
+   const std::string& port = getServerStringOption(kLauncherPort);
+   if (port.empty())
+      LOG_DEBUG_MESSAGE("Starting check that server-user: " + options().serverUser() +
+                        " is admin launcher using unix socket: " + getServerStringOption(kLauncherAddress));
+   else
+      LOG_DEBUG_MESSAGE("Starting check that server-user: " + options().serverUser() +
+                        " is admin for launcher using tcp: " + getServerStringOption(kLauncherAddress) + ":" +
+                        getServerStringOption(kLauncherPort));
+
    auto getUserInfo = [](ExponentialBackoffPtr pBackoff)
    {
       auto stopServer = []()
@@ -865,6 +874,13 @@ void ensureServerUserIsLauncherAdmin()
        },
        [=](const Error& error)
        {
+          const std::string& lport = getServerStringOption(kLauncherPort);
+          if (lport.empty())
+             LOG_ERROR_MESSAGE("Error in getUser request to launcher to see if server-user: " + options().serverUser() +
+                               " is launcher admin using unix socket: " + getServerStringOption(kLauncherAddress));
+          else
+             LOG_ERROR_MESSAGE("Error in getUser request to launcher to see if server-user: " + options().serverUser() +
+                               " is launcher admin using tcp: " + getServerStringOption(kLauncherAddress) + ":" + lport);
           LOG_ERROR(error);
 
           // keep trying
