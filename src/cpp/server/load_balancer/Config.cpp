@@ -828,6 +828,21 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
    return nodes;
 }
 
+bool Config::isValidNode(const std::string hostName) const
+{
+   LOCK_MUTEX(mutex_)
+   {
+      BOOST_FOREACH(const Node& node, nodes_)
+      {
+         if (node.host == hostName)
+            return true;
+      }
+   }
+   END_LOCK_MUTEX
+
+   return false;
+}
+
 std::ostream& operator<<(std::ostream& os, const Config& config)
 {
    os << "local-node = " << config.localNode().toString() << std::endl;

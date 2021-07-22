@@ -13,6 +13,8 @@
  *
  */
 
+#define RSTUDIO_DEBUG_MACROS_DISABLED
+
 #include "Common.hpp"
 
 #include <core/Log.hpp>
@@ -157,7 +159,12 @@ Node connectionRoute(
       std::size_t colonPos = route.find(':');
       if (colonPos != std::string::npos)
       {
-         return Node(route.substr(0, colonPos), route.substr(colonPos+1));
+         std::string nodeName = route.substr(0, colonPos);
+         if (!config().isValidNode(nodeName))
+         {
+            LOG_WARNING_MESSAGE("Route cookie: " + nodeName + " is not in load-balancer nodes list");
+         }
+         return Node(nodeName, route.substr(colonPos+1));
       }
       else
       {
@@ -200,7 +207,7 @@ void DIAGNOSTICS(const std::string& diagnostics,
                  const core::r_util::SessionContext& context)
 {
    Diagnostics diagnosticsType = config().diagnostics();
-   if (diagnosticsType != DiagnosticsNone)
+   if (diagnosticsType != DiagnosticsNone || log::isLogLevel(log::LogLevel::DEBUG))
    {
       std::string output = diagnostics + "\n";
 
@@ -220,13 +227,15 @@ void DIAGNOSTICS(const std::string& diagnostics,
       {
          std::cerr << output;
       }
-      else
+      else if (diagnosticsType != DiagnosticsNone)
       {
          FilePath diagFile("/tmp/rstudio-load-balancer-diagnostics");
          Error error = core::appendToFile(diagFile, output);
          if (error)
             LOG_ERROR(error);
       }
+
+      LOG_DEBUG_MESSAGE(output);
    }
 }
 
