@@ -25,6 +25,7 @@
 
 #include <core/Thread.hpp>
 #include <shared_core/FilePath.hpp>
+#include <server_core/ServerDatabase.hpp>
 
 #include "Node.hpp"
 
@@ -39,7 +40,6 @@ namespace core {
 namespace rstudio {
 namespace server {
 namespace load_balancer {
-
 
 enum Balancer
 {
@@ -65,14 +65,20 @@ private:
 
 public:
    core::Error read();
+   void readNodeUpdate(const Node& node);
 
    bool isActive() const
    {
       return !localNode().empty();
    }
 
+   Cluster cluster() const;
    Node localNode() const;
 
+   void stopLocalNode();
+   core::Error clearCluster();
+
+   std::vector<Node> onlineNodes(const Node& priorityNode = Node()) const;
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
 
    std::set<std::string> ipAddresses() const;
@@ -92,15 +98,25 @@ public:
    bool isValidNode(const std::string hostName) const;
 
 private:
+   core::Error initCluster();
+   bool clusterInitialized();
+   core::Error updateCluster(const Cluster& cluster);
+
+   core::Error initLocalNode(const std::string& wwwHostName);
+   bool localNodeInitialized(const std::string& wwwHostName);
+   core::Error updateNodeStatus(const DbNodeStatus& status);
+
    mutable boost::mutex mutex_;
+   Cluster cluster_;
    Node localNode_;
    std::vector<Node> nodes_;
-   std::set<std::string> ipAddresses_;
    Balancer balancer_;
    core::FilePath balancerScript_;
    Diagnostics diagnostics_;
    boost::posix_time::time_duration connectionTimeout_;
    bool verifySslCerts_;
+
+   boost::shared_ptr<database::IConnection> ptrConnection_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

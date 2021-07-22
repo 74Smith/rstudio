@@ -245,6 +245,104 @@ Error setAdmin(const std::string& user, bool isAdmin)
    return Success();
 }
 
+Error stopNode()
+{
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/stop-node", json::Array(), &response);
+   if (error)
+      return error;
+   
+   return Success();
+}
+
+Error listNodes()
+{
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/all-nodes", json::Array(), &response);
+   if (error)
+      return error;
+
+   int idWidth = 12;
+   int protocolWidth = 16;
+   int hostWidth = 30;
+   int ipv4Width = 16;
+   int portWidth = 8;
+   int statusWidth = 10;
+   int lastSeenWidth = 20;
+
+   // This output is formatted to be displayed nicely in the terminal
+   // when `rstudio-server list-nodes` is run
+   std::cout << "Cluster" << std::endl << "-------" << std::endl;
+   std::cout << std::setw(protocolWidth) << std::left << "Protocol" << std::endl;
+
+   json::Value result = response.result();
+   json::Array resultArray = result.getArray();
+
+   for (const auto& val : resultArray)
+   {
+      json::Object nodeObj = val.getObject();
+      // read cluster info from first node
+      if (val == *resultArray.begin())
+      {
+         std::string protocol = nodeObj["protocol"].getString();
+         
+         std::cout << std::setw(protocolWidth) << std::left << protocol
+                   << std::endl;
+
+         // add node headings
+         std::cout << std::endl << "Nodes" << std::endl << "-----" << std::endl;
+         std::cout << std::setfill(' ') 
+                   << std::setw(idWidth) << std::left << "ID"
+                   << std::setw(hostWidth) << std::left << "Host"
+                   << std::setw(ipv4Width) << std::left << "IPv4"
+                   << std::setw(portWidth) << std::left << "Port"
+                   << std::setw(statusWidth) << std::left << "Status"
+                   << std::setw(lastSeenWidth) << std::left << "Last Seen"
+                   << std::endl;
+      }
+
+      std::string id = nodeObj["id"].getString();
+      std::string host = nodeObj["host"].getString();
+      std::string ipv4 = nodeObj["ipv4"].getString();
+      std::string port = nodeObj["port"].getString();
+      std::string lastSeen = nodeObj["lastSeen"].getString();
+      std::string status = nodeObj["status"].getString();
+
+      std::cout << std::setw(idWidth) << std::left << id
+                << std::setw(hostWidth) << std::left << host
+                << std::setw(ipv4Width) << std::left << ipv4
+                << std::setw(portWidth) << std::left << port
+                << std::setw(statusWidth) << std::left << status
+                << std::setw(lastSeenWidth) << std::left << lastSeen << std::endl;
+   }
+
+   return Success();
+}
+
+Error refreshCluster()
+{
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/clear-cluster", json::Array(), &response);
+   if (error)
+      return error;
+
+   json::Value result = response.result();
+   if (result.isObject())
+   {
+      json::Object obj = result.getObject();
+      std::string keyHash = obj["keyHash"].getString();
+      std::string protocol = obj["protocol"].getString();
+
+      if (keyHash.empty() && protocol.empty())
+         std::cout << "Cluster has been cleared." << std::endl;
+      else
+         std::cerr << "An unknown error occurred, and the cluster was not cleared."
+                      "All nodes should be offline when running this command." << std::endl;
+   }
+
+   return Success();
+}
+
 int main(int argc, char * const argv[])
 {
    try
@@ -326,6 +424,33 @@ int main(int argc, char * const argv[])
             return EXIT_FAILURE;
          }
       }
+      else if (options.command() == "stop-node")
+      {
+         Error error = stopNode();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "list-nodes")
+      {
+         Error error = listNodes();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "refresh-cluster")
+      {
+         Error error = refreshCluster();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
       else
       {
          LOG_ERROR_MESSAGE("Invalid command: " + options.command());
@@ -338,4 +463,3 @@ int main(int argc, char * const argv[])
    // if we got this far we had an unexpected exception
    return EXIT_FAILURE;
 }
-

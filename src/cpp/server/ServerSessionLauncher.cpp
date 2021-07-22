@@ -52,6 +52,7 @@
 
 #include <session/SessionOptionsOverlay.hpp>
 
+#include "../load_balancer/LoadBalancer.hpp"
 #include "ServerUserProfiles.hpp"
 #include "ServerActivation.hpp"
 #include "ServerPAMAuth.hpp"
@@ -610,6 +611,35 @@ void applyLicenseWarning(r_util::SessionLaunchProfile& profile)
    profile.config.environment.push_back({kRStudioSessionUserLicenseSoftLimitReached, "1"});
 }
 
+void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Array nodes = load_balancer::getAllNodes();
+   json::JsonRpcResponse response;
+   response.setResult(nodes);
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
+void stopNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   load_balancer::stopNode();
+   json::JsonRpcResponse response;
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
+void clearCluster(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Object cluster = load_balancer::clearCluster();
+   json::JsonRpcResponse response;
+   response.setResult(cluster);
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
 Error enqueueSessionLaunch(
       boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
       UidType serverUserUid,
@@ -820,12 +850,25 @@ Error initialize()
                            boost::bind(addUser, _2),
                            false);
 
-   // uri handler for setting amin status of existing user - this lets other admins
+   // uri handler for setting admin status of existing user - this lets other admins
    // ensure that the user does not have to be part of the admin group in order
    // to use the admin panel
    session_rpc::addHandler("/set-admin",
                            boost::bind(setAdmin, _2),
                            false);
+
+   // uri handler for getting the status of all load balancer nodes
+   session_rpc::addHandler("/all-nodes",
+                           boost::bind(getAllNodes, _2));
+
+   // uri handler for stopping the current load balance node
+   session_rpc::addHandler("/stop-node",
+                           boost::bind(stopNode, _2),
+                           false);
+
+   // uri handler for clearing the load balance cluster settings
+   session_rpc::addHandler("/clear-cluster",
+                           boost::bind(clearCluster, _2));
 
    return Success();
 }
