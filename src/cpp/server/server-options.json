@@ -6,7 +6,7 @@
       "configFile": "rserver.conf",
       "docDescription": "The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of the `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect RStudio Server.",
       "outputSourceFile": "server/include/server/ServerOptions.gen.hpp",
-      "outputDocFile": "../../docs/server/rserver-config.Rmd.in",
+      "outputDocFile": "../../docs/server/rstudio_server_configuration/rserver_conf.qmd",
       "additionalIncludes": [
          "<boost/regex.hpp>", 
          "<boost/utility.hpp>",
