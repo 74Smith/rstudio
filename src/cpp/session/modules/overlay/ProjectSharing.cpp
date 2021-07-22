@@ -347,10 +347,10 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    // invoke the RPC
    json::Value aclResult;
-   error = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
-   if (error)
+   Error aclError = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
+   if (aclError)
    {
-      LOG_ERROR(error);
+      LOG_ERROR(aclError);
    }
    else
    {
@@ -393,6 +393,12 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
                                                         module_context::activeSession().id()));
    if (error)
       LOG_ERROR(error);
+
+   // if an error occurred while applying the ACL spec, return that to the user
+   if (aclError)
+   {
+      return aclError;
+   }
 
    pResponse->setResult(aclResult);
    return Success();
