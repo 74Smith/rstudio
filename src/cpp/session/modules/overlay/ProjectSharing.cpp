@@ -628,33 +628,32 @@ void onPermissionsChanged(const core::FilePath file)
    aclSpec[kAclRequestUid]    = static_cast<int>(::geteuid());
    aclSpec[kAclObjects]       = objects;
 
-   // invoke the RPC
+   // invoke the RPC; do this asynchronously since this is a best effort operation
    json::Value aclResult;
-   error = server_rpc::invokeServerRpc(kAclEndpoint,
-                                      aclSpec,
-                                      &aclResult);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
+   server_rpc::invokeServerRpcAsync(kAclEndpoint, aclSpec,
+      [file](const json::Value& aclResult)
+      {
+         // check to see whether it succeeded
+         bool succeeded = false;
+         if (aclResult.isObject())
+         {
+            Error error = json::readObject(aclResult.getObject(), kAclResultSucceeded, succeeded);
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
+         }
 
-   // check to see whether it succeeded
-   bool succeeded = false;
-   if (aclResult.isObject())
-   {
-      error = json::readObject(aclResult.getObject(), kAclResultSucceeded, succeeded);
-      if (error)
+         if (!succeeded)
+         {
+            LOG_WARNING_MESSAGE("Failed to reset ACL permission mask on " + 
+                  file.getAbsolutePath());
+         }
+      },
+      [](const Error& error)
       {
          LOG_ERROR(error);
-      }
-   }
-
-   if (!succeeded)
-   {
-      LOG_WARNING_MESSAGE("Failed to reset ACL permission mask on " + 
-            file.getAbsolutePath());
-   }
+      });
 }
 
 void onClientInit()
