@@ -864,9 +864,12 @@ Error verifySession(const std::string& cluster,
    error = verifyJobExitCode(pJob, true);
    if (error)
    {
+      // Print this part first in case getJobOutput hangs
+      std::cout << "Error starting job: " + error.asString() << std::endl;
+      std::cout << "Job output: " << std::endl;
+
       std::string jobOutput = getJobOutput(pJob);
-      std::cout << "Job output: " << std::endl <<
-                   "---------------------------------------------------"
+      std::cout << "---------------------------------------------------"
                 << std::endl << jobOutput << std::endl <<
                    "---------------------------------------------------"
                 << std::endl;
