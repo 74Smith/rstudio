@@ -15,65 +15,144 @@
 
 #include "Config.hpp"
 
-#include <set>
 #include <iostream>
+#include <set>
 
-#include <boost/regex.hpp>
-#include <boost/foreach.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/foreach.hpp>
+#include <boost/format.hpp>
+#include <boost/regex.hpp>
 
-#include <core/Log.hpp>
-#include <core/FileSerializer.hpp>
 #include <core/Algorithm.hpp>
+#include <core/DistributedEvents.hpp>
+#include <core/FileSerializer.hpp>
+#include <core/Log.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 #include <shared_core/SafeConvert.hpp>
+#include <shared_core/json/Json.hpp>
 
+#include "CityHash.hpp"
+#include "Common.hpp"
+#include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
+#include "../ServerDistributedEvents.hpp"
 
 using namespace rstudio::core;
+using namespace rstudio::core::database;
 
-namespace rstudio {
+namespace rstudio { 
 namespace server {
 namespace load_balancer {
 
+namespace errc {
+
+enum errc_t
+{
+   Success = 0,
+   InitError = 1
+};
+
+const std::string& lbCategory()
+{
+   static const std::string category = "load_balancer_error";
+   return category;
+}
+} // namespace errc
+
 namespace {
+
+const std::string kConfigErrorDescription =
+   "Load balancing requires nodes to be able to accurately update the database; "
+   "load balancing has not been configured.";
 
 Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
-   std::string configPath = core::system::xdg::systemConfigFile(kLoadBalancerConfig)
+   std::string configPath =
+       core::system::xdg::systemConfigFile(kLoadBalancerConfig)
            .getAbsolutePath();
-   return systemError(
-      boost::system::errc::protocol_error,
-      "Invalid line in " + configPath + " config file: " +
-      line + "; Lines must either be section headers or a "
-      "value within a section.",
-      location);
+   return systemError(boost::system::errc::protocol_error,
+                      "Invalid line in " + configPath +
+                          " config file: " + line +
+                          "; Lines must either be section headers or a "
+                          "value within a section.",
+                      location);
 }
 
 } // anonymous namespace
-
 
 Error Config::read()
 {
    LOCK_MUTEX(mutex_)
    {
       // clear existing data
+      cluster_ = Cluster();
       localNode_ = Node();
       nodes_.clear();
-      ipAddresses_.clear();
       balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
       diagnostics_ = DiagnosticsNone;
+      ptrConnection_ = server_core::database::getConnection();
 
-      // check for load balancer config file
+      bool clusterExistsPriorToNode = clusterInitialized();
+
+      // check for load balancer node config file
       FilePath configFile = core::system::xdg::findSystemConfigFile(
             "load balancing configuration", kLoadBalancerConfig);
+      if (!configFile.exists())
+      {
+         if (clusterExistsPriorToNode)
+         {
+            LOG_WARNING_MESSAGE("A load balancing cluster exists in the database, but a "
+                                "load balancing config file was not found at " +
+                                configFile.getAbsolutePath() + ". Load balancing is not "
+                                "configured for this node, but other nodes may be accessing "
+                                "and modifying its data and filesystem, leading to unexpected "
+                                "behavior."
+                                "A minimum of an empty config file is required on each node.");
+         }
+         return Success();
+      }
+
+      // Querying for and updating the cluster is all performed in a single transaction with a lock
+      // to prevent multiple nodes trying to update the cluster at the same time.
+      // The lock is automatically released at the end of the transaction.
+      Transaction transaction(ptrConnection_);
+      Query query = ptrConnection_->query(lockClusterSQL());
+      ptrConnection_->execute(query);
+
+      Error error = initCluster();
+      if (error)
+      {
+         error.addProperty("description", kConfigErrorDescription);
+         return error;
+      }
+      readNodes(&nodes_, ptrConnection_);
+
+      // If this node did not insert the cluster into the database, but will be the first node
+      // Online, allow it to update the cluster's database table
+      if (clusterExistsPriorToNode && !server::options().serverOffline())
+      {
+         auto it = std::find_if(nodes_.begin(),
+                                nodes_.end(),
+                                [](const Node& value)
+                                { return value.dbStatus == DbNodeStatus::Online; });
+         if (it == nodes_.end())
+         {
+            Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
+            updateCluster(cluster);
+         }
+      }
+      transaction.commit();
+
+
+      std::string wwwHostName;
       if (configFile.exists())
       {
          // determine the port we are listening on
@@ -92,7 +171,8 @@ Error Config::read()
          std::string diagnostics;
          std::string connectionTimeout;
          std::string verifySslCerts;
-         BOOST_FOREACH(const std::string& line, lines)
+         std::vector<Node> legacyNodes;
+         for (const std::string& line: lines)
          {
             // skip comments
             if (boost::algorithm::starts_with(line, "#"))
@@ -107,19 +187,37 @@ Error Config::read()
                if (name == "config" || name == "nodes")
                {
                   section = name;
-               }
-               else
-               {
-                  return systemError(
-                      boost::system::errc::protocol_error,
-                      "Unknown section name in "
-                      kLoadBalancerConfig ": '" + name + "'.",
-                      ERROR_LOCATION);
+
+                  if (section == "config")
+                  {
+                     LOG_INFO_MESSAGE(
+                         "[config] section title is no longer required in " +
+                         configFile.getAbsolutePath());
+                  }
+                  else
+                  {
+                     LOG_WARNING_MESSAGE("The current Load-Balancing configuration "
+                                         "is no longer used. "
+                                         "Please reference the Admin guide to update "
+                                         "your configuration to avoid "
+                                         "future errors.");
+                  }
                }
             }
-            else if (section == "config")
+            else if (section == "nodes")
             {
-               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-]+)");
+               // We will temporarily attempt to parse this in case it helps us
+               // determine the node's hostname to prevent clients from having
+               // lots of upgrade errors
+               Node node = resolveNode(-1, cluster_, line);
+               if (!node.empty())
+               {
+                  legacyNodes.push_back(node);
+               }
+            }
+            else if (section == "config" || section.empty())
+            {
+               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-\\.]+)");
                boost::smatch matches;
                if (boost::regex_match(line, matches, re))
                {
@@ -140,11 +238,16 @@ Error Config::read()
                   {
                      verifySslCerts = matches[2];
                   }
+                  else if (name == "www-host-name")
+                  {
+                     wwwHostName = matches[2];
+                  }
                   else
                   {
                      return systemError(
                          boost::system::errc::protocol_error,
-                         "Unrecognized field in [config] section: " + name,
+                         "Unrecognized field: " + name + " in load_balancer file: " +
+                            configFile.getAbsolutePath(),
                          ERROR_LOCATION);
                   }
                }
@@ -153,62 +256,52 @@ Error Config::read()
                   return invalidLineError(line, ERROR_LOCATION);
                }
             }
-            else if (section == "nodes")
-            {
-               Node node = resolveNode(line, wwwPort);
-               if (!node.empty())
-               {
-                  nodes_.push_back(node);
-                  ipAddresses_.insert(node.ipv4);
-               }
-               else
-               {
-                  LOG_WARNING_MESSAGE(
-                     "Invalid node specifier found in "
-                     kLoadBalancerConfig ": '" + line + "'. This "
-                     "node will be ignored.");
-               }
-            }
             else
             {
                return invalidLineError(line, ERROR_LOCATION);
             }
          }
 
-         // determine the local ip
-         std::vector<core::system::posix::IpAddress> addresses;
-         error = core::system::ipAddresses(&addresses);
-         if (error)
-            return error;
-         BOOST_FOREACH(const core::system::posix::IpAddress address, addresses)
+         // If legacy [nodes] section exists in config file, attempt to parse
+         // hostname from that. This code should eventually be removed.
+         if (wwwHostName.empty() && !legacyNodes.empty())
          {
-            // create a temporary "node" that represents this host
-            Node localNode(address.Name, address.Address, wwwPort);
-
-            // find the node in the cluster that corresponds to it, if we can
-            auto clusterNode = std::find(nodes_.begin(), nodes_.end(), localNode);
-            if (clusterNode != nodes_.end())
+            // determine the local ip
+            std::vector<core::system::posix::IpAddress> addresses;
+            error = core::system::ipAddresses(&addresses);
+            if (error)
+               return error;
+            BOOST_FOREACH (const core::system::posix::IpAddress address,
+                           addresses)
             {
-               // note that we need to use the node we found in the cluster (not the temporary node)
-               // since it will have the external hostname
-               localNode_ = *clusterNode;
-               break;
+               // create a temporary "node" that represents this host
+               Node localNode(address.Name, address.Address, wwwPort);
+
+               // find the node in the cluster that corresponds to it, if we can
+               auto clusterNode =
+                   std::find(legacyNodes.begin(), legacyNodes.end(), localNode);
+               if (clusterNode != legacyNodes.end())
+               {
+                  // note that we need to use the node we found in the cluster
+                  // (not the temporary node) since it will have the external
+                  // hostname
+                  wwwHostName = clusterNode->host + ":" + clusterNode->port;
+                  LOG_INFO_MESSAGE("Attempting to initialize node from legacy configuration with " + wwwHostName);
+                  break;
+               }
             }
          }
-
-         // fatal error if we don't have a local ip
-         if (localNode_.empty())
+         else if (!wwwHostName.empty())
          {
-            return systemError(
-              boost::system::errc::address_not_available,
-              "Load balancer configuration error: This server's address and "
-              "port were not found within the list of available nodes. "
-              "Please ensure that the nodes defined in "
-              kLoadBalancerConfig " include one of this machine's "
-              "addresses (use the ifconfig or ip address utility to enumerate the addresses)",
-              ERROR_LOCATION);
+            LOG_INFO_MESSAGE("Attempting to initialize node from wwwHostName: " + wwwHostName);
          }
 
+         error = initLocalNode(wwwHostName);
+         if (error)
+         {
+            error.addProperty("description", kConfigErrorDescription);
+            return error;
+         }
          // do additional validation
          if (!balancer.empty())
          {
@@ -225,21 +318,24 @@ Error Config::read()
                if (!balancerScript_.exists())
                {
                   return systemError(
-                    boost::system::errc::no_such_file_or_directory,
-                    "The load balancer type is 'custom' however the balancer "
-                    "script  (" + balancerScript_.getAbsolutePath() + ") is "
-                    "missing.",
-                    ERROR_LOCATION);
+                      boost::system::errc::no_such_file_or_directory,
+                      "The load balancer type is 'custom' however the balancer "
+                      "script  (" +
+                          balancerScript_.getAbsolutePath() +
+                          ") is "
+                          "missing.",
+                      ERROR_LOCATION);
                }
             }
             else
             {
                return systemError(
-                 boost::system::errc::invalid_argument,
-                 "Invalid value (" + balancer + ") for balancer in "
-                 kLoadBalancerConfig " (valid values are 'sessions', "
-                 "'system-load', 'user-hash', or 'custom')",
-                 ERROR_LOCATION);
+                   boost::system::errc::invalid_argument,
+                   "Invalid value (" + balancer +
+                       ") for balancer in " kLoadBalancerConfig
+                       " (valid values are 'sessions', "
+                       "'system-load', 'user-hash', or 'custom')",
+                   ERROR_LOCATION);
             }
          }
          else
@@ -260,10 +356,11 @@ Error Config::read()
             else
             {
                return systemError(
-                 boost::system::errc::invalid_argument,
-                 "Invalid value (" + diagnostics + ") for diagnostics in "
-                 kLoadBalancerConfig " (valid values are 'stderr' and 'tmp')",
-                 ERROR_LOCATION);
+                   boost::system::errc::invalid_argument,
+                   "Invalid value (" + diagnostics +
+                       ") for diagnostics in " kLoadBalancerConfig
+                       " (valid values are 'stderr' and 'tmp')",
+                   ERROR_LOCATION);
             }
          }
          else
@@ -288,64 +385,179 @@ Error Config::read()
             verifySslCerts_ = true;
          else
             verifySslCerts_ = (verifySslCerts != "0");
+      }
 
-         // validate that there is a secure-cookie-key and that it
-         // has the correct permissions
-         // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
-         // sudo chmod 0600 /etc/rstudio/secure-cookie-key
-         FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
-         FilePath cookieKey = cookieKeyOverride.isEmpty() ?
-                                 core::system::xdg::findSystemConfigFile(
-                                       "secure cookie key", 
-                                       "secure-cookie-key") :
-                                 cookieKeyOverride;
-         if (cookieKey.exists())
+      // validate that there is a secure-cookie-key and that it
+      // has the correct permissions
+      // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
+      // sudo chmod 0600 /etc/rstudio/secure-cookie-key
+      FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
+      FilePath cookieKey = cookieKeyOverride.isEmpty() ?
+                              core::system::xdg::findSystemConfigFile(
+                                    "secure cookie key", 
+                                    "secure-cookie-key") :
+                              cookieKeyOverride;
+      if (cookieKey.exists())
+      {
+         using namespace core::system;
+         FileMode fileMode = FileMode::USER_READ_WRITE_ALL_READ;
+         Error error = cookieKey.getFileMode(fileMode);
+         if (error && (error.getCode() != boost::system::errc::not_supported))
+            return error;
+
+         if (fileMode != FileMode::USER_READ_WRITE)
          {
-            using namespace core::system;
-            FileMode fileMode = FileMode::USER_READ_WRITE_ALL_READ;
-            Error error = cookieKey.getFileMode(fileMode);
-            if (error && (error.getCode() != boost::system::errc::not_supported))
-               return error;
-
-            if (fileMode != FileMode::USER_READ_WRITE)
+            error = updateNodeStatus(CookieInvalidPermissions);
+            if (error)
+               LOG_ERROR(error);
+            return systemError(
+                boost::system::errc::permission_denied,
+                "The config file " + cookieKey.getAbsolutePath() +
+                    " must have "
+                    "user read/write permissions (to protect its contents). "
+                    "Please change it's permissions to user read/write as "
+                    "follows: sudo chmod 0600 " +
+                    cookieKey.getAbsolutePath(),
+                ERROR_LOCATION);
+         }
+         // If we did not insert the cluster, validate our key against the cluster's
+         if (clusterExistsPriorToNode)
+         {
+            uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
+                                     http::secure_cookie::getKey().length());
+            if (std::to_string(hash) != cluster_.keyHash)
             {
-               return systemError(
-                  boost::system::errc::permission_denied,
-                  "The config file " + cookieKey.getAbsolutePath() + " must have "
-                  "user read/write permissions (to protect its contents). "
-                  "Please change it's permissions to user read/write as "
-                  "follows: sudo chmod 0600 " + cookieKey.getAbsolutePath(),
-                  ERROR_LOCATION);
+               error = updateNodeStatus(CookieInvalidHash);
+               if (error)
+                  LOG_ERROR(error);
+               return Error(boost::system::errc::protocol_error,
+                            "Could not verify Node's secure cookie key. If the Cluster's key needs "
+                               " to be updated, run 'rstudio-server reset-cookie-key'.",
+                            ERROR_LOCATION);
             }
          }
+      }
+      else
+      {
+         error = updateNodeStatus(CookieMissing);
+         if (error)
+            LOG_ERROR(error);
+         return systemError(
+             boost::system::errc::no_such_file_or_directory,
+             "The config file " + cookieKey.getAbsolutePath() +
+                 " must be "
+                 "provided for all servers defined as load-balancer nodes. "
+                 "Create this file, write a unique key (e.g. a uuid) into "
+                 "it "
+                 "and change it's file permissions to user read/write "
+                 "as follows: sudo chmod 0600 " +
+                 cookieKey.getAbsolutePath(),
+             ERROR_LOCATION);
+      }
+
+      if (localNode_.dbStatus == DbNodeStatus::Starting)
+      {
+         if (server::options().serverOffline())
+            error = updateNodeStatus(DbNodeStatus::Offline);
          else
+            error = updateNodeStatus(DbNodeStatus::Online);
+         if (error)
          {
-            return systemError(
-               boost::system::errc::no_such_file_or_directory,
-               "The config file " + cookieKey.getAbsolutePath() + " must be "
-               "provided for all servers defined as load-balancer nodes. "
-               "Create this file, write a unique key (e.g. a uuid) into it "
-               "and change it's file permissions to user read/write "
-               "as follows: sudo chmod 0600 " + cookieKey.getAbsolutePath(),
-               ERROR_LOCATION);
+            error.addProperty("description", kConfigErrorDescription);
+            return error;
          }
       }
+
+      // read nodes again to get our latest updates
+      nodes_.clear();
+      readNodes(&nodes_, ptrConnection_);
    }
    END_LOCK_MUTEX
 
    return Success();
 }
 
+Error Config::updateNodeStatus(const DbNodeStatus& status)
+{
+   if (localNode_.dbStatus == status)
+      return Success();
+
+   localNode_.dbStatus = status;
+   Error error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
+   if (error)
+   {
+      error.addProperty("description", "Could not update node status to " +
+                        localNode_.getDbStatus() + ". Database may contain inaccurate status.");
+      return error;
+   }
+
+   return Success();
+}
+
+void Config::readNodeUpdate(const Node& node)
+{
+   LOCK_MUTEX(mutex_)
+   {
+      auto it = std::find_if(nodes_.begin(), nodes_.end(), [node](const Node& value)
+      {
+         return value.id == node.id;
+      });
+      if (it == nodes_.end())
+      {
+         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                          " has joined the cluster.");
+         nodes_.push_back(node);
+      }
+      else
+      {
+         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                          " has been updated.");
+         *it = node;
+      }
+   }
+   END_LOCK_MUTEX
+}
+
+Cluster Config::cluster() const
+{
+   Cluster cluster;
+   LOCK_MUTEX(mutex_) { cluster = cluster_; }
+   END_LOCK_MUTEX
+
+   return cluster;
+}
+
 Node Config::localNode() const
 {
    Node localNode;
-   LOCK_MUTEX(mutex_)
-   {
-      localNode = localNode_;
-   }
+   LOCK_MUTEX(mutex_) { localNode = localNode_; }
    END_LOCK_MUTEX
 
    return localNode;
+}
+
+Error Config::clearCluster()
+{
+   LOCK_MUTEX(mutex_)
+   {
+      cluster_ = Cluster();
+      Error error = updateClusterDb(cluster_, ptrConnection_);
+      if (error)
+         return error;
+   }
+   END_LOCK_MUTEX
+
+   return Success();
+}
+
+// public wrapper function for safely updating the node's status to offline
+void Config::stopLocalNode()
+{
+   LOCK_MUTEX(mutex_)
+   {
+      config().updateNodeStatus(DbNodeStatus::Offline);
+   }
+   END_LOCK_MUTEX
 }
 
 std::set<std::string> Config::ipAddresses() const
@@ -353,7 +565,10 @@ std::set<std::string> Config::ipAddresses() const
    std::set<std::string> ipAddresses;
    LOCK_MUTEX(mutex_)
    {
-      ipAddresses = ipAddresses_;
+      for (const Node& node: nodes_)
+      {
+         ipAddresses.insert(node.ipv4);
+      }
    }
    END_LOCK_MUTEX
 
@@ -365,7 +580,7 @@ std::set<std::string> Config::hosts() const
    std::set<std::string> hosts;
    LOCK_MUTEX(mutex_)
    {
-      BOOST_FOREACH(const Node& node, nodes_)
+      for (const Node& node: nodes_)
       {
          hosts.insert(node.toString());
       }
@@ -378,7 +593,7 @@ std::set<std::string> Config::hosts() const
 Balancer Config::balancer() const
 {
    Balancer balancer = BalancerSessions;
-   LOCK_MUTEX(mutex_)
+   LOCK_MUTEX(mutex_) 
    {
       balancer = balancer_;
    }
@@ -390,7 +605,7 @@ Balancer Config::balancer() const
 FilePath Config::balancerScript() const
 {
    FilePath balancerScript;
-   LOCK_MUTEX(mutex_)
+   LOCK_MUTEX(mutex_) 
    {
       balancerScript = balancerScript_;
    }
@@ -410,7 +625,6 @@ Diagnostics Config::diagnostics() const
    END_LOCK_MUTEX
 
    return diagnostics;
-
 }
 
 boost::posix_time::time_duration Config::connectionTimeout() const
@@ -439,6 +653,161 @@ bool Config::verifySslCerts() const
    return verifySslCerts;
 }
 
+
+Error Config::initCluster()
+{
+   if (!clusterInitialized())
+   {
+      cluster_ =
+          resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
+
+      Query query = ptrConnection_
+              ->query("INSERT INTO cluster(id, key_hash, protocol) VALUES (:id, :keyHash, :protocol)")
+              .withInput(cluster_.id)
+              .withInput(cluster_.keyHash)
+              .withInput(cluster_.getProtocolAsString());
+      Error error = ptrConnection_->execute(query);
+      if (error)
+      {
+         error.addProperty("description", "Could not insert cluster table");
+         return error;
+      }
+   }
+   else if (cluster_.keyHash.empty() || cluster_.protocol == ClusterProtocol::Undefined)
+   {
+      Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
+      updateCluster(cluster);
+   }
+
+   return Success();
+}
+
+bool Config::clusterInitialized()
+{
+   if (!cluster_.empty())
+      return true;
+
+   Error error = readCluster(&cluster_, ptrConnection_);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not verify cluster is initialized");
+      LOG_ERROR(error);
+   }
+
+   return !cluster_.empty();
+}
+
+Error Config::updateCluster(const Cluster& cluster)
+{
+   if (clusterInitialized())
+   {
+      if (cluster_.keyHash != cluster.keyHash ||
+          (cluster_.protocol != cluster.protocol ||
+           cluster_.protocol == ClusterProtocol::Undefined))
+      {
+         cluster_ = cluster;
+         Error error = updateClusterDb(cluster_, ptrConnection_);
+         if (error)
+            return error;
+      }
+   }
+   return Success();
+}
+
+Error Config::initLocalNode(const std::string& wwwHostName)
+{
+   if (!localNodeInitialized(wwwHostName))
+   {
+      if (!clusterInitialized())
+      {
+         return (Error(errc::lbCategory(),
+                       errc::InitError,
+                       "Cluster must be initiated before node.",
+                       ERROR_LOCATION));
+      }
+
+      localNode_ =
+          resolveNode(getNextId(nodes_), cluster_, wwwHostName);
+      Error error = execAndProcessQuery(ptrConnection_, insertNodeSQL(localNode_));
+      if (error)
+      {
+         error.addProperty("description", "Could not insert node " + localNode_.id + " into database.");
+         return error;
+      }
+   }
+   else
+   {
+      Error error;
+      if (!server::options().serverOffline())
+         error = updateNodeStatus(DbNodeStatus::Starting);
+      else // update status, just in case 
+         error = updateNodeStatus(DbNodeStatus::Offline);
+
+      if (error)
+         return error;
+
+      if (localNode_.ipv4.empty())
+      {
+         resolveIpv4(&localNode_);
+         if (!server::options().serverOffline())
+            error = updateNodeStatus(DbNodeStatus::Starting);
+      }
+      if (error)
+         return error;
+   }
+
+   return Success();
+}
+
+bool Config::localNodeInitialized(const std::string& wwwHostName)
+{
+   if (!localNode_.empty())
+      return true;
+
+   Node node = resolveNode(-1, cluster_, wwwHostName);
+   std::vector<Node> nodes;
+   Error error = readNodes(node.host, node.port, &nodes, ptrConnection_);
+   if (error)
+   {
+      error.addProperty("description", "Could not verify node is initialized");
+      LOG_ERROR(error);
+   }
+   if (!nodes.empty())
+   {
+      localNode_ = *nodes.begin();
+      if (nodes.size() > 1)
+      {
+         LOG_WARNING_MESSAGE("Attempted to read node with with address " +
+                             node.host + ":" + node.port +
+                             ", and found multiple nodes in database. Using first node ID " +
+                             localNode_.id);
+      }
+   }
+
+   return !localNode_.empty();
+}
+
+std::vector<Node> Config::onlineNodes(const Node& priorityNode) const
+{
+   std::vector<Node> nodes;
+
+   if (!priorityNode.empty())
+      nodes.push_back(priorityNode);
+
+   LOCK_MUTEX(mutex_)
+   {
+      for (const Node& node: nodes_)
+      {
+         if (node.dbStatus == DbNodeStatus::Online)
+            nodes.push_back(node);
+      }
+   }
+   END_LOCK_MUTEX
+
+   return nodes;
+}
+
 std::vector<Node> Config::nodes(const Node& priorityNode) const
 {
    std::vector<Node> nodes;
@@ -448,7 +817,7 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
 
    LOCK_MUTEX(mutex_)
    {
-      BOOST_FOREACH(const Node& node, nodes_)
+      for (const Node& node: nodes_)
       {
          if (node != priorityNode)
             nodes.push_back(node);
@@ -459,7 +828,6 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
    return nodes;
 }
 
-
 std::ostream& operator<<(std::ostream& os, const Config& config)
 {
    os << "local-node = " << config.localNode().toString() << std::endl;
@@ -469,14 +837,14 @@ std::ostream& operator<<(std::ostream& os, const Config& config)
    os << std::endl;
 
    os << "[nodes]" << std::endl;
-   BOOST_FOREACH(const Node& node, config.nodes())
+   for (const Node& node: config.nodes())
    {
       os << node.toString() << std::endl;
    }
    os << std::endl;
 
    os << "[ip-addresses]" << std::endl;
-   BOOST_FOREACH(const std::string& ip, config.ipAddresses())
+   for (const std::string& ip: config.ipAddresses())
    {
       os << ip << std::endl;
    }

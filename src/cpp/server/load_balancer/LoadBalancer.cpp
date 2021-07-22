@@ -23,6 +23,7 @@
 
 #include <shared_core/Error.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/DistributedEvents.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -41,6 +42,7 @@
 #include <server_core/ServerDatabase.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerScheduler.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/ServerSessionManager.hpp>
@@ -52,11 +54,15 @@
 
 #include "Common.hpp"
 #include "Config.hpp"
+#include "LoadBalancerDb.hpp"
 #include "NodeStatus.hpp"
 #include "NodeSelector.hpp"
 #include "SessionProxy.hpp"
+#include "../ServerDistributedEvents.hpp"
+#include "../ServerSessionRpc.hpp"
 
 using namespace rstudio::core;
+using namespace rstudio::core::database;
 
 namespace rstudio {
 namespace server {
@@ -173,6 +179,18 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    return true;
 }
 
+json::Object nodeAsJson(const Node& node)
+{
+   json::Object obj;
+   obj["id"] = node.id;
+   obj["host"] = node.host;
+   obj["ipv4"] = node.ipv4;
+   obj["port"] = node.port;
+   obj["lastSeen"] = node.lastSeen;
+   obj["status"] = node.getDbStatus();
+
+   return obj;
+}
 } // anonymous namespace
 
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
@@ -205,6 +223,26 @@ bool isLoadBalanced()
    return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
 
+Error distributeNodeStatus()
+{
+   if (!config().localNode().empty())
+   {
+      // create and send update node event
+      Node node = config().localNode();
+      json::Object data = nodeAsJson(node);
+      DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
+
+      LOG_INFO_MESSAGE("Emit node update distributed event from " + node.id + " (" + node.host + "): " + node.getDbStatus());
+      Error error = core::distributed_events::emitDistributedEvent(
+          kDistEvtTargetServer, kDistEvtTargetServer, event);
+
+      if (error)
+         return error;
+   }
+
+   return Success();
+}
+
 bool reloadConfiguration()
 {
    LOG_INFO_MESSAGE("Reloading load-balancer configuration...");
@@ -218,9 +256,79 @@ bool reloadConfiguration()
    else
    {
       LOG_INFO_MESSAGE("Successfully reloaded load-balancer configuration");
+
+      // announce ourselves to the other nodes
+      Error error = distributeNodeStatus();
+      if (error)
+      {
+         error.addProperty("description",
+            "Attempt to notify other nodes of our status after the reloaded configuration failed.");
+      }
    }
 
    return !static_cast<bool>(error);
+}
+
+json::Array getAllNodes()
+{
+   boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
+   Cluster cluster;
+   Error error = readCluster(&cluster, connection);
+   if (error)
+      LOG_ERROR(error);
+
+   std::vector<Node> nodes;
+   error = readNodes(&nodes, connection);
+   if (error)
+      LOG_ERROR(error);
+
+   json::Array jsonNodes;
+   std::string protocol = cluster.getProtocolAsString();
+   for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
+   {
+      json::Object node = nodeAsJson(*it);
+      node["protocol"] = protocol;
+      jsonNodes.push_back(node);
+   }
+   return jsonNodes;
+}
+
+json::Object clearCluster()
+{
+   Error error = config().clearCluster();
+   if (error)
+      LOG_ERROR(error);
+
+   json::Object cluster;
+   cluster["keyHash"] = config().cluster().keyHash;
+   cluster["protocol"] = config().cluster().getProtocolAsString();
+   return cluster;
+}
+
+void handleDistributedEvent(const DistributedEvent& event)
+{
+   const json::Object& data = event.data();
+
+   if (event.type() == DistEvtServerNodeUpdate)
+   {
+      LOG_INFO_MESSAGE("Received node update distributed event");
+      std::string id, host, ipv4, port, lastSeen, status;
+      Error error = json::readObject(data,
+                                     "id", id,
+                                     "host", host,
+                                     "ipv4", ipv4,
+                                     "port", port,
+                                     "lastSeen", lastSeen,
+                                     "status", status);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      Node node(id, host, ipv4, port, lastSeen, status);
+      config().readNodeUpdate(node);
+   }
 }
 
 Error initialize()
@@ -260,12 +368,36 @@ Error initialize()
       // conditions whereby an R session is created simultaneous on more
       // than one node)
       sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
+
+      // add an event handler to learn about status changes from nodes
+      // that happen after the initial database read
+      distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
+
+      // schedule distributed event to announce ourselves to the other nodes
+      // once the http server is started
+      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+         boost::posix_time::seconds(5), 
+         []()
+         {
+            Error error = distributeNodeStatus();
+            if (error)
+            {
+               error.addProperty("description",
+                  "Attempt to notify other nodes of this node's status failed.");
+            }
+            return false;
+         },
+         true
+      )));
    }
 
    return Success();
 }
 
-
+void stopNode()
+{
+   config().stopLocalNode();
+}
 
 } // namespace load_balancer
 } // namespace server
