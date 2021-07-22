@@ -504,14 +504,14 @@ void Config::readNodeUpdate(const Node& node)
       });
       if (it == nodes_.end())
       {
-         DIAGNOSTICS("Received Distributed Event that node " + node.id +
-                     " has joined the cluster.");
+         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                          " has joined the cluster.");
          nodes_.push_back(node);
       }
       else
       {
-         DIAGNOSTICS("Received Distributed Event that node " + node.id +
-                     " has been updated.");
+         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                          " has been updated.");
          *it = node;
       }
    }
