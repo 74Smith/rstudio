@@ -33,9 +33,11 @@ cd docs/server
 docker build --tag rstudio/docs .
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
 
-# Pass whatever values you like to these variables. They will get end up in _variables.yml
 cmake -E env RSTUDIO_VERSION_MAJOR=7 RSTUDIO_VERSION_MINOR=14 RSTUDIO_VERSION_PATCH=2021 RSTUDIO_VERSION_SUFFIX=1809 cmake .
 ```
+
+This command populates the version number that appears in the final docs. 
+This will show up in `_variables.yml` and `_quarto.yml`.
 
 Note that the above `cmake` command needs to be run in the `docs/server` folder.
 Afterwards, exit the container, reenter the container from the project root directory, and `cd` back to the Quarto docs directory before running `make` to mimic the build pipeline on Jenkins: 
