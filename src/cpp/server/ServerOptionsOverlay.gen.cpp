@@ -166,6 +166,9 @@ void Options::addOverlayOptions(
       (kLauncherSessionsCallbackVerifySslCerts,
       value<std::string>(&overlayOptions_[kLauncherSessionsCallbackVerifySslCerts])->default_value("1"),
       "Indicates whether or not to enforce SSL certificate verification of the server when Launcher sessions communicate back via the callback address.")
+      (kLauncherSessionsCallbackTimeout,
+      value<std::string>(&overlayOptions_[kLauncherSessionsCallbackTimeout])->default_value("10"),
+      "The number of seconds to wait before timing out a connection from a Launcher session to the callback address.")
       (kLauncherSessionsContainerImage,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerImage])->default_value(""),
       "Specifies the default container image to use for Launcher sessions. Only applicable for container-based job systems (e.g. Kubernetes).")

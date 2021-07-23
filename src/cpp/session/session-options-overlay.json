@@ -108,6 +108,13 @@
             "description": "Indicates whether or not to enforce SSL certificate verification for connections to rserver."
          },
          {
+            "name": {"constant": "kRServerConnectionTimeout", "value": "rserver-connection-timeout"},
+            "type": "int",
+            "defaultValue": 10,
+            "isHidden": true,
+            "description": "The timeout, in seconds, to use when connecting to rserver."
+         },
+         {
             "name": {"constant": "kCloudFolderEnabled", "value": "cloud-folder-enabled"},
             "type": "bool",
             "defaultValue": false,

@@ -169,13 +169,13 @@ Indicates whether or not to restrict the directories that can be viewed within t
 Type: bool  
 Default: `0  `
   
-#### **directory-view-whitelist**   
+#### **directory-view-allow-list**   
 Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:).  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **session-env-var-save-blacklist**   
+#### **session-ephemeral-env-vars**   
 Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:).  
   
 Type: string  
@@ -550,5 +550,4 @@ Specifies the amount of hours to wait before forcefully killing a running sessio
 Type: int  
 Default: `0  `
   
-
 

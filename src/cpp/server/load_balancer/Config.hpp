@@ -97,6 +97,8 @@ public:
 
    bool verifySslCerts() const;
 
+   bool isValidNode(const std::string hostName) const;
+
 private:
    core::Error initCluster();
    bool clusterInitialized();

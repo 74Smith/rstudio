@@ -13,6 +13,8 @@
  *
  */
 
+#define RSTUDIO_DEBUG_MACROS_DISABLED
+
 #include "LoadBalancer.hpp"
 
 #include <set>
@@ -49,7 +51,9 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerConstants.hpp>
 
+
 #include <session/SessionConstants.hpp>
+#include <session/SessionWorkspaces.hpp>
 #include <session/SessionRoute.hpp>
 
 #include "Common.hpp"
@@ -102,6 +106,22 @@ void handleSelectNodes(
 {
    if (nodes.size() > 0)
    {
+      if (log::isLogLevel(log::LogLevel::DEBUG))
+      {
+         std::ostringstream nodesOut;
+         bool first = true;
+         BOOST_FOREACH(const Node& node, nodes)
+         {
+            if (!first)
+               nodesOut << std::string(", ");
+            nodesOut << node.toString();
+            if (first)
+               first = false;
+         }
+
+         LOG_DEBUG_MESSAGE("Start new session with node list: " + nodesOut.str() + " for: " + ptrConnection->request().uri());
+      }
+
       SessionProxy::start(nodes,
                           ptrConnection,
                           core::http::Headers(),
@@ -155,10 +175,24 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
 
    // check to see if the host node has been specified already
    std::string hostNode = ptrConnection->request().queryParamValue("host_node");
+   if (!hostNode.empty())
+   {
+      if (!config().isValidNode(hostNode))
+      {
+         LOG_WARNING_MESSAGE("Warning host_node query param that's not in load-balancer nodes list: " + hostNode);
+
+         // Ignoring invalid host_node parameters
+         hostNode = std::string();
+      }
+   }
+
+   bool fromCookie = false;
    if (hostNode.empty())
    {
       // no node specified;  look for a route hint
       Node route = connectionRoute(ptrConnection);
+
+      fromCookie = !route.empty();
 
       // get the list of nodes (with route ordered first)
       nodes = config().nodes(route);
@@ -170,6 +204,26 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    {
       // if so, route to the node specified (and don't require a session)
       nodes.push_back(Node(hostNode));
+   }
+
+   if (log::isLogLevel(log::LogLevel::DEBUG))
+   {
+      std::ostringstream nodesOut;
+      bool first = true;
+      BOOST_FOREACH(const Node& node, nodes)
+      {
+         if (!first)
+            nodesOut << std::string(", ");
+         nodesOut << node.toString();
+         if (first)
+         {
+            first = false;
+            if (fromCookie)
+                nodesOut << " (from route-cookie)";
+         }
+      }
+
+      LOG_DEBUG_MESSAGE("Start load balanced proxy with node list: " + nodesOut.str() + " for: " + ptrConnection->request().uri());
    }
 
 
