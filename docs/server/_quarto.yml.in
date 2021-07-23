@@ -11,6 +11,7 @@ site:
   repo-url: https://github.com/rstudio/rstudio-pro
 
   navbar:
+    type: light
     search: true
     logo: images/RStudio-ball.svg
     right:
