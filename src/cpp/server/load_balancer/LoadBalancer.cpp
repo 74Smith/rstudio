@@ -301,7 +301,7 @@ bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Respon
                         { return value.host == host && value.port == port; });
       if (it == nodes.end())
       {
-         LOG_ERROR_MESSAGE("Could not verify load-balancing host " + originator);
+         LOG_ERROR_MESSAGE("Invalid load-balancer request - host: " + originator + " is not a member of the cluster");
          unauthorizedNode(pResponse);
          return false;
       }
