@@ -153,6 +153,7 @@ Error emitDistributedEvent(const std::string& targetType,
    // and broadcast it!
    json::Value result;
    return socket_rpc::invokeRpc(tcpAddress, port, useSsl, verifySslCerts,
+                                boost::posix_time::seconds(10),
                                 baseUri + kDistributedEventsEndpoint, event, &result);
 }
 

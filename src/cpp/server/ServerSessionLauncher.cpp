@@ -746,6 +746,8 @@ std::vector<std::string> getJobLauncherArgs()
       args.push_back(server::options().wwwPort());
       args.push_back("--" kRServerVerifySslCerts);
       args.push_back(server::options().getOverlayOption(kLauncherSessionsCallbackVerifySslCerts));
+      args.push_back("--" kRServerConnectionTimeout);
+      args.push_back(server::options().getOverlayOption(kLauncherSessionsCallbackTimeout));
    }
    return args;
 }

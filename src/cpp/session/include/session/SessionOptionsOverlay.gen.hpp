@@ -39,6 +39,7 @@
 #define kRServerAddress                     "rserver-address"
 #define kRServerTcpPort                     "rserver-tcp-port"
 #define kRServerVerifySslCerts              "rserver-verify-ssl-certs"
+#define kRServerConnectionTimeout           "rserver-connection-timeout"
 #define kCloudFolderEnabled                 "cloud-folder-enabled"
 #define kSessionProxyEnabled                "session-proxy-enabled"
 #define kSessionProxyPort                   "session-proxy-port"
