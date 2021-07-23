@@ -91,6 +91,11 @@ void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
    ptrConnection->writeResponse(response);
 }
 
+void unauthorizedNode(boost::shared_ptr<http::Response> pResponse)
+{
+   pResponse->setError(http::status::Forbidden, "Request from unknown sender.");
+}
+
 void handleSelectNodes(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       std::vector<Node> nodes)
@@ -134,6 +139,7 @@ void existingSessionFailed(
               boost::bind(handleNodeStatus, context, ptrConnection, _1));
 }
 
+
 bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                  const core::r_util::SessionContext& context,
                  const session_proxy::ClientHandler& clientHandler)
@@ -144,7 +150,6 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       return false;
 
    // otherwise we need to proxy it...
-
    std::vector<Node> nodes;
    core::http::Headers headers;
 
@@ -166,6 +171,7 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       // if so, route to the node specified (and don't require a session)
       nodes.push_back(Node(hostNode));
    }
+
 
    // try to proxy to an existing R session on one of the nodes
    SessionProxy::start(
@@ -190,6 +196,79 @@ json::Object nodeAsJson(const Node& node)
    obj["status"] = node.getDbStatus();
 
    return obj;
+}
+
+bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse)
+{
+   if (boost::algorithm::contains(pRequest->host(), "localhost"))
+      return true;
+
+   std::string originator = pRequest->host();
+   std::vector<Node> nodes = config().nodes();
+   std::string host, port;
+
+   // regexes for different types of addresses
+   boost::regex reHost("([^:]+)(:\\d+)?");
+   boost::regex reIP("(\\d+\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?");
+   boost::smatch matches;
+
+   if (boost::regex_match(originator, matches, reIP) ||
+       boost::regex_match(originator, matches, reHost))
+   {
+      host = matches[1];
+      port = std::string(matches[2]).substr(1);
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("Could not parse host " + originator + " from incoming request.");
+      unauthorizedNode(pResponse);
+      return false;
+   }
+
+   // First search our list of known nodes for the request's host
+   auto it = std::find_if(nodes.begin(), nodes.end(),
+                          [host, port](const Node& value)
+                          { return value.host == host && value.port == port; });
+
+   // If we didn't find the node,
+   // reread the nodes from the internal database and search the list again
+   if (it == nodes.end())
+   {
+      Error error = config().rereadNodes(&nodes);
+      if (error)
+      {
+         error.addProperty("description", "Could not verify load-balancing host " + originator);
+         unauthorizedNode(pResponse);
+         LOG_ERROR(error);
+         return false;
+      }
+      it = std::find_if(nodes.begin(), nodes.end(),
+                        [host, port](const Node& value)
+                        { return value.host == host && value.port == port; });
+      if (it == nodes.end())
+      {
+         LOG_ERROR_MESSAGE("Could not verify load-balancing host " + originator);
+         unauthorizedNode(pResponse);
+         return false;
+      }
+   }
+   return true;
+}
+
+void loadBalancerRequestFilter(boost::asio::io_service& ioService,
+                               http::Request* pRequest,
+                               http::RequestFilterContinuation continuation)
+{
+   if (boost::algorithm::contains(pRequest->path(), kLoadBalancerPath))
+   {
+      boost::shared_ptr<http::Response> pResponse = boost::make_shared<http::Response>();
+      if (!verifyRequest(pRequest, pResponse))
+      {
+         continuation(pResponse);
+         return;
+      }
+   }
+   continuation(boost::shared_ptr<http::Response>());
 }
 } // anonymous namespace
 
@@ -355,6 +434,10 @@ Error initialize()
       // set the proxy filter (this is what enables us to get in front
       // of all http requests that try to communicate with R sessions)
       server::session_proxy::setProxyFilter(proxyFilter);
+
+      // set the request filter to verify that the sender of any requests to /load-balancer/
+      // is a node in our database
+      uri_handlers::setRequestFilter(loadBalancerRequestFilter);
 
       // register node status endpoints (this allows all of the nodes to
       // interrogate each other for their current status, e.g. load and
