@@ -303,6 +303,12 @@
             "description": "Indicates whether or not to enforce SSL certificate verification of the server when Launcher sessions communicate back via the callback address."
          },
          {
+            "name": {"constant": "kLauncherSessionsCallbackTimeout", "value": "launcher-sessions-callback-timeout"},
+            "type": "int",
+            "defaultValue": 10,
+            "description": "The number of seconds to wait before timing out a connection from a Launcher session to the callback address."
+         },
+         {
             "name": {"constant": "kLauncherSessionsContainerImage", "value": "launcher-sessions-container-image"},
             "type": "strng",
             "defaultValue": "",

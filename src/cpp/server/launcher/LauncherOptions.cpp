@@ -107,7 +107,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "Specifies the rserver port to connect to for RPCs (used in Launcher mode).")
       (kRServerVerifySslCerts,
        value<bool>(&verifySslCerts_)->default_value(true),
-       "Indicates whether or not to enforce SSL certificate verification for connections to rserver.");
+       "Indicates whether or not to enforce SSL certificate verification for connections to rserver.")
+      (kRServerConnectionTimeout,
+       value<int>(&connectionTimeout_)->default_value(10),
+       "Specifies the connection timeout for RPCs (used in Launcher mode).");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

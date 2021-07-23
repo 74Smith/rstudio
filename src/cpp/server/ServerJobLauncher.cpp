@@ -1407,6 +1407,8 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
       pProfile->config.args.push_back({"--" kRServerVerifySslCerts,
                                     options().getOverlayOption(kLauncherSessionsCallbackVerifySslCerts)});
+      pProfile->config.args.push_back({"--" kRServerConnectionTimeout,
+                                    options().getOverlayOption(kLauncherSessionsCallbackTimeout)});
    }
 
    // set file locking to distributed mode - this is necessary for the session file locks

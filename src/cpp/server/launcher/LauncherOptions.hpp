@@ -154,6 +154,11 @@ public:
       return verifySslCerts_;
    }
 
+   int connectionTimeout() const
+   {
+      return connectionTimeout_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -175,6 +180,7 @@ private:
    std::string serverAddress_;
    std::string serverPort_;
    bool verifySslCerts_;
+   int connectionTimeout_;
 };
 
 } // namespace launcher

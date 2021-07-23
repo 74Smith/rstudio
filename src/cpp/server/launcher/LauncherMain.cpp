@@ -571,7 +571,15 @@ int main(int argc, char * const argv[])
                {
                   // not a valid url - we assume this is just a hostname or IP address
                   std::string tcpPort = options.serverPort();
-                  error = socket_rpc::invokeRpc(serverAddress, tcpPort, false, false, endpoint, request.toJsonObject(), &result);
+                  error = socket_rpc::invokeRpc(
+                        serverAddress, 
+                        tcpPort, 
+                        false, // no SSL
+                        false, // no cert verification
+                        boost::posix_time::seconds(options.connectionTimeout()),
+                        endpoint, 
+                        request.toJsonObject(), 
+                        &result);
                   if (error)
                   {
                      LOG_ERROR_MESSAGE("Failed to obtain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
@@ -582,8 +590,15 @@ int main(int argc, char * const argv[])
                {
                   // valid url - combine url path with requested endpoint
                   bool verifySslCerts = options.verifySslCerts();
-                  error = socket_rpc::invokeRpc(url.hostname(), url.portStr(), url.protocol() == "https",
-                                             verifySslCerts, url.path() + endpoint, request.toJsonObject(), &result);
+                  error = socket_rpc::invokeRpc(
+                        url.hostname(), 
+                        url.portStr(), 
+                        url.protocol() == "https",
+                        verifySslCerts, 
+                        boost::posix_time::seconds(options.connectionTimeout()),
+                        url.path() + endpoint, 
+                        request.toJsonObject(), 
+                        &result);
                   if (error)
                   {
                      LOG_ERROR_MESSAGE("Failed to obtain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
