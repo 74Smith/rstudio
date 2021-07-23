@@ -395,7 +395,7 @@ try {
 
                 def packageName = "RStudio-pro-${buildType}-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo"
                 if (buildType == "release") {
-                  def packageName = "RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo"
+                  packageName = "RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo"
                 }
 
                 // windows docker container cannot reach instance-metadata endpoint. supply credentials at upload.
