@@ -53,7 +53,7 @@ void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
-   return userIdentifier;
+   return auth::common::userIdentifierToLocalUsername(userIdentifier);
 }
 
 void signIn(const core::http::Request& request,

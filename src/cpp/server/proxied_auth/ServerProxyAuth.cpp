@@ -210,7 +210,7 @@ std::string getUserIdentifier(const core::http::Request& request)
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
-   return userIdentifier;
+   return auth::common::userIdentifierToLocalUsername(userIdentifier);
 }
 
 std::string userIdentityDisplay(const std::string& username,
