@@ -35,7 +35,8 @@ site:
           - getting_started/installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
-          - getting_started/support.qmd
+          - text: "Support"
+            file: getting_started/support.qmd
       - section: "Server Management"
         contents:
           - server_management/server_management.qmd 

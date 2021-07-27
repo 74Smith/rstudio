@@ -54,7 +54,6 @@ For example, to use the `www-host-name` option to define a cluster with two node
 
 On the first node, which can be reached at `server1.example.com`:
 
-
 ``` {.bash}
 # /etc/rstudio/load-balancer
 balancer=sessions
@@ -65,7 +64,6 @@ On the second node, which can be reached at `server2.example.com`:
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
-
 balancer=sessions
 www-host-name=server2.example.com
 ```

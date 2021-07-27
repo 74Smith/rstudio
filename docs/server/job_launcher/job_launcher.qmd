@@ -1,5 +1,5 @@
 ---
-title: "Overview {.pro-header}"
+title: "Overview" 
 aliases:
   - /job-launcher.html
   - /job-launcher.html#overview-5
