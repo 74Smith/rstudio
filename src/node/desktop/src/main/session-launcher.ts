@@ -157,7 +157,7 @@ export class SessionLauncher {
     this.mainWindow.appLauncher = this.appLaunch;
     this.appLaunch.setActivationWindow(this.mainWindow);
 
-    DesktopOptions().restoreMainWindowBounds(this.mainWindow);
+    DesktopOptions().restoreMainWindowBounds(this.mainWindow.window);
 
     logger().logDiagnostic('\nConnected to R session, attempting to initialize...\n');
 
@@ -332,7 +332,7 @@ export class SessionLauncher {
       if (!this.mainWindow?.workbenchInitialized) {
         // If the R session exited without initializing the workbench, treat it as
         // a boot failure.
-        this.showLaunchErrorPage();
+        void this.showLaunchErrorPage();
       }
 
       // quit and exit means close the main window
