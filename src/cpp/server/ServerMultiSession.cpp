@@ -42,6 +42,8 @@
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/jupyter/Jupyter.hpp>
 
+#include "load_balancer/LoadBalancer.hpp"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -239,12 +241,24 @@ void sessionContextRequestFilter(
       {
          redirectToLastProjectOpened(ioService, *pRequest, continuation);
       }
+      return;
    }
    else if (path == kServerHomepagePath || path == kServerHomepagePath "/")
    {
       boost::shared_ptr<http::Response> pResponse =
                                  boost::make_shared<http::Response>();
       redirectToHomePage(*pRequest, pResponse, continuation);
+      return;
+   }
+   else if (boost::algorithm::contains(path, kLoadBalancerPath))
+   {
+      boost::shared_ptr<http::Response> pResponse =
+                                 boost::make_shared<http::Response>();
+      if (!load_balancer::verifyRequest(pRequest, pResponse))
+      {
+         continuation(pResponse);
+         return;
+      }
    }
    else
    {
@@ -329,9 +343,9 @@ void sessionContextRequestFilter(
          pRequest->setVirtualPath(context.uriPrefix);
       }
 
-      // call the continuation
-      continuation(boost::shared_ptr<http::Response>());
    }
+   // call the continuation
+   continuation(boost::shared_ptr<http::Response>());
 }
 
 void rewriteResponseLocationHeader(const std::string& headerName,
