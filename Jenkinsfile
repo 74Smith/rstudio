@@ -374,9 +374,9 @@ try {
                   returnStdout: true
                 ).trim().toLowerCase()
 
-                def packageName = "RStudio-${buildType}-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo"
+                def packageName = "RStudio-${buildType}-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo"
                 if (buildType == "release") {
-                  packageName = "RStudio-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo"
+                  packageName = "RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo"
                 }
 
                 withCredentials([file(credentialsId: 'ide-windows-signing-pfx', variable: 'pfx-file'), string(credentialsId: 'ide-pfx-passphrase', variable: 'pfx-passphrase')]) {
@@ -408,9 +408,9 @@ try {
                   buildDest = "s3://rstudio-ide-build-internal/${buildType}/desktop/windows"
                 }
 
-                def packageName = "RStudio-${buildType}-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}"
+                def packageName = "RStudio-${buildType}-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}"
                 if (buildType == "release") {
-                  packageName = "RStudio-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}"
+                  packageName = "RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}"
                 }
 
                 // windows docker container cannot reach instance-metadata endpoint. supply credentials at upload.
