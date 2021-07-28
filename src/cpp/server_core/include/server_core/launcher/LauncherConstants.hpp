@@ -23,6 +23,7 @@
 #define kLauncherCreateContainerUser            "create-container-user"
 #define kLauncherContainerUserUid               "container-user-uid"
 #define kLauncherContainerGroupGid              "container-user-gid"
+#define kLauncherContainerUserGroups            "container-user-groups"
 #define kLauncherContainerUserHomeDir           "container-user-home-dir"
 #define kLauncherContainerUserShell             "container-user-shell"
 #define kLauncherForwardEnvironment             "forward-environment"
