@@ -35,6 +35,8 @@ core::Error createGroup(const std::string& groupname,
 core::Error addUserToGroup(const std::string &username,
                            const uint32_t gid);
 
+void closeUserLibrary();
+
 #endif // !__APPLE__
 
 } // namespace user

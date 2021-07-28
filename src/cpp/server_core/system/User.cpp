@@ -637,6 +637,11 @@ Error addUserToGroup(const std::string &username,
 
 }
 
+void closeUserLibrary()
+{
+   s_libUser.closeLibrary();
+}
+
 #pragma GCC diagnostic pop
 #endif //!__APPLE__
 
