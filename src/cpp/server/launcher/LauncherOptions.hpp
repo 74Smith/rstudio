@@ -124,6 +124,11 @@ public:
       return containerUserGid_;
    }
 
+   std::string containerUserGroups() const
+   {
+      return containerUserGroups_;
+   }
+
    std::string containerUserHomeDir() const
    {
       return containerUserHomeDir_;
@@ -174,6 +179,7 @@ private:
    bool createContainerUser_;
    std::string containerUserUid_;
    std::string containerUserGid_;
+   std::string containerUserGroups_;
    std::string containerUserHomeDir_;
    std::string containerUserShell_;
    bool forwardEnvironment_;
