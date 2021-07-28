@@ -48,6 +48,7 @@ Error readCluster(Cluster* pCluster, boost::shared_ptr<database::IConnection> pC
 Error updateClusterDb(Cluster cluster,
                       boost::shared_ptr<database::IConnection> pConnection);
 
+std::string insertClusterSQL(const Cluster& cluster);
 std::string insertNodeSQL(const Node& node);
 std::string lockClusterSQL(const std::string& lockMode = std::string());
 std::string selectClusterSQL();
