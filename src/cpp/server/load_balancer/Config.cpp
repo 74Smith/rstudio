@@ -661,12 +661,7 @@ Error Config::initCluster()
       cluster_ =
           resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
 
-      Query query = ptrConnection_
-              ->query("INSERT INTO cluster(id, key_hash, protocol) VALUES (:id, :keyHash, :protocol)")
-              .withInput(cluster_.id)
-              .withInput(cluster_.keyHash)
-              .withInput(cluster_.getProtocolAsString());
-      Error error = ptrConnection_->execute(query);
+      Error error = execAndProcessQuery(ptrConnection_, insertClusterSQL(cluster_));
       if (error)
       {
          error.addProperty("description", "Could not insert cluster table");

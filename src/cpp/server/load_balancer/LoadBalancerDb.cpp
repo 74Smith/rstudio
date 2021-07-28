@@ -170,6 +170,17 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
    return Success();
 }
 
+std::string insertClusterSQL(const Cluster& cluster)
+{
+   return std::string("INSERT INTO " + kClusterTable +
+                      "(" + kClusterId + ", " +
+                            kClusterKeyHash + "," +
+                            kClusterProtocol +
+                      ") VALUES ('" + cluster.id + "', '" +
+                                      cluster.keyHash + "', '" +
+                                      cluster.getProtocolAsString() + "')");
+}
+
 std::string insertNodeSQL(const Node& node)
 {
    return std::string("INSERT INTO " + kNodeTable +
