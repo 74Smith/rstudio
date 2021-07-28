@@ -274,7 +274,7 @@ bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Respon
    }
    else
    {
-      LOG_ERROR_MESSAGE("Could not parse host " + originator + " from incoming request.");
+      LOG_ERROR_MESSAGE("Could not process request to: " + pRequest->uri() + ". Error parsing host: " + originator + " from request.");
       unauthorizedNode(pResponse);
       return false;
    }
