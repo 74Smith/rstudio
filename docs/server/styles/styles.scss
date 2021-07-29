@@ -3,6 +3,7 @@
 /* bootstrap variables */
 $primary: #4D8DC9;                   /* rstudio blue */
 $code-color: #702459;                /* constrast ratio: 8.94 */
+$code-background: #edf2f7;
 $link-color: darken($primary, 8%);
 $link-hover-color: darken($link-color, 8%);
 $body-color: #404040;                /* rstudio dark gray, matches rstudio.com */
@@ -18,6 +19,11 @@ $pro-header-border: lighten($pro-header, 50%);
 
 /*-- scss:rules --*/
 
+/* color bullets rstudio blue */
+ul li::marker {
+  color: $primary;
+}
+
 /*-- the following all aim to increase visible whitespace *--/
 /* styling underlined links */
 a {
@@ -32,7 +38,7 @@ pre.sourceCode.code-with-copy {
 
 /* increase title letter spacing to lighten it up */
 .navbar-brand {
-	letter-spacing: .05rem;
+	letter-spacing: .08rem;
 }
 
 /* increase padding around navbar links so less squished */
@@ -117,6 +123,26 @@ div span.pro-feature {
 
 #quarto-sidebar [class*="overflow-scroll"] {
   background-color: #ffffff;
+}
+
+/* Display an icon after external links */
+
+main > p a[href^="http://"]:not([href*="test.rstudio.com"]):after,
+main > p a[href^="https://"]:not([href*="test.rstudio.com"]):after,
+main > p a[href^="//"]:not([href*="test.rstudio.com"]) {
+    content: url(images/box-arrow-up-right.svg);
+    vertical-align: 0%;
+    display: inline;
+    text-decoration: none;
+    padding-left: .25rem;
+    padding-right: .35rem;
+}
+
+main > p a[href^="https://"]:is([href*="colorado.rstudio.com"]):after {
+    content: none;
+    vertical-align: 0%;
+    display: inline;
+    text-decoration: none;
 }
 
 /* darken nav page text */
