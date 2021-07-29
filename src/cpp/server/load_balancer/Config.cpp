@@ -474,7 +474,23 @@ Error Config::read()
          if (server::options().serverOffline())
             error = updateNodeStatus(DbNodeStatus::Offline);
          else
+         {
             error = updateNodeStatus(DbNodeStatus::Online);
+
+            // schedule regular update to database to update Last Seen field
+            std::string nodeId = localNode_.id;
+            scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+               boost::posix_time::minutes(5),
+               [nodeId]()
+               {
+                  boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
+                  Error error = updateNodeLastSeenDb(nodeId, connection);
+                  if (error)
+                     LOG_ERROR(error);
+                  return true;
+               }
+            )));
+         }
          if (error)
          {
             error.addProperty("description", kConfigErrorDescription);
@@ -485,20 +501,6 @@ Error Config::read()
       // read nodes again to get our latest updates
       nodes_.clear();
       readNodes(&nodes_, ptrConnection_);
-
-      // schedule regular update to database to update Last Seen field
-      std::string nodeId = localNode_.id;
-      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-         boost::posix_time::minutes(5),
-         [nodeId]()
-         {
-            boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
-            Error error = updateNodeLastSeenDb(nodeId, connection);
-            if (error)
-               LOG_ERROR(error);
-            return true;
-         }
-      )));
    }
    END_LOCK_MUTEX
 
