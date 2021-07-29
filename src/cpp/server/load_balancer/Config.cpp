@@ -730,6 +730,17 @@ Error Config::initLocalNode(const std::string& wwwHostName)
          error.addProperty("description", "Could not insert node " + localNode_.id + " into database.");
          return error;
       }
+
+      // If the node's status is not 'Starting' after resolving the node, return an error
+      // and do not bring the node up. A more detailed message was already logged when
+      // the status changed.
+      if (localNode_.dbStatus != DbNodeStatus::Starting)
+      {
+         return systemError(boost::system::errc::bad_address,
+                            "Node failed to start with status: " + localNode_.getDbStatus(),
+                            ERROR_LOCATION);
+
+      }
    }
    else
    {
