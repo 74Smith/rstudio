@@ -180,6 +180,7 @@ site:
           - session_user_settings/session_user_settings.qmd
           - rstudio_ide_commands/rstudio_ide_commands.qmd
           - r_package_dependencies/r_package_dependencies.qmd
+          - rstudio_server_cli/rstudio_server_cli.qmd
           - section: "RStudio Configuration"
             contents:
               - rstudio_server_configuration/rstudio_server_configuration.qmd
