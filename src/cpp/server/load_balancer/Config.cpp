@@ -442,8 +442,8 @@ Error Config::read()
                if (error)
                   LOG_ERROR(error);
                return Error(boost::system::errc::protocol_error,
-                            "Could not verify Node's secure cookie key. If the Cluster's key needs "
-                               " to be updated, run 'rstudio-server reset-cookie-key'.",
+                            "Node's secure cookie key differs from the other nodes in the cluster. "
+                               "If the Cluster's key needs to be updated, run 'rstudio-server reset-cluster'.",
                             ERROR_LOCATION);
             }
          }
@@ -547,7 +547,7 @@ Node Config::localNode() const
    return localNode;
 }
 
-Error Config::clearCluster()
+Error Config::resetCluster()
 {
    LOCK_MUTEX(mutex_)
    {

@@ -319,10 +319,10 @@ Error listNodes()
    return Success();
 }
 
-Error refreshCluster()
+Error resetCluster()
 {
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/clear-cluster", json::Array(), &response);
+   Error error = runRpcSend("/reset-cluster", json::Array(), &response);
    if (error)
       return error;
 
@@ -334,10 +334,10 @@ Error refreshCluster()
       std::string protocol = obj["protocol"].getString();
 
       if (keyHash.empty() && protocol.empty())
-         std::cout << "Cluster has been cleared." << std::endl;
+         std::cout << "Cluster has been reset." << std::endl;
       else
-         std::cerr << "An unknown error occurred, and the cluster was not cleared."
-                      "All nodes should be offline when running this command." << std::endl;
+         std::cerr << "An unknown error occurred, and the cluster was not reset."
+                      "All other nodes should be offline when running this command." << std::endl;
    }
 
    return Success();
@@ -442,9 +442,9 @@ int main(int argc, char * const argv[])
             return EXIT_FAILURE;
          }
       }
-      else if (options.command() == "refresh-cluster")
+      else if (options.command() == "reset-cluster")
       {
-         Error error = refreshCluster();
+         Error error = resetCluster();
          if (error)
          {
             LOG_ERROR(error);
