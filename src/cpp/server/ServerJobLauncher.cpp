@@ -1495,7 +1495,9 @@ void constructJob(const std::string& sessionUrl,
          // create user within the container with the same uid and gid
          // as seen by this process
          std::string uid = safe_convert::numberToString(user.getUserId());
-         std::string gid = safe_convert::numberToString(user.getGroupId());
+
+         GidType gidInt = user.getGroupId();
+         std::string gid = safe_convert::numberToString(gidInt);
 
          pJob->args.push_back("--" kLauncherCreateContainerUser);
          pJob->args.push_back("1");
@@ -1505,6 +1507,44 @@ void constructJob(const std::string& sessionUrl,
 
          pJob->args.push_back("--" kLauncherContainerGroupGid);
          pJob->args.push_back(gid);
+
+         // add supplemental groups if requested
+         if (getServerBoolOption(kLauncherSessionsContainerForwardGroups))
+         {
+            std::vector<group::Group> groups;
+            Error error = group::userGroups(user.getUsername(), &groups);
+            if (error)
+            {
+               // could not get user's supplemental groups - we do not consider this a hard error
+               // since these are generally not critical, so just log it
+               error.addProperty("description", "Failed to list groups for user: " + user.getUsername());
+               LOG_ERROR(error);
+            }
+            else if (groups.size() > 0)
+            {
+               pJob->args.push_back("--" kLauncherContainerUserGroups);
+
+               std::ostringstream idsOut;
+
+               bool first = true;
+               for (const group::Group& group : groups)
+               {
+                  if (group.groupId != gidInt)
+                  {
+                     if (group.groupId != 0)
+                     {
+                        if (!first)
+                           idsOut << std::string(",");
+                        else
+                           first = false;
+
+                        idsOut << group.name + "=" + safe_convert::numberToString(group.groupId);
+                     }
+                  }
+               }
+               pJob->args.push_back(idsOut.str());
+            }
+         }
 
          // create the user's home directory at the same location it is
          // seen as by this process - if for some reason it is not set, we
