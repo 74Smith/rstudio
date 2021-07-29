@@ -27,10 +27,13 @@
 #include <core/DistributedEvents.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
+#include <core/PeriodicCommand.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerScheduler.hpp>
+
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/Error.hpp>
@@ -482,6 +485,20 @@ Error Config::read()
       // read nodes again to get our latest updates
       nodes_.clear();
       readNodes(&nodes_, ptrConnection_);
+
+      // schedule regular update to database to update Last Seen field
+      std::string nodeId = localNode_.id;
+      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+         boost::posix_time::minutes(5),
+         [nodeId]()
+         {
+            boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
+            Error error = updateNodeLastSeenDb(nodeId, connection);
+            if (error)
+               LOG_ERROR(error);
+            return true;
+         }
+      )));
    }
    END_LOCK_MUTEX
 

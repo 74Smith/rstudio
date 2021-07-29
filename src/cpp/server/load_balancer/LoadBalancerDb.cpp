@@ -19,6 +19,8 @@
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
+#include <core/DateTime.hpp>
+
 #include <server_core/ServerDatabase.hpp>
 
 #include "LoadBalancerDb.hpp"
@@ -166,6 +168,28 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
    error = pConnection->execute(query);
    if (error)
       return error;
+   transaction.commit();
+   return Success();
+}
+
+Error updateNodeLastSeenDb(const std::string& id, boost::shared_ptr<IConnection> pConnection)
+{
+   Error error = verifyConnection(&pConnection);
+   if (error)
+      return error;
+
+   Transaction transaction(pConnection);
+   Query query = pConnection->query(
+      "UPDATE " + kNodeTable +
+      " SET " + kNodeLastSeen + " = '"  + 
+         date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                           date_time::kIso8601Format) +
+      "' WHERE " + kNodeId + " = '" + id + "'");
+   error = pConnection->execute(query);
+
+   if (error)
+      return error;
+
    transaction.commit();
    return Success();
 }
