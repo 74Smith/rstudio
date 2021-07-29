@@ -13,6 +13,7 @@ site:
   navbar:
     type: light
     search: true
+    pinned: true
     logo: images/RStudio-ball.svg
     right:
       - text: "Rstudio.com"
