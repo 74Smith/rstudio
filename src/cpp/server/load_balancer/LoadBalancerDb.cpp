@@ -254,6 +254,16 @@ std::string selectNodeSQL(const std::string& host,
    return query;
 }
 
+std::string updateNodeIpv4(Node* pNode)
+{
+   resolveNodeLastSeen(pNode);
+   std::string query("UPDATE " + kNodeTable +
+                     " SET " + kNodeIpv4 + " = '" + pNode->ipv4 + "', " +
+                               kNodeLastSeen + " = '" + pNode->lastSeen + "'" +
+                     " WHERE " + kNodeId + " = '" + pNode->id + "' ");
+   return query;
+}
+
 std::string updateNodeStatusSQL(Node* pNode)
 {
    resolveNodeLastSeen(pNode);

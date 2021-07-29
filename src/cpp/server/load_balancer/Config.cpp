@@ -742,14 +742,30 @@ Error Config::initLocalNode(const std::string& wwwHostName)
       if (error)
          return error;
 
-      if (localNode_.ipv4.empty())
-      {
-         resolveIpv4(&localNode_);
-         if (!server::options().serverOffline())
-            error = updateNodeStatus(DbNodeStatus::Starting);
-      }
+      std::string originalIpv4 = localNode_.ipv4;
+      error = resolveIpv4(&localNode_);
+
       if (error)
+      {
+         // if resolveIpv4 returned an error without updating the status on the node,
+         // update it to reflect a generic resolve failure
+         if (localNode_.dbStatus == DbNodeStatus::Starting)
+            localNode_.dbStatus = DbNodeStatus::FailedToResolve;
+         updateNodeStatus(localNode_.dbStatus);
          return error;
+      }
+
+      if (originalIpv4 != localNode_.ipv4)
+      {
+         Error error = execAndProcessQuery(ptrConnection_, updateNodeIpv4(&localNode_));
+         if (error)
+         {
+            error.addProperty("description",
+                              "Could not update IP address for node " + localNode_.id +
+                              "from " + originalIpv4 + " to " + localNode_.ipv4);
+            return error;
+         }
+      }
    }
 
    return Success();
