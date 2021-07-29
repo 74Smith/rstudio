@@ -125,8 +125,12 @@ function(add_pandoc_man SRC)
   )
 
   add_custom_target("${TARGET_NAME}" ALL DEPENDS ${DST})
+
+  # Note: CMAKE_INSTALL_MANDIR would be preferable to hardcoding the path, but
+  # we change CMAKE_INSTALL_PREFIX, and MANDIR can only be computed relative to that
+  # path.
   install(FILES ${DST}
-    DESTINATION "${CMAKE_INSTALL_FULL_MANDIR}/man${MAN_NUM}"
+    DESTINATION "/usr/share/man/man${MAN_NUM}"
     COMPONENT doc
   )
 endfunction(add_pandoc_man)
