@@ -18,7 +18,11 @@ project (SERVER)
 add_subdirectory(pam)
 add_subdirectory(crash-handler-proxy)
 
+# Include module for generating man pages via pandoc (add_pandoc_man command)
 include(PandocMan)
+
+# Include module for standard install dirs; used by PandocMan
+include(GNUInstallDirs)
 
 # include files
 file(GLOB_RECURSE SERVER_HEADER_FILES "*.h*")
