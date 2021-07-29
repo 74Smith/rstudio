@@ -38,19 +38,19 @@ rstudio-server is a utility script containing a collection of subcommands for pe
 
 ## USER MANAGEMENT 
 
-**add-user** NAME [0|1]
+**add-user** `NAME [0|1]`
 : Adds the user NAME to the list of licensed users. This is useful for allocating license seats; note however that it does not create Linux users or other system resources. The second argument, which is optional, indicates whether to create an ordinary user (0) or administrator (1).
 
 **list-users**
 : Lists all the currently users, their license status (active or locked), and whether or not they are administrators.
 
-**lock-user** NAME
+**lock-user** `NAME`
 : Locks a user. Locked users cannot log in and don't count against the licensing seat limit.
 
-**set-admin** NAME 0|1
+**set-admin** `NAME 0|1`
 : Sets the user NAME to either be an administrator (as in `set-admin johndoe 1`) or an ordinary user (0).
 
-**unlock-user** NAME
+**unlock-user** `NAME`
 : Unlocks a previously locked user.
 
 ## LOAD BALANCING
@@ -69,32 +69,32 @@ rstudio-server is a utility script containing a collection of subcommands for pe
 **force-suspend-all** 
 : Forcefully suspends all R sessions at once; doesn't give users an opportunity to save their work. For a gentler alternative, use **suspend-all**.
 
-**force-suspend-session** ID|PID
+**force-suspend-session** `ID|PID`
 : Forcefully suspends one specific session. If using a session controlled by the Job Launcher, its ID should be supplied (the eight characters at the end of its URL). Otherwise, supply the ID of session's process ID (PID), which you can obtain via `Sys.getpid()` inside the session or by inspecting the process ID of the `rsession` process with `ps`.
 
-**kill-all** ID|PID
+**kill-all** `ID|PID`
 : Kills all sessions. This uses `SIGKILL` or the equivalent, so the session will not shut down gracefully and work can be lost. When the user next attempts to use the session, R will report it as having crashed.
 
-**kill-session** ID|PID
+**kill-session** `ID|PID`
 : Kills one specific session. If using a session controlled by the Job Launcher, its ID should be supplied (the eight characters at the end of its URL). Otherwise, supply the ID of session's process ID (PID), which you can obtain via `Sys.getpid()` inside the session or by inspecting the process ID of the `rsession` process with `ps`.
 
 **suspend-all** 
 : Suspends all R sessions at once.
 
-**suspend-session** ID|PID
+**suspend-session** `ID|PID`
 : Suspends one specific session. If using a session controlled by the Job Launcher, its ID should be supplied (the eight characters at the end of its URL). Otherwise, supply the ID of session's process ID (PID), which you can obtain via `Sys.getpid()` inside the session or by inspecting the process ID of the `rsession` process with `ps`.
 
 ## LICENSE MANAGEMENT
 
 The server's license can be managed through the **license-manager** command, which has an extensive set of subcommands. Most of these subcommands accept the `--output` option, which can be used to set the output format to either `text` (the default when connected to a terminal) or `json`, which is useful for scripting or machine readability.
 
-**license-manager activate** [--proxy=PROXY] PRODUCT-KEY 
+**license-manager activate** `[--proxy=PROXY] PRODUCT-KEY`
 : Attempts to activate the server with the given product key. If successful, the server uses one "activation" of the product key and becomes fully licensed. It is not necessary to restart the server after activating it; the license will take effect immediately. Requires an Internet connection; use the `--proxy` option to specify a proxy URL.
 
-**license-manager activate-file** LICENSE-FILE
+**license-manager activate-file** `LICENSE-FILE`
 : Attempts to activate the server with the given license file. License files take precedence over other types of licensing.
 
-**license-manager activate-offline** ACTIVATION-FILE
+**license-manager activate-offline** `ACTIVATION-FILE`
 : Applies an activation file from RStudio Support to the server.
 
 **license-manager activate-offline-request** 
@@ -103,13 +103,13 @@ The server's license can be managed through the **license-manager** command, whi
 **license-manager acquire-lease-verbose** 
 : Attempts to acquire a lease on a floating license, printing diagnostic information while doing so. Not useful except as a troubleshooting tool; RStudio automatically acquires and releases leases during the normal course of operation, and also acquires a temporary lease while executing the **status** command.
 
-**license-manager begin-evaluation-offline** EVALUATION-FILE
+**license-manager begin-evaluation-offline** `EVALUATION-FILE`
 : Begins the evaluation period, using an evaluation file supplied by RStudio Support.
 
 **license-manager begin-evaluation-request** 
 : Starts the process of requesting an evaluation period and generates a file you can send to RStudio. This typically isn't necessary except on air-gapped machines which can't automatically connect to the Internet to start an evaluation.
 
-**license-manager deactivate** [--proxy=PROXY]
+**license-manager deactivate** `[--proxy=PROXY]`
 : Deactivates the current license, making it available so that it can be used on another server. If successful, removes one "activation" of the product key. Requires an Internet connection; use the `--proxy` option to specify a proxy URL.
 
 **license-manager clear-license-server** 
@@ -118,16 +118,16 @@ The server's license can be managed through the **license-manager** command, whi
 **license-manager deactivate-offline** 
 : Deactivates the current license and prints an offline deactivation request; the license won't be fully deactivated until you send the request to RStudio for processing.
 
-**license-manager extend-evaluation** EVALUATION-KEY
+**license-manager extend-evaluation** `EVALUATION-KEY`
 : Extends the evaluation period with an evaluation key supplied by RStudio Support. Requires an Internet connection.
 
-**license-manager extend-evaluation-offline** EVALUATION-FILE
+**license-manager extend-evaluation-offline** `EVALUATION-FILE`
 : Extends the evaluation period with an evaluation file supplied by RStudio Support.
 
-**license-manager initialize** [--userspace]
+**license-manager initialize** `[--userspace]`
 : Initializes the licensing system. This is normally done during installation, so only needs to be performed manually when using alternative installation methods or switching to userspace licensing with the `--userspace` flag (see administration guide).
 
-**license-manager license-server** HOSTNAME|URL
+**license-manager license-server** `HOSTNAME|URL`
 : Sets the host (e.g. `license.corp.com:8989`) or URL (e.g. `https://license.corp.com/`) to use for floating licensing. Note that this has no effect unless RStudio is configured to use floating licensing; see documentation for `server-license-type`.
 
 **license-manager verify**
@@ -138,13 +138,13 @@ The server's license can be managed through the **license-manager** command, whi
 
 ## DIAGNOSTICS
 
-**run-diagnostics** [--output-file=PATH]
+**run-diagnostics** `[--output-file=PATH]`
 : Prepares an extensive diagnostics report containing configuration files, logs, system information, and other output useful to help troubleshoot errors and problems. The report is placed in `/tmp/rstudio-diagnostics` by default, but you can specify any other path using the `--output-file` option.
 
 **test-config**
 : Tests the server's configuration for validity.
 
-**upload-minidump** MINIDUMP
+**upload-minidump** `MINIDUMP`
 : Uploads a previously collected crash dump file (.dmp) to RStudio's crash reporting service. Requires an active Internet connection. Crash dump files can be found in the `crash-db-path` path set in your `crash-handler.conf` file.
 
 **verify-installation**
@@ -159,7 +159,7 @@ The server's license can be managed through the **license-manager** command, whi
 **install-vs-code** DIRECTORY
 : Installs the open source VS Code server (`code-server`) into the given DIRECTORY. The VS Code server must be installed if you plan to use VS Code with RStudio Workbench.
 
-**install-vs-code-ext** [-d DIRECTORY] [-l] [-v VERSION]
+**install-vs-code-ext** `[-d DIRECTORY] [-l] [-v VERSION]`
 : Installs RStudio's VS Code extension, which enables integration between VS Code and RStudio Workbench. Pass `-d` to specify the installation directory; you may also specify `-l` to install locally (only for the current user) and `-v` to install a specific version of the extension (advanced usage only).
 
 ## DATABASE
