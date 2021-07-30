@@ -262,12 +262,12 @@ Error listNodes()
    if (error)
       return error;
 
-   int idWidth = 12;
+   int idWidth = 4;
    int protocolWidth = 16;
    int hostWidth = 30;
    int ipv4Width = 16;
    int portWidth = 8;
-   int statusWidth = 10;
+   int statusWidth = 30;
    int lastSeenWidth = 20;
 
    // This output is formatted to be displayed nicely in the terminal
@@ -306,6 +306,7 @@ Error listNodes()
       std::string ipv4 = nodeObj["ipv4"].getString();
       std::string port = nodeObj["port"].getString();
       std::string lastSeen = nodeObj["lastSeen"].getString();
+      lastSeen = lastSeen.substr(0, lastSeen.find('.'));
       std::string status = nodeObj["status"].getString();
 
       std::cout << std::setw(idWidth) << std::left << id

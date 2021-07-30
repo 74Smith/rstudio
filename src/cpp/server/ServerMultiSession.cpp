@@ -42,6 +42,8 @@
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/jupyter/Jupyter.hpp>
 
+#include "load_balancer/LoadBalancer.hpp"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -245,6 +247,20 @@ void sessionContextRequestFilter(
       boost::shared_ptr<http::Response> pResponse =
                                  boost::make_shared<http::Response>();
       redirectToHomePage(*pRequest, pResponse, continuation);
+   }
+   else if (boost::algorithm::contains(path, kLoadBalancerPath))
+   {
+      boost::shared_ptr<http::Response> pResponse =
+         boost::make_shared<http::Response>();
+      if (!load_balancer::verifyRequest(pRequest, pResponse))
+      {
+         continuation(pResponse);
+      }
+      else
+      {
+         // call the continuation
+         continuation(boost::shared_ptr<http::Response>());
+      }
    }
    else
    {

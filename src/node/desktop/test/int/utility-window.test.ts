@@ -18,6 +18,7 @@ import { assert } from 'chai';
 import { ElectronApplication, Page } from 'playwright';
 
 import { getWindowTitles, launch, setTimeoutPromise } from './int-utils';
+import { typeConsoleCommand } from './console';
 
 
 describe('Display secondary utility windows', () => {
@@ -35,10 +36,8 @@ describe('Display secondary utility windows', () => {
   });
 
   it('Shows GPU utility window', async function () {
-    await window.click('#rstudio_workbench_tab_console');
-    await window.type('#rstudio_console_input', '.rs.api.executeCommand(\'showGpuDiagnostics\')');
-    await window.press('#rstudio_console_input', 'Enter');
-    await setTimeoutPromise(500);
+    await typeConsoleCommand(window, '.rs.api.executeCommand(\'showGpuDiagnostics\')');
+    await setTimeoutPromise(500); // TODO: yuck, find a better way to do this
     const windows = electronApp.windows();
     assert.equal(windows.length, 2);
     const titles = await getWindowTitles(electronApp);
