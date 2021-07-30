@@ -252,6 +252,24 @@ json::Object nodeAsJson(const Node& node)
    return obj;
 }
 
+void loadBalancerRequestFilter(boost::asio::io_service& ioService,
+                               http::Request* pRequest,
+                               http::RequestFilterContinuation continuation)
+{
+   if (boost::algorithm::contains(pRequest->path(), kLoadBalancerPath))
+   {
+      boost::shared_ptr<http::Response> pResponse = boost::make_shared<http::Response>();
+      if (!load_balancer::verifyRequest(pRequest, pResponse))
+      {
+         continuation(pResponse);
+         return;
+      }
+   }
+   continuation(boost::shared_ptr<http::Response>());
+}
+} // anonymous namespace
+
+
 bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse)
 {
    if (boost::algorithm::contains(pRequest->host(), "localhost"))
@@ -308,23 +326,6 @@ bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Respon
    }
    return true;
 }
-
-void loadBalancerRequestFilter(boost::asio::io_service& ioService,
-                               http::Request* pRequest,
-                               http::RequestFilterContinuation continuation)
-{
-   if (boost::algorithm::contains(pRequest->path(), kLoadBalancerPath))
-   {
-      boost::shared_ptr<http::Response> pResponse = boost::make_shared<http::Response>();
-      if (!verifyRequest(pRequest, pResponse))
-      {
-         continuation(pResponse);
-         return;
-      }
-   }
-   continuation(boost::shared_ptr<http::Response>());
-}
-} // anonymous namespace
 
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context)
@@ -489,9 +490,10 @@ Error initialize()
       // of all http requests that try to communicate with R sessions)
       server::session_proxy::setProxyFilter(proxyFilter);
 
-      // set the request filter to verify that the sender of any requests to /load-balancer/
-      // is a node in our database
-      uri_handlers::setRequestFilter(loadBalancerRequestFilter);
+      // When multi-session is enabled, its request filter calls load_balancer::verifyRequest, 
+      // but when it is disable we need to manually set the request filter.
+      if (!getServerBoolOption(kServerMultiSession))
+         uri_handlers::setRequestFilter(loadBalancerRequestFilter);
 
       // register node status endpoints (this allows all of the nodes to
       // interrogate each other for their current status, e.g. load and
