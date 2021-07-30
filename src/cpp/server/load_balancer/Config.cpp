@@ -834,6 +834,21 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
    return nodes;
 }
 
+Error Config::rereadNodes(std::vector<Node>* pNodes)
+{
+   LOCK_MUTEX(mutex_)
+   {
+      nodes_.clear();
+      Error error = readNodes(&nodes_, ptrConnection_);
+      if (error)
+         return error;
+      *pNodes = nodes_;
+   }
+   END_LOCK_MUTEX
+
+   return Success();
+}
+
 bool Config::isValidNode(const std::string hostName) const
 {
    LOCK_MUTEX(mutex_)

@@ -81,6 +81,8 @@ public:
    std::vector<Node> onlineNodes(const Node& priorityNode = Node()) const;
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
 
+   Error rereadNodes(std::vector<Node>* pNodes);
+
    std::set<std::string> ipAddresses() const;
 
    std::set<std::string> hosts() const;
