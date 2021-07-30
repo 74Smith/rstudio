@@ -251,7 +251,6 @@ json::Object nodeAsJson(const Node& node)
 
    return obj;
 }
-} // anonymous namespace
 
 bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse)
 {
@@ -309,6 +308,23 @@ bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Respon
    }
    return true;
 }
+
+void loadBalancerRequestFilter(boost::asio::io_service& ioService,
+                               http::Request* pRequest,
+                               http::RequestFilterContinuation continuation)
+{
+   if (boost::algorithm::contains(pRequest->path(), kLoadBalancerPath))
+   {
+      boost::shared_ptr<http::Response> pResponse = boost::make_shared<http::Response>();
+      if (!verifyRequest(pRequest, pResponse))
+      {
+         continuation(pResponse);
+         return;
+      }
+   }
+   continuation(boost::shared_ptr<http::Response>());
+}
+} // anonymous namespace
 
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context)
@@ -472,6 +488,10 @@ Error initialize()
       // set the proxy filter (this is what enables us to get in front
       // of all http requests that try to communicate with R sessions)
       server::session_proxy::setProxyFilter(proxyFilter);
+
+      // set the request filter to verify that the sender of any requests to /load-balancer/
+      // is a node in our database
+      uri_handlers::setRequestFilter(loadBalancerRequestFilter);
 
       // register node status endpoints (this allows all of the nodes to
       // interrogate each other for their current status, e.g. load and

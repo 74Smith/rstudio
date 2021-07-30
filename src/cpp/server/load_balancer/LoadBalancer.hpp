@@ -47,7 +47,6 @@ core::Error initialize();
 
 void stopNode();
 
-bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse);
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context);
 
