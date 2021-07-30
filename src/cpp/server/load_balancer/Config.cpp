@@ -741,6 +741,17 @@ Error Config::initLocalNode(const std::string& wwwHostName)
          error.addProperty("description", "Could not insert node " + localNode_.id + " into database.");
          return error;
       }
+
+      // If the node's status is not 'Starting' after resolving the node, return an error
+      // and do not bring the node up. A more detailed message was already logged when
+      // the status changed.
+      if (localNode_.dbStatus != DbNodeStatus::Starting)
+      {
+         return systemError(boost::system::errc::bad_address,
+                            "Node failed to start with status: " + localNode_.getDbStatus(),
+                            ERROR_LOCATION);
+
+      }
    }
    else
    {
@@ -753,14 +764,32 @@ Error Config::initLocalNode(const std::string& wwwHostName)
       if (error)
          return error;
 
-      if (localNode_.ipv4.empty())
-      {
-         resolveIpv4(&localNode_);
-         if (!server::options().serverOffline())
-            error = updateNodeStatus(DbNodeStatus::Starting);
-      }
+      std::string originalIpv4 = localNode_.ipv4;
+      error = resolveIpv4(&localNode_);
+
       if (error)
+      {
+         // if resolveIpv4 returned an error without updating the status on the node,
+         // update it to reflect a generic resolve failure
+         if (localNode_.dbStatus == DbNodeStatus::Starting)
+            localNode_.dbStatus = DbNodeStatus::FailedToResolve;
+         updateNodeStatus(localNode_.dbStatus);
          return error;
+      }
+
+      if (originalIpv4 != localNode_.ipv4)
+      {
+         Error error = execAndProcessQuery(ptrConnection_, updateNodeIpv4(&localNode_));
+         if (error)
+         {
+            // We only log the error message here instead of returning it so the server will still
+            // come online. This node will pass its correct IP to any servers already Online. 
+            error.addProperty("description",
+                              "Could not update IP address for node " + localNode_.id +
+                              " from " + originalIpv4 + " to " + localNode_.ipv4);
+            LOG_ERROR(error);
+         }
+      }
    }
 
    return Success();
