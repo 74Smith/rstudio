@@ -771,10 +771,12 @@ Error Config::initLocalNode(const std::string& wwwHostName)
          Error error = execAndProcessQuery(ptrConnection_, updateNodeIpv4(&localNode_));
          if (error)
          {
+            // We only log the error message here instead of returning it so the server will still
+            // come online. This node will pass its correct IP to any servers already Online. 
             error.addProperty("description",
                               "Could not update IP address for node " + localNode_.id +
                               "from " + originalIpv4 + " to " + localNode_.ipv4);
-            return error;
+            LOG_ERROR(error);
          }
       }
    }
