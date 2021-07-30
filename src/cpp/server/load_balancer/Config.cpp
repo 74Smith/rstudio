@@ -104,15 +104,21 @@ Error Config::read()
       FilePath configFile = core::system::xdg::findSystemConfigFile(
             "load balancing configuration", kLoadBalancerConfig);
 
-      if (configFile.exists() && 
-          server_core::database::getConnection()->driver() != database::Driver::Postgresql)
+      if (server_core::database::getConnection()->driver() != database::Driver::Postgresql)
       {
-         return systemError(
-           boost::system::errc::not_supported,
-           "Load balancer configuration error: You must connect to a PostgreSQL "
-           "database when load balancing is enabled. See https://www.rstudio.org/links/rsp_upgrade_database "
-           "for more information.",
-           ERROR_LOCATION);
+         if (configFile.exists())
+         {
+            return systemError(
+              boost::system::errc::not_supported,
+              "Load balancer configuration error: You must connect to a PostgreSQL "
+              "database when load balancing is enabled. See https://www.rstudio.org/links/rsp_upgrade_database "
+              "for more information.",
+              ERROR_LOCATION);
+         }
+         else
+         {
+            return Success();
+         }
       }
 
       bool clusterExistsPriorToNode = clusterInitialized();
