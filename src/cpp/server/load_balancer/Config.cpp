@@ -775,7 +775,7 @@ Error Config::initLocalNode(const std::string& wwwHostName)
             // come online. This node will pass its correct IP to any servers already Online. 
             error.addProperty("description",
                               "Could not update IP address for node " + localNode_.id +
-                              "from " + originalIpv4 + " to " + localNode_.ipv4);
+                              " from " + originalIpv4 + " to " + localNode_.ipv4);
             LOG_ERROR(error);
          }
       }
