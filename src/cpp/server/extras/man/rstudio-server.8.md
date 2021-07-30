@@ -59,7 +59,7 @@ rstudio-server is a utility script containing a collection of subcommands for pe
 : Lists all active nodes in the load balancing cluster, along with the status of each.
 
 **refresh-cluster**
-: Clears the internal load balancing state. This is usually used only as a diagnostic tool, but can also be useful to remove stale nodes.
+: Clears the internal load balancing state. This is used to reset the secure cookie key hash and transfer protocol used by the load balancing cluster. 
 
 ## SESSION MANAGEMENT 
 
