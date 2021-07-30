@@ -42,7 +42,7 @@ rstudio-server is a utility script containing a collection of subcommands for pe
 : Adds the user NAME to the list of licensed users. This is useful for allocating license seats; note however that it does not create Linux users or other system resources. The second argument, which is optional, indicates whether to create an ordinary user (0) or administrator (1).
 
 **list-users**
-: Lists all the currently users, their license status (active or locked), and whether or not they are administrators.
+: Lists all the users, their license status (active or locked), and whether or not they are administrators.
 
 **lock-user** `NAME`
 : Locks a user. Locked users cannot log in and don't count against the licensing seat limit.
@@ -156,17 +156,16 @@ The server's license can be managed through the **license-manager** command, whi
 
 ## VS CODE
 
-**install-vs-code** DIRECTORY
-: Installs the open source VS Code server (`code-server`) into the given DIRECTORY. The VS Code server must be installed if you plan to use VS Code with RStudio Workbench.
+**install-vs-code** `DIRECTORY`
+: Installs the open source VS Code server (`code-server`) into the given `DIRECTORY`. The VS Code server must be installed if you plan to use VS Code with RStudio Workbench.
 
 **install-vs-code-ext** `[-d DIRECTORY] [-l] [-v VERSION]`
-: Installs RStudio's VS Code extension, which enables integration between VS Code and RStudio Workbench. Pass `-d` to specify the installation directory; you may also specify `-l` to install locally (only for the current user) and `-v` to install a specific version of the extension (advanced usage only).
+: Installs RStudio's VS Code extension, which enables integration between VS Code and RStudio Workbench. Pass `-d` with the VS Code Server's installation directory to optionally upgrade the VS Code Server if required; you may also specify `-l` to install locally (only for the current user) and `-v` to install a specific version of the extension (advanced usage only).
 
 ## DATABASE
 
 **encrypt-password**
-: Encryptes a password. Doesn't take any arguments; will prompt you for the password to encrypt and then emit the encrypted password. This utility is useful to encrypt the password used to access the database.
+: Encrypts a password. Doesn't take any arguments; will prompt you for the password to encrypt and then emit the encrypted password. This utility is useful to encrypt the password used to access the database.
 
 **migrate-db**
 : Migrates the internal database from a SQLite database to a PostgreSQL database. Useful when transitioning from a single-server to a multiple-server configuration.
-
