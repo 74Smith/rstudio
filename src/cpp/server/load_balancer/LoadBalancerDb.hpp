@@ -50,6 +50,9 @@ Error updateClusterDb(Cluster cluster,
 Error updateNodeLastSeenDb(const std::string& id,
                            boost::shared_ptr<database::IConnection> pConnection);
 
+Error deleteNodeDb(const std::string& id,
+                   boost::shared_ptr<database::IConnection> pConnection);
+
 std::string insertClusterSQL(const Cluster& cluster);
 std::string insertNodeSQL(const Node& node);
 

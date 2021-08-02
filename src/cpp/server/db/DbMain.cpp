@@ -331,6 +331,33 @@ Error listNodes()
    return Success();
 }
 
+Error deleteNode(const std::string& nodeId)
+{
+   json::Array params;
+   params.push_back(nodeId);
+
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/delete-node", params, &response);
+   if (error)
+      return error;
+
+   json::Value result = response.result();
+   if (result.isObject())
+   {
+      json::Object obj = result.getObject();
+      if (obj.hasMember("error"))
+      {
+         std::string errMsg = obj["error"].getString();
+         return systemError(boost::system::errc::operation_canceled,
+                            "Error delete node: " + errMsg,
+                            ERROR_LOCATION);
+      }
+   }
+
+   std::cout << "Node " << nodeId << " deleted." << std::endl;
+   return Success();
+}
+
 Error resetCluster()
 {
    json::JsonRpcResponse response;
@@ -448,6 +475,15 @@ int main(int argc, char * const argv[])
       else if (options.command() == "list-nodes")
       {
          Error error = listNodes();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "delete-node")
+      {
+         Error error = deleteNode(options.node());
          if (error)
          {
             LOG_ERROR(error);

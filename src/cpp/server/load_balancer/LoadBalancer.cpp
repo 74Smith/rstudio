@@ -357,7 +357,7 @@ bool isLoadBalanced()
    return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
 
-Error distributeNodeStatus()
+Error distributeNodeStatus(Node node = config().localNode())
 {
    if (!config().localNode().empty())
    {
@@ -437,6 +437,11 @@ json::Object resetCluster()
    cluster["keyHash"] = config().cluster().keyHash;
    cluster["protocol"] = config().cluster().getProtocolAsString();
    return cluster;
+}
+
+Error deleteNode(const std::string& nodeId)
+{
+   return config().deleteNode(nodeId);
 }
 
 void handleDistributedEvent(const DistributedEvent& event)

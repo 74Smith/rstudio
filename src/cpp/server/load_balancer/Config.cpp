@@ -540,15 +540,22 @@ void Config::readNodeUpdate(const Node& node)
       });
       if (it == nodes_.end())
       {
-         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
-                          " has joined the cluster.");
-         nodes_.push_back(node);
+         // If the node is going to be deleted and we didn't already know about it, do nothing
+         if (node.dbStatus != DbNodeStatus::Deleting)
+         {
+            LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                             " has joined the cluster.");
+            nodes_.push_back(node);
+         }
       }
       else
       {
          LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
                           " has been updated.");
-         *it = node;
+         if (node.dbStatus == DbNodeStatus::Deleting)
+            nodes_.erase(it);
+         else
+            *it = node;
       }
    }
    END_LOCK_MUTEX
@@ -584,6 +591,37 @@ Error Config::resetCluster()
    END_LOCK_MUTEX
 
    return Success();
+}
+
+Error Config::deleteNode(const std::string& id)
+{
+   Error error;
+   LOCK_MUTEX(mutex_)
+   {
+      // reread nodes from database to ensure we have the most up to date data
+      readNodes(&nodes_, ptrConnection_);
+      auto node = std::find_if(nodes_.begin(), nodes_.end(), [id](const Node& value)
+      {
+         return value.id == id;
+      });
+      if (node != nodes_.end())
+      {
+         node->dbStatus = DbNodeStatus::Deleting;
+   
+         error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&*node));
+         if (error)
+         {
+            error.addProperty("description", "Could not prepare node for deletion.");
+         }
+         else
+         {
+            error = deleteNodeDb(node->id, ptrConnection_);
+            nodes_.erase(node);
+         }
+      }
+   }
+   END_LOCK_MUTEX
+   return error;
 }
 
 // public wrapper function for safely updating the node's status to offline

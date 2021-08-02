@@ -76,6 +76,7 @@ public:
    Node localNode() const;
 
    void stopLocalNode();
+   core::Error deleteNode(const std::string& id);
    core::Error resetCluster();
 
    std::vector<Node> onlineNodes(const Node& priorityNode = Node()) const;
