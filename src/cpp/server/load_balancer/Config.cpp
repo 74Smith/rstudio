@@ -446,7 +446,7 @@ Error Config::read()
                   LOG_ERROR(error);
                return Error(boost::system::errc::protocol_error,
                             "Node's secure cookie key differs from the other nodes in the cluster. "
-                               "If the Cluster's key needs to be updated, run 'rstudio-server reset-cluster'.",
+                               "To reset the key for all nodes, run 'rstudio-server reset-cluster'.",
                             ERROR_LOCATION);
             }
          }
