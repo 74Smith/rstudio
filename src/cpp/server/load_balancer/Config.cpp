@@ -237,7 +237,7 @@ Error Config::read()
             }
             else if (section == "config" || section.empty())
             {
-               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-\\.]+)");
+               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-\\.\\:]+)");
                boost::smatch matches;
                if (boost::regex_match(line, matches, re))
                {
