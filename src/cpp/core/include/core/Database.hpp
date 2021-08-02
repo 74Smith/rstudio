@@ -107,6 +107,11 @@ public:
       return *this;
    }
 
+   int getAffectedRows()
+   {
+      return statement_.get_affected_rows();
+   }
+
 private:
    friend class Connection;
    friend class Rowset;
