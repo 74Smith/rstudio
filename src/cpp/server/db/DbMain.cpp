@@ -13,14 +13,18 @@
  *
  */
 
-#include <shared_core/Error.hpp>
+
+#include <boost/date_time/c_local_time_adjustor.hpp>
 
 #include <core/CrashHandler.hpp>
+#include <core/DateTime.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>
+
+#include <shared_core/Error.hpp>
 #include <shared_core/system/User.hpp>
 
 #include <core/json/JsonRpc.hpp>
@@ -306,8 +310,15 @@ Error listNodes()
       std::string ipv4 = nodeObj["ipv4"].getString();
       std::string port = nodeObj["port"].getString();
       std::string lastSeen = nodeObj["lastSeen"].getString();
-      lastSeen = lastSeen.substr(0, lastSeen.find('.'));
       std::string status = nodeObj["status"].getString();
+
+      // convert lastSeen from UTC to local time zone
+      using namespace boost::posix_time;
+      typedef boost::date_time::c_local_adjustor<ptime> local_adj;
+      boost::posix_time::ptime utcTime;
+      date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
+      lastSeen = boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
+
 
       std::cout << std::setw(idWidth) << std::left << id
                 << std::setw(hostWidth) << std::left << host
