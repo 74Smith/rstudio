@@ -942,6 +942,17 @@ Error parseAdhocJobsContainerImages()
    return Success();
 }
 
+/*
+ * The unix groups we will create for the container user cannot have spaces in them but
+ * sssd group names, coming from AD commonly do have spaces. We care about the group ids more than the
+ * names so allow these groups to be created with a modified name.
+ */
+std::string convertToUnixGroupName(std::string groupName)
+{
+   std::replace(groupName.begin(), groupName.end(), ' ', '-');
+   return groupName;
+}
+
 } // anonymous namespace
 
 std::set<std::string> getConfiguredSessionContainerImages()
@@ -1538,7 +1549,11 @@ void constructJob(const std::string& sessionUrl,
                         else
                            first = false;
 
-                        idsOut << group.name + "=" + safe_convert::numberToString(group.groupId);
+                        std::string unixGroupName = convertToUnixGroupName(group.name);
+                        if (unixGroupName != group.name)
+                           LOG_DEBUG_MESSAGE("Converted group: " + group.name + " to unix group name: " + unixGroupName);
+
+                        idsOut << unixGroupName + "=" + safe_convert::numberToString(group.groupId);
                      }
                   }
                }
