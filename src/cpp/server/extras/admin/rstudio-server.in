@@ -58,8 +58,8 @@ listNodes() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db list-nodes
 }
 
-refreshCluster() {
-  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db refresh-cluster
+resetCluster() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db reset-cluster
 }
 
 encryptPass() {
@@ -398,8 +398,8 @@ case "$1" in
        listNodes
        ;;
 
-    refresh-cluster)
-       refreshCluster
+    reset-cluster)
+       resetCluster
        ;;
 
     encrypt-password)
@@ -423,7 +423,7 @@ case "$1" in
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|refresh-cluster}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|reset-cluster}"
         echo ""
         echo "See the RStudio Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2

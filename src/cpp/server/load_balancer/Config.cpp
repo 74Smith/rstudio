@@ -27,10 +27,13 @@
 #include <core/DistributedEvents.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
+#include <core/PeriodicCommand.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerScheduler.hpp>
+
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/Error.hpp>
@@ -448,8 +451,8 @@ Error Config::read()
                if (error)
                   LOG_ERROR(error);
                return Error(boost::system::errc::protocol_error,
-                            "Could not verify Node's secure cookie key. If the Cluster's key needs "
-                               " to be updated, run 'rstudio-server reset-cookie-key'.",
+                            "Node's secure cookie key differs from the other nodes in the cluster. "
+                               "To reset the key for all nodes, run 'rstudio-server reset-cluster'.",
                             ERROR_LOCATION);
             }
          }
@@ -477,7 +480,23 @@ Error Config::read()
          if (server::options().serverOffline())
             error = updateNodeStatus(DbNodeStatus::Offline);
          else
+         {
             error = updateNodeStatus(DbNodeStatus::Online);
+
+            // schedule regular update to database to update Last Seen field
+            std::string nodeId = localNode_.id;
+            scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+               boost::posix_time::minutes(5),
+               [nodeId]()
+               {
+                  boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
+                  Error error = updateNodeLastSeenDb(nodeId, connection);
+                  if (error)
+                     LOG_ERROR(error);
+                  return true;
+               }
+            )));
+         }
          if (error)
          {
             error.addProperty("description", kConfigErrorDescription);
@@ -553,7 +572,7 @@ Node Config::localNode() const
    return localNode;
 }
 
-Error Config::clearCluster()
+Error Config::resetCluster()
 {
    LOCK_MUTEX(mutex_)
    {

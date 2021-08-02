@@ -427,9 +427,9 @@ json::Array getAllNodes()
    return jsonNodes;
 }
 
-json::Object clearCluster()
+json::Object resetCluster()
 {
-   Error error = config().clearCluster();
+   Error error = config().resetCluster();
    if (error)
       LOG_ERROR(error);
 

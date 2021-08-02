@@ -42,7 +42,7 @@ std::vector<Node> nodes();
 bool isLoadBalanced();
 bool reloadConfiguration();
 core::json::Array getAllNodes();
-core::json::Object clearCluster();
+core::json::Object resetCluster();
 core::Error initialize();
 
 void stopNode();
