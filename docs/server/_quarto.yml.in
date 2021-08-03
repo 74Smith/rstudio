@@ -16,7 +16,7 @@ site:
     pinned: true
     logo: images/RStudio-ball.svg
     right:
-      - text: "Rstudio.com"
+      - text: "RStudio.com"
         url: 'https://www.rstudio.com/'
       - text: "Release Notes"
         url: "https://support.rstudio.com/hc/en-us/articles/200716783-RStudio-Release-History"
@@ -31,7 +31,7 @@ site:
     contents:
       - section: "Getting Started"
         contents:
-          - text: "Introduction" 
+          - text: "Introduction"
             url: getting_started/getting_started.qmd
           - getting_started/installation.qmd
           - getting_started/management_script.qmd
@@ -40,7 +40,7 @@ site:
             file: getting_started/support.qmd
       - section: "Server Management"
         contents:
-          - server_management/server_management.qmd 
+          - server_management/server_management.qmd
           - server_management/core_administrative_tasks.qmd
           - server_management/logging.qmd
           - text: "Administrative Dashboard"
@@ -193,9 +193,8 @@ number-depth: 2
 
 format:
   html:
-    theme: cosmo
-    css: 
-      - styles/guide.css
-      - styles/styles.css
+    theme:
+      - cosmo
+      - styles/styles.scss
     include-in-header: google_analytics.html
     toc: true
