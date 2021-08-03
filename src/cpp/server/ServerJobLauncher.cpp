@@ -942,6 +942,28 @@ Error parseAdhocJobsContainerImages()
    return Success();
 }
 
+/*
+ * Unix versus sssd group names can differ in a variety of ways. The sssd group names can have
+ * whitespace, and non-ascii chars. Some unix variants won't support period or underscore and must be under 32 chars.
+ * Because of the variability and risk of conflicting names, we make only a few safe replacements knowing
+ * that rserver-launcher will try a canonical name if createGroup fails.
+ */
+std::string convertToUnixGroupName(std::string groupName, GidType groupId)
+{
+   // Avoid possible name conflicts and limit size of command-line options
+   if (groupName.length() > 32)
+   {
+      return "rstudio-group-" + std::to_string(groupId);
+   }
+
+   for (std::string::iterator it = groupName.begin(); it != groupName.end(); ++it)
+   {
+      if (*it == ' ' || *it == '\t' || *it == '\n' || *it == '\r' || *it == '\v' || *it == '\f')
+         *it = '-';
+   }
+   return groupName;
+}
+
 } // anonymous namespace
 
 std::set<std::string> getConfiguredSessionContainerImages()
@@ -1538,7 +1560,11 @@ void constructJob(const std::string& sessionUrl,
                         else
                            first = false;
 
-                        idsOut << group.name + "=" + safe_convert::numberToString(group.groupId);
+                        std::string unixGroupName = convertToUnixGroupName(group.name, group.groupId);
+                        if (unixGroupName != group.name)
+                           LOG_DEBUG_MESSAGE("Converted group: " + group.name + " to unix group name: " + unixGroupName);
+
+                        idsOut << unixGroupName + "=" + safe_convert::numberToString(group.groupId);
                      }
                   }
                }
