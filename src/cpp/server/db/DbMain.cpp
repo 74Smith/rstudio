@@ -313,11 +313,14 @@ Error listNodes()
       std::string status = nodeObj["status"].getString();
 
       // convert lastSeen from UTC to local time zone
-      using namespace boost::posix_time;
-      typedef boost::date_time::c_local_adjustor<ptime> local_adj;
-      boost::posix_time::ptime utcTime;
-      date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
-      lastSeen = boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
+      if (!lastSeen.empty())
+      {
+         using namespace boost::posix_time;
+         typedef boost::date_time::c_local_adjustor<ptime> local_adj;
+         boost::posix_time::ptime utcTime;
+         date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
+         lastSeen = boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
+      }
 
 
       std::cout << std::setw(idWidth) << std::left << id
