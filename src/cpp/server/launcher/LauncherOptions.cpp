@@ -91,6 +91,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kLauncherContainerGroupGid,
        value<std::string>(&containerUserGid_)->default_value(""),
        "group id of the user to create")
+      (kLauncherContainerUserGroups,
+       value<std::string>(&containerUserGroups_)->default_value(""),
+       "comma separated list of groups to create and add to the user - e.g. groupName1=123,groupName2=345")
       (kLauncherContainerUserHomeDir,
        value<std::string>(&containerUserHomeDir_)->default_value(""),
        "home directory of the user to create")

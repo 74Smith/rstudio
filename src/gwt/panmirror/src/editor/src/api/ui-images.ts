@@ -131,6 +131,27 @@ export interface EditorUIImages {
     pubmed?: string;
     datacite?: string;
   };
+  xrefs?: {
+    section_dark?: string;
+    section?: string;
+    equation?: string;
+    equation_dark?: string;
+    table?: string;
+    table_dark?: string;
+    listing?: string;
+    listing_dark?: string;
+    theorem?: string;
+    theorem_dark?: string;
+    figure?: string;
+    figure_dark?: string;
+    type_all?: string;
+    type_section?: string;
+    type_figure?: string;
+    type_table?: string;
+    type_listing?: string;
+    type_equation?: string;
+    type_theorem?: string;
+  };
   widgets?: {
     tag_delete?: string;
     tag_edit?: string;

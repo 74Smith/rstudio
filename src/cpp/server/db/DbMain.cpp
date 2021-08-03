@@ -13,14 +13,18 @@
  *
  */
 
-#include <shared_core/Error.hpp>
+
+#include <boost/date_time/c_local_time_adjustor.hpp>
 
 #include <core/CrashHandler.hpp>
+#include <core/DateTime.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>
+
+#include <shared_core/Error.hpp>
 #include <shared_core/system/User.hpp>
 
 #include <core/json/JsonRpc.hpp>
@@ -262,12 +266,12 @@ Error listNodes()
    if (error)
       return error;
 
-   int idWidth = 12;
+   int idWidth = 4;
    int protocolWidth = 16;
    int hostWidth = 30;
    int ipv4Width = 16;
    int portWidth = 8;
-   int statusWidth = 10;
+   int statusWidth = 30;
    int lastSeenWidth = 20;
 
    // This output is formatted to be displayed nicely in the terminal
@@ -308,6 +312,14 @@ Error listNodes()
       std::string lastSeen = nodeObj["lastSeen"].getString();
       std::string status = nodeObj["status"].getString();
 
+      // convert lastSeen from UTC to local time zone
+      using namespace boost::posix_time;
+      typedef boost::date_time::c_local_adjustor<ptime> local_adj;
+      boost::posix_time::ptime utcTime;
+      date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
+      lastSeen = boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
+
+
       std::cout << std::setw(idWidth) << std::left << id
                 << std::setw(hostWidth) << std::left << host
                 << std::setw(ipv4Width) << std::left << ipv4
@@ -319,10 +331,10 @@ Error listNodes()
    return Success();
 }
 
-Error refreshCluster()
+Error resetCluster()
 {
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/clear-cluster", json::Array(), &response);
+   Error error = runRpcSend("/reset-cluster", json::Array(), &response);
    if (error)
       return error;
 
@@ -334,10 +346,10 @@ Error refreshCluster()
       std::string protocol = obj["protocol"].getString();
 
       if (keyHash.empty() && protocol.empty())
-         std::cout << "Cluster has been cleared." << std::endl;
+         std::cout << "Cluster has been reset." << std::endl;
       else
-         std::cerr << "An unknown error occurred, and the cluster was not cleared."
-                      "All nodes should be offline when running this command." << std::endl;
+         std::cerr << "An unknown error occurred, and the cluster was not reset."
+                      "All other nodes should be offline when running this command." << std::endl;
    }
 
    return Success();
@@ -442,9 +454,9 @@ int main(int argc, char * const argv[])
             return EXIT_FAILURE;
          }
       }
-      else if (options.command() == "refresh-cluster")
+      else if (options.command() == "reset-cluster")
       {
-         Error error = refreshCluster();
+         Error error = resetCluster();
          if (error)
          {
             LOG_ERROR(error);

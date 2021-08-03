@@ -56,7 +56,7 @@ const kCiteCitationsIndex = 0;
 // This is only because when writing in text citations, it will be common to follow a citation with 
 // punctuation, and we should be smart enough to filter that punctuation out of the citation itself.
 const kCiteIdPrefixPattern = '-?@';
-const kCiteIdCharsPattern = '[^@;\\[\\]\\s\\!\\,\\.\\?]*';
+const kCiteIdCharsPattern = '[^@;\\[\\]\\s\\!\\,\\.\\?\\:]*';
 const kCiteIdBasePattern = `${kCiteIdPrefixPattern}${kCiteIdCharsPattern}`;
 
 // Completions examine all the text inside the citation mark, so they need to only be interested
@@ -74,10 +74,10 @@ const kInTextCiteRegex = new RegExp(`${kCiteIdBasePattern}$`);
 
 // Note Style: [@foo2019]
 const kBeginCitePattern = `(.* ${kCiteIdPrefixPattern}|${kCiteIdPrefixPattern})`;
-const kNoteCiteRegex = new RegExp(`\\[${kBeginCitePattern}${kCiteIdCharsPattern}.*\\]`);
+const kNoteCiteRegex = new RegExp(`\\[${kBeginCitePattern}${kCiteIdCharsPattern}.*?\\]`);
 
 // In Text with Suffix: @foo2019 [p 35]
-const kInTextCiteWithSuffixPattern = `${kCiteIdPrefixPattern}${kCiteIdCharsPattern}.*?\\[.*?\\]`;
+const kInTextCiteWithSuffixPattern = `${kCiteIdPrefixPattern}${kCiteIdCharsPattern}\\s+\\[.*?\\]`;
 const kInTextCiteWithSuffixRegEx = new RegExp(`^${kInTextCiteWithSuffixPattern}$`);
 
 enum CitationMode {

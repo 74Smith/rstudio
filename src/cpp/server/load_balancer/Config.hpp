@@ -76,10 +76,12 @@ public:
    Node localNode() const;
 
    void stopLocalNode();
-   core::Error clearCluster();
+   core::Error resetCluster();
 
    std::vector<Node> onlineNodes(const Node& priorityNode = Node()) const;
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
+
+   Error rereadNodes(std::vector<Node>* pNodes);
 
    std::set<std::string> ipAddresses() const;
 

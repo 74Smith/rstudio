@@ -5707,7 +5707,7 @@ public class TextEditingTarget implements
    }
    
    // for qmd files, we default to python unless there is already an
-   // r or observable chunk in the file
+   // r or ojs chunk in the file
    void onQuartoInsertChunk()
    {
       JsArrayString lines = docDisplay_.getLines();
@@ -5717,20 +5717,18 @@ public class TextEditingTarget implements
          if (match != null)
          {
             String engine = match.getGroup(1);
-            if (engine == "r")
+            Match matchName = RegexUtil.RE_RMARKDOWN_ENGINE_NAME.match(engine, 0);
+            if (matchName != null)
             {
-               onInsertChunkR();
+               onInsertChunk("```{" + matchName.getValue() + "}\n\n```\n", 1, 0);
                return;
             }
-            else if (engine == "observable")
-            {
-               onInsertChunk("```{observable}\n\n```\n", 1, 0);
-               return;
-            }
+            
          }
       }
-      // no other qualifying previous chunks, use python
-      onInsertChunkPython();   
+      
+      // no other qualifying previous chunks, use r
+      onInsertChunkR();  
    }
 
    @Handler
@@ -6720,17 +6718,12 @@ public class TextEditingTarget implements
                visualMode_.syncSourceOutlineLocation();
             }
             
-            // see if we should be using quarto preview
-            String quartoFormat = useQuartoPreview();
-            if (quartoFormat != null)
-            {
-               server_.quartoPreview(docUpdateSentinel_.getPath(), 
-                                     quartoFormat, 
-                                     new VoidServerRequestCallback());
-            }
-            else
-            {
-               rmarkdownHelper_.renderRMarkdown(
+            // Command we can use to do an R Markdown render
+            Command renderCmd = new Command() {
+               @Override
+               public void execute()
+               {
+                  rmarkdownHelper_.renderRMarkdown(
                      docUpdateSentinel_.getPath(),
                      docDisplay_.getCursorPosition().getRow() + 1,
                      null,
@@ -6741,6 +6734,34 @@ public class TextEditingTarget implements
                      false,
                      rmarkdownHelper_.getKnitWorkingDir(docUpdateSentinel_),
                      viewerType);
+                  
+               }
+               
+            };
+            
+            
+            // see if we should be using quarto preview
+            String quartoFormat = useQuartoPreview();
+            if (quartoFormat != null)
+            {
+               // quarto preview can reject the preview (e.g. if it turns
+               // out this file is part of a website or book project)
+               server_.quartoPreview(docUpdateSentinel_.getPath(), 
+                                     quartoFormat, 
+                                     new SimpleRequestCallback<Boolean>() {
+                  @Override
+                  public void onResponseReceived(Boolean previewed)
+                  {
+                     if (!previewed) 
+                     {
+                        renderCmd.execute();
+                     }
+                  }
+               });
+            }
+            else
+            {
+               renderCmd.execute();
             }
          }
       };

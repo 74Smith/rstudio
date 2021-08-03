@@ -27,10 +27,13 @@
 #include <core/DistributedEvents.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
+#include <core/PeriodicCommand.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerScheduler.hpp>
+
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/Error.hpp>
@@ -100,11 +103,28 @@ Error Config::read()
       diagnostics_ = DiagnosticsNone;
       ptrConnection_ = server_core::database::getConnection();
 
-      bool clusterExistsPriorToNode = clusterInitialized();
-
       // check for load balancer node config file
       FilePath configFile = core::system::xdg::findSystemConfigFile(
             "load balancing configuration", kLoadBalancerConfig);
+
+      if (server_core::database::getConnection()->driver() != database::Driver::Postgresql)
+      {
+         if (configFile.exists())
+         {
+            return systemError(
+              boost::system::errc::not_supported,
+              "Load balancer configuration error: You must connect to a PostgreSQL "
+              "database when load balancing is enabled. See https://www.rstudio.org/links/rsp_upgrade_database "
+              "for more information.",
+              ERROR_LOCATION);
+         }
+         else
+         {
+            return Success();
+         }
+      }
+
+      bool clusterExistsPriorToNode = clusterInitialized();
       if (!configFile.exists())
       {
          if (clusterExistsPriorToNode)
@@ -217,7 +237,7 @@ Error Config::read()
             }
             else if (section == "config" || section.empty())
             {
-               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-\\.]+)");
+               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-\\.\\:]+)");
                boost::smatch matches;
                if (boost::regex_match(line, matches, re))
                {
@@ -431,8 +451,8 @@ Error Config::read()
                if (error)
                   LOG_ERROR(error);
                return Error(boost::system::errc::protocol_error,
-                            "Could not verify Node's secure cookie key. If the Cluster's key needs "
-                               " to be updated, run 'rstudio-server reset-cookie-key'.",
+                            "Node's secure cookie key differs from the other nodes in the cluster. "
+                               "To reset the key for all nodes, run 'rstudio-server reset-cluster'.",
                             ERROR_LOCATION);
             }
          }
@@ -460,7 +480,23 @@ Error Config::read()
          if (server::options().serverOffline())
             error = updateNodeStatus(DbNodeStatus::Offline);
          else
+         {
             error = updateNodeStatus(DbNodeStatus::Online);
+
+            // schedule regular update to database to update Last Seen field
+            std::string nodeId = localNode_.id;
+            scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+               boost::posix_time::minutes(5),
+               [nodeId]()
+               {
+                  boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
+                  Error error = updateNodeLastSeenDb(nodeId, connection);
+                  if (error)
+                     LOG_ERROR(error);
+                  return true;
+               }
+            )));
+         }
          if (error)
          {
             error.addProperty("description", kConfigErrorDescription);
@@ -536,7 +572,7 @@ Node Config::localNode() const
    return localNode;
 }
 
-Error Config::clearCluster()
+Error Config::resetCluster()
 {
    LOCK_MUTEX(mutex_)
    {
@@ -661,12 +697,7 @@ Error Config::initCluster()
       cluster_ =
           resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
 
-      Query query = ptrConnection_
-              ->query("INSERT INTO cluster(id, key_hash, protocol) VALUES (:id, :keyHash, :protocol)")
-              .withInput(cluster_.id)
-              .withInput(cluster_.keyHash)
-              .withInput(cluster_.getProtocolAsString());
-      Error error = ptrConnection_->execute(query);
+      Error error = execAndProcessQuery(ptrConnection_, insertClusterSQL(cluster_));
       if (error)
       {
          error.addProperty("description", "Could not insert cluster table");
@@ -735,6 +766,17 @@ Error Config::initLocalNode(const std::string& wwwHostName)
          error.addProperty("description", "Could not insert node " + localNode_.id + " into database.");
          return error;
       }
+
+      // If the node's status is not 'Starting' after resolving the node, return an error
+      // and do not bring the node up. A more detailed message was already logged when
+      // the status changed.
+      if (localNode_.dbStatus != DbNodeStatus::Starting)
+      {
+         return systemError(boost::system::errc::bad_address,
+                            "Node failed to start with status: " + localNode_.getDbStatus(),
+                            ERROR_LOCATION);
+
+      }
    }
    else
    {
@@ -747,14 +789,32 @@ Error Config::initLocalNode(const std::string& wwwHostName)
       if (error)
          return error;
 
-      if (localNode_.ipv4.empty())
-      {
-         resolveIpv4(&localNode_);
-         if (!server::options().serverOffline())
-            error = updateNodeStatus(DbNodeStatus::Starting);
-      }
+      std::string originalIpv4 = localNode_.ipv4;
+      error = resolveIpv4(&localNode_);
+
       if (error)
+      {
+         // if resolveIpv4 returned an error without updating the status on the node,
+         // update it to reflect a generic resolve failure
+         if (localNode_.dbStatus == DbNodeStatus::Starting)
+            localNode_.dbStatus = DbNodeStatus::FailedToResolve;
+         updateNodeStatus(localNode_.dbStatus);
          return error;
+      }
+
+      if (originalIpv4 != localNode_.ipv4)
+      {
+         Error error = execAndProcessQuery(ptrConnection_, updateNodeIpv4(&localNode_));
+         if (error)
+         {
+            // We only log the error message here instead of returning it so the server will still
+            // come online. This node will pass its correct IP to any servers already Online. 
+            error.addProperty("description",
+                              "Could not update IP address for node " + localNode_.id +
+                              " from " + originalIpv4 + " to " + localNode_.ipv4);
+            LOG_ERROR(error);
+         }
+      }
    }
 
    return Success();
@@ -826,6 +886,21 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
    END_LOCK_MUTEX
 
    return nodes;
+}
+
+Error Config::rereadNodes(std::vector<Node>* pNodes)
+{
+   LOCK_MUTEX(mutex_)
+   {
+      nodes_.clear();
+      Error error = readNodes(&nodes_, ptrConnection_);
+      if (error)
+         return error;
+      *pNodes = nodes_;
+   }
+   END_LOCK_MUTEX
+
+   return Success();
 }
 
 bool Config::isValidNode(const std::string hostName) const

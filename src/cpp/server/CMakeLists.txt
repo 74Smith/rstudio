@@ -18,6 +18,12 @@ project (SERVER)
 add_subdirectory(pam)
 add_subdirectory(crash-handler-proxy)
 
+# Include module for generating man pages via pandoc (add_pandoc_man command)
+include(PandocMan)
+
+# Include module for standard install dirs; used by PandocMan
+include(GNUInstallDirs)
+
 # include files
 file(GLOB_RECURSE SERVER_HEADER_FILES "*.h*")
 
@@ -318,6 +324,9 @@ if (UNIX AND NOT APPLE)
    set (RSERVER_R_VERSIONS_FILE "${RSERVER_CONF_DIR}/r-versions")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_R_VERSIONS_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
+
+   # prepare and install man page
+   add_pandoc_man("${CMAKE_CURRENT_SOURCE_DIR}/extras/man/rstudio-server.8.md")
 
 elseif(APPLE)
 

@@ -630,9 +630,9 @@ void stopNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    pConnection->writeResponse();
 }
 
-void clearCluster(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void resetCluster(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   json::Object cluster = load_balancer::clearCluster();
+   json::Object cluster = load_balancer::resetCluster();
    json::JsonRpcResponse response;
    response.setResult(cluster);
 
@@ -868,9 +868,9 @@ Error initialize()
                            boost::bind(stopNode, _2),
                            false);
 
-   // uri handler for clearing the load balance cluster settings
-   session_rpc::addHandler("/clear-cluster",
-                           boost::bind(clearCluster, _2));
+   // uri handler for reseting the load balance cluster settings
+   session_rpc::addHandler("/reset-cluster",
+                           boost::bind(resetCluster, _2));
 
    return Success();
 }
