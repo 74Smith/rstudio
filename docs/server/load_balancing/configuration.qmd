@@ -225,7 +225,24 @@ The `status` endpoint will return output similar to the following:
 
 This output will show all of the nodes in the cluster. Each node is indicated by its address and an optional status indicating whether the node is unreachable or offline. If the node does not indicate a status, then it is healthy and servicing requests. Following the node address is its CPU `Load`, indicated by three decimal values indicating the last known 1-minute, 5-minute, and 15-minute load averages, represented as a fraction of total CPU load. On subsequent output lines, each RStudio IDE session that is running on that particular node is listed along with its process ID and running user.
 
-An unreachable node indicates an issue connecting to it via the network. In most cases, this indicates that the `rstudio-server` service is not running on the node and should be troubleshooted by viewing any startup issues in the system logs for that particular node (see [Diagnostics] if the service is running and healthy). An offline node is one that was specifically put into offline mode via the command `sudo rstudio-server offline`, which causes it to stop servicing new sessions.
+An unreachable node indicates an issue connecting to it via the network. In most cases, this indicates that the `rstudio-server` service is not running on the node and should be troubleshooted by viewing any startup issues in the system logs for that particular node (see [Diagnostics] if the service is running and healthy) or by checking the node's database status by running the command `rstudio-server list-nodes`. An offline node is one that was specifically put into offline mode via the command `sudo rstudio-server offline`, which causes it to stop servicing new sessions.
+
+##### Database Status
+
+While the status endpoint requests information from each node via HTTP requests, each node also maintains its own Status field within the Postgres database. These statuses can be viewed in the output of the `rstudio-server list-nodes` command under the 'Status' column. The possible statuses are found in the following table.
+
+**Node Database Statuses**
+
+| Status | Description |
+|:---:|---|
+| Offline | The node was properly configured and is currently Offline. |
+| Starting | The node is processing and validating its configuration; each node only spends a short amount of time in this state. |
+| Deleting | A request is being processed to delete this node or a request was received to delete this node but it could not complete. If the request could not complete, an error is logged in the system logs with more information. |
+| Failed to resolve | The node attempted to come online, but could not resolve its host name to an IP address. To manually specify the node's host name, specify `www-host-name` in the load balancer configuration file. |
+| Cookie Invalid Hash | The node attempt to come online, but its `secure-cookie-key` does not match the existing cluster's key. To reset the cookie key, run the command `rstudio-server reset-cluster`. |
+| Invalid permissions on secure cookie key | The node attemped to come online, but its secure cookie key file has invalid permissions. The permissions must be set to 0600. |
+| Missing secure cookie key | The node attempted to come online, but it does not find its secure cookie key file. The default location of the key file is `/etc/rstudio/secure-cookie-key` or alternatively can be set by setting the `secure-cookie-key-file` in `rserver.conf` and `launcher.conf`. |
+| Online | The node is properly configured and online. A node may also have this status when it was not properly shutdown. This status can be cross referenced with the Last Seen column, which shows the last time the node updated this database and is updated every five minutes when a node is online. |
 
 #### Adding and Removing Nodes
 
@@ -235,19 +252,43 @@ To temporarily remove a node from the cluster you can simply stop it:
 $ sudo rstudio-server stop
 ```
 
-R sessions running on that node will be automatically moved to another active node. Note that only the session state is moved, not the running processes. To restore the node you can simply start it back up again:
+R sessions running on that node will be automatically moved to another active node. Note that only the session state is moved, not the running processes. The node will now appear in the `list-nodes` command with an offline status. To restore the node you can simply start it back up again:
 
 ``` {.bash}
 $ sudo rstudio-server start
 ```
 
-Note that removing nodes does not require changing the list of defined nodes in `/etc/rstudio/load-balancer` (traffic is automatically routed around nodes not currently running).
+To add new nodes, simply configure the new node with a `/etc/rstudio/load-balancer` configuration file and bring the node online. The node will broadcast its arrival to the other online nodes in the cluster, and the other nodes do not need to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
 
-To add new nodes, simply add the nodes to the `/etc/rstudio/load-balancer` configuration file and send the `SIGHUP` signal to the `rserver` process (e.g., via `sudo rstudio-server reload`). It is recommended that this should be done to all nodes in the cluster, but depending on your routing configuration, at a minimum the node selected as the "main" node MUST be updated and signaled to start routing traffic to the new node(s).
-
-When removing nodes from the configuration file via the `SIGHUP` signal, you must ensure that any removed nodes have their processes stopped by running `sudo rstudio-server stop` on that node. Alternatively, you can suspend any actively running sessions by running `sudo rstudio-server suspend-all` on the node to be removed. Failure to do this will cause existing sessions running on the removed node to be stuck in an inaccessible state, and users will not be able to connect to those sessions.
+You can suspend any actively running sessions by running `sudo rstudio-server suspend-all` on the node to be removed. 
 
 Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects the RStudio's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
+
+To permanently remove a node from the database, first stop rstudio server on that node. From an active node, retrieve the to be delete node's ID, then pass it to the `delete-node` command. For example, your commands may look like the following:
+
+``` {.bash}
+$ sudo rstudio-server list-nodes
+Cluster
+-------
+Protocol
+Http
+
+Nodes
+-----
+ID  Host                          IPv4            Port    Status
+1   rsw-primaryyy                                 8787    Failed to resolve
+2   rsw-secondary                 123.456.78.100  8787    Online
+3   rsw-primary                   123.456.78.101  8787    Online                     
+
+$ sudo rstudio-server delete-node 1
+Node 1 deleted.
+```
+
+::: {.callout-note}
+The output from the `rstudio-server list-nodes` command above was shortened to improve readability.
+:::
+
+When the command is run, the node's database status will shortly change to 'Deleting' and then the node will be removed from the database. All other nodes in the cluster will be notified that this node has been removed and stop routing messages to the node.
 
 ### Troubleshooting
 
