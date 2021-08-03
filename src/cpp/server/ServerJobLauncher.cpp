@@ -958,7 +958,7 @@ std::string convertToUnixGroupName(std::string groupName, GidType groupId)
 
    for (std::string::iterator it = groupName.begin(); it != groupName.end(); ++it)
    {
-      if (*it == ' ' || *it == '\t' || *it == '\n' || *it == '\r')
+      if (*it == ' ' || *it == '\t' || *it == '\n' || *it == '\r' || *it == '\v' || *it == '\f')
          *it = '-';
    }
    return groupName;
