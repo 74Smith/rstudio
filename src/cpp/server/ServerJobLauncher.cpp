@@ -943,13 +943,24 @@ Error parseAdhocJobsContainerImages()
 }
 
 /*
- * The unix groups we will create for the container user cannot have spaces in them but
- * sssd group names, coming from AD commonly do have spaces. We care about the group ids more than the
- * names so allow these groups to be created with a modified name.
+ * Unix versus sssd group names can differ in a variety of ways. The sssd group names can have
+ * whitespace, and non-ascii chars. Some unix variants won't support period or underscore and must be under 32 chars.
+ * Because of the variability and risk of conflicting names, we make only a few safe replacements knowing
+ * that rserver-launcher will try a canonical name if createGroup fails.
  */
-std::string convertToUnixGroupName(std::string groupName)
+std::string convertToUnixGroupName(std::string groupName, GidType groupId)
 {
-   std::replace(groupName.begin(), groupName.end(), ' ', '-');
+   // Avoid possible name conflicts and limit size of command-line options
+   if (groupName.length() > 32)
+   {
+      return "rstudio-group-" + std::to_string(groupId);
+   }
+
+   for (std::string::iterator it = groupName.begin(); it != groupName.end(); ++it)
+   {
+      if (*it == ' ' || *it == '\t' || *it == '\n' || *it == '\r')
+         *it = '-';
+   }
    return groupName;
 }
 
@@ -1549,7 +1560,7 @@ void constructJob(const std::string& sessionUrl,
                         else
                            first = false;
 
-                        std::string unixGroupName = convertToUnixGroupName(group.name);
+                        std::string unixGroupName = convertToUnixGroupName(group.name, group.groupId);
                         if (unixGroupName != group.name)
                            LOG_DEBUG_MESSAGE("Converted group: " + group.name + " to unix group name: " + unixGroupName);
 
