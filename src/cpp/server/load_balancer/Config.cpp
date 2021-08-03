@@ -593,13 +593,13 @@ Error Config::resetCluster()
    return Success();
 }
 
-Error Config::deleteNode(const std::string& id)
+Error Config::deleteNode(const std::string& id, Node* pNode)
 {
    Error error;
+   // reread nodes from database to ensure we have the most up to date data
+   rereadNodes(&nodes_);
    LOCK_MUTEX(mutex_)
    {
-      // reread nodes from database to ensure we have the most up to date data
-      readNodes(&nodes_, ptrConnection_);
       auto node = std::find_if(nodes_.begin(), nodes_.end(), [id](const Node& value)
       {
          return value.id == id;
@@ -607,6 +607,7 @@ Error Config::deleteNode(const std::string& id)
       if (node != nodes_.end())
       {
          node->dbStatus = DbNodeStatus::Deleting;
+         *pNode = *node;
    
          error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&*node));
          if (error)
