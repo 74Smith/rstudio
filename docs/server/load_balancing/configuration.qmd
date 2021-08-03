@@ -241,7 +241,7 @@ R sessions running on that node will be automatically moved to another active no
 $ sudo rstudio-server start
 ```
 
-To add new nodes, simply configure the new node with a `/etc/rstudio/load-balancer` configuration file and bring the node online. The node will broadcast its arrival to the other online nodes in the cluster, and the other nodes do not need to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
+To add a new node, create the file `/etc/rstudio/load-balancer`. Leave it empty for default settings. When the rstudio-server is restarted, it will broadcast its arrival to the other online nodes in the cluster. They do not have to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
 
 You can suspend any actively running sessions by running `sudo rstudio-server suspend-all` on the node to be removed. 
 
