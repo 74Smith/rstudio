@@ -87,6 +87,34 @@ The secure cookie key file above is only an example; you need to generate your o
 Previous versions of RStudio Workbench required the host name of each node be included on every active node under a [nodes] title in lieu of the `www-host-name` field, and a [config] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
 :::
 
+The following table lists the various configuration options that are available to be specified in the `load-balancer` configuration file:
+
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| Config Option    | Description                                                                                          | Possible Values    | Default Value                                                                |
++==================+======================================================================================================+====================+==============================================================================+
+| www-host-name    | The hostname or IP address that other nodes in the cluster should use to communicate with this node. |                    | If not provided, the node defines its hostname by following steps 2-4 above. |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| balancer         | The balancing method used by the cluster.                                                            | `sessions`         | `sessions`                                                                   |
+|                  |                                                                                                      |                    |                                                                              |
+|                  | See [Balancing Methods](./balancing_methods.qmd#balancing-methods) for details.                      | `system-load`      |                                                                              |
+|                  |                                                                                                      |                    |                                                                              |
+|                  |                                                                                                      | `user-hash`        |                                                                              |
+|                  |                                                                                                      |                    |                                                                              |
+|                  |                                                                                                      | `custom`           |                                                                              |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| diagnostics      | Enables detailed diagnostic logging for load balancing traffic and state.                            | `tmp`              | Not set, details diagnostics are not available.                              |
+|                  |                                                                                                      |                    |                                                                              |
+|                  | See [Diagnostics] for details.                                                                       | `stderr`           |                                                                              |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| timeout          | Amount of time in seconds that a node will wait for a response.                                      | A positive integer | 10                                                                           |
+|                  |                                                                                                      |                    |                                                                              |
+|                  | See [Node network instability] for details.                                                          |                    |                                                                              |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| verify-ssl-certs | Indicator to skip SSL certificate verification. Should never be set to `1` in production.            | 0 or 1             | 1                                                                            |
+|                  |                                                                                                      |                    |                                                                              |
+|                  | See [SSL] for details.                                                                               |                    |                                                                              |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+
 ### Key File Requirements
 
 The following are the requirements for the secure cookie key file:
@@ -121,8 +149,6 @@ secure-cookie-key-file=/mnt/rstudio/secure-cookie-key
 ```
 
 In addition, an explicit server-wide shared storage path must be defined (this is used for inter-node synchronization). This path is defined in the `/etc/rstudio/rserver.conf` file. For example:
-
-
 
 ``` {.ini}
 # /etc/rstudio/rserver.conf
