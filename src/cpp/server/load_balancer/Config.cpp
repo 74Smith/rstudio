@@ -515,9 +515,6 @@ Error Config::read()
 
 Error Config::updateNodeStatus(const DbNodeStatus& status)
 {
-   if (localNode_.dbStatus == status)
-      return Success();
-
    localNode_.dbStatus = status;
    Error error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
    if (error)
