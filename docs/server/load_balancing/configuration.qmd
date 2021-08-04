@@ -295,7 +295,7 @@ R sessions running on that node will be automatically moved to another active no
 $ sudo rstudio-server start
 ```
 
-To add new nodes, configure the new node with a `/etc/rstudio/load-balancer` configuration file and bring the node online. The node will broadcast its arrival to the other online nodes in the cluster, so the other nodes do not need to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
+To add a new node, create the file `/etc/rstudio/load-balancer`. Leave it empty for default settings. When the rstudio-server is restarted, it will broadcast its arrival to the other online nodes in the cluster. They do not have to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
 
 Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects the RStudio's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
 
@@ -324,6 +324,32 @@ The output from the `rstudio-server list-nodes` command above was shortened to i
 :::
 
 When the command is run, the node's database status will shortly change to 'Deleting' and then the node will be removed from the database. The node that the `delete-node` command was ran from will broadcast a message to all other online nodes in the cluster that this node has been deleted. On receipt of this message, nodes will stop routing messages to the deleted node.
+
+To permanently remove a node from the database, first stop rstudio server on that node. From an active node, retrieve the to-be-deleted node's ID, then pass it to the `delete-node` command. For example, your commands may look like the following:
+
+``` {.bash}
+$ sudo rstudio-server list-nodes
+Cluster
+-------
+Protocol
+Http
+
+Nodes
+-----
+ID  Host                          IPv4            Port    Status
+1   rsw-primaryyy                                 8787    Failed to resolve
+2   rsw-secondary                 123.456.78.100  8787    Online
+3   rsw-primary                   123.456.78.101  8787    Online                     
+
+$ sudo rstudio-server delete-node 1
+Node 1 deleted.
+```
+
+::: {.callout-note}
+The output from the `rstudio-server list-nodes` command above was shortened to improve readability.
+:::
+
+When the command is run, the node's database status will shortly change to 'Deleting' and then the node will be removed from the database. All other nodes in the cluster will be notified that this node has been removed and stop routing messages to it.
 
 ### Troubleshooting
 

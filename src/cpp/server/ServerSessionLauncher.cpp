@@ -640,6 +640,43 @@ void resetCluster(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    pConnection->writeResponse();
 }
 
+void deleteNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest request;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::string nodeId;
+   error = json::readParams(request.params, &nodeId);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+
+   error = load_balancer::deleteNode(nodeId);
+
+   json::JsonRpcResponse response;
+   json::Object result;
+   if (error)
+   {
+      LOG_ERROR(error);
+      result["error"] = error.getProperty("description");
+   }
+
+   response.setResult(result);
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+}
+
 Error enqueueSessionLaunch(
       boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
       UidType serverUserUid,
@@ -872,6 +909,9 @@ Error initialize()
    session_rpc::addHandler("/reset-cluster",
                            boost::bind(resetCluster, _2));
 
+   // uri handler for removing a node
+   session_rpc::addHandler("/delete-node",
+                           boost::bind(deleteNode, _2));
    return Success();
 }
 
