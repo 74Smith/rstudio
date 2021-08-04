@@ -541,14 +541,14 @@ void Config::readNodeUpdate(const Node& node)
          if (node.dbStatus != DbNodeStatus::Deleting)
          {
             LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
-                             " has joined the cluster.");
+                             " has joined the cluster with the status " + node.getDbStatus() + ".");
             nodes_.push_back(node);
          }
       }
       else
       {
          LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
-                          " has been updated.");
+                          " has been updated with the status " + node.getDbStatus() + ".");
          if (node.dbStatus == DbNodeStatus::Deleting)
             nodes_.erase(it);
          else
@@ -610,6 +610,7 @@ Error Config::deleteNode(const std::string& id, Node* pNode)
          if (error)
          {
             error.addProperty("description", "Could not prepare node for deletion.");
+            error.addProperty("nodeId", node->id);
          }
          else
          {

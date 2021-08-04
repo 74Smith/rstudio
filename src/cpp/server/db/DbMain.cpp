@@ -352,12 +352,19 @@ Error deleteNode(const std::string& nodeId)
       {
          std::string errMsg = obj["error"].getString();
          return systemError(boost::system::errc::operation_canceled,
-                            "Failed to delete node: " + errMsg,
+                            "Failed to delete node " + nodeId + ": " + errMsg,
                             ERROR_LOCATION);
       }
+      std::cout << "Node " << nodeId << " deleted." << std::endl;
+   }
+   else
+   {
+      std::cout << "An unexpected error occurred while attempting to delete Node "
+                << nodeId << "." << std::endl;
+      response.getRawResponse().writeFormatted(std::cout);
+      std::cout << std::endl;
    }
 
-   std::cout << "Node " << nodeId << " deleted." << std::endl;
    return Success();
 }
 
