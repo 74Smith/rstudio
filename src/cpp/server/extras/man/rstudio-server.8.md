@@ -61,6 +61,9 @@ rstudio-server is a utility script containing a collection of subcommands for pe
 **reset-cluster**
 : Clears the internal load balancing state. This is used to reset the secure cookie key hash and transfer protocol used by the load balancing cluster. 
 
+**delete-node** `ID`
+: Permanently deletes the node with ID from the database and stops all nodes from messaging that node.
+
 ## SESSION MANAGEMENT 
 
 **active-sessions**

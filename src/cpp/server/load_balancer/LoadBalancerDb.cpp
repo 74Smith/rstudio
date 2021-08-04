@@ -200,6 +200,32 @@ Error updateNodeLastSeenDb(const std::string& id, boost::shared_ptr<IConnection>
    return Success();
 }
 
+Error deleteNodeDb(const std::string& id,
+                   boost::shared_ptr<database::IConnection> pConnection)
+{
+   Error error = verifyConnection(&pConnection);
+   if (error)
+      return error;
+
+   Transaction transaction(pConnection);
+   Query query = pConnection->query("DELETE FROM " + kNodeTable + " WHERE ID = '" + id + "'");
+   error = pConnection->execute(query);
+
+   if (error)
+   {
+      error.addProperty("description", "Failed to remove node " + id + " from the database.");
+      return error;
+   }
+
+   if (!query.getAffectedRows())
+   {
+      LOG_ERROR_MESSAGE("Attempted to delete node " + id + " from the database, but the node was not found.");
+   }
+   transaction.commit();
+
+   return Success();
+}
+
 std::string insertClusterSQL(const Cluster& cluster)
 {
    return std::string("INSERT INTO " + kClusterTable +

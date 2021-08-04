@@ -46,6 +46,7 @@ core::json::Object resetCluster();
 core::Error initialize();
 
 void stopNode();
+core::Error deleteNode(const std::string& nodeId);
 
 bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse);
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,

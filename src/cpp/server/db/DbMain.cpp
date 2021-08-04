@@ -313,11 +313,14 @@ Error listNodes()
       std::string status = nodeObj["status"].getString();
 
       // convert lastSeen from UTC to local time zone
-      using namespace boost::posix_time;
-      typedef boost::date_time::c_local_adjustor<ptime> local_adj;
-      boost::posix_time::ptime utcTime;
-      date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
-      lastSeen = boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
+      if (!lastSeen.empty())
+      {
+         using namespace boost::posix_time;
+         typedef boost::date_time::c_local_adjustor<ptime> local_adj;
+         boost::posix_time::ptime utcTime;
+         date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
+         lastSeen = boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
+      }
 
 
       std::cout << std::setw(idWidth) << std::left << id
@@ -326,6 +329,40 @@ Error listNodes()
                 << std::setw(portWidth) << std::left << port
                 << std::setw(statusWidth) << std::left << status
                 << std::setw(lastSeenWidth) << std::left << lastSeen << std::endl;
+   }
+
+   return Success();
+}
+
+Error deleteNode(const std::string& nodeId)
+{
+   json::Array params;
+   params.push_back(nodeId);
+
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/delete-node", params, &response);
+   if (error)
+      return error;
+
+   json::Value result = response.result();
+   if (result.isObject())
+   {
+      json::Object obj = result.getObject();
+      if (obj.hasMember("error"))
+      {
+         std::string errMsg = obj["error"].getString();
+         return systemError(boost::system::errc::operation_canceled,
+                            "Failed to delete node " + nodeId + ": " + errMsg,
+                            ERROR_LOCATION);
+      }
+      std::cout << "Node " << nodeId << " deleted." << std::endl;
+   }
+   else
+   {
+      std::cout << "An unexpected error occurred while attempting to delete Node "
+                << nodeId << "." << std::endl;
+      response.getRawResponse().writeFormatted(std::cout);
+      std::cout << std::endl;
    }
 
    return Success();
@@ -448,6 +485,15 @@ int main(int argc, char * const argv[])
       else if (options.command() == "list-nodes")
       {
          Error error = listNodes();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "delete-node")
+      {
+         Error error = deleteNode(options.node());
          if (error)
          {
             LOG_ERROR(error);
