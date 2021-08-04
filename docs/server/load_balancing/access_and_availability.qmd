@@ -14,14 +14,13 @@ Both of these options are described in detail below.
 
 ### Single Node Routing
 
-In a Single Node Routing configuration, you designate one of the nodes in the cluster as the main one and provide end users with the address of this node as their point of access. For example:
+In a Single Node Routing configuration, you designate one of the nodes in the cluster as the main one and provide end users with the address of this node as their point of access.
 
-``` {.bash}
-[nodes]
-rstudio.example.com
-rstudio2.example.com
-rstudio3.example.com
-```
+For example, you could define three nodes with the following `www-host-name` values set: `rstudio.example.com`
+
+`rstudio2.example.com`
+
+`rstudio3.example.com`
 
 Users would access the cluster using **http://rstudio.example.com**. This node would in turn route traffic and sessions both to itself and the other nodes in the cluster in accordance with the active load balancing strategy.
 

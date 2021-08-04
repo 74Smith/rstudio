@@ -36,6 +36,10 @@ It's also important to ensure that the file permissions on your SSL certificate 
 $ sudo chmod 600 /var/certs/your_domain_name.key 
 ```
 
+::: {.callout-note}
+Note when using an existing load balancing environment and enabling or disabling SSL, the load balancing cluster will need to be reset. See [Defining Nodes](../load_balancing/configuration.qmd#defining-nodes) for more information.
+:::
+
 ### SSL Protocols
 
 By default RStudio Workbench supports the TLSv1, TLSv1.1, TLSv1.2, and TLSv1.3 protocols for SSL. The list of supported protocols can configured via the `ssl-protocols` option. For example, to use only the TLSv1.1 and TLSv1.2 protocols you would use:
