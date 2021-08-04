@@ -213,7 +213,7 @@ Error deleteNodeDb(const std::string& id,
 
    if (error)
    {
-      error.addProperty("description", "Failed to remove node " + id + "from the database.");
+      error.addProperty("description", "Failed to remove node " + id + " from the database.");
       return error;
    }
 
