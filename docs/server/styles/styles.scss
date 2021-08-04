@@ -23,11 +23,6 @@ pre > code {
   white-space: pre;
 }
 
-/* color bullets rstudio blue */
-ul li::marker {
-  color: $primary;
-}
-
 /*-- the following all aim to increase visible whitespace *--/
 /* styling underlined links */
 a {
