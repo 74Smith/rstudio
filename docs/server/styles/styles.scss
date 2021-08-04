@@ -18,6 +18,11 @@ $pro-header-border: lighten($pro-header, 50%);
 
 /*-- scss:rules --*/
 
+/* all code blocks scroll */
+pre > code {
+  white-space: pre;
+}
+
 /* color bullets rstudio blue */
 ul li::marker {
   color: $primary;
