@@ -328,8 +328,8 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
             }
             std::string groupName = groupNameId.substr(0, eqIx);
             std::string groupIdStr = groupNameId.substr(eqIx+1);
-            uint32_t gid = safe_convert::stringTo(groupIdStr, 0);
-            if (gid == 0)
+            uint32_t groupId = safe_convert::stringTo(groupIdStr, 0);
+            if (groupId == 0)
             {
                if (groupIdStr == "0")
                {
@@ -343,7 +343,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                }
             }
             groupNames.push_back(groupName);
-            groupIds.push_back(gid);
+            groupIds.push_back(groupId);
          }
       }
 
@@ -373,9 +373,12 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                   std::string groupName = groupNames[i];
 
 
-                  // Does this group already exist? If it's a match, skip the create, otherwise don't add it to the user
                   bool needsCreate = true;
+                  bool addToUser = true;
+
                   core::system::group::Group group;
+
+                  // Does this group id already exist? If it's a match for the name, skip the create, otherwise don't add it to the user
                   error = core::system::group::groupFromId(groupId, &group);
                   if (!error)
                   {
@@ -383,12 +386,12 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                      {
                         LOG_WARNING_MESSAGE("Container user init: group with id already exists: " + group.name +
                                             ":" + std::to_string(groupId) + " skipping group: " + groupName);
-                        continue;
+                        addToUser = false;
                      }
-                     else
-                        needsCreate = false;
+                     needsCreate = false;
                   }
-                  if (needsCreate)
+                  // Now check if the group name exists
+                  if (needsCreate && addToUser)
                   {
                      error = core::system::group::groupFromName(groupName, &group);
                      if (!error)
@@ -397,27 +400,42 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                         {
                            LOG_WARNING_MESSAGE("Container user init: group with name already exists: " + group.name + ":" +
                                                std::to_string(group.groupId) + " skipping group id: " + std::to_string(groupId));
-                           continue;
+                           addToUser = false;
                         }
-                        else
-                           needsCreate = false;
+                        needsCreate = false;
                      }
 
-                     if (needsCreate)
+                     if (needsCreate && addToUser)
                      {
                         error = server_core::system::user::createGroup(groupName, groupId);
                         if (error)
-                           LOG_ERROR(error);
+                        {
+                           // Possibly the name is not valid - as a fallback, try creating the group with another name so we at least
+                           // get the permissions for this user for this group id.
+                           std::string canonGroupName = "rstudio-group-" + std::to_string(groupId);
+                           Error canonError = server_core::system::user::createGroup(canonGroupName, groupId);
+                           if (canonError)
+                           {
+                              addToUser = false;
+                              LOG_ERROR(error); // Logging original error
+                           }
+                           else
+                              LOG_DEBUG_MESSAGE("Replacing invalid group name: " + groupName + " with: " + canonGroupName + " for id: " + std::to_string(groupId));
+                        }
                         else
                            LOG_DEBUG_MESSAGE("Created: " + groupName + ":" + std::to_string(groupId));
                      }
                   }
 
-                  error = server_core::system::user::addUserToGroup(runAsUser, groupId);
-                  if (error)
-                     LOG_ERROR(error);
-                  else
-                     LOG_DEBUG_MESSAGE("Added: " + groupName + " to user: " + runAsUser);
+                  if (addToUser)
+                  {
+                     error = server_core::system::user::addUserToGroup(runAsUser, groupId);
+                     if (error)
+                        LOG_ERROR(error);
+                     else
+                        LOG_DEBUG_MESSAGE("Added: " + groupName + " to user: " + runAsUser);
+                  }
+
                }
             }
          }

@@ -357,12 +357,11 @@ bool isLoadBalanced()
    return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
 
-Error distributeNodeStatus()
+Error distributeNodeStatus(const Node& node)
 {
-   if (!config().localNode().empty())
+   if (!node.empty())
    {
       // create and send update node event
-      Node node = config().localNode();
       json::Object data = nodeAsJson(node);
       DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
 
@@ -375,6 +374,11 @@ Error distributeNodeStatus()
    }
 
    return Success();
+}
+
+Error distributeNodeStatus()
+{
+   return distributeNodeStatus(config().localNode());
 }
 
 bool reloadConfiguration()
@@ -437,6 +441,33 @@ json::Object resetCluster()
    cluster["keyHash"] = config().cluster().keyHash;
    cluster["protocol"] = config().cluster().getProtocolAsString();
    return cluster;
+}
+
+Error deleteNode(const std::string& nodeId)
+{
+   Node node;
+   Error error = config().deleteNode(nodeId, &node);
+
+   // Because the deletion is triggered from the admin tool,
+   // send the distributed event from a separate thread to avoid deadlock
+   // Distribute the event regardless of if the database operation above failed
+   thread::safeLaunchThread(
+      [node]()
+      {
+         Error error = distributeNodeStatus(node);
+         if (error)
+         {
+            error.addProperty("description",
+               "Attempt to notify other nodes of the deletion of node " + node.id + " failed.");
+            LOG_ERROR(error);
+         }
+      }
+   );
+
+   if (error)
+      return error;
+
+   return Success();
 }
 
 void handleDistributedEvent(const DistributedEvent& event)
@@ -513,6 +544,7 @@ Error initialize()
             {
                error.addProperty("description",
                   "Attempt to notify other nodes of this node's status failed.");
+               LOG_ERROR(error);
             }
             return false;
          },

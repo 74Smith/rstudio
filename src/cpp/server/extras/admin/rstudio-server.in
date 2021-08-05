@@ -62,6 +62,10 @@ resetCluster() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db reset-cluster
 }
 
+deleteNode() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db delete-node $1
+}
+
 encryptPass() {
   secureCookieKey=$(sed -n /^secure-cookie-key-file=/s/^secure-cookie-key-file=//p /etc/rstudio/rserver.conf)
   if [ -z "$secureCookieKey" ]; then
@@ -402,6 +406,14 @@ case "$1" in
        resetCluster
        ;;
 
+    delete-node)
+       if [ -n "$2" ]; then
+          deleteNode $2
+       else
+          echo "Must specify ID of node to delete."
+       fi
+       ;;
+      
     encrypt-password)
         if [[ $EUID -ne 0 ]]; then
           echo "encrypt-password must be executed as root"
@@ -423,7 +435,7 @@ case "$1" in
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|reset-cluster}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|delete-node|reset-cluster}"
         echo ""
         echo "See the RStudio Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2

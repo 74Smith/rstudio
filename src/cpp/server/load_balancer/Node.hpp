@@ -48,6 +48,7 @@ enum DbNodeStatus
 {
    Offline,
    Starting,
+   Deleting,
    FailedToResolve,
    CookieInvalidHash,
    CookieInvalidPermissions,
@@ -208,6 +209,8 @@ struct Node
             return "Missing secure cookie key";
          case DbNodeStatus::Online:
             return "Online";
+         case DbNodeStatus::Deleting:
+            return "Deleting";
    
          default:
             return "Offline";
@@ -228,6 +231,8 @@ struct Node
          dbStatus = DbNodeStatus::CookieMissing;
       else if (boost::iequals(status, "starting"))
          dbStatus = DbNodeStatus::Starting;
+      else if (boost::iequals(status, "deleting"))
+         dbStatus = DbNodeStatus::Deleting;
       else
          dbStatus = DbNodeStatus::Offline;
    }
