@@ -6,9 +6,11 @@ aliases:
 
 This appendix describes the tables and columns in RStudio Workbench's internal database. Note that this database is intended for internal product usage only; the schema and columns can be changed between releases of RStudio Workbench.
 
-> NOTE: The fields which have the `Integer/Boolean` field are `Integer` type if SQLite is used and `Boolean` type if PostgreSQL is used, due to differences in the two database systems.
+::: {.callout-note}
+The fields which have the `Integer/Boolean` field are `Integer` type if SQLite is used and `Boolean` type if PostgreSQL is used, due to differences in the two database systems.
+:::
 
-#### cluster
+## cluster
 
 The `cluster` table stores information about a cluster in a load-balanced configuration.
 
@@ -20,7 +22,7 @@ This table is only available in PostgreSQL, since SQLite cannot be used in load-
 | key_hash    | Text | A hash of the cluster's `secure-cookie-key` value. Used to ensure that all nodes in the cluster have matching keys. |
 | protocol    | Text | The protocol used to communicate among nodes in the cluster. Must be one of `http`, `https`, or `https no verify`.  |
 
-#### licensed_users
+## licensed_users
 
 The `licensed_users` table tracks the last sign in time of every user of RStudio Workbench. It also keeps track of whether a particular user has administrator privileges, and whether a user is locked from the system.
 
@@ -36,7 +38,7 @@ The `licensed_users` table tracks the last sign in time of every user of RStudio
 | is_admin     | Integer/Boolean | Indicates if the user is an admin.                            |
 +--------------+-----------------+---------------------------------------------------------------+
 
-#### licensed_users_metadata
+## licensed_users_metadata
 
 The `licensed_users_metadata` table tracks a hashed version of the user ID, used for quickly looking up of known users.
 
@@ -46,7 +48,7 @@ The `licensed_users_metadata` table tracks a hashed version of the user ID, used
 | uid         | Text     | Randomly generated unique ID associated with the current locked users. |
 +-------------+----------+------------------------------------------------------------------------+
 
-#### node
+## node
 
 The `node` table stores information about a single node in a load-balanced cluster.
 
@@ -70,7 +72,7 @@ This table is only available in PostgreSQL, since SQLite cannot be used in load-
 | status                | Text                 | The node's status; `starting`, `online`, `offline`, etc.                                           |
 +-----------------------+----------------------+----------------------------------------------------------------------------------------------------+
 
-#### revoked_cookie
+## revoked_cookie
 
 The `revoked_cookie` table tracks authentication cookies which have been revoked before they expire. Authentication cookies are revoked before expiry when a user logs out of RStudio.
 
@@ -82,7 +84,7 @@ The `revoked_cookie` table tracks authentication cookies which have been revoked
 | cookie_data | Text   | The actual cookie data.                                                                                          |
 +-------------+--------+------------------------------------------------------------------------------------------------------------------+
 
-#### schema_version
+## schema_version
 
 The `schema_version` table is used to keep track of the version of the database schema currently in use, for the purposes of managing changes to the database schema over time.
 
