@@ -411,6 +411,7 @@ case "$1" in
           deleteNode $2
        else
           echo "Must specify ID of node to delete."
+       fi
        ;;
       
     encrypt-password)
