@@ -1275,10 +1275,8 @@ void setProfile(const std::string& sessionUrl,
       }
 
       pProfile->config.args = args;
-      return;
    }
-
-   if (pProfile->context.scope.isVSCode())
+   else if (pProfile->context.scope.isVSCode())
    {
       pProfile->executablePath = vscode::options().vscodeSessionPath();
 
@@ -1357,20 +1355,23 @@ void setProfile(const std::string& sessionUrl,
          LOG_ERROR(error);
 
       pProfile->config.environment.push_back({"PASSWORD", password});
-      return;
    }
 
-   // add the public key to the launcher executable environment
-   // this will be forwarded to rsession when it is launched, which will allow it
-   // to verify incoming connections/messages to ensure they are from rserver and are on
-   // behalf of the user that actually owns the session
-   pProfile->config.environment.push_back({kRStudioSigningKey, s_publicKey});
 
-   // remove rpc key as we want to keep it secret from users (use the auth cookie instead)
-   core::system::unsetenv(&pProfile->config.environment, kServerRpcSecretEnvVar);
+   if (!pProfile->context.scope.isVSCode() && !pProfile->context.scope.isJupyter())
+   {
+      // add the public key to the launcher executable environment
+      // this will be forwarded to rsession when it is launched, which will allow it
+      // to verify incoming connections/messages to ensure they are from rserver and are on
+      // behalf of the user that actually owns the session
+      pProfile->config.environment.push_back({kRStudioSigningKey, s_publicKey});
 
-   // remove monitor secret as we will use auth cookie instead (like session rpcs)
-   core::system::unsetenv(&pProfile->config.environment, kMonitorSharedSecretEnvVar);
+      // remove rpc key as we want to keep it secret from users (use the auth cookie instead)
+      core::system::unsetenv(&pProfile->config.environment, kServerRpcSecretEnvVar);
+
+      // remove monitor secret as we will use auth cookie instead (like session rpcs)
+      core::system::unsetenv(&pProfile->config.environment, kMonitorSharedSecretEnvVar);
+   }
 
    // create an auth cookie for use by the job launcher session to pass back
    // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
@@ -1385,61 +1386,64 @@ void setProfile(const std::string& sessionUrl,
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
 
 
-   if (getServerBoolOption(kServerProjectSharing))
+   if (!pProfile->context.scope.isVSCode() && !pProfile->context.scope.isJupyter())
    {
-      pProfile->config.args.push_back({"--" kSessionCollabServer, "1"});
-   }
-
-   if (isContainerSession)
-   {
-      // the rsession process needs to bind to a port explicitly instead of choosing a port
-      // when running in an isolated container
-      pProfile->config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
-
-      // turn on session proxy so random port traffic (such as shiny apps) work correctly
-      pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
-      pProfile->config.args.push_back({"--" kSessionProxyPort, kSessionProxyDefaultPort});
-
-      bool runContainerAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
-      if (runContainerAsRoot)
-      {
-         // if running as root, ensure the minimum user ID is set to 0
-         core::system::setenv(&pProfile->config.environment, "RSTUDIO_MINIMUM_USER_ID", "0");
-      }
-   }
-   else
-   {
-      if (callbackAddressDisabled && getServerBoolOption(kServerProjectSharing))
+      if (getServerBoolOption(kServerProjectSharing))
       {
          pProfile->config.args.push_back({"--" kSessionCollabServer, "1"});
       }
 
-      // tell rsession to bind on a random port
-      pProfile->config.args.push_back({"--" kWwwPortSessionOption, "0"});
+      if (isContainerSession)
+      {
+         // the rsession process needs to bind to a port explicitly instead of choosing a port
+         // when running in an isolated container
+         pProfile->config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
 
-      // bind session proxy to random port (since port space is likely shared)
-      pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
-      pProfile->config.args.push_back({"--" kSessionProxyPort, "0"});
+         // turn on session proxy so random port traffic (such as shiny apps) work correctly
+         pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
+         pProfile->config.args.push_back({"--" kSessionProxyPort, kSessionProxyDefaultPort});
+
+         bool runContainerAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
+         if (runContainerAsRoot)
+         {
+            // if running as root, ensure the minimum user ID is set to 0
+            core::system::setenv(&pProfile->config.environment, "RSTUDIO_MINIMUM_USER_ID", "0");
+         }
+      }
+      else
+      {
+         if (callbackAddressDisabled && getServerBoolOption(kServerProjectSharing))
+         {
+            pProfile->config.args.push_back({"--" kSessionCollabServer, "1"});
+         }
+
+         // tell rsession to bind on a random port
+         pProfile->config.args.push_back({"--" kWwwPortSessionOption, "0"});
+
+         // bind session proxy to random port (since port space is likely shared)
+         pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
+         pProfile->config.args.push_back({"--" kSessionProxyPort, "0"});
+      }
+
+      if (!callbackAddressDisabled)
+      {
+         pProfile->config.args.push_back({"--" kRServerAddress,
+                                       options().getOverlayOption(kLauncherSessionsCallbackAddress)});
+         pProfile->config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
+         pProfile->config.args.push_back({"--" kRServerVerifySslCerts,
+                                       options().getOverlayOption(kLauncherSessionsCallbackVerifySslCerts)});
+         pProfile->config.args.push_back({"--" kRServerConnectionTimeout,
+                                       options().getOverlayOption(kLauncherSessionsCallbackTimeout)});
+      }
+
+      // set file locking to distributed mode - this is necessary for the session file locks
+      // to play nicely in a distributed manner
+      // (it is important for the session to not treat pids as reliable indicators
+      // of liveness of OTHER sessions - see LinkBasedFileLock)
+      core::system::setenv(&pProfile->config.environment,
+                           kRStudioDistributedLockingEnabled,
+                           "1");
    }
-
-   if (!callbackAddressDisabled)
-   {
-      pProfile->config.args.push_back({"--" kRServerAddress,
-                                    options().getOverlayOption(kLauncherSessionsCallbackAddress)});
-      pProfile->config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
-      pProfile->config.args.push_back({"--" kRServerVerifySslCerts,
-                                    options().getOverlayOption(kLauncherSessionsCallbackVerifySslCerts)});
-      pProfile->config.args.push_back({"--" kRServerConnectionTimeout,
-                                    options().getOverlayOption(kLauncherSessionsCallbackTimeout)});
-   }
-
-   // set file locking to distributed mode - this is necessary for the session file locks
-   // to play nicely in a distributed manner
-   // (it is important for the session to not treat pids as reliable indicators
-   // of liveness of OTHER sessions - see LinkBasedFileLock)
-   core::system::setenv(&pProfile->config.environment,
-                        kRStudioDistributedLockingEnabled,
-                        "1");
 }
 
 void constructJob(const std::string& sessionUrl,
