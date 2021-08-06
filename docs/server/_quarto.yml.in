@@ -198,3 +198,4 @@ format:
       - styles/styles.scss
     include-in-header: google_analytics.html
     toc: true
+    code-overflow: scroll
