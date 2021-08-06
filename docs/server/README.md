@@ -40,12 +40,12 @@ cd docs/server
 docker build --tag rstudio/docs .
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
 
-cmake -E env RSTUDIO_VERSION_MAJOR=7 RSTUDIO_VERSION_MINOR=14 RSTUDIO_VERSION_PATCH=2021 RSTUDIO_VERSION_SUFFIX=1809 cmake .
+cmake -E env RSTUDIO_BUILD_TYPE=TESTING RSTUDIO_VERSION_MAJOR=2021-08 RSTUDIO_VERSION_MINOR=0 RSTUDIO_VERSION_PATCH=291 RSTUDIO_VERSION_SUFFIX=420 cmake .
 ```
-Note that the above `cmake` command needs to be run in the `docs/server` folder.
+Note that the `cmake` command needs to be run in the `docs/server` folder.
 
 This command populates the version number that appears in the final docs. 
-Feel free to change the various `RSTUDIO_VERSION_*` variables.
+Feel free to change the various `RSTUDIO_*` variables.
 The final version number will be made from these variables and will show up in `_variables.yml` and `_quarto.yml`.
 
 ### <a id="local-run"></a>Run the build
