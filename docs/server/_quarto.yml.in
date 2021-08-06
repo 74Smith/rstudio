@@ -32,7 +32,7 @@ site:
       - section: "Getting Started"
         contents:
           - text: "Introduction"
-            url: getting_started/getting_started.qmd
+            url: index.html
           - getting_started/installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
