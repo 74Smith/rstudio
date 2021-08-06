@@ -14,7 +14,6 @@
  */
 
 
-
 #include <iostream>
 #include <stdio.h>
 
@@ -30,6 +29,7 @@
 #include <core/system/Process.hpp>
 #include <core/system/System.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
+#include <core/system/PosixGroup.hpp>
 
 #include <core/r_util/REnvironment.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
@@ -275,6 +275,7 @@ void launchSession(r_util::SessionLaunchProfile& profile,
                                             &pid);
    if (error)
    {
+      error.addProperty("description", "Failed to launch session child process: " + profile.executablePath);
       LOG_ERROR(error);
       return;
    }
@@ -292,26 +293,65 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
    // first, create the container user if specified
    if (options().createContainerUser())
    {
-      LOG_INFO_MESSAGE("Creating container user and group...");
-
       bool createUser = true;
 
       uint32_t uid = safe_convert::stringTo(options().containerUserUid(), 0);
       if (uid == 0)
       {
-         LOG_ERROR_MESSAGE("Could not parse container UID: " + options().containerUserUid());
-         createUser = false;
+         return Error(boost::system::errc::invalid_argument,
+                      "Invalid container UID " + options().containerUserUid(),
+                      ERROR_LOCATION);
       }
 
       uint32_t gid = safe_convert::stringTo(options().containerUserGid(), 0);
       if (gid == 0)
       {
-         LOG_ERROR_MESSAGE("Could not parse container GID: " + options().containerUserGid());
-         createUser = false;
+         return Error(boost::system::errc::invalid_argument,
+                      "Invalid container GID " + options().containerUserGid(),
+                      ERROR_LOCATION);
+      }
+
+      std::vector<std::string> groupNames;
+      std::vector<uint32_t> groupIds;
+      const std::string containerUserGroups = options().containerUserGroups();
+      if (!containerUserGroups.empty())
+      {
+         std::vector<std::string> groupNameIds;
+         boost::algorithm::split(groupNameIds, containerUserGroups, boost::is_any_of(","));
+         for (const std::string &groupNameId : groupNameIds)
+         {
+            size_t eqIx = groupNameId.find('=');
+            if (eqIx == std::string::npos || groupNameId.length() - eqIx <= 1)
+            {
+               LOG_ERROR_MESSAGE("Could not parse containerUserGroups option - expected name1=123,name2=234: " + containerUserGroups);
+               break;
+            }
+            std::string groupName = groupNameId.substr(0, eqIx);
+            std::string groupIdStr = groupNameId.substr(eqIx+1);
+            uint32_t groupId = safe_convert::stringTo(groupIdStr, 0);
+            if (groupId == 0)
+            {
+               if (groupIdStr == "0")
+               {
+                  LOG_ERROR_MESSAGE("Skipping invalid zero groupId for group " + groupName);
+                  continue;
+               }
+               else
+               {
+                  LOG_ERROR_MESSAGE("Could not parse containerUserGroups group id: " + options().containerUserGroups() + " for id: " + groupIdStr);
+                  break;
+               }
+            }
+            groupNames.push_back(groupName);
+            groupIds.push_back(groupId);
+         }
       }
 
       if (createUser)
       {
+         LOG_INFO_MESSAGE("Creating container user: " + profile.context.username + ":" + std::to_string(uid) + " with primary group: " +
+                           std::to_string(gid) + " and " + std::to_string(groupNames.size()) + " supplemental groups");
+
          Error error = server_core::system::user::createUser(profile.context.username,
                                                              uid,
                                                              gid,
@@ -320,21 +360,92 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                                              true);
          if (!error)
          {
-            LOG_INFO_MESSAGE("Successfully created user and group");
-
             // run as the created user - when creating container users, we should have initially
             // started out as root, and we want to lower privilege
             runAsUser = profile.context.username;
+
+            int numGroups = groupNames.size();
+            if (numGroups > 0)
+            {
+               for (int i = 0; i < numGroups; i++)
+               {
+                  uint32_t groupId = groupIds[i];
+                  std::string groupName = groupNames[i];
+
+
+                  bool needsCreate = true;
+                  bool addToUser = true;
+
+                  core::system::group::Group group;
+
+                  // Does this group id already exist? If it's a match for the name, skip the create, otherwise don't add it to the user
+                  error = core::system::group::groupFromId(groupId, &group);
+                  if (!error)
+                  {
+                     if (group.name != groupName)
+                     {
+                        LOG_WARNING_MESSAGE("Container user init: group with id already exists: " + group.name +
+                                            ":" + std::to_string(groupId) + " skipping group: " + groupName);
+                        addToUser = false;
+                     }
+                     needsCreate = false;
+                  }
+                  // Now check if the group name exists
+                  if (needsCreate && addToUser)
+                  {
+                     error = core::system::group::groupFromName(groupName, &group);
+                     if (!error)
+                     {
+                        if (group.groupId != groupId)
+                        {
+                           LOG_WARNING_MESSAGE("Container user init: group with name already exists: " + group.name + ":" +
+                                               std::to_string(group.groupId) + " skipping group id: " + std::to_string(groupId));
+                           addToUser = false;
+                        }
+                        needsCreate = false;
+                     }
+
+                     if (needsCreate && addToUser)
+                     {
+                        error = server_core::system::user::createGroup(groupName, groupId);
+                        if (error)
+                        {
+                           // Possibly the name is not valid - as a fallback, try creating the group with another name so we at least
+                           // get the permissions for this user for this group id.
+                           std::string canonGroupName = "rstudio-group-" + std::to_string(groupId);
+                           Error canonError = server_core::system::user::createGroup(canonGroupName, groupId);
+                           if (canonError)
+                           {
+                              addToUser = false;
+                              LOG_ERROR(error); // Logging original error
+                           }
+                           else
+                              LOG_DEBUG_MESSAGE("Replacing invalid group name: " + groupName + " with: " + canonGroupName + " for id: " + std::to_string(groupId));
+                        }
+                        else
+                           LOG_DEBUG_MESSAGE("Created: " + groupName + ":" + std::to_string(groupId));
+                     }
+                  }
+
+                  if (addToUser)
+                  {
+                     error = server_core::system::user::addUserToGroup(runAsUser, groupId);
+                     if (error)
+                        LOG_ERROR(error);
+                     else
+                        LOG_DEBUG_MESSAGE("Added: " + groupName + " to user: " + runAsUser);
+                  }
+
+               }
+            }
          }
          else
-         {
-            LOG_ERROR_MESSAGE("Could not create container user - continuing to run in a root container");
-            LOG_ERROR(error);
-         }
-      }
-      else
-      {
-         LOG_ERROR_MESSAGE("Not creating container user or group");
+            return error;
+
+         // When we are done, unloading the libUser library so the child process doesn't inherit it.
+         // Originally this was done in the createUser call so want to avoid introducing another dependency
+         // on the session that we start that might conflict
+         server_core::system::user::closeUserLibrary();
       }
    }
 

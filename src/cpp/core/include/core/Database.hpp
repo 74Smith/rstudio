@@ -107,6 +107,11 @@ public:
       return *this;
    }
 
+   int getAffectedRows()
+   {
+      return statement_.get_affected_rows();
+   }
+
 private:
    friend class Connection;
    friend class Rowset;
@@ -123,6 +128,8 @@ class Rowset
 public:
    RowsetIterator begin();
    RowsetIterator end();
+
+   size_t columnCount() const;
 
 private:
    friend class Connection;

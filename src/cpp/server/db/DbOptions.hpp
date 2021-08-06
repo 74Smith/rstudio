@@ -58,10 +58,16 @@ public:
       return isAdmin_;
    }
 
+   std::string node() const
+   {
+      return nodeId_;
+   }
+
 private:
    std::string command_;
    std::string user_;
    std::string databaseConfigFile_;
+   std::string nodeId_;
 
    bool isAdmin_;
 };

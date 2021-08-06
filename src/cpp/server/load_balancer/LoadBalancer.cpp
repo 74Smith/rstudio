@@ -95,6 +95,11 @@ void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
    ptrConnection->writeResponse(response);
 }
 
+void unauthorizedNode(boost::shared_ptr<http::Response> pResponse)
+{
+   pResponse->setError(http::status::Forbidden, "Request from unknown sender.");
+}
+
 void handleSelectNodes(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       std::vector<Node> nodes)
@@ -154,6 +159,7 @@ void existingSessionFailed(
               boost::bind(handleNodeStatus, context, ptrConnection, _1));
 }
 
+
 bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                  const core::r_util::SessionContext& context,
                  const session_proxy::ClientHandler& clientHandler)
@@ -164,7 +170,6 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       return false;
 
    // otherwise we need to proxy it...
-
    std::vector<Node> nodes;
    core::http::Headers headers;
 
@@ -246,7 +251,81 @@ json::Object nodeAsJson(const Node& node)
 
    return obj;
 }
+
+void loadBalancerRequestFilter(boost::asio::io_service& ioService,
+                               http::Request* pRequest,
+                               http::RequestFilterContinuation continuation)
+{
+   if (boost::algorithm::contains(pRequest->path(), kLoadBalancerPath))
+   {
+      boost::shared_ptr<http::Response> pResponse = boost::make_shared<http::Response>();
+      if (!load_balancer::verifyRequest(pRequest, pResponse))
+      {
+         continuation(pResponse);
+         return;
+      }
+   }
+   continuation(boost::shared_ptr<http::Response>());
+}
 } // anonymous namespace
+
+
+bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse)
+{
+   if (boost::algorithm::contains(pRequest->host(), "localhost"))
+      return true;
+
+   std::string originator = pRequest->host();
+   std::vector<Node> nodes = config().nodes();
+   std::string host, port;
+
+   // regexes for different types of addresses
+   boost::regex reHost("([^:]+)(:\\d+)?");
+   boost::regex reIP("(\\d+\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?");
+   boost::smatch matches;
+
+   if (boost::regex_match(originator, matches, reIP) ||
+       boost::regex_match(originator, matches, reHost))
+   {
+      host = matches[1];
+      port = std::string(matches[2]).substr(1);
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("Could not process request to: " + pRequest->uri() + ". Error parsing host: " + originator + " from request.");
+      unauthorizedNode(pResponse);
+      return false;
+   }
+
+   // First search our list of known nodes for the request's host
+   auto it = std::find_if(nodes.begin(), nodes.end(),
+                          [host, port](const Node& value)
+                          { return value.host == host && value.port == port; });
+
+   // If we didn't find the node,
+   // reread the nodes from the internal database and search the list again
+   if (it == nodes.end())
+   {
+      Error error = config().rereadNodes(&nodes);
+      if (error)
+      {
+         error.addProperty("description", "Could not verify load-balancing host " + originator);
+         unauthorizedNode(pResponse);
+         LOG_ERROR(error);
+         return false;
+      }
+      it = std::find_if(nodes.begin(), nodes.end(),
+                        [host, port](const Node& value)
+                        { return value.host == host && value.port == port; });
+      if (it == nodes.end())
+      {
+         LOG_ERROR_MESSAGE("Invalid load-balancer request - host: " + originator + " is not a member of the cluster");
+         unauthorizedNode(pResponse);
+         return false;
+      }
+   }
+   return true;
+}
 
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context)
@@ -278,12 +357,11 @@ bool isLoadBalanced()
    return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
 
-Error distributeNodeStatus()
+Error distributeNodeStatus(const Node& node)
 {
-   if (!config().localNode().empty())
+   if (!node.empty())
    {
       // create and send update node event
-      Node node = config().localNode();
       json::Object data = nodeAsJson(node);
       DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
 
@@ -296,6 +374,11 @@ Error distributeNodeStatus()
    }
 
    return Success();
+}
+
+Error distributeNodeStatus()
+{
+   return distributeNodeStatus(config().localNode());
 }
 
 bool reloadConfiguration()
@@ -348,9 +431,9 @@ json::Array getAllNodes()
    return jsonNodes;
 }
 
-json::Object clearCluster()
+json::Object resetCluster()
 {
-   Error error = config().clearCluster();
+   Error error = config().resetCluster();
    if (error)
       LOG_ERROR(error);
 
@@ -358,6 +441,33 @@ json::Object clearCluster()
    cluster["keyHash"] = config().cluster().keyHash;
    cluster["protocol"] = config().cluster().getProtocolAsString();
    return cluster;
+}
+
+Error deleteNode(const std::string& nodeId)
+{
+   Node node;
+   Error error = config().deleteNode(nodeId, &node);
+
+   // Because the deletion is triggered from the admin tool,
+   // send the distributed event from a separate thread to avoid deadlock
+   // Distribute the event regardless of if the database operation above failed
+   thread::safeLaunchThread(
+      [node]()
+      {
+         Error error = distributeNodeStatus(node);
+         if (error)
+         {
+            error.addProperty("description",
+               "Attempt to notify other nodes of the deletion of node " + node.id + " failed.");
+            LOG_ERROR(error);
+         }
+      }
+   );
+
+   if (error)
+      return error;
+
+   return Success();
 }
 
 void handleDistributedEvent(const DistributedEvent& event)
@@ -397,19 +507,14 @@ Error initialize()
    // required to implement load-balancing
    if (config().isActive())
    {
-      if (server_core::database::getConnection()->driver() != database::Driver::Postgresql)
-      {
-         return systemError(
-           boost::system::errc::not_supported,
-           "Load balancer configuration error: You must connect to a PostgreSQL "
-           "database when load balancing is enabled. See https://www.rstudio.org/links/rsp_upgrade_database "
-           "for more information.",
-           ERROR_LOCATION);
-      }
-
       // set the proxy filter (this is what enables us to get in front
       // of all http requests that try to communicate with R sessions)
       server::session_proxy::setProxyFilter(proxyFilter);
+
+      // When multi-session is enabled, its request filter calls load_balancer::verifyRequest, 
+      // but when it is disable we need to manually set the request filter.
+      if (!getServerBoolOption(kServerMultiSession))
+         uri_handlers::setRequestFilter(loadBalancerRequestFilter);
 
       // register node status endpoints (this allows all of the nodes to
       // interrogate each other for their current status, e.g. load and
@@ -439,6 +544,7 @@ Error initialize()
             {
                error.addProperty("description",
                   "Attempt to notify other nodes of this node's status failed.");
+               LOG_ERROR(error);
             }
             return false;
          },

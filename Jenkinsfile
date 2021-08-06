@@ -6,8 +6,7 @@ properties([
                               artifactNumToKeepStr: '',
                               daysToKeepStr: '',
                               numToKeepStr: '100')),
-    parameters([string(name: 'RSTUDIO_VERSION_MAJOR', defaultValue: '1', description: 'RStudio Major Version'),
-                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '5', description: 'RStudio Minor Version'),
+    parameters([string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '0', description: 'RStudio Minor Version'),
                 string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.'),
                 string(name: 'OS_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching OS'),
                 string(name: 'ARCH_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching ARCH'),
@@ -76,8 +75,18 @@ def s3_upload(type, flavor, os, arch) {
   sh "mv ${buildFolder}/${packageFile} ${buildFolder}/${renamedFile}"
   packageFile = renamedFile
 
+  def buildType = sh (
+    script: "cat BUILDTYPE",
+    returnStdout: true
+  ).trim().toLowerCase()
+
+  def buildDest =  "s3://rstudio-ide-build/${flavor}/${os}/${arch}/"
+  if (buildType != "daily") {
+    buildDest =  "s3://rstudio-ide-build-internal/${buildType}/${flavor}/${os}/${arch}/"
+  }
+
   // copy installer to s3
-  sh "aws s3 cp ${buildFolder}/${packageFile} s3://rstudio-ide-build/${flavor}/${os}/${arch}/"
+  sh "aws s3 cp ${buildFolder}/${packageFile} ${buildDest}"
 
   // add installer-less tarball if desktop
   if (flavor == "desktop") {
@@ -94,7 +103,7 @@ def s3_upload(type, flavor, os, arch) {
     sh "mv ${buildFolder}/_CPack_Packages/Linux/${type}/${tarballFile} ${buildFolder}/_CPack_Packages/Linux/${type}/${renamedTarballFile}"
     tarballFile = renamedTarballFile
 
-    sh "aws s3 cp ${buildFolder}/_CPack_Packages/Linux/${type}/${tarballFile} s3://rstudio-ide-build/${flavor}/${os}/${arch}/"
+    sh "aws s3 cp ${buildFolder}/_CPack_Packages/Linux/${type}/${tarballFile} ${buildDest}"
   }
 
   // update daily build redirect
@@ -176,6 +185,7 @@ def trigger_external_build(build_name, wait = false) {
 messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>"
 
 try {
+
     timestamps {
         def containers = [
           [os: 'opensuse',   arch: 'x86_64', flavor: 'server',  variant: '',    package_os: 'OpenSUSE'],
@@ -200,8 +210,13 @@ try {
                 container = pullBuildPush(image_name: 'jenkins/ide', dockerfile: "docker/jenkins/Dockerfile.versioning", image_tag: "rstudio-versioning", build_args: jenkins_user_build_args())
                 container.inside() {
                     stage('bump version') {
+                        def FLOWER = sh (
+                          script: "cat RELEASE | tr ' ' '-'",
+                          returnStdout: true
+                        ).trim().toLowerCase()
+
                         def rstudioVersion = sh (
-                          script: "docker/jenkins/rstudio-version.sh bump ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}",
+                          script: "docker/jenkins/rstudio-version.sh bump ${FLOWER} ${params.RSTUDIO_VERSION_MINOR}",
                           returnStdout: true
                         ).trim()
                         echo "RStudio build version: ${rstudioVersion}"
@@ -354,9 +369,12 @@ try {
                 }
               }
               stage('sign') {
+
+                def packageName = "RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo"
+
                 withCredentials([file(credentialsId: 'ide-windows-signing-pfx', variable: 'pfx-file'), string(credentialsId: 'ide-pfx-passphrase', variable: 'pfx-passphrase')]) {
-                  bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.17134.0\\x86\\signtool\" sign /f %pfx-file% /p %pfx-passphrase% /v /ac package\\win32\\cert\\After_10-10-10_MSCV-VSClass3.cer /n \"RStudio, Inc.\" /t http://timestamp.digicert.com  package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.exe"
-                  bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.17134.0\\x86\\signtool\" verify /v /kp package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.exe"
+                  bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.17134.0\\x86\\signtool\" sign /f %pfx-file% /p %pfx-passphrase% /v /ac package\\win32\\cert\\After_10-10-10_MSCV-VSClass3.cer /n \"RStudio, Inc.\" /t http://timestamp.digicert.com  package\\win32\\build\\${packageName}.exe"
+                  bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.17134.0\\x86\\signtool\" verify /v /kp package\\win32\\build\\${packageName}.exe"
                 }
               }
               stage('upload debug symbols') {
@@ -372,10 +390,14 @@ try {
                 }
               }
               stage('upload') {
+
+                def buildDest = "s3://rstudio-ide-build/desktop/windows"
+                def packageName = "RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}"
+
                 // windows docker container cannot reach instance-metadata endpoint. supply credentials at upload.
                 withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'jenkins-aws']]) {
-                  bat "aws s3 cp package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.exe s3://rstudio-ide-build/desktop/windows/RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}.exe"
-                  bat "aws s3 cp package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.zip s3://rstudio-ide-build/desktop/windows/RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}.zip"
+                  bat "aws s3 cp package\\win32\\build\\${packageName}-RelWithDebInfo.exe ${buildDest}/${packageName}.exe"
+                  bat "aws s3 cp package\\win32\\build\\${packageName}-RelWithDebInfo.zip ${buildDest}/${packageName}.zip"
                 }
               }
             }
@@ -413,4 +435,3 @@ try {
    slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'bad', message: "${messagePrefix} failed: ${err}"
    error("failed: ${err}")
 }
-

@@ -942,6 +942,28 @@ Error parseAdhocJobsContainerImages()
    return Success();
 }
 
+/*
+ * Unix versus sssd group names can differ in a variety of ways. The sssd group names can have
+ * whitespace, and non-ascii chars. Some unix variants won't support period or underscore and must be under 32 chars.
+ * Because of the variability and risk of conflicting names, we make only a few safe replacements knowing
+ * that rserver-launcher will try a canonical name if createGroup fails.
+ */
+std::string convertToUnixGroupName(std::string groupName, GidType groupId)
+{
+   // Avoid possible name conflicts and limit size of command-line options
+   if (groupName.length() > 32)
+   {
+      return "rstudio-group-" + std::to_string(groupId);
+   }
+
+   for (std::string::iterator it = groupName.begin(); it != groupName.end(); ++it)
+   {
+      if (*it == ' ' || *it == '\t' || *it == '\n' || *it == '\r' || *it == '\v' || *it == '\f')
+         *it = '-';
+   }
+   return groupName;
+}
+
 } // anonymous namespace
 
 std::set<std::string> getConfiguredSessionContainerImages()
@@ -1495,7 +1517,9 @@ void constructJob(const std::string& sessionUrl,
          // create user within the container with the same uid and gid
          // as seen by this process
          std::string uid = safe_convert::numberToString(user.getUserId());
-         std::string gid = safe_convert::numberToString(user.getGroupId());
+
+         GidType gidInt = user.getGroupId();
+         std::string gid = safe_convert::numberToString(gidInt);
 
          pJob->args.push_back("--" kLauncherCreateContainerUser);
          pJob->args.push_back("1");
@@ -1505,6 +1529,48 @@ void constructJob(const std::string& sessionUrl,
 
          pJob->args.push_back("--" kLauncherContainerGroupGid);
          pJob->args.push_back(gid);
+
+         // add supplemental groups if requested
+         if (getServerBoolOption(kLauncherSessionsContainerForwardGroups))
+         {
+            std::vector<group::Group> groups;
+            Error error = group::userGroups(user.getUsername(), &groups);
+            if (error)
+            {
+               // could not get user's supplemental groups - we do not consider this a hard error
+               // since these are generally not critical, so just log it
+               error.addProperty("description", "Failed to list groups for user: " + user.getUsername());
+               LOG_ERROR(error);
+            }
+            else if (groups.size() > 0)
+            {
+               pJob->args.push_back("--" kLauncherContainerUserGroups);
+
+               std::ostringstream idsOut;
+
+               bool first = true;
+               for (const group::Group& group : groups)
+               {
+                  if (group.groupId != gidInt)
+                  {
+                     if (group.groupId != 0)
+                     {
+                        if (!first)
+                           idsOut << std::string(",");
+                        else
+                           first = false;
+
+                        std::string unixGroupName = convertToUnixGroupName(group.name, group.groupId);
+                        if (unixGroupName != group.name)
+                           LOG_DEBUG_MESSAGE("Converted group: " + group.name + " to unix group name: " + unixGroupName);
+
+                        idsOut << unixGroupName + "=" + safe_convert::numberToString(group.groupId);
+                     }
+                  }
+               }
+               pJob->args.push_back(idsOut.str());
+            }
+         }
 
          // create the user's home directory at the same location it is
          // seen as by this process - if for some reason it is not set, we

@@ -19,6 +19,8 @@
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
+#include <core/DateTime.hpp>
+
 #include <server_core/ServerDatabase.hpp>
 
 #include "LoadBalancerDb.hpp"
@@ -170,6 +172,71 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
    return Success();
 }
 
+Error updateNodeLastSeenDb(const std::string& id, boost::shared_ptr<IConnection> pConnection)
+{
+   Error error = verifyConnection(&pConnection);
+   if (error)
+      return error;
+
+   Transaction transaction(pConnection);
+   Query query = pConnection->query(
+      "UPDATE " + kNodeTable +
+      " SET " + kNodeLastSeen + " = '"  + 
+         date_time::format(boost::posix_time::second_clock::universal_time(),
+                           date_time::kIso8601Format) +
+      "' WHERE " + kNodeId + " = '" + id + "'");
+   error = pConnection->execute(query);
+
+   if (error)
+      return error;
+   
+   if (!query.getAffectedRows())
+   {
+      LOG_ERROR_MESSAGE("Attempt to set Last Seen value for node " + id +
+         " but node was not found in database. Server restart or reload required.");
+   }
+   transaction.commit();
+
+   return Success();
+}
+
+Error deleteNodeDb(const std::string& id,
+                   boost::shared_ptr<database::IConnection> pConnection)
+{
+   Error error = verifyConnection(&pConnection);
+   if (error)
+      return error;
+
+   Transaction transaction(pConnection);
+   Query query = pConnection->query("DELETE FROM " + kNodeTable + " WHERE ID = '" + id + "'");
+   error = pConnection->execute(query);
+
+   if (error)
+   {
+      error.addProperty("description", "Failed to remove node " + id + " from the database.");
+      return error;
+   }
+
+   if (!query.getAffectedRows())
+   {
+      LOG_ERROR_MESSAGE("Attempted to delete node " + id + " from the database, but the node was not found.");
+   }
+   transaction.commit();
+
+   return Success();
+}
+
+std::string insertClusterSQL(const Cluster& cluster)
+{
+   return std::string("INSERT INTO " + kClusterTable +
+                      "(" + kClusterId + ", " +
+                            kClusterKeyHash + "," +
+                            kClusterProtocol +
+                      ") VALUES ('" + cluster.id + "', '" +
+                                      cluster.keyHash + "', '" +
+                                      cluster.getProtocolAsString() + "')");
+}
+
 std::string insertNodeSQL(const Node& node)
 {
    return std::string("INSERT INTO " + kNodeTable +
@@ -240,6 +307,16 @@ std::string selectNodeSQL(const std::string& host,
          query.append(kNodeStatus + " = '" + status + "'");
       }
    }
+   return query;
+}
+
+std::string updateNodeIpv4(Node* pNode)
+{
+   resolveNodeLastSeen(pNode);
+   std::string query("UPDATE " + kNodeTable +
+                     " SET " + kNodeIpv4 + " = '" + pNode->ipv4 + "', " +
+                               kNodeLastSeen + " = '" + pNode->lastSeen + "'" +
+                     " WHERE " + kNodeId + " = '" + pNode->id + "' ");
    return query;
 }
 

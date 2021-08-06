@@ -47,13 +47,23 @@ Error readCluster(Cluster* pCluster, boost::shared_ptr<database::IConnection> pC
 
 Error updateClusterDb(Cluster cluster,
                       boost::shared_ptr<database::IConnection> pConnection);
+Error updateNodeLastSeenDb(const std::string& id,
+                           boost::shared_ptr<database::IConnection> pConnection);
 
+Error deleteNodeDb(const std::string& id,
+                   boost::shared_ptr<database::IConnection> pConnection);
+
+std::string insertClusterSQL(const Cluster& cluster);
 std::string insertNodeSQL(const Node& node);
+
 std::string lockClusterSQL(const std::string& lockMode = std::string());
+
 std::string selectClusterSQL();
 std::string selectNodeSQL(const std::string& host,
                           const std::string& port,
                           const std::string& status);
+
+std::string updateNodeIpv4(Node* pNode);
 std::string updateNodeStatusSQL(Node* pNode);
 
 } // namespace load_balancer
