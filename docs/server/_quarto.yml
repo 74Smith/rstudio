@@ -2,8 +2,8 @@ project:
   type: site
 
 site:
-  title: "RStudio Workbench Administration ${RSTUDIO_BUILD_TYPE} ${CPACK_PACKAGE_VERSION}"
-  subtitle: "${RSTUDIO_BUILD_TYPE} Version ${CPACK_PACKAGE_VERSION}"
+  title: "RStudio Workbench Administration {{< var buildType >}} {{< var version >}}"
+  subtitle: "{{< var buildType >}} Version {{< var version >}}"
   downloads: [docx, pdf, epub]
   sharing: [twitter, facebook, linkedin]
   page-navigation: true
