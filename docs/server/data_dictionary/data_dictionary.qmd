@@ -44,7 +44,7 @@ The `licensed_users` table tracks the last sign in time of every user of RStudio
 
 ## licensed_users_metadata
 
-The `licensed_users_metadata` table tracks a hashed version of the user ID, used for quickly looking up of known users.
+The `licensed_users_metadata` table tracks a hashed version of the user ID, used for quickly looking up known users.
 
 +-------------+-----------+------------------------------------------------------------------------+
 | Column Name | Type      | Description                                                            |
