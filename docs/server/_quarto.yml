@@ -173,6 +173,7 @@ site:
             file: hardening/set_up_ssl.qmd
           - hardening/browser_security.qmd
           - hardening/r_session_security.qmd
+          - hardening/database.qmd
           - hardening/other.qmd
           - hardening/example_secure_configuration.qmd
       - section: "---"

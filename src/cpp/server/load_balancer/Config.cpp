@@ -618,6 +618,13 @@ Error Config::deleteNode(const std::string& id, Node* pNode)
             nodes_.erase(node);
          }
       }
+      else
+      {
+         error = Error(boost::system::errc::invalid_argument,
+                       "A node with ID " + id + " was not found in the database. "
+                       "Run `rstudio-server list-nodes` to view the current nodes in the database.",
+                       ERROR_LOCATION);
+      }
    }
    END_LOCK_MUTEX
    return error;
