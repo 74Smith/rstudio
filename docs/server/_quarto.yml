@@ -2,8 +2,8 @@ project:
   type: site
 
 site:
-  title: "RStudio Workbench Administration TESTING 2021-08.0.291-420"
-  subtitle: "TESTING Version 2021-08.0.291-420"
+  title: "RStudio Workbench Administration {{< var buildType >}} {{< var version >}}"
+  subtitle: "{{< var buildType >}} Version {{< var version >}}"
   downloads: [docx, pdf, epub]
   sharing: [twitter, facebook, linkedin]
   page-navigation: true
