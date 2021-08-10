@@ -32,7 +32,7 @@ Note that in this configuration the **rstudio2.example.com** and **rstudio3.exam
 
 In a Multiple Node Routing configuration all of the nodes in the cluster are peers and provide failover for each other. This requires that some external system (dynamic DNS or a load balancer) route traffic to the nodes; see below for examples and caveats. In this scenario any of the nodes can fail and service will continue, so long as the external router can respond intelligently to a node being unreachable. 
 
-For example, here's an [Nginx](http://wiki.nginx.org/Main) reverse-proxy configuration that you could use with the cluster defined above:
+For example, here's an [Nginx](https://www.nginx.com/resources/wiki/) reverse-proxy configuration that you could use with the cluster defined above:
 
 ```bash
 http {

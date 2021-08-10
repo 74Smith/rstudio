@@ -1,7 +1,7 @@
 ---
 title: "Accessing the Server"
 aliases:
-	- /index.html#accessing-the-server
+  - /index.html#accessing-the-server
 ---
 
 ### Logging In 
@@ -48,4 +48,6 @@ For RStudio Workbench, you can also consult the server log to see if there are a
 ```html
 /var/lib/rstudio-server/monitor/log/rstudio-server.log
 ```
+
+Additional log files can be found under `/var/log/rstudio/rstudio-server` by default. See [Logging](../server_management/logging.qmd) for more information.
 

@@ -1,7 +1,7 @@
 ---
 title: "Project Sharing [PRO]{.pro-header}"
 aliases:
-	- /r-sessions.html#project-sharing
+  - /r-sessions.html#project-sharing
 ---
 
 ### Overview
@@ -48,7 +48,7 @@ Project Sharing works with versions 3 and 4 of the NFS protocol. However, some a
 ```bash
 $ nfsstat -m
 ```
-You should see `vers=3.0` in the output if you're using NFSv3, and `vers=4.0` if you're using NFSv4. Extra RStudio configuration is required for NFSv4 clients (see below).
+You should see `vers=3.0` in the output if you're using NFSv3, and `vers=4.0` if you're using NFSv4. Extra RStudio configuration is required for NFSv4 clients ([see below](#nfsv4)).
 
 ##### NFSv3
 
@@ -56,7 +56,7 @@ To use NFSv3 access control lists, you will need to ensure that the filesystem i
 
 Note that many Linux distributions now have ACLs enabled by default in which case no special configuration is required. You can use the `tune2fs` command to inspect the attributes with which your filesystem is mounted (`user_xattr` and `acl` are required for project sharing).
 
-On most systems this is the default, so you need only ensure that `noacl` is not present. It's also necessary for the file system on the NFS server to itself be appropriately configured for ACL support; see the section above on Access Control Lists for guidance. Not all file servers that support the NFSv3 protocol also support POSIX compatible ACLs.
+On most systems this is the default, so you need only ensure that `noacl` is not present. It's also necessary for the file system on the NFS server to itself be appropriately configured for ACL support; see the section above on [Access Control Lists](#access-control-lists) for guidance. Not all file servers that support the NFSv3 protocol also support POSIX compatible ACLs.
 
 To test for POSIX compatible ACLs, you can use the `setfacl` command as follows:
 
