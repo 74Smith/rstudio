@@ -39,7 +39,11 @@ RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-amd64.deb 
 
+RUN quarto tools list
+
 RUN quarto tools install tinytex
+
+RUN quarto tools list
 
 # set up LANG for building books; otherwise pandoc writes "C" as the language,
 # which confuses kindlegen
