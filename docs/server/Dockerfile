@@ -18,10 +18,10 @@ RUN apt-get install -y \
     libssl-dev \
     libxml2-dev \
     locales \
-    texlive-fonts-recommended \
-    texlive-latex-base \
-    texlive-latex-extra \
-    texlive-latex-recommended \
+#    texlive-fonts-recommended \
+ #   texlive-latex-base \
+ #    texlive-latex-extra \
+  #  texlive-latex-recommended \
     wget
 
 # install pandoc manually to a known good version
@@ -38,6 +38,8 @@ ARG QUARTO_VERSION=0.2.72
 RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-amd64.deb 
+
+RUN quarto tools install tinytex
 
 # set up LANG for building books; otherwise pandoc writes "C" as the language,
 # which confuses kindlegen
