@@ -1,10 +1,10 @@
 ---
-title: "License Activation and Details"
+title: "License Activation"
 aliases:
-	- /license-management.html#product-activation
-	- /license-management.html#license-activation
-	- /license-management.html#license-details
-	- /index.html#activation
+  - /license-management.html#product-activation
+  - /license-management.html#license-activation
+  - /license-management.html#license-details
+  - /index.html#activation
 ---
 
 ### Activation Basics

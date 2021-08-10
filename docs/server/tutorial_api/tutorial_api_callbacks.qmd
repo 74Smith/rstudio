@@ -4,7 +4,7 @@ aliases:
   - /tutorial-api.html#tutorial-api-callbacks
 ---
 
-As seen in the examples above, the callback returns JSON. The following are examples of calls that trigger callbacks.
+As seen in the examples in [Tutorial API Methods](../tutorial_api/tutorial_api_methods.qmd), the callback returns JSON. The following are examples of calls that trigger callbacks.
 
 Method                   | Description                                   | Example payload
 ------------------------ | --------------------------------------------- | -----------------------------------------------------

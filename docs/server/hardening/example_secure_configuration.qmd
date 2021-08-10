@@ -1,10 +1,10 @@
 ---
 title: "Example Secure Configuration"
 aliases:
-	- /hardening.html#example-secure-configuration
+  - /hardening.html#example-secure-configuration
 ---
 
-This section aggregates all of the security recommendations from the above sections. Note, again, that some adjustment is likely to be necessary depending on your environment; for example, this set of configuration values presumes that SSL termination is happening in RStudio, that RStudio is the only application running on its domain, and that it is never embedded in another page.
+This section aggregates all of the security recommendations from the previous sections. Note, again, that some adjustment is likely to be necessary depending on your environment; for example, this set of configuration values presumes that SSL termination is happening in RStudio, that RStudio is the only application running on its domain, and that it is never embedded in another page.
 
 Therefore, use these files as a starting point rather than copying and pasting them into your own system.
 
