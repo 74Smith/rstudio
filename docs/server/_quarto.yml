@@ -4,11 +4,11 @@ project:
 book:
   title: "RStudio Workbench Administration 7.23.2021-1602"
   subtitle: "Version 7.23.2021-1602"
-  downloads: docx
+  downloads: [docx, pdf]
   sharing: linkedin
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/
-  # repo-url: https://github.com/rstudio/rstudio-pro
+  repo-url: https://github.com/rstudio/rstudio-pro
 
   sidebar:
     collapse-level: 1
