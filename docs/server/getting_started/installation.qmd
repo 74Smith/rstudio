@@ -32,6 +32,10 @@ If you mount home directories with EFS, we recommend the following settings for 
 - Project Sharing must be disabled. For more information, see [Project Sharing](../r_sessions/project_sharing.qmd).
 - File locking must use the `advisory` type. For more information, see [File Locking](../load_balancing/configuration.qmd).
 
+::: {.callout-note}
+You may experience slower performance in certain areas as EFS is not performant when reading and writing thousands of small files. For example, installing certain R packages with a lot of C++ header files or working with projects that require reading a large number of files.
+:::
+
 Please refer to [RStudio Team integration with EFS](https://docs.rstudio.com/rstudio-team/integration/efs) for more details on recommended settings and configurations.
 
 #### Database Connectivity
