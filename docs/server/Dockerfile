@@ -18,10 +18,6 @@ RUN apt-get install -y \
     libssl-dev \
     libxml2-dev \
     locales \
-#    texlive-fonts-recommended \
- #   texlive-latex-base \
- #    texlive-latex-extra \
-  #  texlive-latex-recommended \
     wget
 
 # install pandoc manually to a known good version
@@ -29,7 +25,7 @@ RUN cd /tmp \
     && wget https://github.com/jgm/pandoc/releases/download/2.5/pandoc-2.5-1-amd64.deb \
     && dpkg -i pandoc-2.5-1-amd64.deb
 
-# install devtools and bookdown
+# install devtools and RMarkdown
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com")'
 
 # install quarto manually to a known good version
@@ -39,11 +35,10 @@ RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-amd64.deb 
 
-RUN quarto tools list
-
 RUN quarto tools install tinytex
 
-RUN quarto tools list
+# Add root directory to path so that Quarto can see it at render time
+ENV PATH="${PATH}:/root/bin" 
 
 # set up LANG for building books; otherwise pandoc writes "C" as the language,
 # which confuses kindlegen
