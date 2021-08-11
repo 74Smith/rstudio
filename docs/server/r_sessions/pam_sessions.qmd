@@ -80,7 +80,7 @@ auth-pam-sessions-use-password=1
 This setting is only available when using [PAM authentication](../authenticating_users/pam_authentication.html).
 :::
 
-In this scenario the PAM profile does not require the `auth sufficient pam_rootok.so` directive, instead contains modules that expect a password for authentication. As a starting point, use the `login` PAM profile in your `/etc/pam.d` instead of the one for `su`.
+In this scenario the PAM profile does not require the `auth sufficient pam_rootok.so` directive, because it instead contains modules that expect a password for authentication. As a starting point, use the `login` PAM profile in your `/etc/pam.d` instead of the one for `su`.
 
 See [this article](https://support.rstudio.com/hc/en-us/articles/360044190234) for a complete example of how to use pam_mount.so for a Windows SMB/CIFS share.
 
