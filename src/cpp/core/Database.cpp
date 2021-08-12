@@ -909,23 +909,22 @@ Error SchemaUpdater::getSchemaTableColumnCount(int* pColumnCount)
    if (connection_->driverName() == SQLITE_DRIVER)
    {
       Query query = connection_->query(std::string("SELECT * FROM ") + SCHEMA_TABLE);
-      database::Rowset rows;
+      Rowset rows;
       error = connection_->execute(query, rows);
       columnCount = rows.columnCount();
    }
    else
    {
-      Query query = connection_->query(
-         std::string("SELECT COUNT(*) FROM information_schema.columns WHERE table_name='") + SCHEMA_TABLE +
-                     "' AND table_schema = current_schema")
-         .withOutput(columnCount);
+      Query query = connection_->query(std::string("SELECT COUNT(1) FROM information_schema.columns WHERE table_name='") + SCHEMA_TABLE +
+                 "' AND table_schema = current_schema")
+                 .withOutput(columnCount);
       error = connection_->execute(query);
    }
 
    if (error)
    {
       error.addProperty("query", connection_->session().get_last_query());
-      return error;
+      return error;   
    }
 
    *pColumnCount = columnCount;
