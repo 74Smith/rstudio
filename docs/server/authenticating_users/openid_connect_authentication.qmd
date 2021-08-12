@@ -94,9 +94,7 @@ auth-openid-issuer=https://op.example.com
 
 #### OpenID Claims
 
-Your OP must return at least one claim matching a valid Linux account username. By default, RStudio Workbench will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
-
-If the username supplied in the claim is an alias for the primary username of the account holder, the primary username is used after the user has logged in.
+Your OP must return at least one claim matching a valid Linux account username. See [PAM Basics](pam_authentication.html) for details on username handling. By default, RStudio Workbench will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
 
 
 ```ini
