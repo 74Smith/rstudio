@@ -45,7 +45,6 @@ Config Option            | Description                                          
 log-level                | The minimum log level to capture. Can be one of `debug`, `info`, `warn`, or `error`.               | `warn`
 logger-type              | The type of logger to use. Can be one of `stderr`, `syslog`, or `file`.                            | `file`
 log-message-format       | The format of log messages. Can be one of `pretty` or `json`.                                      | `pretty`
-warn-syslog              | If enabled, send errors and warnings to syslog. Set to `0` to disable logging to syslog.           | `1` (true)
 
 When using the file logger, the following can also be specified:
 
@@ -58,7 +57,7 @@ rotate                   | Whether or not to rotate the log file as it reaches m
 max-size-mb              | Maximum allowable size of the file before it is rotated. Only applicable if rotate is enabled.     | `2` (MB)
 rotate-days              | Number of days before a log file is rotated. Set to `0` to disable rotation by time. Only applicable if rotate is enabled. | `1`
 max-rotations            | Number of maximum log rotation files that can be created. Set to `0` to allow an unbounded amount of rotated log files. | `100`
-delete-days              | Number of days before a rotated log file is deleted. Set to `0` to disable deletion of old log files. Only applicable if rotate is enabled. | `30
+delete-days              | Number of days before a rotated log file is deleted. Set to `0` to disable deletion of old log files. Only applicable if rotate is enabled. | `30`
 warn-syslog              | Whether or not to also send warn/error logs to syslog in addition to file for better admin visibility. | `1` (true)
 
 Note that if it does not exist, the specified `log-dir` will be created automatically with full 777 permissions. This ensures that all processes and users can write logs to that directory. If you want to use stricter permissions, you should ensure that the directory is created with the desired permissions before starting any RStudio services.
