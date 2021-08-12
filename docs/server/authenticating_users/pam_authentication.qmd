@@ -29,6 +29,8 @@ PAM recommendations for user provisioning:
 
 By default, RStudio authenticates users via the Linux standard PAM API. PAM itself is typically configured by default to authenticate against the system user database (`/etc/passwd`) however it can also be configured to authenticate against a wide variety of other systems including Active Directory, LDAP, and Kerberos.
 
+Users can log-in with username aliases, but will be represented in the system with the primary username for a given user-id.
+
 ::: {.callout-note}
 PAM can be used for both authentication as well as to tailor the environment for users with [PAM sessions](../r_sessions/pam_sessions.qmd). This section only describes PAM for the purposes of authentication.
 :::
