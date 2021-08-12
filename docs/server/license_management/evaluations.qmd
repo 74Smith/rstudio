@@ -30,7 +30,7 @@ Note that offline evaluation extension keys are valid *only* on machines which d
 
 Generally speaking, there are no network requirements during the evaluation period. Inside virtual machines or sandboxes (such as Docker), however, Internet access is required to begin the evaluation period.
 
-If you have a proxy, you can supply it using the `--proxy` argument as described in [Proxy Servers](license_management/connectivity_requirements.qmd#proxy-servers). If however you have no means of connecting to the Internet from inside the virtual environment, you can begin the evaluation as follows:
+If you have a proxy, you can supply it using the `--proxy` argument as described in [Proxy Servers](../license_management/connectivity_requirements.qmd#proxy-servers). If however you have no means of connecting to the Internet from inside the virtual environment, you can begin the evaluation as follows:
 
 ```bash
 $ sudo rstudio-server license-manager begin-evaluation-request
