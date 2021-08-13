@@ -1,7 +1,7 @@
 ---
 title: "Project Sharing [PRO]{.pro-header}"
 aliases:
-	- /r-sessions.html#project-sharing
+  - /r-sessions.html#project-sharing
 ---
 
 ### Overview
@@ -10,7 +10,7 @@ Project Sharing is a feature of RStudio Workbench that enables users to work tog
 
 ### Prerequisites
 
-Due to high latencies, use of EFS (Elastic File System) for project sharing directories within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
+The use of EFS (Elastic File System) for project sharing directories within AWS is not supported due to the absence of access control lists (ACLs) on EFS. We recommend using a traditional NFSv3 or NFSv4 mount instead.
 
 The following sections outline additional prerequisites that your file system must meet.
 
@@ -48,7 +48,7 @@ Project Sharing works with versions 3 and 4 of the NFS protocol. However, some a
 ```bash
 $ nfsstat -m
 ```
-You should see `vers=3.0` in the output if you're using NFSv3, and `vers=4.0` if you're using NFSv4. Extra RStudio configuration is required for NFSv4 clients (see below).
+You should see `vers=3.0` in the output if you're using NFSv3, and `vers=4.0` if you're using NFSv4. Extra RStudio configuration is required for NFSv4 clients ([see below](#nfsv4)).
 
 ##### NFSv3
 
@@ -56,7 +56,7 @@ To use NFSv3 access control lists, you will need to ensure that the filesystem i
 
 Note that many Linux distributions now have ACLs enabled by default in which case no special configuration is required. You can use the `tune2fs` command to inspect the attributes with which your filesystem is mounted (`user_xattr` and `acl` are required for project sharing).
 
-On most systems this is the default, so you need only ensure that `noacl` is not present. It's also necessary for the file system on the NFS server to itself be appropriately configured for ACL support; see the section above on Access Control Lists for guidance. Not all file servers that support the NFSv3 protocol also support POSIX compatible ACLs.
+On most systems this is the default, so you need only ensure that `noacl` is not present. It's also necessary for the file system on the NFS server to itself be appropriately configured for ACL support; see the section above on [Access Control Lists](#access-control-lists) for guidance. Not all file servers that support the NFSv3 protocol also support POSIX compatible ACLs.
 
 To test for POSIX compatible ACLs, you can use the `setfacl` command as follows:
 
@@ -135,7 +135,7 @@ enumerate = true
 
 Alternatively, the `auth-required-user-group` setting can be used. This setting allows RStudio Workbench to enumerate only the members of the named groups rather than the entire user directory. Therefore, if you cannot enable user enumeration on your LDAP provider, you can instead create a group containing all RStudio users and supply it as the `auth-required-user-group`.
 
-You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.org/SSSD.sssd/users/faq.html#when-should-i-enable-enumeration-in-sssd-or-why-is-enumeration-disabled-by-default).
+You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.org/sssd.sssd/users/faq.html#when-should-i-enable-enumeration-in-sssd-or-why-is-enumeration-disabled-by-default).
 
 #### Shared Storage
 

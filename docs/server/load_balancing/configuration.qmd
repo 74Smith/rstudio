@@ -14,7 +14,9 @@ There are several requirements for nodes within RStudio clusters:
 
 4.  The clocks on all nodes must be synchronized.
 
-5.  User home directories must be accessible via **shared storage** (e.g. all nodes mounting the same NFS volume).
+5. User home directories must be accessible via **shared storage** (e.g.
+   all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with RStudio
+  Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
 
     ::: {.callout-note}
     Due to high latencies, use of EFS (Elastic File System) for home directories within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
@@ -207,6 +209,10 @@ RStudio's file locking scheme can be configured using a file at `/etc/rstudio/fi
 -   `log-file=[path]`
 
 The default locking scheme, `linkbased`, uses a file locking scheme whereby locks are considered acquired when the process successfully hardlinks a dummy file to a location within the folder RStudio uses for client state (typically `~/.local/share/rstudio`). This scheme is generally more robust with older network file systems, and the locks should survive temporary filesystem mounts / unmounts.
+
+::: {.callout-note}
+If you are using EFS, the default lock type of `link-based` will not work. Instead, use the `advisory` lock type.
+:::
 
 The `timeout-interval` and `refresh-rate` options can be used to configure how often the locks generated in the `linkbased` locking scheme are refreshed and reaped. By default, a process refreshes any locks it owns every 20 seconds, and scans for stale locks every 30 seconds. If an `rsession` process crashes, it can leave behind stale lock files; those lock files will be cleaned up after they expire by any newly-launched `rsession` processes.
 

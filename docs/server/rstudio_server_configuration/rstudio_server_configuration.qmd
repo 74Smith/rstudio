@@ -1,8 +1,10 @@
 ---
 title: "Overview"
 aliases:
-	- /rstudio-configuration-1.html
+  - /rstudio-configuration-1.html
 ---
+
+## RStudio Server Configuration
 
 The following sections detail user-configurable options for RStudio Server and RStudio Workbench.
 

@@ -2,8 +2,8 @@ project:
   type: site
 
 site:
-  title: "RStudio Workbench Administration ${CPACK_PACKAGE_VERSION}"
-  subtitle: "Version ${CPACK_PACKAGE_VERSION}"
+  title: "RStudio Workbench Administration {{< var buildType >}} {{< var version >}}"
+  subtitle: "{{< var buildType >}} Version {{< var version >}}"
   downloads: [docx, pdf, epub]
   sharing: [twitter, facebook, linkedin]
   page-navigation: true
@@ -32,7 +32,7 @@ site:
       - section: "Getting Started"
         contents:
           - text: "Introduction"
-            url: getting_started/getting_started.qmd
+            file: index.qmd
           - getting_started/installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
@@ -122,7 +122,8 @@ site:
       - section: "License Management"
         contents:
           - license_management/license_management.qmd
-          - license_management/license_activation_and_details.qmd
+          - text: "License Activation"
+            file: license_management/license_activation_and_details.qmd
           - license_management/connectivity_requirements.qmd
           - license_management/evaluations.qmd
           - license_management/floating_licensing.qmd
@@ -173,6 +174,7 @@ site:
             file: hardening/set_up_ssl.qmd
           - hardening/browser_security.qmd
           - hardening/r_session_security.qmd
+          - hardening/database.qmd
           - hardening/other.qmd
           - hardening/example_secure_configuration.qmd
       - section: "---"
@@ -182,6 +184,7 @@ site:
           - rstudio_ide_commands/rstudio_ide_commands.qmd
           - r_package_dependencies/r_package_dependencies.qmd
           - rstudio_server_cli/rstudio_server_cli.qmd
+          - data_dictionary/data_dictionary.qmd
           - section: "RStudio Configuration"
             contents:
               - rstudio_server_configuration/rstudio_server_configuration.qmd

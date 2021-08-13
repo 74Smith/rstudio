@@ -69,7 +69,7 @@ session    required   pam_limits.so
 
 Note that in the above configuration we rely on `pam_rootok.so` to enable authentication without a password. This is necessary because RStudio doesn't retain the passwords used during the authentication phase.
 
-In some situations however passwords are important for more than just authentication. PAM profiles support a `use_first_pass` directive to forward passwords used during authentication  into other modules (for example, to request a Kerberos ticket with `pam_krb5.so` or to mount an encrypted or remote drive with `pam_mount.so`). For these scenarios RStudio Workbench supports an optional mode to retain passwords after login and then forward them into the PAM session profile. This is enabled via the `auth-pam-sessions-use-password` setting:
+In some situations however passwords are important for more than just authentication. Some PAM profiles require the user to supply a password, for example, to request a Kerberos ticket with `pam_sss.so`, to mount an encrypted or remote drive with `pam_mount.so`, or perform a basic local account login with `pam_unix.so`. For these scenarios RStudio Workbench supports an optional mode to retain passwords after login and then forward them into the PAM session profile. This is enabled via the `auth-pam-sessions-use-password` setting:
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -80,22 +80,9 @@ auth-pam-sessions-use-password=1
 This setting is only available when using [PAM authentication](../authenticating_users/pam_authentication.html).
 :::
 
-In this scenario you should remove the `auth sufficient pam_rootok.so` directive and replace it with whatever authentication directives apply in your environment. You can then employ the `use_first_pass` directive to forward the password as necessary to other modules.
+In this scenario the PAM profile does not require the `auth sufficient pam_rootok.so` directive. The profile will be used in a context with a password for authentication. As a starting point, copy the `su` PAM profile to `/etc/pam.d/rstudio-session` and remove the `auth sufficient pam_rootok.so` directive.
 
-For example, here's a very simple RedHat/CentOS PAM configuration file that uses system default authentication and forwards the password into the `pam_mount.so` module. Note that we are no longer using `pam_rootok.so` because the password is now available when the session is created.
-
-```ini
-# /etc/pam.d/rstudio-session
-# Auth/account (use system auth and forward password to pam_mount)
-auth     include    system-auth
-auth     optional   pam_mount.so use_first_pass
-account  required   pam_unix.so
-
-# Session (read environment variables and enforce limits)
-session  required   pam_env.so readenv=1
-session  required   pam_env.so readenv=1 envfile=/etc/default/locale
-session  required   pam_limits.so
-```
+See [this article](https://support.rstudio.com/hc/en-us/articles/360044190234) for a complete example of how to use pam_mount.so for a Windows SMB/CIFS share.
 
 Note that this configuration requires that RStudio Workbench retain user passwords in memory. This retention is done using industry best-practices for securing sensitive in-memory data including disabling ptrace and core dumps, using mlock to prevent paging into the swap area, and overwriting the contents of memory prior to freeing it. When using [Job Launcher](../job_launcher/job_launcher.qmd), the passwords are securely transmitted in encrypted form to different nodes or containers running the R sessions.
 
@@ -181,4 +168,3 @@ When using [`sssd`](https://sssd.io/) to automatically provision local system ac
 ::: {.callout-important}
 PAM sessions are initially disabled by default when using RStudio Launcher to simplify its initial setup in a multi-node environment. However, many environments still require PAM sesssions and in those cases that needs to be explicitly enabled with Launcher.
 :::
-
