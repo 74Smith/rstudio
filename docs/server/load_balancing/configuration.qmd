@@ -18,9 +18,6 @@ There are several requirements for nodes within RStudio clusters:
    all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with RStudio
   Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
 
-    ::: {.callout-note}
-    Due to high latencies, use of EFS (Elastic File System) for home directories within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
-    :::
 
 6.  An explicit server-wide shared storage path also must be defined. See the [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) section for additional details.
 
