@@ -119,28 +119,6 @@ div span.pro-feature {
   background-color: #ffffff;
 }
 
-/* Display an icon after external links */
-
-main > p a[href^="http://"]:not([href*="test.rstudio.com"]):after,
-main > p a[href^="https://"]:not([href*="test.rstudio.com"]):after,
-main > p a[href^="//"]:not([href*="test.rstudio.com"]) {
-    display: inline-block;
-    height: 1rem;
-    width: 1rem;
-    content: "";
-    vertical-align: -0.125em;
-    background-image: url('data:image/svg+xml,<svg aria-hidden="true" focusable="false" role="img" xmlns="http://www.w3.org/2000/svg" width="14px" height="14px" class="svg-inline--bi bi-box-arrow-up-right" viewBox="0 0 512 512" style="enable-background:new 0 0 511.626 511.627;" fill="#{colorToRGB($link-color)}" xml:space="preserve"><path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5z"></path><path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0v-5z"></path></svg>');
-    background-repeat: no-repeat;
-    background-size: 1rem 1rem;
-}
-
-main > p a[href^="https://"]:is([href*="colorado.rstudio.com"]):after {
-    content: none;
-    vertical-align: 0%;
-    display: inline;
-    text-decoration: none;
-}
-
 /* darken nav page text */
 
 .nav-page .nav-page-text {
