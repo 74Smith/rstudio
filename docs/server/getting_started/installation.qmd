@@ -22,9 +22,21 @@ We recommend installing multiple versions of R. An environment with multiple ver
 
 RStudio interacts frequently with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option along with a modern, high-throughput network connection that can support many simultaneous clients. If you'd like your users to be able to share their projects with each other, see the section on [Project Sharing](../r_sessions/project_sharing.qmd) for additional NFS requirements.
 
+If you mount home directories with EFS, we recommend the following settings for the best performance:
+
+- Use the [general purpose](https://docs.rstudio.com/rstudio-team/integration/efs/#max-io-vs-generalpurpose) performance mode, rather than Max I/O mode.
+- In most cases you should use [bursting behavior](https://docs.rstudio.com/rstudio-team/integration/efs/#bursting-vs-provisioned-throughput), rather than provisioned throughput.
+- Mount the file system using the [Amazon package `efs-utils`](https://docs.rstudio.com/rstudio-team/integration/efs/#use-efs-utils-when-mounting-the-file-system).
+- We recommend provisioning [EC2 instances](https://docs.rstudio.com/rstudio-team/integration/efs/#ec2-instance-types) that are memory or compute optimized (do not choose general purpose instances), and choose the network enhanced options, e.g., r5n.2xlarge.
+- Use CloudWatch to [monitor usage](https://docs.rstudio.com/rstudio-team/integration/efs/#monitoring-usage) and identify system performance bottlenecks.
+- Project Sharing must be disabled. For more information, see [Project Sharing](../r_sessions/project_sharing.qmd).
+- File locking must use the `advisory` type. For more information, see [File Locking](../load_balancing/configuration.qmd).
+
 ::: {.callout-note}
-Due to its high latencies, we strongly discourage the use of EFS (Elastic File System) for home and shared directories within AWS. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
+You may experience slower performance in certain areas as EFS is not performant when reading and writing thousands of small files. For example, installing certain R packages with a lot of C++ header files or working with projects that require reading a large number of files.
 :::
+
+Please refer to [Using Amazon EFS (Elastic File System) with RStudio Team](https://docs.rstudio.com/rstudio-team/integration/efs) for more details on recommended settings and configurations.
 
 #### Database Connectivity
 

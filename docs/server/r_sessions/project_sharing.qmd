@@ -10,7 +10,7 @@ Project Sharing is a feature of RStudio Workbench that enables users to work tog
 
 ### Prerequisites
 
-Due to high latencies, use of EFS (Elastic File System) for project sharing directories within AWS is strongly discouraged. If EFS is used, RStudio will experience highly degraded performance. We recommend using a traditional NFSv3 or NFSv4 mount instead.
+The use of EFS (Elastic File System) for project sharing directories within AWS is not supported due to the absence of access control lists (ACLs) on EFS. We recommend using a traditional NFSv3 or NFSv4 mount instead.
 
 The following sections outline additional prerequisites that your file system must meet.
 
