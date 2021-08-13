@@ -669,7 +669,8 @@ void deleteNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    if (error)
    {
       LOG_ERROR(error);
-      result["error"] = error.getProperty("description");
+      result["error"] = error.getProperty("description").empty() ?
+                        error.getMessage() : error.getProperty("description");
    }
 
    response.setResult(result);

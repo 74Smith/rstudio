@@ -1,7 +1,7 @@
 ---
 title: "Browser Security"
 aliases:
-	- /hardening.html#browser-security
+  - /hardening.html#browser-security
 ---
 
 This section summarizes the recommendations in the [Access and Security](../access_and_security/access_and_security.qmd) section.
@@ -18,7 +18,7 @@ www-enable-origin-check=1
 www-allow-origin=mysubdomain.mydomain.com
 ```
 
-The `www-allow-origin` setting is optional, but is helpful when RStudio is running behind a proxy. See [Additional Security Considerations](../access_and_security/additional_security_considerations.qmd) for details.
+The `www-allow-origin` setting is optional, but is helpful when RStudio is running behind a proxy. See [Security Considerations](../access_and_security/security_considerations.qmd#frame-origin) for details.
 
 ### Disable Frame Embedding
 
@@ -31,7 +31,7 @@ www-frame-origin=none
 
 ### Set SameSite Cookie Header
 
-RStudio does not set the `SameSite` cookie header by default (see [Same Site cookies](../access_and_security/same_site_cookies.qmd) for details). We recommend setting it explicitly. 
+RStudio does not set the `SameSite` cookie header by default (see [Same Site cookies](../access_and_security/cookies.qmd#same-site-cookies) for details). We recommend setting it explicitly. 
 
 ```ini
 # /etc/rstudio/rserver.conf

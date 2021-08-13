@@ -1218,6 +1218,16 @@ void setProfile(const std::string& sessionUrl,
                 bool isSecureRequest,
                 r_util::SessionLaunchProfile* pProfile)
 {
+   // create an auth cookie for use by the job launcher session to pass back
+   // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
+   // because it is only applicable to the job launcher session and users should always be able
+   // to continue to log in to their session
+   http::Cookie authCookie =
+         http::secure_cookie::createSecureCookie(kUserIdCookie, pProfile->context.username,
+                                                 http::Request(),
+                                                 boost::posix_time::time_duration(24 * 365, 0, 0, 0));
+   pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
+
    if (pProfile->context.scope.isJupyter())
    {
       pProfile->executablePath = jupyter::options().jupyterSessionPath();
@@ -1371,16 +1381,6 @@ void setProfile(const std::string& sessionUrl,
 
    // remove monitor secret as we will use auth cookie instead (like session rpcs)
    core::system::unsetenv(&pProfile->config.environment, kMonitorSharedSecretEnvVar);
-
-   // create an auth cookie for use by the job launcher session to pass back
-   // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
-   // because it is only applicable to the job launcher session and users should always be able
-   // to continue to log in to their session
-   http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie(kUserIdCookie, pProfile->context.username,
-                                                 http::Request(),
-                                                 boost::posix_time::time_duration(24 * 365, 0, 0, 0));
-   pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
 
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
 

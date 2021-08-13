@@ -1,12 +1,5 @@
 #! /usr/bin/env Rscript
 
-# ensure that devtools is installed
-if (!require("devtools"))
-  install.packages("devtools", repos = "https://cran.rstudio.com")
-
-# ensure that the latest bookdown and dependencies are installed
-devtools::install_github("rstudio/bookdown", ref = "ff13860382ab87d70977f634884c5d6830bb59c2")
-
 # remove existing _book
 unlink('_book', recursive = TRUE)
 
