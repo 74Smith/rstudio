@@ -18,7 +18,7 @@ www-enable-origin-check=1
 www-allow-origin=mysubdomain.mydomain.com
 ```
 
-The `www-allow-origin` setting is optional, but is helpful when RStudio is running behind a proxy. See [Additional Security Considerations](../access_and_security/security_considerations.qmd#frame-origin) for details.
+The `www-allow-origin` setting is optional, but is helpful when RStudio is running behind a proxy. See [Security Considerations](../access_and_security/security_considerations.qmd#frame-origin) for details.
 
 ### Disable Frame Embedding
 
