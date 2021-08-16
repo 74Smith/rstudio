@@ -280,49 +280,48 @@ bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Respon
    boost::regex ipRegex("for=(\\d+\\.\\d+\\.\\d+\\.\\d+)");
    boost::smatch matches;
 
-   if (boost::regex_match(originator, matches, ipRegex))
+   std::string::const_iterator start = originator.begin();
+   std::string::const_iterator end = originator.end();
+   while (boost::regex_search(start, end, matches, ipRegex))
    {
-      ip = matches[1];
-   }
-   else
-   {
-      LOG_ERROR_MESSAGE("Could not process request to: " + pRequest->uri() + ". Error parsing IP from Forwarded header: " + originator + " from request.");
-      unauthorizedNode(pResponse);
-      return false;
-   }
-
-   // Accept messages from ourselves
-   if (ip == "127.0.0.1")
-      return true;
-
-   // Otherwise, first search our list of known nodes for the request's IP
-   auto it = std::find_if(nodes.begin(), nodes.end(),
-                          [ip](const Node& value)
-                          { return value.ipv4 == ip; });
-
-   // If we didn't find it, reread the nodes from the internal database and search the list again
-   if (it == nodes.end())
-   {
+      std::string ip = matches[1];
+   
+      // Accept messages from ourselves
+      if (ip == "127.0.0.1")
+         return true;
+   
+      // Otherwise, first search our list of known nodes for the request's IP
+      auto it = std::find_if(nodes.begin(), nodes.end(),
+                             [ip](const Node& value)
+                             { return value.ipv4 == ip; });
+      if (it != nodes.end())
+      {
+         return true;
+      }
+   
+      // If we didn't find it, reread the nodes from the internal database and search the list again
       Error error = config().rereadNodes(&nodes);
       if (error)
       {
          error.addProperty("description", "Could not verify load-balancing host " + originator);
          unauthorizedNode(pResponse);
          LOG_ERROR(error);
-         return false;
       }
+
       it = std::find_if(nodes.begin(), nodes.end(),
                         [ip](const Node& value)
                         { return value.ipv4 == ip; });
-      if (it == nodes.end())
+      if (it != nodes.end())
       {
-         LOG_ERROR_MESSAGE("Invalid load-balancer request - IP: " + originator + " is not a member of the cluster");
-         unauthorizedNode(pResponse);
-         return false;
+         return true;
       }
+      start = matches[0].second;
    }
+   LOG_ERROR_MESSAGE("Attempt to validate request with Forwarded header: " + originator + " to " +
+                     pRequest->uri() + " failed. The request's IP could not be verified." );
+   unauthorizedNode(pResponse);
 
-   return true;
+   return false;
 }
 
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
