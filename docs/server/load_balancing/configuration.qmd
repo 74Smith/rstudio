@@ -18,17 +18,19 @@ There are several requirements for nodes within RStudio clusters:
    all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with RStudio
   Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
 
-6. An explicit server-wide shared storage path also must be defined. See the [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) section for additional details. 
 
-7. RStudio must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for RStudio to write important cross-node state. If you have previously run RStudio with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
+6.  An explicit server-wide shared storage path also must be defined. See the [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) section for additional details.
+
+7.  RStudio must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for RStudio to write important cross-node state. If you have previously run RStudio with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
 
 ### Defining The Cluster
+
 Only one load balancing cluster can exist per database, and this cluster is defined by the first node that comes online within the cluster. The cluster data contains the hash of the secure cookie key and the communication protocol (http, https, or https no verify). When each node comes online, it verifies its own secure cookie key and protocol against the cluster's data and will only come online if this data matches. There are two ways to reset the data stored in the cluster:
 
-1. Bring all nodes offline; then reconfigure each node. The first node that comes online will be able to update the cluster data.
-2. Manually reset the cluster by running `rstudio-server reset-cluster` from the command line. The next node that is started, restarted, or reloaded will update the cluster data.
+1.  Bring all nodes offline; then reconfigure each node. The first node that comes online will be able to update the cluster data.
+2.  Manually reset the cluster by running `rstudio-server reset-cluster` from the command line. The next node that is started, restarted, or reloaded will update the cluster data.
 
-To view the nodes and their current statuses in the load balancer cluster, run the command `rstudio-server list-nodes`. The output contains a column 'Last Seen', which can be used to indentify nodes that have unexpectedly gone offline. When a node is online, it reguarly updates this database column with the current time (UTC) to indicate that it is Online and working as expected. When the time is displayed from the `list-nodes` command, it is displayed in the server's local time. If a node is not properly shutdown, it may have an Online Status but the 'Last Seen' column will not be recent.
+To view the nodes and their current statuses in the load balancer cluster, run the command `rstudio-server list-nodes`. The output contains a column 'Last Seen', which can be used to identify nodes that have unexpectedly gone offline. When a node is online, it reguarly updates this database column with the current time (UTC) to indicate that it is Online and working as expected. When the time is displayed from the `list-nodes` command, it is displayed in the server's local time. If a node is not properly shutdown, it may have an Online Status but the 'Last Seen' column will not be recent.
 
 ### Defining Nodes
 
@@ -49,7 +51,7 @@ When load balancing is configured, during startup each node will query the inter
 
 2.  Use the `www-address` defined in `rserver.conf` in combination with `www-port` or the default port.
 
-3.  Retrieve address from the `hostname` system call.
+3.  Retrieve the address from the `hostname` system call.
 
 4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback address provided.
 
@@ -84,6 +86,34 @@ The secure cookie key file above is only an example; you need to generate your o
 Previous versions of RStudio Workbench required the host name of each node be included on every active node under a [nodes] title in lieu of the `www-host-name` field, and a [config] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
 :::
 
+The following table lists the various configuration options that are available to be specified in the `load-balancer` configuration file:
+
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| Config Option    | Description                                                                                          | Possible Values    | Default Value                                                                |
++==================+======================================================================================================+====================+==============================================================================+
+| www-host-name    | The hostname or IP address that other nodes in the cluster should use to communicate with this node. |                    | If not provided, the node defines its hostname by following steps 2-4 above. |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| balancer         | The balancing method used by the cluster.                                                            | `sessions`         | `sessions`                                                                   |
+|                  |                                                                                                      |                    |                                                                              |
+|                  | See [Balancing Methods](./balancing_methods.qmd#balancing-methods) for details.                      | `system-load`      |                                                                              |
+|                  |                                                                                                      |                    |                                                                              |
+|                  |                                                                                                      | `user-hash`        |                                                                              |
+|                  |                                                                                                      |                    |                                                                              |
+|                  |                                                                                                      | `custom`           |                                                                              |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| diagnostics      | Enables detailed diagnostic logging for load balancing traffic and state.                            | `tmp`              | Not set, detailed diagnostics are not available.                             |
+|                  |                                                                                                      |                    |                                                                              |
+|                  | See [Diagnostics] for details.                                                                       | `stderr`           |                                                                              |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| timeout          | Amount of time in seconds that a node will wait for a response.                                      | A positive integer | 10                                                                           |
+|                  |                                                                                                      |                    |                                                                              |
+|                  | See [Node network instability] for details.                                                          |                    |                                                                              |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| verify-ssl-certs | Whether to skip SSL certificate verification. Should never be set to `1` in production, except for troubleshooting purposes or if the connection between nodes is secured by other means.            | 0 or 1             | 1                                                                            |
+|                  |                                                                                                      |                    |                                                                              |
+|                  | See [SSL] for details.                                                                               |                    |                                                                              |
++------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+
 ### Key File Requirements
 
 The following are the requirements for the secure cookie key file:
@@ -112,16 +142,14 @@ This secure cookie key will also be used for encrypting and decrypting the Postg
 
 You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RStudio Workbench and Package Manager simultaneously. For example:
 
-```ini
+``` {.ini}
 # /etc/rstudio/rserver.conf
 secure-cookie-key-file=/mnt/rstudio/secure-cookie-key
 ```
 
 In addition, an explicit server-wide shared storage path must be defined (this is used for inter-node synchronization). This path is defined in the `/etc/rstudio/rserver.conf` file. For example:
 
-
-
-```ini
+``` {.ini}
 # /etc/rstudio/rserver.conf
 server-shared-storage-path=/shared/rstudio-server/shared-storage
 ```
@@ -193,13 +221,15 @@ If you are having issues with file locking, you can set `enable-logging=1`, and 
 
 #### Starting Up
 
-After creating your configuration files you should ensure that these files (along with all other configuration defined in `/etc/rstudio`) are copied to all nodes in the cluster. Assuming that the server is already installed and running on each node, you can then apply the load balancing configuration by restarting the server:
+When configuring each node, be sure to copy all of the configuration files from `/etc/rstudio/` to each node. Then add the `load-balancer` configuration file with the optional `www-host-name` option which will be unique for each node. Assuming that the server is already installed and running on each node, you can then apply the load balancing configuration by restarting the server:
 
 ``` {.bash}
 $ sudo rstudio-server restart
 ```
 
 #### Current Status
+
+##### Endpoint Status
 
 Once the cluster is running you can inspect its state (which sessions are running where) using the load balancing status HTTP endpoint. For example, when running the server on the default port (8787):
 
@@ -226,7 +256,33 @@ The `status` endpoint will return output similar to the following:
 
 This output will show all of the nodes in the cluster. Each node is indicated by its address and an optional status indicating whether the node is unreachable or offline. If the node does not indicate a status, then it is healthy and servicing requests. Following the node address is its CPU `Load`, indicated by three decimal values indicating the last known 1-minute, 5-minute, and 15-minute load averages, represented as a fraction of total CPU load. On subsequent output lines, each RStudio IDE session that is running on that particular node is listed along with its process ID and running user.
 
-An unreachable node indicates an issue connecting to it via the network. In most cases, this indicates that the `rstudio-server` service is not running on the node and should be troubleshooted by viewing any startup issues in the system logs for that particular node (see [Diagnostics] if the service is running and healthy). An offline node is one that was specifically put into offline mode via the command `sudo rstudio-server offline`, which causes it to stop servicing new sessions.
+An unreachable node indicates an issue connecting to it via the network. In most cases, this indicates that the `rstudio-server` service is not running on the node and should be troubleshooted by viewing any startup issues in the system logs for that particular node (see [Diagnostics] if the service is running and healthy) and by checking the node's database status by running the command `rstudio-server list-nodes`. An offline node is one that was specifically put into offline mode via the command `sudo rstudio-server offline`, which prevents new sessions from being started on the node.
+
+##### Database Status
+
+While the status endpoint retrieves information from each node via HTTP requests, each node also maintains its own Status field within the Postgres database. These statuses can be viewed in the output of the `rstudio-server list-nodes` command under the 'Status' column. The possible statuses are found in the following table.
+
+**Node Database Statuses**
+
++------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Status                                   | Description                                                                                                                                                                                                                                                                                      |
++:========================================:+==================================================================================================================================================================================================================================================================================================+
+| Offline                                  | The node was properly configured and is currently Offline.                                                                                                                                                                                                                                       |
++------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Starting                                 | The node is processing and validating its configuration; each node only spends a short amount of time in this state.                                                                                                                                                                             |
++------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Deleting                                 | A request is being processed to delete this node or a request was received to delete this node but it could not complete. If the request could not complete, an error is logged in the system logs with more information.                                                                        |
++------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Failed to resolve                        | The node attempted to come online, but could not resolve its host name to an IP address. To manually specify the node's host name, specify `www-host-name` in the load balancer configuration file.                                                                                              |
++------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Cookie Invalid Hash                      | The node attempted to come online, but its `secure-cookie-key` does not match the existing cluster's key. To reset the cookie key, run the command `rstudio-server reset-cluster`.                                                                                                               |
++------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Invalid permissions on secure cookie key | The node attempted to come online, but its secure cookie key file has invalid permissions. The permissions must be set to 0600.                                                                                                                                                                  |
++------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Missing secure cookie key                | The node attempted to come online, but it did not find a secure cookie key file. The default location of the key file is `/etc/rstudio/secure-cookie-key` or alternatively can be set by setting the `secure-cookie-key-file` in `rserver.conf` and `launcher.conf`.                             |
++------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Online                                   | The node is properly configured and online. A node may also have this status when it was not properly shutdown. This status can be cross referenced with the Last Seen column, which shows the last time the node updated the database and is updated every five minutes while a node is online. |
++------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
 #### Adding and Removing Nodes
 
@@ -244,9 +300,33 @@ $ sudo rstudio-server start
 
 To add a new node, create the file `/etc/rstudio/load-balancer`. Leave it empty for default settings. When the rstudio-server is restarted, it will broadcast its arrival to the other online nodes in the cluster. They do not have to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
 
-You can suspend any actively running sessions by running `sudo rstudio-server suspend-all` on the node to be removed. 
-
 Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects the RStudio's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
+
+When permanently removing a node from the database, you must ensure that any removed nodes have their processes stopped by running `sudo rstudio-server stop` on that node. Alternatively, you can suspend any actively running sessions by running `sudo rstudio-server suspend-all` on the node to be removed. From an active node, retrieve the to-be-deleted node's ID, then pass it to the `delete-node` command. For example, after starting the server with a typo in www-host-name, your commands may look like the following:
+
+``` {.bash}
+$ sudo rstudio-server list-nodes
+Cluster
+-------
+Protocol
+Http
+
+Nodes
+-----
+ID  Host                          IPv4            Port    Status
+1   rsw-primaryyy                                 8787    Failed to resolve
+2   rsw-secondary                 123.456.78.100  8787    Online
+3   rsw-primary                   123.456.78.101  8787    Online                     
+
+$ sudo rstudio-server delete-node 1
+Node 1 deleted.
+```
+
+::: {.callout-note}
+The output from the `rstudio-server list-nodes` command above was shortened to improve readability.
+:::
+
+When the command is run, the node's database status will shortly change to 'Deleting' and then the node will be removed from the database. The node that the `delete-node` command was ran from will broadcast a message to all other online nodes in the cluster that this node has been deleted. On receipt of this message, nodes will stop routing messages to the deleted node.
 
 To permanently remove a node from the database, first stop rstudio server on that node. From an active node, retrieve the to-be-deleted node's ID, then pass it to the `delete-node` command. For example, your commands may look like the following:
 
@@ -282,9 +362,7 @@ If users are having difficulty accessing RStudio in a load balanced configuratio
 
 Some scenarios may causes RStudio to wait a long time for a node to respond due to network instability. You can limit how long is this waiting period with the `timeout` option, which is set to 10 seconds by default. This disable this timeout and use the system defaults, set it to zero.
 
-
-
-```bash
+``` {.bash}
 # /etc/rstudio/load-balancer
 [config]
 
@@ -297,9 +375,7 @@ timeout=5
 
 If one of the nodes is temporarily using a self-signed or otherwise functional but invalid certificate the load balancer may fail to use that node. You can skip SSL certificate verification by disabling the option `verify-ssl-certs`, which is only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes.
 
-
-
-```bash
+``` {.bash}
 # /etc/rstudio/load-balancer
 [config]
 
