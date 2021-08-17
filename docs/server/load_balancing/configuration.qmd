@@ -30,7 +30,7 @@ Only one load balancing cluster can exist per database, and this cluster is defi
 1.  Bring all nodes offline; then reconfigure each node. The first node that comes online will be able to update the cluster data.
 2.  Manually reset the cluster by running `rstudio-server reset-cluster` from the command line. The next node that is started, restarted, or reloaded will update the cluster data.
 
-To view the nodes and their current statuses in the load balancer cluster, run the command `rstudio-server list-nodes`. The output contains a column 'Last Seen', which can be used to identify nodes that have unexpectedly gone offline. When a node is online, it reguarly updates this database column with the current time (UTC) to indicate that it is Online and working as expected. When the time is displayed from the `list-nodes` command, it is displayed in the server's local time. If a node is not properly shutdown, it may have an Online Status but the 'Last Seen' column will not be recent.
+To view the nodes and their current statuses in the load balancer cluster, run the command `rstudio-server list-nodes`. This will display all nodes in the cluster, ordered by whether or not they are online and the node's ID. The output contains a column 'Last Seen', which can be used to identify nodes that have unexpectedly gone offline. When a node is online, it reguarly updates this database column with the current time (UTC) to indicate that it is Online and working as expected. When the time is displayed from the `list-nodes` command, it is displayed in the server's local time. If a node is not properly shutdown, it may have an Online Status but the 'Last Seen' column will not be recent.
 
 ### Defining Nodes
 
