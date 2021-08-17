@@ -287,7 +287,7 @@ bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Respon
       std::string ip = matches[1];
    
       // Accept messages from ourselves
-      if (ip == "127.0.0.1")
+      if (ip == "127.0.0.1" || ip == "::1")
          return true;
    
       // Otherwise, first search our list of known nodes for the request's IP
