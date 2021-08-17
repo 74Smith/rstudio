@@ -267,6 +267,20 @@ void loadBalancerRequestFilter(boost::asio::io_service& ioService,
    }
    continuation(boost::shared_ptr<http::Response>());
 }
+
+bool sortByOnlineStatusThenID(const Node& pNode1,
+                              const Node& pNode2)
+{
+   // Online nodes should be displayed before any other nodes
+   if ((pNode1.dbStatus == DbNodeStatus::Online) !=
+       (pNode2.dbStatus == DbNodeStatus::Online))
+   {
+      return pNode1.dbStatus == DbNodeStatus::Online;
+   }
+
+   return pNode1.id < pNode2.id;
+}
+
 } // anonymous namespace
 
 
@@ -419,6 +433,8 @@ json::Array getAllNodes()
    error = readNodes(&nodes, connection);
    if (error)
       LOG_ERROR(error);
+
+   std::sort(nodes.begin(), nodes.end(), sortByOnlineStatusThenID);
 
    json::Array jsonNodes;
    std::string protocol = cluster.getProtocolAsString();
