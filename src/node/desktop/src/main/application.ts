@@ -13,7 +13,7 @@
  *
  */
 
-import { app, dialog } from 'electron';
+import { app, BrowserWindow, dialog, WebContents } from 'electron';
 
 import { getenv, setenv } from '../core/environment';
 import { FilePath } from '../core/file-path';
@@ -21,16 +21,18 @@ import { generateRandomPort } from '../core/system';
 import { logger, enableDiagnosticsOutput } from '../core/logger';
 
 import { productInfo } from './product-info';
-import { findComponents, initializeSharedSecret } from './utils';
+import { findComponents, initializeSharedSecret, raiseAndActivateWindow } from './utils';
 import { augmentCommandLineArguments, getComponentVersions, removeStaleOptionsLockfile } from './utils';
 import { exitFailure, exitSuccess, run, ProgramStatus } from './program-status';
 import { ApplicationLaunch } from './application-launch';
 import { AppState } from './app-state';
-import { prepareEnvironment } from './detect-r';
 import { SessionLauncher } from './session-launcher';
 import { DesktopActivation } from './activation-overlay';
 import { WindowTracker } from './window-tracker';
 import { GwtCallback } from './gwt-callback';
+import { prepareEnvironment, promptUserForR } from './detect-r';
+import { PendingWindow } from './pending-window';
+import { configureSatelliteWindow, configureSecondaryWindow } from './window-utils';
 
 // RStudio command-line switches
 export const kRunDiagnosticsOption = '--run-diagnostics';
@@ -56,6 +58,7 @@ export class Application implements AppState {
   gwtCallback?: GwtCallback;
   sessionStartDelaySeconds = 0;
   sessionEarlyExitCode = 0;
+  pendingWindows = new Array<PendingWindow>();
 
   appLaunch?: ApplicationLaunch;
   sessionLauncher?: SessionLauncher;
@@ -66,6 +69,7 @@ export class Application implements AppState {
    * Startup code run before app 'ready' event.
    */
   async beforeAppReady(): Promise<ProgramStatus> {
+
     const status = this.initCommandLine(process.argv);
     if (status.exit) {
       return status;
@@ -136,17 +140,39 @@ export class Application implements AppState {
       }
     }
 
-    const error = prepareEnvironment();
-    if (error) {
+    // on Windows, ask the user what version of R they'd like to use
+    if (process.platform === 'win32') {
+
+      const [path, preflightError] = await promptUserForR();
+      if (preflightError) {
+        dialog.showErrorBox('Error Finding R', 'RStudio failed to find any R installations on the system.');
+        console.log(preflightError);
+        return exitFailure();
+      }
+
+      // if no path was selected, bail (implies dialog was canceled)
+      if (path == null) {
+        return exitFailure();
+      }
+
+    }
+
+    // prepare the R environment
+    const prepareError = prepareEnvironment();
+    if (prepareError) {
+      dialog.showErrorBox('Error Finding R', 'RStudio failed to find any R installations on the system.');
+      console.log(prepareError);
       return exitFailure();
     }
 
     // TODO: desktop pro session handling
     // TODO: 'file/project' file open handling (e.g. launch by double-clicking a .R or .Rproj file)
+    // TODO: select 32bit session for 32bit R on Windows
 
     // launch a local session
     this.sessionLauncher = new SessionLauncher(this.sessionPath, confPath, new FilePath(), this.appLaunch);
     this.sessionLauncher.launchFirstSession();
+
     return run();
   }
 
@@ -219,5 +245,43 @@ export class Application implements AppState {
       }
     }
     return defaultPath;
+  }
+
+  prepareForWindow(pendingWindow: PendingWindow): void {
+    this.pendingWindows.push(pendingWindow);
+  }
+
+  /**
+   * Configures new Secondary or Satellite window
+   */
+  windowCreated(
+    details: Electron.DidCreateWindowDetails,
+    newWindow: BrowserWindow,
+    owner: WebContents,
+    baseUrl?: string): void {
+
+    // check if we have a pending window waiting to come up
+    const pendingWindow = this.pendingWindows.shift();
+    if (pendingWindow) {
+
+      // check for an existing window of this name
+      const existingWindow = this.windowTracker.getWindow(pendingWindow.name)?.window;
+      if (existingWindow) {
+        // activate the existing window then deny creation of new window
+        raiseAndActivateWindow(existingWindow);
+        return;
+      }
+
+      if (pendingWindow.type === 'satellite') {
+        configureSatelliteWindow(pendingWindow, newWindow, owner);
+      } else {
+        configureSecondaryWindow(pendingWindow, newWindow, owner, baseUrl);
+      }
+    } else {
+      // No pending window, make it a generic secondary window
+      configureSecondaryWindow(
+        { type: 'secondary', name: '', allowExternalNavigate: false, showToolbar: true },
+        newWindow, owner, baseUrl);
+    }
   }
 }
