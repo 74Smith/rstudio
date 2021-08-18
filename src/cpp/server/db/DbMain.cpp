@@ -284,10 +284,24 @@ Error listNodes()
    json::Value result = response.result();
    json::Array resultArray = result.getArray();
 
-   // iterate the contents of each column and set the width to the longest value in that column
+   // iterate the contents of each column and make any adjustments to the output
+   // and set the width to the longest value in that column
    for (const auto& val : resultArray)
    {
       json::Object nodeObj = val.getObject();
+
+      // convert lastSeen from UTC to local time zone
+      std::string lastSeen = nodeObj["lastSeen"].getString();
+      if (!lastSeen.empty())
+      {
+         using namespace boost::posix_time;
+         typedef boost::date_time::c_local_adjustor<ptime> local_adj;
+         boost::posix_time::ptime utcTime;
+         date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
+         nodeObj["lastSeen"] =
+            boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
+      }
+
       if (nodeObj["id"].getString().size() > idWidth)
          idWidth = nodeObj["id"].getString().size();
       if (nodeObj["host"].getString().size() > hostWidth)
@@ -330,16 +344,6 @@ Error listNodes()
       std::string port = nodeObj["port"].getString();
       std::string lastSeen = nodeObj["lastSeen"].getString();
       std::string status = nodeObj["status"].getString();
-
-      // convert lastSeen from UTC to local time zone
-      if (!lastSeen.empty())
-      {
-         using namespace boost::posix_time;
-         typedef boost::date_time::c_local_adjustor<ptime> local_adj;
-         boost::posix_time::ptime utcTime;
-         date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
-         lastSeen = boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
-      }
 
       std::cout << std::setw(idWidth + padding) << std::left << id
                 << std::setw(hostWidth + padding) << std::left << host
