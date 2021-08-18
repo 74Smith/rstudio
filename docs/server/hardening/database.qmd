@@ -1,7 +1,7 @@
 ---
 title: "Database"
 aliases:
-	- /hardening.html#database
+  - /hardening.html#database
 ---
 
 This section describes how to secure information described in RStudio's internal database.

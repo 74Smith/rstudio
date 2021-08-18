@@ -1,7 +1,7 @@
 ---
 title: "Data Dictionary"
 aliases:
-	- /data-dictionary.html
+  - /data-dictionary.html
 ---
 
 This appendix describes the tables and columns in RStudio Workbench's internal database. Note that this database is intended for internal product usage only; the schema and columns can be changed between releases of RStudio Workbench.
@@ -58,23 +58,23 @@ The `node` table stores information about a single node in a load-balanced clust
 
 This table is only available in PostgreSQL, since SQLite cannot be used in load-balanced configurations.
 
-+-------------+------------+----------------------------------------------------------------------------------------------------+
-| Column Name | Type       | Description                                                                                        |
-+=============+============+====================================================================================================+
-| id          | Text       | A unique ID representing the node.                                                                 |
-+-------------+------------+----------------------------------------------------------------------------------------------------+
-| cluster_id  | Text       | The ID of the cluster to which the node belongs.                                                   |
-+-------------+------------+----------------------------------------------------------------------------------------------------+
-| host        | Text       | The node's hostname, or its raw IP address.                                                        |
-+-------------+------------+----------------------------------------------------------------------------------------------------+
-| port        | Text       | The port to connect to; defaults to `443` for https and `8787` for http.                           |
-+-------------+------------+----------------------------------------------------------------------------------------------------+
-| ipv4        | Text       | The resolved IPv4 address of the host, if applicable.                                              |
-+-------------+------------+----------------------------------------------------------------------------------------------------+
-| last_seen   | Text       | The date and time the node was last seen; the node updates this every 5 minutes when it's healthy. |
-+-------------+------------+----------------------------------------------------------------------------------------------------+
-| status      | Text       | The node's status; `starting`, `online`, `offline`, etc.                                           |
-+-------------+------------+----------------------------------------------------------------------------------------------------+
++-------------+------------+-----------------------------------------------------------------------------------------------------------+
+| Column Name | Type       | Description                                                                                               |
++=============+============+===========================================================================================================+
+| id          | Text       | A unique ID representing the node.                                                                        |
++-------------+------------+-----------------------------------------------------------------------------------------------------------+
+| cluster_id  | Text       | The ID of the cluster to which the node belongs.                                                          |
++-------------+------------+-----------------------------------------------------------------------------------------------------------+
+| host        | Text       | The node's hostname, or its raw IP address.                                                               |
++-------------+------------+-----------------------------------------------------------------------------------------------------------+
+| port        | Text       | The port to connect to; defaults to `443` for https and `8787` for http.                                  |
++-------------+------------+-----------------------------------------------------------------------------------------------------------+
+| ipv4        | Text       | The resolved IPv4 address of the host, if applicable.                                                     |
++-------------+------------+-----------------------------------------------------------------------------------------------------------+
+| last_seen   | Text       | The date and time (UTC) the node was last seen; the node updates this every 5 minutes while it's healthy. |
++-------------+------------+-----------------------------------------------------------------------------------------------------------+
+| status      | Text       | The node's status; `starting`, `online`, `offline`, etc.                                                  |
++-------------+------------+-----------------------------------------------------------------------------------------------------------+
 
 ## revoked_cookie
 

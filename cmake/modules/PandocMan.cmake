@@ -69,11 +69,15 @@ function(add_pandoc_man SRC)
   # pattern: "{name}.{man-number}.md", and builds to a
   # destination file "{name}.{man-number}".
 
-  # Check SRC extension
-  get_filename_component(END_EXT ${SRC} LAST_EXT)
+  # Check SRC extension. Note we can't use LAST_EXT here since it 
+  # requires CMake 3.14, so we just examine the last three characters
+  # of the filename.
+  string(LENGTH "${SRC}" SRC_LENGTH)
+  math(EXPR SRC_EXT_BEGIN "${SRC_LENGTH}-3")
+  string(SUBSTRING "${SRC}" ${SRC_EXT_BEGIN} 3 END_EXT)
   string(COMPARE EQUAL ${END_EXT} ${MD_EXT} _equal)
   if (NOT _equal)
-    message(FATAL_ERROR "SRC must have ${MD_EXT} extension.")
+      message(FATAL_ERROR "SRC must end in '.md', but actually ends in '${END_EXT}'")
   endif()
 
   # Check man number
@@ -86,7 +90,7 @@ function(add_pandoc_man SRC)
 
   # Set target name
   get_filename_component(TARGET_NAME ${SRC} NAME_WE)
-  string(PREPEND TARGET_NAME "man_")
+  set(TARGET_NAME "man_${TARGET_NAME}")
 
   # Build output path if not specified.
   if(NOT DST)
@@ -99,7 +103,7 @@ function(add_pandoc_man SRC)
     STRING(REGEX REPLACE "^${CMAKE_SOURCE_DIR}/" "" SUBDIR_PATH ${SRC})
 
     # Strip '.md' from the output subpath
-    get_filename_component(SUBDIR_PATH_NAME_WLE ${SUBDIR_PATH} NAME_WLE)
+    STRING(REGEX REPLACE ".md$" "" SUBDIR_PATH_NAME_WLE ${SUBDIR_PATH})
     get_filename_component(SUBDIR_PATH_DIRECTORY ${SUBDIR_PATH} DIRECTORY)
     set(DST "${CMAKE_BINARY_DIR}/${SUBDIR_PATH_DIRECTORY}/${SUBDIR_PATH_NAME_WLE}")
   endif()

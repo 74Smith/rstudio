@@ -14,6 +14,7 @@
  */
 
 import { ipcRenderer } from 'electron';
+import { FilePath } from '../core/file-path';
 
 interface VoidCallback<Type> {
   (result: Type): void;
@@ -73,7 +74,25 @@ export function getDesktopBridge() {
           defaultExtension,
           forceDefaultExtension,
           focusOwner)
-        .then(filename => callback(filename))
+        .then(result => {
+          if (result.canceled as boolean) {
+            callback('');
+          } else {
+            if (defaultExtension.length !== 0) {
+
+              // Add default extension, if it's missing
+              const fp = new FilePath(result.filePath);
+              if ((fp.getExtension().length == 0) ||
+                (forceDefaultExtension &&
+                (fp.getExtension() !== defaultExtension))) {
+                callback(fp.getStem() + defaultExtension);
+                return;
+              } 
+            }
+
+            callback(result.filePath);
+          }
+        })
         .catch(error => reportIpcError('getSaveFileName', error));
     },
 
@@ -87,7 +106,13 @@ export function getDesktopBridge() {
           label,
           dir,
           focusOwner)
-        .then(directory => callback(directory))
+        .then(result => {
+          if (result.canceled as boolean) {
+            callback('');
+          } else {
+            callback(result.filePaths[0]);
+          }
+        })
         .catch(error => reportIpcError('getExistingDirectory', error));
     },
 
@@ -285,24 +310,6 @@ export function getDesktopBridge() {
         .invoke('desktop_show_message_box', type, caption, message, buttons, defaultButton, cancelButton)
         .then(result => callback(result.response))
         .catch(error => reportIpcError('showMessageBox', error));
-    },
-
-    promptForText: (title: string,
-      caption: string,
-      defaultValue: string,
-      type: number,
-      rememberPasswordPrompt: boolean,
-      rememberByDefault: boolean,
-      selectionStart: number,
-      selectionLength: number,
-      okButtonCaption: string,
-      callback: VoidCallback<string>) => {
-      ipcRenderer
-        .invoke('desktop_prompt_for_text', title, caption, defaultValue, type,
-          rememberPasswordPrompt, rememberByDefault,
-          selectionStart, selectionLength, okButtonCaption)
-        .then(text => callback(text))
-        .catch(error => reportIpcError('promptForText', error));
     },
 
     bringMainFrameToFront: () => {

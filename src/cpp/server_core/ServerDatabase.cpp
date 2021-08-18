@@ -67,6 +67,7 @@ constexpr const char* kDatabaseMigrationsPathEnvVar = "RS_DB_MIGRATIONS_PATH";
 // misc constants
 constexpr const size_t kDefaultMinPoolSize = 4;
 constexpr const size_t kDefaultMaxPoolSize = 20;
+constexpr const int kDefaultNodeHeartbeatMinutes = 5;
 
 boost::shared_ptr<ConnectionPool> s_connectionPool;
 
@@ -151,7 +152,24 @@ Error readOptions(const std::string& databaseConfigFile,
          // always ensure the database file user is correct, if specified
          error = databaseFile.changeOwnership(databaseFileUser.get());
          if (error)
+         {
+            error.addProperty("server-user", databaseFileUser.get().getUsername());
+            error.addProperty("description", "Unable to change ownership of database file");
             return error;
+         }
+
+#ifndef _WIN32
+         error = databaseDirectory.changeOwnership(databaseFileUser.get());
+         if (error)
+         {
+            bool writable = false;
+            Error writableError = databaseDirectory.isWriteable(writable);
+            if (writableError || !writable)
+            {
+                LOG_ERROR_MESSAGE("Sqllite database directory: " + databaseDirectory.getAbsolutePath() + " must be writable by: " + databaseFileUser.get().getUsername());
+            }
+         }
+#endif
       }
 
       LOG_INFO_MESSAGE("Connecting to sqlite3 database at " + options.file);
@@ -397,6 +415,11 @@ bool getConnection(const boost::posix_time::time_duration& waitTime,
                    boost::shared_ptr<IConnection>* pConnection)
 {
    return s_connectionPool->getConnection(waitTime, pConnection);
+}
+
+int getNodeHeartbeatMinutes()
+{
+   return kDefaultNodeHeartbeatMinutes;
 }
 
 } // namespace database
