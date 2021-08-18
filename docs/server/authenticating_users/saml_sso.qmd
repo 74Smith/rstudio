@@ -26,11 +26,13 @@ SAML authentication still requires [PAM Sessions](../r_sessions/pam_sessions.qmd
 
 ### Configuring SAML
 
-To use SAML authentication in RStudio the first step is to configure RStudio with metadata from your IdP. Once that is done, configure the IdP to point to the RStudio server's URL and configure additional settings. The identity providers Okta, OneLogin, and Azure have preconfigured entries for RStudio to make the second step of the configuration easier. 
+The easiest way to setup SAML authentication is to first configure RStudio with metadata from your IdP, then configure the IdP to point to the RStudio server's URL and configure additional settings. The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for RStudio to make the second step of the configuration easier.
 
-For other IdPs that require more than basic interoperable SAML, see [Advanced Options] section to be sure your IdP is supported.
+For other IdPs that require more than basic interoperable SAML, see the [Advanced Options] section to be sure your IdP is supported.
 
-See these sections for additional setup required if they apply:
+If your IdP does not provide its metadata until RStudio is running, see [Configuring IdP Metadata First].
+
+See these sections for additional setup if they apply:
 
 * [SAML Behind a Proxy]
 * [SAML with Load Balancing]
@@ -46,7 +48,7 @@ There are three ways to provide RStudio with the metadata from your IdP:
 For all three approaches, after a successful login the IdP will provide RStudio with an assertion: a securely signed list of attributes about the user.
 
 ::: {.callout-important}
-Your IdP must return in the assertion at least one attribute (or `NameID`) matching the user's account username as determined by the system's authorization system. If more than one username maps to the same user-id, any valid username can be used to login.
+Your IdP must return at least one attribute (or `NameID`) matching the user's account username in the assertion. See [PAM Basics](pam_authentication.html) for details on username handling.
 :::
 
 By default, RStudio Workbench will look for an attribute called `Username` (case-sensitive). If your IdP uses a different attribute, for example `NameID`, add the option `auth-saml-sp-attribute-username` with the appropriate value.
@@ -62,7 +64,7 @@ RStudio Workbench expects the IdP metadata to contain the service name (`EntityI
 
 ##### Option 1. Online - IdP Metadata URL
 
-The easiest way to configure RStudio Workbench is directly with the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
+The easiest way to configure RStudio Workbench is directly with the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option has the advantage of automatically renewing the metadata when it expires but to use it, you'll need to allow RStudio to access the IdP URL directly.
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -71,7 +73,7 @@ auth-saml-metadata-url=https://idp.example.com/saml/metadata
 
 ##### Option 2. Offline - IdP Metadata File
 
-To avoid direct connectivity between your server and the IdP use an offline setup. First download the metadata from your IdP and upload it to your server. Then, add the option `auth-saml-metadata-path` pointing to the file location within your server. This option requires manual intervention if the metadata or the signing certificate expires.
+To avoid direct connectivity between your RStudio server and the IdP use an offline setup. First download the metadata from your IdP and upload it to your server. Then, add the option `auth-saml-metadata-path` pointing to the file location within your server. This option requires manual intervention if users can no longer login because the metadata or the signing certificate expired.
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -82,15 +84,15 @@ auth-saml-metadata-path=/path/to/saml/metadata.xml
 The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
 :::
 
-If your Identity Provider requires information about RStudio in order to provide metadata, see the [Manual Service Provider Setup] section below for a list of details you may need to provide about your RStudio Workbench server.
+If your IdP requires information about RStudio in order for you to access its metadata, see the [Manual Service Provider Setup] section below for how to obtain this information.
 
-#### Option 3. Manual Identity Provider Setup
+#### Option 3. Manual Identity Provider (IdP) Setup
 
 If your IdP does not provide metadata or if the metadata does not have all of the information required, use a manual setup.
 The following required options must be added to your server configuration:
 
-- `auth-saml-idp-entity-id` - An URL to an HTTP(S) endpoint on the IdP, in general the location of its metadata. In very exceptional cases this may not be an URL.
-- `auth-saml-idp-sso-url` - An URL to an HTTP(S) endpoint on the IdP to where your server will send authentication requests.
+- `auth-saml-idp-entity-id` - A URL to an HTTP(S) endpoint on the IdP, in general the location of its metadata. In very exceptional cases this may not be an URL.
+- `auth-saml-idp-sso-url` - A URL to an HTTP(S) endpoint on the IdP to where your server will send authentication requests.
 - `auth-saml-idp-sign-cert-path` - The path to a PEM file containing the public trust certificate for verifying the assertions' signatures.
 
 ```ini
@@ -124,7 +126,7 @@ For a manual configuration, look in the text file that is returned for the requi
 The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
 :::
 
-#### Configuring IdP Metadata Without Running RStudio
+#### Configuring IdP Metadata First
 
 Some IdPs must be configured with RStudio's metadata before they will allow RStudio to access their metadata. RStudio itself won't start when it's configured to point to an invalid IdP metadata URL. In these situations, you can manually enter the information into the IdP as follows:
 
