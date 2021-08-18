@@ -24,6 +24,8 @@
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>
 
+#include <server_core/ServerDatabase.hpp>
+
 #include <shared_core/Error.hpp>
 #include <shared_core/system/User.hpp>
 
@@ -319,7 +321,16 @@ Error listNodes()
          typedef boost::date_time::c_local_adjustor<ptime> local_adj;
          boost::posix_time::ptime utcTime;
          date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
-         lastSeen = boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
+
+         // do not display node as Online if we haven't seen it recently
+         time_duration duration(second_clock::universal_time() - utcTime);
+         if (status == "Online" && duration >
+             minutes(server_core::database::getNodeHeartbeatMinutes()))
+         {
+            status = "No Heartbeat";
+         }
+
+         lastSeen = to_simple_string(local_adj::utc_to_local(utcTime));
       }
 
 
