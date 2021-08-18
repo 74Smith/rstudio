@@ -486,7 +486,7 @@ Error Config::read()
             // schedule regular update to database to update Last Seen field
             std::string nodeId = localNode_.id;
             scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-               boost::posix_time::minutes(5),
+               boost::posix_time::minutes(server_core::database::getNodeHeartbeatMinutes()),
                [nodeId]()
                {
                   boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
