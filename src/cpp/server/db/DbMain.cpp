@@ -24,6 +24,8 @@
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>
 
+#include <server_core/ServerDatabase.hpp>
+
 #include <shared_core/Error.hpp>
 #include <shared_core/system/User.hpp>
 
@@ -266,21 +268,65 @@ Error listNodes()
    if (error)
       return error;
 
-   int idWidth = 4;
-   int protocolWidth = 16;
-   int hostWidth = 30;
-   int ipv4Width = 16;
-   int portWidth = 8;
-   int statusWidth = 30;
-   int lastSeenWidth = 20;
+   size_t padding = 2;
+
+   // first set each width to the length of the title
+   size_t idWidth = 2;
+   size_t hostWidth = 4;
+   size_t ipv4Width = 4;
+   size_t portWidth = 4;
+   size_t lastSeenWidth = 9;
+   size_t statusWidth = 6;
 
    // This output is formatted to be displayed nicely in the terminal
    // when `rstudio-server list-nodes` is run
    std::cout << "Cluster" << std::endl << "-------" << std::endl;
-   std::cout << std::setw(protocolWidth) << std::left << "Protocol" << std::endl;
+   std::cout << "Protocol" << std::endl;
 
    json::Value result = response.result();
    json::Array resultArray = result.getArray();
+
+   // iterate the contents of each column and make any adjustments to the output
+   // and set the width to the longest value in that column
+   for (const auto& val : resultArray)
+   {
+      json::Object nodeObj = val.getObject();
+
+      // convert lastSeen from UTC to local time zone
+      std::string lastSeen = nodeObj["lastSeen"].getString();
+      std::string status = nodeObj["status"].getString();
+      if (!lastSeen.empty())
+      {
+         using namespace boost::posix_time;
+         typedef boost::date_time::c_local_adjustor<ptime> local_adj;
+         boost::posix_time::ptime utcTime;
+         date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
+
+         // do not display node as Online if we haven't seen it recently
+         time_duration duration(second_clock::universal_time() - utcTime);
+         if (status == "Online" && duration >
+             minutes(server_core::database::getNodeHeartbeatMinutes()))
+         {
+            nodeObj["status"] = "No Heartbeat";
+         }
+
+         nodeObj["lastSeen"] =
+            boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
+      }
+
+      if (nodeObj["id"].getString().size() > idWidth)
+         idWidth = nodeObj["id"].getString().size();
+      if (nodeObj["host"].getString().size() > hostWidth)
+         hostWidth = nodeObj["host"].getString().size();
+      if (nodeObj["ipv4"].getString().size() > ipv4Width)
+         ipv4Width = nodeObj["ipv4"].getString().size();
+      if (nodeObj["port"].getString().size() > portWidth)
+         portWidth = nodeObj["port"].getString().size();
+      if (nodeObj["lastSeen"].getString().size() > lastSeenWidth)
+         lastSeenWidth = nodeObj["lastSeen"].getString().size();
+      if (nodeObj["status"].getString().size() > statusWidth)
+         statusWidth = nodeObj["status"].getString().size();
+   }
 
    for (const auto& val : resultArray)
    {
@@ -290,18 +336,17 @@ Error listNodes()
       {
          std::string protocol = nodeObj["protocol"].getString();
          
-         std::cout << std::setw(protocolWidth) << std::left << protocol
-                   << std::endl;
+         std::cout << protocol << std::endl;
 
          // add node headings
          std::cout << std::endl << "Nodes" << std::endl << "-----" << std::endl;
          std::cout << std::setfill(' ') 
-                   << std::setw(idWidth) << std::left << "ID"
-                   << std::setw(hostWidth) << std::left << "Host"
-                   << std::setw(ipv4Width) << std::left << "IPv4"
-                   << std::setw(portWidth) << std::left << "Port"
-                   << std::setw(statusWidth) << std::left << "Status"
-                   << std::setw(lastSeenWidth) << std::left << "Last Seen"
+                   << std::setw(idWidth + padding) << std::left << "ID"
+                   << std::setw(hostWidth + padding) << std::left << "Host"
+                   << std::setw(ipv4Width + padding) << std::left << "IPv4"
+                   << std::setw(portWidth + padding) << std::left << "Port"
+                   << std::setw(statusWidth + padding) << std::left << "Status"
+                   << std::setw(lastSeenWidth + padding) << std::left << "Last Seen"
                    << std::endl;
       }
 
@@ -312,23 +357,12 @@ Error listNodes()
       std::string lastSeen = nodeObj["lastSeen"].getString();
       std::string status = nodeObj["status"].getString();
 
-      // convert lastSeen from UTC to local time zone
-      if (!lastSeen.empty())
-      {
-         using namespace boost::posix_time;
-         typedef boost::date_time::c_local_adjustor<ptime> local_adj;
-         boost::posix_time::ptime utcTime;
-         date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime);
-         lastSeen = boost::posix_time::to_simple_string(local_adj::utc_to_local(utcTime));
-      }
-
-
-      std::cout << std::setw(idWidth) << std::left << id
-                << std::setw(hostWidth) << std::left << host
-                << std::setw(ipv4Width) << std::left << ipv4
-                << std::setw(portWidth) << std::left << port
-                << std::setw(statusWidth) << std::left << status
-                << std::setw(lastSeenWidth) << std::left << lastSeen << std::endl;
+      std::cout << std::setw(idWidth + padding) << std::left << id
+                << std::setw(hostWidth + padding) << std::left << host
+                << std::setw(ipv4Width + padding) << std::left << ipv4
+                << std::setw(portWidth + padding) << std::left << port
+                << std::setw(statusWidth + padding) << std::left << status
+                << std::setw(lastSeenWidth + padding) << std::left << lastSeen << std::endl;
    }
 
    return Success();

@@ -47,6 +47,10 @@ boost::shared_ptr<core::database::IConnection> getConnection();
 bool getConnection(const boost::posix_time::time_duration& waitTime,
                    boost::shared_ptr<core::database::IConnection>* pConnection);
 
+// How often load balancing nodes should update their Last Seen time
+// -- currently hardcoded but could be implemented to be configurable
+int getNodeHeartbeatMinutes();
+
 } // namespace database
 } // namespace server_core
 } // namespace rstudio

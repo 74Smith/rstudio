@@ -105,6 +105,7 @@ public:
    void setHost(const std::string& host) { setHeader("Host", host); }
    
    std::string userAgent() const { return headerValue("User-Agent"); }
+   std::string forwarded() const { return headerValue("Forwarded"); }
    
    // only applies to local stream connections (returns -1 if unknown)
    int remoteUid() const { return remoteUid_; }
