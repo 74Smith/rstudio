@@ -26,30 +26,54 @@ SAML authentication still requires [PAM Sessions](../r_sessions/pam_sessions.qmd
 
 ### Configuring SAML
 
-To use SAML authentication in RStudio you should configure the parts involved in this order:
+The easiest way to setup SAML authentication is to first configure RStudio with metadata from your IdP, then configure the IdP to point to the RStudio server's URL and configure additional settings. The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for RStudio to make the second step of the configuration easier.
 
-- [Configuring RStudio as a Service Provider]
-- [Configuring your Identity Provider with RStudio]
+For other IdPs that require more than basic interoperable SAML, see the [Advanced Options] section to be sure your IdP is supported.
 
-### Configuring RStudio as a Service Provider
+If your IdP does not provide its metadata until RStudio is running, see [Configuring IdP Metadata First].
 
-RStudio Workbench needs to be configured in order to trust the SAML assertions sent by your IdP.
+See these sections for additional setup if they apply:
 
-#### Identity Provider Metadata Setup
+* [SAML Behind a Proxy]
+* [SAML with Load Balancing]
+
+### Step 1. Configure RStudio with IdP Metadata
+
+There are three ways to provide RStudio with the metadata from your IdP:
+
+* Use an Idp Metadata URL online
+* Use an Idp Metadata file offline
+* Manual configuration of IdP information
+
+For all three approaches, after a successful login the IdP will provide RStudio with an assertion: a securely signed list of attributes about the user.
+
+::: {.callout-important}
+Your IdP must return at least one attribute (or `NameID`) matching the user's account username in the assertion. See [PAM Basics](pam_authentication.html) for details on username handling.
+:::
+
+By default, RStudio Workbench will look for an attribute called `Username` (case-sensitive). If your IdP uses a different attribute, for example `NameID`, add the option `auth-saml-sp-attribute-username` with the appropriate value.
+
+```ini
+# /etc/rstudio/rserver.conf
+auth-saml-sp-attribute-username=NameID
+```
 
 ::: {.callout-note}
 RStudio Workbench expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
 :::
 
+##### Option 1. Online - IdP Metadata URL
 
-The easiest way to configure RStudio Workbench is to point it to the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option automatically renews the metadata when it expires but it requires direct connectivity between your server and the IdP.
+The easiest way to configure RStudio Workbench is directly with the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option has the advantage of automatically renewing the metadata when it expires but to use it, you'll need to allow RStudio to access the IdP URL directly.
 
 ```ini
 # /etc/rstudio/rserver.conf
 auth-saml-metadata-url=https://idp.example.com/saml/metadata
 ```
 
-If you want to avoid direct connectivity between your server and the IdP or if that setup is not possible you should use an offline setup. In this scenario, you should download the metadata from your IdP and upload it to your server. Then, add the option `auth-saml-metadata-path` pointing to the file location within your server. This option requires manual intervention if the metadata or the signing certificate expires.
+##### Option 2. Offline - IdP Metadata File
+
+To avoid direct connectivity between your RStudio server and the IdP use an offline setup. First download the metadata from your IdP and upload it to your server. Then, add the option `auth-saml-metadata-path` pointing to the file location within your server. This option requires manual intervention if users can no longer login because the metadata or the signing certificate expired.
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -60,15 +84,15 @@ auth-saml-metadata-path=/path/to/saml/metadata.xml
 The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
 :::
 
-If your Identity Provider requires information about RStudio in order to provide metadata, see the [Manual Service Provider Setup] section below for a list of details you may need to provide about your RStudio Workbench server.
+If your IdP requires information about RStudio in order for you to access its metadata, see the [Manual Service Provider Setup] section below for how to obtain this information.
 
-#### Manual Identity Provider Setup
+#### Option 3. Manual Identity Provider (IdP) Setup
 
-If your IdP does not provide metadata or if the metadata has any problems, you should use a manual setup.
+If your IdP does not provide metadata or if the metadata does not have all of the information required, use a manual setup.
 The following required options must be added to your server configuration:
 
-- `auth-saml-idp-entity-id` - An URL to an HTTP(S) endpoint on the IdP, in general the location of its metadata. In very exceptional cases this may not be an URL.
-- `auth-saml-idp-sso-url` - An URL to an HTTP(S) endpoint on the IdP to where your server will send authentication requests.
+- `auth-saml-idp-entity-id` - A URL to an HTTP(S) endpoint on the IdP, in general the location of its metadata. In very exceptional cases this may not be an URL.
+- `auth-saml-idp-sso-url` - A URL to an HTTP(S) endpoint on the IdP to where your server will send authentication requests.
 - `auth-saml-idp-sign-cert-path` - The path to a PEM file containing the public trust certificate for verifying the assertions' signatures.
 
 ```ini
@@ -82,23 +106,9 @@ auth-saml-idp-sign-cert-path=/path/to/saml.cert
 The metadata URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
 :::
 
+### Step 2. Configure your Identity Provider with RStudio
 
-### Configuring your Identity Provider with RStudio
-
-In order to use SAML with RStudio Workbench you also need to register your server with your IdP.
-
-#### SAML Attributes
-
-::: {.callout-important}
-Your IdP must return in the assertion at least one attribute (or `NameID`) matching the user's local account username (lowercase).
-:::
-
-By default, RStudio Workbench will look for an attribute called `Username` (case-sensitive). If you wish to use a different attribute or the assertion's `NameID` value, add the option `auth-saml-sp-attribute-username` with the appropriate value.
-
-```ini
-# /etc/rstudio/rserver.conf
-auth-saml-sp-attribute-username=NameID
-```
+Once RStudio knows about your IdP, use the administration UI of your IdP to add the URL of your RStudio server and other information it requires.
 
 #### Preconfigured Setups
 
@@ -106,20 +116,19 @@ RStudio Workbench has preconfigured entries in Okta, OneLogin and Azure. In some
 
 #### Service Provider Metadata Setup
 
-RStudio Workbench provides its own Service Provider (SP) SAML metadata at the `/saml/metadata` endpoint. For example, if your server is running at https://server.example.com, its metadata can be found at `https://server.example.com/saml/metadata`. 
+When your IdP requires a Service Provider (SP) metadata URL, add `/saml/metadata` onto your RStudio server's address like this: `https://server.example.com/saml/metadata`. 
 
-Your IdP may ask for the metadata URL or the metadata file. For the latter, you should download the metadata file and upload it to your IdP.
+If the IdP asks for an IdP metadata file, or requires manual configuration, save the contents of that URL to a file with your browser, curl or wget.
 
-#### Manual Service Provider Setup
-
-If your IdP requires a manual configuration, the basic information about your server is in the SAML metadata.
+For a manual configuration, look in the text file that is returned for the required values.
 
 ::: {.callout-note}
 The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
 :::
 
+#### Configuring IdP Metadata First
 
-If you cannot start RStudio configured with SAML because your IdP must be configured first, you may be asked the following information:
+Some IdPs must be configured with RStudio's metadata before they will allow RStudio to access their metadata. RStudio itself won't start when it's configured to point to an invalid IdP metadata URL. In these situations, you can manually enter the information into the IdP as follows:
 
 - *RStudio Entity ID*: This value is the same URL as the metadata endpoint used for [Service Provider Metadata Setup]. For example, https://server.example.com/saml/metadata
 - *RStudio Assertion Consumer Service URL*: RStudio expects SAML assertions at the `/saml/acs` endpoint. For example, https://server.example.com/saml/acs
@@ -244,7 +253,13 @@ Notably, certain functionalities are currently absent:
 - Certificate chain validation
 - RelayState URL handling (not part of the SAML standard)
 
-### Proxy Considerations
+### SAML with Load Balancing
+
+Because RStudio stores SAML authentication context in server memory during the authentication flow, the entire authentication flow must be completed on a single server. If you're using an external load balancer in front of RStudio, you will experience authentication errors if the HTTP requests associated with the authentication flow are not all routed to the same server.
+
+For this reason, you **must enable sticky sessions** in your external load balancer when using SAML authentication. This feature is sometimes called "sticky cookies" or "session affinity". Consult the documentation for your load balancing software for details; for example if you're using the Amazon Web Services Application Load Balancer (AWS ALB), more information can be found in [Sticky Sessions for your Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html).
+
+### SAML Behind a Proxy
 
 If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the SAML IdP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy](../access_and_security/running_with_a_proxy.html).
 
@@ -270,13 +285,6 @@ If you are running behind a proxy but cannot set headers for whatever reason, an
 # /etc/rstudio/rserver.conf
 auth-saml-sp-base-uri=http://testdomain.com/rstudio/
 ```
-
-### Load Balancing Considerations
-
-Because RStudio stores SAML authentication context in server memory during the authentication flow, the entire authentication flow must be completed on a single server. If you're using an external load balancer in front of RStudio, you will experience authentication errors if the HTTP requests associated with the authentication flow are not all routed to the same server.
-
-For this reason, you **must enable sticky sessions** in your external load balancer when using SAML authentication. This feature is sometimes called "sticky cookies" or "session affinity". Consult the documentation for your load balancing software for details; for example if you're using the Amazon Web Services Application Load Balancer (AWS ALB), more information can be found in [Sticky Sessions for your Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html).
-
 ### Outgoing Proxies
 
 Some SAML authentication features require RStudio to make a call to an external service over HTTP or HTTPS; for example, to perform provider metadata discovery. If your environment requires an HTTP or HTTPS proxy for outbound requests, you must set the appropriate proxy environment variables for RStudio's server process so that it uses the proxy when making the request. 
@@ -289,9 +297,7 @@ HTTP_PROXY=http://192.168.1.1:8080
 HTTPS_PROXY=http://192.168.1.1:8080
 NO_PROXY=localhost,192.168.1.10
 ```
-
 ### Troubleshooting
 
 Additional information about the SAML flow and the received assertion may be written to the logs.
-Be sure to configure `rserver` logs to output `info` level messages in `/etc/rstudio/logging.conf` to see these entries.
-
+Be sure to configure `rserver` logs to output `debug` level messages in `/etc/rstudio/logging.conf` to see these entries.
