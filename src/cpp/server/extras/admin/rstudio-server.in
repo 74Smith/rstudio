@@ -410,7 +410,7 @@ case "$1" in
        if [ -n "$2" ]; then
           while true; do
              read -p "
-WARNING This command is only intended to be used on offline nodes without any active sessions, but does NOT verify this state before deleting the node. If node '$2' has active sessions, data loss may occur within those sessions.
+WARNING This command is only intended to be used to delete offline nodes without any active sessions, but does NOT verify this state before deleting the node. If node '$2' has active sessions, data loss may occur within those sessions.
 
 To verify the node's status run 'rstudio-server list-nodes' or 'curl localhost:8787/load_balancer/status'.
 
