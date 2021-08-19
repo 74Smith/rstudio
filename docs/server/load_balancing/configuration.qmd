@@ -303,7 +303,9 @@ To add a new node, create the file `/etc/rstudio/load-balancer`. Leave it empty 
 
 Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects the RStudio's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
 
-When permanently removing a node from the database, you must ensure that any removed nodes have their processes stopped by running `sudo rstudio-server stop` on that node. Alternatively, you can suspend any actively running sessions by running `sudo rstudio-server suspend-all` on the node to be removed. From an active node, retrieve the to-be-deleted node's ID, then pass it to the `delete-node` command. For example, after starting the server with a typo in www-host-name, your commands may look like the following:
+The `rstudio-server delete-node` command can be used to permanently remove nodes from the database and cluster, but data loss can occur if this command is run for a node that is actively running sessions. To prevent this, the node should first be stopped. Alternatively, you can follow the instructions in [Endpoint Status] to view active sessions on the node and suspend them using any of the [Session Management] suspend commands. The `delete-node` command can also be used to remove entries from the database that do not represent any physical node in the cluster. These entries may exist with an invalid host or IP address and a status that is not "Online", if an attempt was made to bring a node online before it was properly configured.
+
+The node must be deleted from an active node and requires knowing the to-be-deleted node's ID, which can be retrieved with the `list-nodes` command. For example, after starting the server with a typo in `www-host-name`, your commands may look like the following:
 
 ``` {.bash}
 $ sudo rstudio-server list-nodes
