@@ -43,7 +43,7 @@ try {
             container.inside() {
 
               def buildType = sh (
-                script: "cat BUILDTYPE",
+                script: "cat version/BUILDTYPE",
                 returnStdout: true
               ).trim()
 
