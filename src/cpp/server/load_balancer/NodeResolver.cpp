@@ -261,7 +261,7 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
          // ip and host are the same in this case
          node.host = matches[1];
          node.ipv4 = matches[1];
-         if (matches.size() == 3)
+         if (matches.length() == 3)
             node.port = std::string(matches[2]).substr(1);
       }
       // now look for host
@@ -269,7 +269,7 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
       {
          // get the host and port
          node.host = matches[1];
-         if (matches.size() == 3)
+         if (matches.length() == 3)
             node.port = std::string(matches[2]).substr(1);
       }
    }
