@@ -191,6 +191,20 @@ site:
               - rstudio_server_configuration/rserver_conf.qmd
               - rstudio_server_configuration/rsession_conf.qmd
 
+  footer:
+    pinned: true
+    left: |
+      Copyright © 2021 RStudio, PBC. All Rights Reserved.
+    right:
+      - icon: house-fill
+        href: https://www.rstudio.com
+      - icon: question-circle-fill
+        href: https://support.rstudio.com/hc/en-us
+      - icon: lightbulb-fill
+        href: https://solutions.rstudio.com
+      - icon: twitter
+        href: https://twitter.com/rstudio
+
 
 number-depth: 2
 
