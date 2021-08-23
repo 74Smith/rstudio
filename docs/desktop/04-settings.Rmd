@@ -42,7 +42,7 @@ By default, RStudio Server asks to save the workspace after the R session ends, 
 
 ### Reference
 
-A full list of preferences and their possible values can be found in the [RStudio Workbench Administration Guide](https://docs.rstudio.com/ide/server-pro/session_user_settings/session_user_settings.html). Ensure that you reference the version of the guide that matches your version of RStudio Desktop Pro, as options can change between versions.
+A full list of preferences and their possible values can be found in the [RStudio Workbench Administration Guide](https://docs.rstudio.com/ide/server-pro/session-user-settings.html). Ensure that you reference the version of the guide that matches your version of RStudio Desktop Pro, as options can change between versions.
 
 ## Other Settings
 
