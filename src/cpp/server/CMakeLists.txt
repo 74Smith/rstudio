@@ -18,9 +18,6 @@ project (SERVER)
 add_subdirectory(pam)
 add_subdirectory(crash-handler-proxy)
 
-# Include module for generating man pages via pandoc (add_pandoc_man command)
-include(PandocMan)
-
 # Include module for standard install dirs; used by PandocMan
 include(GNUInstallDirs)
 
@@ -325,8 +322,23 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_R_VERSIONS_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
 
-   # prepare and install man page
-   add_pandoc_man("${CMAKE_CURRENT_SOURCE_DIR}/extras/man/rstudio-server.8.md")
+   # rstudio-server man page (not for session-only builds)
+   if (NOT RSTUDIO_CONFIG_SESSION_ONLY)
+
+      # add internal copy of pandoc to CMAKE find_program search path (so add_pandoc_man can find it)
+      if(EXISTS "${RSTUDIO_TOOLS_ROOT}/pandoc/${PANDOC_VERSION}")
+         set(CMAKE_PROGRAM_PATH "${RSTUDIO_TOOLS_ROOT}/pandoc/${PANDOC_VERSION}")
+         message(STATUS "Generating man pages using Pandoc from ${CMAKE_PROGRAM_PATH} (tool root)")
+      else()
+         set(CMAKE_PROGRAM_PATH "${RSTUDIO_DEPENDENCIES_DIR}/pandoc/${PANDOC_VERSION}")
+         message(STATUS "Generating man pages using Pandoc from ${CMAKE_PROGRAM_PATH} (dependency root)")
+      endif()
+
+      # prepare and install man page
+      include(PandocMan)
+      add_pandoc_man("${CMAKE_CURRENT_SOURCE_DIR}/extras/man/rstudio-server.8.md")
+
+   endif()
 
 elseif(APPLE)
 

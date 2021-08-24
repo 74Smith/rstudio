@@ -67,6 +67,7 @@ constexpr const char* kDatabaseMigrationsPathEnvVar = "RS_DB_MIGRATIONS_PATH";
 // misc constants
 constexpr const size_t kDefaultMinPoolSize = 4;
 constexpr const size_t kDefaultMaxPoolSize = 20;
+constexpr const int kDefaultNodeHeartbeatMinutes = 5;
 
 boost::shared_ptr<ConnectionPool> s_connectionPool;
 
@@ -414,6 +415,11 @@ bool getConnection(const boost::posix_time::time_duration& waitTime,
                    boost::shared_ptr<IConnection>* pConnection)
 {
    return s_connectionPool->getConnection(waitTime, pConnection);
+}
+
+int getNodeHeartbeatMinutes()
+{
+   return kDefaultNodeHeartbeatMinutes;
 }
 
 } // namespace database
