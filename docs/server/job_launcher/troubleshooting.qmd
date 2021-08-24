@@ -17,7 +17,7 @@ Then, run the following command:
 sudo rstudio-server verify-installation --verify-user=user
 ```
 
-Replace the `--verify-user` value with a valid username of a user that is setup to run RStudio Workbench in your installation. This will cause the test jobs to be started under their account, allowing the verification tool to check additional aspects of launching jobs, including mounting the user's home directories into containers. You can also specify a specific test to run by using the `--verify-test` flag, like so:
+Replace the `user` in `--verify-user=user` value with a valid username of a user that is setup to run RStudio Workbench in your installation. This will cause the test jobs to be started under their account, allowing the verification tool to check additional aspects of launching jobs, including mounting the user's home directories into containers. You can also specify a specific test to run by using the `--verify-test` flag, like so:
 
 ```bash
 sudo rstudio-server verify-installation --verify-user=user --verify-test=r-sessions
