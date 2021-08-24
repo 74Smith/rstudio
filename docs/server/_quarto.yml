@@ -210,8 +210,13 @@ number-depth: 2
 
 format:
   html:
+    # Controls whether external links open in new windows
+    link-external-newwindow: true
+    # Controls whether an icon adorns external links (either true or the bootstrap icon name)
+    link-external-icon: true
     theme:
       - cosmo
       - styles/styles.scss
     include-in-header: google_analytics.html
     toc: true
+    code-overflow: scroll
