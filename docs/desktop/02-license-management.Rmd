@@ -35,6 +35,7 @@ Once the file is imported and validated, RStudio Desktop Pro will be ready for u
 *Remove license...* will delete the current license, and a new license will need to be installed to continue using the product (if the evaluation period has also expired).
 
 ![](images/valid-license-file.png "Manage License Dialog Showing License File Details")
+
 ## Evaluations
 
 ### Beginning Evaluations
