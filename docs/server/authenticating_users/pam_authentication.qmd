@@ -7,7 +7,9 @@ aliases:
 
 ### PAM Basics
 
-Local system accounts used by PAM must follow the system conventions for usernames. For example, usernames are case-sensitive.
+Local system accounts used by PAM must follow the system conventions for usernames. For example, usernames are case-sensitive. The allowable characters in a username vary. Some Linux versions allow only lower-case letters, digits and hyphens. When using LDAP or Active Directory systems may allow underscore, period and the `@` symbol for email addresses. 
+
+When a system supports more than one username for the same UID, RStudio will allow the user to login with any alias. After login, the primary username will be used to identify the user to the system. This is the username returned by the system for the user's UID.
 
 PAM profiles are located in the `/etc/pam.d` directory. Each application can have their own profile, and there is also a default profile used for applications without one (the default profile is handled differently depending on which version of Linux you are running).
 
@@ -28,6 +30,8 @@ PAM recommendations for user provisioning:
 ### PAM Authentication
 
 By default, RStudio authenticates users via the Linux standard PAM API. PAM itself is typically configured by default to authenticate against the system user database (`/etc/passwd`) however it can also be configured to authenticate against a wide variety of other systems including Active Directory, LDAP, and Kerberos.
+
+Users can log-in with username aliases, but will be represented in the system with the primary username for a given user-id.
 
 ::: {.callout-note}
 PAM can be used for both authentication as well as to tailor the environment for users with [PAM sessions](../r_sessions/pam_sessions.qmd). This section only describes PAM for the purposes of authentication.

@@ -31,6 +31,7 @@ RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", r
 # install quarto manually to a known good version
 ARG QUARTO_VERSION=0.2.94
 
+
 RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-amd64.deb 

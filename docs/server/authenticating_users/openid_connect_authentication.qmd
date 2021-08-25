@@ -94,8 +94,7 @@ auth-openid-issuer=https://op.example.com
 
 #### OpenID Claims
 
-Your OP must return at least one claim matching the user's Linux account username (lowercase). By default, RStudio Workbench will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
-
+Your OP must return at least one claim matching a valid Linux account username. See [PAM Basics](pam_authentication.html) for details on username handling. By default, RStudio Workbench will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
 
 
 ```ini
@@ -173,4 +172,4 @@ For this reason, you **must enable sticky sessions** in your external load balan
 ### Troubleshooting
 
 Additional information about the OpenID flow and the received claims may be written to the logs.
-Be sure to configure `rserver` logs to output `info` level messages in `/etc/rstudio/logging.conf` to see these entries.
+Be sure to configure `rserver` logs to output `debug` level messages in `/etc/rstudio/logging.conf` to see these entries.

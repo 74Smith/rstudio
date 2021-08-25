@@ -14,6 +14,7 @@
  */
 
 import { BrowserWindow, shell, WebContents } from 'electron';
+import { IpcMainEvent } from 'electron/main';
 
 import fs from 'fs';
 import os from 'os';
@@ -23,6 +24,7 @@ import { EventEmitter } from 'stream';
 import { URL } from 'url';
 import { logger } from '../core/logger';
 import { appState } from './app-state';
+import { showContextMenu } from './context-menu';
 import { executeJavaScript, isSafeHost } from './utils';
 
 /**
@@ -52,7 +54,7 @@ export class DesktopBrowserWindow extends EventEmitter {
     private opener?: WebContents,
     private allowExternalNavigate = false,
     addApiKeys: string[] = [],
-    existingWindow?: BrowserWindow
+    existingWindow?: BrowserWindow // attach to this window instead of creating a new one
   ) {
     super();
     const apiKeys = [['desktopInfo', ...addApiKeys].join('|')];
@@ -71,13 +73,19 @@ export class DesktopBrowserWindow extends EventEmitter {
           additionalArguments: apiKeys,
           preload: path.join(__dirname, '../renderer/preload.js'),
         },
-        show: false
+        show: false,
+        acceptFirstMouse: true
       });
 
       // Uncomment to have all windows show dev tools by default
       // this.window.webContents.openDevTools();
 
     }
+
+    // register context menu (right click) handler
+    this.window.webContents.on('context-menu', (event, params) => {
+      showContextMenu(event as IpcMainEvent, params);
+    });
 
     this.window.webContents.on('before-input-event', (event, input) => {
       this.keyPressEvent(event, input);
@@ -91,13 +99,13 @@ export class DesktopBrowserWindow extends EventEmitter {
         return { action: 'deny' };
       }
 
-      // proceed with window creation; we'll associate the created BrowserWindow with our 
-      // window wrapper type upon receipt of 'did-create-window' below
-      return { action: 'allow' };
+      // configure window creation; we'll associate the resulting BrowserWindow with our 
+      // window wrapper type via 'did-create-window' below
+      return appState().windowOpening();
     });
 
-    this.window.webContents.on('did-create-window', (newWindow, details) => {
-      appState().windowCreated(details, newWindow, this.window.webContents, this.baseUrl);
+    this.window.webContents.on('did-create-window', (newWindow) => {
+      appState().windowCreated(newWindow, this.window.webContents, this.baseUrl);
     });
 
     this.window.webContents.on('will-navigate', (event, url) => {
@@ -153,7 +161,9 @@ export class DesktopBrowserWindow extends EventEmitter {
       this.failLoad = true;
       this.finishLoading(false);
     });
-    this.window.on('close', this.closeEvent.bind(this));
+    this.window.on('close', (event: Electron.Event) => {
+      this.closeEvent(event);
+    });
     this.window.on('closed', () => {
       this.emit(DesktopBrowserWindow.WINDOW_DESTROYED);
     });
@@ -190,10 +200,6 @@ export class DesktopBrowserWindow extends EventEmitter {
         logger().logError(error);
       });
     }
-
-    // forward the close event to the page
-    // TODO
-    // webPage()->event(event);
   }
 
   adjustWindowTitle(title: string, explicitSet: boolean): void {
@@ -286,7 +292,6 @@ export class DesktopBrowserWindow extends EventEmitter {
       if (input.meta && input.key.toLowerCase() === 'w') {
         // on macOS, intercept Cmd+W and emit the window close signal
         this.emit(DesktopBrowserWindow.CLOSE_WINDOW_SHORTCUT);
-        event.preventDefault();
       }
     }
   }
