@@ -4,7 +4,7 @@ project:
 book:
   title: "RStudio Workbench Administration {{< var buildType >}} {{< var version >}}"
   subtitle: "{{< var buildType >}} Version {{< var version >}}"
-  downloads: [docx, pdf, epub]
+  downloads: [docx, pdf]
   sharing: [twitter, facebook, linkedin]
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/
@@ -195,11 +195,16 @@ number-depth: 2
 
 format:
   html:
+    # Controls whether external links open in new windows
+    link-external-newwindow: true
+    # Controls whether an icon adorns external links (either true or the bootstrap icon name)
+    link-external-icon: true
     theme:
       - cosmo
       - styles/styles.scss
     include-in-header: google_analytics.html
     toc: true
+    code-overflow: scroll
     
   pdf:
     toc: true
