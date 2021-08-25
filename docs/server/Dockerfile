@@ -1,6 +1,6 @@
 FROM ubuntu:xenial
 
-# set up for installation of R 
+# set up for installation of R
 RUN set -x \
     && export DEBIAN_FRONTEND=noninteractive \
     && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
@@ -8,7 +8,7 @@ RUN set -x \
     && apt-get update
 
 # install R itself
-RUN apt-get install -y r-base 
+RUN apt-get install -y r-base
 
 # install other packages needed
 RUN apt-get install -y \
@@ -33,7 +33,7 @@ ARG QUARTO_VERSION=0.2.94
 
 RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-amd64.deb \
-	&& dpkg -i quarto-$QUARTO_VERSION-amd64.deb 
+	&& dpkg -i quarto-$QUARTO_VERSION-amd64.deb
 
 RUN quarto tools install tinytex
 
