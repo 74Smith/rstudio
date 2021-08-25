@@ -1,17 +1,15 @@
 #! /usr/bin/env Rscript
 
-
-# ensure that rmarkdown is installed
-# install.packages("rmarkdown", repos = "https://cran.rstudio.com")
-
 # remove existing _book
-unlink('_site', recursive = TRUE)
+unlink('_book', recursive = TRUE)
+
+system2("quarto", c("tools", "install", "tinytex"))
 
 # render all formats
 system2("quarto", c("render", "--to", "all"))
 
 # build zipfile for transfer
-oldwd <- setwd('_site')
+oldwd <- setwd('_book')
 on.exit(setwd(oldwd), add = TRUE)
 book_files <- list.files(recursive = TRUE)
 zip('../rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide.zip', book_files)
