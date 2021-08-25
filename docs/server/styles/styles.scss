@@ -18,11 +18,6 @@ $pro-header-border: lighten($pro-header, 50%);
 
 /*-- scss:rules --*/
 
-/* color bullets rstudio blue */
-ul li::marker {
-  color: $primary;
-}
-
 /*-- the following all aim to increase visible whitespace *--/
 /* styling underlined links */
 a {
@@ -37,22 +32,22 @@ pre.sourceCode.code-with-copy {
 
 /* increase title letter spacing to lighten it up */
 .navbar-brand {
-	letter-spacing: .05rem;
+  letter-spacing: .05rem;
 }
 
 /* increase padding around navbar links so less squished */
 .navbar-expand-lg .navbar-nav .nav-link {
-	padding: 0rem 1rem;
+  padding: 0rem 1rem;
 }
 
 /* increase padding above the page nav */
 main {
-	margin-bottom: 5rem;
+  margin-bottom: 5rem;
 }
 
 /* increase padding above ALL content */
 .sidebar {
-	padding-top: 50px;
+  padding-top: 50px;
 }
 .sidebar-menu-container {
   padding-top: 25px;
@@ -63,7 +58,7 @@ main {
 
 /* increase padding between sidebar nav items */
 .sidebar-navigation .sidebar-section.depth1 {
-	padding-bottom: .2rem; /* double the default */
+  padding-bottom: .2rem; /* double the default */
 }
 
 /* the PRO header */
@@ -124,29 +119,8 @@ div span.pro-feature {
   background-color: #ffffff;
 }
 
-/* Display an icon after external links */
-
-main > p a[href^="http://"]:not([href*="test.rstudio.com"]):after,
-main > p a[href^="https://"]:not([href*="test.rstudio.com"]):after,
-main > p a[href^="//"]:not([href*="test.rstudio.com"]) {
-    content: url(images/box-arrow-up-right.svg);
-    vertical-align: 0%;
-    display: inline;
-    text-decoration: none;
-    padding-left: .25rem;
-    padding-right: .35rem;
-}
-
-main > p a[href^="https://"]:is([href*="colorado.rstudio.com"]):after {
-    content: none;
-    vertical-align: 0%;
-    display: inline;
-    text-decoration: none;
-}
-
 /* darken nav page text */
 
 .nav-page .nav-page-text {
-	color: $pro-header;
+  color: $pro-header;
 }
-
