@@ -1,7 +1,7 @@
 ---
 title: "Data Dictionary"
 aliases:
-	- /data-dictionary.html
+  - /data-dictionary.html
 ---
 
 This appendix describes the tables and columns in RStudio Workbench's internal database. Note that this database is intended for internal product usage only; the schema and columns can be changed between releases of RStudio Workbench.

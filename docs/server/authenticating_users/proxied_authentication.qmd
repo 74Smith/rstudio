@@ -1,7 +1,7 @@
 ---
 title: "Proxied Authentication [PRO]{.pro-header}"
 aliases:
-	- /authenticating-users.html#proxied-authentication
+  - /authenticating-users.html#proxied-authentication
 ---
 
 You can configure RStudio Workbench to participate in an existing web-based single-sign-on authentication scheme using proxied authentication. In this configuration all traffic to RStudio Workbench is handled by a proxy server which also handles user authentication. 
@@ -78,7 +78,7 @@ X-RStudio-Username: rsuser24/jsmith
 ```
 
 ::: {.callout-note}
-It is highly recommended that you *do not use* the default `X-RStudio-Username` header name. The reasons for this are described in the section on [security considerations](#proxy-security-considerations) below.
+It is highly recommended that you *do not use* the default `X-RStudio-Username` header name. The reasons for this are described in the section on [proxy security considerations](#proxy-security-considerations) below.
 :::
 
 #### Rewriting Usernames

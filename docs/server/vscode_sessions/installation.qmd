@@ -1,7 +1,7 @@
 ---
 title: "Installation"
 aliases:
-	- /vs-code-sessions.html#installation-1
+  - /vs-code-sessions.html#installation-1
 ---
 
 ### General Installation
