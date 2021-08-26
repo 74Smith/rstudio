@@ -386,7 +386,7 @@ export default class Model {
       // desired parameters
       $.ajax(this.rpcUrlPrefix + "/job_launcher_rpc/launch_session", {
          beforeSend: (req: XMLHttpRequest) => {
-            req.setRequestHeader("X-CSRF-Token", this.csrfToken);
+            req.setRequestHeader("X-RS-CSRF-Token", this.csrfToken);
          },
          contentType: "application/json; charset=utf-8",
          data: JSON.stringify({
@@ -594,7 +594,7 @@ export default class Model {
       // clean up session directory
       $.ajax("delete_session_dir", {
          beforeSend: (req: XMLHttpRequest) => {
-            req.setRequestHeader("X-CSRF-Token", this.csrfToken);
+            req.setRequestHeader("X-RS-CSRF-Token", this.csrfToken);
          },
         data: JSON.stringify({
            session_id: sessionId
@@ -648,12 +648,12 @@ export default class Model {
    }
 
    private getXHR(xhr: XMLHttpRequest): void {
-      xhr.setRequestHeader("X-CSRF-Token", this.csrfToken);
+      xhr.setRequestHeader("X-RS-CSRF-Token", this.csrfToken);
       xhr.send();
    }
 
    private postXHR(xhr: XMLHttpRequest, payload: any): void {
-      xhr.setRequestHeader("X-CSRF-Token", this.csrfToken);
+      xhr.setRequestHeader("X-RS-CSRF-Token", this.csrfToken);
       xhr.send(payload);
    }
 }
