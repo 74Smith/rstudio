@@ -36,11 +36,11 @@ When enabled, RStudio users will only have access to open files from the followi
 - RStudio-specific directories
 - User/session specific temporary directories
 
-If you wish to allow users to open and view files in a directory that RStudio would ordinarily forbid access to, you can change the `directory-view-whitelist` setting. This setting accepts a list of directories to enable access to, separated by `:`. For example, if you wish to allow users to open files from `/var/run` and `/usr/share/examples`:
+If you wish to allow users to open and view files in a directory that RStudio would ordinarily forbid access to, you can change the `directory-view-allow-list` setting. This setting accepts a list of directories to enable access to, separated by `:`. For example, if you wish to allow users to open files from `/var/run` and `/usr/share/examples`:
 
 ```ini
 # /etc/rstudio/rsession.conf
-directory-view-whitelist=/var/run:/usr/share/examples
+directory-view-allow-list=/var/run:/usr/share/examples
 ```
 
 Note that this setting only applies to RStudio's IDE web interface. Users will still have access to other files on the system using R itself and/or the Terminal interface. Follow security best practices by relying on operating system-level file permissions, not front end restrictions, to guard access to sensitive content and files.

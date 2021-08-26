@@ -725,11 +725,11 @@ void getSessions(const std::string& username,
    getLauncherSessions(requestUsername, fields, statuses, onComplete, onError);
 }
 
-void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
-                             const std::vector<std::string>& supportedJupyterClusters,
-                             const std::vector<std::string>& supportedVSCodeClusters,
-                             const std::string& jsonAttributeName,
-                             json::Array& clusters)
+void markSupportedClusters(const std::vector<std::string>& supportedRClusters,
+                           const std::vector<std::string>& supportedJupyterClusters,
+                           const std::vector<std::string>& supportedVSCodeClusters,
+                           const std::string& jsonAttributeName,
+                           json::Array& clusters)
 {
    for (const json::Value& val : clusters)
    {
@@ -818,11 +818,11 @@ void markInteractiveSessionClusters(json::Array& clusters)
    if (!listedClusters.empty())
       boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
-   markWhitelistedClusters(supportedClusters,
-                           jupyter::sessionClusters(),
-                           vscode::sessionClusters(),
-                           "supports_interactive_sessions",
-                           clusters);
+   markSupportedClusters(supportedClusters,
+                         jupyter::sessionClusters(),
+                         vscode::sessionClusters(),
+                         "supports_interactive_sessions",
+                         clusters);
 }
 
 void markAdhocJobsClusters(json::Array& clusters)
@@ -832,11 +832,11 @@ void markAdhocJobsClusters(json::Array& clusters)
    if (!listedClusters.empty())
       boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
-   markWhitelistedClusters(supportedClusters,
-                           jupyter::adhocClusters(),
-                           std::vector<std::string>(), // external workbenches do not support adhoc jobs
-                           "supports_adhoc_jobs",
-                           clusters);
+   markSupportedClusters(supportedClusters,
+                         jupyter::adhocClusters(),
+                         std::vector<std::string>(), // external workbenches do not support adhoc jobs
+                         "supports_adhoc_jobs",
+                         clusters);
 }
 
 void markAllowedContainerImages(const std::set<std::string>& sessionImages,
