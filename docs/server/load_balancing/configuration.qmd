@@ -52,7 +52,7 @@ When load balancing is configured, during startup each node will query the inter
 
 2.  Use the `www-address` defined in `rserver.conf` in combination with `www-port` or the default port.
 
-3.  Retrieve the address from the `hostname` system call.
+3.  Use the first non-loopback, non-multicast IP address found by resolving the system's hostname.
 
 4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback address provided.
 
