@@ -148,7 +148,7 @@ Error getDefaultHost(const Cluster& cluster,
       boost::system::error_code ec;
       boost::asio::ip::address address =
           boost::asio::ip::address::from_string(ip.Address);
-      if (address.is_v4() && !address.is_loopback())
+      if (address.is_v4() && !address.is_loopback() && !address.is_multicast())
       {
          *pHost = ip.Address;
          if (pIpv4 != nullptr)
@@ -181,8 +181,47 @@ Error resolveIpv4(Node* pNode)
       LOG_ERROR(error);
       return error;
    }
-   else if (it == tcp::resolver::iterator())
+   else
    {
+      std::vector<Error> errorList;
+      while (it != tcp::resolver::iterator())
+      {
+         boost::system::error_code ec;
+         std::string endpointAddress = it->endpoint().address().to_string(ec);
+         if (ec)
+         {
+            Error error = Error(ec, ERROR_LOCATION);
+            error.addProperty("host", pNode->host);
+            error.addProperty("port", pNode->port);
+            errorList.push_back(error);
+         }
+         else if (!it->endpoint().address().is_loopback() &&
+                  !it->endpoint().address().is_multicast())
+         {
+            LOG_DEBUG_MESSAGE("Resolved load-balanced host '" + pNode->host +
+                              "' to '" + endpointAddress + "'");
+  
+            // Save the resolved IP
+            pNode->ipv4 = endpointAddress;
+            if (getServerBoolOption(kResolveLoadBalancerNodes))
+            {
+               // If enabled by preference, use the resolved form of the
+               // address instead of the hostname. Earlier versions always
+               // did this, but it's not compatible with SSL unless the
+               // resolved address (IP) is in the SSL cert's CN/SAN (not
+               // common).
+               pNode->host = endpointAddress;
+            }
+            return Success();
+         }
+         ++it;
+      }
+
+      for (auto it : errorList)
+      {
+         LOG_ERROR(it);
+      }
+
       pNode->dbStatus = DbNodeStatus::FailedToResolve;
       Error error = systemError(boost::system::errc::bad_address,
                                 "Failed to find host '" + pNode->host + "'",
@@ -190,39 +229,6 @@ Error resolveIpv4(Node* pNode)
       LOG_ERROR(error);
       return error;
    }
-   else
-   {
-      boost::system::error_code ec;
-      std::string endpointAddress = it->endpoint().address().to_string(ec);
-      if (ec)
-      {
-         pNode->dbStatus = DbNodeStatus::FailedToResolve;
-         Error error = Error(ec, ERROR_LOCATION);
-         error.addProperty("host", pNode->host);
-         error.addProperty("port", pNode->port);
-         LOG_ERROR(error);
-         return error;
-      }
-      else
-      {
-         LOG_DEBUG_MESSAGE("Resolved load-balanced host '" + pNode->host +
-                           "' to '" + endpointAddress + "'");
-
-         // Save the resolved IP
-         pNode->ipv4 = endpointAddress;
-
-         if (getServerBoolOption(kResolveLoadBalancerNodes))
-         {
-            // If enabled by preference, use the resolved form of the
-            // address instead of the hostname. Earlier versions always
-            // did this, but it's not compatible with SSL unless the
-            // resolved address (IP) is in the SSL cert's CN/SAN (not
-            // common).
-            pNode->host = endpointAddress;
-         }
-      }
-   }
-   return Success();
 }
 
 // Add option to resolveNode with known host so we don't reset what we've stored
