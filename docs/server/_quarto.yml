@@ -4,11 +4,8 @@ project:
 book:
   title: "RStudio Workbench Administration {{< var buildType >}} {{< var version >}}"
   subtitle: "{{< var buildType >}} Version {{< var version >}}"
-  downloads: [docx, pdf]
-  sharing: [twitter, facebook, linkedin]
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/
-  repo-url: https://github.com/rstudio/rstudio-pro
 
   sidebar:
     collapse-level: 1
