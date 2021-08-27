@@ -10,18 +10,16 @@ RUN set -x \
 # install R itself
 RUN apt-get install -y r-base
 
+RUN apt-get update
+
 # install other packages needed
-RUN apt-get install -y \
+RUN apt-get install -y --fix-missing \
     cmake \
     libcurl4-openssl-dev \
     libssh2-1-dev \
     libssl-dev \
     libxml2-dev \
     locales \
-	texlive-fonts-recommended \
-	texlive-latex-base \
-	texlive-latex-extra \
-	texlive-latex-recommended \
     wget
 
 # install pandoc manually to a known good version
