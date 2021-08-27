@@ -10,8 +10,10 @@ RUN set -x \
 # install R itself
 RUN apt-get install -y r-base
 
+RUN apt-get update
+
 # install other packages needed
-RUN apt-get install -y \
+RUN apt-get install -y --fix-missing \
     cmake \
     libcurl4-openssl-dev \
     libssh2-1-dev \
@@ -35,6 +37,7 @@ RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-amd64.deb
 
+# Ensure that quarto installs the latex packages it needs
 RUN quarto tools install tinytex
 
 # Add root directory to path so that Quarto can see it at render time
