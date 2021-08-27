@@ -3,8 +3,6 @@
 # remove existing _book
 unlink('_book', recursive = TRUE)
 
-system2("quarto", c("tools", "install", "tinytex"))
-
 # render all formats
 system2("quarto", c("render", "--to", "all"))
 
