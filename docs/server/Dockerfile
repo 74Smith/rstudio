@@ -18,6 +18,10 @@ RUN apt-get install -y \
     libssl-dev \
     libxml2-dev \
     locales \
+	texlive-fonts-recommended \
+	texlive-latex-base \
+	texlive-latex-extra \
+	texlive-latex-recommended \
     wget
 
 # install pandoc manually to a known good version
