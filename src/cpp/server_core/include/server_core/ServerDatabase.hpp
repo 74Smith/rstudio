@@ -49,7 +49,7 @@ bool getConnection(const boost::posix_time::time_duration& waitTime,
 
 // How often load balancing nodes should update their Last Seen time
 // -- currently hardcoded but could be implemented to be configurable
-int getNodeHeartbeatMinutes();
+int getNodeCheckinMinutes();
 
 } // namespace database
 } // namespace server_core
