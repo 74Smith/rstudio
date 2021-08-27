@@ -4,11 +4,8 @@ project:
 book:
   title: "RStudio Workbench Administration {{< var buildType >}} {{< var version >}}"
   subtitle: "{{< var buildType >}} Version {{< var version >}}"
-  downloads: [docx, pdf]
-  sharing: [twitter, facebook, linkedin]
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/
-  repo-url: https://github.com/rstudio/rstudio-pro
 
   sidebar:
     collapse-level: 1
@@ -213,6 +210,7 @@ format:
     link-external-newwindow: true
     # Controls whether an icon adorns external links (either true or the bootstrap icon name)
     link-external-icon: true
+    number-sections: false
     theme:
       - cosmo
       - styles/styles.scss
