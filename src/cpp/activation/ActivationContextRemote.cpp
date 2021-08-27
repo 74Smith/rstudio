@@ -281,7 +281,7 @@ core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT 
          return core::activation::LicenseError(core::activation::LicError::USERNAME_NOT_ALLOWED,
                 "The current user cannot request a license lease from the "
                 "server because their username has not been added to the "
-                "whitelist of approved usernames.");
+                "list of approved usernames.");
 
       case TF_E_ENABLE_NETWORK_ADAPTERS:
          return core::activation::LicenseError(core::activation::LicError::NETWORK_ADAPTERS,
