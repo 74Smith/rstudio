@@ -31,7 +31,7 @@ Only one load balancing cluster can exist per database, and this cluster is defi
 2.  Manually reset the cluster by running `rstudio-server reset-cluster` from the command line. The next node that is started, restarted, or reloaded will update the cluster data.
 
 To view the nodes and their current statuses in the load balancer cluster, run the command `rstudio-server list-nodes`. This will display all nodes in the cluster, ordered by whether or not they are online and the node's ID.
-It shows the status, health, and last seen time for each node using the server's local time zone. When a node is Online and healthy, it updates the last seen time every 5 minutes. A node status of "No Heartbeat" is displayed when its status is Online but the last seen time has not been updated in 10 minutes. When a node's status is listed as "No Heartbeat", other nodes will continue to try to send it requests. Failed requests to any node are routed to the next available one but this might introduce delays in processing. If you see the "No Heartbeat" status, check to see if the node is running. If so, check the error logs to see if there are errors related to the database when updating the last seen time. 
+It shows the status, health, and last seen time for each node using the server's local time zone. When a node is Online and healthy, it updates the last seen time every 5 minutes. A node status of "Missed check-in" is displayed when its status is Online but the last seen time has not been updated in 10 minutes. When a node's status is listed as "Missed check-in", other nodes will continue to try to send it requests. Failed requests to any node are routed to the next available one but this might introduce delays in processing. If you see the "Missed check-in" status, check to see if the node is running. If so, check the error logs to see if there are errors related to the database when updating the last seen time. 
 
 ### Defining Nodes
 
@@ -44,9 +44,7 @@ To define a cluster node, two configuration files need to be provided:
 
 The first of these defines the load balancing strategy and the node's public-facing address. The second defines a shared key used for signing cookies (in single-node configurations this key is generated automatically, however with multiple nodes explicit coordination is required. The same secure-cookie-key value **must** be used on each node).
 
-Each setting in the load balancing configuration file has a default value, so the file may be empty, but its presence is required to activate load balancing.
-
-When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. The address that it can be reached at is determined by attempting the following strategies, and using the first that is successful:
+Each setting in the load balancing configuration file has a default value, so the file may be empty, but its presence is required to activate load balancing. Most users should at a minimum set `www-host-name` to indicate the address that other nodes in the cluster can reach this node at. Fallback methods for determining this address exist, but may not return the desired result for all configurations. The following ordered strategies are used to determine this address, with preference given to the first that is successful:
 
 1.  Use the value `www-host-name` provided in the configuration file.
 
@@ -54,9 +52,15 @@ When load balancing is configured, during startup each node will query the inter
 
 3.  Use the first non-loopback, non-multicast IP address found by resolving the system's hostname.
 
-4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback address provided.
+4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback, non-multicast address provided.
 
 Most users will want to configure RStudio Workbench to use one of the first two approaches.
+
+::: {.callout-note}
+If `www-host-name` is provided without a port, but a port has been set with `www-port` in `rserver.conf`, `www-host-name` will be used with the custom `www-port` as the load balancing address.
+:::
+
+When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. 
 
 For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running R sessions you could use the following configuration:
 
@@ -282,7 +286,7 @@ While the status endpoint retrieves information from each node via HTTP requests
 +------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | Missing secure cookie key                | The node attempted to come online, but it did not find a secure cookie key file. The default location of the key file is `/etc/rstudio/secure-cookie-key` or alternatively can be set by setting the `secure-cookie-key-file` in `rserver.conf` and `launcher.conf`.                             |
 +------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Online                                   | The node is properly configured and online. A node may also have this status when it was not properly shutdown. When `rstudio-server list-nodes` is run and the node's Last Seen column has not been updated in the last 10 minutes, this value will be displayed as "No Heartbeat".             |
+| Online                                   | The node is properly configured and online. A node may also have this status when it was not properly shutdown. When `rstudio-server list-nodes` is run and the node's Last Seen column has not been updated in the last 10 minutes, this value will be displayed as "Missed check-in".          |
 +------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
 #### Adding and Removing Nodes
