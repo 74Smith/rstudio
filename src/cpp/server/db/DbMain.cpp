@@ -305,9 +305,9 @@ Error listNodes()
          // do not display node as Online if we haven't seen it recently
          time_duration duration(second_clock::universal_time() - utcTime);
          if (status == "Online" && duration >
-             minutes(server_core::database::getNodeHeartbeatMinutes()))
+             minutes(server_core::database::getNodeCheckinMinutes()))
          {
-            nodeObj["status"] = "No Heartbeat";
+            nodeObj["status"] = "Missed check-in";
          }
 
          nodeObj["lastSeen"] =
