@@ -44,9 +44,7 @@ To define a cluster node, two configuration files need to be provided:
 
 The first of these defines the load balancing strategy and the node's public-facing address. The second defines a shared key used for signing cookies (in single-node configurations this key is generated automatically, however with multiple nodes explicit coordination is required. The same secure-cookie-key value **must** be used on each node).
 
-Each setting in the load balancing configuration file has a default value, so the file may be empty, but its presence is required to activate load balancing.
-
-When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. The address that it can be reached at is determined by attempting the following strategies, and using the first that is successful:
+Each setting in the load balancing configuration file has a default value, so the file may be empty, but its presence is required to activate load balancing. Most users should at a minimum set `www-host-name` to indicate the address that other nodes in the cluster can reach this node at. Fallback methods for determining this address exist, but may not return the desired result for all configurations. The following ordered strategies are used to determine this address, with preference given to the first that is successful:
 
 1.  Use the value `www-host-name` provided in the configuration file.
 
@@ -54,9 +52,15 @@ When load balancing is configured, during startup each node will query the inter
 
 3.  Use the first non-loopback, non-multicast IP address found by resolving the system's hostname.
 
-4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback address provided.
+4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback, non-multicast address provided.
 
 Most users will want to configure RStudio Workbench to use one of the first two approaches.
+
+::: {.callout-note}
+If `www-host-name` is provided without a port, but a port has been set with `www-port` in `rserver.conf`, `www-host-name` will be used with the custom `www-port` as the load balancing address.
+:::
+
+When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. 
 
 For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running R sessions you could use the following configuration:
 
