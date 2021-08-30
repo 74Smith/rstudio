@@ -29,7 +29,7 @@ export default class HttpStream<T> {
       this.request = new XMLHttpRequest();
       this.request.open('POST', endpoint);
       this.request.setRequestHeader("Content-Type", "application/json");
-      this.request.setRequestHeader("X-CSRF-Token", csrfToken);
+      this.request.setRequestHeader("X-RS-CSRF-Token", csrfToken);
       this.request.onprogress = progress => {
          // Ensure request is ongoing
          if (this.request === null) {

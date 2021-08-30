@@ -85,7 +85,7 @@ class LauncherUI {
       // if this page was requested cross-origin (e.g. Desktop Pro),
       // it is possible that no CSRF token is available
       if (csrfToken !== "") {
-         xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+         xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
       }
 
       xhr.onload = evt => {
