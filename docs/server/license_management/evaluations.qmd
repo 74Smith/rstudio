@@ -6,7 +6,7 @@ aliases:
 
 ### Extending Evaluations
 
-If you are unable to complete your evaluation of RStudio Connect during the
+If you are unable to complete your evaluation of RStudio Workbench during the
 initial evaluation period, contact your Customer Success Representative or
 RStudio Sales (<sales@rstudio.com>) to speak about your evaluation process and how we may be able to help with the remaining items you need to test.
 
