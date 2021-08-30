@@ -32,22 +32,22 @@ pre.sourceCode.code-with-copy {
 
 /* increase title letter spacing to lighten it up */
 .navbar-brand {
-	letter-spacing: .05rem;
+  letter-spacing: .05rem;
 }
 
 /* increase padding around navbar links so less squished */
 .navbar-expand-lg .navbar-nav .nav-link {
-	padding: 0rem 1rem;
+  padding: 0rem 1rem;
 }
 
 /* increase padding above the page nav */
 main {
-	margin-bottom: 5rem;
+  margin-bottom: 5rem;
 }
 
 /* increase padding above ALL content */
 .sidebar {
-	padding-top: 50px;
+  padding-top: 50px;
 }
 .sidebar-menu-container {
   padding-top: 25px;
@@ -58,7 +58,7 @@ main {
 
 /* increase padding between sidebar nav items */
 .sidebar-navigation .sidebar-section.depth1 {
-	padding-bottom: .2rem; /* double the default */
+  padding-bottom: .2rem; /* double the default */
 }
 
 /* the PRO header */
@@ -122,6 +122,5 @@ div span.pro-feature {
 /* darken nav page text */
 
 .nav-page .nav-page-text {
-	color: $pro-header;
+  color: $pro-header;
 }
-
