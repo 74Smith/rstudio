@@ -204,7 +204,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                   <div className="menuItems">
                     <div className="menuItem">
                       <form method="post" action="../../../auth-sign-out">
-                        <input type="hidden" name="csrf-token" ref={this.csrf}/>
+                        <input type="hidden" name="rs-csrf-token" ref={this.csrf}/>
                         <input id="signOutBtn" className="menuItem" type="submit" value="Sign Out" />
                       </form>
                     </div>

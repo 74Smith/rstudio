@@ -99,7 +99,7 @@ export default class Model {
       // therefore can't use the simpler for..of form it prefers.
       // tslint:disable:prefer-for-of
       for (let i = 0; i < metas.length; i++) {
-         if (metas[i].getAttribute("name") === "csrf-token") {
+         if (metas[i].getAttribute("name") === "rs-csrf-token") {
             const val = metas[i].getAttribute("content");
             if (val != null) {
                this.csrfToken = val;

@@ -102,6 +102,7 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    vars["host"] = request.host();
    vars["page_contents"] = ostr.str();
    vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
+   vars["csrf_token_meta"] = kCSRFTokenCookie;
    std::ostringstream pageStream;
    FilePath indexTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/index.html");
    rstudio::core::text::renderTemplate(indexTemplate, vars, pageStream);
