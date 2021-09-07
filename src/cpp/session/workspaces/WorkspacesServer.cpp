@@ -593,7 +593,7 @@ void pageNotFoundHandler(const http::Request& request,
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["base_uri"] = string_utils::jsLiteralEscape(request.baseUri(core::http::BaseUriUse::External));
    vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
-   vars["csrf_token_meta"] = kCSRFTokenMeta;
+   vars["csrf_token_meta"] = kCSRFTokenCookie;
 
    FilePath notFoundTemplate = options().wwwPath().completeChildPath("404.htm");
    core::Error err = core::text::renderTemplate(notFoundTemplate, vars, os);
