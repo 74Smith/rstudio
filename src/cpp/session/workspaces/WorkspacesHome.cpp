@@ -173,6 +173,26 @@ bool hasProjectId(const std::string& projectId,
           ((*it).getValue().getString() == projectId);
 }
 
+json::Array filterJobsByUser(const std::string& username, const json::Array& jobs) 
+{
+   json::Array result;
+   for (auto it = jobs.begin(); it != jobs.end(); ++it)
+   {
+      if (((*it).isObject()))
+      {
+         json::Object job = (*it).getObject();
+         if (job.hasMember("user") && job["user"].isString()) 
+         {
+            const std::string& jobUser = job["user"].getString();
+            if (jobUser == username)
+               result.push_back(job);
+         }
+      }
+   }
+
+   return result;
+}
+
 void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
                              json::Array* pProjects)
 {
@@ -464,14 +484,8 @@ private:
             json::Value jobsValue = (*it).getValue();
 
             json::Array filteredJobs;
-            if (jobsValue.isArray()) {
-               json::Array jobsArray = jobsValue.getArray();
-               for (auto jobIt = jobsArray.begin(); jobIt != jobsArray.end(); ++jobIt) {
-                  if ((*jobIt).isObject() && ((*jobIt).getObject()["user"].getString() == username)) {
-                     filteredJobs.push_back(*jobIt);
-                  }
-               }
-            }
+            if (jobsValue.isArray())
+               filteredJobs = filterJobsByUser(username, jobsValue.getArray());
 
             result["jobs"] = filteredJobs;
 
