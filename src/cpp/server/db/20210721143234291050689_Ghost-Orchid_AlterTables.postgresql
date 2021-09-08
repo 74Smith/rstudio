@@ -43,4 +43,4 @@ CREATE TABLE node(
 );
 
 /* Update the version to the latest after all alter statements are applied. */
-UPDATE schema_version SET current_version='20210721143234291050689', release_name = 'Ghost Orchid';
+UPDATE schema_version SET current_version = '20210721143234291050689', release_name = 'Ghost Orchid';
