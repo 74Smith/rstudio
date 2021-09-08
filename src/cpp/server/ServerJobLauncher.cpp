@@ -438,6 +438,10 @@ Error parseLauncherMount(int lineNumber,
       json::Object mountObj;
       mountObj["claimName"] = claimName;
 
+      std::string subPath = getField(fields, "SubPath");
+      if (!subPath.empty())
+         mountObj["subPath"] = subPath;
+
       pMount->mountSource = MountSource("kubernetesPersistentVolumeClaim", mountObj);
    }
    else if (boost::iequals(mountType, "passthrough"))
@@ -915,6 +919,16 @@ void transformMount(
    {
       MountTransformVisitor visitor(user, pMount->mountSource);
       boost::apply_visitor(visitor, pMount->mountSource.mount.get());
+   }
+   else if (pMount->mountSource.type == "kubernetesPersistentVolumeClaim")
+   {
+      // persistent volume claims are kubernetes-only, so we cannot switch
+      // on the type like a common mount
+      if (pMount->mountSource.source.hasMember("subPath"))
+      {
+         MountTransformVisitor visitor(user, pMount->mountSource);
+         visitor.transform(pMount->mountSource.source["subPath"]);
+      }
    }
 }
 

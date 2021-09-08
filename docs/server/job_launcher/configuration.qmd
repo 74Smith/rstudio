@@ -204,6 +204,7 @@ ShareName | The share name to be used
 Field | Description | Required (Y/N)
 ------ | ---------------------------------------------- | ----
 ClaimName | The name of the Kubernetes Persistent Volume Claim to use | **Y**
+SubPath   | The `subPath` to use within the path exposed by the PVC. See [here](https://kubernetes.io/docs/concepts/storage/volumes/#using-subpath) | **N** 
 
 **MountType: Passthrough**
 
