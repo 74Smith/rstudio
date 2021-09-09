@@ -16,9 +16,9 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | logging.conf         | Configuration of the logging system including logger type, location, and level |
 | crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
 | database.conf        | Configuration of the database that RStudio will store data in (see [Database](../database/database.qmd)) |
-| ngnix.http.conf      | Extra HTTP configuration for nginx [Pro]{.pro-feature} |
-| ngnix.server.conf    | Extra server configuration for nginx [Pro]{.pro-feature} |
-| ngnix.site           | Extra site configuration for nginx [Pro]{.pro-feature} |
+| nginx.http.conf      | Extra HTTP configuration for nginx [Pro]{.pro-feature} |
+| nginx.server.conf    | Extra server configuration for nginx [Pro]{.pro-feature} |
+| nginx.site           | Extra site configuration for nginx [Pro]{.pro-feature} |
 | profiles             | User and group resource limits  [Pro]{.pro-feature}|
 | r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature}|
 | ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature}|
