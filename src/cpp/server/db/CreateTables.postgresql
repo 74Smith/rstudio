@@ -96,4 +96,4 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
-INSERT INTO schema_version VALUES ('20210721143234291050689', 'Ghost Orchid');
+INSERT INTO schema_version  (current_version, release_name) VALUES ('20210721143234291050689', 'Ghost Orchid');
