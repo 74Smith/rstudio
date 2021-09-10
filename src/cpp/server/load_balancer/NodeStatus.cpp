@@ -63,7 +63,11 @@ private:
                        NodeStatusHandler handler)
       : ioService_(ioService), handler_(handler)
    {
-      nodes_ = config().nodes();
+      nodes_ = config().onlineNodes(true);
+
+      // protect against unexpected database issue where all nodes are missing their check in
+      if (nodes_.empty())
+         nodes_ = config().onlineNodes(false);
    }
 
    void tryNextNode()
