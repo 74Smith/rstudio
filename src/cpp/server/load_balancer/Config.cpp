@@ -911,11 +911,18 @@ std::vector<Node> Config::onlineNodes(bool excludeMissedCheckIn, const Node& pri
             {
                using namespace boost::posix_time;
                ptime utcTime;
-               date_time::parseUtcTimeFromFormatString(node.lastSeen, date_time::kIso8601Format, &utcTime);
-
-               time_duration duration(second_clock::universal_time() - utcTime);
-               if (duration > minutes(2 * server_core::database::getNodeCheckinMinutes()))
+               if (date_time::parseUtcTimeFromFormatString(node.lastSeen, date_time::kIso8601Format, &utcTime))
+               {
+                  time_duration duration(second_clock::universal_time() - utcTime);
+                  if (duration > minutes(2 * server_core::database::getNodeCheckinMinutes()))
+                     continue;
+               }
+               else
+               {
+                  LOG_WARNING_MESSAGE("Failed to parse Last Seen time '" + node.lastSeen +
+                                      "' for node " + node.id + " from database. ");
                   continue;
+               }
             }
             nodes.push_back(node);
          }
