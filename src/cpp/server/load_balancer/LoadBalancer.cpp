@@ -156,7 +156,8 @@ void existingSessionFailed(
 
    // discover the current status of all of the nodes
    nodeStatus(ptrConnection->ioService(),
-              boost::bind(handleNodeStatus, context, ptrConnection, _1));
+              boost::bind(handleNodeStatus, context, ptrConnection, _1),
+              true /* excludeMissedCheckIn */);
 }
 
 
@@ -347,7 +348,8 @@ bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection
       return false;
 
    nodeStatus(ptrConnection->ioService(),
-              boost::bind(handleNodeStatus, context, ptrConnection, _1));
+              boost::bind(handleNodeStatus, context, ptrConnection, _1),
+              true /* excludeMissingCheckIn */);
 
    // we've handled the request
    return true;
