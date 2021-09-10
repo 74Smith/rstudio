@@ -66,10 +66,6 @@ private:
       : ioService_(ioService), handler_(handler)
    {
       nodes_ = config().onlineNodes(excludeMissingCheckIn);
-
-      // protect against unexpected database issue where all nodes are missing their check in
-      if (nodes_.empty() && excludeMissingCheckIn)
-         nodes_ = config().onlineNodes(false);
    }
 
    void tryNextNode()

@@ -923,6 +923,10 @@ std::vector<Node> Config::onlineNodes(bool excludeMissedCheckIn, const Node& pri
    }
    END_LOCK_MUTEX
 
+   // protect against unexpected database issue where all nodes are missing their check in
+   if (excludeMissedCheckIn && nodes.empty())
+      nodes = onlineNodes(false, priorityNode);
+
    return nodes;
 }
 
