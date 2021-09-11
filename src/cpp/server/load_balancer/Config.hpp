@@ -79,7 +79,7 @@ public:
    core::Error deleteNode(const std::string& id, Node* pNode = nullptr);
    core::Error resetCluster();
 
-   std::vector<Node> onlineNodes(const Node& priorityNode = Node()) const;
+   std::vector<Node> onlineNodes(bool excludeMissedCheckIn, const Node& priorityNode = Node());
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
 
    Error rereadNodes(std::vector<Node>* pNodes);

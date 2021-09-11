@@ -54,7 +54,7 @@ void broadcastRequest(boost::asio::io_service &ioService,
                       const http::Request &request,
                       const http::ErrorHandler &errorHandler)
 {
-   std::vector<Node> nodes = config().onlineNodes();
+   std::vector<Node> nodes = config().onlineNodes(false);
    BOOST_FOREACH(const Node& node, nodes)
    {
       // don't broadcast requests to our own node

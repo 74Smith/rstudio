@@ -24,6 +24,7 @@
 #include <boost/regex.hpp>
 
 #include <core/Algorithm.hpp>
+#include <core/DateTime.hpp>
 #include <core/DistributedEvents.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
@@ -892,22 +893,46 @@ bool Config::localNodeInitialized(const std::string& wwwHostName)
    return !localNode_.empty();
 }
 
-std::vector<Node> Config::onlineNodes(const Node& priorityNode) const
+std::vector<Node> Config::onlineNodes(bool excludeMissedCheckIn, const Node& priorityNode)
 {
    std::vector<Node> nodes;
 
    if (!priorityNode.empty())
       nodes.push_back(priorityNode);
 
+   rereadNodes(&nodes_);
    LOCK_MUTEX(mutex_)
    {
       for (const Node& node: nodes_)
       {
          if (node.dbStatus == DbNodeStatus::Online)
+         {
+            if (excludeMissedCheckIn)
+            {
+               using namespace boost::posix_time;
+               ptime utcTime;
+               if (date_time::parseUtcTimeFromFormatString(node.lastSeen, date_time::kIso8601Format, &utcTime))
+               {
+                  time_duration duration(second_clock::universal_time() - utcTime);
+                  if (duration > minutes(2 * server_core::database::getNodeCheckinMinutes()))
+                     continue;
+               }
+               else
+               {
+                  LOG_WARNING_MESSAGE("Failed to parse Last Seen time '" + node.lastSeen +
+                                      "' for node " + node.id + " from database. ");
+                  continue;
+               }
+            }
             nodes.push_back(node);
+         }
       }
    }
    END_LOCK_MUTEX
+
+   // protect against unexpected database issue where all nodes are missing their check in
+   if (excludeMissedCheckIn && nodes.empty())
+      nodes = onlineNodes(false, priorityNode);
 
    return nodes;
 }
