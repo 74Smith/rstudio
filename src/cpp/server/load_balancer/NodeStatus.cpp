@@ -52,18 +52,20 @@ class NodeStatusCollector :
 {
 public:
    static void start(boost::asio::io_service& ioService,
-                     NodeStatusHandler handler)
+                     NodeStatusHandler handler,
+                     bool excludeMissingCheckIn)
    {
       boost::shared_ptr<NodeStatusCollector> pCollector(
-                                new NodeStatusCollector(ioService, handler));
+                                new NodeStatusCollector(ioService, handler, excludeMissingCheckIn));
       pCollector->tryNextNode();
    }
 private:
    NodeStatusCollector(boost::asio::io_service& ioService,
-                       NodeStatusHandler handler)
+                       NodeStatusHandler handler,
+                       bool excludeMissingCheckIn)
       : ioService_(ioService), handler_(handler)
    {
-      nodes_ = config().nodes();
+      nodes_ = config().onlineNodes(excludeMissingCheckIn);
    }
 
    void tryNextNode()
@@ -251,9 +253,9 @@ void handleStatus(std::vector<NodeStatus> nodes,
 } // anonymous namespace
 
 
-void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler)
+void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler, bool excludeMissedCheckIn)
 {
-   NodeStatusCollector::start(ioService, handler);
+   NodeStatusCollector::start(ioService, handler, excludeMissedCheckIn);
 }
 
 void handleNodeStatusRequest(const http::Request& request,

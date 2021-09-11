@@ -43,7 +43,7 @@ namespace load_balancer {
 
 typedef boost::function<void(std::vector<NodeStatus>)> NodeStatusHandler;
 
-void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler);
+void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler, bool excludeMissedCheckIn = false);
 
 void handleNodeStatusRequest(const core::http::Request& request,
                              core::http::Response* pResponse);
