@@ -196,7 +196,7 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       fromCookie = !route.empty();
 
       // get the list of nodes (with route ordered first)
-      nodes = config().nodes(route);
+      nodes = config().onlineNodes(true, route);
 
       // require a session
       headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
