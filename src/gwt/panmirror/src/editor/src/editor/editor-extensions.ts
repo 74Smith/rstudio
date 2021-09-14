@@ -77,6 +77,7 @@ import behaviorInsertSymbolEmoji from '../behaviors/insert_symbol/insert_symbol-
 import beahviorInsertSpecialCharacters from '../behaviors/insert_symbol/insert_special_characters';
 import behaviorNbsp from '../behaviors/nbsp';
 import behaviorRemoveSection from '../behaviors/remove_section';
+import behaviorInsertTabset from '../behaviors/insert_tabset';
 
 // marks
 import markStrikeout from '../marks/strikeout';
@@ -157,6 +158,7 @@ export function initExtensions(context: ExtensionContext, extensions?: readonly 
     behaviorInsertSymbol,
     behaviorInsertSymbolEmoji,
     beahviorInsertSpecialCharacters,
+    behaviorInsertTabset,
     behaviorNbsp,
     behaviorRemoveSection,
 
@@ -201,7 +203,7 @@ export function initExtensions(context: ExtensionContext, extensions?: readonly 
   // in the chain registers something the later extensions are able to see it
   manager.register([
     // bindings to 'Edit Attribute' command and UI adornment
-    attrEditExtension(context.pandocExtensions, context.ui, manager.attrEditors()),
+    attrEditExtension(context.pandocExtensions, context.ui, context.format, manager.attrEditors()),
   ]);
 
   // additional plugins derived from extensions
@@ -273,6 +275,7 @@ export class ExtensionManager {
 
   public pandocTokensFilters(): readonly PandocTokensFilterFn[] {
     return this.collectFrom({
+      mark: mark => [mark.pandoc.tokensFilter],
       node: node => [node.pandoc.tokensFilter],
     });
   }

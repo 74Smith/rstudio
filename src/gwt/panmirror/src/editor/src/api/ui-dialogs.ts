@@ -33,7 +33,9 @@ export interface EditorDialogs {
   editDiv: DivAttrEditorFn;
   editRawInline: RawFormatEditorFn;
   editRawBlock: RawFormatEditorFn;
+  editMath: MathEditorFn;
   insertTable: InsertTableFn;
+  insertTabset: InsertTabsetFn;
   insertCite: InsertCiteFn;
   htmlDialog: EditorHTMLDialogFn;
 }
@@ -95,11 +97,15 @@ export type CodeBlockEditorFn = (
 
 export type ListEditorFn = (list: ListProps, capabilities: ListCapabilities) => Promise<ListEditResult | null>;
 
+export type MathEditorFn = (id: string) => Promise<string | null>;
+
 export type RawFormatEditorFn = (raw: RawFormatProps, outputFormats: string[]) => Promise<RawFormatResult | null>;
 
 export type InsertTableFn = (capabilities: TableCapabilities) => Promise<InsertTableResult | null>;
 
 export type InsertCiteFn = (props: InsertCiteProps) => Promise<InsertCiteResult | null>;
+
+export type InsertTabsetFn = () => Promise<InsertTabsetResult | null>;
 
 export interface AttrProps {
   readonly id?: string;
@@ -159,6 +165,11 @@ export interface InsertTableResult {
   cols: number;
   header: boolean;
   caption?: string;
+}
+
+export interface InsertTabsetResult {
+  tabs: string[];
+  attr: AttrProps;
 }
 
 export interface InsertCiteProps {

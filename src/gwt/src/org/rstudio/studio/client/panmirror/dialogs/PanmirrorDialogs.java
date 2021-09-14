@@ -28,6 +28,7 @@ import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorImageProps;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorInsertCiteProps;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorInsertCiteResult;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorInsertTableResult;
+import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorInsertTabsetResult;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorLinkCapabilities;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorLinkEditResult;
 import org.rstudio.studio.client.panmirror.dialogs.model.PanmirrorLinkProps;
@@ -247,12 +248,35 @@ public class PanmirrorDialogs {
       );
    }
    
+   public Promise<String> editMath(String id) 
+   {
+      return new Promise<>((ResolveCallbackFn<String> resolve, RejectCallbackFn reject) -> {
+         PanmirrorEditMathDialog dialog = new PanmirrorEditMathDialog(id, (result) -> {
+           resolve.onInvoke(result);
+         });
+         dialog.showModal(false);
+         
+      });
+   }
+   
    public Promise<PanmirrorInsertTableResult> insertTable(PanmirrorTableCapabilities capabilities)
    {
       return new Promise<>(
          (ResolveCallbackFn<PanmirrorInsertTableResult> resolve, RejectCallbackFn reject) -> {  
             PanmirrorInsertTableDialog dialog = new PanmirrorInsertTableDialog(capabilities, (result) -> {
                resolve.onInvoke(result);
+            });
+            dialog.showModal(false);
+         }
+      );
+   }
+   
+   public Promise<PanmirrorInsertTabsetResult> insertTabset()
+   {
+      return new Promise<>(
+         (ResolveCallbackFn<PanmirrorInsertTabsetResult> resolve, RejectCallbackFn reject) -> { 
+            PanmirrorInsertTabsetDialog dialog = new PanmirrorInsertTabsetDialog((result) -> {
+              resolve.onInvoke(result);
             });
             dialog.showModal(false);
          }
