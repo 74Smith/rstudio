@@ -18,11 +18,6 @@ $pro-header-border: lighten($pro-header, 50%);
 
 /*-- scss:rules --*/
 
-/* color bullets rstudio blue */
-ul li::marker {
-  color: $primary;
-}
-
 /*-- the following all aim to increase visible whitespace *--/
 /* styling underlined links */
 a {
@@ -122,26 +117,6 @@ div span.pro-feature {
 
 #quarto-sidebar [class*="overflow-scroll"] {
   background-color: #ffffff;
-}
-
-/* Display an icon after external links */
-
-main > p a[href^="http://"]:not([href*="test.rstudio.com"]):after,
-main > p a[href^="https://"]:not([href*="test.rstudio.com"]):after,
-main > p a[href^="//"]:not([href*="test.rstudio.com"]) {
-    content: url(images/box-arrow-up-right.svg);
-    vertical-align: 0%;
-    display: inline;
-    text-decoration: none;
-    padding-left: .25rem;
-    padding-right: .35rem;
-}
-
-main > p a[href^="https://"]:is([href*="colorado.rstudio.com"]):after {
-    content: none;
-    vertical-align: 0%;
-    display: inline;
-    text-decoration: none;
 }
 
 /* darken nav page text */
