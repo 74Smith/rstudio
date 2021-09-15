@@ -82,4 +82,4 @@ sudo rstudio-server stop
 sudo rstudio-server start
 ```
 
-After RStudio Workbench is stopped, replace all the files and directories listed above with the versions that you saved in your back up. If you are using a PostgreSQL database, follow the [PostgreSQL instructions for restoring your database from backup](https://www.postgresql.org/docs/current/backup.html).
+After RStudio Workbench is stopped, replace all the files and directories listed above with the versions that you saved in your backup. If you are using a PostgreSQL database, follow the [PostgreSQL instructions for restoring your database from backup](https://www.postgresql.org/docs/current/backup.html).
