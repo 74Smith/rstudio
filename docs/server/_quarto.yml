@@ -46,6 +46,7 @@ site:
           - text: "Administrative Dashboard"
             file: server_management/administrative_dashboard.qmd
           - server_management/automated_crash_reporting.qmd
+          - server_management/backup_guide.qmd
       - section: "Authenticating Users"
         contents:
           - authenticating_users/authenticating_users.qmd
