@@ -11,6 +11,7 @@ While RStudio Workbench is running, it may be writing state to the database, any
 <p class="code-title">Terminal</p>
 
 ``` bash
+sudo rstudio-server suspend-all # Suspend all sessions if you are backing up user state
 sudo rstudio-server stop
 # Run appropriate backup steps here.
 sudo rstudio-server start
@@ -56,7 +57,7 @@ RStudio Workbench stores server-wide state on the file system and in a [database
 
 ##### Database {#backup-database}
 
-The database stores information about licensed users and cookies which have not expired but have been revoked via log out. By default RStudio Workbench uses a SQLite database, however it can be configured to use PostgreSQL. For more information about configuring a database for RStudio, see the [Database](../database/database.qmd) chapter.
+The database stores internal state for RStudio Workbench. By default RStudio Workbench uses a SQLite database, however it can be configured to use PostgreSQL. For more information about configuring a database for RStudio, see the [Database](../database/database.qmd) chapter. For more information about what state is stored in the database, see the [Data Dictionary](../data_dictionary/data_dictionary.qmd).
 
 ###### SQLite {#backup-database-sqlite}
 
@@ -77,6 +78,7 @@ Similarly to when a backup is performed, RStudio Workbench should be stopped pri
 <p class="code-title">Terminal</p>
 
 ``` bash
+sudo rstudio-server suspend-all # Suspend all sessions if you are restoring user state
 sudo rstudio-server stop
 # Run appropriate restoration steps here.
 sudo rstudio-server start
