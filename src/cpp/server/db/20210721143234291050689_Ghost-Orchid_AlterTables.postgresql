@@ -2,21 +2,21 @@
 ALTER TABLE schema_version ADD COLUMN IF NOT EXISTS release_name text NOT NULL DEFAULT '';
 
 /* Stores information about the load balancing cluster */
-CREATE TABLE cluster(
-   /* The id of the Cluster */
-   id text NOT NULL,
+CREATE TABLE IF NOT EXISTS cluster(
+  /* The id of the Cluster */
+  id text NOT NULL,
 
-   /* Hash of cluster's secure cookie key, used to generate mismatch warnings */
-   key_hash text,
+  /* Hash of cluster's secure cookie key, used to generate mismatch warnings */
+  key_hash text,
 
-   /* Protocol used to connect between nodes, either "http", "https", or "https no verify" */
-   protocol text DEFAULT 'http',
+  /* Protocol used to connect between nodes, either "http", "https", or "https no verify" */
+  protocol text DEFAULT 'http',
 
-   PRIMARY KEY (id)
+  PRIMARY KEY (id)
 );
 
 /* Stores information about the nodes belonging to a load balancing cluster */
-CREATE TABLE node(
+CREATE TABLE IF NOT EXISTS node(
   /* The id of the node */
   id text NOT NULL,
 
