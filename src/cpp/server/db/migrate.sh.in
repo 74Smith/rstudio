@@ -71,7 +71,7 @@ sed -i 's/boolean/smallint/ig' $SQLITE_DUMP_FILE # postgres has booleans but the
 function confirm {
     USERCOUNT=$(executePsql -t -A -c "SELECT COUNT(*) FROM licensed_users;")
     if [[ $? -eq 0 && $USERCOUNT != "0" ]]; then
-        read -p "Your PostreSQL database already has user data. This will drop the database '$PG_DB_NAME'. Are you sure? " -n 1 -r
+        read -p "Your PostreSQL database already has user data. This will drop the database '$PG_DB_NAME'. Are you sure [y/n]? " -n 1 -r
         echo    # (optional) move to a new line
         if [[ $REPLY =~ ^[Yy]$ ]]
         then
