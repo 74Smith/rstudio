@@ -1416,7 +1416,13 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
       std::string portToken = pRequest->cookieValue(kPortTokenCookie);
       if (!portToken.empty())
       {
+         LOG_DEBUG_MESSAGE(
+            "Found port token in cookie for session " +
+            pContext->sessionIdentifier() +
+            " and URI " + 
+            pRequest->uri());
          int port = detransformVSCodePort(pContext, match[1], &portToken, ptrConnection);
+
          if (port < 0)
             return;
          // proxy the request to the /proxy/port endpoint
@@ -1426,7 +1432,13 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
       {
          // Logic within the onComplete lambda below is duplicated outside of this else
          // to prevent deadlocking that occured when a condition variable was used.
-         job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
+         LOG_DEBUG_MESSAGE(
+            "Retrieving port token from launcher for session " +
+            pContext->sessionIdentifier() +
+            " and URI " + 
+            pRequest->uri());
+
+         Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
                                                        false, false,
             [pContext, ptrConnection, pRequest, proxyUrl, context, errorHandler, match]
@@ -1448,6 +1460,12 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
                }
             },
           errorHandler);
+
+         if (error)
+         {
+            error.addProperty("context", "Failed to get port token for request " + pRequest->uri());
+            LOG_ERROR(error);
+         }
          return;
       }
    }
