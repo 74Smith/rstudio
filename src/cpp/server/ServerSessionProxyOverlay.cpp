@@ -1429,11 +1429,10 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
          job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
                                                        false, false,
-            [pContext, ptrConnection, pRequest, proxyUrl, context, errorHandler]
+            [pContext, ptrConnection, pRequest, proxyUrl, context, errorHandler, match]
             (const rstudio::job_launcher::impls::JobPtr& pJob)
             {
                std::string portToken;
-               boost::smatch match;
                retrieveVSCodePortTokenFromJob(pContext->context().username,
                                              pContext->sessionIdentifier(),
                                              pJob,
