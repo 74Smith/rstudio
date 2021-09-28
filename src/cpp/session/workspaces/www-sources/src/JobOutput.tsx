@@ -13,7 +13,8 @@
  *
  */
 
-import * as React from 'react';
+import { IJobOutput } from "./client/Interface";
+import * as React from "react";
 
 interface IJobOutputProps {
    output: IJobOutput[];
@@ -23,7 +24,7 @@ interface IJobOutputProps {
 /**
  * JobOutput is a component that displays the streaming output from a job.
  */
-export default class JobOutput extends React.Component <IJobOutputProps, {}> {
+export default class JobOutput extends React.Component<IJobOutputProps> {
    private console: React.RefObject<HTMLDivElement>;
 
    constructor(props: IJobOutputProps) {
@@ -34,16 +35,16 @@ export default class JobOutput extends React.Component <IJobOutputProps, {}> {
 
    public render() {
       const outputs = this.props.output.map((o: IJobOutput, index: number): JSX.Element => {
-         return <span key={index} className={"job-output-" + o.outputType}>{o.output}</span>
+         return (
+            <span key={index} className={"job-output-" + o.outputType}>
+               {o.output}
+            </span>
+         );
       });
       return (
          <div className="job-output">
-           <div ref={this.console}>
-             {outputs}
-           </div>
-           {this.props.running && 
-             <div className="loader" />
-           }
+            <div ref={this.console}>{outputs}</div>
+            {this.props.running && <div className="loader" />}
          </div>
       );
    }

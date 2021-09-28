@@ -17,7 +17,7 @@ import * as React from 'react';
 import App from './App';
 import JobPage from './JobPage';
 
-class AppRoute extends React.Component <{}, {}> {
+class AppRoute extends React.Component {
    public render() {
 
       // Read querystring parameters

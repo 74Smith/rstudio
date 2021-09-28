@@ -13,12 +13,19 @@
  *
  */
 
+import {
+   IJob,
+   IJobOutput,
+   IJobResourceUtilization,
+   IJobResult,
+   IJobStatusUpdate
+} from './client/Interface';
 import * as React from 'react';
 import JobDetails from './JobDetails';
 import JobOutput from './JobOutput';
 import JobResources from './JobResources';
 import LoadSpinner from './LoadSpinner';
-import Model from './Model';
+import Model from './client/Model';
 
 interface IJobPageState {
    job: IJob | null;
@@ -37,7 +44,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    private model: Model;
    private output: React.RefObject<JobOutput>;
 
-   constructor(props: any) {
+   constructor(props: IJobPageProps) {
       super(props);
       this.model = new Model();
       this.output = React.createRef<JobOutput>();
@@ -46,7 +53,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
          job: null,
          output: [],
          resources: null
-     }
+      }
    }
 
    /**
@@ -57,24 +64,24 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
       return this.state.job === null ?
          ( <LoadSpinner />) :
          ( <div id="view" className="jobs-page container">
-             <div className="row">
+            <div className="row">
                <div>
                   <div>
                      <JobDetails job={this.state.job} embedded={false} /> 
                   </div>
                   <div className="job-output-header">
-                    <h3>Output</h3>
-                    { this.state.job.status === "Running" && (
-                       <div className="resources">
-                          <JobResources resources={this.state.resources} 
-                                        running={running}/> 
-                       </div>) }
+                     <h3>Output</h3>
+                     { this.state.job.status === "Running" && (
+                        <div className="resources">
+                           <JobResources resources={this.state.resources} 
+                              running={running}/> 
+                        </div>) }
                   </div>
                   <JobOutput ref={this.output} output={this.state.output} 
-                             running={running}/>
+                     running={running}/>
                </div>
-             </div>
-           </div>) 
+            </div>
+         </div>) 
    }
 
    public componentDidMount() {
@@ -125,7 +132,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
       this.model.startJobResourceStream(this.props.id, 
          (resources: IJobResourceUtilization) => {
             this.setState({"resources": resources});
-          });
+         });
    }
 }
 

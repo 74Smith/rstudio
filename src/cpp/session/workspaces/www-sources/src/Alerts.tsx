@@ -1,0 +1,188 @@
+import React, { RefObject } from "react";
+import { CSSTransition } from 'react-transition-group'
+import { useEffect, useState, useRef } from "react";
+import "./Alerts.css";
+
+export type AlertType = 'info' | 'warn' | 'error';
+
+export interface IAlertProps {
+   children?: React.ReactNode;
+   actions?: React.ReactNode;
+   title?: string;
+   description?: string;
+   onDismiss?: (hash: string) => void;
+   dismissText?: string;
+   type?: AlertType;
+}
+
+const alerts = new Map<string, IAlertProps>();
+const alertOrder = new Array<string>();
+
+function dismissAlert(hash: string) {
+   alerts.delete(hash);
+   const ind = alertOrder.findIndex(key => key === hash);
+   if (ind > -1) {
+      alertOrder.splice(ind, 1);
+   }
+   hooks.forEach(fn => fn())
+}
+
+/* CSSTransition updates */
+const heightZero = (ref: RefObject<HTMLDivElement>) => {
+   if (!ref.current) return;
+   ref.current.style.height = '0';
+}
+const heightToContent = (ref: RefObject<HTMLDivElement>) => {
+   if (!ref.current) return;
+   ref.current.style.height = `${(ref.current.children[0] as HTMLDivElement).offsetHeight}px`;
+}
+const heightUnset = (ref: RefObject<HTMLDivElement>) => {
+   if (!ref.current) return;
+   ref.current.style.height = '';
+}
+
+interface IAlertPropsInternal extends IAlertProps {
+   hash: string;
+}
+
+function Alert({ 
+   children,
+   actions,
+   title,
+   description,
+   hash,
+   onDismiss,
+   type = 'warn',
+   dismissText = 'Dismiss'
+}: IAlertPropsInternal): JSX.Element {
+
+   const [ show, setShow ] = useState(true);
+
+   const alertRef = useRef<HTMLDivElement>(null);
+
+   return (
+      <CSSTransition
+         in={ show }
+         appear
+         nodeRef={ alertRef }
+         timeout={ 500 }
+         unmountOnExit={ true }
+         onEnter={ ()=>heightZero(alertRef) }
+         onEntering={ ()=>heightToContent(alertRef) }
+         onEntered={ ()=>heightUnset(alertRef) }
+         onExit={ ()=>heightToContent(alertRef) }
+         onExiting={ ()=>heightZero(alertRef) }
+      >
+         <div className={`alert ${type}`} data-hash={hash} ref={alertRef}>
+            <div>
+               {title ? <div className="alert-title">{title}</div> : null}
+               {description ? <div className="alert-description">{
+                  description.split('\n').map((text, ind) => <p key={ind}>{text}</p>)
+               }</div> : null}
+               {children}
+               <div className="bottom-bar">
+                  { actions ? actions : null }
+                  <button 
+                     className="dismiss btn-primary"
+                     onClick={() => {
+                        setShow(false);
+                        setTimeout(() => {
+                           dismissAlert(hash);
+                        }, 500);
+                        onDismiss?.(hash);
+                     }}
+                  >
+                     {dismissText}
+                  </button>
+               </div>
+            </div>
+         </div>
+      </CSSTransition>
+   );
+}
+
+const hooks = new Array<() => void>();
+
+function Alerts(): JSX.Element {
+
+   const layerRef = useRef<HTMLDivElement>(null);
+   const [ alertOrderInternal, setAlertOrderInternal ] = useState<Array<string>>([])
+
+   useEffect(() => {
+      const hook = () => {
+         setAlertOrderInternal(alertOrder.slice())
+      };
+
+      hooks.push(hook)
+
+      return () => {
+         const ind = hooks.findIndex(fn => fn === hook);
+         if (ind > -1) {
+            hooks.splice(1, ind)
+         }
+      }
+   }, [])
+
+   return (
+      <div className="alerts-layer" ref={layerRef}>
+         {alertOrderInternal.map(hash => {
+            const value = alerts.get(hash);
+            return (
+               <Alert
+                  key={hash}
+                  hash={hash}
+                  {...value}
+               />
+            )
+         })}
+      </div>
+   );
+}
+
+export default function alert(props: IAlertProps): string {
+   let hash = "";
+   for (let a = 0; a < 12; a++) {
+      hash += Math.floor(Math.random() * 255)
+         .toString(16)
+         .padStart(2, '0')
+         .toUpperCase();
+   }
+   alerts.set(hash, props);
+   alertOrder.push(hash);
+   hooks.forEach(fn => fn())
+   return hash;
+}
+
+function alertInternal(title: string, description: string, type: AlertType, onDismiss?: (hash: string) => void): Promise<string> {
+   return new Promise(resolve => {
+      alert({
+         title,
+         description,
+         type,
+         onDismiss: (hash) => {
+            onDismiss?.(hash)
+            resolve(hash)
+         }
+      });
+   });
+}
+
+function info(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
+   return alertInternal(title, description, 'info', onDismiss);
+}
+
+function warn(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
+   return alertInternal(title, description, 'warn', onDismiss);
+}
+
+function error(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
+   return alertInternal(title, description, 'error', onDismiss);
+}
+
+export { 
+   Alerts,
+   dismissAlert,
+   info,
+   warn,
+   error
+}

@@ -14,13 +14,12 @@
  */
 
 import * as React from 'react';
-import DisplayModel from './DisplayModel';
+import DisplayModel from './client/DisplayModel';
 import Homepage from './Homepage';
 import LoadSpinner from './LoadSpinner';
-import Model from './Model';
+import Model from './client/Model';
 import RdpLaunch from './RdpLaunch'
-
-import "core-js"
+import CSSLoader from './CSSLoader';
 
 interface IAppProps {
    page: string;
@@ -48,7 +47,7 @@ class App extends React.Component <IAppProps, IAppState> {
       this.state = {
          display: null,
          transitioning: []
-     }
+      }
    }
 
    /**
@@ -58,19 +57,30 @@ class App extends React.Component <IAppProps, IAppState> {
       const onTransition = (sessionIds: string[]) => {
          this.setState({transitioning: sessionIds});
       };
-      return this.state.display === null ?
-         ( <LoadSpinner />) :
-         ( this.page === "home" ?
-            ( <Homepage display={this.state.display} 
-                        remote={this.model}
-                        transitioning={this.state.transitioning}
-                        onTransition={onTransition}
-                        resumeSession={this.resumeSession}
-                        projectId={this.projectId}/> ) :
-            ( <RdpLaunch display={this.state.display}
-                         remote={this.model}
-                         transitioning={this.state.transitioning}
-                         onTransition={onTransition}/>))
+      return (
+         <>
+            <CSSLoader />
+            {this.state.display === null ? (
+               <LoadSpinner />
+            ) : this.page === "home" ? (
+               <Homepage
+                  display={this.state.display}
+                  remote={this.model}
+                  transitioning={this.state.transitioning}
+                  onTransition={onTransition}
+                  resumeSession={this.resumeSession}
+                  projectId={this.projectId}
+               />
+            ) : (
+               <RdpLaunch
+                  display={this.state.display}
+                  remote={this.model}
+                  transitioning={this.state.transitioning}
+                  onTransition={onTransition}
+               />
+            )}
+         </>
+      );
    }
 
    public componentDidMount() {
@@ -78,7 +88,7 @@ class App extends React.Component <IAppProps, IAppState> {
       this.model.beginPoll((display: DisplayModel, updatedSessions: string[]) => {
 
          // When data is received, update our state
-         this.setState((state, props) => {
+         this.setState(() => {
             let transitioning = this.state.transitioning;
 
             if (updatedSessions.length === 0) {

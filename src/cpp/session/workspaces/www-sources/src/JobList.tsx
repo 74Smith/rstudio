@@ -13,28 +13,24 @@
  *
  */
 
-import * as React from 'react';
+import { IJob } from "./client/Interface";
+import * as React from "react";
 
-import JobDetails from "./JobDetails"
+import JobDetails from "./JobDetails";
 
 interface IJobListProps {
    jobs: IJob[];
 }
 
-export default class Session extends React.Component <IJobListProps, {}> {
-
-   constructor(props: any) {
+export default class Session extends React.Component<IJobListProps> {
+   constructor(props: IJobListProps) {
       super(props);
    }
 
    public render() {
       const jobs = this.props.jobs.map((j: IJob): JSX.Element => {
-         return <JobDetails key={j.id} job={j} embedded={true} />
+         return <JobDetails key={j.id} job={j} embedded={true} />;
       });
-      return (
-         <div className="job-list">
-            {jobs}
-         </div>
-      );
+      return <div className="job-list">{jobs}</div>;
    }
 }

@@ -13,72 +13,74 @@
  *
  */
 
-import * as React from 'react';
-import {getTruncatedString} from './utils';
+import { IJob } from "./client/Interface";
+import * as React from "react";
+import { getTruncatedString } from "./utils";
 
 interface IJobProps {
    job: IJob;
 }
 
-export default class Job extends React.Component <IJobProps, {}> {
+export default class Job extends React.Component<IJobProps> {
+   constructor(props: IJobProps) {
+      super(props);
+      this.navigate = this.navigate.bind(this);
+   }
 
-  constructor(props: any) {
-    super(props);
-    this.navigate = this.navigate.bind(this);
-  }
+   public render() {
+      const job = this.props.job;
+      const truncName = getTruncatedString(job.name);
 
-  public render() {
-    const job = this.props.job;
-    const truncName = getTruncatedString(job.name);
+      return (
+         <div
+            role="listitem"
+            aria-label={job.name}
+            className="listItem navigable"
+            onClick={this.navigate}
+         >
+            <div className="itemImage jobR" />
+            <div className="itemDetails">
+               <div className="itemHeader">
+                  <a className="itemTitle" href="#" title={job.name}>
+                     {truncName}
+                  </a>
+               </div>
 
-    return (
-      <div role="listitem" aria-label={job.name} className="listItem navigable" onClick={this.navigate}>
-        <div className="itemImage jobR" />
-        <div className="itemDetails">
+               <div className="itemMeta">
+                  <div className="itemInfo">
+                     <div className={`status-tag ${job.status.toLowerCase()}`}>
+                        <span className="uppercased">{job.status}</span>
+                     </div>
+                  </div>
 
-          <div className="itemHeader">
-            <a className="itemTitle" href='#' title={job.name}>{truncName}</a>
-          </div>
-
-          <div className="itemMeta">
-          
-            <div className="itemInfo">
-              <div className={`statusTag ${job.status.toLowerCase()}`}>
-                <span className="uppercased">{job.status}</span>
-              </div>
+                  <div className="itemInfo">
+                     <span className="chunk uppercased">
+                        <span className="label">
+                           submitted: {job.formatted.get("submissionTime")}
+                        </span>
+                     </span>
+                     <span className="chunk uppercased">
+                        <span className="label">cluster: {job.cluster}</span>
+                     </span>
+                  </div>
+               </div>
             </div>
+         </div>
+      );
+   }
 
-            <div className="itemInfo">
-              <span className="chunk uppercased">
-                <span className="label">submitted: {job.submission_formatted}</span>
-              </span>
-              <span className="chunk uppercased">
-                <span className="label">cluster: {job.cluster}</span>
-              </span>
-            </div>
+   // only have one job window open at a time, this breaks down if they navigate away
+   // but it works well enough otherwise
+   public navigate(e: React.MouseEvent<HTMLDivElement>) {
+      const job = this.props.job;
+      const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
 
-          </div>
+      if (window.JOB_WINDOW_HANDLE == null || !window.JOB_WINDOW_HANDLE.location.href) {
+         window.JOB_WINDOW_HANDLE = window.open(href, "_blank");
+      } else {
+         window.JOB_WINDOW_HANDLE.location.href = href;
+      }
 
-        </div>
-      </div>
-    );
-  }
-
-  // only have one job window open at a time, this breaks down if they navigate away
-  // but it works well enough otherwise
-  public navigate(e:any) {
-    const job = this.props.job;
-    const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
-
-    if ((window as any).JOB_WINDOW_HANDLE == null || !(window as any).JOB_WINDOW_HANDLE.location.href) {
-      (window as any).JOB_WINDOW_HANDLE = window.open(href, '_blank');
-    } else {
-      (window as any).JOB_WINDOW_HANDLE.location.href = href;
-    }
-
-    e.cancelBubble = true;
-    if (e.stopPropagation()) {
       e.stopPropagation();
-    }
-  }
+   }
 }

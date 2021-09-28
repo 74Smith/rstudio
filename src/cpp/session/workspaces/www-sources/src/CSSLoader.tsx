@@ -14,9 +14,10 @@
  */
 
 import * as React from 'react';
-import './server-pro-high-contrast.css';
+// import './server-pro-high-contrast.css';
 import './server-pro.css';
+import './themes.css';
 
-export default class CSSLoader extends React.Component <{}, {}> {
-  public render() { return null; }
+export default class CSSLoader extends React.Component {
+   public render() { return null; }
 }

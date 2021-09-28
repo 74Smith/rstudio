@@ -1,0 +1,110 @@
+div.alerts-layer {
+   z-index: 90;
+   position: absolute;
+   right: 0;
+   bottom: 0;
+   grid-area: main;
+   padding: 1em;
+   max-height: 100%;
+   overflow: auto;
+}
+
+div.alerts-layer:empty {
+   pointer-events: none;
+}
+
+div.alerts-layer .alert {
+   --alert-col: var(--primary);
+   --d-alert-col: var(--d-primary);
+   padding: 0;
+   pointer-events: all;
+   background-color: var(--grey93);
+   border: 1px solid var(--alert-col);
+   margin-bottom: 1em;
+   min-width: 256px;
+   width: 512px;
+   max-width: calc(100vw - 128px);
+   font-size: var(--font-regular);
+   box-shadow: 0 0 12px 0 rgba(0, 0, 0, var(--shadow-amt));
+   overflow: hidden;
+   transition: height 500ms var(--ease-out), margin-bottom 100ms, opacity 100ms;
+}
+
+div.alerts-layer .alert .btn-primary {
+   background-color: var(--alert-col);
+}
+
+div.alerts-layer .alert .btn-primary:hover {
+   background-color: var(--d-alert-col);
+}
+
+div.alerts-layer .alert.enter {
+   margin-bottom: 0;
+   opacity: 0;
+}
+
+div.alerts-layer .alert.enter-active {
+   margin-bottom: 1em;
+   opacity: 1;
+}
+
+div.alerts-layer .alert.exit-active {
+   margin-bottom: 0;
+   opacity: 0;
+   transition: height 400ms var(--ease-out), margin-bottom 100ms 400ms, opacity 100ms 300ms;
+}
+
+div.alerts-layer .alert > div {
+   padding: 1em;
+   position: relative;
+}
+
+div.alerts-layer .alert > div::before {
+   position: absolute;
+   pointer-events: none;
+   bottom: 1rem;
+   left: 1rem;
+   content: "\e086";
+   font-family: 'Glyphicons Halflings';
+   color: var(--alert-col);
+   font-size: 20px;
+}
+
+div.alerts-layer .alert.warn > div::before {
+   content: "\e209";
+}
+
+div.alerts-layer .alert.error > div::before {
+   content: "\e101";
+}
+
+div.alerts-layer .alert:last-child {
+   margin-bottom: 0;
+}
+
+div.alerts-layer .alert .alert-title {
+   font-size: var(--font-med);
+   margin-bottom: 0.5em;
+}
+
+div.alerts-layer .alert .bottom-bar{
+   margin-top: 1em;
+   display: flex;
+   justify-content: flex-end;
+   margin-left: 3em;
+}
+
+div.alerts-layer .alert.warn {
+   --alert-col: var(--gold);
+   --d-alert-col: var(--d-gold);
+}
+
+div.alerts-layer .alert.warn .btn-primary {
+   color: black;
+}
+
+div.alerts-layer .alert.error {
+   --alert-col: var(--red);
+   --d-alert-col: var(--d-red);
+}
+

@@ -13,6 +13,7 @@
  *
  */
 
+import {IJobResourceUtilization} from './client/Interface';
 import * as React from 'react';
 
 interface IJobResourcesProps {
@@ -23,7 +24,7 @@ interface IJobResourcesProps {
 /**
  * JobResources is a component that displays the streaming resource utilization from a job.
  */
-export default class JobResources extends React.Component <IJobResourcesProps, {}> {
+export default class JobResources extends React.Component <IJobResourcesProps> {
    constructor(props: IJobResourcesProps) {
       super(props);
    }

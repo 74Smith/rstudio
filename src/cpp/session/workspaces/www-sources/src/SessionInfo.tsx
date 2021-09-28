@@ -13,120 +13,85 @@
  *
  */
 
-import * as React from 'react';
+import { 
+   IJob,
+   ISession,
+   ISessionJobResult 
+} from "./client/Interface";
+import React from "react";
+import { useState, useEffect } from "react";
 
-import JobList from "./JobList"
-import Model from "./Model"
-import SessionDetails from "./SessionDetails"
+import JobList from "./JobList";
+import Model from "./client/Model";
+import SessionDetails from "./SessionDetails";
+import Modal, { IModalProps } from "./comps/Modal";
+import TabPanel, { Tab } from "./comps/TabPanel";
 
-interface ISessionInfoProps {
-   session: ISessionFormatted;
+export interface ISessionInfoProps extends IModalProps {
+   session?: ISession;
    remote: Model;
 }
 
-interface ISessionInfoState {
-   jobs: IJob[] | null;
-   job_error: string;
-}
+export default function SessionInfo({
+   session,
+   remote,
+   ...modalProps
+}: ISessionInfoProps): JSX.Element {
+   const [jobs, setJobs] = useState<Array<IJob>>(session?.jobs || []);
+   const [jobError, setJobError] = useState("");
 
-export default class SessionInfo extends React.Component <ISessionInfoProps, ISessionInfoState> {
-   private modal: React.RefObject<HTMLDivElement>;
-
-   constructor(props: any) {
-      super(props);
-      this.state = { 
-         job_error: "",
-         jobs: null, 
-      };
-
-      this.show = this.show.bind(this);
-      this.modal = React.createRef<HTMLDivElement>();
-   }
-
-   public render() {
-      const session = this.props.session;
-
-      let jobs: IJob[] | null = null;
-      if (this.state.jobs !== null) {
-         jobs = this.state.jobs.sort((a: IJob, b: IJob) => 
-            (new Date(b.submissionTime) > new Date(a.submissionTime)) ? 1 : -1
-         );
+   useEffect(() => {
+      if (!session) {
+         return;
       }
 
-      return(
-       <div className="modal fade" ref={this.modal} tabIndex={ -1 } role="dialog">
-         <div className="modal-dialog" role="document">
-           <div className="rstudio-modal modal-content">
-             <div className="modal-header">
-               <button id="sessionInfoCancelBtn" type="button" className="close" data-dismiss="modal" aria-label="Cancel"><span aria-hidden="true">&times;</span></button>
-               <h4 className="modal-title">Session Info: {session.display_name}</h4>
-             </div>
-             <div className="modal-body">
-               { !session.jobs &&
-                  <SessionDetails session={session} /> } 
-               { session.jobs && 
-                  <div className="session-info-tabs">
-                     <ul className="nav nav-tabs">
-                        <li role="presentation" className="active">
-                           <a href={ "#session-" + session.id + "-details" }
-                              aria-controls={ "session" + session.id + "-details" }
-                              role="tab" data-toggle="tab">Session</a>
-                        </li>
-                        <li role="presentation">
-                           <a href={ "#session-" + session.id + "-jobs" }
-                              aria-controls={ "job" + session.id + "-details" }
-                              role="tab" data-toggle="tab">Jobs</a>
-                        </li>
-                     </ul>
-                     <div className="tab-content">
-                        <div role="tabpanel" className="tab-pane active"
-                             id={ "session-" + session.id + "-details"} >
-                           <SessionDetails session={session} />
-                        </div>
-                        <div role="tabpanel" className="tab-pane"
-                             id={ "session-" + session.id + "-jobs"} >
-                          {this.state.job_error && 
-                             <span className="error">{this.state.job_error}</span>
-                          }
-                          {jobs === null &&
-                             <span className="loading">Loading jobs...</span>
-                          }
-                          {jobs !== null &&
-                             <JobList jobs={jobs} />
-                          }
-                        </div>
-                     </div>
-                  </div>
-               }
-             </div>
-             <div className="modal-footer">
-               <button id="sessionInfoOkBtn" type="button" className="btn btn-primary" data-dismiss="modal">
-                 OK
-               </button>
-             </div>
-           </div>
-         </div>
-       </div>
+      if (Array.isArray(session.jobs)) {
+         setJobs(
+            session.jobs.sort((a: IJob, b: IJob) =>
+               new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
+            )
+         );
+      }
+   }, [session]);
+
+   useEffect(() => {
+      if (!session) {
+         return;
+      }
+
+      remote.getSessionJobs(
+         session,
+         (result: ISessionJobResult) => {
+            setJobs(result.jobs);
+         },
+         (error: string) => {
+            setJobs([]);
+            setJobError(error);
+         }
+      );
+   }, [remote, session]);
+
+   if (!session) {
+      return (
+         <Modal {...{ ...modalProps, title: 'Session' }}/>
       );
    }
 
-   public show(): void {
-      if (this.modal.current !== null) {
-         $(this.modal.current).modal("show");
-
-         // Get an updated list of jobs 
-         this.props.remote.getSessionJobs(this.props.session, 
-            (result: ISessionJobResult) => {
-               this.setState({
-                  jobs: result.jobs
-               });
-            },
-            (error: string) => {
-               this.setState({
-                  job_error: error,
-                  jobs: [],
-               });
-            });
-      }
-   }
+   return (
+      <Modal {...{ ...modalProps, title: session?.display_name || 'Session' }}>
+         {!session.jobs && <SessionDetails session={session} />}
+         {session.jobs && (
+            <TabPanel>
+               <Tab title="Session">
+                  <SessionDetails session={session} />
+               </Tab>
+               <Tab title="Jobs">
+                  {jobError && <span className="error">{jobError}</span>}
+                  {jobs === null && <span className="loading">Loading jobs...</span>}
+                  {jobs !== null && <JobList jobs={jobs} />}
+               </Tab>
+            </TabPanel>
+         )}
+      </Modal>
+   );
 }

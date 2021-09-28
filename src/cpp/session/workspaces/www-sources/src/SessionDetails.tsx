@@ -13,17 +13,14 @@
  *
  */
 
+import { ISession } from './client/Interface';
 import * as React from 'react';
 
 interface ISessionDetailsProps {
-   session: ISessionFormatted;
+   session: ISession;
 }
 
-export default class Session extends React.Component <ISessionDetailsProps, {}> {
-
-   constructor(props: any) {
-      super(props);
-   }
+export default class Session extends React.Component <ISessionDetailsProps> {
 
    public render() {
       const session = this.props.session;
@@ -48,56 +45,82 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
 
       return (
          <table className="session-details">
-            <tr>
-               <th>Name</th>
-               <td>{session.display_name}
-               </td>
-            </tr>
-            { session.job_name && 
-            <tr>
-               <th>Job Name</th>
-               <td>{session.job_name}</td>
-            </tr>
-            }
-            { session.working_dir && 
-            <tr>
-               <th>Working Dir</th>
-               <td>{session.working_dir}</td>
-            </tr>
-            }
-            { session.r_version &&
-            <tr>
-               <th>R Version</th>
-               <td>R {session.r_version} 
-                   {session.r_version_label ? "(" + session.r_version_label + ")" : ""}
-               </td>
-            </tr>
-            }
-            <tr>
-               <th>Status</th>
-               <td>{status.join(", ")}</td>
-            </tr>
-            { suspended &&
+            <tbody>
                <tr>
-                  <th>Suspended Size</th>
-                  <td>{session.suspend_size_formatted}</td>
+                  <th>Name</th>
+                  <td>{session.display_name}
+                  </td>
                </tr>
-            }
-            <tr>
-               <th>Created</th>
-               <td>{session.created_formatted}</td>
-            </tr>
-            { session.last_used_formatted && 
-            <tr>
-               <th>Last Used</th>
-               <td>{session.last_used_formatted}</td>
-            </tr>
-            }
-            { renderOpenInRDPLink &&
-            <tr>
-              <th><span className="infoIcon glyphicon glyphicon-modal-window"/><a href={"download_session/" + session.display_name_formatted + ".rdprsp?sessionUrl=" + sessionUrl} download={session.display_name_formatted + "_session.rdprsp"}>Open session in RStudio Desktop Pro</a></th>
-            </tr>
-            }
+               { session.job_name ? 
+                  <tr>
+                     <th>Job Name</th>
+                     <td>{session.job_name}</td>
+                  </tr>
+                  :
+                  null
+               }
+               { session.working_dir ?
+                  <tr>
+                     <th>Working Dir</th>
+                     <td>{session.working_dir}</td>
+                  </tr>
+                  :
+                  null
+               }
+               { session.r_version ?
+                  <tr>
+                     <th>R Version</th>
+                     <td>R {session.r_version} 
+                        {session.r_version_label ? "(" + session.r_version_label + ")" : ""}
+                     </td>
+                  </tr>
+                  :
+                  null
+               }
+               <tr>
+                  <th>Status</th>
+                  <td>{status.join(", ")}</td>
+               </tr>
+               { suspended ?
+                  <tr>
+                     <th>Suspended Size</th>
+                     <td>{session.formatted.get("suspend_size")}</td>
+                  </tr>
+                  :
+                  null
+               }
+               <tr>
+                  <th>Created</th>
+                  <td>{session.formatted.get("created")}</td>
+               </tr>
+               { session.formatted.get("last_used") ?
+                  <tr>
+                     <th>Last Used</th>
+                     <td>{session.formatted.get("last_used")}</td>
+                  </tr>
+                  :
+                  null
+               }
+               { renderOpenInRDPLink ?
+                  <tr>
+                     <th>
+                        <span className="infoIcon glyphicon glyphicon-modal-window"/>
+                        <a 
+                           href={"download_session/" + 
+                          (session.formatted.get("display_name") as string) +
+                          ".rdprsp?sessionUrl=" +
+                          sessionUrl} 
+                           download={(session.formatted.get("display_name") as string) +
+                          "_session.rdprsp"}
+                        >
+                       Open session in RStudio Desktop Pro
+                        </a>
+                     </th>
+                  </tr>
+                  :
+                  null
+               }
+            </tbody>
          </table>
       );
    }

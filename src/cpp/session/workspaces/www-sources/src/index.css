@@ -549,9 +549,9 @@ input[type="checkbox"].task-checkbox
 
 .job-details tr th, .job-output-header h3, .job-output-header strong {
     padding-left: 0px;
-    font-size: 12px;
+    font-size: var(--font-size-small);
     text-transform: uppercase;
-    color: #505050;
+    color: var(--grey50);
 }
 
 .job-output-header {

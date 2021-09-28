@@ -1,0 +1,49 @@
+.rstudio-tab-panel .tab-line {
+   display: flex;
+   overflow: hidden;
+   border-radius: 4px 4px 0 0;
+}
+
+.rstudio-tab-panel .tab-title {
+   padding: 1em;
+   cursor: pointer;
+   border-bottom: 1px solid var(--grey68);
+   flex: 1;
+   display: flex;
+   justify-content: center;
+   transition: background-color 150ms, border-color 150ms
+}
+
+.rstudio-tab-panel .tab-title:hover {
+   background-color: var(--grey87);
+}
+
+.rstudio-tab-panel .tab-title:not(.active):hover {
+   border-color: var(--grey68);
+   border-width: 3px;
+}
+
+.rstudio-tab-panel .tab-title.active {
+   border-color: var(--primary);
+   border-width: 3px;
+}
+
+.rstudio-tab-panel .tab-body {
+   min-height: max-content;
+   display: flex;
+   position: relative;
+}
+
+.rstudio-tab-panel .tab-wrapper {
+  visibility: hidden;
+  /* hack to get flex items to stack properly */
+  margin-right: -100%;
+  width: 100%;
+  min-height: 128px;
+  max-height: calc(100vh - 512px);
+  overflow: auto;
+}
+
+.rstudio-tab-panel .tab-wrapper.active {
+  visibility: unset;
+}

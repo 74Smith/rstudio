@@ -13,16 +13,16 @@
  *
  */
 
-import * as React from 'react';
+import { IJob } from "./client/Interface";
+import * as React from "react";
 
 interface IJobDetailsProps {
    job: IJob;
    embedded: boolean;
 }
 
-export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
-
-   constructor(props: any) {
+export default class JobDetails extends React.Component<IJobDetailsProps> {
+   constructor(props: IJobDetailsProps) {
       super(props);
       this.navigate = this.navigate.bind(this);
    }
@@ -30,19 +30,26 @@ export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
    public render() {
       const job = this.props.job;
       const tags = job.tags.map((s: string): JSX.Element => {
-         return <span className="tag" key={s}><span className="glyphicon glyphicon-tag" />{s}</span>
+         return (
+            <span className="tag" key={s}>
+               <span className="glyphicon glyphicon-tag" />
+               {s}
+            </span>
+         );
       });
       const limits = job.resourceLimits.map((r: ResourceLimit): JSX.Element => {
          return (
             <span className="limit" key={r.type}>
-             {r.type}: {r.value}
-            </span>);
+               {r.type}: {r.value}
+            </span>
+         );
       });
       const constraints = job.placementConstraints.map((p: PlacementConstraint): JSX.Element => {
          return (
             <span className="constraint" key={p.name}>
-             {p.name}: {p.value}
-            </span>);
+               {p.name}: {p.value}
+            </span>
+         );
       });
       const queues = job.queues ? job.queues.join(", ") : "";
       const submitted = new Date(job.submissionTime);
@@ -51,117 +58,125 @@ export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
       return (
          <div className="job-details">
             <div className="job-status-badge">
-              <div className={"job-status " + job.status}>{job.status}</div>
-                {this.props.embedded && 
+               <div className={"job-status " + job.status}>{job.status}</div>
+               {this.props.embedded && (
                   <a href="#" title={job.name} onClick={this.navigate}>
-                    Details <span className="glyphicon glyphicon-new-window" />
+                     Details <span className="glyphicon glyphicon-new-window" />
                   </a>
-                }
-              </div>
-            <h3>
-              {job.name}
-            </h3>
+               )}
+            </div>
+            <h3>{job.name}</h3>
             <table>
-               {job.cluster && 
+               <tbody>
+                  {job.cluster ? (
+                     <tr>
+                        <th>Cluster</th>
+                        <td>{job.cluster}</td>
+                     </tr>
+                  ) : null}
+                  {job.status ? (
+                     <tr>
+                        <th>Status</th>
+                        <td>
+                           <span className={clazz}>
+                              <span className="status"></span>
+                              {job.status}
+                           </span>
+                        </td>
+                     </tr>
+                  ) : null}
+                  {typeof job.exitCode === "number" ? (
+                     <tr>
+                        <th>Exit Code</th>
+                        <td>{job.exitCode}</td>
+                     </tr>
+                  ) : null}
+                  {job.statusMessage ? (
+                     <tr>
+                        <th>Status</th>
+                        <td>{job.statusMessage}</td>
+                     </tr>
+                  ) : null}
+                  {job.container && job.container.image ? (
+                     <tr>
+                        <th>Image</th>
+                        <td>{job.container.image}</td>
+                     </tr>
+                  ) : null}
                   <tr>
-                     <th>Cluster</th>
-                     <td>{job.cluster}</td>
+                     <th>Submitted</th>
+                     <td>{submitted.toLocaleString()}</td>
                   </tr>
-               }
-               {job.status && 
+                  {job.workingDirectory ? (
+                     <tr>
+                        <th>Working Dir</th>
+                        <td>{job.workingDirectory}</td>
+                     </tr>
+                  ) : null}
+                  {job.command ? (
+                     <tr>
+                        <th>Command</th>
+                        <td>
+                           <code>{job.command}</code>
+                        </td>
+                     </tr>
+                  ) : null}
+                  {job.exe ? (
+                     <tr>
+                        <th>Executable</th>
+                        <td>
+                           <code>{job.exe}</code>
+                        </td>
+                     </tr>
+                  ) : null}
+                  {job.args ? (
+                     <tr>
+                        <th>Arguments</th>
+                        <td>
+                           <code>{job.args.join(" ")}</code>
+                        </td>
+                     </tr>
+                  ) : null}
                   <tr>
-                     <th>Status</th>
-                     <td><span className={clazz}><span className="status"></span>{job.status}</span></td>
+                     <th>Tags</th>
+                     <td>{tags}</td>
                   </tr>
-               }
-               {typeof(job.exitCode) === "number" && 
-                  <tr>
-                     <th>Exit Code</th>
-                     <td>{job.exitCode}</td>
-                  </tr>
-               }
-               {job.statusMessage && 
-                  <tr>
-                     <th>Status</th>
-                     <td>{job.statusMessage}</td>
-                  </tr>
-               }
-               {job.container && job.container.image &&
-                  <tr>
-                     <th>Image</th>
-                     <td>{job.container.image}</td>
-                  </tr>
-               }
-               <tr>
-                  <th>Submitted</th>
-                  <td>{submitted.toLocaleString()}</td>
-               </tr>
-               {job.workingDirectory && 
-                  <tr>
-                     <th>Working Dir</th>
-                     <td>{job.workingDirectory}</td>
-                  </tr>
-               }
-               {job.command && 
-                  <tr>
-                     <th>Command</th>
-                     <td><code>{job.command}</code></td>
-                  </tr>
-               }
-               {job.exe && 
-                  <tr>
-                     <th>Executable</th>
-                     <td><code>{job.exe}</code></td>
-                  </tr>
-               }
-               {job.args && 
-                  <tr>
-                     <th>Arguments</th>
-                     <td><code>{job.args.join(" ")}</code></td>
-                  </tr>
-               }
-               <tr>
-                  <th>Tags</th>
-                  <td>{tags}</td>
-               </tr>
-               {limits && limits.length > 0 &&
-                  <tr>
-                     <th>Limits</th>
-                     <td>{limits}</td>
-                  </tr>
-               }
-               {constraints && constraints.length > 0 &&
-                  <tr>
-                     <th>Constraints</th>
-                     <td>{constraints}</td>
-                  </tr>
-               }
-               {queues && 
-                  <tr>
-                     <th>Queues</th>
-                     <td>{queues}</td>
-                  </tr>
-               }
+                  {limits && limits.length > 0 ? (
+                     <tr>
+                        <th>Limits</th>
+                        <td>{limits}</td>
+                     </tr>
+                  ) : null}
+                  {constraints && constraints.length > 0 ? (
+                     <tr>
+                        <th>Constraints</th>
+                        <td>{constraints}</td>
+                     </tr>
+                  ) : null}
+                  {queues ? (
+                     <tr>
+                        <th>Queues</th>
+                        <td>{queues}</td>
+                     </tr>
+                  ) : null}
+               </tbody>
             </table>
          </div>
       );
    }
 
-  // only have one job window open at a time, this breaks down if they navigate away
-  // but it works well enough otherwise
-  public navigate(e:any) {
-    const job = this.props.job;
-    const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
+   // only have one job window open at a time, this breaks down if they navigate away
+   // but it works well enough otherwise
+   public navigate(e: React.MouseEvent<HTMLAnchorElement>) {
+      const job = this.props.job;
+      const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
 
-    if ((window as any).JOB_WINDOW_HANDLE == null || !(window as any).JOB_WINDOW_HANDLE.location.href) {
-      (window as any).JOB_WINDOW_HANDLE = window.open(href, '_blank');
-    } else {
-      (window as any).JOB_WINDOW_HANDLE.location.href = href;
-    }
+      if (window.JOB_WINDOW_HANDLE == null || !window.JOB_WINDOW_HANDLE.location.href) {
+         window.JOB_WINDOW_HANDLE = window.open(href, "_blank");
+      } else {
+         window.JOB_WINDOW_HANDLE.location.href = href;
+      }
 
-    e.cancelBubble = true;
-    if (e.stopPropagation()) {
       e.stopPropagation();
-    }
-  }
+   }
 }
