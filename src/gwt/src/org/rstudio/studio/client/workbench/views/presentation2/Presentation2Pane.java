@@ -74,6 +74,10 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
    {
       toolbar_ = new Toolbar("Presentation Toolbar");
       
+      toolbar_.addLeftWidget(commands_.presentation2Prev().createToolbarButton());
+      toolbar_.addLeftWidget(commands_.presentation2Next().createToolbarButton());
+      toolbar_.addLeftSeparator();
+      
       toolbar_.addLeftWidget(commands_.presentation2ViewInBrowser().createToolbarButton());
       toolbar_.addLeftSeparator();
       toolbar_.addLeftWidget(commands_.presentation2Print().createToolbarButton());
@@ -95,9 +99,6 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
    protected SecondaryToolbar createSecondaryToolbar()
    {
       SecondaryToolbar toolbar = new SecondaryToolbar("Presentation Slides Toolbar");
-      toolbar.addLeftWidget(commands_.presentation2Prev().createToolbarButton());
-      toolbar.addLeftWidget(commands_.presentation2Next().createToolbarButton());
-      toolbar.addLeftSeparator();
       toolbar.addLeftWidget(commands_.presentation2Home().createToolbarButton());
       toolbar.addLeftSeparator();
       slidesMenuLabel_ = new Label();
@@ -105,7 +106,7 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
       slidesMenuLabel_.addStyleName(ThemeResources.INSTANCE.themeStyles().toolbarButtonLabel());   
       slidesMenu_ = new SlidesPopupMenu();
       slidesMenuWidget_ = toolbar.addLeftPopupMenu(slidesMenuLabel_, slidesMenu_);
-      slidesMenuWidget_.getElement().getStyle().setMarginTop(-1, Unit.PX);
+      slidesMenuWidget_.getElement().getStyle().setMarginTop(-4, Unit.PX);
       toolbar.addLeftSeparator();
       toolbar.addLeftWidget(commands_.presentation2Edit().createToolbarButton());
       return toolbar;
@@ -135,8 +136,8 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
       if (width == 0)
          return;
       
-      slidesMenuLabel_.getElement().getStyle().setProperty("maxWidth", (width - 160) + "px");
-      slidesMenuWidget_.getElement().getStyle().setProperty("maxWidth", (width - 130) + "px");
+      slidesMenuLabel_.getElement().getStyle().setProperty("maxWidth", (width - 130) + "px");
+      slidesMenuWidget_.getElement().getStyle().setProperty("maxWidth", (width - 100) + "px");
    
    }
    
@@ -200,10 +201,21 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
    }
    
    @Override
-   public void init(JsArray<RevealSlide> slides)
+   public boolean connected()
+   {
+      return source_ != null;
+   }
+   
+   @Override
+   public void init(JsArray<RevealSlide> slides, int slideIndex)
    {
       // save slides (for creating slide caption)
       activeSlides_ = slides;
+      
+      // navigate to initial slide
+      RevealSlide intialSlide = activeSlides_.get(slideIndex);
+      if (intialSlide != null)
+         postRevealMessage("slide", intialSlide);   
       
       // populate the menu
       slidesMenu_.clearItems();
@@ -231,31 +243,6 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
       setSecondaryToolbarVisible(true);
    }
 
-
-   @Override
-   public void change(RevealSlide slide)
-   { 
-      // determine slide index
-      int slideIndex = 0;
-      int totalSlides = activeSlides_.length();
-      for (int i=0; i<totalSlides; i++)
-      {
-         if (activeSlides_.get(i).hasSameIndices(slide))
-         {
-            slideIndex = i + 1;
-            break;
-         }
-      }
-      
-      // form title (use index if we have one)
-      String title = slideTitle(slide.getTitle());
-      if (slideIndex > 0)
-         title = title + " (" + slideIndex + "/" + totalSlides + ")";
-      
-      // set title
-      slidesMenuLabel_.setText(title);
-   }
-   
    
    @Override
    public void clear()
@@ -335,6 +322,32 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
       }
    }
    
+   private int slideChanged(RevealSlide slide)
+   { 
+      // determine slide index
+      int slideIndex = 0;
+      int totalSlides = activeSlides_.length();
+      for (int i=0; i<totalSlides; i++)
+      {
+         if (activeSlides_.get(i).hasSameIndices(slide))
+         {
+            slideIndex = i;
+            break;
+         }
+      }
+      
+      // form title (use index if we have one)
+      String title = slideTitle(slide.getTitle());
+      title = title + " (" + (slideIndex+1) + "/" + totalSlides + ")";
+      
+      // set title
+      slidesMenuLabel_.setText(title);
+      
+      // return slide index
+      return slideIndex;
+   }
+   
+   
    private native void initializeEvents() /*-{  
       var self = this;
       var callback = $entry(function(event) {
@@ -351,17 +364,17 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
    private void onMessage(JavaScriptObject source, String origin, RevealMessage message) 
    {    
       // check to see if the message originated from the same origin
-      if (activeUrl_ == null || !activeUrl_.startsWith(origin))
+      if (activeUrl_ == null || !activeUrl_.startsWith(origin) || source == null || origin== null)
          return;
         
-      // record source and origin for sending messages back
-      source_ = source;
-      origin_ = origin;
-      
       final String kRevealMessagePrefix = "reveal-";
       if (message.getMessage() != null &&
           message.getMessage().startsWith(kRevealMessagePrefix))
       {
+         // record source and origin for sending messages back
+         source_ = source;
+         origin_ = origin;
+         
          String type = message.getMessage().replaceFirst(kRevealMessagePrefix, "");
          if (type == "init")
          {
@@ -369,7 +382,11 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
          }
          else if (type == "slidechange")
          {
-            handlerManager_.fireEvent(new PresentationSlideChangeEvent(message.getData().cast()));
+            PresentationSlideChangeEvent.Data data = message.getData().cast();
+            int slideIndex = slideChanged(data.getSlide());
+            handlerManager_.fireEvent(new PresentationSlideChangeEvent(
+              PresentationSlideChangeEvent.Data.withSlideIndex(data,  slideIndex)
+            ));
          }  
          else if (type == "hashchange")
          {
@@ -414,5 +431,4 @@ public class Presentation2Pane extends WorkbenchPane implements Presentation2.Di
    private RStudioFrame frame_;
   
    private HandlerManager handlerManager_ = new HandlerManager(this);
-
 }

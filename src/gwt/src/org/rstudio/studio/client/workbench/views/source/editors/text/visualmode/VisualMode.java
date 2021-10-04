@@ -37,6 +37,7 @@ import org.rstudio.core.client.widget.images.ProgressImages;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.Value;
+import org.rstudio.studio.client.common.presentation2.model.PresentationEditorLocation;
 import org.rstudio.studio.client.palette.model.CommandPaletteEntryProvider;
 import org.rstudio.studio.client.palette.model.CommandPaletteEntrySource;
 import org.rstudio.studio.client.panmirror.PanmirrorChanges;
@@ -973,6 +974,16 @@ public class VisualMode implements VisualModeEditorSync,
       return true;
    }
    
+   public PresentationEditorLocation getPresentationEditorLocation()
+   {
+      return panmirror_.getPresentationEditorLocation();
+   }
+   
+   public void navigateToPresentationEditorLocation(PresentationEditorLocation location)
+   {
+      panmirror_.navigateToPresentationEditorLocation(location);
+   }
+   
    public void activateDevTools()
    {
       withPanmirror(() -> {
@@ -1397,6 +1408,10 @@ public class VisualMode implements VisualModeEditorSync,
     */
    private void syncStatusBarLocation()
    {
+      // bail if no panmirror
+      if (panmirror_ == null)
+         return;
+      
       // Get the current outline so we can look up details of the selection
       PanmirrorOutlineItem[] items = panmirror_.getOutline();
       String targetId = panmirror_.getSelection().navigation_id;
