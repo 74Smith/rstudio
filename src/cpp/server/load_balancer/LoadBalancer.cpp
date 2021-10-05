@@ -550,21 +550,25 @@ Error initialize()
 
       // schedule distributed event to announce ourselves to the other nodes
       // once the http server is started
-      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-         boost::posix_time::seconds(5), 
-         []()
-         {
-            Error error = distributeNodeStatus();
-            if (error)
-            {
-               error.addProperty("description",
-                  "Attempt to notify other nodes of this node's status failed.");
-               LOG_ERROR(error);
-            }
-            return false;
-         },
-         true
-      )));
+      // scheduling this during verifyInstallation will cause rsession to hang
+      if (!options().verifyInstallation())
+      {
+        scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+           boost::posix_time::seconds(5), 
+           []()
+           {
+              Error error = distributeNodeStatus();
+              if (error)
+              {
+                 error.addProperty("description",
+                    "Attempt to notify other nodes of this node's status failed.");
+                 LOG_ERROR(error);
+              }
+              return false;
+           },
+           true
+        )));
+      }
    }
 
    return Success();
