@@ -1,6 +1,7 @@
-import * as React from "react";
-import * as ReactDOM from "react-dom";
-import AppRoute from "./AppRoute";
+import React from 'react';
+import ReactDOM from 'react-dom';
+import AppRoute from './AppRoute';
+import { setCurrentTheme } from './comps/ThemeControl';
 
 // IE-friendly CSS link loading to allow for serverless theming
 // This is currently just hardcoded for default and high-contrast
@@ -9,21 +10,11 @@ import AppRoute from "./AppRoute";
 // CSS so by appending this to the end of the <head> element it takes
 // priority.
 
-let theme = "";
-
-if (window.location.href.indexOf("high-contrast=0") !== -1) {
-   window.localStorage.setItem("theme", theme);
-} else if (window.location.href.indexOf("high-contrast=1") !== -1) {
-   theme = "high-contrast";
-   window.localStorage.setItem("theme", theme);
-} else if (window.location.href.indexOf("dark-mode=1") !== -1) {
-   theme = "dark-mode";
-   window.localStorage.setItem("theme", theme);
-}
+const theme = window.localStorage.getItem('theme');
 
 if (theme) {
-   document.body.classList.add(theme);
+  setCurrentTheme(theme || 'default');
 }
 
-ReactDOM.render(<AppRoute />, document.getElementById("app") as HTMLElement);
+ReactDOM.render(<AppRoute />, document.getElementById('app') as HTMLElement);
 

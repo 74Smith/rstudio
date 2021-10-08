@@ -64,18 +64,18 @@ div.alerts-layer .alert > div::before {
    pointer-events: none;
    bottom: 1rem;
    left: 1rem;
-   content: "\e086";
-   font-family: 'Glyphicons Halflings';
+   content: "\f332";
+   font-family: "bootstrap-icons";
    color: var(--alert-col);
    font-size: 20px;
 }
 
 div.alerts-layer .alert.warn > div::before {
-   content: "\e209";
+   content: "\f33a";
 }
 
 div.alerts-layer .alert.error > div::before {
-   content: "\e101";
+   content: "\f336";
 }
 
 div.alerts-layer .alert:last-child {
@@ -106,5 +106,6 @@ div.alerts-layer .alert.warn .btn-primary {
 div.alerts-layer .alert.error {
    --alert-col: var(--red);
    --d-alert-col: var(--d-red);
+   --primary-fg: black;
 }
 

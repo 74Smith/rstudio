@@ -13,33 +13,33 @@
  *
  */
 
-import * as React from 'react';
+import React from 'react';
 
 export default class Session extends React.Component {
 
-   public render() {
-      return (
-         <div>
-            <div className="listItem navigable">
-               <div className="itemImage rstudio" />
-               <div className="itemDetails">
+  public render() {
+    return (
+      <div>
+        <div className="listItem navigable">
+          <div className="itemImage rstudio" />
+          <div className="itemDetails">
 
-                  <div className="itemHeader">
-                     <a className="itemTitle" href="#">New Session</a>
-                  </div>
-
-                  <div className="itemMeta">
-                     <div className="itemInfo">
-                        <span className="chunk">
-                  Create a new session
-                        </span>
-                     </div>
-
-                  </div>
-
-               </div>
+            <div className="itemHeader">
+              <a className="itemTitle" href="#">New Session</a>
             </div>
-         </div>
-      );
-   }
+
+            <div className="itemMeta">
+              <div className="itemInfo">
+                <span className="chunk">
+                  Create a new session
+                </span>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </div>
+    );
+  }
 }

@@ -1,6 +1,7 @@
 .rstudio-modal.modal-content {
   border: 1px solid rgba(var(--black-s), 0.3);
   background-color: var(--white);
+  font-size: var(--font-regular);
 }
 
 div.rstudio-modal.modal-layer {
@@ -28,6 +29,9 @@ div.rstudio-modal.modal-layer.visible {
 
 div.modal-dialog {
    display: none;
+   width: 60vh;
+   min-width: 400px;
+   max-width: calc(100vh - 128px);
 }
 
 div.modal-dialog.visible {

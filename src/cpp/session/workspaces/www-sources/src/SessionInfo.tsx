@@ -14,18 +14,18 @@
  */
 
 import { 
-   IJob,
-   ISession,
-   ISessionJobResult 
-} from "./client/Interface";
-import React from "react";
-import { useState, useEffect } from "react";
+  IJob,
+  ISession,
+  ISessionJobResult 
+} from './client/Interface';
+import React from 'react';
+import { useState, useEffect } from 'react';
 
-import JobList from "./JobList";
-import Model from "./client/Model";
-import SessionDetails from "./SessionDetails";
-import Modal, { IModalProps } from "./comps/Modal";
-import TabPanel, { Tab } from "./comps/TabPanel";
+import JobList from './JobList';
+import Model from './client/Model';
+import SessionDetails from './SessionDetails';
+import Modal, { IModalProps } from './comps/Modal';
+import TabPanel, { Tab } from './comps/TabPanel';
 
 export interface ISessionInfoProps extends IModalProps {
    session?: ISession;
@@ -33,65 +33,67 @@ export interface ISessionInfoProps extends IModalProps {
 }
 
 export default function SessionInfo({
-   session,
-   remote,
-   ...modalProps
+  session,
+  remote,
+  ...modalProps
 }: ISessionInfoProps): JSX.Element {
-   const [jobs, setJobs] = useState<Array<IJob>>(session?.jobs || []);
-   const [jobError, setJobError] = useState("");
+  const [ jobs, setJobs ] = useState<Array<IJob>>(session?.jobs || []);
+  const [ jobError, setJobError ] = useState('');
 
-   useEffect(() => {
-      if (!session) {
-         return;
-      }
+  useEffect(() => {
+    if (!session) {
+      return;
+    }
 
-      if (Array.isArray(session.jobs)) {
-         setJobs(
-            session.jobs.sort((a: IJob, b: IJob) =>
-               new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
-            )
-         );
-      }
-   }, [session]);
-
-   useEffect(() => {
-      if (!session) {
-         return;
-      }
-
-      remote.getSessionJobs(
-         session,
-         (result: ISessionJobResult) => {
-            setJobs(result.jobs);
-         },
-         (error: string) => {
-            setJobs([]);
-            setJobError(error);
-         }
+    if (Array.isArray(session.jobs)) {
+      setJobs(
+        session.jobs.sort((a: IJob, b: IJob) =>
+          new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
+        )
       );
-   }, [remote, session]);
+    }
+  }, [ session ]);
 
-   if (!session) {
-      return (
-         <Modal {...{ ...modalProps, title: 'Session' }}/>
-      );
-   }
+  useEffect(() => {
+    if (!session) {
+      return;
+    }
 
-   return (
-      <Modal {...{ ...modalProps, title: session?.display_name || 'Session' }}>
-         {!session.jobs && <SessionDetails session={session} />}
-         {session.jobs && (
-            <TabPanel>
-               <Tab title="Session">
-                  <SessionDetails session={session} />
-               </Tab>
-               <Tab title="Jobs">
-                  {jobError && <span className="error">{jobError}</span>}
-                  {jobs === null && <span className="loading">Loading jobs...</span>}
-                  {jobs !== null && <JobList jobs={jobs} />}
-               </Tab>
-            </TabPanel>
-         )}
-      </Modal>
-   );
+    remote.getSessionJobs(
+      session,
+      (result: ISessionJobResult) => {
+        setJobs(result.jobs);
+      },
+      (error: string) => {
+        setJobs([]);
+        setJobError(error);
+      }
+    );
+  }, [ remote, session ]);
+
+  if (!session) {
+    return (
+      <Modal { ...{ ...modalProps, title: 'Session' } }/>
+    );
+  }
+
+  return (
+    <Modal { ...{ ...modalProps, title: session?.display_name || 'Session' } }>
+      { !session.jobs && <SessionDetails session={ session } /> }
+      { session.jobs && (
+        <TabPanel>
+          <Tab 
+            title="Session"
+          >
+            <SessionDetails session={ session } />
+          </Tab>
+          <Tab title="Jobs">
+            { jobError && <span className="error">{ jobError }</span> }
+            { jobs === null && <span className="loading">Loading jobs...</span> }
+            { jobs !== null && <JobList jobs={ jobs } /> }
+          </Tab>
+        </TabPanel>
+      ) }
+    </Modal>
+  );
 }

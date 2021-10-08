@@ -32,7 +32,7 @@ body.dark-mode {
    --slt-yellow-pale: #fdf2c2;
 }
 
-body.dark-mode #main {
+body.dark-mode :is(#main, #app, #root) {
    --bg-col: var(--grey87);
    --shadow-amt: 30%;
 }
@@ -95,7 +95,7 @@ body.high-contrast {
    --font-xlarge: 24px;
 }
 
-body.high-contrast #main {
+body.high-contrast :is(#main, #app, #root) {
    --bg-col: var(--white);
    --shadow-amt: 50%;
 }
@@ -126,4 +126,9 @@ body:is(.high-contrast, .dark-mode) div.rstudio-modal.modal-layer {
 body:is(.high-contrast, .dark-mode) img.spinner {
    filter: invert(1) hue-rotate(180deg);
    mix-blend-mode: screen;
+}
+
+body:is(.high-contrast, .dark-mode) .itemImage.rstudio, 
+body:is(.high-contrast, .dark-mode) #rStudioHeader .productLogo {
+   filter: invert(1) hue-rotate(180deg);
 }

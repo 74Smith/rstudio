@@ -13,9 +13,9 @@
  *
  */
 
-import React from "react";
-import { useState, useEffect } from "react";
-import './TabPanel.css'
+import React from 'react';
+import { useState, useEffect } from 'react';
+import './TabPanel.css';
 
 export interface ITabPanelProps {
    children?: React.ReactElement<ITabProps>[] | React.ReactElement<ITabProps>;
@@ -23,52 +23,61 @@ export interface ITabPanelProps {
 
 export default function TabPanel({ children }: ITabPanelProps): JSX.Element {
 
-   const [ activeTab, setActiveTab ] = useState('');
+  const [ activeTab, setActiveTab ] = useState('');
 
-   useEffect(() => {
-      const childrenArray = React.Children.toArray(children) as Array<React.ReactElement<ITabProps>>;
-      const validActive = childrenArray.find(child => {
-         const { title, index } = child.props;
-         return activeTab === (index || title);
-      });
-      if (!activeTab || !validActive) {
-         if (childrenArray[0]) {
-            const { title, index } = childrenArray[0].props;
-            setActiveTab(index || title);
-         }
+  useEffect(() => {
+    const childrenArray = React.Children.toArray(children) as Array<React.ReactElement<ITabProps>>;
+    const validActive = childrenArray.find(child => {
+      const { title, index } = child.props;
+      return activeTab === (index || title);
+    });
+    if (!activeTab || !validActive) {
+      if (childrenArray[0]) {
+        const { title, index } = childrenArray[0].props;
+        setActiveTab(index || title);
       }
-   }, [ children, activeTab ])
+    }
+  }, [ children, activeTab ]);
 
-   return (
-      <div className="rstudio-tab-panel">
-         <div className="tab-line">
-            {children ? React.Children.map(children, child => {
-               const { title, onActivate, index } = child.props;
-               return <div 
-                  key={title}
-                  className={`tab-title${activeTab === (index || title) ? ' active' : ''}`}
-                  onClick={() => {
-                     onActivate?.(index || title);
-                     setActiveTab(index || title);
-                  }}
-               >
-                  {title}
-               </div>;
-            }) : null}
-         </div>
-         <div className="tab-body">
-            {children ? React.Children.map(children, child => {
-               const { title, index } = child.props
-               return <div
-                  className={`tab-wrapper${activeTab === (index || title) ? ' active' : ''}`}
-                  key={`wrapper-${title}`}
-               >
-                  {child}
-               </div>
-            }) : null }
-         </div>
+  return (
+    <div className="rstudio-tab-panel">
+      <div className="tab-line" role="tablist">
+        { children ? React.Children.map(children, (child, i) => {
+          const { title, onActivate, index } = child.props;
+          const tab = index || title;
+          const isActive = activeTab === tab;
+          return <button
+            { ...{ ... isActive && { ref: el => { el?.focus(); } } } }
+            key={ title }
+            role="tab"
+            id={ `tabpanel-${tab.toLowerCase().replace(/\s+/g, '-')}-${i}` }
+            className={ `tab-title${activeTab === tab ? ' active' : ''}` }
+            tabIndex={ 0 }
+            onClick={ () => {
+              onActivate?.(tab);
+              setActiveTab(tab);
+            } }
+          >
+            { title }
+          </button>;
+        }) : null }
       </div>
-   );
+      <div className="tab-body">
+        { children ? React.Children.map(children, (child, i) => {
+          const { title, index } = child.props;
+          const tab = index || title;
+          return <div
+            role="tabpanel"
+            aria-labelledby={ `tabpanel-${tab.toLowerCase().replace(/\s+/g, '-')}-${i}` }
+            className={ `tab-wrapper${activeTab === tab ? ' active' : ''}` }
+            key={ `wrapper-${title}` }
+          >
+            { child }
+          </div>;
+        }) : null }
+      </div>
+    </div>
+  );
 }
 
 export interface ITabProps {
@@ -79,14 +88,14 @@ export interface ITabProps {
 }
 
 function Tab({ children, ...props }: ITabProps): JSX.Element {
-   return (
-      <div
-         className="tab-content"   
-         {...props}
-      >
-         {children}
-      </div>
-   );
+  return (
+    <div
+      className="tab-content"   
+      { ...props }
+    >
+      { children }
+    </div>
+  );
 }
 
 export { Tab };

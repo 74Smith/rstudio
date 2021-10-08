@@ -38,7 +38,7 @@ If you are running the server as an instance (not as a service), then Webpack au
 
 ```shell
 $ cd ./auto-deploy
-$ sudo node .` or `$ sudo ./start.sh
+$ npm run start
 ```
 
 * `sudo` is required for write permissions when copying files to `/usr/lib/rstudio-server`

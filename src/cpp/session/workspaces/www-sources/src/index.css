@@ -569,48 +569,8 @@ input[type="checkbox"].task-checkbox
 
 .job-details code {
     font-family: monospace;
-    color: black;
+    color: var(--black);
     line-height: normal;
-}
-
-/*
- * Job details page
- */
-
-.job-output {
-    background-color: #101010;
-    color: #f0f0f0;
-    padding: 15px;
-    border: 2px solid #404040;
-    border-radius: 4px;
-    font-family: monospace;
-    margin-bottom: 20px;
-}
-
-.job-output .job-output-stdout,
-.job-output .job-output-stderr
-.job-output .job-output-mixed {
-    white-space: pre-wrap;
-}
-
-.job-output .job-output-stdout,
-.job-output .job-output-mixed {
-    color: #f0f0f0;
-}
-
-.job-output .job-output-stderr {
-    color: #ff1010;
-}
-
-.job-output .spinner {
-    margin-top: 10px;
-    height: 25px;
-    width: 25px;
-}
-
-.jobs-page .resources {
-    overflow: hidden;
-    text-align: right;
 }
 
 /* 
@@ -656,7 +616,7 @@ input[type="checkbox"].task-checkbox
 .empty-projects-help
 {
    text-align: center;
-   color: #989898;
+   color: var(--grey62);
 }
 
 .empty-projects-help
@@ -672,7 +632,7 @@ fieldset legend.options
 {
    font-size: 10pt;
    font-weight: bold;
-   color: #909090;
+   color: var(--grey62);
    text-transform: uppercase;
    letter-spacing: 0.05em;
 }
@@ -684,7 +644,7 @@ input.form-control.input-error
 
 small.input-error
 {
-   color: #E00000;
+   color: var(--red);
    font-weight: bold;
 }
 
@@ -750,7 +710,7 @@ table.recently-published tr th
 {
     margin-top: 20px;
     font-size: 12pt;
-    color: #606060;
+    color: var(--grey-35);
 }
     
 /* 

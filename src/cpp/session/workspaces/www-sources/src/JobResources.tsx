@@ -13,8 +13,8 @@
  *
  */
 
-import {IJobResourceUtilization} from './client/Interface';
-import * as React from 'react';
+import { IJobResourceUtilization } from './client/Interface';
+import React from 'react';
 
 interface IJobResourcesProps {
    resources: IJobResourceUtilization | null;
@@ -25,73 +25,73 @@ interface IJobResourcesProps {
  * JobResources is a component that displays the streaming resource utilization from a job.
  */
 export default class JobResources extends React.Component <IJobResourcesProps> {
-   constructor(props: IJobResourcesProps) {
-      super(props);
-   }
+  constructor(props: IJobResourcesProps) {
+    super(props);
+  }
 
-   public render() {
-      const resources = this.props.resources;
-      if (resources === null)
-      {
-         if (this.props.running) {
-            // If the job is running, we'll get resources soon, so draw some placeholders
-            return (
-               <div>
-                  <strong>CPU</strong> &mdash;
+  public render() {
+    const resources = this.props.resources;
+    if (resources === null)
+    {
+      if (this.props.running) {
+        // If the job is running, we'll get resources soon, so draw some placeholders
+        return (
+          <div>
+            <strong>CPU</strong> &mdash;
                   &nbsp; &nbsp; 
-                  <strong>Mem</strong> &mdash;
-               </div>);
-         }
-         else
-         {
-            // Job is not running; just return an empty div
-            return <div />;
-         }
+            <strong>Mem</strong> &mdash;
+          </div>);
       }
       else
       {
-         // We have resources to draw
-         const hasCpuPercent = resources.hasOwnProperty("cpuPercent");
-         const hasCpuTime = resources.hasOwnProperty("cpuTime");
-         const hasResidentMemory = resources.hasOwnProperty("residentMemory");
-         const hasVirtualMemory = resources.hasOwnProperty("virtualMemory");
-         
-         let cpuResourceStr = "";
-         if (hasCpuPercent)
-         {
-            cpuResourceStr += `${resources.cpuPercent.toFixed(2)}%`;
-            if (hasCpuTime)
-            {
-               cpuResourceStr += ", ";
-            }
-         }
-
-         if (hasCpuTime)
-         {
-            cpuResourceStr += `${resources.cpuTime.toFixed(2)}s`;
-         }
-
-         let memoryResourceStr = "";
-         if (hasResidentMemory)
-         {
-            memoryResourceStr += `${resources.residentMemory.toFixed(2)}M res`;
-            if (hasVirtualMemory)
-            {
-               memoryResourceStr += ", ";
-            }
-         }
-
-         if (hasVirtualMemory)
-         {
-            memoryResourceStr += `${resources.virtualMemory.toFixed(2)}M virtual`;
-         }
-
-         return (
-            <div className="job-resources">
-               <strong>CPU</strong> <span className="stat">{cpuResourceStr}</span>
-               &nbsp; &nbsp; 
-               <strong>Mem</strong> <span className="stat">{memoryResourceStr}</span>
-            </div>);
+        // Job is not running; just return an empty div
+        return <div />;
       }
-   }
+    }
+    else
+    {
+      // We have resources to draw
+      const hasCpuPercent = resources.hasOwnProperty('cpuPercent');
+      const hasCpuTime = resources.hasOwnProperty('cpuTime');
+      const hasResidentMemory = resources.hasOwnProperty('residentMemory');
+      const hasVirtualMemory = resources.hasOwnProperty('virtualMemory');
+         
+      let cpuResourceStr = '';
+      if (hasCpuPercent)
+      {
+        cpuResourceStr += `${resources.cpuPercent.toFixed(2)}%`;
+        if (hasCpuTime)
+        {
+          cpuResourceStr += ', ';
+        }
+      }
+
+      if (hasCpuTime)
+      {
+        cpuResourceStr += `${resources.cpuTime.toFixed(2)}s`;
+      }
+
+      let memoryResourceStr = '';
+      if (hasResidentMemory)
+      {
+        memoryResourceStr += `${resources.residentMemory.toFixed(2)}M res`;
+        if (hasVirtualMemory)
+        {
+          memoryResourceStr += ', ';
+        }
+      }
+
+      if (hasVirtualMemory)
+      {
+        memoryResourceStr += `${resources.virtualMemory.toFixed(2)}M virtual`;
+      }
+
+      return (
+        <div className="job-resources">
+          <strong>CPU</strong> <span className="stat">{ cpuResourceStr }</span>
+               &nbsp; &nbsp; 
+          <strong>Mem</strong> <span className="stat">{ memoryResourceStr }</span>
+        </div>);
+    }
+  }
 }

@@ -13,132 +13,176 @@
  *
  */
 
-import React from 'react'
-import ReactDOM from 'react-dom'
-import {useRef, useState, useEffect} from 'react';
+import React from 'react';
+import ReactDOM from 'react-dom';
+import { useRef, useState, useEffect } from 'react';
 import './Modal.css';
 
 const modalLayer = document.createElement('div');
 modalLayer.className = 'rstudio-modal modal-layer';
-document.body.appendChild(modalLayer)
+document.body.appendChild(modalLayer);
 
 const setLayerVisible = (show = true) => {
-   modalLayer.classList.toggle('visible', show);
-}
+  modalLayer.classList.toggle('visible', show);
+};
 
 export interface IModalProps {
-   title?: string;
-   checkbox?: string;
-   contents?: string;
-   prompt?: string;
-   input?: string;
-   cancellable?: boolean;
-   acceptText?: string;
-   onDismiss?: (accepted: boolean, checked: boolean, input: string) => void;
-   visible?: boolean;
-   children?: React.ReactNode;
+  title?: string;
+  checkbox?: string;
+  contents?: string;
+  prompt?: string;
+  input?: string;
+  cancellable?: boolean;
+  acceptText?: string;
+  onDismiss?: (accepted: boolean, checked: boolean, input: string) => void;
+  visible?: boolean;
+  children?: React.ReactNode;
 }
 
-export default function Modal(props: IModalProps): JSX.Element {
-   const inputRef = useRef<HTMLInputElement>(null);
+export default function Modal({
+  title,
+  checkbox,
+  contents,
+  prompt,
+  input: propInput,
+  cancellable,
+  acceptText,
+  onDismiss,
+  visible: propVisible,
+  children
+}: IModalProps): JSX.Element | null {
+  const inputRef = useRef<HTMLInputElement>(null);
 
-   const [checked, setChecked] = useState(false);
-   const [input, setInput] = useState(props.input || '');
-   
-   const [visible, setVisible] = useState(props.visible ?? false);
+  const [ checked, setChecked ] = useState(false);
+  const [ input, setInput ] = useState(propInput || '');
 
-   useEffect(() => {
-      setModalVisible(props.visible ?? false);
-   }, [ props.visible ]);
+  const [ visible, setVisible ] = useState(propVisible ?? false);
 
-   useEffect(() => {
-      setInput(props.input || '');
-   }, [ props.input ]);
+  useEffect(() => {
+    setModalVisible(propVisible ?? false);
+  }, [ propVisible ]);
 
-   const toggleCheckbox = () => {
-      setChecked(!checked);
-   }
+  useEffect(() => {
+    setInput(propInput || '');
+  }, [ propInput, visible ]);
 
-   const updatePrompt = (e: React.ChangeEvent<HTMLInputElement>) => {
-      setInput(e.target.value);
-   }
+  const toggleCheckbox = () => {
+    setChecked(!checked);
+  };
 
-   const onCancel = () => {
-      setModalVisible(false);
-      props.onDismiss?.(false, false, '');
-   }
+  const updatePrompt = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInput(e.target.value);
+  };
 
-   const onAccept = () => {
-      setModalVisible(false);
-      props.onDismiss?.(true, checked, input);
-      return;
-   }
+  const onCancel = () => {
+    setModalVisible(false);
+    onDismiss?.(false, false, '');
+  };
 
-   const setModalVisible = (show = true) => {
-      setLayerVisible(show);
-      if (show) {
-         setTimeout(() => {
-            inputRef.current?.select();
-         });
-      }
+  const onAccept = () => {
+    setModalVisible(false);
+    onDismiss?.(true, checked, input);
+    return;
+  };
+
+  const setModalVisible = (show = true) => {
+    setLayerVisible(show);
+    if (show) {
       setTimeout(() => {
-         setVisible(show);
-      }, show ? 0 : 150)
-   }
+        inputRef.current?.select();
+      }, 100);
+    }
+    setTimeout(
+      () => {
+        setVisible(show);
+      },
+      show ? 0 : 150
+    );
+  };
 
-   return ReactDOM.createPortal(
-      <div className={`modal-dialog${visible ? ' visible' : ''}`} role="document">
-         <div className="rstudio-modal modal-content">
-            <div className="modal-header">
-               <h4 className="modal-title">{props.title}</h4>
-            </div>
-            <div className="modal-body">
-               {props.children}
-               <p>{props.contents}</p>
-               {!!props.prompt && props.prompt.length > 0 &&
-                  <label style={{margin: '10px 0px 10px'}} >
-                     {props.prompt}
-                     <input
-                        type="text"
-                        ref={inputRef}
-                        name="prompt"
-                        style={{margin: '0px 10px'}}
-                        size={48}
-                        defaultValue={input}
-                        onChange={updatePrompt}
-                        onKeyUp={
-                           (evt: React.KeyboardEvent<HTMLInputElement>) => {
-                              if (evt.key === 'Enter') {
-                                 onAccept();
-                              }
-                           }
-                        }
-                     />
-                  </label>
-               }
-               {!!props.checkbox && props.checkbox.length > 0 &&
-                  <label style={{margin: '10px 0 10px'}} >
-                     <input type="checkbox" value={props.checkbox} checked={checked} onChange={toggleCheckbox} />
-                     {props.checkbox}
-                  </label>
-               }
-            </div>
-            <div className="modal-footer">
-               {props.cancellable &&
-                  (<button type="button"
-                     id="modalCancelBtn"
-                     className="btn btn-default"
-                     data-dismiss="modal"
-                     onClick={onCancel}
-                  >
-                     Cancel
-                  </button>)
-               }
-               <button id="modalOkBtn" type="button" className="btn btn-primary" onClick={onAccept}>{props.acceptText || 'Close'}</button>
-            </div>
-         </div>
+  useEffect(() => {
+    const onKeyUp = (evt: KeyboardEvent) => {
+      if (evt.key === 'Escape') {
+        setModalVisible(false);
+        onDismiss?.(false, false, '');
+      }
+    };
+    if (visible) {
+      window.addEventListener('keyup', onKeyUp);
+    } else {
+      window.removeEventListener('keyup', onKeyUp);
+    }
+    
+    return () => {
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [ visible, onDismiss ]);
+   
+  // either return no element, so nothing is added to DOM,
+  // or return a portal to the element using the modal-layer
+  return !visible ?
+    null
+    :
+    ReactDOM.createPortal(
+      <div className={ `modal-dialog${visible ? ' visible' : ''}` } role="document">
+        <div className="rstudio-modal modal-content">
+          <div className="modal-header">
+            <h4 className="modal-title">{ title }</h4>
+          </div>
+          <div className="modal-body">
+            { children }
+            <p>{ contents }</p>
+            { prompt && prompt.length > 0 && (
+              <div className="form-group">
+                <div>{ prompt }</div>
+                <div className="input-group">
+                  <input
+                    className="form-control"
+                    type="text"
+                    ref={ inputRef }
+                    name="prompt"
+                    size={ 48 }
+                    defaultValue={ input }
+                    onChange={ updatePrompt }
+                    onKeyUp={ (evt: React.KeyboardEvent<HTMLInputElement>) => {
+                      if (evt.key === 'Enter') {
+                        onAccept();
+                      }
+                    } }
+                  />
+                </div>
+              </div>
+            ) }
+            { !!checkbox && checkbox.length > 0 && (
+              <label style={ { margin: '10px 0 10px' } }>
+                <input
+                  type="checkbox"
+                  value={ checkbox }
+                  checked={ checked }
+                  onChange={ toggleCheckbox }
+                />
+                { checkbox }
+              </label>
+            ) }
+          </div>
+          <div className="modal-footer">
+            { cancellable && (
+              <button
+                type="button"
+                id="modalCancelBtn"
+                className="btn btn-default"
+                data-dismiss="modal"
+                onClick={ onCancel }
+              >
+                Cancel
+              </button>
+            ) }
+            <button id="modalOkBtn" type="button" className="btn btn-primary" onClick={ onAccept }>
+              { acceptText || 'Close' }
+            </button>
+          </div>
+        </div>
       </div>,
       modalLayer
-   );
-
+    );
 }

@@ -13,12 +13,12 @@
  *
  */
 
-import * as React from 'react';
+import React from 'react';
 import DisplayModel from './client/DisplayModel';
 import Homepage from './Homepage';
 import LoadSpinner from './LoadSpinner';
 import Model from './client/Model';
-import RdpLaunch from './RdpLaunch'
+import RdpLaunch from './RdpLaunch';
 import CSSLoader from './CSSLoader';
 
 interface IAppProps {
@@ -39,88 +39,88 @@ class App extends React.Component <IAppProps, IAppState> {
    private projectId: string | null;
 
    constructor(props: IAppProps) {
-      super(props);
-      this.model = new Model();
-      this.page = props.page;
-      this.resumeSession = props.resumeSession;
-      this.projectId = props.projectId;
-      this.state = {
-         display: null,
-         transitioning: []
-      }
+     super(props);
+     this.model = new Model();
+     this.page = props.page;
+     this.resumeSession = props.resumeSession;
+     this.projectId = props.projectId;
+     this.state = {
+       display: null,
+       transitioning: []
+     };
    }
 
    /**
     * Top-level render method for the RStudio Workbench homepage
     */
    public render() {
-      const onTransition = (sessionIds: string[]) => {
-         this.setState({transitioning: sessionIds});
-      };
-      return (
-         <>
-            <CSSLoader />
-            {this.state.display === null ? (
-               <LoadSpinner />
-            ) : this.page === "home" ? (
-               <Homepage
-                  display={this.state.display}
-                  remote={this.model}
-                  transitioning={this.state.transitioning}
-                  onTransition={onTransition}
-                  resumeSession={this.resumeSession}
-                  projectId={this.projectId}
-               />
-            ) : (
-               <RdpLaunch
-                  display={this.state.display}
-                  remote={this.model}
-                  transitioning={this.state.transitioning}
-                  onTransition={onTransition}
-               />
-            )}
-         </>
-      );
+     const onTransition = (sessionIds: string[]) => {
+       this.setState({ transitioning: sessionIds });
+     };
+     return (
+       <>
+         <CSSLoader />
+         { this.state.display === null ? (
+           <LoadSpinner />
+         ) : this.page === 'home' ? (
+           <Homepage
+             display={ this.state.display }
+             remote={ this.model }
+             transitioning={ this.state.transitioning }
+             onTransition={ onTransition }
+             resumeSession={ this.resumeSession }
+             projectId={ this.projectId }
+           />
+         ) : (
+           <RdpLaunch
+             display={ this.state.display }
+             remote={ this.model }
+             transitioning={ this.state.transitioning }
+             onTransition={ onTransition }
+           />
+         ) }
+       </>
+     );
    }
 
    public componentDidMount() {
-      // Begin polling the model for data
-      this.model.beginPoll((display: DisplayModel, updatedSessions: string[]) => {
+     // Begin polling the model for data
+     this.model.beginPoll((display: DisplayModel, updatedSessions: string[]) => {
 
-         // When data is received, update our state
-         this.setState(() => {
-            let transitioning = this.state.transitioning;
+       // When data is received, update our state
+       this.setState(() => {
+         let transitioning = this.state.transitioning;
 
-            if (updatedSessions.length === 0) {
-               // If this update doesn't pertain to a particular set of sessions, clear the
-               // transitional state of all sessions
-               transitioning = [];
-            } else {
-               // Keep only the sessions that weren't updated
-               transitioning = transitioning.filter((s: string) => {
-                  return updatedSessions.findIndex((u: string) => {
-                     return u === s
-                  }) === -1;
-               });
+         if (updatedSessions.length === 0) {
+           // If this update doesn't pertain to a particular set of sessions, clear the
+           // transitional state of all sessions
+           transitioning = [];
+         } else {
+           // Keep only the sessions that weren't updated
+           transitioning = transitioning.filter((s: string) => {
+             return updatedSessions.findIndex((u: string) => {
+               return u === s;
+             }) === -1;
+           });
 
-               // if one of the updated sessions was a non-RStudio session, we need to forcefully 
-               // repoll the model - this is because workspaces will not automatically send the 
-               // latest model if a Job Launcher job is quit - this is only done when an RStudio 
-               // session on disk is destroyed
-               const externalWorkbenchUpdated = 
-                  display.model.sessions.find(elem => elem.workbench !== "RStudio" && 
+           // if one of the updated sessions was a non-RStudio session, we need to forcefully 
+           // repoll the model - this is because workspaces will not automatically send the 
+           // latest model if a Job Launcher job is quit - this is only done when an RStudio 
+           // session on disk is destroyed
+           const externalWorkbenchUpdated = 
+                  display.model.sessions.find(elem => elem.workbench !== 'RStudio' && 
                      updatedSessions.find(id => id === elem.id) !== undefined) !== undefined;
-               if (externalWorkbenchUpdated) {
-                  this.model.reloadModelNow();
-               }
-            }
+           if (externalWorkbenchUpdated) {
+             this.model.reloadModelNow();
+           }
+         }
    
-            return { 
-               "display": display,
-               "transitioning": transitioning 
-            }
-         });
-      });
+         return { 
+           'display': display,
+           'transitioning': transitioning 
+         };
+       });
+     });
    }
 }
 

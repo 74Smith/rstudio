@@ -13,20 +13,20 @@
  *
  */
 
-import * as React from 'react';
+import React from 'react';
 import './index.css';
-import spinner from './images/spinner.gif'
+import spinner from './images/spinner.gif';
 
 class LoadSpinner extends React.Component {
 
-   public render() {
-      return (
-         <div className="loading">
-            <img src={spinner} className="spinner" />
-            <p>Loading</p>
-         </div>
-      );
-   }
+  public render() {
+    return (
+      <div className="loading">
+        <img src={ spinner } className="spinner" />
+        <p>Loading</p>
+      </div>
+    );
+  }
 }
 
-export default LoadSpinner
+export default LoadSpinner;

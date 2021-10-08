@@ -139,8 +139,6 @@ video {
    margin: 0;
    padding: 0;
    border: 0;
-   font-size: 100%;
-   font: inherit;
    vertical-align: baseline;
    box-sizing: border-box;
 }
@@ -427,6 +425,15 @@ textarea[type="checkbox"] {
    vertical-align: middle;
 }
 
+div.form-group:not(:last-of-type) {
+  margin-bottom: 1em;
+}
+
+.form-control:focus {
+  background-color: var(--grey93);
+  color: var(--grey6);
+}
+
 input[type="text"], select.form-control {
    background-color: var(--grey93);
    color: var(--grey6);
@@ -555,11 +562,11 @@ a.button:hover {
 select {
    border: 1px solid #c8c8c8;
    box-sizing: border-box;
-   height: 28px;
    font-size: var(--font-regular);
    background-color: var(--white);
-   color: #444;
+   color: var(--grey25);
 }
+
 select.full {
    width: 100%;
 }
@@ -638,11 +645,13 @@ body {
 #root,
 #app,
 #main {
+   --bg-col: white;
    position: absolute;
    top: 0px;
    left: 0px;
    height: 100%;
    width: 100%;
+   background-color: var(--bg-col);
 }
 
 .band {
@@ -652,7 +661,7 @@ body {
 
 .bandContent {
    margin: 0 auto;
-   max-width: 1200px;
+   max-width: 1400px;
 }
 
 #app.showNavPanel #main {
@@ -696,7 +705,6 @@ body {
 }
 
 #main {
-   --bg-col: white;
    --shadow-amt: 10%;
    background-color: var(--bg-col);
    z-index: 10;
@@ -1290,8 +1298,7 @@ body {
    background-color: var(--grey78);
    color: inherit;
    display: inline-block;
-   padding: 4px;
-   margin-right: 0px;
+   margin-right: 4px;
    vertical-align: middle;
    cursor: pointer;
    color: inherit;
@@ -1305,6 +1312,11 @@ body {
    -o-transition-duration: 0.25s;
    transition-duration: 0.25s;
 }
+
+.menu .menuItem:last-of-type {
+  margin-right: 0;
+}
+
 .menu .menuItem:hover {
    text-decoration: none;
    color: var(--grey6);
@@ -1847,7 +1859,7 @@ body {
 .listItem .itemDetails .itemMeta .itemInfo .label {
    text-transform: uppercase;
    font-size: var(--font-small);
-   color: var(--grey50);
+   color: var(--grey35);
 }
 .listItem .itemDetails .itemMeta .itemInfo .forkedFrom,
 .listItem .itemDetails .itemMeta .itemInfo .forks {
@@ -2143,7 +2155,7 @@ table.contentListing.sortableColumns th.unsortable:hover {
 }
 
 .listItem .itemDetails .itemMeta .itemInfo {
-   color: var(--grey35);
+   color: var(--grey18);
    font-size: var(--font-regular);
 }
 .listItem .itemDetails .itemMeta .itemInfo .chunk {
@@ -2432,7 +2444,7 @@ table.contentListing.sortableColumns th.unsortable:hover {
 }
 
 .actionBar .action.suspend {
-   background-image: url(./images/actionSuspend.svg);
+   background-image: url(./bootstrap-icons-1.5.0/pause-circle.svg);
 }
 
 .actionBar .action.resume {
@@ -2624,7 +2636,7 @@ table.contentListing.sortableColumns th.unsortable:hover {
    margin: 3px;
    display: inline-block;
    background-color: var(--grey93);
-   font-size: var(--font-xsmall);
+   font-size: var(--font-small);
 }
 
 .tag .glyphicon {
@@ -2634,11 +2646,15 @@ table.contentListing.sortableColumns th.unsortable:hover {
 }
 
 .infoIcon {
-   font-size: var(--font-regular);
+   font-size: 19px;
    top: 3px;
    padding-top: 5px;
    padding-right: 4px;
    padding-left: 4px;
+}
+
+.actionBar.smallBar .infoIcon {
+   font-size: 15px;
 }
 
 .job-status-badge {
@@ -2728,8 +2744,8 @@ table.contentListing.sortableColumns th.unsortable:hover {
  */
 
 .job-output {
-   background-color: var(--grey6);
-   color: var(--grey93);
+   background-color: #101010;
+   color: #f0f0f0;
    padding: 15px;
    border: 2px solid var(--grey25);
    border-radius: 4px;
@@ -2745,7 +2761,7 @@ table.contentListing.sortableColumns th.unsortable:hover {
 
 .job-output .job-output-stdout,
 .job-output .job-output-mixed {
-   color: var(--grey93);
+   color: #f0f0f0;
 }
 
 .job-output .job-output-stderr {
@@ -2770,31 +2786,31 @@ table.contentListing.sortableColumns th.unsortable:hover {
    width: 20px;
    height: 20px;
    border-radius: 50%;
-   background: var(--white);
+   background: white;
    background: -moz-linear-gradient(
       left,
-      var(--white) 10%,
-      rgba(var(--white-s) 0) 42%
+      white 10%,
+      rgba(255,255,255,0) 42%
    );
    background: -webkit-linear-gradient(
       left,
-      var(--white) 10%,
-      rgba(var(--white-s) 0) 42%
+      white 10%,
+      rgba(255,255,255,0) 42%
    );
    background: -o-linear-gradient(
       left,
-      var(--white) 10%,
-      rgba(var(--white-s) 0) 42%
+      white 10%,
+      rgba(255,255,255,0) 42%
    );
    background: -ms-linear-gradient(
       left,
-      var(--white) 10%,
-      rgba(var(--white-s) 0) 42%
+      white 10%,
+      rgba(255,255,255,0) 42%
    );
    background: linear-gradient(
       to right,
-      var(--white) 10%,
-      rgba(var(--white-s) 0) 42%
+      white 10%,
+      rgba(255,255,255,0) 42%
    );
    position: relative;
    -webkit-animation: load3 1.4s infinite linear;
@@ -2806,7 +2822,7 @@ table.contentListing.sortableColumns th.unsortable:hover {
 .loader:before {
    width: 50%;
    height: 50%;
-   background: var(--white);
+   background: white;
    border-radius: 100% 0 0 0;
    position: absolute;
    top: 0;
@@ -2859,6 +2875,15 @@ table.contentListing.sortableColumns th.unsortable:hover {
    margin-right: 6px;
 }
 
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--primary-fg);
+}
+
+.btn-primary:hover {
+  background-color: var(--d-primary);
+}
+
 .btn-default {
    color: var(--grey18);
    background-color: var(--grey93);
@@ -2868,4 +2893,13 @@ table.contentListing.sortableColumns th.unsortable:hover {
 .btn-default:hover {
    color: var(--grey18);
    background-color: var(--grey83);
+}
+
+[class^="bi-"],
+[class*=" bi-"] {
+  color: var(--black);
+}
+
+.form-group div + div.input-group {
+  margin-top: 4px;
 }

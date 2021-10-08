@@ -11,14 +11,19 @@
    flex: 1;
    display: flex;
    justify-content: center;
-   transition: background-color 150ms, border-color 150ms
+   background-color: transparent;
+   color: var(--black);
+   border-radius: 0;
+   transition: background-color 150ms, border-color 150ms;
 }
 
-.rstudio-tab-panel .tab-title:hover {
+.rstudio-tab-panel .tab-title:hover, 
+.rstudio-tab-panel .tab-title:focus {
    background-color: var(--grey87);
 }
 
-.rstudio-tab-panel .tab-title:not(.active):hover {
+.rstudio-tab-panel .tab-title:not(.active):hover,
+.rstudio-tab-panel .tab-title:not(.active):focus {
    border-color: var(--grey68);
    border-width: 3px;
 }

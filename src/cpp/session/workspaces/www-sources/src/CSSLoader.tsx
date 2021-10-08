@@ -13,11 +13,12 @@
  *
  */
 
-import * as React from 'react';
-// import './server-pro-high-contrast.css';
+import React from 'react';
 import './server-pro.css';
 import './themes.css';
+import './bootstrap-legacy-icons.css';
+import './bootstrap-icons-1.5.0/bootstrap-icons.css';
 
 export default class CSSLoader extends React.Component {
-   public render() { return null; }
+  public render() { return null; }
 }

@@ -1,5 +1,6 @@
 const path = require('path')
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
+const HtmlWebpackPlugin = require('html-webpack-plugin')
 
 module.exports = {
   entry: './src/index.tsx',
@@ -10,14 +11,19 @@ module.exports = {
       eslint: {
         files: "./src/**/*"
       }
-    })
+    }),
     // new webpack.ProgressPlugin()
+    new HtmlWebpackPlugin({  // Also generate a test.html
+      filename: path.resolve(__dirname, '../www-workspaces', 'index.htm'),
+      template: 'public/index.html'
+    })
   ],
   resolve: {
     extensions: [ ".tsx", ".ts", ".js", ".jsx" ]
   },
   output: {
     path: path.resolve(__dirname, '../www-workspaces/static/'),
+    filename: '[name].[contenthash].js',
     clean: true
   },
   module: {
