@@ -97,11 +97,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
       
       if (versionsInfo.isMultiVersion())
       {
-         boolean module = !StringUtil.isNullOrEmpty(versionsInfo.getRVersionModule());
-         if (module)
-            toolbarButton_.setText("R module " + versionsInfo.getRVersionModule());
-         else
-            toolbarButton_.setText("R " + versionsInfo.getRVersion());
+         toolbarButton_.setText("R " + versionsInfo.getRVersion());
          
          JsArray<RVersionSpec> rVersions = versionsInfo.getAvailableRVersions();
          
@@ -111,6 +107,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
          for (int i = 0; i<rVersions.length(); i++)
          {
             final RVersionSpec version = rVersions.get(i);
+            boolean module = !StringUtil.isNullOrEmpty(version.getModule());
             
             // build text
             SafeHtmlBuilder sb = new SafeHtmlBuilder();
