@@ -75,7 +75,7 @@ Webpack generates a lot of hot-update temp files for quick-reloading while you a
 
 Run
 
-`$ npm run deploy-prod`
+`$ npm run build`
 
 to build the project in production mode (minified, no source maps, no connection a devserver). This will overwrite the files in `../www-workspaces/static` with the production copies.
 
