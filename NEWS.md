@@ -11,10 +11,12 @@
 * Fix issue with unicode characters in citation data (#9745)
 * Fix issue with unicode characters in citekeys (#9754)
 * Fix issue with delay showing newly added Zotero references when inserting citations (#9800)
+* Add ability to insert citation for R Packages (#8921)
 
 ### RStudio Workbench
 
 * Added support for setting the `subPath` on Kubernetes sessions using `KubernetesPersistentVolumeClaim` mounts in `/etc/rstudio/launcher-mounts` (Pro #2976).
+* Fixed custom shortcuts not appearing correctly in menus (#9915)
 
 ### Misc
 
