@@ -114,7 +114,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
             if (module)
                SafeHtmlUtil.appendSpan(sb, 
                                        RES.styles().version(),
-                                       "R module " + version.getModule());
+                                       "Module " + version.getModule());
             else
                SafeHtmlUtil.appendSpan(sb, 
                                        RES.styles().version(),

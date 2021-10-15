@@ -83,7 +83,7 @@ public class RVersionSelectWidget extends SelectWidget
          StringBuilder choice = new StringBuilder();
 
          if (module)
-            choice.append("R module " + version.getModule());
+            choice.append("Module " + version.getModule());
          else
             choice.append("R version " + version.getVersion());
          if (disambiguate)
