@@ -88,7 +88,7 @@ public class RVersionSelectWidget extends SelectWidget
             choice.append("R version " + version.getVersion());
          if (disambiguate)
             choice.append(" (" + version.getRHome() + ")");
-         if (!module && !version.getLabel().isEmpty())
+         if (!version.getLabel().isEmpty())
            choice.append(" (" + version.getLabel() + ")");
          choices.add(choice.toString());
       }
