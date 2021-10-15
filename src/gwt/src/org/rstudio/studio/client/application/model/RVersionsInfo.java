@@ -36,7 +36,7 @@ public class RVersionsInfo extends JavaScriptObject
    public final native String getRVersionModule() /*-{
       return this.r_version_module;
    }-*/;
-   
+
    // settings below are null unless running with an overlay
    
    public final native String getDefaultRVersion() /*-{

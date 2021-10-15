@@ -27,7 +27,7 @@ public class RVersionSpec extends DefaultRVersion
       return create("","","","");
    }
    
-   public final static RVersionSpec create(String version, 
+   public final static RVersionSpec create(String version,
                                            String rHome,
                                            String label)
    {
