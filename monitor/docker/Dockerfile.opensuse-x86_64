@@ -1,7 +1,7 @@
-FROM opensuse/leap:42.3
+FROM opensuse/leap:15.3
 
 # needed to build RPMs
-RUN zypper --non-interactive addrepo http://download.opensuse.org/repositories/systemsmanagement:wbem:deps/openSUSE_Leap_42.3/systemsmanagement:wbem:deps.repo
+RUN zypper --non-interactive addrepo http://download.opensuse.org/repositories/systemsmanagement:wbem:deps/openSUSE_Tumbleweed/systemsmanagement:wbem:deps.repo
 
 # refresh repos and install required packages
 RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
@@ -20,6 +20,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     openssl-devel \
     pam-devel \
     pango-devel \
+    patchelf \
     postgresql-devel \
     python \
     R \
