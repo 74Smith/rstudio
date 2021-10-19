@@ -14,6 +14,7 @@
  */
 
 #include <core/r_util/RActiveSessions.hpp>
+#include <core/r_util/RActiveSessionStorage.hpp>
 
 #include <boost/bind/bind.hpp>
 #include <boost/algorithm/string/predicate.hpp>
@@ -25,6 +26,8 @@
 #include <core/system/FileMonitor.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
+
+#include <shared_core/SafeConvert.hpp>
 
 #define kSessionDirPrefix "session-"
 
@@ -88,7 +91,6 @@ core::json::Value ActiveSession::readJsonProperty(const std::string& name) const
    return value;
 }
 
-
 Error ActiveSessions::create(const std::string& project,
                              const std::string& workingDir,
                              const json::Value& launchParams,
@@ -112,7 +114,7 @@ Error ActiveSessions::create(const std::string& project,
       return error;
 
    // write initial settings
-   ActiveSession activeSession(id, dir);
+   ActiveSession activeSession(storage_, id, dir);
    activeSession.setProject(project);
    activeSession.setWorkingDir(workingDir);
    activeSession.setInitial(initial);
@@ -208,17 +210,17 @@ boost::shared_ptr<ActiveSession> ActiveSessions::get(const std::string& id) cons
 {
    FilePath scratchPath = storagePath_.completeChildPath(kSessionDirPrefix + id);
    if (scratchPath.exists())
-      return boost::shared_ptr<ActiveSession>(new ActiveSession(id,
+      return boost::shared_ptr<ActiveSession>(new ActiveSession(storage_,
+                                                                id,
                                                                 scratchPath));
    else
       return emptySession(id);
 }
 
 
-boost::shared_ptr<ActiveSession> ActiveSessions::emptySession(
-      const std::string& id)
+boost::shared_ptr<ActiveSession> ActiveSessions::emptySession(const std::string& id) const
 {
-   return boost::shared_ptr<ActiveSession>(new ActiveSession(id));
+   return boost::shared_ptr<ActiveSession>(new ActiveSession(storage_, id));
 }
 
 std::vector<boost::shared_ptr<GlobalActiveSession> >
@@ -257,51 +259,6 @@ GlobalActiveSessions::get(const std::string& id) const
    return boost::shared_ptr<GlobalActiveSession>(new GlobalActiveSession(sessionFile));
 }
 
-
-namespace {
-
-void notifyCountChanged(boost::shared_ptr<ActiveSessions> pSessions,
-                        const FilePath& userHomePath,
-                        bool projectSharingEnabled,
-                        boost::function<void(size_t)> onCountChanged)
-{
-   onCountChanged(pSessions->count(userHomePath, projectSharingEnabled));
-}
-
-} // anonymous namespace
-
-void trackActiveSessionCount(const FilePath& rootStoragePath,
-                             const FilePath& userHomePath,
-                             bool projectSharingEnabled,
-                             boost::function<void(size_t)> onCountChanged)
-{
-
-   boost::shared_ptr<ActiveSessions> pSessions(
-                                          new ActiveSessions(rootStoragePath));
-
-   core::system::file_monitor::Callbacks cb;
-   cb.onRegistered = boost::bind(notifyCountChanged,
-                                 pSessions,
-                                 userHomePath,
-                                 projectSharingEnabled,
-                                 onCountChanged);
-   cb.onFilesChanged = boost::bind(notifyCountChanged,
-                                   pSessions,
-                                   userHomePath,
-                                   projectSharingEnabled,
-                                   onCountChanged);
-   cb.onRegistrationError = boost::bind(log::logError, _1, ERROR_LOCATION);
-
-   core::system::file_monitor::registerMonitor(
-                   pSessions->storagePath(),
-                   false,
-                   boost::function<bool(const FileInfo&)>(),
-                   cb);
-}
-
 } // namespace r_util
 } // namespace core
 } // namespace rstudio
-
-
-
