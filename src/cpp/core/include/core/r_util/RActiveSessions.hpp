@@ -283,6 +283,15 @@ private:
       setExecuting(false);
    }
 
+   uintmax_t suspendSize()
+   {
+      FilePath suspendPath = scratchPath_.completePath("suspended-session-data");
+      if (!suspendPath.exists())
+         return 0;
+
+      return suspendPath.getSizeRecursive();
+   }
+
    core::Error destroy()
    {
       if (!empty())
@@ -504,6 +513,11 @@ public:
 private:
    core::FilePath rootPath_;
 };
+
+void trackActiveSessionCount(const FilePath& rootStoragePath,
+                             const FilePath& userHomePath,
+                             bool projectSharingEnabled,
+                             boost::function<void(size_t)> onCountChanged);
 
 } // namespace r_util
 } // namespace core
