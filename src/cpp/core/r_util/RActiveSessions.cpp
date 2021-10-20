@@ -36,42 +36,10 @@ using namespace boost::placeholders;
 namespace rstudio {
 namespace core {
 namespace r_util {
-
 namespace {
 
 
 } // anonymous namespace
-
-
-void ActiveSession::writeProperty(const std::string& name,
-                                 const std::string& value) const
-{
-   FilePath propertyFile = propertiesPath_.completeChildPath(name);
-   Error error = core::writeStringToFile(propertyFile, value);
-   if (error)
-      LOG_ERROR(error);
-}
-
-std::string ActiveSession::readProperty(const std::string& name) const
-{
-   using namespace rstudio::core;
-   FilePath readPath = propertiesPath_.completeChildPath(name);
-   if (readPath.exists())
-   {
-      std::string value;
-      Error error = core::readStringFromFile(readPath, &value);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return std::string();
-      }
-      return boost::algorithm::trim_copy(value);
-   }
-   else
-   {
-      return std::string();
-   }
-}
 
 void ActiveSession::writeJsonProperty(const std::string& name, const core::json::Value& value) const
 {
