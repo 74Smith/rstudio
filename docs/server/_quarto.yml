@@ -2,7 +2,7 @@ project:
   type: site
 
 site:
-  title: "RStudio Workbench Administration {{< var buildType >}} {{< var version >}}"
+  title: "RStudio Workbench Administration Guide"
   subtitle: "{{< var buildType >}} Version {{< var version >}}"
   downloads: [docx, pdf, epub]
   sharing: [twitter, facebook, linkedin]
@@ -15,6 +15,7 @@ site:
     search: true
     pinned: true
     logo: images/RStudio-ball.svg
+    title: "RStudio Workbench Administration Guide {{< var buildType >}} {{< var version >}}"
     right:
       - text: "RStudio.com"
         url: 'https://www.rstudio.com/'

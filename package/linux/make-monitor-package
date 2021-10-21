@@ -33,6 +33,7 @@ OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
   OUTPUT_FOLDER="$OUTPUT_FOLDER$RSTUDIO_VERSION_SUFFIX"
 fi
+OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 
 mkdir -p ${OUTPUT_FOLDER}
 cp src/cpp/server/monitor/rserver-monitor ${OUTPUT_FOLDER}
