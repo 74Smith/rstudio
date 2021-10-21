@@ -1,5 +1,5 @@
 --- 
-title: "RStudio Workbench"
+title: "RStudio Workbench {{< var buildType >}} {{< var version >}}"
 subtitle: "Administration Guide"
 date: "`r Sys.Date()`"
 ---
