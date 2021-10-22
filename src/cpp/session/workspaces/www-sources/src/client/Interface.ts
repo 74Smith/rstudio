@@ -1,0 +1,231 @@
+/*
+ * Interface.ts
+ *
+ * Copyright (C) 2021 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+// perform an interface merge with the existing Window interface
+declare global {
+   interface Window {
+      JOB_WINDOW_HANDLE: Window | null
+   }
+}
+
+export type JSONPrimitive = Record<string, any>
+
+export type Indexable = {
+   [key: string | number | symbol]: any
+}
+
+export type Primitive = string | number | boolean | null | undefined | symbol | bigint
+
+export interface Formatted<Type> {
+   formatted: Map<string & keyof Type, Primitive>
+}
+
+export interface ISession extends Formatted<ISession> {
+   display_name: string;
+   id: string;
+   url: string;
+   job_name: string;
+   label: string;
+   running: boolean;
+   executing: boolean;
+   suspend_size: number;
+   r_version: string;
+   r_version_label: string;
+   r_version_home: string;
+   project_id: string;
+   launch_parameters: LaunchSpec;
+   working_dir: string;
+   created: number;
+   last_used: number;
+   workbench: string;
+   pending: boolean;
+   jobs: IJob[];
+   job_status: string;
+   job_id: string;
+   job_start_time: string;
+}
+
+export interface INewSessionRequest {
+   project_id: string;
+   working_directory: string;
+   workbench: string;
+   launch_parameters: LaunchSpec | null
+}
+
+export interface INewSession {
+   url: string;
+   id: string;
+   project_id: string;
+   when: number;
+}
+
+export interface IRecentProject extends Formatted<IRecentProject> {
+   name: string;
+   path: string;
+   id: string;
+   original_id: string;
+   is_shared: boolean;
+   last_used: number;
+   last_used_today: boolean;
+   owner: string;
+   url: string;
+   canonical_path: string;
+}
+
+export interface IRecentNotebook {
+   name: string;
+   path: string;
+   last_used: number;
+}
+
+export interface IShareTime {
+   user: string;
+   time: number;
+}
+
+export interface ISharedProject {
+   shared_at: number;
+   project_dir: string;
+   project_id: string;
+   original_project_id: string;
+   shared_with: string[];
+   share_times: IShareTime[];
+   project_owner: string;
+   url: string;
+   canonical_path: string;
+}
+
+export interface IPublishRecord extends Formatted<IPublishRecord> {
+   appPath: string;
+   edit_url: string;
+   name: string;
+   url: string;
+   when: string;
+}
+
+export interface IEnvVar {
+   name: string;
+   value: string;
+}
+
+export interface IContainer {
+   image: string;
+}
+
+export interface IJob extends Formatted<IJob> {
+   args: string[];
+   command: string;
+   cluster: string;
+   environment: IEnvVar[];
+   exe: string;
+   exitCode?: number;
+   host: string;
+   id: string;
+   lastUpdateTime: string;
+   name: string;
+   pid?: number;
+   queues: string[];
+   status: string;
+   statusMessage?: string;
+   stdin: string;
+   submissionTime: string;
+   tags: string[];
+   user: string;
+   workingDirectory: string;
+   container?: IContainer;
+   resourceLimits: ResourceLimit[];
+   placementConstraints: PlacementConstraint[];
+}
+
+export interface IJobStatusUpdate {
+   jobId: string;
+   status: string;
+   statusMessage?: string;
+}
+
+export interface IJobResourceUtilization {
+   jobId: string;
+   cpuPercent: number;
+   cpuTime: number;
+   residentMemory: number;
+   virtualMemory: number;
+}
+
+export interface ISessionJobResult {
+   jobs: IJob[];
+}
+
+export interface IJobResult {
+   job: IJob;
+}
+
+export interface IJobOutput {
+   output: string;
+   outputType: string;
+   jobId: string;
+}
+
+export interface IError {
+   code: number;
+   message: string;
+   location?: string;
+   error?: IError;
+}
+
+export interface IRpcError {
+   error: IError;
+}
+
+export interface IModel {
+   username: string;
+   systemUsername: string;
+   sessions: ISession[];
+   remaining_sessions: number;
+   shared_projects: ISharedProject[];
+   projects: IRecentProject[];
+   notebooks: IRecentNotebook[];
+   recently_published: IPublishRecord[];
+   published_apps: IPublishRecord[];
+   published_reports: IPublishRecord[];
+   jobs: IJob[];
+   jobs_error: IRpcError | null;
+   launcher_sessions: boolean;
+   commit: string;
+   version: string;
+   release_name: string;
+   copyright_year: number;
+   debug_build: boolean;
+   build: string;
+   timestamp: number;
+   empty_project_id: string;
+   workspaces_project_id: string;
+   new_project_url: string;
+   new_session_url: string;
+   open_project_url: string;
+   has_sessions: boolean;
+   has_projects: boolean;
+   has_apps: boolean;
+   has_reports: boolean;
+   has_published: boolean;
+   has_active_jobs: boolean;
+   has_completed_jobs: boolean;
+   active_jobs: IJob[];
+   completed_jobs: IJob[];
+   short_commit: string;
+   workbenches: string[];
+   error?: string;
+}

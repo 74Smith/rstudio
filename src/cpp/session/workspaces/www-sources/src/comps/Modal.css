@@ -1,0 +1,44 @@
+.rstudio-modal.modal-content {
+  border: 1px solid rgba(var(--black-s), 0.3);
+  background-color: var(--white);
+  font-size: var(--font-regular);
+}
+
+div.rstudio-modal.modal-layer {
+   position: fixed;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   top: 0;
+   right: 0;
+   bottom: 0;
+   left: 0;
+   pointer-events: none;
+   opacity: 0;
+   transition: transform 150ms ease-out, opacity 150ms var(--ease-out);
+   z-index: 100;
+   background: rgba(0,0,0,30%);
+   transform: translate3d(0, -10px, 0);
+}
+
+div.rstudio-modal.modal-layer.visible {
+   pointer-events: all;
+   opacity: 1.0;
+   transform: translate3d(0, 0, 0);
+}
+
+div.modal-dialog {
+   display: none;
+   width: 60vh;
+   min-width: 400px;
+   max-width: calc(100vh - 128px);
+}
+
+div.modal-dialog.visible {
+   display: block;
+   margin: 1em;
+}
+
+div.modal-dialog h4.modal-title {
+   font-size: var(--font-large);
+}
