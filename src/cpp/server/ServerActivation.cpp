@@ -19,6 +19,7 @@
 #include <boost/bind.hpp>
 
 #include <shared_core/Error.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/DateTime.hpp>
 #include <core/PeriodicCommand.hpp>
 
@@ -41,7 +42,6 @@ namespace activation {
 
 namespace {
 
-const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
 // Mechanism for tracking the state of the floating license manager
@@ -218,8 +218,10 @@ bool expirationFilter(const core::http::Request& request,
 void handleInitMessagesRequest(const json::JsonRpcRequest& request,
                                json::JsonRpcResponse* pResponse)
 {
+   int warningWindowDays = safe_convert::stringTo<int>(
+         options().getOverlayOption(kServerLicenseWarningDays), 15);
    std::string message = core::activation::currentLicenseStateMessage(
-                                                       kGracePeriodDays, kWarningWindowDays);
+                                                       kGracePeriodDays, warningWindowDays);
    if (!message.empty())
       pResponse->setResult(message);
 }

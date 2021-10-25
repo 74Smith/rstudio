@@ -144,6 +144,12 @@ Specifies the number of seconds to wait between floating license retries.
 Type: int  
 Default: `  `
   
+#### **license-warning-days** {.pro-header}  
+Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings.  
+  
+Type: int  
+Default: `15  `
+  
 #### **resolve-load-balancer-nodes** {.pro-header}  
 Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the the IP address is in the CN/SAN.  
   

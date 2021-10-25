@@ -79,6 +79,9 @@ void Options::addOverlayOptions(
       (kServerLicenseRetrySeconds,
       value<std::string>(&overlayOptions_[kServerLicenseRetrySeconds])->default_value(""),
       "Specifies the number of seconds to wait between floating license retries.")
+      (kServerLicenseWarningDays,
+      value<std::string>(&overlayOptions_[kServerLicenseWarningDays])->default_value("15"),
+      "Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings.")
       (kResolveLoadBalancerNodes,
       value<std::string>(&overlayOptions_[kResolveLoadBalancerNodes])->default_value("0"),
       "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the the IP address is in the CN/SAN.")

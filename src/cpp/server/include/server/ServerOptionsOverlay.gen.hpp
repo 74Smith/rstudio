@@ -47,6 +47,7 @@
 #define kServerLicenseManagerPath                    "server-license-manager-path"
 #define kServerLicenseType                           "server-license-type"
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"
+#define kServerLicenseWarningDays                    "license-warning-days"
 #define kResolveLoadBalancerNodes                    "resolve-load-balancer-nodes"
 #define kServerBalancerPath                          "server-balancer-path"
 #define kServerWorkspacesPath                        "server-workspaces-path"
