@@ -97,26 +97,6 @@ CREATE TABLE active_session_metadata(
    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
 
-/* Index to be used for sorting revoked cookies by expiration */
-CREATE INDEX revoked_cookie_expiration_index ON revoked_cookie(expiration);
-
-/* Stores users that are licensed to use RStudio Server */
-CREATE TABLE licensed_users(
-   /* The username associated with the user */
-   user_name text NOT NULL,
-
-   /* Whether or not the user is locked (disabled from signing in) */
-   locked boolean NOT NULL,
-
-   /* The date time when the user last signed in */
-   last_sign_in text NOT NULL,
-
-   /* Indicates whether the user is an admin to the licensed_users table */
-   is_admin boolean NOT NULL DEFAULT 0,
-
-   PRIMARY KEY (user_name)
-);
-
 /* Index for quick sorting by sign in time */
 CREATE INDEX licensed_users_sign_in_index ON licensed_users(last_sign_in);
 

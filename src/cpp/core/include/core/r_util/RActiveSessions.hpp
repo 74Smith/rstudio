@@ -104,7 +104,7 @@ private:
       return value;
    }
 
-   void writeProperty(const std::string& propertyName, const std::string& value)
+   void writeProperty(const std::string& propertyName, const std::string& value) const
    {
       if (!empty())
       {
@@ -407,9 +407,6 @@ private:
          std::string value = safe_convert::numberToString(running);
          writeProperty(kRunning, value);
    }
-
-   void writeProperty(const std::string& name, const std::string& value) const;
-   std::string readProperty(const std::string& name) const;
 
    void writeJsonProperty(const std::string& name, const core::json::Value& value) const;
    core::json::Value readJsonProperty(const std::string& name) const;
