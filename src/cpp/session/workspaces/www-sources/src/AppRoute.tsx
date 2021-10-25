@@ -13,44 +13,44 @@
  *
  */
 
-import * as React from 'react';
+import React from 'react';
 import App from './App';
 import JobPage from './JobPage';
 
-class AppRoute extends React.Component <{}, {}> {
-   public render() {
+class AppRoute extends React.Component {
+  public render() {
 
-      // Read querystring parameters
-      let job: string | null = null;
-      let resumeSession : string | null = null;
-      let projectId : string | null = null;
-      const values = window.location.search.substring(1).split("&");
-      for (const value of values) {
-         const parsed = value.split("=");
-         if (parsed[0] === "job" && parsed.length > 1) {
-            job = decodeURIComponent(parsed[1]);
-            continue;
-         } else if (parsed[0] === "resumeSession" && parsed.length > 1) {
-            resumeSession = decodeURIComponent(parsed[1]);
-            continue;
-         } else if (parsed[0] === "projectId" && parsed.length > 1) {
-            projectId = decodeURIComponent(parsed[1]);
-         }
+    // Read querystring parameters
+    let job: string | null = null;
+    let resumeSession : string | null = null;
+    let projectId : string | null = null;
+    const values = window.location.search.substring(1).split('&');
+    for (const value of values) {
+      const parsed = value.split('=');
+      if (parsed[0] === 'job' && parsed.length > 1) {
+        job = decodeURIComponent(parsed[1]);
+        continue;
+      } else if (parsed[0] === 'resumeSession' && parsed.length > 1) {
+        resumeSession = decodeURIComponent(parsed[1]);
+        continue;
+      } else if (parsed[0] === 'projectId' && parsed.length > 1) {
+        projectId = decodeURIComponent(parsed[1]);
       }
+    }
 
-      if (job === null) {
-         // No job querystring parameter specified; render homepage or rdplaunch page
-         let page = "home";
-         if (window.location.pathname.search("rdplaunch.htm") !== -1) {
-            page = "rdplaunch";
-         }
+    if (job === null) {
+      // No job querystring parameter specified; render homepage or rdplaunch page
+      let page = 'home';
+      if (window.location.pathname.search('rdplaunch.htm') !== -1) {
+        page = 'rdplaunch';
+      }
          
-         return <App page={page} resumeSession={resumeSession} projectId={projectId}/>
-      } else {
-         // Load requested job
-         return <JobPage id={job} />
-      }
-   }
+      return <App page={ page } resumeSession={ resumeSession } projectId={ projectId }/>;
+    } else {
+      // Load requested job
+      return <JobPage id={ job } />;
+    }
+  }
 }
 
-export default AppRoute
+export default AppRoute;

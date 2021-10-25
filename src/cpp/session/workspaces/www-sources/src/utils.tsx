@@ -5,6 +5,6 @@ export function getTruncatedString(str:string):string {
   }
 
   let truncName = str.substring(str.length - max, str.length);
-  truncName = "..." + truncName;
+  truncName = '...' + truncName;
   return truncName;
 }
