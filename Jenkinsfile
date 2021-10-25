@@ -410,7 +410,10 @@ try {
 
               }
               stage ('publish') {
-                def packageName = "RStudio-${packageVersion}"
+                def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
+                packageVersion = packageVersion.replace('+', '-')
+
+                def packageName = "RStudio-pro-${packageVersion}"
                 withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
 
                   // derive product
