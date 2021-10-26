@@ -48,3 +48,18 @@ Typically, RStudio Workbench licenses either disable the Launcher but allow for 
 
 Note that when named user licenses are in effect (`users` is greater than 0), [R Session Auditing](../auditing_and_monitoring/auditing_configuration.qmd#r-session-auditing) is enabled by default to help you keep track of which users are using the product.
 
+### License Warnings
+
+When the license or evaluation is within 15 days of expiration, a warning will be shown to users inside IDE sessions. The warning indicates the number of days remaining in the license or evaluation period.
+
+You can change the length of the 15-day warning period with the `license-warning-days` option, which can be set to 0 to disable license warnings altogether:
+
+```bash
+# /etc/rstudio/rserver.conf
+license-warning-days=0
+```
+
+::: callout-caution
+Disabling license warnings will cause your license to expire without warning to you or your users. We recommend changing this setting *only* if you have other processes in place to ensure that the license is renewed prior to expiration.
+:::
+

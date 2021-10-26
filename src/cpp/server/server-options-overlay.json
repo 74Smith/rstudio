@@ -122,6 +122,12 @@
             "description": "Specifies the number of seconds to wait between floating license retries."
          },
          {
+            "name": {"constant": "kServerLicenseWarningDays", "value": "license-warning-days"},
+            "type": "int",
+            "defaultValue": "15",
+            "description": "Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings."
+         },
+         {
             "name": {"constant": "kResolveLoadBalancerNodes", "value": "resolve-load-balancer-nodes"},
             "type": "bool",
             "defaultValue": false,
