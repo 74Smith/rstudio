@@ -576,7 +576,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       Error error = job_launcher::signRequest(pClient->request());
       if (error)
       {
-         error.addProperty("description", "Error signing request");
+         error.addProperty("description", "Error signing Launcher session request");
          errorHandler(error);
          return;
       }
