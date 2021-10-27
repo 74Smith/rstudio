@@ -37,7 +37,7 @@ HttpConnectionListener* s_pHttpConnectionListener = nullptr;
 }  // anonymous namespace
 
 
-void initializeHttpConnectionListener()
+bool initializeHttpConnectionListener()
 {
    session::Options& options = session::options();
    s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
@@ -45,6 +45,7 @@ void initializeHttpConnectionListener()
                                       options.wwwPort(),
                                       options.sharedSecret());
 
+   return true;
 }
 
 HttpConnectionListener& httpConnectionListener()

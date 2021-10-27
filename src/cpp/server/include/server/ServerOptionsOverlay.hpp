@@ -41,6 +41,14 @@ int getServerIntOption(const std::string& name, int defaultValue);
 
 bool isOptionDefault(const std::string& name);
 
+bool getSessionSslEnabled();
+
+bool getSessionSslAutoCert();
+
+std::string getSessionSslCertAuthority();
+
+std::string getSessionSslVerifyAddress();
+
 } // namespace server
 } // namespace rstuido
 

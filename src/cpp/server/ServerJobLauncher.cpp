@@ -48,12 +48,14 @@
 
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
+#include <server/ServerConstants.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerPasswordManager.hpp>
+#include <server/ServerSessionProxyOverlay.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
@@ -1460,7 +1462,7 @@ void constructJob(const std::string& sessionUrl,
                   const std::string& project,
                   const std::string& shortSessionId,
                   const std::string& sessionIdentifier,
-                  const r_util::SessionLaunchProfile& profile,
+                  r_util::SessionLaunchProfile& profile,
                   const std::vector<std::string>& args,
                   const LaunchParameters& launchParams,
                   bool isContainerSession,
@@ -1669,6 +1671,41 @@ void constructJob(const std::string& sessionUrl,
       pJob->environment.push_back(
                std::make_pair(kRStudioMinimumUserId,
                               safe_convert::numberToString(options().authMinimumUserId())));
+   }
+
+   if (getSessionSslAutoCert())
+   {
+      std::string sessionSslCert, sessionSslCertKey;
+
+      // Generate an SSL certificate with a fixed common name since we do not know which ip-address will be in the endpoint until
+      // the job has started. We'll verify the cert using this common name instead.
+      Error error = core::system::crypto::generateRsaCertAndKeyPair(kServerSessionSslCertCommonName, &sessionSslCert, &sessionSslCertKey);
+      if (error)
+      {
+         error.addProperty("description", "Unable to generate session-ssl keys for new session");
+         LOG_ERROR(error);
+      }
+      else
+      {
+         // Need this one in the job environment and the session's env
+         pJob->environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
+         if (profile.config.environment != pJob->environment)
+            profile.config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
+
+         // Cache this cert in this server for the session. If a subsequent request fails over to a different rserver
+         // it will get this value from the job's environment
+         LOG_DEBUG_MESSAGE("Caching initial sessionSslCert for session: " + sessionIdentifier + " and username: " + profile.context.username);
+         session_proxy::overlay::cacheSessionSslCert(sessionIdentifier, profile.context.username, sessionSslCert);
+
+         // Only need this one in the session's environment so we can retrieve it from the Job metadata
+         profile.config.environment.push_back(std::make_pair(kSessionSslCertKeyEnvVar, sessionSslCertKey));
+
+      }
+   }
+   else if (getSessionSslEnabled())
+   {
+      profile.config.environment.push_back(std::make_pair(kSessionSslCertPathEnvVar, getServerStringOption(kSessionSslCertPath)));
+      profile.config.environment.push_back(std::make_pair(kSessionSslCertKeyPathEnvVar, getServerStringOption(kSessionSslCertKeyPath)));
    }
 
    // forward any XDG environment variables

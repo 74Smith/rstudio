@@ -41,7 +41,7 @@ HttpConnectionListener* s_pHttpConnectionListener = nullptr;
 }  // anonymouys namespace
 
 
-void initializeHttpConnectionListener()
+Error initializeHttpConnectionListener()
 {
    // alias options
    session::Options& options = session::options();
@@ -52,6 +52,9 @@ void initializeHttpConnectionListener()
       if (!localPeer.empty())
       {
          FilePath streamPath(localPeer);
+
+         LOG_DEBUG_MESSAGE("Initializing desktop local stream listener for: " + streamPath.getAbsolutePath());
+
          s_pHttpConnectionListener = new LocalStreamHttpConnectionListener(
                                            streamPath,
                                            core::FileMode::USER_READ_WRITE,
@@ -60,10 +63,33 @@ void initializeHttpConnectionListener()
       }
       else
       {
-         s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
-                                            options.wwwAddress(),
-                                            options.wwwPort(),
-                                            options.sharedSecret());
+
+         if (!options.sessionSslCert().isEmpty())
+         {
+            if (options.sessionSslCertKey().isEmpty())
+            {
+                return Error(boost::system::errc::invalid_argument, "Missing --cert-key option - required with --cert for SSL", ERROR_LOCATION);
+            }
+
+            LOG_DEBUG_MESSAGE("Initializing desktop tcp ssl listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
+
+            s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
+                                               options.wwwAddress(),
+                                               options.wwwPort(),
+                                               options.sharedSecret(),
+                                               options.sessionSslCert(),
+                                               options.sessionSslCertKey());
+
+         }
+         else
+         {
+            LOG_DEBUG_MESSAGE("Initializing desktop tcp listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
+
+            s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
+                                               options.wwwAddress(),
+                                               options.wwwPort(),
+                                               options.sharedSecret());
+         }
       }
    }
    else // mode == "server"
@@ -122,7 +148,28 @@ void initializeHttpConnectionListener()
                bindPort = reusedPort;
          }
 
-         s_pHttpConnectionListener = new TcpIpHttpConnectionListener(wwwAddress, bindPort, "");
+         if (!options.sessionSslCert().isEmpty())
+         {
+            if (options.sessionSslCertKey().isEmpty())
+            {
+                return Error(boost::system::errc::invalid_argument, "Missing --cert-key option - required with --cert for SSL", ERROR_LOCATION);
+            }
+
+            LOG_DEBUG_MESSAGE("Initializing standalone tcp ssl listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
+
+            s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
+                                               options.wwwAddress(),
+                                               options.wwwPort(),
+                                               options.sharedSecret(),
+                                               options.sessionSslCert(),
+                                               options.sessionSslCertKey());
+         }
+         else
+         {
+            LOG_DEBUG_MESSAGE("Initializing standalone tcp listener for : " + wwwAddress + ": " + safe_convert::numberToString(bindPort));
+
+            s_pHttpConnectionListener = new TcpIpHttpConnectionListener(wwwAddress, bindPort, "");
+         }
       }
       else
       {
@@ -130,6 +177,9 @@ void initializeHttpConnectionListener()
          r_util::SessionContext context = options.sessionContext();
          std::string streamFile = r_util::sessionContextFile(context);
          FilePath localStreamPath = local_streams::streamPath(streamFile);
+
+         LOG_DEBUG_MESSAGE("Initializing local stream listener for : " + localStreamPath.getAbsolutePath());
+
          s_pHttpConnectionListener = new LocalStreamHttpConnectionListener(
                                           localStreamPath,
                                           core::FileMode::ALL_READ_WRITE,
@@ -137,6 +187,7 @@ void initializeHttpConnectionListener()
                                           options.limitRpcClientUid());
       }
    }
+   return Success();
 }
 
 HttpConnectionListener& httpConnectionListener()

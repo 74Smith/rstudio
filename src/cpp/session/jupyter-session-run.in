@@ -10,6 +10,34 @@ fi
 # escape backslashes in arguments to pass safely to bash below
 JUPYTER_ARGS="$${EMPTY}{@//\\/\\\\}"
 
+if [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT}" ]]; then
+   if [[ -z "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" ]]; then
+      echo "Error - public key without private key"
+      exit 10
+   fi
+
+   CERT_DIR="$${EMPTY}{HOME}/.local/share/rstudio/ssl"
+   mkdir -p "$${EMPTY}{CERT_DIR}"
+   CERT_DIR=$(mktemp -d $${EMPTY}{CERT_DIR}/certs.XXXXXXX)
+   CERT_FILE="$${EMPTY}{CERT_DIR}/cert.pem"
+   KEY_FILE="$${EMPTY}{CERT_DIR}/key.pem"
+   echo "$${EMPTY}{RS_SESSION_SSL_CERT}" >> "$${EMPTY}{CERT_FILE}"
+   echo "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" >> "$${EMPTY}{KEY_FILE}"
+   JUPYTER_ARGS="$${EMPTY}{JUPYTER_ARGS} --certfile $${EMPTY}{CERT_FILE} --keyfile $${EMPTY}{KEY_FILE}"
+elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
+   # eval variables like $HOME and $USER in RS_SESSION_CERT_PATH
+   eval CERT_PATH=`echo $${EMPTY}{RS_SESSION_SSL_CERT_PATH}`
+   eval KEY_PATH=`echo $${EMPTY}{RS_SESSION_SSL_CERT_KEY_PATH}`
+   JUPYTER_ARGS="$${EMPTY}{JUPYTER_ARGS} --certfile $${EMPTY}{CERT_PATH} --keyfile $${EMPTY}{KEY_PATH}"
+fi
+
 # run the session
 /bin/bash --login $JUPYTER_PROFILE_OPTIONS -c "$JUPYTER_EXEC_COMMAND $JUPYTER_ARGS"
+
+if [[ -n "$${EMPTY}{CERT_DIR}" ]]; then
+   rm  $${EMPTY}{CERT_DIR}/cert.pem
+   rm  $${EMPTY}{CERT_DIR}/key.pem
+   rmdir $${EMPTY}{CERT_DIR}
+fi
+
 exit $?

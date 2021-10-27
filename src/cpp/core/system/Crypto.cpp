@@ -32,6 +32,7 @@
 #include <openssl/pem.h>
 #include <openssl/rand.h>
 #include <openssl/rsa.h>
+#include <openssl/x509.h>
 
 #include <algorithm>
 #include <stdio.h>
@@ -289,6 +290,117 @@ Error generateRsaKeyPair(std::string* pOutPublicKey,
 
    *pOutPublicKey = std::string(pubPtr->data, pubPtr->length);
    *pOutPrivateKey = std::string(pemPtr->data, pemPtr->length);
+
+   return Success();
+}
+
+namespace {
+
+Error generateRsaCertAndKey(const std::string& certCommonName,
+                            const std::unique_ptr<BIO, decltype(&BIO_free)>& pBioCert,
+                            const std::unique_ptr<BIO, decltype(&BIO_free)>& pBioCertKey)
+{
+   const int RSA_KEY_SIZE = 2048;
+
+   std::unique_ptr<RSA, decltype(&RSA_free)> pRsa(RSA_new(), RSA_free);
+   if (!pRsa)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   std::unique_ptr<BIGNUM, decltype(&BN_free)> pBigNum(BN_new(), BN_free);
+   if (!pBigNum)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   int ret = BN_set_word(pBigNum.get(), RSA_F4);
+   if (ret != 1)
+      return getLastCryptoError(ERROR_LOCATION);
+
+   ret = RSA_generate_key_ex(pRsa.get(), RSA_KEY_SIZE, pBigNum.get(), nullptr);
+   if (ret != 1)
+      return getLastCryptoError(ERROR_LOCATION);
+
+   std::unique_ptr<X509, decltype(&X509_free)> pCert { X509_new(), X509_free };
+   std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> pCertKey(EVP_PKEY_new(), EVP_PKEY_free);
+   if (!pCertKey || !pCert)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   EVP_PKEY_assign(pCertKey.get(), EVP_PKEY_RSA, reinterpret_cast<char*>(pRsa.release()));
+
+   ASN1_INTEGER_set(X509_get_serialNumber(pCert.get()), 1);
+   X509_gmtime_adj(X509_get_notBefore(pCert.get()), 0);
+   X509_gmtime_adj(X509_get_notAfter(pCert.get()), 365 * 24 * 3600);
+
+   X509_set_pubkey(pCert.get(), pCertKey.get());
+
+   X509_name_st* name = X509_get_subject_name(pCert.get());
+
+   X509_NAME_add_entry_by_txt(name, "C",  MBSTRING_ASC, (unsigned char *)"US", -1, -1, 0);
+   X509_NAME_add_entry_by_txt(name, "O",  MBSTRING_ASC, (unsigned char *)"RStudio PBC", -1, -1, 0);
+   if (certCommonName.size() > 0)
+      X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, (unsigned char *)certCommonName.c_str(), -1, -1, 0);
+
+   X509_set_issuer_name(pCert.get(), name);
+
+   X509_sign(pCert.get(), pCertKey.get(), EVP_sha256());
+
+   // Write cert key in PEM format
+   ret = PEM_write_bio_X509(pBioCert.get(), pCert.get());
+   if (ret != 1)
+      return getLastCryptoError(ERROR_LOCATION);
+
+   // Write private key in PEM format
+   ret = PEM_write_bio_PrivateKey(pBioCertKey.get(), pCertKey.get(), nullptr, nullptr, 0, nullptr, nullptr);
+   if (ret != 1)
+      return getLastCryptoError(ERROR_LOCATION);
+
+   return Success();
+}
+
+} // end private namespace
+
+Error generateRsaCertAndKeyFiles(const std::string& certCommonName,
+                                 const FilePath& certPath,
+                                 const FilePath& certKeyPath)
+{
+   std::unique_ptr<BIO, decltype(&BIO_free)> pBioCert(BIO_new_file(certPath.getAbsolutePath().c_str(), "w"),
+                                                      BIO_free);
+   if (!pBioCert)
+      return getLastCryptoError(ERROR_LOCATION);
+
+   std::unique_ptr<BIO, decltype(&BIO_free)> pBioCertKey(BIO_new_file(certKeyPath.getAbsolutePath().c_str(), "w"),
+                                                         BIO_free);
+   if (!pBioCertKey)
+      return getLastCryptoError(ERROR_LOCATION);
+
+   return generateRsaCertAndKey(certCommonName, pBioCert, pBioCertKey);
+}
+
+Error generateRsaCertAndKeyPair(const std::string& certCommonName,
+                                std::string* pOutCert,
+                                std::string* pOutCertKey)
+{
+   std::unique_ptr<BIO, decltype(&BIO_free)> pBioCert(BIO_new(BIO_s_mem()),
+                                                      BIO_free);
+   if (!pBioCert)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   std::unique_ptr<BIO, decltype(&BIO_free)> pBioCertKey(BIO_new(BIO_s_mem()),
+                                                         BIO_free);
+   if (!pBioCertKey)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   Error error = generateRsaCertAndKey(certCommonName, pBioCert, pBioCertKey);
+   if (error)
+      return error;
+
+   // extract the underlying character buffers from the memory BIOs
+   // note - these will be freed automatically when the BIOs are freed
+   BUF_MEM* certPtr;
+   BUF_MEM* certKeyPtr;
+   BIO_get_mem_ptr(pBioCert.get(), &certPtr);
+   BIO_get_mem_ptr(pBioCertKey.get(), &certKeyPtr);
+
+   *pOutCert = std::string(certPtr->data, certPtr->length);
+   *pOutCertKey = std::string(certKeyPtr->data, certKeyPtr->length);
 
    return Success();
 }

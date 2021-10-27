@@ -111,6 +111,12 @@ protected:
       (kWwwAddressSessionOption,
       value<std::string>(&wwwAddress_)->default_value("127.0.0.1"),
       "The address to listen on for incoming connections. This is generally only used with Launcher sessions.")
+      (kSessionSslCertOption,
+      value<std::string>(&sessionSslCert_)->default_value(std::string()),
+      "File name of the public session ssl certificate. Generally used only with launcher sessions.")
+      (kSessionSslCertKeyOption,
+      value<std::string>(&sessionSslCertKey_)->default_value(std::string()),
+      "File name of a session ssl certificate private key. Generally used only with launcher sessions.")
       (kStandaloneSessionOption,
       value<bool>(&standalone_)->default_value(false),
       "Runs the session in standalone mode, indicating we should use HTTP communication. This is generally only used with Launcher sessions.")
@@ -416,6 +422,8 @@ public:
    core::FilePath wwwSymbolMapsPath() const { return core::FilePath(wwwSymbolMapsPath_); }
    std::string wwwPort() const { return wwwPort_; }
    std::string wwwAddress() const { return wwwAddress_; }
+   core::FilePath sessionSslCert() const { return core::FilePath(sessionSslCert_); }
+   core::FilePath sessionSslCertKey() const { return core::FilePath(sessionSslCertKey_); }
    bool standalone() const { return standalone_; }
    bool verifySignatures() const { return verifySignatures_; }
    bool wwwReusePorts() const { return wwwReusePorts_; }
@@ -518,6 +526,8 @@ protected:
    std::string wwwSymbolMapsPath_;
    std::string wwwPort_;
    std::string wwwAddress_;
+   std::string sessionSslCert_;
+   std::string sessionSslCertKey_;
    bool standalone_;
    bool verifySignatures_;
    bool wwwReusePorts_;

@@ -81,7 +81,7 @@ namespace session {
 
 // global initialization (allows instantation of listener which
 // implements the protocol appropriate for our current configuration)
-void initializeHttpConnectionListener();
+core::Error initializeHttpConnectionListener();
 
 // singleton
 class HttpConnectionListener;

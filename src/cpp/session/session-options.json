@@ -116,6 +116,20 @@
             "description": "The address to listen on for incoming connections. This is generally only used with Launcher sessions."
          },
          {
+            "name": {"constant": "kSessionSslCertOption", "value": "cert"},
+            "isHidden": true,
+            "type": "core::FilePath",
+            "memberName": "sessionSslCert_",
+            "description": "File name of the public session ssl certificate. Generally used only with launcher sessions."
+         },
+         {
+            "name": {"constant": "kSessionSslCertKeyOption", "value": "cert-key"},
+            "isHidden": true,
+            "type": "core::FilePath",
+            "memberName": "sessionSslCertKey_",
+            "description": "File name of a session ssl certificate private key. Generally used only with launcher sessions."
+         },
+         {
             "name": {"constant": "kStandaloneSessionOption", "value": "standalone"},
             "isHidden": true,
             "type": "bool",
