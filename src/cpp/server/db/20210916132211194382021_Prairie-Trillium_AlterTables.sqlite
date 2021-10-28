@@ -1,5 +1,25 @@
-/* Stores users of RStudio Server */
-CREATE TABLE IF NOT EXISTS licensed_users(
+/* Backup of the licensed_users table for migration */
+CREATE TEMPORARY TABLE licensed_users_backup(
+
+   /* The username associated with the user */
+   user_name text NOT NULL,
+
+   /* Always false column, to keep the order the same as in Workbench */
+   locked boolean NOT NULL DEFAULT 0,
+
+   /* The date time when the user last signed in */
+   last_sign_in text NOT NULL,
+
+   /* Always false column, to keep the order the same as in Workbench */
+   is_admin boolean NOT NULL DEFAULT 0
+);
+
+INSERT INTO licensed_users_backup (user_name, locked, last_sign_in, is_admin)
+   SELECT user_name, locked, last_sign_in, is_admin FROM licensed_users;
+
+DROP TABLE licensed_users;
+
+CREATE TABLE licensed_users(
 
    /* The username associated with the user */
    user_name text NOT NULL,
@@ -19,6 +39,11 @@ CREATE TABLE IF NOT EXISTS licensed_users(
    /* Auto incrementing ID for each user for internal FK relationships. */
    id integer PRIMARY KEY
 );
+
+INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin)
+   SELECT user_name, locked, last_sign_in, is_admin FROM licensed_users_backup;
+
+DROP TABLE licensed_users_backup;
 
 /* Stores metadata about actvie sessions */ 
 CREATE TABLE IF NOT EXISTS active_session_metadata(
