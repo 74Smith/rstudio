@@ -64,9 +64,9 @@ Error initializeHttpConnectionListener()
       else
       {
 
-         if (!options.sessionSslCert().isEmpty())
+         if (!options.getOverlayOption(kSessionSslCertOption).empty())
          {
-            if (options.sessionSslCertKey().isEmpty())
+            if (options.getOverlayOption(kSessionSslCertKeyOption).empty())
             {
                 return Error(boost::system::errc::invalid_argument, "Missing --cert-key option - required with --cert for SSL", ERROR_LOCATION);
             }
@@ -77,8 +77,8 @@ Error initializeHttpConnectionListener()
                                                options.wwwAddress(),
                                                options.wwwPort(),
                                                options.sharedSecret(),
-                                               options.sessionSslCert(),
-                                               options.sessionSslCertKey());
+                                               core::FilePath(options.getOverlayOption(kSessionSslCertOption)),
+                                               core::FilePath(options.getOverlayOption(kSessionSslCertKeyOption)));
 
          }
          else
@@ -148,9 +148,9 @@ Error initializeHttpConnectionListener()
                bindPort = reusedPort;
          }
 
-         if (!options.sessionSslCert().isEmpty())
+         if (!options.getOverlayOption(kSessionSslCertOption).empty())
          {
-            if (options.sessionSslCertKey().isEmpty())
+            if (options.getOverlayOption(kSessionSslCertKeyOption).empty())
             {
                 return Error(boost::system::errc::invalid_argument, "Missing --cert-key option - required with --cert for SSL", ERROR_LOCATION);
             }
@@ -161,8 +161,8 @@ Error initializeHttpConnectionListener()
                                                options.wwwAddress(),
                                                options.wwwPort(),
                                                options.sharedSecret(),
-                                               options.sessionSslCert(),
-                                               options.sessionSslCertKey());
+                                               core::FilePath(options.getOverlayOption(kSessionSslCertOption)),
+                                               core::FilePath(options.getOverlayOption(kSessionSslCertKeyOption)));
          }
          else
          {
