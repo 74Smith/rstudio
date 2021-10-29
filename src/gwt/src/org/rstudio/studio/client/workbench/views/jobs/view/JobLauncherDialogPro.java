@@ -168,13 +168,9 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       RVersionSpec rVersion = envControls_.getRVersion();
       if (rVersion != null && rVersion.getRHome() != null)
       {
-         rCommand += rVersion.getRHome() + "/bin/R";
+         rCommand += rVersion.getRHome() + "/bin/";
       }
-      else
-      {
-         rCommand += "R";
-      }
-      rCommand += " --slave --no-save --no-restore";
+      rCommand += "R --slave --no-save --no-restore";
 
       if (code_ == null)
       {
