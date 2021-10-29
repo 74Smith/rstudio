@@ -13,7 +13,8 @@
  *
  */
 
-import * as React from 'react';
+import { IPublishRecord } from './client/Interface';
+import React from 'react';
 
 interface IPublishedProps {
    kind: string;
@@ -21,9 +22,9 @@ interface IPublishedProps {
    record: IPublishRecord;
 }
 
-export default class Published extends React.Component <IPublishedProps, {}> {
-  constructor(props: any) {
-     super(props);
+export default class Published extends React.Component<IPublishedProps> {
+  constructor(props: IPublishedProps) {
+    super(props);
   }
 
   public render() {
@@ -31,32 +32,29 @@ export default class Published extends React.Component <IPublishedProps, {}> {
     const truncName = record.name.substring(0, Math.min(record.name.length, 20));
 
     const recordTitle = this.props.enable ? (
-      <a className="itemTitleSmall" href="#">{truncName}</a>
-    ): (
-      <span className="itemTitleSmall" title={record.name}>{truncName}</span>
+      <a className="itemTitleSmall" href="#">{ truncName }</a>
+    ) : (
+      <span className="itemTitleSmall" title={ record.name }>{ truncName }</span>
     );
 
     const navigate = this.props.enable ?
-      (e:any) => {
-        e.cancelBubble = true;
+      (e: React.MouseEvent<HTMLDivElement>) => {
         window.location.href = record.edit_url;
-        if (e.stopPropagation()) {
-          e.stopPropagation();
-        }
-        } : (e:any) => null;
+        e.stopPropagation();
+      } : () => null;
 
-    const navClass = this.props.enable ? "navigable" : null;
+    const navClass = this.props.enable ? 'navigable' : null;
 
     return (
-      <div role="listitem" aria-label={record.name} className={`listItem ${navClass}`} onClick={navigate}>
+      <div role="listitem" aria-label={ record.name } className={ `listItem ${navClass}` } onClick={ navigate }>
         <div className="itemDetails">
           <div className="itemHeader">
-            {recordTitle}      
+            { recordTitle }
           </div>
           <div className="itemMeta">
             <div className="itemInfo">
               <span className="chunk">
-                <span className="label">Last Published: {record.when_formatted}</span>
+                <span className="label">Last Published: { record.formatted.get('when') }</span>
               </span>
             </div>
           </div>

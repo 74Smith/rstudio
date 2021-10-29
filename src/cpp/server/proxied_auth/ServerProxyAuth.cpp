@@ -12,6 +12,7 @@
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
+#include <core/StringUtils.hpp>
 #include <core/http/AsyncConnection.hpp>
 
 #include <core/system/Crypto.hpp>
@@ -22,13 +23,14 @@
 
 #include <session/SessionConstants.hpp> //for kRStudioSystemUserIdentity
 
-#include <server/ServerLicense.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
+
+#include <server_core/ServerLicense.hpp>
 
 #include "../ServerLoginPages.hpp"
 
@@ -94,6 +96,56 @@ bool parseHeaderRewriteRule(std::string rule,
    return true;
 }
 
+namespace {
+
+Error validateUsernameHeaders(const std::vector<std::string>& usernameHeaders,
+                              std::string* pUsernameHeader)
+{
+   if (usernameHeaders.size() == 0)
+   {
+      const char* fmt = R"EOF(
+Rejected request: header defined by the option '%s' does not exist.
+Please see the server documentation section on [Proxy Security Considerations] for more details.
+)EOF";
+
+      std::string msg = core::string_utils::sprintf(fmt, kAuthProxyUserHeader);
+      return Error(
+               boost::system::errc::protocol_error,
+               core::string_utils::trimWhitespace(msg),
+               ERROR_LOCATION);
+   }
+   else if (usernameHeaders.size() == 1)
+   {
+      *pUsernameHeader = usernameHeaders[0];
+      return Success();
+   }
+   else
+   {
+      // if the header is defined multiple times, but those different
+      // instances of the header resolve to the same value, allow the request
+      std::set<std::string> uniqueHeaders(usernameHeaders.begin(), usernameHeaders.end());
+      if (uniqueHeaders.size() == 1)
+      {
+         *pUsernameHeader = usernameHeaders[0];
+         return Success();
+      }
+
+      // if we had multiple incompatible headers, error
+      const char* fmt = R"EOF(
+Rejected request: header defined by the option '%s' has multiple (%i) incompatible definitions.
+Please see the server documentation section on [Proxy Security Considerations] for more details."
+)EOF";
+
+      std::string msg = core::string_utils::sprintf(fmt, kAuthProxyUserHeader, uniqueHeaders.size());
+      return Error(
+                  boost::system::errc::protocol_error,
+                  core::string_utils::trimWhitespace(msg),
+                  ERROR_LOCATION);
+   }
+}
+
+} // end anonymous namespace
+
 std::string getUsernameFromHeader(const core::http::Request& request)
 {
    // get the username value from headers but ensure there's only one occurrence of the header
@@ -101,12 +153,14 @@ std::string getUsernameFromHeader(const core::http::Request& request)
    // might be something fishy going on - returns no username and issue a warning in that case
    std::string headerName = server::options().getOverlayOption(kAuthProxyUserHeader);
    std::vector<std::string> usernameHeaders = http::headerValues(request.headers(), headerName);
-   if (usernameHeaders.size() != 1)
+
+   std::string usernameHeader;
+   Error error = validateUsernameHeaders(usernameHeaders, &usernameHeader);
+   if (error)
    {
-      LOG_WARNING_MESSAGE("Rejected request due to multiple occurrences of the header defined by the option " kAuthProxyUserHeader ". Please see the server documentation section on [Proxy Security Considerations] for details.");
+      LOG_ERROR(error);
       return std::string();
    }
-   std::string usernameHeader = usernameHeaders[0];
 
    // apply re-write rule if we have one
    std::string rewriteRule = server::options().getOverlayOption(kAuthProxyUserHeaderRewrite);
@@ -156,7 +210,7 @@ std::string getUserIdentifier(const core::http::Request& request)
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
-   return userIdentifier;
+   return auth::common::userIdentifierToLocalUsername(userIdentifier);
 }
 
 std::string userIdentityDisplay(const std::string& username,
@@ -265,7 +319,7 @@ Error initialize()
    if (server::getServerBoolOption(kAuthProxy))
    {
       // license check
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
            "SSO authentication using the " + std::string(kAuthProxy) +

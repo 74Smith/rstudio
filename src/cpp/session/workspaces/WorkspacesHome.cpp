@@ -173,6 +173,26 @@ bool hasProjectId(const std::string& projectId,
           ((*it).getValue().getString() == projectId);
 }
 
+json::Array filterJobsByUser(const std::string& username, const json::Array& jobs) 
+{
+   json::Array result;
+   for (auto it = jobs.begin(); it != jobs.end(); ++it)
+   {
+      if (((*it).isObject()))
+      {
+         json::Object job = (*it).getObject();
+         if (job.hasMember("user") && job["user"].isString()) 
+         {
+            const std::string& jobUser = job["user"].getString();
+            if (jobUser == username)
+               result.push_back(job);
+         }
+      }
+   }
+
+   return result;
+}
+
 void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
                              json::Array* pProjects)
 {
@@ -421,7 +441,7 @@ private:
          std::for_each(pendingRequests_.begin(),
                        pendingRequests_.end(),
                        boost::bind(&ModelRequestManager::requestJobModel,
-                                   this, modelJson, hostPageUrl, _1));
+                                   this, username, modelJson, hostPageUrl, _1));
       }
       else
       {
@@ -445,7 +465,8 @@ private:
       pConnection->writeResponse();
    }
 
-   void amendModelJson(const json::Object& modelJson,
+   void amendModelJson(const std::string& username,
+                       const json::Object& modelJson,
                        const std::string& hostPageUrl,
                        boost::shared_ptr<http::AsyncConnection> pConnection,
                        const http::Response& response)
@@ -461,17 +482,23 @@ private:
          if (it != obj.end())
          {
             json::Value jobsValue = (*it).getValue();
-            result["jobs"] = jobsValue;
+
+            json::Array filteredJobs;
+            if (jobsValue.isArray())
+               filteredJobs = filterJobsByUser(username, jobsValue.getArray());
+
+            result["jobs"] = filteredJobs;
 
             // add jupyter sessions to the list of sessions
             json::Array jupyterSessions;
-            api::jupyterSessionsFromJobs(jobsValue.getArray(), hostPageUrl, &jupyterSessions);
+            api::jupyterSessionsFromJobs(
+               filteredJobs, hostPageUrl, &jupyterSessions);
             for (const json::Value& val : jupyterSessions)
                result["sessions"].getArray().push_back(val);
 
             // add other external workbench sessions
             json::Array vscodeSessions;
-            api::externalWorkbenchSessionsFromJobs(jobsValue.getArray(),
+            api::externalWorkbenchSessionsFromJobs(filteredJobs,
                                                    hostPageUrl,
                                                    kLauncherVSCodeSessionTag,
                                                    api::ModifySessionFunc(),
@@ -515,7 +542,8 @@ private:
       emitModelJson(result, pConnection);
    }
 
-   void requestJobModel(const json::Object& modelJson,
+   void requestJobModel(const std::string& username,
+                        const json::Object& modelJson,
                         const std::string& hostPageUrl,
                         boost::shared_ptr<http::AsyncConnection> pConnection)
    {
@@ -524,6 +552,7 @@ private:
          "container",
          "lastUpdateTime",
          "name",
+         "user",
          "status",
          "statusMessage",
          "submissionTime",
@@ -541,7 +570,7 @@ private:
                "job_launcher_rpc/get_jobs",
                params,
                options().rpcSharedSecret(),
-               boost::bind(&ModelRequestManager::amendModelJson, this, modelJson, hostPageUrl, pConnection, _1),
+               boost::bind(&ModelRequestManager::amendModelJson, this, username, modelJson, hostPageUrl, pConnection, _1),
                boost::bind(&ModelRequestManager::handleJobsRpcError, this, modelJson, pConnection, _1));
    }
 

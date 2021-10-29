@@ -35,28 +35,35 @@ ProgramStatus Options::read(int argc, char * const argv[])
 {
    using namespace boost::program_options;
    
+   std::string entity;
    options_description db("db");
    db.add_options()
       ("command",
        value<std::string>(&command_),
        "command to run")
-      ("user",
-       value<std::string>(&user_)->default_value(""),
-       "user to perform action on")
+      ("entity",
+       value<std::string>(&entity)->default_value(""),
+       "entity to perform action on, either a user or a node ID")
       ("is-admin",
        value<bool>(&isAdmin_)->default_value(false),
-       "whether or not the user should be an admin");
+       "when the entity is a user, whether or not the user should be an admin");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-db");
    optionsDesc.commandLine.add(db);
    optionsDesc.positionalOptions.add("command", 1);
-   optionsDesc.positionalOptions.add("user", 1);
+   optionsDesc.positionalOptions.add("entity", 1);
 
    // read options
    ProgramStatus status = program_options::read(optionsDesc, argc, argv);
    if (status.exit())
       return status;
+
+   // if the command is 'delete-node', the entity is a node; otherwise, it's a user
+   if (!entity.empty() && boost::iequals(command_, "delete-node"))
+      nodeId_ = entity;
+   else
+      user_ = entity;
 
    // return status
    return ProgramStatus::run();

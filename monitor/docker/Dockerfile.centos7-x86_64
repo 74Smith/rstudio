@@ -13,6 +13,7 @@ RUN yum install -y \
     make \
     openssl-devel \
     pam-devel \
+    patchelf \
     postgresql-devel \
     sqlite-devel \
     sudo \

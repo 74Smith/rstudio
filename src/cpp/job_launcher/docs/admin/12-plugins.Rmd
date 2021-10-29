@@ -1,7 +1,0 @@
----
-knit: bookdown::preview_chapter
----
-
-# Creating Plugins {#create-plugins}
-
-As you may have seen from configuring the Job Launcher, plugins are simply executables that are started by the main Job Launcher executable, `rstudio-launcher`. The [RStudio Launcher Plugin SDK](https://rstudio.com/products/launcher-plugin-sdk) can be used to quickly develop Plugins in C/C++. The [RStudio Launcher Plugin SDK QuickStart Guide](https://docs.rstudio.com/rlps/quickstart) is a great place to start when developing a new Plugin.

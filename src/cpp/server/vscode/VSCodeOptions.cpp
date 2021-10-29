@@ -78,7 +78,8 @@ ProgramStatus Options::read()
       "path to the code-server user data directory");
 
    // define program options
-   FilePath defaultConfigPath = core::system::xdg::systemConfigFile("vscode.conf");
+   FilePath defaultConfigPath = core::system::xdg::findSystemConfigFile(
+         "VS Code configuration", "vscode.conf");
    std::string configFile = defaultConfigPath.exists() ? defaultConfigPath.getAbsolutePath() : "";
    program_options::OptionsDescription optionsDesc("vscode", configFile);
 

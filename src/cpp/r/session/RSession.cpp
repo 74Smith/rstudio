@@ -68,6 +68,9 @@
 
 #include <gsl/gsl>
 
+extern "C" {
+int Rf_countContexts(int, int);
+}
 #define CTXT_BROWSER 16
 
 // get rid of windows TRUE and FALSE definitions
@@ -460,6 +463,12 @@ void setClientMetrics(const RClientMetrics& metrics)
    }
 }
 
+void reportWarningToConsole(const std::string& warning)
+{
+   std::string msg = "WARNING: " + warning + "\n";
+   RWriteConsoleEx(msg.c_str(), gsl::narrow_cast<int>(msg.length()), 1);
+}
+
 void reportAndLogWarning(const std::string& warning)
 {
    std::string msg = "WARNING: " + warning + "\n";
@@ -493,7 +502,7 @@ bool isSuspendable(const std::string& currentPrompt)
     
    return true;
 }
-   
+
 
 bool browserContextActive()
 {

@@ -1,152 +1,71 @@
-#!groovy
+#!/usr/bin/env groovy
 
-def gitClean() {
-  // inspired by: https://issues.jenkins-ci.org/browse/JENKINS-31924
-  // https://issues.jenkins-ci.org/browse/JENKINS-32540
-  // The sequence of reset --hard and clean -fdx first
-  // in the root and then using submodule foreach
-  // is based on how the Jenkins Git SCM clean before checkout
-  // feature works.
-  sh 'git reset --hard'
-  sh 'git clean -ffdx'
-}
+def srcDir = 'src/cpp/session/workspaces/rsp-jupyter'
+def rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
 
-// Build the name:tag for a docker image where the tag is the checksum
-// computed from a specified file.
-def imageName(name, filenames) {
-  // If this is extended to support multiple files, be wary of:
-  // https://issues.jenkins-ci.org/browse/JENKINS-26481
-  // closures don't really work.
+pipeline {
 
-  // Suck in the contents of the file and then hash the result.
-  def contents = "";
-  for (int i=0; i<filenames.size(); i++) {
-    print "reading ${filenames[i]}"
-    def content = readFile(filenames[i])
-    print "read ${filenames[i]}"
-    contents = contents + content
-  }
+  agent { dockerfile { dir srcDir } }
 
-  print "hashing ${name}"
-  def tag = java.security.MessageDigest.getInstance("MD5").digest(contents.bytes).encodeHex().toString()
-  print "hashed ${name}"
-  def result = "${name}:${tag}"
-  print "computed image name ${result}"
-  return result
-}
+  stages {
 
-messagePrefix = "<${env.JOB_URL}|rsp_jupyter pipeline> build <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}>"
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
 
-slackChannel = "#ide-builds"
+    stage('Clean') {
+      steps {
+        sh 'git reset --hard'
+        sh 'git clean -ffdx'
+      }
+    }
 
-nodename = 'docker'
-
-def build_args(pyVersion) {
-  def uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
-  def gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-
-  def imageName
-  if(pyVersion == '3') {
-    imageName='miniconda3'
-  }
-  else {
-    imageName='miniconda'
-  }
-  def image = "continuumio/${imageName}:4.4.10"
-  return " --build-arg PY_VERSION=${pyVersion} --build-arg BASE_IMAGE=${image} --build-arg NB_UID=${uid} --build-arg NB_GID=${gid} "
-}
-
-
-def buildAndTest(pyVersion) {
-  img = pullBuildPush(
-    image_name: 'jenkins/rsp-jupyter',
-    image_tag: "python${pyVersion}",
-    build_arg_nb_uid: 'JENKINS_UID',
-    build_arg_nb_gid: 'JENKINS_GID',
-    build_args: build_args(pyVersion),
-    push: true
-  )
-
-  // Currently no tests to run
-  return img
-}
-
-def publishArtifacts() {
-    // Promote master builds to S3
-    cmd = "aws s3 sync dist s3://rstudio-ide-build/rsp-jupyter/"
-    sh cmd
-}
-
-try {
-  node(nodename) {
-    timestamps {
-      checkout scm
-      gitClean()
-
-      // If we want to link to the commit, we need to drop down to shell. This
-      // means that we need to be inside a `node` and after checking-out code.
-      // https://issues.jenkins-ci.org/browse/JENKINS-26100 suggests this workaround
-      gitSHA = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
-      shortSHA = gitSHA.take(6)
-
-      // make a nicer slack message
-      rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
-      messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
-
-      dir('src/cpp/session/workspaces/rsp-jupyter') {  
-        stage('Docker build') {
-          parallel(
-            'python2.7': {
-               buildAndTest("2.7")
-            },
-            'python3.4': {
-              img = buildAndTest("3.4")
-            },
-            'python3.5': {
-              img = buildAndTest("3.5")
-            },
-            'python3.6': {
-              img = buildAndTest("3.6")
-
-              img.inside("-v ${env.WORKSPACE}:/rsp_jupyter") {
-                sh "pip install --user --upgrade twine setuptools wheel"
-                print "building python wheel package"
-                sh 'python setup.py sdist bdist_wheel --universal'
-                archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
-                stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
-              }
-            },
-            'python3.7': {
-              img = buildAndTest("3.7")
-            }
-          )
-        }
-        stage('S3 upload') {
-          unstash 'wheel'
-          publishArtifacts()
-        }
-        stage('PyPI upload') {
-          withCredentials([usernamePassword(credentialsId: 'pypi', usernameVariable: "PYPI_CREDS_USR", passwordVariable: "PYPI_CREDS_PSW")]) {
-            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl ."
-            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}.tar.gz ."
-            sh "pip install --user --upgrade twine setuptools wheel"
-            sh """python -m twine upload \
-               -u ${PYPI_CREDS_USR} \
-               -p ${PYPI_CREDS_PSW} \
-               rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl \
-               rsp_jupyter-${rstudioVersion}.tar.gz \
-               """  
-          }
+    stage('Build') {
+      steps {
+        dir(srcDir) {
+          sh 'python3 setup.py sdist bdist_wheel --universal'
         }
       }
     }
-  }
 
-  // Slack message includes username information.
-  message = "${messagePrefix} passed"
-  slackSend channel: slackChannel, color: 'good', message: message
-} catch(err) {
-  message = "${messagePrefix} failed: ${err}"
-  slackSend channel: slackChannel, color: 'bad', message: message
-  throw err
-}
+    stage('Artifacts') {
+      steps {
+        dir(srcDir) {
+          archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
+          stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
+        }
+      }
+    }
+
+    stage('Upload to S3') {
+      steps {
+        dir(srcDir) {
+          unstash 'wheel'
+          sh 'aws s3 sync dist s3://rstudio-ide-build/rsp-jupyter/'
+        }
+      }
+    }
+
+    stage('Publish to PyPI') {
+      when { expression { params.PYPI_UPLOAD } }
+      environment { PYPI_CREDS = credentials('pypi') }
+      steps {
+        dir(srcDir) {
+          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl ."
+          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}.tar.gz ."
+          sh """python3 -m twine upload \
+             -u ${PYPI_CREDS_USR} \
+             -p ${PYPI_CREDS_PSW} \
+             rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl \
+             rsp_jupyter-${rstudioVersion}.tar.gz \
+             """  
+        }
+      }
+    }
+
+  } // stages
+
+} // pipeline
+

@@ -68,6 +68,9 @@ void Options::addOverlayOptions(
       (kRServerVerifySslCerts,
       value<std::string>(&overlayOptions_[kRServerVerifySslCerts])->default_value("1"),
       "Indicates whether or not to enforce SSL certificate verification for connections to rserver.")
+      (kRServerConnectionTimeout,
+      value<std::string>(&overlayOptions_[kRServerConnectionTimeout])->default_value("10"),
+      "The timeout, in seconds, to use when connecting to rserver.")
       (kCloudFolderEnabled,
       value<std::string>(&overlayOptions_[kCloudFolderEnabled])->default_value("0"),
       "Enables/disables the /cloud folder icon. This should only be used by RStudio Cloud.")

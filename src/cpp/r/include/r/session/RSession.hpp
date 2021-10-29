@@ -180,6 +180,7 @@ struct RSuspendOptions;
 struct RCallbacks
 {
    boost::function<core::Error(const RInitInfo&)> init;
+   boost::function<void()> initComplete;
    boost::function<bool(const std::string&, bool, RConsoleInput*)> consoleRead;
    boost::function<void(const std::string&)> browseURL;
    boost::function<void(const core::FilePath&)> browseFile;
@@ -212,12 +213,15 @@ void ensureDeserialized();
 // set client metrics 
 void setClientMetrics(const RClientMetrics& metrics);
 
+// report a warning to the user
+void reportWarningToConsole(const std::string& warning);
+
 // report a warning to the user and also log it
 void reportAndLogWarning(const std::string& warning);
 
 // suspend/resume
 bool isSuspendable(const std::string& prompt);
-bool suspend(bool force, int status, const std::string& envVarSaveBlacklist);
+bool suspend(bool force, int status, const std::string& ephemeralEnvVars);
 
 struct RSuspendOptions
 {
@@ -226,16 +230,16 @@ struct RSuspendOptions
    {
    }
 
-   RSuspendOptions(int exitStatus, const std::string& blacklist) 
+   RSuspendOptions(int exitStatus, const std::string& ephemeral) 
       : status(exitStatus),
-        envVarSaveBlacklist(blacklist)
+        ephemeralEnvVars(ephemeral)
    {
    }
    int status;
    bool saveMinimal { false };
    bool saveWorkspace { false };
    bool excludePackages { false };
-   std::string envVarSaveBlacklist;
+   std::string ephemeralEnvVars;
 };
 void suspendForRestart(const RSuspendOptions& options);
    

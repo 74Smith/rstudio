@@ -91,6 +91,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kLauncherContainerGroupGid,
        value<std::string>(&containerUserGid_)->default_value(""),
        "group id of the user to create")
+      (kLauncherContainerUserGroups,
+       value<std::string>(&containerUserGroups_)->default_value(""),
+       "comma separated list of groups to create and add to the user - e.g. groupName1=123,groupName2=345")
       (kLauncherContainerUserHomeDir,
        value<std::string>(&containerUserHomeDir_)->default_value(""),
        "home directory of the user to create")
@@ -107,7 +110,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "Specifies the rserver port to connect to for RPCs (used in Launcher mode).")
       (kRServerVerifySslCerts,
        value<bool>(&verifySslCerts_)->default_value(true),
-       "Indicates whether or not to enforce SSL certificate verification for connections to rserver.");
+       "Indicates whether or not to enforce SSL certificate verification for connections to rserver.")
+      (kRServerConnectionTimeout,
+       value<int>(&connectionTimeout_)->default_value(10),
+       "Specifies the connection timeout for RPCs (used in Launcher mode).");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

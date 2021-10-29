@@ -31,18 +31,15 @@ make
 
 OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
-  OUTPUT_FOLDER="$OUTPUT_FOLDER-$RSTUDIO_VERSION_SUFFIX"
+  OUTPUT_FOLDER="$OUTPUT_FOLDER$RSTUDIO_VERSION_SUFFIX"
 fi
+OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 
 mkdir -p ${OUTPUT_FOLDER}
 cp src/cpp/server/monitor/rserver-monitor ${OUTPUT_FOLDER}
 cp src/cpp/server/pam-session/pam-session ${OUTPUT_FOLDER}
 cp src/cpp/server/pam/rserver-pam ${OUTPUT_FOLDER}
 cp src/cpp/server/sandbox/rsandbox ${OUTPUT_FOLDER}
-cp src/cpp/job_launcher/rstudio-launcher ${OUTPUT_FOLDER}
-cp src/cpp/job_launcher/utils/mkcookie ${OUTPUT_FOLDER}
-cp src/cpp/job_launcher/impls/local/rstudio-local-launcher ${OUTPUT_FOLDER}
-cp src/cpp/job_launcher/impls/kubernetes/rstudio-kubernetes-launcher ${OUTPUT_FOLDER}
 
 mkdir -p ${OUTPUT_FOLDER}/activation
 cp src/cpp/activation/license-manager ${OUTPUT_FOLDER}/activation

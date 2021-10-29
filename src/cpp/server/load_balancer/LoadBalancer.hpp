@@ -25,6 +25,8 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
+#include <shared_core/json/Json.hpp>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -39,8 +41,14 @@ std::set<std::string> ipAddresses();
 std::vector<Node> nodes();
 bool isLoadBalanced();
 bool reloadConfiguration();
+core::json::Array getAllNodes();
+core::json::Object resetCluster();
 core::Error initialize();
 
+void stopNode();
+core::Error deleteNode(const std::string& nodeId);
+
+bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse);
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context);
 

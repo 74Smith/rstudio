@@ -551,6 +551,9 @@ endif()
 if (RSTUDIO_DESKTOP)
    message(STATUS "Configured to build DESKTOP")
 endif()
+if (RSTUDIO_ELECTRON)
+   message(STATUS "Configured to build ELECTRON")
+endif()
 if(RSTUDIO_CONFIG_CORE_DEV)
    message(STATUS "Configured to build CORE_DEV")
 endif()
@@ -578,13 +581,6 @@ else()
    # add overlay if it exists
    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CMakeOverlay.txt")
       include(CMakeOverlay.txt)
-   endif()
-
-   # include launcher if we are in server mode
-   # this is included here because we want it to build with the monitor
-   # and the other server included projects below are not
-   if(RSTUDIO_SERVER)
-      add_subdirectory(job_launcher)
    endif()
 
    # proceed if we aren't building rstudio monitor-only
@@ -631,8 +627,10 @@ else()
       endif()
 
       # add desktop subprojects if we aren't building in server only mode
-      if(RSTUDIO_DESKTOP)
+      if(RSTUDIO_DESKTOP OR RSTUDIO_ELECTRON)
          add_subdirectory(diagnostics)
+      endif()
+      if(RSTUDIO_DESKTOP)
          add_subdirectory(desktop)
       endif()
 
@@ -641,7 +639,7 @@ else()
       add_subdirectory(session)
 
       # configure desktop files
-      if(RSTUDIO_DESKTOP)
+      if(RSTUDIO_DESKTOP OR RSTUDIO_ELECTRON)
          configure_file(conf/rdesktop-dev.conf ${CMAKE_CURRENT_BINARY_DIR}/conf/rdesktop-dev.conf)
          if(NOT WIN32)
             if(NOT APPLE)

@@ -26,8 +26,17 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-Node resolveNode(const std::string& nodeText,
-                 const std::string& defaultWwwPort);
+Cluster resolveCluster(bool sslEnabled, bool verifySslCerts);
+
+int getNextId(const std::vector<Node>& nodes);
+
+core::Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pIpv4=nullptr);
+void getDefaultPort(const Cluster& cluster, std::string* pPort);
+core::Error resolveIpv4(Node* pNode);
+
+Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText);
+               
+void resolveNodeLastSeen(Node* pNode);
 
 } // namespace load_balancer
 } // namespace server

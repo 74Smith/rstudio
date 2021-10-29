@@ -32,6 +32,7 @@
 #include <core/system/Crypto.hpp>
 #include <core/system/Xdg.hpp>
 
+#include <server_core/ServerLicense.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/ActiveSessions.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -39,7 +40,6 @@
 #include <monitor/MonitorConstants.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
-#include <server/ServerLicense.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
@@ -52,6 +52,7 @@
 
 #include <session/SessionOptionsOverlay.hpp>
 
+#include "../load_balancer/LoadBalancer.hpp"
 #include "ServerUserProfiles.hpp"
 #include "ServerActivation.hpp"
 #include "ServerPAMAuth.hpp"
@@ -72,7 +73,7 @@ std::multiset<std::string> s_pendingLaunchCount;
 bool usePamSessions()
 {
    return getServerBoolOption(kAuthPamSessionsEnabled) &&
-          server::license::isProfessionalEdition();
+          server_core::license::isProfessionalEdition();
 }
 
 bool useJobLauncher()
@@ -84,7 +85,7 @@ bool useJobLauncher()
 bool launcherSsl()
 {
    return getServerBoolOption(kLauncherUseSsl) &&
-         server::license::isProfessionalEdition();
+         server_core::license::isProfessionalEdition();
 }
 
 void removePendingLaunch(const std::string& username)
@@ -610,6 +611,73 @@ void applyLicenseWarning(r_util::SessionLaunchProfile& profile)
    profile.config.environment.push_back({kRStudioSessionUserLicenseSoftLimitReached, "1"});
 }
 
+void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Array nodes = load_balancer::getAllNodes();
+   json::JsonRpcResponse response;
+   response.setResult(nodes);
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
+void stopNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   load_balancer::stopNode();
+   json::JsonRpcResponse response;
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
+void resetCluster(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Object cluster = load_balancer::resetCluster();
+   json::JsonRpcResponse response;
+   response.setResult(cluster);
+
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
+void deleteNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest request;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::string nodeId;
+   error = json::readParams(request.params, &nodeId);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+
+   error = load_balancer::deleteNode(nodeId);
+
+   json::JsonRpcResponse response;
+   json::Object result;
+   if (error)
+   {
+      LOG_ERROR(error);
+      result["error"] = error.getProperty("description").empty() ?
+                        error.getMessage() : error.getProperty("description");
+   }
+
+   response.setResult(result);
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+}
+
 Error enqueueSessionLaunch(
       boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
       UidType serverUserUid,
@@ -716,6 +784,8 @@ std::vector<std::string> getJobLauncherArgs()
       args.push_back(server::options().wwwPort());
       args.push_back("--" kRServerVerifySslCerts);
       args.push_back(server::options().getOverlayOption(kLauncherSessionsCallbackVerifySslCerts));
+      args.push_back("--" kRServerConnectionTimeout);
+      args.push_back(server::options().getOverlayOption(kLauncherSessionsCallbackTimeout));
    }
    return args;
 }
@@ -820,13 +890,29 @@ Error initialize()
                            boost::bind(addUser, _2),
                            false);
 
-   // uri handler for setting amin status of existing user - this lets other admins
+   // uri handler for setting admin status of existing user - this lets other admins
    // ensure that the user does not have to be part of the admin group in order
    // to use the admin panel
    session_rpc::addHandler("/set-admin",
                            boost::bind(setAdmin, _2),
                            false);
 
+   // uri handler for getting the status of all load balancer nodes
+   session_rpc::addHandler("/all-nodes",
+                           boost::bind(getAllNodes, _2));
+
+   // uri handler for stopping the current load balance node
+   session_rpc::addHandler("/stop-node",
+                           boost::bind(stopNode, _2),
+                           false);
+
+   // uri handler for reseting the load balance cluster settings
+   session_rpc::addHandler("/reset-cluster",
+                           boost::bind(resetCluster, _2));
+
+   // uri handler for removing a node
+   session_rpc::addHandler("/delete-node",
+                           boost::bind(deleteNode, _2));
    return Success();
 }
 

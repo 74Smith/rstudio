@@ -6,6 +6,8 @@ var __extends = (this && this.__extends) || (function () {
         return extendStatics(d, b);
     };
     return function (d, b) {
+        if (typeof b !== "function" && b !== null)
+            throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
         extendStatics(d, b);
         function __() { this.constructor = d; }
         d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
@@ -538,7 +540,7 @@ var LauncherUI = (function () {
         var metas = document.getElementsByTagName("meta");
         var csrfToken = "";
         for (var i = 0; i < metas.length; i++) {
-            if (metas[i].getAttribute("name") === "csrf-token") {
+            if (metas[i].getAttribute("name") === "rs-csrf-token") {
                 var val = metas[i].getAttribute("content");
                 if (val != null) {
                     csrfToken = val;
@@ -549,7 +551,7 @@ var LauncherUI = (function () {
         xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
         xhr.setRequestHeader('Content-Type', 'application/json');
         if (csrfToken !== "") {
-            xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+            xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
         }
         xhr.onload = function (evt) {
             var result = null;

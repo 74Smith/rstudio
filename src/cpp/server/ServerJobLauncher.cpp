@@ -217,14 +217,19 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
    if (error)
       return error;
 
+   LOG_INFO_MESSAGE("Successfully generated launcher session RSA key files at " +
+                     publicKeyPath.getAbsolutePath() + " and " + 
+                     privateKeyPath.getAbsolutePath());
    return Success();
 }
 
 Error loadLauncherKeys()
 {
    // validate that the rsa public/private keys exist
-   FilePath privateKey = core::system::xdg::systemConfigFile("launcher.pem");
-   FilePath publicKey = core::system::xdg::systemConfigFile("launcher.pub");
+   FilePath privateKey = core::system::xdg::findSystemConfigFile(
+         "launcher private key", "launcher.pem");
+   FilePath publicKey = core::system::xdg::findSystemConfigFile(
+         "launcher public key", "launcher.pub");
 
    // if we are in load balancing mode and the keys are not generated
    // return an error as the admin needs to set up the keys across nodes
@@ -432,6 +437,10 @@ Error parseLauncherMount(int lineNumber,
 
       json::Object mountObj;
       mountObj["claimName"] = claimName;
+
+      std::string subPath = getField(fields, "SubPath");
+      if (!subPath.empty())
+         mountObj["subPath"] = subPath;
 
       pMount->mountSource = MountSource("kubernetesPersistentVolumeClaim", mountObj);
    }
@@ -823,6 +832,15 @@ void getJobsFeatureAvailableRpcHandler(const std::string& username,
 
 void ensureServerUserIsLauncherAdmin()
 {
+   const std::string& port = getServerStringOption(kLauncherPort);
+   if (port.empty())
+      LOG_DEBUG_MESSAGE("Starting check that server-user: " + options().serverUser() +
+                        " is admin launcher using unix socket: " + getServerStringOption(kLauncherAddress));
+   else
+      LOG_DEBUG_MESSAGE("Starting check that server-user: " + options().serverUser() +
+                        " is admin for launcher using tcp: " + getServerStringOption(kLauncherAddress) + ":" +
+                        getServerStringOption(kLauncherPort));
+
    auto getUserInfo = [](ExponentialBackoffPtr pBackoff)
    {
       auto stopServer = []()
@@ -860,6 +878,13 @@ void ensureServerUserIsLauncherAdmin()
        },
        [=](const Error& error)
        {
+          const std::string& lport = getServerStringOption(kLauncherPort);
+          if (lport.empty())
+             LOG_ERROR_MESSAGE("Error in getUser request to launcher to see if server-user: " + options().serverUser() +
+                               " is launcher admin using unix socket: " + getServerStringOption(kLauncherAddress));
+          else
+             LOG_ERROR_MESSAGE("Error in getUser request to launcher to see if server-user: " + options().serverUser() +
+                               " is launcher admin using tcp: " + getServerStringOption(kLauncherAddress) + ":" + lport);
           LOG_ERROR(error);
 
           // keep trying
@@ -895,6 +920,16 @@ void transformMount(
       MountTransformVisitor visitor(user, pMount->mountSource);
       boost::apply_visitor(visitor, pMount->mountSource.mount.get());
    }
+   else if (pMount->mountSource.type == "kubernetesPersistentVolumeClaim")
+   {
+      // persistent volume claims are kubernetes-only, so we cannot switch
+      // on the type like a common mount
+      if (pMount->mountSource.source.hasMember("subPath"))
+      {
+         MountTransformVisitor visitor(user, pMount->mountSource);
+         visitor.transform(pMount->mountSource.source["subPath"]);
+      }
+   }
 }
 
 void transformEnvVar(
@@ -919,6 +954,28 @@ Error parseAdhocJobsContainerImages()
    if (!imagesStr.empty())
       boost::algorithm::split(s_adhocJobContainerImages, imagesStr, boost::is_any_of(","));
    return Success();
+}
+
+/*
+ * Unix versus sssd group names can differ in a variety of ways. The sssd group names can have
+ * whitespace, and non-ascii chars. Some unix variants won't support period or underscore and must be under 32 chars.
+ * Because of the variability and risk of conflicting names, we make only a few safe replacements knowing
+ * that rserver-launcher will try a canonical name if createGroup fails.
+ */
+std::string convertToUnixGroupName(std::string groupName, GidType groupId)
+{
+   // Avoid possible name conflicts and limit size of command-line options
+   if (groupName.length() > 32)
+   {
+      return "rstudio-group-" + std::to_string(groupId);
+   }
+
+   for (std::string::iterator it = groupName.begin(); it != groupName.end(); ++it)
+   {
+      if (*it == ' ' || *it == '\t' || *it == '\n' || *it == '\r' || *it == '\v' || *it == '\f')
+         *it = '-';
+   }
+   return groupName;
 }
 
 } // anonymous namespace
@@ -1175,6 +1232,16 @@ void setProfile(const std::string& sessionUrl,
                 bool isSecureRequest,
                 r_util::SessionLaunchProfile* pProfile)
 {
+   // create an auth cookie for use by the job launcher session to pass back
+   // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
+   // because it is only applicable to the job launcher session and users should always be able
+   // to continue to log in to their session
+   http::Cookie authCookie =
+         http::secure_cookie::createSecureCookie(kUserIdCookie, pProfile->context.username,
+                                                 http::Request(),
+                                                 boost::posix_time::time_duration(24 * 365, 0, 0, 0));
+   pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
+
    if (pProfile->context.scope.isJupyter())
    {
       pProfile->executablePath = jupyter::options().jupyterSessionPath();
@@ -1329,16 +1396,6 @@ void setProfile(const std::string& sessionUrl,
    // remove monitor secret as we will use auth cookie instead (like session rpcs)
    core::system::unsetenv(&pProfile->config.environment, kMonitorSharedSecretEnvVar);
 
-   // create an auth cookie for use by the job launcher session to pass back
-   // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
-   // because it is only applicable to the job launcher session and users should always be able
-   // to continue to log in to their session
-   http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie(kUserIdCookie, pProfile->context.username,
-                                                 http::Request(),
-                                                 boost::posix_time::time_duration(24 * 365, 0, 0, 0));
-   pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
-
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
 
 
@@ -1386,6 +1443,8 @@ void setProfile(const std::string& sessionUrl,
       pProfile->config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
       pProfile->config.args.push_back({"--" kRServerVerifySslCerts,
                                     options().getOverlayOption(kLauncherSessionsCallbackVerifySslCerts)});
+      pProfile->config.args.push_back({"--" kRServerConnectionTimeout,
+                                    options().getOverlayOption(kLauncherSessionsCallbackTimeout)});
    }
 
    // set file locking to distributed mode - this is necessary for the session file locks
@@ -1472,7 +1531,9 @@ void constructJob(const std::string& sessionUrl,
          // create user within the container with the same uid and gid
          // as seen by this process
          std::string uid = safe_convert::numberToString(user.getUserId());
-         std::string gid = safe_convert::numberToString(user.getGroupId());
+
+         GidType gidInt = user.getGroupId();
+         std::string gid = safe_convert::numberToString(gidInt);
 
          pJob->args.push_back("--" kLauncherCreateContainerUser);
          pJob->args.push_back("1");
@@ -1482,6 +1543,48 @@ void constructJob(const std::string& sessionUrl,
 
          pJob->args.push_back("--" kLauncherContainerGroupGid);
          pJob->args.push_back(gid);
+
+         // add supplemental groups if requested
+         if (getServerBoolOption(kLauncherSessionsContainerForwardGroups))
+         {
+            std::vector<group::Group> groups;
+            Error error = group::userGroups(user.getUsername(), &groups);
+            if (error)
+            {
+               // could not get user's supplemental groups - we do not consider this a hard error
+               // since these are generally not critical, so just log it
+               error.addProperty("description", "Failed to list groups for user: " + user.getUsername());
+               LOG_ERROR(error);
+            }
+            else if (groups.size() > 0)
+            {
+               pJob->args.push_back("--" kLauncherContainerUserGroups);
+
+               std::ostringstream idsOut;
+
+               bool first = true;
+               for (const group::Group& group : groups)
+               {
+                  if (group.groupId != gidInt)
+                  {
+                     if (group.groupId != 0)
+                     {
+                        if (!first)
+                           idsOut << std::string(",");
+                        else
+                           first = false;
+
+                        std::string unixGroupName = convertToUnixGroupName(group.name, group.groupId);
+                        if (unixGroupName != group.name)
+                           LOG_DEBUG_MESSAGE("Converted group: " + group.name + " to unix group name: " + unixGroupName);
+
+                        idsOut << unixGroupName + "=" + safe_convert::numberToString(group.groupId);
+                     }
+                  }
+               }
+               pJob->args.push_back(idsOut.str());
+            }
+         }
 
          // create the user's home directory at the same location it is
          // seen as by this process - if for some reason it is not set, we
@@ -1894,7 +1997,8 @@ Error initialize()
    }
 
    // container configuration files
-   FilePath mountsFile = core::system::xdg::systemConfigFile(kLauncherMountsFile);
+   FilePath mountsFile = core::system::xdg::findSystemConfigFile(
+         "job launcher mounts", kLauncherMountsFile);
    Error error = parseLauncherMountsFile(mountsFile);
    if (error)
    {
@@ -1902,7 +2006,8 @@ Error initialize()
       return error;
    }
 
-   FilePath envFile = core::system::xdg::systemConfigFile(kLauncherEnvFile);
+   FilePath envFile = core::system::xdg::findSystemConfigFile(
+         "job launcher environment", kLauncherEnvFile);
    error = parseLauncherEnvironmentFile(envFile);
    if (error)
    {
@@ -1910,7 +2015,8 @@ Error initialize()
       return error;
    }
 
-   FilePath portsFile = core::system::xdg::systemConfigFile(kLauncherPortsFile);
+   FilePath portsFile = core::system::xdg::findSystemConfigFile(
+         "job launcher ports", kLauncherPortsFile);
    error = parseLauncherPortsFile(portsFile);
    if (error)
    {

@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+
+#
+# install-launcher
+#
+# Copyright (C) 2021 by RStudio, PBC
+#
+# Unless you have received this program directly from RStudio pursuant
+# to the terms of a commercial license agreement with RStudio, then
+# this program is licensed to you under the terms of version 3 of the
+# GNU Affero General Public License. This program is distributed WITHOUT
+# ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+# MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+# AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+#
+#
+
+set -e
+
+source "$(dirname "${BASH_SOURCE[0]}")/../tools/rstudio-tools.sh"
+section "Installing Launcher"
+
+# install dir
+INSTALL_DIR=$(pwd)
+
+# flavor used for prebuilt launcher binaries
+FLAVOR="$1"
+if is-macos; then
+   echo "Launcher is Linux only"
+   exit 1
+fi
+
+if [ -z "${FLAVOR}" ]; then
+   echo "You must specify the flavor of Linux in use to install Launcher"
+   exit 1
+fi
+
+# install compatible binaries when launcher does not generate a build for the given flavor
+if [[ "${FLAVOR}" == "debian9" || "${FLAVOR}" == "focal" ]]; then
+   FLAVOR="bionic"
+fi
+
+# vars
+LAUNCHER_ROOT_URL=https://cdn.rstudio.com/launcher/releases
+LAUNCHER_VERSION=2.3.0-60
+LAUNCHER_BIN_DIR="launcher"
+LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-${LAUNCHER_VERSION}"
+LAUNCHER_PACKAGE="${LAUNCHER_PACKAGE_NAME}.tar.gz"
+LAUNCHER_DOWNLOAD_URL="${LAUNCHER_ROOT_URL}/${FLAVOR}/${LAUNCHER_PACKAGE}"
+
+if [ -e "${LAUNCHER_BIN_DIR}/rstudio-launcher" ]; then
+   echo "Removing previously installed launcher at '$(pwd)/${LAUNCHER_BIN_DIR}'"
+   rm -rf "${LAUNCHER_BIN_DIR}"
+fi
+
+echo "Installing pre-built Launcher binaries for '${FLAVOR}'"
+
+download "${LAUNCHER_DOWNLOAD_URL}"
+tar xvf "${LAUNCHER_PACKAGE}"
+mv "${LAUNCHER_PACKAGE_NAME}" "${LAUNCHER_BIN_DIR}"
+
+if ! test -e "${LAUNCHER_BIN_DIR}/rstudio-launcher"; then
+	echo "An error occured installing pre-built Launcher binaries - $(pwd)/${LAUNCHER_BIN_DIR}/rstudio-launcher was not created"
+   exit 1
+else
+   rm "./${LAUNCHER_PACKAGE}"
+   echo "Successfully installed pre-built Launcher binaries to '$(pwd)/${LAUNCHER_BIN_DIR}'"
+   exit 0
+fi

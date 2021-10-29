@@ -79,13 +79,17 @@ private:
             boost::weak_ptr<core::http::Socket> ptrDownstreamSocket);
    void errorHandler(const core::Error& error);
 
-private:
-
+   void writeProxyResponse(
+            const core::http::Response& response,
+            boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+            boost::weak_ptr<core::http::Socket> ptrDownstreamSocket);
 
 private:
    std::vector<Node> nodes_;
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection_;
    core::http::Headers extraHeaders_;
+   Node origRoute_;
+   Node handledBy_;
    bool tryNextOn503_;
    ProxyFailedHandler onFailed_;
    session_proxy::ClientHandler clientHandler_;

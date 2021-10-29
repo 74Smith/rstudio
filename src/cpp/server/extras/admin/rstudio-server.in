@@ -50,6 +50,22 @@ unlockUser() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1
 }
 
+stopNode() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db stop-node
+}
+
+listNodes() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db list-nodes
+}
+
+resetCluster() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db reset-cluster
+}
+
+deleteNode() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db delete-node $1
+}
+
 encryptPass() {
   secureCookieKey=$(sed -n /^secure-cookie-key-file=/s/^secure-cookie-key-file=//p /etc/rstudio/rserver.conf)
   if [ -z "$secureCookieKey" ]; then
@@ -191,6 +207,7 @@ case "$1" in
         ;;
 
     stop)
+        if isServerRunning ; then stopNode; fi
         daemonCmd "stop"
         if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
         if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
@@ -381,6 +398,36 @@ case "$1" in
         unlockUser $2
         ;;
 
+    list-nodes)
+       listNodes
+       ;;
+
+    reset-cluster)
+       resetCluster
+       ;;
+
+    delete-node)
+       if [ -n "$2" ]; then
+          while true; do
+             read -p "
+WARNING This command is only intended to be used to delete offline nodes without any active sessions, but does NOT verify this state before deleting the node. If node '$2' has active sessions, data loss may occur within those sessions.
+
+To verify the node's status run 'rstudio-server list-nodes' or 'curl http://localhost:8787/load-balancer/status'.
+
+Run 'rstudio-server stop' from the to-be-deleted node or 'man rstudio-server' to view options for suspending sessions.
+
+Are you sure you want to delete node '$2' (y or n)? " yn
+             case $yn in
+                [Yy]* ) deleteNode $2; break;;
+                [Nn]* ) break;;
+                * ) echo "Invalid input - please enter yes or no";;
+             esac
+          done
+       else
+          echo "Must specify ID of node to delete."
+       fi
+       ;;
+      
     encrypt-password)
         if [[ $EUID -ne 0 ]]; then
           echo "encrypt-password must be executed as root"
@@ -402,6 +449,8 @@ case "$1" in
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|delete-node|reset-cluster}"
+        echo ""
+        echo "See the RStudio Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2
 esac

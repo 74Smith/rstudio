@@ -1,39 +1,50 @@
+## RStudio 2021-11 "Prairie Trillium" Release Notes
 
-## RStudio 1.5 "Ghost Orchid" Release Notes
+### Visual Mode
 
-### Logging
+* Improved handling of table markdown in visual editor (#9830)
+* Added option to show line numbers in visual mode code chunks (#9387)
+* Made visual code chunks collapsible (#8613)
+* Fixed code execution via selection in indented visual mode code chunks (#9108)
+* Fixed detection of HTTP(S) URLs on Windows in the image resolver (#9837)
+* Improved behavior of citekey removal in Insert Citation dialog (#9124)
+* Fix issue with unicode characters in citation data (#9745)
+* Fix issue with unicode characters in citekeys (#9754)
+* Fix issue with delay showing newly added Zotero references when inserting citations (#9800)
+* Add ability to insert citation for R Packages (#8921)
 
-* In an effort to help make the RStudio Team products more cohesive, logging has been changed significantly.
-* By default, server logs will now be written to file instead of syslog. Warnings and errors will still log to syslog. This can be controlled by the `warn-syslog` parameter in `logging.conf`.
-* By default, server logs will now be written under `/var/log/rstudio/rstudio-server`.
-* Logs can now be written in JSON lines format.
-* Reloading the logging.conf configuration by sending a SIGHUP to the `rserver` process will now cause all RStudio managed subprocesses to also refresh their logging configuration.
-* Logging can now be partially configured using environment variables (`RS_LOGGER_TYPE`, `RS_LOG_LEVEL`, `RS_LOG_MESSAGE_FORMAT`, and `RS_LOG_DIR`).
-* Log files will now rotate by time in addition to the existing rotation by file size. This can be controlled by the `rotate-days` parameter in `logging.conf`.
-* For more information, see section 2 of the Admin Guide.
+### RStudio Workbench
 
-### Bugfixes
-
-* Fixed issue where running Python chunk in notebook did not validate reticulate was installed (#9471)
-* Fixed issue where .md, .py, .sql, and .stan files had duplicate event handlers (#9106)
-* Fixed issue where output when running tests could be emitted in wrong order in Build pane (#5126)
-* Fixed issue where RStudio could crash when viewing a malformed data.frame (#9364)
-* Fixed issue where completion tooltip was erroneously shown in multi-line strings in some cases (#8677)
-* Fixed issue with autocompletion of column names within native-piped R expressions (#9385)
-* Fixed issue where help requests for Python objects would fail with reticulate 1.20 (#9311)
-* Fixed issue where busy sessions can't be interrupted and block basic file operations (#2038)
-* Fixed issue where R Markdown template skeletons with a '.rmd' extension were not discovered (Pro #1607)
-* Removed the breaking change introduced in Juliet Rose that changed the behavior of the X-Forwarded-Proto header when RSW is behind a proxy server (Pro #2657)
+* Added support for setting the `subPath` on Kubernetes sessions using `KubernetesPersistentVolumeClaim` mounts in `/etc/rstudio/launcher-mounts` (Pro #2976).
+* Fixed custom shortcuts not appearing correctly in menus (#9915)
+* Fixed custom shortcuts not appearing correctly in "Keyboard Shortcuts Help" and Electron menus. (#9953)
+* Updated Files Pane buttons to resize and remain visible at smaller widths (#9870)
+* Fixed header scrolling in data viewer tables not following table contents in unfocused windows (#8208)
+* Added support for Slurm 21.08 to the Slurm Launcher plugin
+* Fixed a bug where Slurm Launcher jobs that exited with a non-zero exit code would still have a zero exit code (#203)
+* Fixed a bug where Slurm Launcher jobs with standard error would never be written to the output file (#203)
+* Fixed a bug where Slurm Launcher jobs that exited due to a signal would not show the exit code as 128+signal (#203)
+* Fixed a bug where Launcher log files could be stuck being owned by the root user (#9728)
+* Added `license-warning-days` setting to make it possible to adjust or disable the license warnings that appear two weeks prior to expiration (Pro #440)
+* When an R version defined in `r-versions` uses an environment module, the name of the module is displayed in the version select menus instead of the system R version name. (Pro #2687)
+* Fixed scrolling past long sub-content (like kables) in RMD files. User must interact with sub-content in order to scroll through it (#2202)
 
 ### Misc
 
-* Add option to synchronize the Files pane with the current working directory in R (#4615)
-* Add new *Set Working Directory* command to context menu for source files (#6781)
-* Local background jobs can now be replayed (#5548)
-* Improved display of R stack traces in R functions invoked internally by RStudio (#9307)
-* The "auto-detect indentation" preference is now off by default. (#9211) 
-* Prevent user preferences from setting CRAN repos when `allow-cran-repos-edit=0` (Pro #1301)
-* **BREAKING:** RStudio Desktop Pro only supports activation with license files (Pro #2300)
-* Added AWS Cognito support to openid integration (Pro #2313)
-* Add file uploads and downloads to session audit log (Pro #2226)
-* Make Cmd+Shift+0 the shortcut for restarting session on MacOS (#7695)
+* Add commands to open selected files in columns or active editor (#7920)
+* Add *New Blank File* command to Files pane to create empty files of selected type in the directory (#1564)
+* Rename CSRF token header `X-CSRF-Token` and cookie `csrf-token` to `X-RS-CSRF-Token` and `rs-csrf-token`, respectively, to avoid clashing with similarly named headers and cookies in other services (#7319)
+* Use double indent for function parameters to align with Tidyverse style (#9766)
+* Recognize `id_ed25519` key file in Version Control options UI (#9991)
+* Updated Files Pane buttons to resize and remain visible at smaller widths (#9870)
+
+### Bugfixes
+
+* Fixed errors when uploading files/directory names with invalid characters (Pro #698)
+* Added error when rsession may be running a different version of R than expected (Pro #2477)
+* Fixed "No such file or directory" errors when auto-saving R Notebook chunks while running them (#9284)
+* Fixed issue causing unnecessary document switching when evaluating statements in debugger (#9918)
+* Fixed scrolling past long sub-content (like kables) in RMD files. User must interact with sub-content in order to scroll through it (#2202)
+* Fixed custom shortcuts not appearing correctly in menus (#9915)
+* Fixed custom shortcuts not appearing correctly in "Keyboard Shortcuts Help" and Electron menus. (#9953)
+* Fixed header scrolling in data viewer tables not following table contents in unfocused windows (#8208)

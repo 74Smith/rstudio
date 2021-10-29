@@ -67,8 +67,10 @@ import org.rstudio.studio.client.server.model.DocumentCloseAllNoSaveEvent;
 import org.rstudio.studio.client.server.model.DocumentCloseEvent;
 import org.rstudio.studio.client.workbench.FileMRUList;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.events.SessionInitEvent;
 import org.rstudio.studio.client.workbench.model.ClientState;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.model.UnsavedChangesTarget;
 import org.rstudio.studio.client.workbench.model.helper.JSObjectStateValue;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
@@ -206,6 +208,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
 
       rmarkdown_ = new TextEditingTargetRMarkdownHelper();
       vimCommands_ = new SourceVimCommands();
+      quartoCommands_ = new QuartoCommands(this, server_);
       columnState_ = null;
       initDynamicCommands();
 
@@ -213,6 +216,12 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       events_.addHandler(DebugModeChangedEvent.TYPE, this);
       events_.addHandler(DocumentCloseAllNoSaveEvent.TYPE, this);
       events_.addHandler(DocumentCloseEvent.TYPE, this);
+      
+      events_.addHandler(SessionInitEvent.TYPE, (SessionInitEvent sie) ->
+      {
+         SessionInfo sessionInfo = session.getSessionInfo();
+         quartoCommands_.onSessionInit(sessionInfo, commands_);
+      });
 
       WindowEx.addFocusHandler(new FocusHandler()
       {
@@ -398,7 +407,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
    public ColumnName add(String name, String accessibleName, Source.Display display,
                      boolean activate, boolean updateState)
    {
-      if (contains(name))
+      if (containsName(name))
          return new ColumnName();
 
       SourceColumn column = GWT.create(SourceColumn.class);
@@ -504,6 +513,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
    {
       if (!StringUtil.isNullOrEmpty(name))
          setActive(getByName(name));
+
       if (!hasActiveEditor())
       {
          if (activeColumn_ == null)
@@ -736,7 +746,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       // the active column is always managed last because any column can disable a command, but
       // only the active one can enable a command
       if (activeColumn_.isInitialized())
-         activeColumn_.manageCommands(forceSync, activeColumn_);
+         activeColumn_.manageCommands(forceSync, activeColumn_); 
 
       if (!session_.getSessionInfo().getAllowShell())
          commands_.sendToTerminal().setVisible(false);
@@ -1167,6 +1177,17 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
 
    // new doc functions
 
+   public void newQuartoDoc()
+   {
+      quartoCommands_.newQuarto(false);
+   }
+   
+   public void newQuartoPres()
+   {
+      quartoCommands_.newQuarto(true);
+   }
+   
+   
    public void newRMarkdownV1Doc()
    {
       newSourceDocWithTemplate(FileTypeRegistry.RMARKDOWN,
@@ -1321,7 +1342,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       return null;
    }
 
-   private void newSourceDocWithTemplate(
+   void newSourceDocWithTemplate(
       final TextFileType fileType,
       String name,
       String template,
@@ -1381,6 +1402,12 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       getActive().newDoc(fileType, contents, resultCallback);
    }
 
+   public void newDoc(EditableFileType fileType,
+                      final SourceColumn targetColumn,
+                      final ResultCallback<EditingTarget, ServerError> resultCallback)
+   {
+      targetColumn.newDoc(fileType, resultCallback);
+   }
 
    public void disownDoc(String docId)
    {
@@ -1718,8 +1745,17 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
                         final TextFileType fileType,
                         final CommandWithArg<EditingTarget> executeOnSuccess)
    {
+      openFile(file, fileType, getActive(), executeOnSuccess);
+   }
+
+   public void openFile(final FileSystemItem file,
+                        final TextFileType fileType,
+                        final SourceColumn targetColumn,
+                        final CommandWithArg<EditingTarget> executeOnSuccess)
+   {
       // add this work to the queue
-      openFileQueue_.add(new OpenFileEntry(file, fileType, executeOnSuccess));
+      // keep track of the associated column
+      openFileQueue_.add(new OpenFileEntry(file, fileType, targetColumn, executeOnSuccess));
 
       // begin queue processing if it's the only work in the queue
       if (openFileQueue_.size() == 1)
@@ -1867,6 +1903,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       openFile(
          entry.file,
          entry.fileType,
+         entry.targetColumn,
          new ResultCallback<EditingTarget, ServerError>()
          {
             @Override
@@ -1913,6 +1950,13 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       openFile(file, fileTypeRegistry_.getTextTypeForFile(file), resultCallback);
    }
 
+   public void openFile(final FileSystemItem file,
+                        final TextFileType fileType,
+                        final ResultCallback<EditingTarget, ServerError> resultCallback)
+   {
+      openFile(file, fileType, getActive(), resultCallback);
+   }
+
    // top-level wrapper for opening files. takes care of:
    //  - making sure the view is visible
    //  - checking whether it is already open and re-selecting its tab
@@ -1922,19 +1966,20 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
    //    via the call to the lower level openFile method
    public void openFile(final FileSystemItem file,
                         final TextFileType fileType,
+                        final SourceColumn targetColumn,
                         final ResultCallback<EditingTarget, ServerError> resultCallback)
    {
-      activeColumn_.ensureVisible(true);
+      targetColumn.ensureVisible(true);
 
       if (fileType.isRNotebook())
       {
-         openNotebook(file, resultCallback);
+         openNotebook(file, targetColumn, resultCallback);
          return;
       }
 
       if (file == null)
       {
-         newDoc(fileType, resultCallback);
+         newDoc(fileType, targetColumn, resultCallback);
          return;
       }
 
@@ -1955,7 +2000,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
          {
             public void execute()
             {
-               openFileFromServer(file, fileType, resultCallback);
+               openFileFromServer(file, fileType, targetColumn, resultCallback);
             }
          }, new Operation()
          {
@@ -1969,13 +2014,14 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       }
       else
       {
-         openFileFromServer(file, fileType, resultCallback);
+         openFileFromServer(file, fileType, targetColumn, resultCallback);
       }
    }
 
    public void openNotebook(
       final FileSystemItem rmdFile,
       final SourceDocumentResult doc,
+      final SourceColumn targetColumn,
       final ResultCallback<EditingTarget, ServerError> resultCallback)
    {
       if (!StringUtil.isNullOrEmpty(doc.getDocPath()))
@@ -1983,7 +2029,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
          // this happens if we created the R Markdown file, or if the R Markdown
          // file on disk matched the one inside the notebook
          openFileFromServer(rmdFile,
-            FileTypeRegistry.RMARKDOWN, resultCallback);
+            FileTypeRegistry.RMARKDOWN, targetColumn, resultCallback);
       }
       else if (!StringUtil.isNullOrEmpty(doc.getDocId()))
       {
@@ -1997,7 +2043,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
                public void onResponseReceived(SourceDocument doc)
                {
                   // create the editor
-                  EditingTarget target = getActive().addTab(doc, Source.OPEN_INTERACTIVE);
+                  EditingTarget target = targetColumn.addTab(doc, Source.OPEN_INTERACTIVE);
 
                   // show a warning bar
                   if (target instanceof TextEditingTarget)
@@ -2165,6 +2211,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       dynamicCommands_.add(commands_.previewSql());
       dynamicCommands_.add(commands_.sourceActiveDocument());
       dynamicCommands_.add(commands_.sourceActiveDocumentWithEcho());
+      dynamicCommands_.add(commands_.runDocumentFromServerDotR());
       dynamicCommands_.add(commands_.knitDocument());
       dynamicCommands_.add(commands_.quartoRenderDocument());
       dynamicCommands_.add(commands_.toggleRmdVisualMode());
@@ -2277,20 +2324,12 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       return sourceCommand;
    }
 
-   private void openNotebook(final FileSystemItem rnbFile,
-                             final ResultCallback<EditingTarget, ServerError> resultCallback)
+   public void extractRmdFile(final FileSystemItem rnbFile,
+         final ResultCallback<SourceDocumentResult, ServerError> resultCallback)
    {
-      // construct path to .Rmd
       final String rnbPath = rnbFile.getPath();
-      final String rmdPath = FilePathUtils.filePathSansExtension(rnbPath) + ".Rmd";
-      final FileSystemItem rmdFile = FileSystemItem.createFile(rmdPath);
 
-      // if we already have associated .Rmd file open, then just edit it
-      // TODO: should we perform conflict resolution here as well?
-      if (openFileAlreadyOpen(rmdFile, resultCallback))
-         return;
-
-      // ask the server to extract the .Rmd, then open that
+      // ask the server to extract the .Rmd
       Command extractRmdCommand = new Command()
       {
          @Override
@@ -2303,15 +2342,12 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
                      @Override
                      public void onResponseReceived(SourceDocumentResult doc)
                      {
-                        openNotebook(rmdFile, doc, resultCallback);
+                        resultCallback.onSuccess(doc);
                      }
 
                      @Override
                      public void onError(ServerError error)
                      {
-                        globalDisplay_.showErrorMessage("Notebook Open Failed",
-                              "This notebook could not be opened. \n\n" +
-                              error.getMessage());
                         resultCallback.onFailure(error);
                      }
                   });
@@ -2321,9 +2357,54 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       dependencyManager_.withRMarkdown("R Notebook", "Using R Notebooks", extractRmdCommand);
    }
 
+   private void openNotebook(final FileSystemItem rnbFile,
+                             final SourceColumn targetColumn,
+                             final ResultCallback<EditingTarget, ServerError> resultCallback)
+   {
+      // construct path to .Rmd
+      final String rnbPath = rnbFile.getPath();
+      final String rmdPath = FilePathUtils.filePathSansExtension(rnbPath) + ".Rmd";
+      final FileSystemItem rmdFile = FileSystemItem.createFile(rmdPath);
+
+      // if we already have associated .Rmd file open, then just edit it
+      // TODO: should we perform conflict resolution here as well?
+      if (openFileAlreadyOpen(rmdFile, resultCallback))
+         return;
+
+      // extract Rmd File from rnb file, and open that instead
+      extractRmdFile(rnbFile,
+            new ResultCallback<SourceDocumentResult, ServerError>()
+            {
+               @Override
+               public void onSuccess(SourceDocumentResult doc)
+               {
+                  openNotebook(rmdFile, doc, targetColumn, resultCallback);
+               }
+
+               @Override
+               public void onFailure(ServerError error)
+               {
+                  globalDisplay_.showErrorMessage("Notebook Open Failed",
+                        "This notebook could not be opened. \n\n" +
+                        error.getMessage());
+                  resultCallback.onFailure(error);
+               }
+            });
+
+   }
+
    private void openFileFromServer(
          final FileSystemItem file,
          final TextFileType fileType,
+         final ResultCallback<EditingTarget, ServerError> resultCallback)
+   {
+      openFileFromServer(file, fileType, getActive(), resultCallback);
+   }
+
+   private void openFileFromServer(
+         final FileSystemItem file,
+         final TextFileType fileType,
+         final SourceColumn targetColumn,
          final ResultCallback<EditingTarget, ServerError> resultCallback)
    {
       final Command dismissProgress = globalDisplay_.showProgress(
@@ -2349,7 +2430,10 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
                public void onResponseReceived(SourceDocument document)
                {
                   // apply (dynamic) doc property defaults
-                  SourceColumn.applyDocPropertyDefaults(document, false, userPrefs_);
+                  SourceColumn.applyDocPropertyDefaults(
+                     server_, document, false, 
+                     userPrefs_, session_.getSessionInfo()
+                  );
 
                   // if we are opening for a source navigation then we
                   // need to force Rmds into source mode
@@ -2363,14 +2447,14 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
 
                   dismissProgress.execute();
                   pMruList_.get().add(document.getPath());
-                  EditingTarget target = getActive().addTab(document, Source.OPEN_INTERACTIVE);
+                  EditingTarget target = targetColumn.addTab(document, Source.OPEN_INTERACTIVE);
                   if (resultCallback != null)
                      resultCallback.onSuccess(target);
                }
             });
    }
 
-   private boolean openFileAlreadyOpen(final FileSystemItem file,
+   public boolean openFileAlreadyOpen(final FileSystemItem file,
                                        final ResultCallback<EditingTarget, ServerError> resultCallback)
    {
       for (SourceColumn column : columnList_)
@@ -2387,10 +2471,12 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
                pMruList_.get().add(thisPath);
                if (resultCallback != null)
                   resultCallback.onSuccess(target);
+
                return true;
             }
          }
       }
+
       return false;
    }
 
@@ -2679,7 +2765,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
       return null;
    }
 
-   private boolean contains(String name)
+   private boolean containsName(String name)
    {
      for (SourceColumn column : columnList_)
      {
@@ -2697,16 +2783,24 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
 
    private static class OpenFileEntry
    {
-      public OpenFileEntry(FileSystemItem fileIn, TextFileType fileTypeIn,
-            CommandWithArg<EditingTarget> executeIn)
+      public OpenFileEntry(
+            FileSystemItem fileIn,
+            TextFileType fileTypeIn,
+            SourceColumn targetColumnIn,
+            CommandWithArg<EditingTarget> executeIn
+            )
       {
          file = fileIn;
          fileType = fileTypeIn;
+         targetColumn = targetColumnIn;
          executeOnSuccess = executeIn;
       }
+
       public final FileSystemItem file;
       public final TextFileType fileType;
+      public final SourceColumn targetColumn;
       public final CommandWithArg<EditingTarget> executeOnSuccess;
+
    }
 
    private String computeAccessibleName()
@@ -2725,6 +2819,7 @@ public class SourceColumnManager implements CommandPaletteEntrySource,
    private HashSet<AppCommand> dynamicCommands_ = new HashSet<>();
    private final HashMap<String, SourceAppCommand> sourceAppCommands_ = new HashMap<>();
    private SourceVimCommands vimCommands_;
+   private QuartoCommands quartoCommands_;
 
    private Commands commands_;
    private EventBus events_;

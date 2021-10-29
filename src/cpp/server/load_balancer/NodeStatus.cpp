@@ -52,18 +52,20 @@ class NodeStatusCollector :
 {
 public:
    static void start(boost::asio::io_service& ioService,
-                     NodeStatusHandler handler)
+                     NodeStatusHandler handler,
+                     bool excludeMissingCheckIn)
    {
       boost::shared_ptr<NodeStatusCollector> pCollector(
-                                new NodeStatusCollector(ioService, handler));
+                                new NodeStatusCollector(ioService, handler, excludeMissingCheckIn));
       pCollector->tryNextNode();
    }
 private:
    NodeStatusCollector(boost::asio::io_service& ioService,
-                       NodeStatusHandler handler)
+                       NodeStatusHandler handler,
+                       bool excludeMissingCheckIn)
       : ioService_(ioService), handler_(handler)
    {
-      nodes_ = config().nodes();
+      nodes_ = config().onlineNodes(excludeMissingCheckIn);
    }
 
    void tryNextNode()
@@ -79,6 +81,8 @@ private:
          request.setHost(node.toString());
          request.setHeader("Accept", "application/json");
          request.setHeader("Connection", "close");
+
+         LOG_DEBUG_MESSAGE("- Checking node status for: " + node.toString());
 
          sendRequest(ioService_,
                      node,
@@ -115,11 +119,13 @@ private:
             }
             else
             {
+               LOG_DEBUG_MESSAGE("--- Node status result for: " + node.toString() + ": " + (nodeStatus.online ? "online" : "offline"));
                nodeStatus_.push_back(nodeStatus);
             }
          }
          else if (response.statusCode() == http::status::ServiceUnavailable)
          {
+            LOG_DEBUG_MESSAGE("Node status returns service unavailable for: " + node.toString());
             nodeStatus_.push_back(NodeStatus::offline(node));
          }
          else
@@ -247,9 +253,9 @@ void handleStatus(std::vector<NodeStatus> nodes,
 } // anonymous namespace
 
 
-void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler)
+void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler, bool excludeMissedCheckIn)
 {
-   NodeStatusCollector::start(ioService, handler);
+   NodeStatusCollector::start(ioService, handler, excludeMissedCheckIn);
 }
 
 void handleNodeStatusRequest(const http::Request& request,

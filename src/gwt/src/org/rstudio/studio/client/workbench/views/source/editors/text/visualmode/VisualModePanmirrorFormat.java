@@ -17,6 +17,7 @@
 package org.rstudio.studio.client.workbench.views.source.editors.text.visualmode;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.rstudio.core.client.Pair;
@@ -32,6 +33,8 @@ import org.rstudio.studio.client.panmirror.format.PanmirrorHugoExtensions;
 import org.rstudio.studio.client.panmirror.format.PanmirrorRmdExtensions;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorPandocFormatConfig;
 import org.rstudio.studio.client.panmirror.uitools.PanmirrorUIToolsFormat;
+import org.rstudio.studio.client.quarto.QuartoHelper;
+import org.rstudio.studio.client.rmarkdown.model.RmdOutputFormat;
 import org.rstudio.studio.client.rmarkdown.model.YamlFrontMatter;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.model.BlogdownConfig;
@@ -41,6 +44,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTarget;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTargetRMarkdownHelper;
 import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
+import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
 
 import com.google.inject.Inject;
 
@@ -82,20 +86,32 @@ public class VisualModePanmirrorFormat
             
             // see if we have a format comment
             PanmirrorPandocFormatConfig formatComment = formatTools.parseFormatConfig(getEditorCode(), true);
-              
+            
             // doctypes
-            if (formatComment.doctypes == null || formatComment.doctypes.length == 0)
+            if (formatComment.doctypes != null)
+            {
+               format.docTypes = formatComment.doctypes;
+            }
+            else if (isQuartoDocument())
+            {
+               List<String> quartoDocTypes = new ArrayList<>();
+               quartoDocTypes.add(PanmirrorExtendedDocType.quarto);
+               if (getOutputFormats().contains("hugo"))
+                  quartoDocTypes.add(PanmirrorExtendedDocType.hugo);
+               if (isQuartoPresentation())
+                  quartoDocTypes.add(PanmirrorExtendedDocType.presentation);
+               format.docTypes = quartoDocTypes.toArray(new String[] {}); 
+            }
+            else if (formatComment.doctypes == null || formatComment.doctypes.length == 0)
             {
                List<String> configDocTypes = new ArrayList<>();
                if (isBookdownProjectDocument())
                   configDocTypes.add(PanmirrorExtendedDocType.bookdown);
                if (isHugoProjectDocument() || isHugodownDocument())
                   configDocTypes.add(PanmirrorExtendedDocType.hugo);
+               if (isRmdPresentation())
+                  configDocTypes.add(PanmirrorExtendedDocType.presentation);
                format.docTypes = configDocTypes.toArray(new String[] {});
-            }
-            else if (formatComment.doctypes != null)
-            {
-               format.docTypes = formatComment.doctypes;
             }
             else
             {
@@ -122,11 +138,15 @@ public class VisualModePanmirrorFormat
             else
             {
                format.pandocMode = "markdown";
-               format.pandocExtensions = "+autolink_bare_uris+tex_math_single_backslash";
+               if (!isQuartoDocument())
+               { 
+                  format.pandocExtensions = "+autolink_bare_uris";
+               }
                if (formatComment.extensions != null)
                   format.pandocExtensions += formatComment.extensions;
             }
               
+            
             // rmdExtensions
             
             // get any rmd extensions declared by the user in the format comment
@@ -166,11 +186,63 @@ public class VisualModePanmirrorFormat
             // blogdown files be opened within projects). this idiom is obscure 
             // enough that it's vanishingly unlikely to affect non-blogdown docs
             format.hugoExtensions.shortcodes = true;
-                 
+            
             // return format
             return format;
          }
       };
+   }
+   
+   public boolean isQuartoDocument()
+   {
+      return target_.getExtendedFileType() == SourceDocument.XT_QUARTO_DOCUMENT;
+   }
+   
+   public boolean isQuartoBookDocument()
+   {
+      return isQuartoDocument() && 
+             QuartoHelper.isQuartoBookDoc(docUpdateSentinel_.getPath(), sessionInfo_.getQuartoConfig());
+   }
+   
+   public boolean isQuartoPresentation()
+   {
+      if (isQuartoDocument())
+      {
+         List<String> formats = getOutputFormats();
+         final ArrayList<String> presentationFormats = new ArrayList<String>(Arrays.asList(
+               "beamer", 
+               "pptx",
+               "revealjs",
+               "slidy"
+         ));
+         for (String format : formats)
+         {
+            if (presentationFormats.stream().anyMatch(presFormat -> format.startsWith(presFormat)))
+               return true;
+         }
+      }
+     
+      return false;
+   }
+   
+   public boolean isRmdPresentation()
+   {
+      if (isRMarkdownDocument() && !isQuartoDocument())
+      {
+         List<String> formats = getOutputFormats();
+         final ArrayList<String> presentationFormats = new ArrayList<String>(Arrays.asList(
+            RmdOutputFormat.OUTPUT_BEAMER_PRESENTATION, 
+            RmdOutputFormat.OUTPUT_PPT_PRESENTATION,
+            RmdOutputFormat.OUTPUT_REVEALJS_PRESENTATION,
+            RmdOutputFormat.OUTPUT_SLIDY_PRESENTATION
+         ));
+         for (String format : formats)
+         {
+            if (presentationFormats.stream().anyMatch(presFormat -> format.endsWith(presFormat)))
+               return true;
+         }
+      }
+      return false;
    }
    
    
@@ -225,13 +297,16 @@ public class VisualModePanmirrorFormat
       }
       else
       {
-         List<String> formats = TextEditingTargetRMarkdownHelper.getOutputFormats(yaml);
+         List<String> formats = isQuartoDocument() 
+            ? TextEditingTargetRMarkdownHelper.getQuartoOutputFormats(yaml)
+            : TextEditingTargetRMarkdownHelper.getOutputFormats(yaml);
          if (formats == null)
             return new ArrayList<>();
          else
             return formats;   
       }
    }
+   
    private PanmirrorRmdExtensions rmdExtensionsFromFormatConfig(PanmirrorPandocFormatConfig config)
    {
       PanmirrorRmdExtensions rmdExtensions = new PanmirrorRmdExtensions();
@@ -257,7 +332,10 @@ public class VisualModePanmirrorFormat
    
    private boolean isGitHubDocument()
    {
-      return getOutputFormats().contains("github_document") || isGitREADME();
+      List<String> formats = getOutputFormats();
+      return formats.contains("github_document") || 
+             formats.contains("gfm") ||
+             isGitREADME();
    }
    
    private boolean isGitREADME()
@@ -362,7 +440,7 @@ public class VisualModePanmirrorFormat
          );
          
          // if it's a blogdown document
-         if (isBlogdownProjectDocument())
+         if (isBlogdownProjectDocument() && !isQuartoDocument())
          {
             // if it has an extension indicating hugo will render markdown
             String extension = FileSystemItem.getExtensionFromPath(docPath);

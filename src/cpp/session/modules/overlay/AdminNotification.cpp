@@ -64,7 +64,7 @@ AdminNotificationHandler& adminNotificationHandler()
 
 AdminNotificationHandler::AdminNotificationHandler() :
                           notificationsFile_(
-                              core::system::xdg::systemConfigFile("notifications.conf").getAbsolutePath()),
+                              core::system::xdg::findSystemConfigFile("admin notifications", "notifications.conf").getAbsolutePath()),
                           deliveredNotificationsFile_(options().userScratchPath().getAbsolutePath() + "/delivered_notifications"),
                           fileLock_(FileLock::createDefault())
 {

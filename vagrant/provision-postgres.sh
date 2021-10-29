@@ -23,5 +23,5 @@ sudo systemctl restart postgresql
 sudo ./provision-postgres-client.sh
 
 # configure primary machine as a database client, too
-ssh -i /rstudio/vagrant/vagrant_key_rsa -o StrictHostKeyChecking=no vagrant@192.168.55.101 "sudo /rstudio/vagrant/provision-database-client.sh" 
+ssh -i /rstudio/vagrant/vagrant_key_rsa -o StrictHostKeyChecking=no vagrant@192.168.55.101 "sudo /rstudio/vagrant/provision-postgres-client.sh" 
 

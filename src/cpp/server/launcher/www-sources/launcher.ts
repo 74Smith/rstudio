@@ -68,7 +68,7 @@ class LauncherUI {
       // therefore can't use the simpler for..of form it prefers.
       // tslint:disable:prefer-for-of
       for (let i = 0; i < metas.length; i++) {
-         if (metas[i].getAttribute("name") === "csrf-token") {
+         if (metas[i].getAttribute("name") === "rs-csrf-token") {
             const val = metas[i].getAttribute("content");
             if (val != null) {
                csrfToken = val;
@@ -85,7 +85,7 @@ class LauncherUI {
       // if this page was requested cross-origin (e.g. Desktop Pro),
       // it is possible that no CSRF token is available
       if (csrfToken !== "") {
-         xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+         xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
       }
 
       xhr.onload = evt => {

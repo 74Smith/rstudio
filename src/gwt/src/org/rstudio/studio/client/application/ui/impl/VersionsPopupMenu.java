@@ -17,6 +17,7 @@ package org.rstudio.studio.client.application.ui.impl;
 
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.SafeHtmlUtil;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.widget.ToolbarButton;
@@ -106,12 +107,18 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
          for (int i = 0; i<rVersions.length(); i++)
          {
             final RVersionSpec version = rVersions.get(i);
+            boolean module = !StringUtil.isNullOrEmpty(version.getModule());
             
             // build text
             SafeHtmlBuilder sb = new SafeHtmlBuilder();
-            SafeHtmlUtil.appendSpan(sb, 
-                                    RES.styles().version(),
-                                    "R version " + version.getVersion());
+            if (module)
+               SafeHtmlUtil.appendSpan(sb, 
+                                       RES.styles().version(),
+                                       "Module " + version.getModule());
+            else
+               SafeHtmlUtil.appendSpan(sb, 
+                                       RES.styles().version(),
+                                       "R version " + version.getVersion());
             
             
             if (duplicates)

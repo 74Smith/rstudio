@@ -19,9 +19,9 @@
 #include <shared_core/system/Crypto.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/ServerKeyObfuscation.hpp>
+#include <server_core/ServerLicense.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
-#include <server/ServerLicense.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -37,6 +37,7 @@
 #define kServerOpenIdSocketPathEnvVar "RS_SERVER_OPENID_SOCKET_PATH"
 #define kServerOpenIdSocket           "rserver-openid.socket"
 #define kAuthOpenIdSignIn             "auth-openid-sign-in"
+#define kOpenIdSecretFile             "openid-client-secret"
 
 using namespace rstudio::core;
 
@@ -45,11 +46,6 @@ namespace server {
 namespace openid_auth {
 
 namespace {
-
-FilePath clientSecretPath()
-{
-   return core::system::xdg::systemConfigFile("openid-client-secret");
-}
 
 struct ClientSecret
 {
@@ -65,7 +61,8 @@ ClientSecret& clientSecret()
 
    if (instance.empty())
    {
-      FilePath secretFilePath = clientSecretPath();
+      FilePath secretFilePath = core::system::xdg::findSystemConfigFile(
+            "OpenID secret", kOpenIdSecretFile);
       core::Settings settings;
       Error error = settings.initialize(secretFilePath);
       if (error)
@@ -110,7 +107,7 @@ void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
-   return userIdentifier;
+   return auth::common::userIdentifierToLocalUsername(userIdentifier);
 }
 
 void signIn(const core::http::Request& request,
@@ -234,7 +231,7 @@ Error initialize()
    if (server::getServerBoolOption(kAuthOpenId))
    {
       // license check
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
            "SSO authentication using the " + std::string(kAuthOpenId) +

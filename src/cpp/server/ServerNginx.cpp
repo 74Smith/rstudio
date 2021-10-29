@@ -36,10 +36,11 @@
 #include <core/system/Xdg.hpp>
 
 #include <server/ServerConstants.hpp>
-#include <server/ServerLicense.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
+
+#include <server_core/ServerLicense.hpp>
 
 #include "load_balancer/LoadBalancer.hpp"
 
@@ -83,11 +84,12 @@ bool validateRule(const std::string& rule)
 std::vector<std::string> readIpRules()
 {
    std::vector<std::string> noRules;
-   FilePath ipRulesPath = core::system::xdg::systemConfigFile("ip-rules");
+   FilePath ipRulesPath = core::system::xdg::findSystemConfigFile(
+         "IP access restrictions", "ip-rules");
    if (ipRulesPath.exists())
    {
       // license check for professional
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
              "IP rules specified in " + ipRulesPath.getAbsolutePath() +
@@ -308,7 +310,7 @@ Error writeNginxConfigFile()
 #ifdef RSTUDIO_DEVELOPMENT
       std::string path = "/tmp/rserver-http-access.log";
 #else
-      std::string path = "/var/log/rstudio-server/rserver-http-access.log";
+      std::string path = "/var/log/rstudio/rstudio-server/rserver-http-access.log";
 #endif
       vars["access-log"] = "access_log " + path + " rstudio;";
    }
@@ -426,7 +428,7 @@ Error initialize()
       ExecBlock dirBlock;
       dirBlock.addFunctions()
          (boost::bind(createDir, "/var/lock/rstudio-server", false))
-         (boost::bind(createDir, "/var/log/rstudio-server", true))
+         (boost::bind(createDir, "/var/log/rstudio/rstudio-server", true))
          (boost::bind(createDir, "/var/lib/rstudio-server", false))
          (boost::bind(createDir, "/var/lib/rstudio-server/conf", false))
          (boost::bind(createDir, "/var/lib/rstudio-server/body", false))
@@ -482,11 +484,11 @@ Error initialize()
    if (!ldPath.empty())
       nginxOptions.push_back(std::make_pair("LD_LIBRARY_PATH", ldPath));
 
-   // register the nginx executable with the process monitor
+   // register the nginx executable with the process monitor; run as root if we have privilege
    processMonitor().registerProcess(nginxPath,
                                     std::vector<std::string>(),
                                     nginxOptions,
-                                    true);
+                                    core::system::realUserIsRoot());
    
    return Success();
 }

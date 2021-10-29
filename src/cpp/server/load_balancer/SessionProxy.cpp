@@ -33,12 +33,10 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-namespace {
-
-void writeProxyResponse(
+void SessionProxy::writeProxyResponse(
          const core::http::Response& response,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-         boost::weak_ptr<http::Socket> ptrDownstreamSocket)
+         boost::weak_ptr<core::http::Socket> ptrDownstreamSocket)
 {
    // storage for response to write (there is some dynamism around
    // whether we need to set the route cookie)
@@ -46,11 +44,17 @@ void writeProxyResponse(
    const http::Response* pResponse = NULL;
 
    // if this establishes a new route add the route cookie to the response
-   Node route = connectionRoute(ptrConnection);
-   if (route != config().localNode())
+   if (origRoute_ != handledBy_)
    {
-      DIAGNOSTICS("Setting route cookie to " + config().localNode().toString(),
-                  ptrConnection->request().uri());
+      if (!origRoute_.empty())
+      {
+         DIAGNOSTICS("Replacing old route cookie: " + origRoute_.toString() + " with new node cookie: " + handledBy_.toString(),
+                     ptrConnection->request().uri());
+      }
+      else
+      {
+         DIAGNOSTICS("Setting new route cookie to " + handledBy_.toString(), ptrConnection->request().uri());
+      }
 
       bool secureCookie = options().authCookiesForceSecure() ||
                           options().getOverlayOption("ssl-enabled") == "1" ||
@@ -59,7 +63,7 @@ void writeProxyResponse(
       // make a copy of the response so we can add the route cookie
       responseWithRoute.assign(response);
       core::http::secure_cookie::set(kRouteCookie,
-                                     config().localNode().toString(),
+                                     handledBy_.toString(),
                                      ptrConnection->request(),
                                      boost::posix_time::hours(24 * 365),
                                      boost::none,
@@ -103,6 +107,8 @@ void writeProxyResponse(
    }
 }
 
+namespace {
+
 void maybeLogError(const http::Request& request, Error error)
 {
    if (!http::isConnectionTerminatedError(error) &&
@@ -110,8 +116,11 @@ void maybeLogError(const http::Request& request, Error error)
    {
       error.addProperty("host", request.host());
       error.addProperty("uri", request.uri());
+      LOG_ERROR_MESSAGE("Error communicating with another node in load balanced cluster: " + request.host() + ":" + request.uri());
       LOG_ERROR(error);
    }
+   else
+      LOG_DEBUG_MESSAGE("Load balancer failed to proxy to: " + request.host() + " for request: " + request.uri() + " error: " + error.getSummary());
 }
 
 } // anonymous namespace
@@ -125,6 +134,7 @@ void SessionProxy::start(
 {
    boost::shared_ptr<SessionProxy> pProxy(new SessionProxy(
                         nodes, ptrConnection, extraHeaders, onFailed, clientHandler));
+   pProxy->origRoute_ = connectionRoute(ptrConnection);
    pProxy->tryNextNode();
 }
 
@@ -143,6 +153,22 @@ void SessionProxy::tryNextNode()
          core::http::Headers headers = extraHeaders_;
          headers.push_back(viaHeader(ptrConnection_->request()));
 
+         if (log::isLogLevel(log::LogLevel::DEBUG))
+         {
+            std::string typeStr = node == config().localNode() ? "local" : "remote";
+            if (node == origRoute_)
+               LOG_DEBUG_MESSAGE("- Request to " + typeStr + " node from route cookie: " + node.toString() + " for request: " + ptrConnection_->request().uri());
+            else
+            {
+               if (handledBy_.empty())
+                  LOG_DEBUG_MESSAGE("- New balanced request to " + typeStr + " node: " + node.toString() + " for request: " + ptrConnection_->request().uri());
+               else
+                  LOG_DEBUG_MESSAGE("- Failover request: trying next " + typeStr + " node: " + node.toString() + " for request: " + ptrConnection_->request().uri());
+            }
+         }
+
+         handledBy_ = node;
+
          sendRequest(ptrConnection_->ioService(),
                      node,
                      ptrConnection_->request(),
@@ -159,18 +185,20 @@ void SessionProxy::tryNextNode()
       }
       else
       {
+         LOG_DEBUG_MESSAGE("No more nodes to try - returning error for: " + ptrConnection_->request().uri());
+
          // failed to proxy to a node (this object dies after this call)
          onFailed_();
       }
    }
    catch(const std::exception& e)
    {
-      LOG_ERROR_MESSAGE(std::string("Unexpected exception: ") + e.what());
+      LOG_ERROR_MESSAGE(std::string("Unexpected exception in tryNextNode: ") + e.what());
       onFailed_();
    }
    catch(...)
    {
-      LOG_ERROR_MESSAGE("Unknown exception");
+      LOG_ERROR_MESSAGE("Unknown exception in tryNextNode");
       onFailed_();
    }
 }
@@ -182,12 +210,19 @@ void SessionProxy::responseHandler(
    if (response.statusCode() == http::status::ServiceUnavailable ||
        response.body().find("Server is offline") != std::string::npos)
    {
+      if (response.statusCode() == http::status::ServiceUnavailable)
+         LOG_DEBUG_MESSAGE("Request for node received service unavailable status - trying next node");
+      else
+         LOG_DEBUG_MESSAGE("Request for node that is offline - trying next node");
       tryNextNode();
    }
    else
    {
       // our work is done -- write the response and allow this object to die
       writeProxyResponse(response, ptrConnection_, ptrDownstreamSocket);
+
+      LOG_DEBUG_MESSAGE("-- sent load balanced proxy response for: " + ptrConnection_->request().uri() + " code: " + safe_convert::numberToString(response.statusCode()));
+
    }
 }
 
@@ -196,6 +231,10 @@ void SessionProxy::responseHandler(
 // node so move on and try to find another node
 void SessionProxy::errorHandler(const Error& error)
 {
+   LOG_DEBUG_MESSAGE("-- session load balanced proxy error handler: " + error.getSummary() +
+                     " for node: " + ptrConnection_->request().host() +
+                     " - trying next node for: " + ptrConnection_->request().uri());
+
    tryNextNode();
 
    maybeLogError(ptrConnection_->request(), error);

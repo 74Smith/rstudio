@@ -6,8 +6,7 @@ properties([
                               artifactNumToKeepStr: '',
                               daysToKeepStr: '',
                               numToKeepStr: '100')),
-    parameters([string(name: 'RSTUDIO_VERSION_MAJOR', defaultValue: '1', description: 'RStudio Major Version'),
-                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '5', description: 'RStudio Minor Version'),
+    parameters([string(name: 'RSTUDIO_VERSION_PATCH', defaultValue: '1', description: 'RStudio Patch Version'),
                 string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.'),
                 string(name: 'OS_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching OS'),
                 string(name: 'ARCH_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching ARCH'),
@@ -17,12 +16,7 @@ properties([
 
 def compile_package(os, type, flavor, variant) {
   // start with major, minor, and patch versions
-  def envVars = "RSTUDIO_VERSION_MAJOR=${rstudioVersionMajor} RSTUDIO_VERSION_MINOR=${rstudioVersionMinor} RSTUDIO_VERSION_PATCH=${rstudioVersionPatch}"
-
-  // add version suffix if present
-  if (rstudioVersionSuffix != 0) {
-   envVars = "${envVars} RSTUDIO_VERSION_SUFFIX=${rstudioVersionSuffix}"
-  }
+  def envVars = "RSTUDIO_VERSION_MAJOR=${rstudioVersionMajor} RSTUDIO_VERSION_MINOR=${rstudioVersionMinor} RSTUDIO_VERSION_PATCH=${rstudioVersionPatch} RSTUDIO_VERSION_SUFFIX=${rstudioVersionSuffix}"
 
   // add OS that the package was built for
   envVars = "${envVars} PACKAGE_OS=\"${os}\""
@@ -76,30 +70,61 @@ def s3_upload(type, flavor, os, arch) {
   sh "mv ${buildFolder}/${packageFile} ${buildFolder}/${renamedFile}"
   packageFile = renamedFile
 
-  // copy installer to s3
-  sh "aws s3 cp ${buildFolder}/${packageFile} s3://rstudio-ide-build/${flavor}/${os}/${arch}/"
+  def buildType = sh (
+    script: "cat version/BUILDTYPE",
+    returnStdout: true
+  ).trim().toLowerCase()
 
+  def buildDest =  "s3://rstudio-ide-build/${flavor}/${os}/${arch}/"
+  
+  // copy installer to s3
+  sh "aws s3 cp ${buildFolder}/${packageFile} ${buildDest}"
+
+  // forward declare tarball filenames
+  def tarballFile = ""
+  def renamedTarballFile = ""
+  
   // add installer-less tarball if desktop
   if (flavor == "desktop") {
-    def tarballFile = sh (
+    tarballFile = sh (
       script: "basename `ls ${buildFolder}/_CPack_Packages/Linux/${type}/*.tar.gz`",
       returnStdout: true
     ).trim()
 
-    def renamedTarballFile = sh (
+    renamedTarballFile = sh (
       script: "echo ${tarballFile} | sed 's/-relwithdebinfo//'",
       returnStdout: true
     ).trim()
 
     sh "mv ${buildFolder}/_CPack_Packages/Linux/${type}/${tarballFile} ${buildFolder}/_CPack_Packages/Linux/${type}/${renamedTarballFile}"
-    tarballFile = renamedTarballFile
-
-    sh "aws s3 cp ${buildFolder}/_CPack_Packages/Linux/${type}/${tarballFile} s3://rstudio-ide-build/${flavor}/${os}/${arch}/"
+    sh "aws s3 cp ${buildFolder}/_CPack_Packages/Linux/${type}/${renamedTarballFile} ${buildDest}"
   }
 
   // update daily build redirect
   withCredentials([file(credentialsId: 'www-rstudio-org-pem', variable: 'wwwRstudioOrgPem')]) {
     sh "docker/jenkins/publish-daily-binary.sh https://s3.amazonaws.com/rstudio-ide-build/${flavor}/${os}/${arch}/${packageFile} ${wwwRstudioOrgPem}"
+  }
+
+  // publish build to dailies page
+  withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
+
+    // derive product
+    def product="${flavor}"
+    if (rstudioVersionSuffix.contains("pro")) {
+        if (product == "desktop") {
+            product = "desktop-pro"
+        } else if (product == "server") {
+            product = "workbench"
+        }
+    }
+
+    // publish the build
+    sh "docker/jenkins/publish-build.sh --build ${product}/${os} --url https://s3.amazonaws.com/rstudio-ide-build/${flavor}/${os}/${arch}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
+
+    // publish the installer-less version of the build if we made one
+    if (tarballFile) {
+      sh "docker/jenkins/publish-build.sh --build ${product}/${os}-xcopy --url https://s3.amazonaws.com/rstudio-ide-build/${flavor}/${os}/${arch}/${renamedTarballFile} --pat ${GITHUB_PAT} --file ${buildFolder}/_CPack_Packages/Linux/${type}/${renamedTarballFile} --version ${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
+    }
   }
 }
 
@@ -176,6 +201,7 @@ def trigger_external_build(build_name, wait = false) {
 messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>"
 
 try {
+
     timestamps {
         def containers = [
           [os: 'opensuse',   arch: 'x86_64', flavor: 'server',  variant: '',    package_os: 'OpenSUSE'],
@@ -201,23 +227,25 @@ try {
                 container.inside() {
                     stage('bump version') {
                         def rstudioVersion = sh (
-                          script: "docker/jenkins/rstudio-version.sh bump ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}",
+                          script: "docker/jenkins/rstudio-version.sh bump ${params.RSTUDIO_VERSION_PATCH}",
                           returnStdout: true
                         ).trim()
                         echo "RStudio build version: ${rstudioVersion}"
-                        def components = rstudioVersion.split('\\.')
 
-                        // extract major / minor version
-                        rstudioVersionMajor = components[0]
-                        rstudioVersionMinor = components[1]
+                        // Split on [-+] first to avoid having to worry about splitting out .pro<n>
+                        def version = rstudioVersion.split('[-+]')
 
-                        // extract patch and suffix if present
-                        def patch = components[2].split('-')
-                        rstudioVersionPatch = patch[0]
-                        if (patch.length > 1)
-                            rstudioVersionSuffix = patch[1]
+                        // extract major / minor /patch version
+                        def majorComponents = version[0].split('\\.')
+                        rstudioVersionMajor = majorComponents[0]
+                        rstudioVersionMinor = majorComponents[1]
+                        rstudioVersionPatch = majorComponents[2]
+
+                        // Extract suffix
+                        if (version.length > 2)
+                            rstudioVersionSuffix = '-' + version[1] + '+' + version[2]
                         else
-                            rstudioVersionSuffix = 0
+                            rstudioVersionSuffix = '+' + version[1]
 
                         // update slack message to include build version
                         messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
@@ -314,13 +342,18 @@ try {
                             stage('run tests') {
                                 run_tests(current_container.os, get_type_from_os(current_container.os), current_container.flavor)
                             }
-                            stage('sentry upload') {
-                                sentry_upload(get_type_from_os(current_container.os), current_container.flavor)
+                            if (current_container.os != 'windows') {
+                                stage('sentry upload') {
+                                    sentry_upload(get_type_from_os(current_container.os), current_container.flavor)
+                                }
                             }
                         }
                     }
                     stage('upload artifacts') {
                         s3_upload(get_type_from_os(current_container.os), current_container.flavor, current_container.os, current_container.arch)
+                    }
+                    if (current_container.os == 'windows') {
+                        sentry_upload(get_type_from_os(current_container.os), current_container.flavor)
                     }
                 }
             }
@@ -342,7 +375,7 @@ try {
                 }
               }
               stage('build'){
-                def env = "set \"RSTUDIO_VERSION_MAJOR=${rstudioVersionMajor}\" && set \"RSTUDIO_VERSION_MINOR=${rstudioVersionMinor}\" && set \"RSTUDIO_VERSION_PATCH=${rstudioVersionPatch}\" && set \"RSTUDIO_VERSION_SUFFIX=${rstudioVersionSuffix}\" "
+                def env = "set \"RSTUDIO_VERSION_MAJOR=${rstudioVersionMajor}\" && set \"RSTUDIO_VERSION_MINOR=${rstudioVersionMinor}\" && set \"RSTUDIO_VERSION_PATCH=${rstudioVersionPatch}\" && set \"RSTUDIO_VERSION_SUFFIX=${rstudioVersionSuffix}\""
                 bat "cd package/win32 && ${env} && set \"PACKAGE_OS=Windows\" && make-package.bat clean && cd ../.."
               }
               stage('tests'){
@@ -354,9 +387,55 @@ try {
                 }
               }
               stage('sign') {
+                def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
+                packageVersion = packageVersion.replace('+', '-')
+
+                def packageName = "RStudio-pro-${packageVersion}-RelWithDebInfo"
+
                 withCredentials([file(credentialsId: 'ide-windows-signing-pfx', variable: 'pfx-file'), string(credentialsId: 'ide-pfx-passphrase', variable: 'pfx-passphrase')]) {
-                  bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.17134.0\\x86\\signtool\" sign /f %pfx-file% /p %pfx-passphrase% /v /ac package\\win32\\cert\\After_10-10-10_MSCV-VSClass3.cer /n \"RStudio, Inc.\" /t http://timestamp.digicert.com  package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.exe"
-                  bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.17134.0\\x86\\signtool\" verify /v /kp package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.exe"
+                  bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.17134.0\\x86\\signtool\" sign /f %pfx-file% /p %pfx-passphrase% /v /debug /n \"RStudio PBC\" /t http://timestamp.digicert.com  package\\win32\\build\\${packageName}.exe"
+
+                  bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.17134.0\\x86\\signtool\" verify /v /pa package\\win32\\build\\${packageName}.exe"
+                }
+              }
+              stage('upload') {
+                def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
+                packageVersion = packageVersion.replace('+', '-')
+
+                def buildDest = "s3://rstudio-ide-build/desktop/windows"
+                def packageName = "RStudio-pro-${packageVersion}"
+
+                // strip unhelpful suffixes from filenames
+                bat "move package\\win32\\build\\${packageName}-RelWithDebInfo.exe package\\win32\\build\\${packageName}.exe"
+                bat "move package\\win32\\build\\${packageName}-RelWithDebInfo.zip package\\win32\\build\\${packageName}.zip"
+
+                // windows docker container cannot reach instance-metadata endpoint. supply credentials at upload.
+                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'jenkins-aws']]) {
+                  bat "aws s3 cp package\\win32\\build\\${packageName}.exe ${buildDest}/${packageName}.exe"
+                  bat "aws s3 cp package\\win32\\build\\${packageName}.zip ${buildDest}/${packageName}.zip"
+                }
+
+              }
+              stage ('publish') {
+                def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
+                packageVersion = packageVersion.replace('+', '-')
+
+                def packageName = "RStudio-pro-${packageVersion}"
+                withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
+
+                  // derive product
+                  def product="desktop"
+                  if (rstudioVersionSuffix.contains("pro")) {
+                      product = "desktop-pro"
+                  }
+
+                  // publish the build (self installing exe)
+                  def stdout = powershell(returnStdout: true, script: ".\\docker\\jenkins\\publish-build.ps1 -build ${product}/windows -url https://s3.amazonaws.com/rstudio-ide-build/desktop/windows/${packageName}.exe -pat ${GITHUB_PAT} -file package\\win32\\build\\${packageName}.exe -version ${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}")
+                  println stdout
+
+                  // publish the build (installer-less zip)
+                  stdout = powershell(returnStdout: true, script: ".\\docker\\jenkins\\publish-build.ps1 -build ${product}/windows-xcopy -url https://s3.amazonaws.com/rstudio-ide-build/desktop/windows/${packageName}.zip -pat ${GITHUB_PAT} -file package\\win32\\build\\${packageName}.zip -version ${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}")
+                  println stdout
                 }
               }
               stage('upload debug symbols') {
@@ -368,14 +447,7 @@ try {
 
                 // upload the breakpad symbols
                 withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]){
-                  bat "cd package\\win32\\build\\src\\cpp && ..\\..\\..\\..\\..\\dependencies\\windows\\sentry-cli.exe --auth-token %SENTRY_API_KEY% upload-dif --org rstudio --project ide-backend -t breakpad ."
-                }
-              }
-              stage('upload') {
-                // windows docker container cannot reach instance-metadata endpoint. supply credentials at upload.
-                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'jenkins-aws']]) {
-                  bat "aws s3 cp package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.exe s3://rstudio-ide-build/desktop/windows/RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}.exe"
-                  bat "aws s3 cp package\\win32\\build\\RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}-RelWithDebInfo.zip s3://rstudio-ide-build/desktop/windows/RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}-${rstudioVersionSuffix}.zip"
+                  bat "cd package\\win32\\build\\src\\cpp && ..\\..\\..\\..\\..\\dependencies\\windows\\sentry-cli.exe --auth-token %SENTRY_API_KEY% upload-dif --log-level=debug --org rstudio --project ide-backend -t breakpad ."
                 }
               }
             }
@@ -413,4 +485,3 @@ try {
    slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'bad', message: "${messagePrefix} failed: ${err}"
    error("failed: ${err}")
 }
-

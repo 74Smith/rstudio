@@ -85,7 +85,7 @@ public class ProjectSharingPreferencesPanePro
                @Override
                public void onError(ServerError error)
                {
-                  add(new Label(initFailedMsg + "\n\n" + error.getMessage()));
+                  add(new Label(initFailedMsg + "\n\n" + error.getUserMessage()));
                }
             });
          }
@@ -93,7 +93,7 @@ public class ProjectSharingPreferencesPanePro
          @Override
          public void onError(ServerError error)
          {
-            add(new Label(initFailedMsg + "\n\n" + error.getMessage()));
+            add(new Label(initFailedMsg + "\n\n" + error.getUserMessage()));
          }
       });
    }

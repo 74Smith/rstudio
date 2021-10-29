@@ -75,7 +75,8 @@ enum DistEvtType
    DistEvtServerCollabStarted,
    DistEvtServerCollabFailed,
    DistEvtServerCollabEndRequested,
-   DistEvtServerCollabEnded
+   DistEvtServerCollabEnded,
+   DistEvtServerNodeUpdate
 };
 
 class DistributedEvent

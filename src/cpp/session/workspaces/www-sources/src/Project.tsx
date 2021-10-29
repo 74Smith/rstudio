@@ -13,54 +13,55 @@
  *
  */
 
-import * as React from 'react';
-import {getTruncatedString} from './utils';
+import { IRecentProject } from './client/Interface';
+import React from 'react';
+import { getTruncatedString } from './utils';
 
 interface IProjectProps {
    project: IRecentProject;
    onNavigate: () => void;
 }
 
-export default class Session extends React.Component <IProjectProps, {}> {
-   constructor(props: any) {
-      super(props);
-      this.navigate = this.navigate.bind(this);
-   }
+export default class Session extends React.Component <IProjectProps> {
+  constructor(props: IProjectProps) {
+    super(props);
+    this.navigate = this.navigate.bind(this);
+  }
 
-   public render() {
-     const project = this.props.project;
-     const truncName = getTruncatedString(project.name);
-     const projectIcon = project.is_shared ? "projectSharedIcon" : "projectIcon";
+  public render() {
+    const project = this.props.project;
+    const truncName = getTruncatedString(project.name);
+    const projectIcon = project.is_shared ? 'projectSharedIcon' : 'projectIcon';
 
-     return (
-       <div role="listitem" aria-label={project.name} className="listItem small navigable" onClick={this.navigate}>
-         <div className={"projectListIcon " + `itemImage ${projectIcon} miniIcon`} />
+    return (
+      <div role="listitem" aria-label={ project.name } className="listItem small navigable" onClick={ this.navigate }>
+        <div className={ 'projectListIcon ' + `itemImage ${projectIcon} miniIcon` } />
 
-         <div className="itemDetails">
-           <div className="itemHeader">
-             <a className="itemTitleSmall" href="#" data-project-id={project.id} title={project.path}>{truncName}</a>
-           </div>
+        <div className="itemDetails">
+          <div className="itemHeader">
+            <a className="itemTitleSmall" href="#" data-project-id={ project.id } title={ project.path }>{ truncName }</a>
+          </div>
 
-           <div className="itemMeta">
-             <div className="itemInfo">
-               <span className="chunk">{getTruncatedString(project.path_formatted)}</span>
-               <span className="chunk">
-                 <span className="label">Owner: {project.owner}</span>
-               </span>
-             </div>
-             <div className="itemInfo">
-               <span className="chunk">
-                 <span className="label">Last used: {project.last_used_formatted}</span>
-               </span>
-             </div>
-           </div>
+          <div className="itemMeta">
+            <div className="itemInfo">
+              <span className="chunk">{ getTruncatedString(project.formatted.get('path') as string) }</span>
+              <span className="chunk">
+                <span className="label">Owner: { project.owner }</span>
+              </span>
+            </div>
+            <div className="itemInfo">
+              <span className="chunk">
+                <span className="label">Last used: { project.formatted.get('last_used') }</span>
+              </span>
+            </div>
+          </div>
 
-         </div>
-       </div>
-     );
-   }
+        </div>
+      </div>
+    );
+  }
 
-   public navigate() {
-      this.props.onNavigate();
-   }
+  public navigate() {
+    this.props.onNavigate();
+  }
 }

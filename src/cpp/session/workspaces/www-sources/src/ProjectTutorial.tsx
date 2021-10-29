@@ -13,21 +13,21 @@
  *
  */
 
-import * as React from 'react';
+import React from 'react';
 
 export default class ProjectTutorial extends React.Component {
-   public render() {
-     return (
-       <div className="listItem small navigable">
-         <div className={"projectListItem " + `itemImage projectIcon miniIcon`} />
+  public render() {
+    return (
+      <div className="listItem small navigable">
+        <div className={ 'projectListItem ' + 'itemImage projectIcon miniIcon' } />
 
-         <div className="itemDetails">
-           <div className="itemHeader">
-             <a className="itemTitleSmall" href="#" data-project-id="{project.id}">Open a new project</a>
-           </div>
+        <div className="itemDetails">
+          <div className="itemHeader">
+            <p className="itemTitleSmall" data-project-id="{project.id}">Open a new project</p>
+          </div>
 
-         </div>
-       </div>
-     );
-   }
+        </div>
+      </div>
+    );
+  }
 }

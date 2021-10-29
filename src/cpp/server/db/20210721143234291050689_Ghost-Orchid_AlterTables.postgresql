@@ -1,0 +1,46 @@
+/* Adds the release_name column to the schema_version table. */
+ALTER TABLE schema_version ADD COLUMN IF NOT EXISTS release_name text NOT NULL DEFAULT '';
+
+/* Stores information about the load balancing cluster */
+CREATE TABLE IF NOT EXISTS cluster(
+  /* The id of the Cluster */
+  id text NOT NULL,
+
+  /* Hash of cluster's secure cookie key, used to generate mismatch warnings */
+  key_hash text,
+
+  /* Protocol used to connect between nodes, either "http", "https", or "https no verify" */
+  protocol text DEFAULT 'http',
+
+  PRIMARY KEY (id)
+);
+
+/* Stores information about the nodes belonging to a load balancing cluster */
+CREATE TABLE IF NOT EXISTS node(
+  /* The id of the node */
+  id text NOT NULL,
+
+  /* Foreign key to cluster to which the node belongs */
+  cluster_id text NOT NULL,
+
+  /* Hostname or IP address */
+  host text,
+
+  /* Port to connect to; defaults to 443 for https and 8787 for http */
+  port text,
+
+  /* IP address if resolved from host */
+  ipv4 text,
+
+  /* The date time the the node was last seen */
+  last_seen text,
+  
+  /* Status of node: "starting", "online", "offline", etc. */
+  status text,
+
+  PRIMARY KEY(id),
+  FOREIGN KEY(cluster_id) REFERENCES cluster(id)
+);
+
+/* Update the version to the latest after all alter statements are applied. */
+UPDATE schema_version SET current_version = '20210721143234291050689', release_name = 'Ghost Orchid';

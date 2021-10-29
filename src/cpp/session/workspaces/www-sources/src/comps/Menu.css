@@ -1,0 +1,83 @@
+div.menu-layer {
+  z-index: 1000;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: none;
+  opacity: 0;
+  transition: display 0ms 150ms, opacity 150ms;
+}
+
+div.menu-layer.visible {
+  display: block;
+  opacity: 1;
+  transition: display 0ms 0ms, opacity 150ms;
+  pointer-events: none;
+}
+
+div.menu-layer.modal {
+  pointer-events: all;
+}
+
+div.round-icon-button {
+  --button-size: 31px;
+  display: block;
+  height: var(--button-size);
+  width: var(--button-size);
+  position: relative;
+}
+
+div.round-icon-button::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+
+div.floating-menu {
+  position: absolute;
+  opacity: 0;
+  visibility: hidden;
+  transition: visibility 0ms 150ms, opacity 150ms;
+  z-index: 1300;
+  pointer-events: all;
+}
+
+div.floating-menu.menu-visible {
+  visibility: visible;
+  opacity: 1;
+  transition: visibility 0ms 0s, opacity 150ms
+}
+
+div.floating-menu > ul {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  padding: 4px;
+  background-color: var(--grey78);
+}
+
+div.floating-menu.backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 200;
+}
+
+div.floating-menu > ul > li.active button {
+  border-left: 3px solid var(--primary);
+}
+
+div.floating-menu > ul button {
+  text-align: left;
+  width: 100%;
+}

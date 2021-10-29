@@ -36,7 +36,7 @@ download()
 
 # setup nginx variables
 NGINX_DIR=overlay/nginx
-NGINX_RELEASE=nginx-1.19.2.tar.gz
+NGINX_RELEASE=nginx-1.20.1.tar.gz
 NGINX_DOWNLOADS=https://nginx.org/download
 mkdir -p $NGINX_DIR
 
@@ -74,8 +74,19 @@ else
    rm $PCRE_TARBALL
 fi
 
-# download saml and openid modules
+# linux specifics
 if [ "$PLATFORM" == "Linux" ]; then
+   # First, make sure a valid flavor of Linux was supplied - if not, we need to
+   # prompt the user to rerun with a valid flavor
+   PLATFORMS="opensuse opensuse15 debian9 centos7 centos8 bionic focal"
+   if [ ! $(grep -w "$1" <<< "$PLATFORMS") ]; then
+      echo "Error: You must specify a valid flavor of Linux as the first command line parameter to this script to finish installing overlay dependencies"
+      echo "Ex: ./install-common <flavor>"
+      echo -e "Supported flavors:\n$(tr ' ' '\n' <<< $PLATFORMS)"
+      exit 1
+   fi
+
+   # SAML
    SAML_BIN=rserver-saml
    if [ -d $SAML_BIN ]
    then
@@ -92,6 +103,7 @@ if [ "$PLATFORM" == "Linux" ]; then
       rm $SAML_MOD-$SAML_VER.tgz
    fi
 
+   # OPENID
    OPENID_BIN=rserver-openid
    if [ -d $OPENID_BIN ]
    then
@@ -107,6 +119,9 @@ if [ "$PLATFORM" == "Linux" ]; then
       # clean up
       rm $OPENID_MOD-$OPENID_VER.tgz
    fi
+
+   # launcher - requires linux flavor
+   ../install-launcher $1
 fi
 
 # back to install dir

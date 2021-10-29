@@ -29,6 +29,14 @@ core::Error createUser(const std::string& username,
                        const std::string& shell,
                        bool overrideExisting = false);
 
+core::Error createGroup(const std::string& groupname,
+                        const uint32_t gid);
+
+core::Error addUserToGroup(const std::string &username,
+                           const uint32_t gid);
+
+void closeUserLibrary();
+
 #endif // !__APPLE__
 
 } // namespace user

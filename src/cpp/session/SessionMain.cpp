@@ -64,6 +64,7 @@
 #include <core/system/Crypto.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/LibraryLoader.hpp>
 #include <core/system/ParentProcessMonitor.hpp>
 #include <core/system/Xdg.hpp>
 
@@ -238,6 +239,12 @@ using namespace rsession::client_events;
 // forward-declare overlay methods
 namespace rstudio {
 namespace session {
+
+namespace {
+
+std::string s_fallbackLibraryPath;
+
+} // end anonymous namespace
 
 bool disableExecuteRprofile()
 {
@@ -454,11 +461,13 @@ Error runPreflightScript()
 
 // implemented below
 void stopMonitorWorkerThread();
+Error ensureLibRSoValid();
 
 void exitEarly(int status)
 {
    stopMonitorWorkerThread();
    FileLock::cleanUp();
+   FilePath(s_fallbackLibraryPath).removeIfExists();
    ::exit(status);
 }
 
@@ -684,14 +693,21 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
    using namespace rsession::client_events;
    if (rsession::persistentState().hadAbend() && !options().standalone())
    {
-      LOG_ERROR_MESSAGE("session hadabend");
-
+      LOG_ERROR_MESSAGE("The previous R session terminated abnormally");
       ClientEvent abendWarningEvent(kAbendWarning);
       rsession::clientEventQueue().add(abendWarningEvent);
    }
 
    if (s_printCharsetWarning)
       rstudio::r::exec::warning("Character set is not UTF-8; please change your locale");
+
+   error = ensureLibRSoValid();
+   if (error)
+   {
+      rstudio::r::session::reportWarningToConsole(error.getProperty("description")
+         + ". Please contact your system administrator to correct this libR.so install.");
+      LOG_ERROR(error);
+   }
 
    // propagate console history options
    rstudio::r::session::consoleHistory().setRemoveDuplicates(
@@ -744,6 +760,11 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 
    // success!
    return Success();
+}
+
+void rInitComplete()
+{
+   module_context::events().onInitComplete();
 }
 
 void notifyIfRVersionChanged()
@@ -1706,6 +1727,39 @@ bool ensureUtf8Charset()
 #endif
 }
 
+/*
+ * If linux couldn't load libR.so while the rsession binary was loading, it may
+ * have loaded a different libR.so from one of the default library locations:
+ * /lib/
+ * /usr/local/lib/
+ * /usr/local/lib64/R/
+ * etc.
+ * This is usually a system installation of R, potentially with a different
+ * version of R than this session is configured to run.
+ *
+ * This can put the session in a state where it thinks it's running one version
+ * of R, with all R libraries and paths set for version A, but the actual R
+ * version we're running is some version B. We check for that here so we can
+ * alert the user once R has completely loaded.
+ */
+Error ensureLibRSoValid()
+{
+#ifdef __linux__
+   std::string libPath = rsession::module_context::rHomeDir() + "/lib/libR.so";
+   Error libError = core::system::verifyLibrary(libPath);
+   if (libError)
+   {
+      libError.addProperty("description", "R shared object (" + libPath + ") failed load test with error: " + libError.getProperty("dlerror") +
+         "\nLinux may have loaded a different libR.so than requested. "
+         "This can result in \"package was built under R version X.Y.Z\" user warnings and R_HOME/R version mismatches."
+         "\nR_HOME: " + rsession::module_context::rHomeDir() +
+         "\nR Version: " + rsession::module_context::rVersion());
+      return libError;
+   }
+#endif
+   return Success();
+}
+
 // io_service for performing monitor work on the thread
 boost::asio::io_service s_monitorIoService;
 
@@ -1743,10 +1797,13 @@ void initMonitorClient()
 } // anonymous namespace
 
 // run session
-int main (int argc, char * const argv[])
+int main(int argc, char * const argv[])
 {
    try
    {
+      // save fallback library path
+      s_fallbackLibraryPath = core::system::getenv("RSTUDIO_FALLBACK_LIBRARY_PATH");
+      
       // sleep on startup if requested (mainly for debugging)
       std::string sleepOnStartup = core::system::getenv("RSTUDIO_SESSION_SLEEP_ON_STARTUP");
       if (!sleepOnStartup.empty())
@@ -1756,6 +1813,17 @@ int main (int argc, char * const argv[])
          {
             boost::this_thread::sleep(boost::posix_time::seconds(sleepDuration));
          }
+      }
+
+      // terminate immediately with given exit code (for testing/debugging)
+      std::string exitOnStartup = core::system::getenv("RSTUDIO_SESSION_EXIT_ON_STARTUP");
+      if (!exitOnStartup.empty())
+      {
+         int exitCode = core::safe_convert::stringTo<int>(exitOnStartup, EXIT_FAILURE);
+
+         std::cerr << "RSession terminating with exit code " << exitCode << " as requested.\n";
+         std::cout << "RSession will now exit.\n";
+         return core::safe_convert::stringTo<int>(exitOnStartup, EXIT_FAILURE);
       }
 
       // initialize log so we capture all errors including ones which occur
@@ -1898,7 +1966,7 @@ int main (int argc, char * const argv[])
       // Mirror the R getOptions("width") value in an environment variable
       core::system::setenv("RSTUDIO_CONSOLE_WIDTH",
                safe_convert::numberToString(rstudio::r::options::kDefaultWidth));
-
+ 
       // set the rstudio user identity environment variable (can differ from
       // username in debug configurations). this is provided so that
       // rpostback knows what local stream to connect back to
@@ -2216,6 +2284,7 @@ int main (int argc, char * const argv[])
       // r callbacks
       rstudio::r::session::RCallbacks rCallbacks;
       rCallbacks.init = rInit;
+      rCallbacks.initComplete = rInitComplete;
       rCallbacks.consoleRead = console_input::rConsoleRead;
       rCallbacks.editFile = rEditFile;
       rCallbacks.showFile = rShowFile;

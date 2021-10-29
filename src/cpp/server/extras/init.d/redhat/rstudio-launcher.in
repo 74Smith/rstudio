@@ -1,0 +1,62 @@
+#!/bin/sh
+#
+# chkconfig:   2345 80 20
+# description: RStudio Launcher provides a means to launch jobs on various cluster/batch systems.
+# processname: rstudio-launcher
+
+# Source function library.
+. /etc/rc.d/init.d/functions
+
+launcher="${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher"
+name=rstudio-launcher
+prog=$(basename $launcher)
+lockdir=/var/lock/subsys
+
+# Exit if the package is not installed
+[ -x "$rserver" ] || exit 0
+
+start() {
+    echo -n $"Starting rstudio-launcher: "
+    daemon --name=$name --pidfiles=$lockdir $launcher
+    retval=$?
+    return $retval
+}
+
+stop() {
+    echo -n $"Stopping rstudio-launcher: "
+    daemon --name=$name --pidfiles=$lockdir --stop
+}
+
+restart() {
+    stop
+    sleep 1
+    start
+}
+
+rh_status() {
+    status $prog
+}
+
+rh_status_q() {
+    rh_status >/dev/null 2>&1
+}
+
+case "$1" in
+    start)
+        rh_status_q && exit 0
+        $1
+        ;;
+    stop)
+        rh_status_q || exit 0
+        $1
+        ;;
+    restart)
+        $1
+        ;;
+    status)
+        rh_status
+        ;;
+    *)
+        echo $"Usage: $0 {start|stop|status|restart}"
+        exit 2
+esac

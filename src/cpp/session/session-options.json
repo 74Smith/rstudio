@@ -6,7 +6,7 @@
       "configFile": "rsession.conf",
       "docDescription": "The following is a list of available options that can be specified in the `rsession.conf` configuration file, which controls behavior of the `rsession` process, allowing you to tune various R session parameters.",
       "outputSourceFile": "session/include/session/SessionOptions.gen.hpp",
-      "outputDocFile": "../../docs/server/rsession-config.Rmd.in",
+      "outputDocFile": "../../docs/server/rstudio_server_configuration/rsession_conf.qmd",
       "additionalIncludes": [
          "<core/system/Xdg.hpp>",
          "<session/SessionConstants.hpp>",
@@ -329,15 +329,15 @@
             "description": "Indicates whether or not to restrict the directories that can be viewed within the IDE."
          },
          {
-            "name": "directory-view-whitelist",
+            "name": "directory-view-allow-list",
             "type": "string",
-            "memberName": "directoryViewWhitelist_",
+            "memberName": "directoryViewAllowList_",
             "description": "Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:)."
          },
          {
-            "name": {"constant": "kSessionEnvVarSaveBlacklist", "value": "session-env-var-save-blacklist"},
+            "name": {"constant": "kSessionEphemeralEnvVars", "value": "session-ephemeral-env-vars"},
             "type": "string",
-            "memberName": "envVarSaveBlacklist_",
+            "memberName": "ephemeralEnvVars_",
             "description": "Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:)."
          },
          {
@@ -694,8 +694,15 @@
             "name": "external-pandoc-path",
             "type": "core::FilePath",
             "memberName": "pandocPath_",
-            "defaultValue": {"code": "kDefaultPandocPath", "description": "bin/pandoc"},
+            "defaultValue": {"code": "kDefaultPandocPath", "description": "bin/quarto/bin"},
             "description": "Specifies the path to pandoc binaries."
+         },
+         {
+            "name": "external-quarto-path",
+            "type": "core::FilePath",
+            "memberName": "quartoPath_",
+            "defaultValue": {"code": "kDefaultQuartoPath", "description": "bin/quarto"},
+            "description": "Specifies the path to quarto binaries."
          },
          {
             "name": "external-libclang-path",

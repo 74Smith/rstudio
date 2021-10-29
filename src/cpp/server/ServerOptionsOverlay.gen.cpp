@@ -79,6 +79,9 @@ void Options::addOverlayOptions(
       (kServerLicenseRetrySeconds,
       value<std::string>(&overlayOptions_[kServerLicenseRetrySeconds])->default_value(""),
       "Specifies the number of seconds to wait between floating license retries.")
+      (kServerLicenseWarningDays,
+      value<std::string>(&overlayOptions_[kServerLicenseWarningDays])->default_value("15"),
+      "Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings.")
       (kResolveLoadBalancerNodes,
       value<std::string>(&overlayOptions_[kResolveLoadBalancerNodes])->default_value("0"),
       "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the the IP address is in the CN/SAN.")
@@ -166,6 +169,9 @@ void Options::addOverlayOptions(
       (kLauncherSessionsCallbackVerifySslCerts,
       value<std::string>(&overlayOptions_[kLauncherSessionsCallbackVerifySslCerts])->default_value("1"),
       "Indicates whether or not to enforce SSL certificate verification of the server when Launcher sessions communicate back via the callback address.")
+      (kLauncherSessionsCallbackTimeout,
+      value<std::string>(&overlayOptions_[kLauncherSessionsCallbackTimeout])->default_value("10"),
+      "The number of seconds to wait before timing out a connection from a Launcher session to the callback address.")
       (kLauncherSessionsContainerImage,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerImage])->default_value(""),
       "Specifies the default container image to use for Launcher sessions. Only applicable for container-based job systems (e.g. Kubernetes).")

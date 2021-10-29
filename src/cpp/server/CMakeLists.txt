@@ -18,6 +18,9 @@ project (SERVER)
 add_subdirectory(pam)
 add_subdirectory(crash-handler-proxy)
 
+# Include module for standard install dirs; used by PandocMan
+include(GNUInstallDirs)
+
 # include files
 file(GLOB_RECURSE SERVER_HEADER_FILES "*.h*")
 
@@ -65,7 +68,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
    proxied_auth/ServerProxyAuth.cpp
-   ServerLicense.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
    ServerSessionRpc.cpp
@@ -80,12 +82,15 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    auth/ServerAuthHandlerOverlay.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
+   job_launcher/Job.cpp
+   job_launcher/LauncherClient.cpp
    jupyter/Jupyter.cpp
    jupyter/JupyterOptions.cpp
    load_balancer/CityHash.cpp
    load_balancer/Common.cpp
    load_balancer/Config.cpp
    load_balancer/LoadBalancer.cpp
+   load_balancer/LoadBalancerDb.cpp
    load_balancer/NodeResolver.cpp
    load_balancer/NodeBroadcaster.cpp
    load_balancer/NodeSelector.cpp
@@ -195,8 +200,6 @@ target_link_libraries(rserver
    rstudio-core
    rstudio-server-core
    rstudio-monitor
-   rstudio-launcher-impls-lib
-   rstudio-launcher-client-lib
    ${CRASHPAD_LIBRARIES}
    ${SOCI_LIBRARIES}
    ${SERVER_SYSTEM_LIBRARIES}
@@ -319,6 +322,24 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_R_VERSIONS_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
 
+   # rstudio-server man page (not for session-only builds)
+   if (NOT RSTUDIO_CONFIG_SESSION_ONLY)
+
+      # add internal copy of pandoc to CMAKE find_program search path (so add_pandoc_man can find it)
+      if(EXISTS "${RSTUDIO_TOOLS_ROOT}/pandoc/${PANDOC_VERSION}")
+         set(CMAKE_PROGRAM_PATH "${RSTUDIO_TOOLS_ROOT}/pandoc/${PANDOC_VERSION}")
+         message(STATUS "Generating man pages using Pandoc from ${CMAKE_PROGRAM_PATH} (tool root)")
+      else()
+         set(CMAKE_PROGRAM_PATH "${RSTUDIO_DEPENDENCIES_DIR}/pandoc/${PANDOC_VERSION}")
+         message(STATUS "Generating man pages using Pandoc from ${CMAKE_PROGRAM_PATH} (dependency root)")
+      endif()
+
+      # prepare and install man page
+      include(PandocMan)
+      add_pandoc_man("${CMAKE_CURRENT_SOURCE_DIR}/extras/man/rstudio-server.8.md")
+
+   endif()
+
 elseif(APPLE)
 
    # install configured admin script
@@ -371,8 +392,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      rstudio-core
      rstudio-server-core
      rstudio-monitor
-     rstudio-launcher-impls-lib
-     rstudio-launcher-client-lib
      ${CRASHPAD_LIBRARIES}
      ${SOCI_LIBRARIES}
      ${SERVER_SYSTEM_LIBRARIES}

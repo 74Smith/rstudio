@@ -3,7 +3,10 @@
 emitDiagnostic()
 {
    if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
-      echo "[$(date)] $1" >> $RSESSION_DIAGNOSTICS_FILE
+      if ! echo "[$(date)] $1" >> $RSESSION_DIAGNOSTICS_FILE ; then
+         echo "Error: $$ trying to append to $RSESSION_DIAGNOSTICS_FILE - turning off session diagnostics"
+         RSESSION_DIAGNOSTICS_ENABLED=
+      fi
    fi
 }
 
@@ -90,6 +93,17 @@ findLibSegFault()
 RSESSION_STRACE_FILE="$RSESSION_DIAGNOSTICS_FILE.strace"
 RSESSION_SEGFAULT_FILE="$RSESSION_DIAGNOSTICS_FILE.segfault"
 
+# When rserver is local, the diag dir has been created already. 
+if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
+   # When rserver is local, the diag dir has been created already.
+   diagDirName=`dirname $RSESSION_DIAGNOSTICS_FILE`
+   if [[ -n "$${EMPTY}{diagDirName}" && ! -d $${EMPTY}{diagDirName} ]]; then
+      if ! mkdir $diagDirName ; then
+         echo "Warning - diagnostics dir: $${EMPTY}{diagDirName} not writable by rsession-run - turning off session diagnostics"
+         RSESSION_DIAGNOSTICS_ENABLED=
+      fi
+   fi
+fi
 
 findLibSegFault
 

@@ -42,6 +42,8 @@
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/jupyter/Jupyter.hpp>
 
+#include "load_balancer/LoadBalancer.hpp"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -115,7 +117,10 @@ void lastProjectResponseHandler(const core::http::Request& request,
    if (response.statusCode() == http::status::Ok)
    {
       using namespace rstudio::core::r_util;
-      std::string urlPath = algorithm::trim_copy(response.body());
+      std::string urlPath = boost::algorithm::trim_copy(response.body());
+
+      LOG_DEBUG_MESSAGE("--- Redirecting to last project opened: " + urlPath);
+
       pResponse->setMovedTemporarily(request, urlPath);
       continuation(pResponse);
    }
@@ -132,6 +137,9 @@ void lastProjectErrorHandler(const Error& error,
    using namespace boost;
    shared_ptr<http::Response> pResponse = make_shared<http::Response>();
    pResponse->setError(error);
+
+   LOG_DEBUG_MESSAGE("--- Error response from last project opened: " + error.getSummary());
+
    continuation(pResponse);
 }
 
@@ -144,6 +152,8 @@ void redirectToHomePage(const http::Request& request,
    r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
    std::string urlPath = r_util::urlPathForSessionScope(scope);
    urlPath += (kWorkspaces);
+
+   LOG_DEBUG_MESSAGE("Redirecting to home page: " + urlPath);
 
    response->setMovedPermanently(request, urlPath);
    continuation(response);
@@ -199,6 +209,8 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
    if (!proxiedUser.empty())
       projRequest.setHeader(userHeader, proxiedUser);
 
+   LOG_DEBUG_MESSAGE("- Request to workspaces for last project opened: " + uri + (proxiedUser.empty() ? "" : " proxied user: " + proxiedUser));
+
    // execute
    pClient->request().assign(projRequest);
    pClient->execute(
@@ -235,6 +247,20 @@ void sessionContextRequestFilter(
       boost::shared_ptr<http::Response> pResponse =
                                  boost::make_shared<http::Response>();
       redirectToHomePage(*pRequest, pResponse, continuation);
+   }
+   else if (boost::algorithm::contains(path, kLoadBalancerPath))
+   {
+      boost::shared_ptr<http::Response> pResponse =
+         boost::make_shared<http::Response>();
+      if (!load_balancer::verifyRequest(pRequest, pResponse))
+      {
+         continuation(pResponse);
+      }
+      else
+      {
+         // call the continuation
+         continuation(boost::shared_ptr<http::Response>());
+      }
    }
    else
    {
@@ -449,6 +475,8 @@ bool sessionContextForRequest(
    }
    else
    {
+      LOG_DEBUG_MESSAGE("No session context for request: " + ptrConnection->request().uri());
+
       ptrConnection->response().setError(
                http::status::NotFound,
                "Not found: " + ptrConnection->request().uri());

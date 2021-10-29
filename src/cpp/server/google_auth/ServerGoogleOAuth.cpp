@@ -30,18 +30,20 @@
 
 #include <shared_core/json/Json.hpp>
 
-#include <server/ServerLicense.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
 
+#include <server_core/ServerLicense.hpp>
+
 #include "AccountsMapping.hpp"
 #include "../ServerLoginPages.hpp"
 
 #define kAuthGoogleSignIn "auth-google-sign-in"
 #define kAuthGoogleCallback "auth-google-callback"
+#define kGoogleClientSecretFile "google-client-secret"
 
 using namespace rstudio::core;
 
@@ -54,7 +56,7 @@ namespace {
 
 FilePath clientSecretPath()
 {
-   return core::system::xdg::systemConfigFile("google-client-secret");
+   return core::system::xdg::systemConfigFile(kGoogleClientSecretFile);
 }
 
 struct ClientSecret
@@ -71,7 +73,9 @@ ClientSecret& clientSecret()
 
    if (instance.empty())
    {
-      FilePath secretFilePath = clientSecretPath();
+      FilePath secretFilePath = 
+         core::system::xdg::findSystemConfigFile("Google client secret", 
+               kGoogleClientSecretFile);
       core::Settings settings;
       Error error = settings.initialize(secretFilePath);
       if (error)
@@ -338,7 +342,7 @@ Error initialize()
    if (server::getServerBoolOption(kAuthGoogleAccounts) && isConfigured())
    {
       // license check
-      if (!server::license::isProfessionalEdition())
+      if (!server_core::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
             "Google authentication using the " + std::string(kAuthGoogleAccounts) +

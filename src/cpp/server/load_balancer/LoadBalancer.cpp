@@ -13,6 +13,8 @@
  *
  */
 
+#define RSTUDIO_DEBUG_MACROS_DISABLED
+
 #include "LoadBalancer.hpp"
 
 #include <set>
@@ -23,6 +25,7 @@
 
 #include <shared_core/Error.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/DistributedEvents.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -41,22 +44,29 @@
 #include <server_core/ServerDatabase.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerScheduler.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerConstants.hpp>
 
+
 #include <session/SessionConstants.hpp>
+#include <session/SessionWorkspaces.hpp>
 #include <session/SessionRoute.hpp>
 
 #include "Common.hpp"
 #include "Config.hpp"
+#include "LoadBalancerDb.hpp"
 #include "NodeStatus.hpp"
 #include "NodeSelector.hpp"
 #include "SessionProxy.hpp"
+#include "../ServerDistributedEvents.hpp"
+#include "../ServerSessionRpc.hpp"
 
 using namespace rstudio::core;
+using namespace rstudio::core::database;
 
 namespace rstudio {
 namespace server {
@@ -85,12 +95,33 @@ void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
    ptrConnection->writeResponse(response);
 }
 
+void unauthorizedNode(boost::shared_ptr<http::Response> pResponse)
+{
+   pResponse->setError(http::status::Forbidden, "Request from unknown sender.");
+}
+
 void handleSelectNodes(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       std::vector<Node> nodes)
 {
    if (nodes.size() > 0)
    {
+      if (log::isLogLevel(log::LogLevel::DEBUG))
+      {
+         std::ostringstream nodesOut;
+         bool first = true;
+         BOOST_FOREACH(const Node& node, nodes)
+         {
+            if (!first)
+               nodesOut << std::string(", ");
+            nodesOut << node.toString();
+            if (first)
+               first = false;
+         }
+
+         LOG_DEBUG_MESSAGE("Start new session with node list: " + nodesOut.str() + " for: " + ptrConnection->request().uri());
+      }
+
       SessionProxy::start(nodes,
                           ptrConnection,
                           core::http::Headers(),
@@ -125,8 +156,10 @@ void existingSessionFailed(
 
    // discover the current status of all of the nodes
    nodeStatus(ptrConnection->ioService(),
-              boost::bind(handleNodeStatus, context, ptrConnection, _1));
+              boost::bind(handleNodeStatus, context, ptrConnection, _1),
+              true /* excludeMissedCheckIn */);
 }
+
 
 bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                  const core::r_util::SessionContext& context,
@@ -138,19 +171,32 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       return false;
 
    // otherwise we need to proxy it...
-
    std::vector<Node> nodes;
    core::http::Headers headers;
 
    // check to see if the host node has been specified already
    std::string hostNode = ptrConnection->request().queryParamValue("host_node");
+   if (!hostNode.empty())
+   {
+      if (!config().isValidNode(hostNode))
+      {
+         LOG_WARNING_MESSAGE("Warning host_node query param that's not in load-balancer nodes list: " + hostNode);
+
+         // Ignoring invalid host_node parameters
+         hostNode = std::string();
+      }
+   }
+
+   bool fromCookie = false;
    if (hostNode.empty())
    {
       // no node specified;  look for a route hint
       Node route = connectionRoute(ptrConnection);
 
+      fromCookie = !route.empty();
+
       // get the list of nodes (with route ordered first)
-      nodes = config().nodes(route);
+      nodes = config().onlineNodes(true, route);
 
       // require a session
       headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
@@ -160,6 +206,27 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       // if so, route to the node specified (and don't require a session)
       nodes.push_back(Node(hostNode));
    }
+
+   if (log::isLogLevel(log::LogLevel::DEBUG))
+   {
+      std::ostringstream nodesOut;
+      bool first = true;
+      BOOST_FOREACH(const Node& node, nodes)
+      {
+         if (!first)
+            nodesOut << std::string(", ");
+         nodesOut << node.toString();
+         if (first)
+         {
+            first = false;
+            if (fromCookie)
+                nodesOut << " (from route-cookie)";
+         }
+      }
+
+      LOG_DEBUG_MESSAGE("Start load balanced proxy with node list: " + nodesOut.str() + " for: " + ptrConnection->request().uri());
+   }
+
 
    // try to proxy to an existing R session on one of the nodes
    SessionProxy::start(
@@ -173,7 +240,104 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    return true;
 }
 
+json::Object nodeAsJson(const Node& node)
+{
+   json::Object obj;
+   obj["id"] = node.id;
+   obj["host"] = node.host;
+   obj["ipv4"] = node.ipv4;
+   obj["port"] = node.port;
+   obj["lastSeen"] = node.lastSeen;
+   obj["status"] = node.getDbStatus();
+
+   return obj;
+}
+
+void loadBalancerRequestFilter(boost::asio::io_service& ioService,
+                               http::Request* pRequest,
+                               http::RequestFilterContinuation continuation)
+{
+   if (boost::algorithm::contains(pRequest->path(), kLoadBalancerPath))
+   {
+      boost::shared_ptr<http::Response> pResponse = boost::make_shared<http::Response>();
+      if (!load_balancer::verifyRequest(pRequest, pResponse))
+      {
+         continuation(pResponse);
+         return;
+      }
+   }
+   continuation(boost::shared_ptr<http::Response>());
+}
+
+bool sortByOnlineStatusThenID(const Node& pNode1,
+                              const Node& pNode2)
+{
+   // Online nodes should be displayed before any other nodes
+   if ((pNode1.dbStatus == DbNodeStatus::Online) !=
+       (pNode2.dbStatus == DbNodeStatus::Online))
+   {
+      return pNode1.dbStatus == DbNodeStatus::Online;
+   }
+
+   return pNode1.id < pNode2.id;
+}
+
 } // anonymous namespace
+
+
+bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse)
+{
+   std::string originator = pRequest->forwarded();
+   std::vector<Node> nodes = config().nodes();
+   std::string ip;
+
+   // regexes for different types of addresses
+   boost::regex ipRegex("for=(\\d+\\.\\d+\\.\\d+\\.\\d+)");
+   boost::smatch matches;
+
+   std::string::const_iterator start = originator.begin();
+   std::string::const_iterator end = originator.end();
+   while (boost::regex_search(start, end, matches, ipRegex))
+   {
+      std::string ip = matches[1];
+   
+      // Accept messages from ourselves
+      if (ip == "127.0.0.1" || ip == "::1")
+         return true;
+   
+      // Otherwise, first search our list of known nodes for the request's IP
+      auto it = std::find_if(nodes.begin(), nodes.end(),
+                             [ip](const Node& value)
+                             { return value.ipv4 == ip; });
+      if (it != nodes.end())
+      {
+         return true;
+      }
+   
+      // If we didn't find it, reread the nodes from the internal database and search the list again
+      Error error = config().rereadNodes(&nodes);
+      if (error)
+      {
+         error.addProperty("description", "Could not verify load-balancing host " + originator);
+         unauthorizedNode(pResponse);
+         LOG_ERROR(error);
+      }
+
+      it = std::find_if(nodes.begin(), nodes.end(),
+                        [ip](const Node& value)
+                        { return value.ipv4 == ip; });
+      if (it != nodes.end())
+      {
+         return true;
+      }
+      start = matches[0].second;
+   }
+   LOG_ERROR_MESSAGE("Attempt to validate request with Forwarded header: " + originator + " to " +
+                     pRequest->uri() + " failed. The request's IP could not be verified." );
+   unauthorizedNode(pResponse);
+
+   return false;
+}
 
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context)
@@ -184,7 +348,8 @@ bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection
       return false;
 
    nodeStatus(ptrConnection->ioService(),
-              boost::bind(handleNodeStatus, context, ptrConnection, _1));
+              boost::bind(handleNodeStatus, context, ptrConnection, _1),
+              true /* excludeMissingCheckIn */);
 
    // we've handled the request
    return true;
@@ -205,6 +370,30 @@ bool isLoadBalanced()
    return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
 }
 
+Error distributeNodeStatus(const Node& node)
+{
+   if (!node.empty())
+   {
+      // create and send update node event
+      json::Object data = nodeAsJson(node);
+      DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
+
+      LOG_INFO_MESSAGE("Emit node update distributed event from " + node.id + " (" + node.host + "): " + node.getDbStatus());
+      Error error = core::distributed_events::emitDistributedEvent(
+          kDistEvtTargetServer, kDistEvtTargetServer, event);
+
+      if (error)
+         return error;
+   }
+
+   return Success();
+}
+
+Error distributeNodeStatus()
+{
+   return distributeNodeStatus(config().localNode());
+}
+
 bool reloadConfiguration()
 {
    LOG_INFO_MESSAGE("Reloading load-balancer configuration...");
@@ -218,9 +407,108 @@ bool reloadConfiguration()
    else
    {
       LOG_INFO_MESSAGE("Successfully reloaded load-balancer configuration");
+
+      // announce ourselves to the other nodes
+      Error error = distributeNodeStatus();
+      if (error)
+      {
+         error.addProperty("description",
+            "Attempt to notify other nodes of our status after the reloaded configuration failed.");
+      }
    }
 
    return !static_cast<bool>(error);
+}
+
+json::Array getAllNodes()
+{
+   boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
+   Cluster cluster;
+   Error error = readCluster(&cluster, connection);
+   if (error)
+      LOG_ERROR(error);
+
+   std::vector<Node> nodes;
+   error = readNodes(&nodes, connection);
+   if (error)
+      LOG_ERROR(error);
+
+   std::sort(nodes.begin(), nodes.end(), sortByOnlineStatusThenID);
+
+   json::Array jsonNodes;
+   std::string protocol = cluster.getProtocolAsString();
+   for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
+   {
+      json::Object node = nodeAsJson(*it);
+      node["protocol"] = protocol;
+      jsonNodes.push_back(node);
+   }
+   return jsonNodes;
+}
+
+json::Object resetCluster()
+{
+   Error error = config().resetCluster();
+   if (error)
+      LOG_ERROR(error);
+
+   json::Object cluster;
+   cluster["keyHash"] = config().cluster().keyHash;
+   cluster["protocol"] = config().cluster().getProtocolAsString();
+   return cluster;
+}
+
+Error deleteNode(const std::string& nodeId)
+{
+   Node node;
+   Error error = config().deleteNode(nodeId, &node);
+
+   // Because the deletion is triggered from the admin tool,
+   // send the distributed event from a separate thread to avoid deadlock
+   // Distribute the event regardless of if the database operation above failed
+   thread::safeLaunchThread(
+      [node]()
+      {
+         Error error = distributeNodeStatus(node);
+         if (error)
+         {
+            error.addProperty("description",
+               "Attempt to notify other nodes of the deletion of node " + node.id + " failed.");
+            LOG_ERROR(error);
+         }
+      }
+   );
+
+   if (error)
+      return error;
+
+   return Success();
+}
+
+void handleDistributedEvent(const DistributedEvent& event)
+{
+   const json::Object& data = event.data();
+
+   if (event.type() == DistEvtServerNodeUpdate)
+   {
+      LOG_INFO_MESSAGE("Received node update distributed event");
+      std::string id, host, ipv4, port, lastSeen, status;
+      Error error = json::readObject(data,
+                                     "id", id,
+                                     "host", host,
+                                     "ipv4", ipv4,
+                                     "port", port,
+                                     "lastSeen", lastSeen,
+                                     "status", status);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      Node node(id, host, ipv4, port, lastSeen, status);
+      config().readNodeUpdate(node);
+   }
 }
 
 Error initialize()
@@ -234,19 +522,14 @@ Error initialize()
    // required to implement load-balancing
    if (config().isActive())
    {
-      if (server_core::database::getConnection()->driver() != database::Driver::Postgresql)
-      {
-         return systemError(
-           boost::system::errc::not_supported,
-           "Load balancer configuration error: You must connect to a PostgreSQL "
-           "database when load balancing is enabled. See https://www.rstudio.org/links/rsp_upgrade_database "
-           "for more information.",
-           ERROR_LOCATION);
-      }
-
       // set the proxy filter (this is what enables us to get in front
       // of all http requests that try to communicate with R sessions)
       server::session_proxy::setProxyFilter(proxyFilter);
+
+      // When multi-session is enabled, its request filter calls load_balancer::verifyRequest, 
+      // but when it is disable we need to manually set the request filter.
+      if (!getServerBoolOption(kServerMultiSession))
+         uri_handlers::setRequestFilter(loadBalancerRequestFilter);
 
       // register node status endpoints (this allows all of the nodes to
       // interrogate each other for their current status, e.g. load and
@@ -260,12 +543,41 @@ Error initialize()
       // conditions whereby an R session is created simultaneous on more
       // than one node)
       sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
+
+      // add an event handler to learn about status changes from nodes
+      // that happen after the initial database read
+      distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
+
+      // schedule distributed event to announce ourselves to the other nodes
+      // once the http server is started
+      // scheduling this during verifyInstallation will cause rsession to hang
+      if (!options().verifyInstallation())
+      {
+        scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+           boost::posix_time::seconds(5), 
+           []()
+           {
+              Error error = distributeNodeStatus();
+              if (error)
+              {
+                 error.addProperty("description",
+                    "Attempt to notify other nodes of this node's status failed.");
+                 LOG_ERROR(error);
+              }
+              return false;
+           },
+           true
+        )));
+      }
    }
 
    return Success();
 }
 
-
+void stopNode()
+{
+   config().stopLocalNode();
+}
 
 } // namespace load_balancer
 } // namespace server

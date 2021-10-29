@@ -22,13 +22,85 @@
 
 #include <boost/foreach.hpp>
 
+#include <core/StringUtils.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #define kLoadBalancerPath "/load-balancer"
 
+using namespace rstudio::core;
+
 namespace rstudio {
 namespace server {
 namespace load_balancer {
+
+enum ClusterProtocol
+{
+   Undefined,
+   Http,
+   Https,
+   HttpsNoVerify
+};
+
+// The DbNodeStatus represents what this node believes its own status to be. This differs from the
+// NodeStatus class, which represents the current status of external nodes from the POV of the local
+// node based on HTTP messages.
+enum DbNodeStatus
+{
+   Offline,
+   Starting,
+   Deleting,
+   FailedToResolve,
+   CookieInvalidHash,
+   CookieInvalidPermissions,
+   CookieMissing,
+   Online
+};
+
+struct Cluster
+{
+   Cluster()
+      : protocol(ClusterProtocol::Undefined)
+   {
+   }
+
+   Cluster(std::string id, std::string keyHash, ClusterProtocol protocol)
+      : id(id), keyHash(keyHash), protocol(protocol)
+   {
+   }
+
+   std::string id;
+   std::string keyHash;
+   ClusterProtocol protocol;
+
+   bool empty() const { return id.empty(); }
+
+   std::string getProtocolAsString() const
+   {
+      switch (protocol)
+      {
+         case ClusterProtocol::Https:
+            return "Https";
+         case ClusterProtocol::HttpsNoVerify:
+            return "Https no verify";
+         case ClusterProtocol::Http:
+            return "Http";
+         default:
+            return "";
+     }
+   }
+
+   void setProtocol(const std::string& value)
+   {
+      if (boost::iequals(value, "https"))
+         protocol = ClusterProtocol::Https;
+      else if (boost::iequals(value, "https no verify"))
+         protocol = ClusterProtocol::HttpsNoVerify;
+      else if (boost::iequals(value, "http"))
+         protocol =  ClusterProtocol::Http;
+      else
+         protocol = ClusterProtocol::Undefined;
+   }
+};
 
 struct Node
 {
@@ -42,6 +114,13 @@ struct Node
    Node(const std::string& host, const std::string& ipv4, const std::string& port)
       : host(host), ipv4(ipv4), port(port)
    {
+   }
+
+   Node(const std::string& id, const std::string& host, const std::string& ipv4,
+        const std::string& port, const std::string& lastSeen, const std::string& statusString)
+      : id(id), host(host), ipv4(ipv4), port(port), lastSeen(lastSeen)
+   {
+      setDbStatus(statusString);
    }
 
    Node(const std::string& node)
@@ -58,6 +137,12 @@ struct Node
       }
    }
 
+   // The node's ID, Primary Key in DB
+   std::string id;
+
+   // The node's Cluster ID
+   std::string clusterId;
+
    // The node's host, either a hostname (e.g. server1.corpname.com) or a raw IP
    std::string host;
 
@@ -67,6 +152,12 @@ struct Node
    // The node's TCP port (e.g., 8787)
    std::string port;
 
+   // DateTime value that the node last updated its entry
+   std::string lastSeen;
+
+   // Status field in database
+   DbNodeStatus dbStatus;
+   
    bool empty() const { return host.empty(); }
 
    std::string toString() const
@@ -96,9 +187,54 @@ struct Node
       return !(*this == other);
    }
 
-   bool operator<(const Node &other) const {
+   bool operator<(const Node &other) const
+   {
        return host < other.host ||
               (host == other.host && port < other.port);
+   }
+
+   std::string getDbStatus() const
+   {
+      switch (dbStatus)
+      {
+         case DbNodeStatus::Starting:
+            return "Starting";
+         case DbNodeStatus::FailedToResolve:
+            return "Failed to resolve";
+         case DbNodeStatus::CookieInvalidHash:
+            return "Invalid secure cookie key";
+         case DbNodeStatus::CookieInvalidPermissions:
+            return "Invalid permissions on secure cookie key";
+         case DbNodeStatus::CookieMissing:
+            return "Missing secure cookie key";
+         case DbNodeStatus::Online:
+            return "Online";
+         case DbNodeStatus::Deleting:
+            return "Deleting";
+   
+         default:
+            return "Offline";
+      }
+   }
+
+   void setDbStatus(const std::string& status)
+   {
+      if (boost::iequals(status, "online"))
+         dbStatus = DbNodeStatus::Online;
+      else if (boost::iequals(status, "failed to resolve"))
+         dbStatus = DbNodeStatus::FailedToResolve;
+      else if (boost::iequals(status, "invalid secure cookie key"))
+         dbStatus = DbNodeStatus::CookieInvalidHash;
+      else if (boost::iequals(status, "invalid permissions on secure cookie key"))
+         dbStatus = DbNodeStatus::CookieInvalidPermissions;
+      else if (boost::iequals(status, "missing secure cookie key"))
+         dbStatus = DbNodeStatus::CookieMissing;
+      else if (boost::iequals(status, "starting"))
+         dbStatus = DbNodeStatus::Starting;
+      else if (boost::iequals(status, "deleting"))
+         dbStatus = DbNodeStatus::Deleting;
+      else
+         dbStatus = DbNodeStatus::Offline;
    }
 };
 
@@ -172,4 +308,3 @@ inline std::ostream& operator<<(std::ostream& os, const NodeStatus& status)
 } // namespace rstudio
 
 #endif // SERVER_LOAD_BALANCER_NODE_HPP
-

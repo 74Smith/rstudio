@@ -122,6 +122,12 @@
             "description": "Specifies the number of seconds to wait between floating license retries."
          },
          {
+            "name": {"constant": "kServerLicenseWarningDays", "value": "license-warning-days"},
+            "type": "int",
+            "defaultValue": "15",
+            "description": "Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings."
+         },
+         {
             "name": {"constant": "kResolveLoadBalancerNodes", "value": "resolve-load-balancer-nodes"},
             "type": "bool",
             "defaultValue": false,
@@ -301,6 +307,12 @@
             "type": "bool",
             "defaultValue": true,
             "description": "Indicates whether or not to enforce SSL certificate verification of the server when Launcher sessions communicate back via the callback address."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsCallbackTimeout", "value": "launcher-sessions-callback-timeout"},
+            "type": "int",
+            "defaultValue": 10,
+            "description": "The number of seconds to wait before timing out a connection from a Launcher session to the callback address."
          },
          {
             "name": {"constant": "kLauncherSessionsContainerImage", "value": "launcher-sessions-container-image"},

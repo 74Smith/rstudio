@@ -58,7 +58,10 @@ void logErrorHandler(const Error& error)
        !core::http::isConnectionUnavailableError(error) &&
        !core::http::isConnectionTerminatedError(error))
    {
-      LOG_ERROR(error);
+      Error logError(error);
+      logError.addProperty("description", 
+            "Failed request to auditing and monitoring service rserver-monitor");
+      LOG_ERROR(logError);
    }
 }
 
@@ -114,7 +117,11 @@ void sendMonitorRequestImpl(const std::string& metricsSocket,
                                          request,
                                          &response);
    if (error)
+   {
+      error.addProperty("socket", metricsSocket);
+      error.addProperty("uri", uri);
       errorHandler(error);
+   }
 
 }
 
@@ -152,7 +159,11 @@ void sendMonitorRequestImpl(const std::string& tcpAddress,
    }
 
    if (error)
+   {
+      error.addProperty("address", tcpAddress + ":" + tcpPort);
+      error.addProperty("uri", uri);
       errorHandler(error);
+   }
 
 }
 

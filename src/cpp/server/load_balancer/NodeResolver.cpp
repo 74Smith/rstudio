@@ -15,12 +15,22 @@
 
 #include "NodeResolver.hpp"
 
-#include <boost/regex.hpp>
 #include <boost/asio.hpp>
+#include <boost/regex.hpp>
+
+#include <core/DateTime.hpp>
+#include <core/Log.hpp>
+#include <core/Random.hpp>
+
+#include <openssl/x509.h>
 
 #include <shared_core/Error.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+
+#include <server_core/http/SecureCookie.hpp>
+
+#include "CityHash.hpp"
 
 using namespace rstudio::core;
 
@@ -28,101 +38,273 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-namespace {
 
-} // anonymous namespace
-
-Node resolveNode(const std::string& nodeText,
-                 const std::string& defaultWwwPort)
+int getNextId(const std::vector<Node>& nodes)
 {
-   Node node;
-
-   // regexes for different types of addresses
-   boost::regex reHost("([^:]+)(:\\d+)?");
-   boost::regex reIP("(\\d+\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?");
-
-   // look for ip first
-   boost::smatch matches;
-   if (boost::regex_match(nodeText, matches, reIP))
+   int nodeId = 1;
+   if (!nodes.empty())
    {
-      // ip and host are the same in this case
-      node.host = matches[1];
-      node.ipv4 = matches[1];
-      if (matches.length() == 3)
-         node.port = std::string(matches[2]).substr(1);
-      else
-         node.port = defaultWwwPort;
+      try
+      {
+         auto max =
+             std::max_element(nodes.begin(),
+                              nodes.end(),
+                              [](const Node& a, const Node& b)
+                              { return std::stoi(a.id) < std::stoi(b.id); });
+         nodeId = std::stoi(max->id) + 1;
+      }
+      catch (const std::exception& e)
+      {
+         LOG_ERROR_MESSAGE("Could not determine next Node ID.");
+      }
    }
-   // now look for host
-   else if (boost::regex_match(nodeText, matches, reHost))
+   return nodeId;
+}
+
+Cluster resolveCluster(bool sslEnabled, bool verifySslCerts)
+{
+   Cluster cluster;
+   cluster.id = "1";
+   uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
+                            http::secure_cookie::getKey().length());
+   cluster.keyHash = std::to_string(hash);
+   cluster.protocol = sslEnabled
+                          ? (verifySslCerts ? ClusterProtocol::HttpsNoVerify
+                                            : ClusterProtocol::Https)
+                          : ClusterProtocol::Http;
+
+   return cluster;
+}
+
+void getDefaultPort(const Cluster& cluster, std::string* pPort)
+{
+   *pPort =
+       server::options().wwwPort(cluster.protocol != ClusterProtocol::Http);
+}
+
+Error getDefaultHost(const Cluster& cluster,
+                     std::string* pHost,
+                     std::string* pIpv4)
+{
+   // When a host is not explicitly defined, we need to do some guess work
+   // to determine the address other nodes can reach us at
+
+   // First check if wwwAddress and wwwRootPath have been set
+   *pHost = server::options().wwwAddress();
+   if (*pHost != "0.0.0.0")
    {
-      // get the host and port
-      std::string host = matches[1];
+      if (server::options().wwwRootPath() != kRequestDefaultRootPath)
+         pHost->append(server::options().wwwRootPath());
+      if (pIpv4 != nullptr)
+      {
+         Node node;
+         node.host = *pHost;
+         getDefaultPort(cluster, &node.port);
+         resolveIpv4(&node);
+         *pIpv4 = node.ipv4;
+      }
       std::string port;
-      if (matches.length() == 3)
-        port = std::string(matches[2]).substr(1);
-      else
-        port = defaultWwwPort;
-      
-      // do a DNS lookup on it so we can route traffic to/from the node without incurring a lookup
-      // every time
-      using namespace boost::asio::ip;
-      boost::asio::io_service ioService;
-      tcp::resolver resolver(ioService);
-      tcp::resolver::query query(tcp::v4(), host, port);
+      getDefaultPort(cluster, &port);
+      LOG_INFO_MESSAGE("Retrieved default address from www-address and www-root-path at " + *pHost + ":" + port);
+      return Success();
+   }
+
+   // Attempt to retrieve hostname from syscall
+   char buffer[256];
+   int status = ::gethostname(buffer, 255);
+   if (status == 0)
+   {
+      // If successful, attempt to resolve this to an IP
+      std::string hostname = std::string(buffer);
+      Node node;
+      node.host = hostname;
+      getDefaultPort(cluster, &node.port);
+      Error error = resolveIpv4(&node);
+      if (!error)
+      {
+         *pHost = hostname;
+         if (pIpv4 != nullptr)
+            *pIpv4 = node.ipv4;
+         LOG_INFO_MESSAGE("Retrieved default address from hostname syscall at " + *pHost + ":" + node.port);
+         return Success();
+      }
+   }
+
+   // TODO: If using SSL, attempt to resolve the hostname from the installed certificate
+   
+   // Iterate over raw IP addresses and choose first IPv4 non-local
+
+   std::vector<core::system::posix::IpAddress> addresses;
+   Error error = core::system::ipAddresses(&addresses);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not resolve host from IP address");
+      return error;
+   }
+
+   for (const core::system::posix::IpAddress& ip : addresses)
+   {
       boost::system::error_code ec;
-      tcp::resolver::iterator it = resolver.resolve(query, ec);
-      if (ec)
+      boost::asio::ip::address address =
+          boost::asio::ip::address::from_string(ip.Address);
+      if (address.is_v4() && !address.is_loopback() && !address.is_multicast())
       {
-         Error error = Error(ec, ERROR_LOCATION);
-         error.addProperty("host", host);
-         error.addProperty("port", port);
-         LOG_ERROR(error);
+         *pHost = ip.Address;
+         if (pIpv4 != nullptr)
+         {
+            *pIpv4 = ip.Address;
+         }
+         std::string port;
+         getDefaultPort(cluster, &port);
+         LOG_INFO_MESSAGE("Retrieved default address from IP address iteration at " + *pHost + ":" + port);
       }
-      else if (it == tcp::resolver::iterator())
-      {
-         Error error = systemError(boost::system::errc::bad_address,
-                                   "Failed to find host '" + host + "'",
-                                   ERROR_LOCATION);
-         LOG_ERROR(error);
-      }
-      else
+   }
+   return Success();
+}
+
+Error resolveIpv4(Node* pNode)
+{
+   using namespace boost::asio::ip;
+   boost::asio::io_service ioService;
+   tcp::resolver resolver(ioService);
+   tcp::resolver::query query(tcp::v4(), pNode->host, pNode->port);
+   boost::system::error_code ec;
+   tcp::resolver::iterator it = resolver.resolve(query, ec);
+   if (ec)
+   {
+      pNode->dbStatus = DbNodeStatus::FailedToResolve;
+
+      Error error = Error(ec, ERROR_LOCATION);
+      error.addProperty("host", pNode->host);
+      error.addProperty("port", pNode->port);
+      LOG_ERROR(error);
+      return error;
+   }
+   else
+   {
+      std::vector<Error> errorList;
+      while (it != tcp::resolver::iterator())
       {
          boost::system::error_code ec;
          std::string endpointAddress = it->endpoint().address().to_string(ec);
          if (ec)
          {
             Error error = Error(ec, ERROR_LOCATION);
-            error.addProperty("host", host);
-            error.addProperty("port", port);
-            LOG_ERROR(error);
+            error.addProperty("host", pNode->host);
+            error.addProperty("port", pNode->port);
+            errorList.push_back(error);
          }
-         else
+         else if (!it->endpoint().address().is_loopback() &&
+                  !it->endpoint().address().is_multicast())
          {
-            LOG_DEBUG_MESSAGE(
-                  "Resolved load-balanced host '" + host + "' to '" + endpointAddress + "'");
-
-            // Save the resolved IP 
-            node.ipv4 = endpointAddress;
-
+            LOG_DEBUG_MESSAGE("Resolved load-balanced host '" + pNode->host +
+                              "' to '" + endpointAddress + "'");
+  
+            // Save the resolved IP
+            pNode->ipv4 = endpointAddress;
             if (getServerBoolOption(kResolveLoadBalancerNodes))
             {
-               // If enabled by preference, use the resolved form of the address instead of the
-               // hostname. Earlier versions always did this, but it's not compatible with SSL
-               // unless the resolved address (IP) is in the SSL cert's CN/SAN (not common).
-               host = endpointAddress;
+               // If enabled by preference, use the resolved form of the
+               // address instead of the hostname. Earlier versions always
+               // did this, but it's not compatible with SSL unless the
+               // resolved address (IP) is in the SSL cert's CN/SAN (not
+               // common).
+               pNode->host = endpointAddress;
             }
-
+            return Success();
          }
+         ++it;
       }
 
-      node.host = host;
-      node.port = port;
+      for (auto it : errorList)
+      {
+         LOG_ERROR(it);
+      }
+
+      pNode->dbStatus = DbNodeStatus::FailedToResolve;
+      Error error = systemError(boost::system::errc::bad_address,
+                                "Failed to find host '" + pNode->host + "'",
+                                ERROR_LOCATION);
+      LOG_ERROR(error);
+      return error;
    }
+}
+
+// Add option to resolveNode with known host so we don't reset what we've stored
+// in the DB
+Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
+{
+   Node node;
+   node.dbStatus = DbNodeStatus::Starting;
+
+   if (nodeText.empty())
+   {
+      LOG_INFO_MESSAGE("www-host-name was not provided - attempting to determine the host for this node.");
+      // resolve host before setting any variables so if we fail, an empty node
+      // is returned
+      Error error = getDefaultHost(cluster, &node.host, &node.ipv4);
+      if (error)
+      {
+         node.dbStatus = DbNodeStatus::FailedToResolve;
+         error.addProperty("description",
+                           "Could not resolve node - unknown host.");
+         LOG_ERROR(error);
+         return node;
+      }
+   }
+   else
+   {
+      // regexes for different types of addresses
+      boost::regex reHost("([^:]+)(:\\d+)?");
+      boost::regex reIP("(\\d+\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?");
+
+      // look for ip first
+      boost::smatch matches;
+
+      if (boost::regex_match(nodeText, matches, reIP))
+      {
+         // ip and host are the same in this case
+         node.host = matches[1];
+         node.ipv4 = matches[1];
+         if (matches[2].matched)
+            node.port = std::string(matches[2]).substr(1);
+      }
+      // now look for host
+      else if (boost::regex_match(nodeText, matches, reHost))
+      {
+         // get the host and port
+         node.host = matches[1];
+         if (matches[2].matched)
+            node.port = std::string(matches[2]).substr(1);
+      }
+   }
+
+   if (node.port.empty())
+      getDefaultPort(cluster, &node.port);
+
+   if (node.ipv4.empty())
+   {
+      // do a DNS lookup on it so we can route traffic to/from the node
+      // without incurring a lookup every time
+      resolveIpv4(&node);
+   }
+
+   node.id = std::to_string(id);
+   node.clusterId = cluster.id;
+   node.lastSeen =
+       date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                         date_time::kIso8601Format);
 
    return node;
 }
 
+void resolveNodeLastSeen(Node* pNode)
+{
+   pNode->lastSeen =
+       date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                         date_time::kIso8601Format);
+}
 
 } // namespace load_balancer
 } // namespace server

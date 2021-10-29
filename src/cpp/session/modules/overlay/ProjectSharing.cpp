@@ -347,10 +347,10 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    // invoke the RPC
    json::Value aclResult;
-   error = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
-   if (error)
+   Error aclError = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
+   if (aclError)
    {
-      LOG_ERROR(error);
+      LOG_ERROR(aclError);
    }
    else
    {
@@ -394,6 +394,12 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    if (error)
       LOG_ERROR(error);
 
+   // if an error occurred while applying the ACL spec, return that to the user
+   if (aclError)
+   {
+      return aclError;
+   }
+
    pResponse->setResult(aclResult);
    return Success();
 }
@@ -415,7 +421,12 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
       error = server_rpc::invokeServerRpc(kAllUsersEndpoint, json::Object(), &result);
       if (error)
       {
+         // log the error to make it visible to the admin (very likely the result of a misconfigured
+         // callback address)
          LOG_ERROR(error);
+
+         // return the error to the client
+         return error;
       }
       else
       {
@@ -623,33 +634,32 @@ void onPermissionsChanged(const core::FilePath file)
    aclSpec[kAclRequestUid]    = static_cast<int>(::geteuid());
    aclSpec[kAclObjects]       = objects;
 
-   // invoke the RPC
+   // invoke the RPC; do this asynchronously since this is a best effort operation
    json::Value aclResult;
-   error = server_rpc::invokeServerRpc(kAclEndpoint,
-                                      aclSpec,
-                                      &aclResult);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
+   server_rpc::invokeServerRpcAsync(kAclEndpoint, aclSpec,
+      [file](const json::Value& aclResult)
+      {
+         // check to see whether it succeeded
+         bool succeeded = false;
+         if (aclResult.isObject())
+         {
+            Error error = json::readObject(aclResult.getObject(), kAclResultSucceeded, succeeded);
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
+         }
 
-   // check to see whether it succeeded
-   bool succeeded = false;
-   if (aclResult.isObject())
-   {
-      error = json::readObject(aclResult.getObject(), kAclResultSucceeded, succeeded);
-      if (error)
+         if (!succeeded)
+         {
+            LOG_WARNING_MESSAGE("Failed to reset ACL permission mask on " + 
+                  file.getAbsolutePath());
+         }
+      },
+      [](const Error& error)
       {
          LOG_ERROR(error);
-      }
-   }
-
-   if (!succeeded)
-   {
-      LOG_WARNING_MESSAGE("Failed to reset ACL permission mask on " + 
-            file.getAbsolutePath());
-   }
+      });
 }
 
 void onClientInit()
