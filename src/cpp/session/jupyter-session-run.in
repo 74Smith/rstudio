@@ -18,11 +18,14 @@ if [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT}" ]]; then
 
    CERT_DIR="$${EMPTY}{HOME}/.local/share/rstudio/ssl"
    mkdir -p "$${EMPTY}{CERT_DIR}"
-   CERT_DIR=$(mktemp -d $${EMPTY}{CERT_DIR}/certs.XXXXXXX)
-   CERT_FILE="$${EMPTY}{CERT_DIR}/cert.pem"
-   KEY_FILE="$${EMPTY}{CERT_DIR}/key.pem"
-   echo "$${EMPTY}{RS_SESSION_SSL_CERT}" >> "$${EMPTY}{CERT_FILE}"
-   echo "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" >> "$${EMPTY}{KEY_FILE}"
+   find "$${EMPTY}{CERT_DIR}" -maxdepth 1 -name "cert-*.pem" -mtime +1 -exec rm -f {} \;
+   find "$${EMPTY}{CERT_DIR}" -maxdepth 1 -name "key-*.pem" -mtime +1 -exec rm -f {} \;
+   CERT_PID=$$
+   CERT_FILE="$${EMPTY}{CERT_DIR}/cert-$${EMPTY}{CERT_PID}.pem"
+   KEY_FILE="$${EMPTY}{CERT_DIR}/key-$${EMPTY}{CERT_PID}.pem"
+   rm -f $${EMPTY}{CERT_FILE} $${EMPTY}{KEY_FILE}
+   echo "$${EMPTY}{RS_SESSION_SSL_CERT}" > "$${EMPTY}{CERT_FILE}"
+   echo "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" > "$${EMPTY}{KEY_FILE}"
    JUPYTER_ARGS="$${EMPTY}{JUPYTER_ARGS} --certfile $${EMPTY}{CERT_FILE} --keyfile $${EMPTY}{KEY_FILE}"
 elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
    # eval variables like $HOME and $USER in RS_SESSION_CERT_PATH
@@ -35,9 +38,8 @@ fi
 /bin/bash --login $JUPYTER_PROFILE_OPTIONS -c "$JUPYTER_EXEC_COMMAND $JUPYTER_ARGS"
 
 if [[ -n "$${EMPTY}{CERT_DIR}" ]]; then
-   rm  $${EMPTY}{CERT_DIR}/cert.pem
-   rm  $${EMPTY}{CERT_DIR}/key.pem
-   rmdir $${EMPTY}{CERT_DIR}
+   rm -f "$${EMPTY}{CERT_FILE}"
+   rm -f "$${EMPTY}{KEY_FILE}"
 fi
 
 exit $?
