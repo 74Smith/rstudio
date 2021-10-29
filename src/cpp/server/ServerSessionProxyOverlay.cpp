@@ -522,47 +522,23 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    }
    else
    {
-      if (connectionTimeout != 0)
+      if (endpoint.protocol == "https")
       {
-         if (endpoint.protocol == "https")
-         {
-            pClient.reset(new http::TcpIpAsyncClientSsl(pContext->connection()->ioService(),
-                                                        endpoint.host,
-                                                        endpoint.port,
-                                                        server::getServerBoolOption(kSessionSslVerifyCerts),
-                                                        pContext->sessionSslCert(),
-                                                        timeoutDuration,
-                                                        "",
-                                                        getSessionSslVerifyAddress()));
-         }
-         else
-         {
-            pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
+         pClient.reset(new http::TcpIpAsyncClientSsl(pContext->connection()->ioService(),
                                                      endpoint.host,
                                                      endpoint.port,
-                                                     timeoutDuration));
-         }
-
+                                                     server::getServerBoolOption(kSessionSslVerifyCerts),
+                                                     pContext->sessionSslCert(),
+                                                     timeoutDuration,
+                                                     "",
+                                                     getSessionSslVerifyAddress()));
       }
       else
       {
-         if (endpoint.protocol == "https")
-         {
-            pClient.reset(new http::TcpIpAsyncClientSsl(pContext->connection()->ioService(),
-                                                        endpoint.host,
-                                                        endpoint.port,
-                                                        server::getServerBoolOption(kSessionSslVerifyCerts),
-                                                        pContext->sessionSslCert(),
-                                                        timeoutDuration,
-                                                        "",
-                                                        getSessionSslVerifyAddress()));
-         }
-         else
-         {
-            pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
-                                                     endpoint.host,
-                                                     endpoint.port));
-         }
+         pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
+                                                  endpoint.host,
+                                                  endpoint.port,
+                                                  timeoutDuration));
       }
    }
 
@@ -1182,9 +1158,9 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
             }
          },
          [=](const core::Error& error) {
-            // can't use error.addProperty because error is declared const
-            LOG_ERROR_MESSAGE("Error in job lookup for uncached sessionSslCert for session: " + pContext->sessionIdentifier());
-            LOG_ERROR(error);
+            Error lookupErr = error;
+            lookupErr.addProperty("description", "Error in job lookup for uncached sessionSslCert for session: " + pContext->sessionIdentifier());
+            LOG_ERROR(lookupErr);
 
             errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
          });
@@ -1339,76 +1315,6 @@ Error getSessionProxyPort(
    }, errorHandler);
 }
 
-void proxyWorkbenchRequest(const boost::shared_ptr<AsyncConnectionContext>& pContext,
-                           const r_util::SessionContext& context,
-                           const http::ErrorHandler& errorHandler)
-{
-   if (getSessionSslAutoCert())
-   {
-      std::string sessionSslCert;
-      if (!getCachedSessionSslCert(pContext->sessionIdentifier(), pContext->context().username, &sessionSslCert))
-      {
-         Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
-                                                                     pContext->context().username, true, false,
-         [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-         {
-            // Found the job for this session - find the public key in the environment
-            bool found = false;
-            for (const std::pair<std::string, std::string>& env : pJob->environment)
-            {
-               if (env.first == kSessionSslCertEnvVar)
-               {
-                  pContext->setSessionSslCert(env.second);
-                  found = true;
-                  break;
-               }
-            }
-            if (!found)
-            {
-               LOG_WARNING_MESSAGE("Job for jupyter/vscode session: " + pContext->sessionIdentifier() + " not found in request for sessionSslCert");
-
-               errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
-            }
-            else
-            {
-               LOG_DEBUG_MESSAGE("Caching sessionSslCert for jupyter/vscode session: " + pContext->sessionIdentifier());
-               cacheSessionSslCert(pContext->sessionIdentifier(), pContext->context().username, pContext->sessionSslCert());
-
-               proxyWorkbenchRequest(pContext, context, errorHandler);
-            }
-         },
-         [=](const core::Error& error) {
-            // can't use error.addProperty because error is declared const
-            LOG_ERROR_MESSAGE("Error in job lookup for uncached sessionSslCert for session: " + pContext->sessionIdentifier());
-            LOG_ERROR(error);
-
-            errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
-         });
-
-         return;
-      }
-      else
-      {
-         pContext->setSessionSslCert(sessionSslCert);
-      }
-   }
-   else
-      pContext->setSessionSslCert(getSessionSslCertAuthority());
-
-   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
-   if (job_launcher::getCachedSessionEndpoint(pContext->sessionIdentifier(), context.username, &sessionEndpoint))
-   {
-      boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
-          new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
-
-      implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
-   }
-   else
-   {
-      proxyToLauncherSession(pContext, errorHandler);
-   }
-}
-
 void removePrefixFromRequestUri(const std::string& prefix, boost::shared_ptr<http::Request> pRequest)
 {
    std::string uri = pRequest->uri();
@@ -1434,7 +1340,7 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
                                                     pRequest,
                                                     context,
                                                     ptrConnection);
-   proxyWorkbenchRequest(pContext, context, errorHandler);
+   proxyRequestToSession(pContext, errorHandler);
 }
 
 void retrieveVSCodePortTokenFromJob(const std::string& username,
@@ -1617,7 +1523,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
 
                   // proxy the request to the /proxy/port endpoint
                   pRequest->setUri(jobProxyUrl);
-                  proxyWorkbenchRequest(pContext, context, errorHandler);
+                  proxyRequestToSession(pContext, errorHandler);
                }
             },
           errorHandler);
@@ -1630,7 +1536,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
          return;
       }
    }
-   proxyWorkbenchRequest(pContext, context, errorHandler);
+   proxyRequestToSession(pContext, errorHandler);
 }
 
 bool proxyLocalhostRequest(

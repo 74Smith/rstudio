@@ -1458,7 +1458,7 @@ void setProfile(const std::string& sessionUrl,
                         "1");
 }
 
-void constructJob(const std::string& sessionUrl,
+Error constructJob(const std::string& sessionUrl,
                   const std::string& project,
                   const std::string& shortSessionId,
                   const std::string& sessionIdentifier,
@@ -1683,7 +1683,7 @@ void constructJob(const std::string& sessionUrl,
       if (error)
       {
          error.addProperty("description", "Unable to generate session-ssl keys for new session");
-         LOG_ERROR(error);
+         return error;
       }
       else
       {
@@ -1711,6 +1711,8 @@ void constructJob(const std::string& sessionUrl,
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
    log::forwardLogOptionsEnvVars(&pJob->environment);
+
+   return Success();
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,
@@ -1740,9 +1742,15 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                  isSecureRequest, &profile);
 
       rstudio::job_launcher::impls::Job job;
-      constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
-                  profile, args, launchParams, isContainerSession,
-                  user, &job);
+      Error jobError = constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
+                                    profile, args, launchParams, isContainerSession,
+                                    user, &job);
+
+      if (jobError)
+      {
+         errorHandler(jobError);
+         return;
+      }
 
       WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
       applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);

@@ -219,7 +219,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       core::Error error = core::readStringFromFile(certAuthPath, &s_sessionSslCertAuthority);
       if (error)
       {
-         error.addProperty("description", "Failed to read: " + std::string(kSessionSslCertAuthorityPath));
          *pErrMsg = error.asString();
          return false;
       }
