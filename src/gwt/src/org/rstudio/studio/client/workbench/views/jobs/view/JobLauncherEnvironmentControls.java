@@ -14,8 +14,12 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import java.util.ArrayList;
+
 import com.google.gwt.resources.client.CssResource;
 import org.rstudio.core.client.ElementIds;
+import org.rstudio.core.client.JsArrayUtil;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FileChooserTextBox;
@@ -59,8 +63,18 @@ public class JobLauncherEnvironmentControls extends Composite
 
       if (rVersionsInfo.isMultiVersion())
       {
+         ArrayList<RVersionSpec> rVersions = new ArrayList<>();
+         for (int i = 0; i < rVersionsInfo.getAvailableRVersions().length(); i++)
+         {
+            RVersionSpec version = rVersionsInfo.getAvailableRVersions().get(i);
+            if (StringUtil.isNullOrEmpty(version.getModule()))
+            {
+               rVersions.add(version);
+            }
+         }
+
          rVersion_ = new RVersionSelectWidget("R Version:",
-               rVersionsInfo.getAvailableRVersions(), true, true, false);
+               JsArrayUtil.toJsArray(rVersions), true, true, false);
       }
 
       initWidget(uiBinder.createAndBindUi(this));
