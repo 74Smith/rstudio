@@ -90,11 +90,6 @@ public class JobLauncherEnvironmentControls extends Composite
       dir_.setText(dir.getPath());
    }
 
-   public void setRVersion(RVersionSpec version)
-   {
-      rVersion_.setRVersion(version);
-   }
-
    public void hideScript()
    {
       file_.setVisible(false);
