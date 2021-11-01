@@ -1,3 +1,14 @@
+/*
+
+----DO NOT EDIT----
+
+This file contains changes that are not idempotent.
+Should the file be modified, future upgrades will fail.
+If you need to introduce any changes to the PT Pro Sqlite DB,
+these must go in a separate migration file.
+
+*/
+
 /* Backup of the licensed_users table for migration */
 CREATE TEMPORARY TABLE licensed_users_backup(
 
@@ -14,8 +25,9 @@ CREATE TEMPORARY TABLE licensed_users_backup(
    is_admin boolean NOT NULL DEFAULT 0
 );
 
-INSERT INTO licensed_users_backup (user_name, locked, last_sign_in, is_admin)
-   SELECT user_name, locked, last_sign_in, is_admin FROM licensed_users;
+INSERT INTO licensed_users_backup 
+   SELECT *
+   FROM licensed_users;
 
 DROP TABLE licensed_users;
 

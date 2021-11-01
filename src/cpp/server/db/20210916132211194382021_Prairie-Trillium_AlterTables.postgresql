@@ -1,9 +1,18 @@
+
+/* drop the active_session_metadata -> licensed_users fk CONSTRAINT */
+ALTER TABLE IF EXISTS active_session_metadata DROP CONSTRAINT fk_user;
+
 ALTER TABLE licensed_users DROP CONSTRAINT licensed_users_pkey;
 
 ALTER TABLE licensed_users 
    ADD COLUMN IF NOT EXISTS user_id integer NOT NULL DEFAULT -1,
    ADD COLUMN IF NOT EXISTS id integer NOT NULL,
    ADD PRIMARY KEY(id);
+
+ALTER TABLE IF EXISTS active_session_metadata ADD CONSTRAINT 
+   fk_user FOREIGN KEY (user_id) 
+   REFERENCES licensed_users(id) 
+   ON DELETE CASCADE;
 
 /* Stores metadata about actvie sessions */ 
 CREATE TABLE IF NOT EXISTS active_session_metadata(
