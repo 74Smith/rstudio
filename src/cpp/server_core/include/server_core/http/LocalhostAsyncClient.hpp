@@ -59,8 +59,10 @@ class LocalhostAsyncClient : public core::http::TcpIpAsyncClient
 public:
    LocalhostAsyncClient(boost::asio::io_service& ioService,
                         const std::string& address,
-                        const std::string& port)
-      : core::http::TcpIpAsyncClient(ioService, address, port)
+                        const std::string& port,
+                        const boost::posix_time::time_duration& connectionTimeout =
+                                               boost::posix_time::time_duration(boost::posix_time::pos_infin))
+      : core::http::TcpIpAsyncClient(ioService, address, port, connectionTimeout)
    {
    }
 

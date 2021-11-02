@@ -16,6 +16,7 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/SocketProxy.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
+#include <core/http/SslAsyncServer.hpp>
 #include <core/system/Environment.hpp>
 
 #include <server_core/http/LocalhostAsyncClient.hpp>
@@ -38,11 +39,20 @@ namespace {
 class SessionProxy : public boost::noncopyable
 {
 public:
-   SessionProxy() :
-      pServer_(new http::TcpIpAsyncServer("Session proxy")) {}
+   SessionProxy() {}
 
    Error start()
    {
+      std::string certKey = options().getOverlayOption(kSessionSslCertKeyOption);
+      if (!certKey.empty())
+      {
+         pServer_.reset(new http::SslAsyncServer("Session proxy https", std::string()));
+      }
+      else
+      {
+         pServer_.reset(new http::TcpIpAsyncServer("Session proxy"));
+      }
+
       pServer_->setRequestFilter(boost::bind(&SessionProxy::rootPathRequestFilter, this, _1, _2, _3));
       pServer_->setDefaultHandler(boost::bind(&SessionProxy::handleConnection, this, _1));
 
@@ -56,7 +66,13 @@ public:
             bindPort = reusedPort;
       }
 
-      Error error = pServer_->init("0.0.0.0", bindPort);
+
+      Error error;
+      if (!certKey.empty())
+         error = boost::static_pointer_cast<http::SslAsyncServer>(pServer_)->init(
+                  "0.0.0.0", bindPort, FilePath(options().getOverlayOption(kSessionSslCertOption)), FilePath(certKey));
+      else
+         error = boost::static_pointer_cast<http::TcpIpAsyncServer>(pServer_)->init("0.0.0.0", bindPort);
       if (error)
          return error;
 
@@ -65,7 +81,10 @@ public:
          return error;
 
       std::string boundPort = safe_convert::numberToString(pServer_->localEndpoint().port());
-      std::cout << "Session proxy listening on " << boundPort << std::endl;
+      if (!certKey.empty())
+         std::cout << "Session proxy listening on " << boundPort << " https" << std::endl;
+      else
+         std::cout << "Session proxy listening on " << boundPort << std::endl;
 
       // save the bound port for possible session relaunches - launcher sessions
       // need to rebind to the same port
@@ -148,7 +167,7 @@ private:
       ptrConnection->writeError(error);
    }
 
-   boost::shared_ptr<http::TcpIpAsyncServer> pServer_;
+   boost::shared_ptr<http::AsyncServerImpl<boost::asio::ip::tcp>> pServer_;
 };
 
 static SessionProxy* s_sessionProxy;
