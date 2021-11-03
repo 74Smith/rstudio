@@ -41,7 +41,7 @@ export default class Session extends React.Component<ISessionProps, ISessionStat
   constructor(props: ISessionProps) {
     super(props);
     this.state = {
-      href: '#',
+      href: props.session.url || '#',
       selected: false
     };
 

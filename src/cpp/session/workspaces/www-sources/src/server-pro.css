@@ -1824,6 +1824,7 @@ body {
    font-size: var(--font-large);
    display: block;
 }
+
 .listItem .itemDetails .itemHeader .itemTitleSmall {
    font-size: var(--font-med);
    display: block;

@@ -27,7 +27,7 @@ import Job from './Job';
 import LaunchModal from './LaunchModal';
 import SessionInfo, { ISessionInfoProps } from './SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
-import Model from './client/Model';
+import Model, { LoadModelEvent } from './client/Model';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
@@ -49,6 +49,7 @@ interface IHomepageState {
    jobShow: string;
    suspending: JSONPrimitive;
    modalProps: IModalProps;
+   sessions: ISession[];
    sessionInfoProps: ISessionInfoProps;
 }
 
@@ -91,6 +92,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        jobShow: 'current',
        suspending: {},
        modalProps: {},
+       sessions: props.display.model.sessions,
        sessionInfoProps: { 
          remote: props.remote,
          onDismiss: () => {
@@ -102,46 +104,50 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      props.remote.onError = (error: string) => {
        alertError('Warning', error);
      };
+
+     props.remote.addEventListener('load-model', evt => {
+       const sessions = (evt as LoadModelEvent).model.sessions;
+       const sortedSessions = sessions.sort((x, y) => {
+         return new Date(y.created).valueOf() - new Date(x.created).valueOf();
+       });
+       console.log('load-session');
+       this.setState({ sessions: sortedSessions });
+     });
    }
 
-   public getSessionComponents() {
+   public getSessionComponent(session: ISession) {
      this.sessionIDs = [];
      const model = this.props.display.model;
-     const sortedSessions = model.sessions.sort((x, y) => {
-       return new Date(y.created).getTime() - new Date(x.created).getTime();
-     });
-     return sortedSessions.map((s: ISession): JSX.Element => {
-       const now = new Date().getTime();
-       const suspending = !!this.state.suspending[s.id] && this.state.suspending[s.id] > now;
-       const sessionID = {
-         id: s.id,
-         isR: this.getIsRSession(s),
-         label: s.label,
-         status: Session.sessionStatus(model.launcher_sessions, s, suspending)
-       };
-       this.sessionIDs.push(sessionID);
-       const transitioning = this.props.transitioning.findIndex(c => c === s.id) >= 0;
-       const onRelabel = () => this.relabelSession(sessionID);
-       const onSuspend = () => this.suspendSessions([ sessionID ]);
-       const quit = () => this.shutdownSessions([ sessionID ]);
-       const nav = () => this.navigateSession(s);
-       const info = () => this.sessionInfo(s);
-       return (
-         <Session
-           session={ s }
-           key={ s.id }
-           transitioning={ transitioning }
-           suspending={ suspending }
-           remote={ this.props.remote }
-           launcher={ model.launcher_sessions }
-           onQuit={ quit }
-           onNavigate={ nav }
-           onSuspend={ onSuspend }
-           onRelabel={ onRelabel }
-           onInfo={ info }
-         />
-       );
-     });
+     const now = new Date().getTime();
+     const suspending = !!this.state.suspending[session.id] && this.state.suspending[session.id] > now;
+     const sessionID = {
+       id: session.id,
+       isR: this.getIsRSession(session),
+       label: session.label,
+       status: Session.sessionStatus(model.launcher_sessions, session, suspending)
+     };
+     this.sessionIDs.push(sessionID);
+     const transitioning = this.props.transitioning.findIndex(c => c === session.id) >= 0;
+     const onRelabel = () => this.relabelSession(sessionID);
+     const onSuspend = () => this.suspendSessions([ sessionID ]);
+     const quit = () => this.shutdownSessions([ sessionID ]);
+     const nav = () => this.navigateSession(session);
+     const info = () => this.sessionInfo(session);
+     return (
+       <Session
+         session={ session }
+         key={ session.id }
+         transitioning={ transitioning }
+         suspending={ suspending }
+         remote={ this.props.remote }
+         launcher={ model.launcher_sessions }
+         onQuit={ quit }
+         onNavigate={ nav }
+         onSuspend={ onSuspend }
+         onRelabel={ onRelabel }
+         onInfo={ info }
+       />
+     );
    }
 
    public setJobShow(e: React.MouseEvent<HTMLInputElement>) {
@@ -347,10 +353,10 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        </div>
      );
 
-     const sessionsElem = this.getSessionComponents();
+     const sessionsEls = this.state.sessions.map(session => this.getSessionComponent(session));
 
-     if (sessionsElem.length < 1) {
-       sessionsElem.push(
+     if (sessionsEls.length < 1) {
+       sessionsEls.push(
          <div key="new-session" onClick={ launchEmptyLambda }>
            <SessionTutorial />
          </div>
@@ -526,7 +532,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
                  <div id="sessionsList" className="section extraMarginBottom">
                    { sessionsTitle }
                    <div role="list" aria-labelledby="sessionsListTitle">
-                     { sessionsElem }
+                     { sessionsEls }
                    </div>
                    { model.remaining_sessions <= 0 && (
                      <span>You have reached the maximum allowed number of sessions.</span>
@@ -584,7 +590,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          return;
        }
 
-       this.execRemoteRelabelSession(session.id, JSON.stringify({ label: prompt }));
+       this.execRemoteRelabelSession(session.id, prompt);
      };
 
      // create and show confirmation dialog
@@ -699,10 +705,10 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      return;
    }
 
-   public execRemoteRelabelSession(id: string, data: string) {
+   public execRemoteRelabelSession(id: string, label: string) {
      this.props.remote.relabelSession(
        id,
-       data,
+       label,
        () => {
          this.props.onTransition([ id ]);
        },
