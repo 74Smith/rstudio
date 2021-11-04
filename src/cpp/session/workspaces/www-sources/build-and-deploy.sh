@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # build project
-./node_modules/.bin/webpack "$@"
+node ./webpack-build.mjs
 
 # copy built files to local install
 (cd ./auto-deploy && sudo ./deploy.sh)

@@ -79,8 +79,7 @@ add_custom_command(
       ${NPM}
       "install"
    COMMAND ${CMAKE_COMMAND}
-      -E env PATH="${MODIFIED_PATH}" NODE_OPTIONS=--openssl-legacy-provider
-      ${NPM}
-      "run"
-      "build")
+      -E env PATH="${MODIFIED_PATH}" 
+      ${NODEJS}
+      "./webpack-build.mjs")
 
