@@ -1,7 +1,8 @@
 <!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
 <ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
    xmlns:g="urn:import:com.google.gwt.user.client.ui"
-   xmlns:rw="urn:import:org.rstudio.core.client.widget">
+   xmlns:rw="urn:import:org.rstudio.core.client.widget"
+   xmlns:ra="urn:import:org.rstudio.studio.client.application.ui">
    <ui:style>
       .spaced, .header {
          margin-bottom: 5px;
@@ -19,5 +20,6 @@
       <g:Label styleName="{style.header}" text="Script Paths"></g:Label>
       <rw:FileChooserTextBox styleName="{style.spaced}" ui:field="file_"></rw:FileChooserTextBox>
       <rw:DirectoryChooserTextBox styleName="{style.spaced}" ui:field="dir_"></rw:DirectoryChooserTextBox>
+      <ra:RVersionSelectWidget styleName="{style.spaced}" ui:field="rVersion_"></ra:RVersionSelectWidget>
    </g:VerticalPanel>
 </ui:UiBinder>
