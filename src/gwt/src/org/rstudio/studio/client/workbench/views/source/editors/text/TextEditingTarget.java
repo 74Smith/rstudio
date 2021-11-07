@@ -158,6 +158,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditing
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceAfterCommandExecutedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceFold;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Mode.InsertChunkInfo;
+import org.rstudio.studio.client.workbench.views.source.editors.text.assist.RChunkHeaderParser;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Range;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Token;
@@ -201,6 +202,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 public class TextEditingTarget implements
                                   EditingTarget,
@@ -265,7 +267,7 @@ public class TextEditingTarget implements
                             List<String> values,
                             List<String> extensions,
                             String selected);
-      void setQuartoFormatOptions(TextFileType fileType, boolean showRmdFormatMenu, List<String> formats);
+      void setQuartoFormatOptions(TextFileType fileType, boolean showRmdFormatMenu, List<String> formats, boolean isBook);
       HandlerRegistration addRmdFormatChangedHandler(
             RmdOutputFormatChangedEvent.Handler handler);
 
@@ -2009,9 +2011,20 @@ public class TextEditingTarget implements
          public void onRmdOutputFormatChanged(RmdOutputFormatChangedEvent event)
          {
             if (event.isQuarto())
-               setQuartoFormat(event.getFormat());
+            {
+               if (event.isQuartoBook())
+               {
+                  renderRmd(event.getFormat(), null);
+               }
+               else
+               {
+                  setQuartoFormat(event.getFormat());
+               }
+            }
             else
+            {
                setRmdFormat(event.getFormat());
+            }
          }
       });
 
@@ -4790,10 +4803,16 @@ public class TextEditingTarget implements
          {
             view_.setIsNotShinyFormat();
             
-            List<String> formats = getQuartoOutputFormats();
+            QuartoConfig quartoConfig = session_.getSessionInfo().getQuartoConfig();
+            boolean quartoBookDoc = QuartoHelper.isQuartoBookDoc(
+               docUpdateSentinel_.getPath(), 
+               quartoConfig
+            );
+            List<String> formats = quartoBookDoc ? Arrays.asList(quartoConfig.project_formats) : getQuartoOutputFormats();
             view_.setQuartoFormatOptions(fileType_, 
                                          getCustomKnit().length() == 0,
-                                         formats);
+                                         formats,
+                                         quartoBookDoc);
          }
         
       }
@@ -6117,6 +6136,30 @@ public class TextEditingTarget implements
       status.append(" File name ").append(name);
       return status.toString();
    }
+   
+   public String getEngineForRow(int row)
+   {
+      String line = getDocDisplay().getLine(row);
+      Map<String, String> options = RChunkHeaderParser.parse(line);
+      String engine = StringUtil.stringValue(options.get("engine"));
+      return engine;
+   }
+   
+   private boolean hasREngineChunks()
+   {
+      JsArray<Scope> tree = docDisplay_.getScopeTree();
+      for (int i=0; i<tree.length(); i++) 
+      {
+         Scope scope = tree.get(i);
+         if (scope.isChunk())
+         {  
+            int row = scope.getPreamble().getRow();
+            if (getEngineForRow(row).toLowerCase().equals("r"))
+               return true;
+         }
+      }
+      return false;
+   }
 
    private boolean isRChunk(Scope scope)
    {
@@ -6133,6 +6176,7 @@ public class TextEditingTarget implements
       // collect those here.
       return engine.equals("r");
    }
+   
 
    private boolean isExecutableChunk(final Scope chunk)
    {
@@ -6775,8 +6819,13 @@ public class TextEditingTarget implements
    {
       renderRmd(null);
    }
-
+   
    void renderRmd(final String paramsFile)
+   {
+      renderRmd(null, paramsFile);
+   }
+
+   void renderRmd(final String format, final String paramsFile)
    {
       if (extendedType_ != SourceDocument.XT_QUARTO_DOCUMENT)
          events_.fireEvent(new RmdRenderPendingEvent(docUpdateSentinel_.getId()));
@@ -6809,7 +6858,7 @@ public class TextEditingTarget implements
                   rmarkdownHelper_.renderRMarkdown(
                      docUpdateSentinel_.getPath(),
                      docDisplay_.getCursorPosition().getRow() + 1,
-                     null,
+                     format,
                      docUpdateSentinel_.getEncoding(),
                      paramsFile,
                      asTempfile,
@@ -6826,23 +6875,42 @@ public class TextEditingTarget implements
             // see if we should be using quarto preview
             String quartoFormat = useQuartoPreview();
             if (quartoFormat != null)
-            {               
-               // quarto preview can reject the preview (e.g. if it turns
-               // out this file is part of a website or book project)
-               server_.quartoPreview(
-                  docUpdateSentinel_.getPath(), 
-                  quartoFormat, 
-                  isQuartoRevealJs(quartoFormat) ? presentationEditorLocation() : null,
-                  new SimpleRequestCallback<Boolean>() {
-                     @Override
-                     public void onResponseReceived(Boolean previewed)
-                     {
-                        if (!previewed) 
-                        {
-                           renderCmd.execute();
-                        }
-                     }
-                  });
+            {    
+               // command to execute quarto preview
+               Command quartoPreviewCmd = new Command() {
+                  @Override
+                  public void execute()
+                  {
+                     // quarto preview can reject the preview (e.g. if it turns
+                     // out this file is part of a website or book project)
+                     server_.quartoPreview(
+                        docUpdateSentinel_.getPath(), 
+                        quartoFormat, 
+                        isQuartoRevealJs(quartoFormat) ? presentationEditorLocation() : null,
+                        new SimpleRequestCallback<Boolean>() {
+                           @Override
+                           public void onResponseReceived(Boolean previewed)
+                           {
+                              if (!previewed) 
+                              {
+                                 renderCmd.execute();
+                              }
+                           }
+                        });
+                     
+                  }
+               };
+               
+               // require rmarkdown if this document has R chunks
+               if (hasREngineChunks())
+               {
+                  rmarkdownHelper_.withRMarkdownPackage("Rendering Quarto Knitr Documents", 
+                                                        quartoPreviewCmd);
+               }
+               else
+               {
+                  quartoPreviewCmd.execute();
+               }
             }
             else
             {
@@ -6941,7 +7009,7 @@ public class TextEditingTarget implements
    
    private String useQuartoPreview()
    {
-      if (session_.getSessionInfo().getQuartoConfig().installed &&
+      if (session_.getSessionInfo().getQuartoConfig().enabled &&
           (extendedType_ == SourceDocument.XT_QUARTO_DOCUMENT) && 
           !isShinyDoc() && !isRmdNotebook() && !isQuartoWebsiteDoc())
       {  
