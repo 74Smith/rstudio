@@ -183,19 +183,13 @@ export default class Session extends React.Component<ISessionProps, ISessionStat
            ) : null;
 
     const sessionLink =
-         this.state.href !== '#' ? (
-           <a className="itemTitle" href={ this.state.href } title={ nameFormatted }>
-             { truncName }
-           </a>
-         ) : (
-           <a className="itemTitle" href="#" title={ nameFormatted } onClick={ this.navigate }>
-             { truncName }
-           </a>
-         );
+      <a className="itemTitle" href="#" title={ nameFormatted } onClick={ this.navigate }>
+        { truncName }
+      </a>;
 
     return (
       <div role="listitem" aria-label={ nameFormatted } className={ transitionClass }>
-        <div className={ `listItem navigable ${newOutline}` } onClick={ this.navigate }>
+        <div className={ `listItem navigable ${newOutline}` } onClick={ this.showInfo }>
           <div className={ iconClass } />
           <div className="itemDetails">
             <div className="itemHeader">
@@ -267,7 +261,7 @@ export default class Session extends React.Component<ISessionProps, ISessionStat
     e.stopPropagation();
   }
 
-  public showInfo(e: React.MouseEvent<HTMLButtonElement>) {
+  public showInfo<Type>(e: React.MouseEvent<Type>) {
     this.props.onInfo(this.props.session);
     e.stopPropagation();
   }

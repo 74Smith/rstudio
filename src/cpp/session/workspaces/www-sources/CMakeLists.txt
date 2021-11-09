@@ -16,53 +16,8 @@
 cmake_minimum_required(VERSION 3.4.3)
 project(RSW_HOMEPAGE)
 
-if(NOT DEFINED RSTUDIO_NODE_VERSION)
-   set(RSTUDIO_NODE_VERSION "14.17.5")
-endif()
-if(DEFINED ENV{RSTUDIO_NODE_VERSION})
-   set(RSTUDIO_NODE_VERSION $ENV{RSTUDIO_NODE_VERSION})
-endif()
-
-# Detect node.js and yarn; prefer versions supplied by the dependency
-# scripts but fall back to whatever is found on path.
-find_program(NODEJS
-   NAMES node
-   PATH_SUFFIXES "bin"
-   NO_DEFAULT_PATH
-   PATHS "/opt/rstudio-tools/dependencies/common/node/${RSTUDIO_NODE_VERSION}"
-         "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../dependencies/common/node/${RSTUDIO_NODE_VERSION}")
-
-if(NOT NODEJS)
-   # fall back on any available node.js
-   find_program(NODEJS NAMES node)
-endif()
-
-if(NODEJS)
-   message(STATUS "Using node.js: ${NODEJS}")
-else()
-   message(FATAL_ERROR "node.js not found (required)")
-endif()
-
-find_program(NPM
-   NAMES npm
-   PATH_SUFFIXES "bin"
-   NO_DEFAULT_PATH 
-   PATHS "/opt/rstudio-tools/dependencies/node/${RSTUDIO_NODE_VERSION}"
-         "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../dependencies/common/node/${RSTUDIO_NODE_VERSION}")
-
-if (NOT NPM)
-   find_program(NPM NAMES npm)
-endif()
-
-if(NPM)
-   message(STATUS "Using npm: ${NPM}")
-else()
-   message(STATUS "npm not found (required for rsw-homepage)")
-   set(NPM npm)
-endif()
-
-get_filename_component(NODEJS_PATH ${NODEJS} DIRECTORY CACHE)
-get_filename_component(NPM_PATH ${NPM} DIRECTORY CACHE)
+# defines NODEJS, NODEJS_PATH, NPM, NPM_PATH
+include("${CMAKE_CURRENT_LIST_DIR}/../../../../node/CMakeNodeTools.txt")
 
 # ensure yarn and node are on the path
 set(MODIFIED_PATH "${NODEJS_PATH}:${NPM_PATH}:$ENV{PATH}")

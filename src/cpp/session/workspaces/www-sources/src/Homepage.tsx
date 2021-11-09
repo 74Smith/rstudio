@@ -110,7 +110,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        const sortedSessions = sessions.sort((x, y) => {
          return new Date(y.created).valueOf() - new Date(x.created).valueOf();
        });
-       console.log('load-session');
        this.setState({ sessions: sortedSessions });
      });
    }
@@ -785,15 +784,17 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
                return;
              }
              this.launchModal.current.resumeSession(session);
-           } else {
+           } else if (session.url) {
              // show session information otherwise
-             this.sessionInfo(session);
+             window.location.href = session.url;
            }
          },
          (error: string) => {
            alertError('Session Navigation Warning', error);
          }
        );
+     } else if (session.running && session.url) {
+       window.location.href = session.url;
      }
    }
 
