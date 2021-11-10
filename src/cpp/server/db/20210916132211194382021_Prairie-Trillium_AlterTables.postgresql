@@ -1,28 +1,18 @@
-/* Stores users of RStudio Server */
-CREATE TABLE IF NOT EXISTS licensed_users(
 
-   /* The username associated with the user */
-   user_name text NOT NULL,
+/* Drop the active_session_metadata -> licensed_users fk CONSTRAINT */
+ALTER TABLE IF EXISTS active_session_metadata DROP CONSTRAINT fk_user;
 
-   /* Always false column, to keep the order the same as in Workbench */
-   locked boolean NOT NULL DEFAULT 0,
+ALTER TABLE licensed_users DROP CONSTRAINT licensed_users_pkey;
 
-   /* The date time when the user last signed in */
-   last_sign_in text NOT NULL,
+ALTER TABLE licensed_users 
+   ADD COLUMN IF NOT EXISTS user_id integer NOT NULL DEFAULT -1,
+   ADD COLUMN IF NOT EXISTS id integer NOT NULL,
+   ADD PRIMARY KEY(id);
 
-   /* Always false column, to keep the order the same as in Workbench */
-   is_admin boolean NOT NULL DEFAULT 0,
-
-   /* The Posix/Operating-System-Level ID of the user */
-   user_id integer NOT NULL DEFAULT -1,
-
-   /* Auto incrementing ID for each user for internal FK relationships. */
-   id integer NOT NULL,
-
-   /* Add Primary Key */
-   PRIMARY KEY(id)
-
-);
+ALTER TABLE IF EXISTS active_session_metadata ADD CONSTRAINT 
+   fk_user FOREIGN KEY (user_id) 
+   REFERENCES licensed_users(id) 
+   ON DELETE CASCADE;
 
 /* Stores metadata about actvie sessions */ 
 CREATE TABLE IF NOT EXISTS active_session_metadata(
