@@ -33,6 +33,10 @@ public class RVersionsInfo extends JavaScriptObject
       return this.r_home_dir;
    }-*/;
    
+   public final native String getRVersionPath() /*-{
+      return this.r_version_path;
+   }-*/;
+
    public final native String getRVersionModule() /*-{
       return this.r_version_module;
    }-*/;

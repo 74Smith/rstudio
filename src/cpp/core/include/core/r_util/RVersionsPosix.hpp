@@ -41,6 +41,7 @@ public:
       : number_(number), environment_(environment)
    {
       setLabel(std::string());
+      setPath(std::string());
       setModule(std::string());
       setPrelaunchScript(std::string());
       setRepo(std::string());
@@ -71,6 +72,13 @@ public:
    {
       label_ = label;
       core::system::setenv(&environment_, "RSTUDIO_R_VERSION_LABEL", label);
+   }
+
+   const std::string& path() const { return path_; }
+   void setPath(const std::string& module)
+   {
+      path_ = path;
+      core::system::setenv(&environment_, "RSTUDIO_R_PATH", module);
    }
 
    const std::string& module() const { return module_; }
@@ -127,6 +135,7 @@ private:
    std::string number_;
    core::system::Options environment_;
    std::string label_;
+   std::string path_;
    std::string module_;
    std::string prelaunchScript_;
    std::string repo_;

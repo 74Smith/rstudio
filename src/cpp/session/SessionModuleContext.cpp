@@ -1860,6 +1860,12 @@ std::string rHomeDir()
    return rVersionHome;
 }
 
+std::string rVersionPath()
+{
+   std::string path = system::getenv("RSTUDIO_R_PATH");
+   return path;
+}
+
 std::string rVersionModule()
 {
    std::string module = system::getenv("RSTUDIO_R_MODULE");

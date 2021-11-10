@@ -45,6 +45,7 @@ void rVersionToJson(const r_util::RVersion& version,
    (*pObj)["version"] = version.number();
    (*pObj)["label"] = version.label();
    (*pObj)["r_home"] = version.homeDir().getAbsolutePath();
+   (*pObj)["path"] = version.path();
    (*pObj)["module"] = version.module();
 }
 
@@ -135,6 +136,7 @@ json::Object rVersionsInfo()
    // current R version
    rVersionsInfoJson["r_version"] = module_context::rVersion();
    rVersionsInfoJson["r_version_label"] = module_context::rVersionLabel();
+   rVersionsInfoJson["r_version_path"] = module_context::rVersionPath();
    rVersionsInfoJson["r_version_module"] = module_context::rVersionModule();
    rVersionsInfoJson["r_home_dir"] = module_context::rHomeDir();
 
