@@ -1,5 +1,5 @@
 
-/* drop the active_session_metadata -> licensed_users fk CONSTRAINT */
+/* Drop the active_session_metadata -> licensed_users fk CONSTRAINT */
 ALTER TABLE IF EXISTS active_session_metadata DROP CONSTRAINT fk_user;
 
 ALTER TABLE licensed_users DROP CONSTRAINT licensed_users_pkey;
