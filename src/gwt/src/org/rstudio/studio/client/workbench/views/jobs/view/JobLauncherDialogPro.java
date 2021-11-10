@@ -166,7 +166,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       }
 
       RVersionSpec rVersion = envControls_.getRVersion();
-      if (rVersion != null && rVersion.getRHome() != null)
+      if (rVersion != null && !StringUtil.isNullOrEmpty(rVersion.getRHome()))
       {
          rCommand += rVersion.getRHome() + "/bin/";
       }
