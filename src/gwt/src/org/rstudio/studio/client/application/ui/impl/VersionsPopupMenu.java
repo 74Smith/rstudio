@@ -48,7 +48,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
    public VersionsPopupMenu(SessionInfo sessionInfo, 
                             Widget separator,
                             EventBus eventBus,
-                            String identifier)
+                            String labelId)
    {
       super();
       separator_ = separator;
@@ -63,7 +63,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
             this, 
             true);
       toolbarButton_.addStyleName(RES.styles().button());
-      ElementIds.assignElementId(toolbarButton_, identifier);
+      toolbarButton_.setLabelId(labelId);
 
       // update UI
       update(sessionInfo.getRVersionsInfo());
