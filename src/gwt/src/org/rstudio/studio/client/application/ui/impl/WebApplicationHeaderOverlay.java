@@ -15,6 +15,7 @@
 
 package org.rstudio.studio.client.application.ui.impl;
 
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.SessionServer;
@@ -104,7 +105,7 @@ public class WebApplicationHeaderOverlay
       // R versions (global toolbar)
       Widget separator = context.addProjectRightCommandSeparator();
       versionsPopupMenu_ =
-            new VersionsPopupMenu(sessionInfo, separator, eventBus_);
+            new VersionsPopupMenu(sessionInfo, separator, eventBus_, ElementIds.VERSIONS_POPUP_MENU);
       context.addProjectRightCommand(
             versionsPopupMenu_.getToolbarButton());
    }
@@ -209,7 +210,7 @@ public class WebApplicationHeaderOverlay
       // R versions (alternate display in header)
       Widget altSeparator = context.addRightCommandSeparator();
       altVersionsMenu_ =
-            new VersionsPopupMenu(sessionInfo, altSeparator, eventBus_);
+            new VersionsPopupMenu(sessionInfo, altSeparator, eventBus_, ElementIds.VERSIONS_POPUP_MENU + "_header");
       ToolbarButton altButton = altVersionsMenu_.getToolbarButton();
       Style btnStyle = altButton.getElement().getStyle();
       if (BrowseCap.isFirefox())
