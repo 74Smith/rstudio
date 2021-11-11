@@ -75,10 +75,10 @@ public:
    }
 
    const std::string& path() const { return path_; }
-   void setPath(const std::string& module)
+   void setPath(const std::string& path)
    {
       path_ = path;
-      core::system::setenv(&environment_, "RSTUDIO_R_PATH", module);
+      core::system::setenv(&environment_, "RSTUDIO_R_PATH", path);
    }
 
    const std::string& module() const { return module_; }

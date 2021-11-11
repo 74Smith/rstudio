@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.JsArray;
 
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.SessionServerPathMapping;
@@ -166,9 +167,23 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       }
 
       RVersionSpec rVersion = envControls_.getRVersion();
+      if (rVersion != null)
+      {
+         if (!StringUtil.isNullOrEmpty(rVersion.getModule()))
+         {
+            rCommand += "module load " + rVersion.getModule() + " && ";
+         }
+         else if (!StringUtil.isNullOrEmpty(rVersion.getPath()))
+         {
+            rCommand += rVersion.getPath() + "/bin/";
+         }
+         else if (!StringUtil.isNullOrEmpty(rVersion.getRHome()))
+         {
+            rCommand += rVersion.getRHome() + "/bin/";
+         }
+      }
       if (rVersion != null && !StringUtil.isNullOrEmpty(rVersion.getRHome()))
       {
-         rCommand += rVersion.getRHome() + "/bin/";
       }
       rCommand += "R --slave --no-save --no-restore";
 
@@ -203,6 +218,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       else
          jobSpec.args = new String[]{};
 
+      Debug.logToConsole("R Command: " + rCommand);
       return jobSpec;
    }
 
