@@ -30,6 +30,7 @@ import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.launcher.model.Container;
+import org.rstudio.studio.client.launcher.model.EnvironmentValue;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 
@@ -171,7 +172,13 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       {
          if (!StringUtil.isNullOrEmpty(rVersion.getModule()))
          {
-            rCommand += "module load " + rVersion.getModule() + " && ";
+            EnvironmentValue module = new EnvironmentValue();
+            module.name = "RSTUDIO_R_MODULE";
+            module.value = rVersion.getModule();
+            jobSpec.setEnvironmentValue(module);
+            rCommand += "if test -e /etc/profile; then source /etc/profile; fi; ";
+            rCommand += "if test -e '${RSTUDIO_R_MODULE_SCRIPT}' ; then source '${RSTUDIO_R_MODULE_SCRIPT}'; fi && ";
+            rCommand += "module load " + rVersion.getModule() + "; ";
          }
          else if (!StringUtil.isNullOrEmpty(rVersion.getPath()))
          {

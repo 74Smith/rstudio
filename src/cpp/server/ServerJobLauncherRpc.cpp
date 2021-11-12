@@ -13,6 +13,7 @@
  *
  */
 
+#include "shared_core/json/Json.hpp"
 #define RSTUDIO_DEBUG_MACROS_DISABLED
 
 #include "ServerJobLauncherRpc.hpp"
@@ -1055,6 +1056,33 @@ void submitJobRpc(const std::string& username,
       return;
    }
 
+   json::Array environmentArray;
+   error = json::getOptionalParam(job, "environment", json::Array(), &environmentArray);
+   for (const json::Value& val : environmentArray)
+   {
+      const json::Object& obj = val.getObject();
+
+      std::string name;
+      std::string value;
+      
+      error = json::readObject(obj, "name", name, "value", value);
+
+      if (name == "RSTUDIO_R_MODULE")
+      {
+         FilePath shInitScript = getServerPathOption(kServerModulesBinPath);
+         FilePath bashInitScript = shInitScript.getParent().completeChildPath("bash");
+         if (bashInitScript.exists())
+         {
+            json::Object envObj;
+            envObj["name"] = "RSTUDIO_R_MODULE_SCRIPT";
+            envObj["value"] = bashInitScript.getAbsolutePath();
+            environmentArray.push_back(envObj);
+            job["environment"] = environmentArray;
+         }
+         break;
+      }
+   }
+  
    submitJob(username, pConnection, job, true /*applyConfigSettings*/);
 }
 
