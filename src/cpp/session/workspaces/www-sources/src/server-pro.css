@@ -1825,6 +1825,10 @@ body {
    display: block;
 }
 
+span.itemTitle {
+  color: var(--lt-r-blue);
+}
+
 .listItem .itemDetails .itemHeader .itemTitleSmall {
    font-size: var(--font-med);
    display: block;

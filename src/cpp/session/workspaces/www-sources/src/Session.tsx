@@ -183,13 +183,13 @@ export default class Session extends React.Component<ISessionProps, ISessionStat
            ) : null;
 
     const sessionLink =
-      <a className="itemTitle" href="#" title={ nameFormatted } onClick={ this.navigate }>
+      <span className="itemTitle" title={ nameFormatted }>
         { truncName }
-      </a>;
+      </span>;
 
     return (
       <div role="listitem" aria-label={ nameFormatted } className={ transitionClass }>
-        <div className={ `listItem navigable ${newOutline}` } onClick={ this.showInfo }>
+        <div className={ `listItem navigable ${newOutline}` } onClick={ this.navigate }>
           <div className={ iconClass } />
           <div className="itemDetails">
             <div className="itemHeader">
