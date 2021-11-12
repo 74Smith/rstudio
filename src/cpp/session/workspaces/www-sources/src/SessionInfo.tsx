@@ -41,20 +41,17 @@ export default function SessionInfo({
   const [ jobError, setJobError ] = useState('');
 
   useEffect(() => {
-    if (!session) {
+    if (session && !remote) {
+      if (Array.isArray(session.jobs)) {
+        setJobs(
+          session.jobs.sort((a: IJob, b: IJob) =>
+            new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
+          )
+        );
+      }
       return;
     }
 
-    if (Array.isArray(session.jobs)) {
-      setJobs(
-        session.jobs.sort((a: IJob, b: IJob) =>
-          new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
-        )
-      );
-    }
-  }, [ session ]);
-
-  useEffect(() => {
     if (!session) {
       return;
     }
@@ -62,7 +59,11 @@ export default function SessionInfo({
     remote.getSessionJobs(
       session,
       (result: ISessionJobResult) => {
-        setJobs(result.jobs);
+        setJobs(
+          result.jobs.sort((a: IJob, b: IJob) =>
+            new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
+          )
+        );
       },
       (error: string) => {
         setJobs([]);
