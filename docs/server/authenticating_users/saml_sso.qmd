@@ -26,7 +26,10 @@ SAML authentication still requires [PAM Sessions](../r_sessions/pam_sessions.qmd
 
 ### Configuring SAML
 
-The easiest way to setup SAML authentication is to first configure RStudio with metadata from your IdP, then configure the IdP to point to the RStudio server's URL and configure additional settings. The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for RStudio to make the second step of the configuration easier.
+The easiest way to setup SAML authentication is to first configure RStudio with metadata from your IdP, then configure the IdP to point to the RStudio server's URL and configure additional settings.
+
+The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for RStudio to make the second step of the configuration easier. For more information on configuring Okta, [OneLogin](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/onelogin_saml/), [Azure](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/azure_ad_saml/), please see [Configuring SAML in RStudio Workbench
+](https://docs.rstudio.com/rsw/configuration/authentication/saml/)
 
 For other IdPs that require more than basic interoperable SAML, see the [Advanced Options] section to be sure your IdP is supported.
 
