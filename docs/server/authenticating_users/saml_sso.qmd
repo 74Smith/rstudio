@@ -277,16 +277,16 @@ When using path-rewriting proxies, it's also recommended to use either the heade
 www-root-path=/rstudio
 ```
 
-If none of the headers above are set by the proxy, RStudio will redirect back to the address present in the `Host` header and it will determine the protocol from rserver.conf's ssl-enabled setting. Use a value of 1 for https and 0 for http.
+If none of the headers above are set by the proxy, RStudio will redirect back to the address present in the `Host` header and it will determine the protocol from rserver.conf's `ssl-enabled` setting. Use a value of `1` for `https` and `0` for `http`.
 
-If you are running behind a proxy, it's possible that the proxy terminates the SSL connection. That means that the SAML URL should use https but rserver.conf will have ssl-enabled=0. In that case, you can directly configure the SAML base URI by setting `auth-sp-saml-base-uri` in rserver.conf:
+If you are running behind a proxy, it's possible that the proxy terminates the SSL connection. That means that the SAML URL should use `https` but rserver.conf will have `ssl-enabled=0`. In that case, you can directly configure the SAML base URI by setting `auth-sp-saml-base-uri` in `rserver.conf`:
 
 ```ini
 # /etc/rstudio/rserver.conf
 auth-saml-sp-base-uri=https://testdomain.com/rstudio/
 ```
 
-You can in general use this setting to specify the external base URL to be used in the /saml/metadata for when the www-root-path, and ssl-enabled settings, along with the request headers do not match your proxy server's configuration.
+In general, you can use this setting to specify the external base URL to be used in the `/saml/metadata` for when the `www-root-path` and `ssl-enabled` settings, along with the request headers, do not match your proxy server's configuration.
 
 ### Outgoing Proxies
 

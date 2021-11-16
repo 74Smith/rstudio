@@ -6,9 +6,9 @@ aliases:
 
 ### Overview
 
-RStudio Workbench runs a fully managed Nginx HTTP server that can be customized for SSL, security and more. It's configured from settings in rserver.conf (e.g. enable-ssl, www-address) and can be customized with additional Nginx directives. See [Customizing Default Proxy] for more info on customizing the built-in proxy server. 
+RStudio Workbench runs a fully managed Nginx HTTP server that can be customized for SSL, security and more. It is configured from settings in rserver.conf (e.g. enable-ssl, www-address) and can be customized with additional Nginx directives. See [Customizing Default Proxy] for more info on customizing the built-in proxy server. 
 
-Even with a built-in server, it's common for customers to also use an external proxy server that runs in front of RStudio Workbench, for security, to bridge firewalls, or to leverage an existing IT proxy server. This section describes how to configure an external proxy server to proxy traffic to/from RStudio Workbench.
+Even with a built-in Nginx server, it's common for customers to also use an external proxy server that runs in front of RStudio Workbench for security, to bridge firewalls, or to leverage an existing IT proxy server. This section describes how to configure an external proxy server to proxy traffic to and from RStudio Workbench.
 
 If you are installing a new [Apache](http://httpd.apache.org/) or [Nginx](http://nginx.org/en/) proxy server, see the complete examples for [Nginx Configuration] and [Apache Configuration] for a quicker start. These step-by-step instructions allow you to customize those examples or update an existing proxy server's configuration.
 
@@ -24,50 +24,50 @@ The proxy pass directive controls which URLs are forwarded to RStudio Workbench.
 
 Here's the proxy_pass directive for Nginx with the /rstudio prefix and enable-ssl=0:
 
-```r
-    location /rstudio {
-      # Removes /rstudio from the URL
-      rewrite ^/rstudio(.*)$ /$1 break;
-      proxy_pass http://localhost:8787;
-      # other directives go here
-    }
+```tcl
+location /rstudio {
+    # Removes /rstudio from the URL
+    rewrite ^/rstudio(.*)$ /$1 break;
+    proxy_pass http://localhost:8787;
+    # other directives go here
+}
 ```
 
 or for Nginx with no prefix:
 
-```r
-    location / {
-      proxy_pass http://localhost:8787;
-      # other directives go here
-    }
+```tcl
+location / {
+    proxy_pass http://localhost:8787;
+    # other directives go here
+}
 ```
 
 For Apache with the /rstudio prefix:
 
-```r
-    RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
-    ProxyPass /rstudio/ http://localhost:8787/
+```tcl
+RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
+ProxyPass /rstudio/ http://localhost:8787/
 ```
 
 or for Apache with no prefix:
 
-```r
-    ProxyPass / http://localhost:8787/
+```tcl
+ProxyPass / http://localhost:8787/
 ```
 
 #### Set HTTP Headers
 
-To properly generate redirect URLs and cookie domain paths, RStudio needs the external proxy server's host name, port, protocol and optional path prefix in order to generate externally resolveable URLs, like those used in a location redirect for HTTP. 
+To properly generate externally resolvable redirect URLs and cookie domain paths, RStudio needs the external proxy server's host name, port, protocol and optional path prefix. These should be similar to those used in a location redirect for HTTP. 
 
 ##### Hostname and Port
 
-By default, RStudio obtains the hostname and port from the standard HTTP Host header. This value is set by the browser and forwarded to RStudio but it's important to set it in the proxy configuration as well. Those headers are optional in HTTP and resetting them prevents tampering from the browser, and prevents the proxy server from rewriting the Host header to the internal hostname. It's usually possible to add a set header directive to the proxy server configuration that sets Host to the correct, external hostname. Add the ":serverport" suffix if not using default ports for http/https. 
+By default, RStudio obtains the hostname and port from the standard HTTP Host header. This value is set by the browser and forwarded to RStudio but it's important to set it in the proxy configuration as well. Those headers are optional in HTTP and resetting them prevents tampering from the browser, and prevents the proxy server from rewriting the Host header to the internal hostname. It's usually possible to add a `Set-Header` directive to the proxy server configuration that sets Host to the correct external hostname. Add the `:serverport` suffix if you are not using default ports for `http`/`https`. 
 
 ##### Server Protocol
 
-If the proxy server is configured for SSL and RStudio is not, set the ```X-Forwarded-Proto``` header to ```https```. 
+If the proxy server is configured for SSL and RStudio is not the ```X-Forwarded-Proto``` header should be set to ```https```. 
 
-Otherwise, when RStudio performs a redirect it will change the browser location bar to use the correct server but with the wrong protocol. In this case, the login page will redirect back to ```http://servername``` instead of ```https://servername```. 
+This will prevent RStudio from changing the protocol of generated URLs from ```https``` to ```http``` when  it performs a redirect. For example, if the header is not set the login page will redirect back to ```http://servername``` instead of ```https://servername```. 
 
 ##### Path Prefix
 
@@ -90,16 +90,16 @@ RStudio supports other HTTP headers as alternative ways to inform it of the host
 To set all of the values with one header, use:
 
 ```r
-X-RStudio-Request  protocol:://server-name:server-port/path-prefix
+X-RStudio-Request  protocol://server-name:server-port/path-prefix
 ```
 
 For example:
 
 ```r
-X-RStudio-Request  https:://www.example.com:8787/rstudio
+X-RStudio-Request  https://www.example.com:8787/rstudio
 ```
 
-Just as with ```X-Forwarded-Proto```, if your proxy server already sets the headers ```X-Forwarded-Host``` and ```X-Forwarded-Port``` they can be used to ensure RStudio redirects to the correct hostname and port.
+Just as with ```X-Forwarded-Proto```, if your proxy server already sets the headers ```X-Forwarded-Host``` and ```X-Forwarded-Port``` they can be used to ensure RStudio redirects to the correct hostname and port, respectively.
 
 Similarly RStudio supports the standard ```Forwarded``` header for retrieving the host= and proto= fields.
 

@@ -6,7 +6,7 @@ aliases:
 
 You can configure RStudio Workbench to participate in an existing web-based single-sign-on authentication scheme using proxied authentication. In this configuration all traffic to RStudio Workbench is handled by a proxy server which also handles user authentication. You must configure a firewall or other mechanism to ensure end-user traffic cannot reach RStudio Workbench directly. 
 
-That allows RStudio Workbench to trust a special HTTP header indicating the username making requests. It will launch and direct traffic to an R session owned by that user.
+The fact that RStudio Workbench can only receive traffic from the aforementioned proxied server allows it to trust a special HTTP header indicating the username making requests. It will launch and direct traffic to an R session owned by that user.
 
 The user must have a local system account on the server. You should set up local system accounts manually and then map authenticating users to these accounts.
 
@@ -99,7 +99,7 @@ When using proxied authentication, RStudio trusts that the proxy server is the o
 
 Using the default header name `X-RStudio-Username` may create a security problem if code running behind the proxy (e.g., code within R sessions) can form requests directly back to the RStudio Workbench server. In that case, code running in the session from one trusted user could be used to impersonate another (by simply inserting the header in their request).
 
-To prevent this, these loopback requests see the [Preventing Internal Access] section below.
+To prevent these loopback requests see the [Preventing Internal Access] section below.
 
 It's also recommended to specify a custom header name which is kept secret from end users. This is done by creating a special configuration file (`/etc/rstudio/secure-proxy-user-header`) that contains the name of the header, and then setting it's file permissions so that it's not readable by normal users. For example:
 
