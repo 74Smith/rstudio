@@ -350,7 +350,7 @@ For Apache, if you are setting the Host header, you must enable the option:
 ProxyPreserveHost On
 ```
 
-Otherwise, the proxy server will always change the Host header and RSW URLs will need a RewriteRule to convert them to external URLs.
+RStudio relies on the Host header matching what the browser sees. If ProxyPreserveHost is Off, the server and port are changed in the Host header and URLs will point to the wrong server and port.
 
 In the examples below, change `example.com:80` to the `hostname:port` users will use to access your site and change `localhost:8787` to the `hostname:port` of your RSW server.
 
