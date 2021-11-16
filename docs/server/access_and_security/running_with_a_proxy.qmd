@@ -6,7 +6,7 @@ aliases:
 
 ### Overview
 
-RStudio Workbench runs a fully managed Nginx HTTP server that can be customized for SSL, security and more. It is configured from settings in rserver.conf (e.g. enable-ssl, www-address) and can be customized with additional Nginx directives. See [Customizing Default Proxy] for more info on customizing the built-in proxy server. 
+RStudio Workbench runs a fully managed Nginx HTTP server that can be customized for SSL, security and more. It is configured from settings in rserver.conf (e.g. ssl-enabled, www-address) and can be customized with additional Nginx directives. See [Customizing Default Proxy] for more info on customizing the built-in proxy server. 
 
 Even with a built-in Nginx server, it's common for customers to also use an external proxy server that runs in front of RStudio Workbench for security, to bridge firewalls, or to leverage an existing IT proxy server. This section describes how to configure an external proxy server to proxy traffic to and from RStudio Workbench.
 
@@ -20,9 +20,9 @@ If you are installing a new [Apache](http://httpd.apache.org/) or [Nginx](http:/
 
 #### Add a Proxy Pass Directive
 
-The proxy pass directive controls which URLs are forwarded to RStudio Workbench. If the proxy server is shared with other applications, choose a path prefix that identifies RStudio requests, e.g. `/rstudio`. Otherwise, for a dedicated proxy server, send all requests to RStudio by specifying a location of `/`. The proxy pass directive requires the host name or ip address of RStudio Workbench. In the examples below, replace localhost with RStudio's host name or ip address when the proxy server is not local. The proxy pass directive also requires a protocol in the target URL. Use https when RStudio itself has SSL enabled (with the setting enable-ssl=1 in rserver.conf), otherwise use http.
+The proxy pass directive controls which URLs are forwarded to RStudio Workbench. If the proxy server is shared with other applications, choose a path prefix that identifies RStudio requests, e.g. `/rstudio`. Otherwise, for a dedicated proxy server, send all requests to RStudio by specifying a location of `/`. The proxy pass directive requires the host name or ip address of RStudio Workbench. In the examples below, replace localhost with RStudio's host name or ip address when the proxy server is not local. The proxy pass directive also requires a protocol in the target URL. Use https when RStudio itself has SSL enabled (with the setting ssl-enabled=1 in rserver.conf), otherwise use http.
 
-Here's the proxy_pass directive for Nginx with the /rstudio prefix and enable-ssl=0:
+Here's the proxy_pass directive for Nginx with the /rstudio prefix and ssl-enabled=0:
 
 ```tcl
 location /rstudio {
@@ -71,7 +71,7 @@ This will prevent RStudio from changing the protocol of generated URLs from ```h
 
 ##### Path Prefix
 
-If you configured the ProxyPass directive above with a path prefix, configure the ```www-root-path``` attribute in ```/etc/rstudio/rserver.conf``` so that RStudio knows to add this path prefix to any external URLs it generates. 
+If you configured the [ProxyPass directive](#add-a-proxy-pass-directive) with a path prefix, configure the ```www-root-path``` attribute in ```/etc/rstudio/rserver.conf``` so that RStudio knows to add this path prefix to any external URLs it generates. 
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -113,9 +113,13 @@ If after following the above steps, the login page appears with the right locati
 
 But if you are not able to set proper headers for RStudio to generate the correct redirect URLs in the first place, it's possible to rewrite them in the proxy configuration. Both Apache and Nginx support proxy redirect and proxy cookie path directives that will take a `fromURL` and convert them to the `toURL` for both the value used in an http redirect, as well as for the path used by browser cookies. 
 
-For the `fromURL`, use the values as seen by RStudio for host name, port, protocol, and path prefix. For example, if RStudio is configured with enable-ssl=0, use http for the protocol in the `fromURL`. If the proxy server is listening on https, use https in the `toURL`. Use the hostname that RStudio receives from the HTTP Host header. If RStudio is configured with `www-root-path` or receives the `X-RStudio-Root-Path header`, make sure the `fromURL` includes the path prefix.
+For the `fromURL`, use the values as seen by RStudio for host name, port, protocol, and path prefix. For example, if RStudio is configured with ssl-enabled=0, use http for the protocol in the `fromURL`. If the proxy server is listening on https, use https in the `toURL`. Use the hostname that RStudio receives from the HTTP Host header. If RStudio is configured with `www-root-path` or receives the `X-RStudio-Root-Path header`, make sure the `fromURL` includes the path prefix.
 
 Include the proxy cookie path option only when using a path prefix like /rstudio and not providing that info via a header or `www-root-path`.
+
+::: {.callout-note}
+Using the rewrite directives with www-root-path, X-RStudio-Root-Path, or X-RStudio-Request will cause the root path prefix to be duplicated in the URL: e.g. /rstudio/rstudio.
+:::
 
 Nginx:
 
@@ -181,6 +185,7 @@ To enable an instance of Nginx running on the same server to act as a front-end 
 ```r
 http {
 
+  # Support proxying of web-socket connections
   map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      close;
@@ -203,11 +208,12 @@ http {
 }
 ```
 
-If you want to serve RStudio from a custom path (e.g. /rstudio) update your `nginx.conf` file with the directives shown below:
+If you want to serve RStudio from a custom path (e.g. /rstudio) update your `nginx.conf` file with the directives shown below. Replace all occurrences of /rstudio with your chosen custom path prefix.
 
 ```r
 http {
 
+  # Support proxying of web-socket connections
   map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      close;
@@ -220,7 +226,7 @@ http {
       # Needed only for a custom path prefix of /rstudio
       rewrite ^/rstudio(.*)$ /$1 break;
 
-      # Use http here when enable-ssl=0 is set in rserver.conf
+      # Use http here when ssl-enabled=0 is set in rserver.conf
       proxy_pass http://localhost:8787;
 
       proxy_http_version 1.1;
@@ -238,11 +244,12 @@ http {
 }
 ```
 
-If the Nginx proxy is using SSL and RStudio has enable-ssl=0, use the directives from this example:
+If the Nginx proxy is using SSL and RStudio has ssl-enabled=0, use the directives from this example:
 
 ```r
 
 http {
+    # Support proxying of web-socket connections
     map $http_upgrade $connection_upgrade {
       default upgrade;
       ''      close;
@@ -263,7 +270,7 @@ http {
            # Needed only for prefix of /rstudio
            rewrite ^/rstudio(.*)$ /$1 break;
 
-           # Use http here when enable-ssl=0 is set in rserver.conf
+           # Use http here when ssl-enabled=0 is set in rserver.conf
            proxy_pass http://localhost:8787;
            proxy_http_version 1.1;
 
@@ -347,7 +354,7 @@ Otherwise, the proxy server will always change the Host header and RSW URLs will
 
 In the examples below, change `example.com:80` to the `hostname:port` users will use to access your site and change `localhost:8787` to the `hostname:port` of your RSW server.
 
-Here's an example where the proxy server is not configured with SSL or a path prefix, and where SSL is also not enabled (i.e. `enable-ssl=0` in `rserver.conf`) for RSW. 
+Here's an example where the proxy server is not configured with SSL or a path prefix, and where SSL is also not enabled (i.e. `ssl-enabled=0` in `rserver.conf`) for RSW. 
 ```apache
 ProxyPreserveHost On
 
@@ -365,7 +372,7 @@ ProxyPreserveHost On
 </VirtualHost>
 ```
 
-If you want to serve RStudio from a custom path (e.g. /rstudio) use this example:
+If you want to serve RStudio from a custom path (e.g. /rstudio) use this example. Replace all occurrences of /rstudio with your chosen custom path prefix.
 
 ```apache
 ProxyPreserveHost On
