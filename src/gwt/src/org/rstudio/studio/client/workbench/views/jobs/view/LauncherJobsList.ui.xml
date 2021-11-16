@@ -3,7 +3,7 @@
    xmlns:g="urn:import:com.google.gwt.user.client.ui"
    xmlns:rsc="urn:import:org.rstudio.core.client.widget">
    <ui:style>
-   @external rstudio-themes-flat, rstudio-themes-dark-menus, .rstudio-HyperlinkLabel;
+   @external rstudio-themes-dark-menus, .rstudio-HyperlinkLabel;
 
    .list
    {
@@ -30,7 +30,7 @@
       cursor: pointer;
    }
 
-   .rstudio-themes-flat.rstudio-themes-dark-menus .signInLabel.rstudio-HyperlinkLabel
+   .rstudio-themes-dark-menus .signInLabel.rstudio-HyperlinkLabel
    {
       color: rgb(191,211,232);
    }
