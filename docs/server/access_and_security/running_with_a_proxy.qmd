@@ -347,7 +347,7 @@ Otherwise, the proxy server will always change the Host header and RSW URLs will
 
 In the examples below, change `example.com:80` to the `hostname:port` users will use to access your site and change `localhost:8787` to the `hostname:port` of your RSW server.
 
-Here's an example not using SSL or a path prefix, where enable-ssl=0 for RSW. 
+Here's an example where the proxy server is not configured with SSL or a path prefix, and where SSL is also not enabled (i.e. `enable-ssl=0` in `rserver.conf`) for RSW. 
 ```apache
 ProxyPreserveHost On
 
