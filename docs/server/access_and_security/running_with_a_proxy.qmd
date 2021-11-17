@@ -14,9 +14,8 @@ If you are installing a new [Apache](http://httpd.apache.org/) or [Nginx](http:/
 
 1. [Add a Proxy Pass Directive]
 2. [Set HTTP Headers]
-3. [Rewrite Redirect URLs] (only if necessary)
-4. [Forwarding Websockets]
-5. [Check the Connection Timeout]
+3. [Forwarding Websockets]
+4. [Check the Connection Timeout]
 
 #### Add a Proxy Pass Directive
 
@@ -106,27 +105,6 @@ Similarly RStudio supports the standard ```Forwarded``` header for retrieving th
 ::: {.callout-note}
 When not using a custom path prefix, the hostname used by RStudio will always come from the Host header, not from X-Forwarded-Host, X-RStudio-Request, or Forwarded. 
 :::
-
-### Rewrite Redirect URLs
-
-If after following the above steps, the login page appears with the right location in the location bar, this step is not necessary.
-
-But if you are not able to set proper headers for RStudio to generate the correct redirect URLs in the first place, it's possible to rewrite them in the proxy configuration. Both Apache and Nginx support proxy redirect and proxy cookie path directives that will take a `fromURL` and convert them to the `toURL` for both the value used in an http redirect, as well as for the path used by browser cookies. 
-
-For the `fromURL`, use the values as seen by RStudio for host name, port, protocol, and path prefix. For example, if RStudio is configured with ssl-enabled=0, use http for the protocol in the `fromURL`. If the proxy server is listening on https, use https in the `toURL`. Use the hostname that RStudio receives from the HTTP Host header. If RStudio is configured with `www-root-path` or receives the `X-RStudio-Root-Path header`, make sure the `fromURL` includes the path prefix.
-
-Include the proxy cookie path option only when using a path prefix like /rstudio and not providing that info via a header or `www-root-path`.
-
-::: {.callout-note}
-Using the rewrite directives with www-root-path, X-RStudio-Root-Path, or X-RStudio-Request will cause the root path prefix to be duplicated in the URL: e.g. /rstudio/rstudio.
-:::
-
-As an example, to replace the protocol, host-name, port and prefix with Nginx use:
-
-```r
-    proxy_redirect http://localhost:8787 https://example.com/rstudio;
-    proxy_cookie_path / /rstudio/;
-```
 
 #### Forwarding Websockets
 
