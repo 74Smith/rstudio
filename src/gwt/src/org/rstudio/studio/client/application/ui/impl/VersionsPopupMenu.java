@@ -15,6 +15,8 @@
 package org.rstudio.studio.client.application.ui.impl;
 
 
+import org.rstudio.core.client.ClassIds;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.StringUtil;
@@ -45,7 +47,8 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
 {
    public VersionsPopupMenu(SessionInfo sessionInfo, 
                             Widget separator,
-                            EventBus eventBus)
+                            EventBus eventBus,
+                            String labelId)
    {
       super();
       separator_ = separator;
@@ -60,7 +63,8 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
             this, 
             true);
       toolbarButton_.addStyleName(RES.styles().button());
-      
+      toolbarButton_.setLabelId(labelId);
+
       // update UI
       update(sessionInfo.getRVersionsInfo());
       
@@ -108,16 +112,18 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
          {
             final RVersionSpec version = rVersions.get(i);
             boolean module = !StringUtil.isNullOrEmpty(version.getModule());
-            
+
+            final String versionStyle = RES.styles().version() + " " + ClassIds.getClassId(ClassIds.VERSIONS_POPUP_VALUE);
+
             // build text
             SafeHtmlBuilder sb = new SafeHtmlBuilder();
             if (module)
                SafeHtmlUtil.appendSpan(sb, 
-                                       RES.styles().version(),
+                                       versionStyle,
                                        "Module " + version.getModule());
             else
                SafeHtmlUtil.appendSpan(sb, 
-                                       RES.styles().version(),
+                                       versionStyle,
                                        "R version " + version.getVersion());
             
             
@@ -139,12 +145,12 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
             if (version.getRHome().equals(versionsInfo.getRVersionHome()) &&
                 version.getLabel().equals(versionsInfo.getRVersionLabel()))
                image = new ImageResource2x(ThemeResources.INSTANCE.menuCheck2x());
-            
+
             String html = AppCommand.formatMenuLabel(
                   image, sb.toSafeHtml().asString(), true, null);
-            
-            
-            
+
+
+
             MenuItem menu = new MenuItem(html, true,
                     new Scheduler.ScheduledCommand()
                {
@@ -156,6 +162,8 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
                });
                
             menu.setTitle(version.getRHome());
+            if (image != null)
+               ClassIds.assignClassId(menu.getElement(), ClassIds.VERSIONS_POPUP_CHECKED);
             addItem(menu);
                   
          }

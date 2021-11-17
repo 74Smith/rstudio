@@ -17,14 +17,14 @@ then
     then
         BUILD_DIR=build-Server-DEB
     fi
-    OUTPUT_PACKAGE=rstudio-workbench-daily-`date +%Y-%m`.9.9-amd64*.deb
+    OUTPUT_PACKAGE=rstudio-workbench-`date +%Y.%m`.999-dev-999.pro9-amd64*.deb
 else
     if test -z "$BUILD_DIR"
     then
         BUILD_DIR=build-Server-DEB-$CMAKE_BUILD_TYPE
     fi
     LOWER_BUILD_TYPE=`echo "$CMAKE_BUILD_TYPE" | sed 's/./\L&/g'`
-    OUTPUT_PACKAGE=rstudio-workbench-daily-`date +%Y-%m`.9.9-amd64-${LOWER_BUILD_TYPE}.deb
+    OUTPUT_PACKAGE=rstudio-workbench-`date +%Y.%m`.999-dev-999.pro9-amd64-${LOWER_BUILD_TYPE}.deb
 fi
 
 RSTUDIO_DEVELOPMENT_BUILD=1 ./make-server-package DEB
