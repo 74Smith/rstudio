@@ -14,8 +14,12 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import java.util.ArrayList;
+
 import com.google.gwt.resources.client.CssResource;
 import org.rstudio.core.client.ElementIds;
+import org.rstudio.core.client.JsArrayUtil;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FileChooserTextBox;
@@ -26,6 +30,9 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.model.RVersionSpec;
+import org.rstudio.studio.client.application.model.RVersionsInfo;
+import org.rstudio.studio.client.application.ui.RVersionSelectWidget;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobScriptSelectedEvent;
 
 public class JobLauncherEnvironmentControls extends Composite
@@ -44,7 +51,7 @@ public class JobLauncherEnvironmentControls extends Composite
       String outer();
    }
    
-   public JobLauncherEnvironmentControls(boolean browseButtonDisabled)
+   public JobLauncherEnvironmentControls(boolean browseButtonDisabled, RVersionsInfo rVersionsInfo)
    {
       file_ = new FileChooserTextBox("R Script", null, ElementIds.TextBoxButtonId.PRO_JOB_SCRIPT,
             browseButtonDisabled, null,
@@ -53,6 +60,22 @@ public class JobLauncherEnvironmentControls extends Composite
       
       dir_ = new DirectoryChooserTextBox("Working Directory", 
             ElementIds.TextBoxButtonId.PRO_JOB_DIR, browseButtonDisabled, null);
+
+      if (rVersionsInfo.isMultiVersion())
+      {
+         ArrayList<RVersionSpec> rVersions = new ArrayList<>();
+         for (int i = 0; i < rVersionsInfo.getAvailableRVersions().length(); i++)
+         {
+            RVersionSpec version = rVersionsInfo.getAvailableRVersions().get(i);
+            if (StringUtil.isNullOrEmpty(version.getModule()))
+            {
+               rVersions.add(version);
+            }
+         }
+
+         rVersion_ = new RVersionSelectWidget("R Version:",
+               JsArrayUtil.toJsArray(rVersions), true, true, false);
+      }
 
       initWidget(uiBinder.createAndBindUi(this));
    }
@@ -82,6 +105,12 @@ public class JobLauncherEnvironmentControls extends Composite
       return dir_.getText();
    }
 
+   public RVersionSpec getRVersion()
+   {
+      return rVersion_.getRVersion();
+   }
+
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;
+   @UiField(provided=true) RVersionSelectWidget rVersion_;
 }

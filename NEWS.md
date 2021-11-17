@@ -25,19 +25,30 @@
 * Fixed a bug where Slurm Launcher jobs with standard error would never be written to the output file (#203)
 * Fixed a bug where Slurm Launcher jobs that exited due to a signal would not show the exit code as 128+signal (#203)
 * Fixed a bug where Launcher log files could be stuck being owned by the root user (#9728)
+* Added `license-warning-days` setting to make it possible to adjust or disable the license warnings that appear two weeks prior to expiration (Pro #440)
+* When an R version defined in `r-versions` uses an environment module, the name of the module is displayed in the version select menus instead of the system R version name. (Pro #2687)
 * Fixed scrolling past long sub-content (like kables) in RMD files. User must interact with sub-content in order to scroll through it (#2202)
+* Clicking on a session entry in the RSW homepage will always attempt to launch it -- the title is no longer a link. Clicking on "Info" will always show info. (Pro #3073)
 
 ### Misc
 
+* RStudio now supports the experimental UTF-8 UCRT builds of R (#9824)
 * Add commands to open selected files in columns or active editor (#7920)
 * Add *New Blank File* command to Files pane to create empty files of selected type in the directory (#1564)
 * Rename CSRF token header `X-CSRF-Token` and cookie `csrf-token` to `X-RS-CSRF-Token` and `rs-csrf-token`, respectively, to avoid clashing with similarly named headers and cookies in other services (#7319)
 * Use double indent for function parameters to align with Tidyverse style (#9766)
-* When an R version defined in `r-versions` uses an environment module, the name of the module is displayed in the version select menus instead of the system R version name. (Pro #2687)
+* Recognize `id_ed25519` key file in Version Control options UI (#9991)
+* Updated Files Pane buttons to resize and remain visible at smaller widths (#9870)
+* Remove 'Classic' IDE theme (#9738)
 
 ### Bugfixes
 
+* Fixed an issue that could cause calls to `grid` functions to fail after restart (#2919)
 * Fixed errors when uploading files/directory names with invalid characters (Pro #698)
 * Added error when rsession may be running a different version of R than expected (Pro #2477)
 * Fixed "No such file or directory" errors when auto-saving R Notebook chunks while running them (#9284)
 * Fixed issue causing unnecessary document switching when evaluating statements in debugger (#9918)
+* Fixed scrolling past long sub-content (like kables) in RMD files. User must interact with sub-content in order to scroll through it (#2202)
+* Fixed custom shortcuts not appearing correctly in menus (#9915)
+* Fixed custom shortcuts not appearing correctly in "Keyboard Shortcuts Help" and Electron menus. (#9953)
+* Fixed header scrolling in data viewer tables not following table contents in unfocused windows (#8208)
