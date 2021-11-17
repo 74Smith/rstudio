@@ -121,36 +121,12 @@ Include the proxy cookie path option only when using a path prefix like /rstudio
 Using the rewrite directives with www-root-path, X-RStudio-Root-Path, or X-RStudio-Request will cause the root path prefix to be duplicated in the URL: e.g. /rstudio/rstudio.
 :::
 
-Nginx:
-
-```r
-    proxy_redirect fromURL toURL;
-    proxy_cookie_path fromPath toPath;
-```
-
-Apache:
-
-```r
-   ProxyPassReverse "fromPath" "toURL"
-   ProxyPassReverseCookiePath  "fromPath"  "toPath"
-```
-
-As an example, to replace the protocol, host-name, port and prefix use:
-
-Nginx:
+As an example, to replace the protocol, host-name, port and prefix with Nginx use:
 
 ```r
     proxy_redirect http://localhost:8787 https://example.com/rstudio;
     proxy_cookie_path / /rstudio/;
 ```
-
-Apache:
-
-```r
-   ProxyPassReverse "/rstudio/" "https://example.com/rstudio"
-   ProxyPassReverseCookiePath  "/"  "/rstudio"
-```
-
 
 #### Forwarding Websockets
 
