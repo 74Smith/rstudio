@@ -66,17 +66,3 @@ or
 `$ npm run test`
 
 In watch mode, the unit tests will automatically run tests on files as you save them.
-
-### Committing
-
-Webpack generates a lot of hot-update temp files for quick-reloading while you are developing. We do not want to commit these files, so remove them beforehand.
-
-`$ find ../www-workspaces/static -name "*hot-update*" -delete`
-
-Run
-
-`$ npm run build`
-
-to build the project in production mode (minified, no source maps, no connection a devserver). This will overwrite the files in `../www-workspaces/static` with the production copies.
-
-Commit all of these files. Git can identify the same binary/text data and generate rename.
