@@ -31,6 +31,7 @@
 
 ### Misc
 
+* RStudio now supports the experimental UTF-8 UCRT builds of R (#9824)
 * Add commands to open selected files in columns or active editor (#7920)
 * Add *New Blank File* command to Files pane to create empty files of selected type in the directory (#1564)
 * Rename CSRF token header `X-CSRF-Token` and cookie `csrf-token` to `X-RS-CSRF-Token` and `rs-csrf-token`, respectively, to avoid clashing with similarly named headers and cookies in other services (#7319)
@@ -41,6 +42,7 @@
 
 ### Bugfixes
 
+* Fixed an issue that could cause calls to `grid` functions to fail after restart (#2919)
 * Fixed errors when uploading files/directory names with invalid characters (Pro #698)
 * Added error when rsession may be running a different version of R than expected (Pro #2477)
 * Fixed "No such file or directory" errors when auto-saving R Notebook chunks while running them (#9284)
