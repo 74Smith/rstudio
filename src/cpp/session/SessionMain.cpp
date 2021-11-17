@@ -1833,7 +1833,8 @@ int main(int argc, char * const argv[])
       core::log::setProgramId(programId);
       core::system::initializeLog(programId,
                                   core::log::LogLevel::WARN,
-                                  dirs::getUserLogDirectory());
+                                  dirs::getUserLogDirectory(),
+                                  true);
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
@@ -1952,7 +1953,8 @@ int main(int argc, char * const argv[])
          {
             core::system::initializeLog(options.programIdentity(),
                                         core::log::LogLevel::WARN,
-                                        options.userLogPath());
+                                        options.userLogPath(),
+                                        true);
          }
       }
 

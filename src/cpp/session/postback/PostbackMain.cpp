@@ -57,7 +57,8 @@ int main(int argc, char * const argv[])
       core::log::setProgramId("rpostback");
       core::system::initializeLog("rpostback",
                                   core::log::LogLevel::WARN,
-                                  session::dirs::getUserLogDirectory());
+                                  session::dirs::getUserLogDirectory(),
+                                  true);
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);

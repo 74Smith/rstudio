@@ -52,7 +52,8 @@ FileLogOptions::FileLogOptions(FilePath in_directory) :
    m_deletionDays(s_defaultDeletionDays),
    m_doRotation(s_defaultDoRotation),
    m_includePid(s_defaultIncludePid),
-   m_warnSyslog(s_defaultWarnSyslog)
+   m_warnSyslog(s_defaultWarnSyslog),
+   m_forceDirectory(s_defaultForceDirectory)
 {
 }
 
@@ -66,7 +67,8 @@ FileLogOptions::FileLogOptions(FilePath in_directory,
    m_deletionDays(s_defaultDeletionDays),
    m_doRotation(s_defaultDoRotation),
    m_includePid(s_defaultIncludePid),
-   m_warnSyslog(in_warnSyslog)
+   m_warnSyslog(in_warnSyslog),
+   m_forceDirectory(s_defaultForceDirectory)
 {
 }
 
@@ -79,7 +81,8 @@ FileLogOptions::FileLogOptions(
    int in_deletionDays,
    bool in_doRotation,
    bool in_includePid,
-   bool in_warnSyslog) :
+   bool in_warnSyslog,
+   bool in_forceDirectory) :
       m_directory(std::move(in_directory)),
       m_fileMode(std::move(in_fileMode)),
       m_maxSizeMb(in_maxSizeMb),
@@ -88,7 +91,8 @@ FileLogOptions::FileLogOptions(
       m_deletionDays(in_deletionDays),
       m_doRotation(in_doRotation),
       m_includePid(in_includePid),
-      m_warnSyslog(in_warnSyslog)
+      m_warnSyslog(in_warnSyslog),
+      m_forceDirectory(in_forceDirectory)
 {
 }
 
@@ -105,6 +109,11 @@ const FilePath& FileLogOptions::getDirectory() const
 const std::string& FileLogOptions::getFileMode() const
 {
    return m_fileMode;
+}
+
+bool FileLogOptions::getForceDirectory() const
+{
+   return m_forceDirectory;
 }
 
 int FileLogOptions::getMaxRotations() const
@@ -150,6 +159,11 @@ void FileLogOptions::setDirectory(const FilePath& in_directory)
 void FileLogOptions::setFileMode(const std::string& in_fileMode)
 {
    m_fileMode = in_fileMode;
+}
+
+void FileLogOptions::setForceDirectory(bool in_forceDirectory)
+{
+   m_forceDirectory = in_forceDirectory;
 }
 
 void FileLogOptions::setMaxRotations(int in_maxRotations)
