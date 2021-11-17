@@ -80,7 +80,7 @@ namespace { // anonymous namespace
   
       func();
 
-      error = rstudio::core::system::temporarilyDropPriv(username);
+      error = rstudio::core::system::temporarilyDropPriv(username, false);
       if (error) {
          LOG_ERROR(error);
       }
@@ -200,7 +200,7 @@ int main(int argc, char * const argv[])
       // drop privilege
       if (rstudio::core::system::effectiveUserIsRoot())
       {
-         error = rstudio::core::system::temporarilyDropPriv(options.username());
+         error = rstudio::core::system::temporarilyDropPriv(options.username(), false);
          if (error)
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }

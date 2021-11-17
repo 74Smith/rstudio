@@ -1831,7 +1831,9 @@ int main(int argc, char * const argv[])
       // will get re-initialized below)
       std::string programId = "rsession-" + core::system::username();
       core::log::setProgramId(programId);
-      core::system::initializeLog(programId, core::log::LogLevel::WARN);
+      core::system::initializeLog(programId,
+                                  core::log::LogLevel::WARN,
+                                  dirs::getUserLogDirectory());
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);

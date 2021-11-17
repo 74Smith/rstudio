@@ -188,9 +188,9 @@ struct FileLogDestination::Impl
       if (!LogOptions.getDirectory().exists())
       {
          // Create each directory listed in the final desired logging directory
-         // with full permissions to ensure other process users can create logs
-         // in the directory as well (otherwise the directory could end up only
-         // writeable by root, for example)
+         // with 0775 permissions - this will ensure that regular users cannot
+         // access/modify the directory/contents and requires other RStudio products
+         // to create their subdirectory as root
          std::string pathStr = LogOptions.getDirectory().getAbsolutePath();
          std::vector<std::string> pathParts;
          boost::split(pathParts, pathStr, boost::is_any_of("/"));
@@ -211,7 +211,23 @@ struct FileLogDestination::Impl
                if (error)
                   return;
 
-               path.changeFileMode(FileMode::ALL_READ_WRITE_EXECUTE);
+               path.changeFileMode(FileMode::USER_READ_WRITE_EXECUTE_GROUP_READ_WRITE_EXECUTE_ALL_READ_EXECUTE);
+            }
+         }
+      }
+      else if (LogOptions.getDirectory().getAbsolutePath() == "/var/log/rstudio/rstudio-server")
+      {
+         // fix-up legacy log directory permissions
+         // the original release of standardized file-logging caused logging dirs
+         // to be created with 0777 permissions which is too permissive
+         FilePath paths[2] = {FilePath("/var/log/rstudio"), FilePath("/var/log/rstudio/rstudio-server")};
+         for (const FilePath& path : paths)
+         {
+            FileMode mode;
+            if (!path.getFileMode(mode))
+            {
+               if (mode == FileMode::ALL_READ_WRITE_EXECUTE)
+                  path.changeFileMode(FileMode::USER_READ_WRITE_EXECUTE_GROUP_READ_WRITE_EXECUTE_ALL_READ_EXECUTE);
             }
          }
       }
@@ -357,6 +373,11 @@ struct FileLogDestination::Impl
 
       // Now do the current chown for this file
       logFile.changeOwnership(user);
+   }
+
+   void setLogDirOwner(const core::system::User& user)
+   {
+      LogOptions.getDirectory().changeOwnership(user);
    }
 #endif
 
@@ -554,6 +575,9 @@ void FileLogDestination::refresh(const RefreshParams& in_refreshParams)
       // If we can, change the log owner to the currently running user id to ensure
       // that we can continue writing to the log if we just changed our running user
       m_impl->chownLogs(m_impl->LogFile, in_refreshParams.newUser.get());
+
+      if (in_refreshParams.chownLogDir)
+         m_impl->setLogDirOwner(in_refreshParams.newUser.get());
    }
 
    if (m_impl->SyslogDest)

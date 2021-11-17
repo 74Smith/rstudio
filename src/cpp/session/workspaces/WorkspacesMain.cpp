@@ -36,6 +36,7 @@
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesServer.hpp"
 #include "WorkspacesHome.hpp"
+#include "../SessionDirs.hpp"
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -62,7 +63,7 @@ int main(int argc, char * const argv[])
       // initialize log
       std::string programId = "rworkspaces-" + core::system::username();
       core::log::setProgramId(programId);
-      core::system::initializeLog(programId, core::log::LogLevel::WARN);
+      core::system::initializeLog(programId, core::log::LogLevel::WARN, session::dirs::getUserLogDirectory());
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);

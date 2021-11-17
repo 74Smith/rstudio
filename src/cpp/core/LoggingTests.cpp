@@ -877,6 +877,53 @@ test_context("Logging")
          REQUIRE(logFileContents.find("This was an action log") != std::string::npos);
          REQUIRE(logFileContents.find("[1: 1, 2: Two]") != std::string::npos);
       }
+
+      test_that("File logs are created with correct permissions")
+      {
+         FilePath tmpConfPath;
+         REQUIRE_FALSE(FilePath::tempFilePath(".conf", tmpConfPath));
+
+         FilePath logSubDir = tmpConfPath.getParent().completeChildPath("logsubdir");
+         FilePath innerLogSubDir = logSubDir.completeChildPath("logsubdir2");
+
+         std::string confFileContents =
+               "[*]\n"
+               "logger-type=file\n"
+               "log-level=debug\n"
+               "log-dir=" + innerLogSubDir.getAbsolutePath();
+
+         REQUIRE_FALSE(core::writeStringToFile(tmpConfPath, confFileContents));
+
+         clearLogEnvVars();
+         core::system::setenv("RS_LOG_CONF_FILE", tmpConfPath.getAbsolutePath());
+
+         std::string id = core::system::generateShortenedUuid();
+         REQUIRE_FALSE(core::system::initializeStderrLog("logging-tests-" + id, log::LogLevel::WARN, true));
+         REQUIRE_FALSE(core::system::reinitLog());
+
+         LOG_DEBUG_MESSAGE("HELLO WORLD! EXCITED TO BE HERE!");
+
+         REQUIRE(logSubDir.exists());
+         REQUIRE(innerLogSubDir.exists());
+
+         FileMode mode;
+         Error err = logSubDir.getFileMode(mode);
+         REQUIRE_FALSE(err);
+         REQUIRE(mode == FileMode::USER_READ_WRITE_EXECUTE_GROUP_READ_WRITE_EXECUTE_ALL_READ_EXECUTE);
+
+         FileMode mode2;
+         Error err2 = innerLogSubDir.getFileMode(mode2);
+         REQUIRE_FALSE(err2);
+         REQUIRE(mode2 == FileMode::USER_READ_WRITE_EXECUTE_GROUP_READ_WRITE_EXECUTE_ALL_READ_EXECUTE);
+
+         FilePath logFile = innerLogSubDir.completeChildPath("logging-tests-" + id + ".log");
+         REQUIRE(logFile.exists());
+
+         FileMode mode3;
+         Error err3 = logFile.getFileMode(mode3);
+         REQUIRE_FALSE(err3);
+         REQUIRE(mode3 == FileMode::USER_READ_WRITE);
+      }
    }
 }
 

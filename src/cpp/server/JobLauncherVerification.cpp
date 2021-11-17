@@ -313,7 +313,7 @@ Error switchUser(const std::string& username)
    if (error)
       return error;
 
-   return core::system::temporarilyDropPriv(username);
+   return core::system::temporarilyDropPriv(username, false);
 }
 
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)

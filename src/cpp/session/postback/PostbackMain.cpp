@@ -37,6 +37,7 @@
 #include <session/http/SessionRequest.hpp>
 
 #include "PostbackOptions.hpp"
+#include "../SessionDirs.hpp"
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -54,7 +55,9 @@ int main(int argc, char * const argv[])
    {
       // initialize log
       core::log::setProgramId("rpostback");
-      core::system::initializeLog("rpostback", core::log::LogLevel::WARN);
+      core::system::initializeLog("rpostback",
+                                  core::log::LogLevel::WARN,
+                                  session::dirs::getUserLogDirectory());
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
