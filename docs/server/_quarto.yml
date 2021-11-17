@@ -23,7 +23,7 @@ book:
       - text: "RStudio.com"
         url: 'https://www.rstudio.com/'
       - text: "Release Notes"
-        url: "https://www.rstudio.com/products/rstudio/release-notes/"
+        url: "https://support.rstudio.com/hc/en-us/articles/200716783-RStudio-Release-History"
       - text: "Help"
         url: "https://support.rstudio.com/hc/en-us"
 
