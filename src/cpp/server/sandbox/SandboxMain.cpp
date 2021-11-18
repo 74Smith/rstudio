@@ -80,6 +80,7 @@ namespace { // anonymous namespace
   
       func();
 
+      // The log dir should be owned by the server user, not the sandbox user.
       error = rstudio::core::system::temporarilyDropPriv(username, false);
       if (error) {
          LOG_ERROR(error);
