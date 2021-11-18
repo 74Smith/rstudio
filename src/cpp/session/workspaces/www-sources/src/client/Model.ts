@@ -44,11 +44,11 @@ interface ILaunchError {
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
  */
-export default class Model {
+export default class Model extends EventTarget {
    private timestamp: number;
    private modelXHR: XMLHttpRequest | null;
    private statusStream: HttpStream<IJobStatusUpdate> | null;
-   private model: DisplayModel | null;
+   private displayModel: DisplayModel | null;
    private callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
    private pendingSession: INewSession | null; 
    private forceNav = false;
@@ -63,12 +63,13 @@ export default class Model {
    public onError = (error: string) => { console.warn(error); };
 
    constructor() {
+     super();
      this.timestamp = 0;
      this.modelXHR = null;
      this.statusStream = null;
      this.callback = null;
      this.pendingSession = null;
-     this.model = null;
+     this.displayModel = null;
       
      /* tslint:disable:no-string-literal */
      // Ascertain and store the browser's hidden page API names
@@ -122,21 +123,28 @@ export default class Model {
          result = JSON.parse(xhr.responseText);
        }
        catch(e) {
-         onFailure?.('Could not create new session: unable to parse \'' + 
-               xhr.responseText + '\'');
+         const message = 'Could not create new session: unable to parse \'' + 
+               xhr.responseText + '\'';
+         onFailure?.(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
          return;
        }
 
        if (result !== null) {
          if (typeof(result.url) === 'undefined') {
-           onFailure?.('Could not create new session: ' + xhr.responseText);
+           const message = 'Could not create new session: ' + xhr.responseText;
+           onFailure?.(message);
+           this.dispatchEvent(new ErrorEvent(new Error(message)));
          }
          onSuccess(result);
+         this.dispatchEvent(new NewSessionUrlEvent(result));
        } 
      };
      xhr.onerror = () => {
        if (xhr.statusText !== 'abort') {
-         onFailure?.('Error creating new session: ' + xhr.statusText);
+         const message = 'Error creating new session: ' + xhr.statusText;
+         onFailure?.(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
        }
      };
      this.postXHR(xhr, JSON.stringify(req));
@@ -146,16 +154,17 @@ export default class Model {
     * Alter a session (rename, etc.).
     */
    public relabelSession(
-     session: string,
-     data: string,
+     sessionId: string,
+     label: string,
      onSuccess: () => void, 
      onError: (error: string) => void
    ) {
      const xhr = new XMLHttpRequest();
-     xhr.open('post', 'set_session_label?sessionId=' + session);
+     xhr.open('post', 'set_session_label?sessionId=' + sessionId);
      xhr.setRequestHeader('Content-Type', 'application/json');
      xhr.onload = () => {
        onSuccess();
+       this.dispatchEvent(new SessionRelabelEvent(sessionId, label));
        this.reloadModelNow();
      };
      xhr.onerror = () => {
@@ -164,23 +173,26 @@ export default class Model {
          err += '\n' + xhr.responseText;
 
          onError(err);
+         this.dispatchEvent(new ErrorEvent(new Error(err)));
        }
      };
-     this.postXHR(xhr, data);
+     this.postXHR(xhr, JSON.stringify({ label }));
    }
 
    /**
     * Performs an operation (suspend, kill, etc.) on a group of sessions.
     */
    public performSessionOp(
-     op: string, sessions: string[], 
+     op: string,
+     sessionIds: string[], 
      onSuccess: () => void, 
      onError: (error: string) => void
    ) {
      const xhr = new XMLHttpRequest();
-     xhr.open('get', op + '_sessions?sessionIds=' + sessions.join(','));
+     xhr.open('get', op + '_sessions?sessionIds=' + sessionIds.join(','));
      xhr.onload = () => {
        onSuccess();
+       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
      };
      xhr.onerror = () => {
        if (xhr.statusText !== 'abort') {
@@ -198,6 +210,7 @@ export default class Model {
          err += '\n' + xhr.responseText;
 
          onError(err);
+         this.dispatchEvent(new ErrorEvent(new Error(err)));
        }
      };
      this.getXHR(xhr);
@@ -220,16 +233,21 @@ export default class Model {
        try {
          result = JSON.parse(xhr.responseText);
        } catch (e) {
-         onError('Could not parse sesssion job response: ' + xhr.responseText);
+         const message = 'Could not parse sesssion job response: ' + xhr.responseText;
+         onError(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
        }
 
        if (result !== null) {
          onSuccess(result);
+         this.dispatchEvent(new GetSessionJobsEvent(result));
        }
      };
      xhr.onerror = () => {
        if (xhr.statusText !== 'abort') {
-         onError('Could not get session job info: ' + xhr.status + ' - ' + xhr.statusText);
+         const message = 'Could not get session job info: ' + xhr.status + ' - ' + xhr.statusText;
+         onError(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
        }
      };
 
@@ -256,7 +274,9 @@ export default class Model {
        try {
          result = JSON.parse(xhr.responseText);
        } catch (e)  {
-         onError('Could not parse job details: ' + xhr.responseText);
+         const message = 'Could not parse job details: ' + xhr.responseText;
+         onError(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
        }
 
        if (result !== null) {
@@ -265,7 +285,9 @@ export default class Model {
      };
      xhr.onerror = () => {
        if (xhr.statusText !== 'abort') {
-         onError('Could not get job details: ' + xhr.status + ' - ' + xhr.statusText);
+         const message = 'Could not get job details: ' + xhr.status + ' - ' + xhr.statusText;
+         onError(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
        }
      };
      this.postXHR(xhr, JSON.stringify({
@@ -291,7 +313,9 @@ export default class Model {
        try {
          result = JSON.parse(xhr.responseText);
        } catch (e) {
-         onError('Could not find running job: ' + xhr.responseText);
+         const message = 'Could not find running job: ' + xhr.responseText;
+         onError(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
        }
 
        if (result !== null && result.jobs) {
@@ -301,7 +325,9 @@ export default class Model {
      };
      xhr.onerror = () => {
        if (xhr.statusText !== 'abort') {
-         onError('Could not determine session job state: ' + xhr.status + ' - ' + xhr.statusText);
+         const message = 'Could not determine session job state: ' + xhr.status + ' - ' + xhr.statusText;
+         onError(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
        }
      };
 
@@ -344,6 +370,7 @@ export default class Model {
        callback,
        (error: string) => {
          this.onError(error);
+         this.dispatchEvent(new ErrorEvent(new Error(error)));
        }
      );
 
@@ -368,6 +395,7 @@ export default class Model {
        callback,
        (error: string) => {
          this.onError(error);
+         this.dispatchEvent(new ErrorEvent(new Error(error)));
        }
      );
 
@@ -392,6 +420,7 @@ export default class Model {
        callback,
        (error: string) => {
          this.onError(error);
+         this.dispatchEvent(new ErrorEvent(new Error(error)));
        }
      );
 
@@ -492,18 +521,18 @@ export default class Model {
     */
    private loadModel(model: DisplayModel): void {
      // cache reference to model
-     this.model = model;
+     this.displayModel = model;
 
      if (this.callback !== null) {
-       this.callback(this.model, []);
+       this.callback(this.displayModel, []);
      }
 
      // save timestamp for replay
-     this.timestamp = this.model.model.timestamp;
+     this.timestamp = this.displayModel.model.timestamp;
 
      // process pending session, if any
      if (this.pendingSession !== null) {
-       for (const session of this.model.model.sessions) {
+       for (const session of this.displayModel.model.sessions) {
          // only fulfill requests that occurred fewer than a couple of seconds ago, and are
          // already running, unless we are told to always redirect to the newly created session
          if (session.id === this.pendingSession.id &&
@@ -552,7 +581,9 @@ export default class Model {
        if (contentType === 'text/html' && parseInt(contentLength, 10) > 256) {
          // This endpoint should return JSON. If it returns a long HTML page, the user is likely
          // signed out; redirect them to the sign-in page. 
-         this.onError?.('You must sign in to view this page.');
+         const message= 'You must sign in to view this page.';
+         this.onError?.(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
          window.location.href = '../../../auth-sign-in';
          return;
        }
@@ -564,19 +595,24 @@ export default class Model {
            result = JSON.parse(xhr.responseText);
            hasJobs = result.jobs !== null && result.jobs.length > 0;
          } catch (e) {
-           this.onError?.('Could not parse model data: ' + xhr.responseText + ' (' +
-                  xhr.getResponseHeader('Content-Type') + ')');
+           const message = 'Could not parse model data: ' + xhr.responseText + ' (' +
+                  xhr.getResponseHeader('Content-Type') + ')';
+           this.onError?.(message);
+           this.dispatchEvent(new ErrorEvent(new Error(message)));
            return;
          }
 
          // If it looks like an error, show the error
          if (result.error) {
-           this.onError?.('Error loading session information: ' + result.error);
+           const message = 'Error loading session information: ' + result.error;
+           this.onError?.(message);
+           this.dispatchEvent(new ErrorEvent(new Error(message)));
            return;
          }
 
          // Load the new model into the UI
          this.loadModel(new DisplayModel(result));
+         this.dispatchEvent(new LoadModelEvent(result));
        }
 
        // Long poll again if we're not hidden
@@ -596,7 +632,9 @@ export default class Model {
        // Report only errors with accompanying status text
        if (xhr.statusText.length > 0 &&
              xhr.statusText !== 'abort') {
-         this.onError?.('Error HTTP/' + xhr.status + ' fetching session information: \'' + xhr.statusText + '\'');
+         const message= 'Error HTTP/' + xhr.status + ' fetching session information: \'' + xhr.statusText + '\'';
+         this.onError?.(message);
+         this.dispatchEvent(new ErrorEvent(new Error(message)));
        }
      };
 
@@ -626,9 +664,9 @@ export default class Model {
    /**
     * Deletes the directory associated with the given session ID.
     */
-   private deleteSessionDir(sessionId: string) {
+   private async deleteSessionDir(sessionId: string) {
      // clean up session directory
-     fetch('delete_session_dir', {
+     await fetch('delete_session_dir', {
        method: 'POST',
        headers: {
          ...this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken }
@@ -637,6 +675,7 @@ export default class Model {
          session_id: sessionId
        })
      });
+     this.dispatchEvent(new DeleteSessionDirectoryEvent(sessionId));
    }
 
    /**
@@ -667,15 +706,16 @@ export default class Model {
        this.rpcUrlPrefix + '/job_launcher_rpc/status_stream',
        this.csrfToken,
        (update: IJobStatusUpdate) => {
-         if (update !== null && this.model !== null) {
-           const sessionId = this.model.updateJobStatus(update);
+         if (update !== null && this.displayModel !== null) {
+           const sessionId = this.displayModel.updateJobStatus(update);
            if (this.callback !== null && sessionId !== null) {
-             this.callback(this.model, [ sessionId ]);
+             this.callback(this.displayModel, [ sessionId ]);
            }
          }
        },
        (error: string) => {
          this.onError(error);
+         this.dispatchEvent(new ErrorEvent(new Error(error)));
        }
      );
 
@@ -701,3 +741,73 @@ export default class Model {
      xhr.send(payload);
    }
 }
+
+class DeleteSessionDirectoryEvent extends Event {
+  sessionId: string
+  constructor(sessionId: string) {
+    super('delete-directory');
+    this.sessionId= sessionId;
+  }
+}
+
+class ErrorEvent extends Event {
+  error: Error 
+  constructor(error: Error) {
+    super('error');
+    this.error = error;
+  }
+}
+
+class GetSessionJobsEvent extends Event {
+  jobs: ISessionJobResult
+  constructor(jobs: ISessionJobResult) {
+    super('get-jobs');
+    this.jobs = jobs;
+  }
+}
+
+class SessionOperationEvent extends Event {
+  operation: string
+  sessionIds: string[]
+  constructor(operation: string, sessionIds: string[]) {
+    super('session-operation');
+    this.operation = operation;
+    this.sessionIds = sessionIds;
+  }
+}
+
+class SessionRelabelEvent extends Event {
+  sessionId: string
+  label: string
+  constructor(sessionId: string, label: string) {
+    super('session-relabel');
+    this.sessionId = sessionId;
+    this.label = label;
+  }
+}
+
+class NewSessionUrlEvent extends Event {
+  session: INewSession
+  constructor(session: INewSession) {
+    super('session-new-url');
+    this.session = session;
+  }
+}
+
+class LoadModelEvent extends Event {
+  model: IModel
+  constructor(model: IModel) {
+    super('load-model');
+    this.model = model;
+  }
+}
+
+export {
+  DeleteSessionDirectoryEvent,
+  ErrorEvent,
+  GetSessionJobsEvent,
+  SessionOperationEvent,
+  SessionRelabelEvent,
+  NewSessionUrlEvent,
+  LoadModelEvent
+};
