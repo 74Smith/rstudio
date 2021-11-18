@@ -28,6 +28,7 @@
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -37,7 +38,6 @@
 #include <session/http/SessionRequest.hpp>
 
 #include "PostbackOptions.hpp"
-#include "../SessionDirs.hpp"
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -57,8 +57,8 @@ int main(int argc, char * const argv[])
       core::log::setProgramId("rpostback");
       core::system::initializeLog("rpostback",
                                   core::log::LogLevel::WARN,
-                                  session::dirs::getUserLogDirectory(),
-                                  true);
+                                  core::system::xdg::userLogDir(),
+                                  true); // force log dir to be under user's home directory
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);

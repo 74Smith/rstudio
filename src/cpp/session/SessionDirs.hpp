@@ -34,13 +34,6 @@ core::FilePath getProjectUserDataDir(const core::ErrorLocation& location);
 core::FilePath rHistoryDir();
 core::FilePath rEnvironmentDir();
 
-// made inline so that non rsession binaries can share this directory
-// without having to share an object file
-inline core::FilePath getUserLogDirectory()
-{
-   return core::system::xdg::userDataDir().completePath("log");
-}
-
 } // namespace dirs
 } // namespace session
 } // namespace rstudio

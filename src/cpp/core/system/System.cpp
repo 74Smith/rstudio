@@ -337,6 +337,9 @@ Error initializeLog(const std::string& programIdentity,
    {
       // create default file logger options
       log::FileLogOptions options(logDir);
+
+      // indicates whether or not the logging directory should be forcefully locked to a certain location
+      // otherwise, it is allowed to be overridden by logging config file
       options.setForceDirectory(forceLogDir);
       s_logOptions.reset(new log::LogOptions(programIdentity, logLevel, log::LoggerType::kFile, log::LogMessageFormatType::PRETTY, options));
       s_programIdentity = programIdentity;

@@ -955,7 +955,7 @@ void initSessionDebugLog()
       return;
    s_sessionDebugLogCreated = true;
 
-   system::initFileLogDestination(log::LogLevel::DEBUG, dirs::getUserLogDirectory());
+   system::initFileLogDestination(log::LogLevel::DEBUG, core::system::xdg::userLogDir());
 }
 
 void onUserPrefsChanged(const std::string& layer, const std::string& pref)

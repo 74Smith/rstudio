@@ -1833,8 +1833,8 @@ int main(int argc, char * const argv[])
       core::log::setProgramId(programId);
       core::system::initializeLog(programId,
                                   core::log::LogLevel::WARN,
-                                  dirs::getUserLogDirectory(),
-                                  true);
+                                  core::system::xdg::userLogDir(),
+                                  true); // force log dir to be under user's home directory
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
@@ -1954,7 +1954,7 @@ int main(int argc, char * const argv[])
             core::system::initializeLog(options.programIdentity(),
                                         core::log::LogLevel::WARN,
                                         options.userLogPath(),
-                                        true);
+                                        true); // force log dir to be under user's home directory
          }
       }
 
