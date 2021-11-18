@@ -16,8 +16,6 @@
 #ifndef SESSION_DIRS_HPP
 #define SESSION_DIRS_HPP
 
-#include <core/system/Xdg.hpp>
-
 namespace rstudio {
 
 namespace core {
