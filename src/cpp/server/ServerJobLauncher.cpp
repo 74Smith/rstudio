@@ -1462,20 +1462,20 @@ Error constructJob(const std::string& sessionUrl,
                   const std::string& project,
                   const std::string& shortSessionId,
                   const std::string& sessionIdentifier,
-                  r_util::SessionLaunchProfile& profile,
                   const std::vector<std::string>& args,
                   const LaunchParameters& launchParams,
                   bool isContainerSession,
                   const core::system::User& user,
+                  r_util::SessionLaunchProfile* pProfile,
                   rstudio::job_launcher::impls::Job* pJob)
 {
-   bool isJupyter = profile.context.scope.isJupyter();
-   bool isVSCode = profile.context.scope.isVSCode();
-   WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
+   bool isJupyter = pProfile->context.scope.isJupyter();
+   bool isVSCode = pProfile->context.scope.isVSCode();
+   WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(pProfile->context.scope);
 
    // create default job name; we embed a lot of metadata here to make it easy to find the job on
    // the back-end (the user-facing job name is stored in a tag)
-   std::string name("Session " + sessionIdentifier + " (" + profile.context.username + ")");
+   std::string name("Session " + sessionIdentifier + " (" + pProfile->context.username + ")");
    if (!launchParams.name().empty())
       name += " - " + launchParams.name();
 
@@ -1490,7 +1490,7 @@ Error constructJob(const std::string& sessionUrl,
       // if this is a Jupyter notebook job, then we need to store a special tag
       // so that workspaces can construct the URL properly so that future session clicks
       // take the user to the notebook itself, and not the root of the session (the browse URL)
-      std::string notebookUrl = profile.context.scope.isJupyterNotebook() ?
+      std::string notebookUrl = pProfile->context.scope.isJupyterNotebook() ?
                "/notebooks/" : "/lab/tree/";
       size_t pos = sessionUrl.find(notebookUrl);
       if (pos != std::string::npos)
@@ -1503,10 +1503,10 @@ Error constructJob(const std::string& sessionUrl,
    {
       pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
-      pJob->environment = profile.config.environment;
+      pJob->environment = pProfile->config.environment;
    }
 
-   pJob->user = profile.context.username;
+   pJob->user = pProfile->context.username;
    pJob->exe = getServerStringOption(kLauncherPath);
    pJob->args = args;
 
@@ -1683,29 +1683,29 @@ Error constructJob(const std::string& sessionUrl,
       if (error)
       {
          error.addProperty("description", "Unable to generate session-ssl keys for new session");
-         error.addProperty("username", profile.context.username);
+         error.addProperty("username", pProfile->context.username);
          return error;
       }
       else
       {
          // Need to pass the session cert to the session via the job/session
          pJob->environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
-         profile.config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
+         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
 
          // Cache this cert in this server for the session. If a subsequent request fails over to a different rserver
          // it will get this value from the job's environment
-         LOG_DEBUG_MESSAGE("Caching initial sessionSslCert for session: " + sessionIdentifier + " and username: " + profile.context.username);
-         session_proxy::overlay::cacheSessionSslCert(sessionIdentifier, profile.context.username, sessionSslCert);
+         LOG_DEBUG_MESSAGE("Caching initial sessionSslCert for session: " + sessionIdentifier + " and username: " + pProfile->context.username);
+         session_proxy::overlay::cacheSessionSslCert(sessionIdentifier, pProfile->context.username, sessionSslCert);
 
          // The cert key only needs to be in the session's environment: we don't need to query it from the job metadata
-         profile.config.environment.push_back(std::make_pair(kSessionSslCertKeyEnvVar, sessionSslCertKey));
+         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyEnvVar, sessionSslCertKey));
 
       }
    }
    else if (isSessionSslEnabled())
    {
-      profile.config.environment.push_back(std::make_pair(kSessionSslCertPathEnvVar, getServerStringOption(kSessionSslCertPath)));
-      profile.config.environment.push_back(std::make_pair(kSessionSslCertKeyPathEnvVar, getServerStringOption(kSessionSslCertKeyPath)));
+      pProfile->config.environment.push_back(std::make_pair(kSessionSslCertPathEnvVar, getServerStringOption(kSessionSslCertPath)));
+      pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyPathEnvVar, getServerStringOption(kSessionSslCertKeyPath)));
    }
 
    // forward any XDG environment variables
@@ -1743,8 +1743,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
       rstudio::job_launcher::impls::Job job;
       Error jobError = constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
-                                    profile, args, launchParams, isContainerSession,
-                                    user, &job);
+                                    args, launchParams, isContainerSession,
+                                    user, &profile, &job);
 
       if (jobError)
       {
