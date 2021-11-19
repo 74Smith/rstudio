@@ -41,7 +41,7 @@ HttpConnectionListener* s_pHttpConnectionListener = nullptr;
 }  // anonymouys namespace
 
 
-Error initializeHttpConnectionListener()
+void initializeHttpConnectionListener()
 {
    // alias options
    session::Options& options = session::options();
@@ -66,11 +66,6 @@ Error initializeHttpConnectionListener()
 
          if (!options.getOverlayOption(kSessionSslCertOption).empty())
          {
-            if (options.getOverlayOption(kSessionSslCertKeyOption).empty())
-            {
-                return Error(boost::system::errc::invalid_argument, "Missing --cert-key option - required with --cert for SSL", ERROR_LOCATION);
-            }
-
             LOG_DEBUG_MESSAGE("Initializing desktop tcp ssl listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
 
             s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
@@ -150,11 +145,6 @@ Error initializeHttpConnectionListener()
 
          if (!options.getOverlayOption(kSessionSslCertOption).empty())
          {
-            if (options.getOverlayOption(kSessionSslCertKeyOption).empty())
-            {
-                return Error(boost::system::errc::invalid_argument, "Missing --cert-key option - required with --cert for SSL", ERROR_LOCATION);
-            }
-
             LOG_DEBUG_MESSAGE("Initializing standalone tcp ssl listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
 
             s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
@@ -187,7 +177,6 @@ Error initializeHttpConnectionListener()
                                           options.limitRpcClientUid());
       }
    }
-   return Success();
 }
 
 HttpConnectionListener& httpConnectionListener()

@@ -202,9 +202,8 @@ bool isMethod(boost::shared_ptr<HttpConnection> ptrConnection,
 
 Error startHttpConnectionListener()
 {
-   Error confError = initializeHttpConnectionListener();
-   if (confError)
-      return confError;
+   initializeHttpConnectionListener();
+
    Error error = httpConnectionListener().start();
    if (error)
       return error;
