@@ -178,7 +178,7 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)(\\shttps)?\n";
 const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
 const char* s_vscodePortRegex = "[S|s]erver listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
-boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(|\\shttps)\n");
+boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(\\shttps)?\n");
 boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
 boost::regex s_vscodeKeyRegex("(?:No authentication|Password is ([\\w]+)\n)");
 
@@ -1168,7 +1168,7 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
                                                                         pContext->context().username, true, false,
             [pContext, errorHandler](const rstudio::job_launcher::impls::JobPtr& pJob)
             {
-               if (cacheJobSessionSslCert(pJob, pContext->sessionIdentifier(), 
+               if (cacheJobSessionSslCert(pJob, pContext->sessionIdentifier(),
                                           pContext->context().username, errorHandler))
                   proxyRequestToSession(pContext, errorHandler);
             },
@@ -1586,7 +1586,7 @@ bool proxyLocalhostRequest(
          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
          {
             if (cacheJobSessionSslCert(pJob, sessionIdentifier, context.username, errorHandler))
-               proxyLocalhostRequest(*pRequest, port, context, ptrConnection, 
+               proxyLocalhostRequest(*pRequest, port, context, ptrConnection,
                                      responseHandler, errorHandler);
          },
          [=](const core::Error& error) {
