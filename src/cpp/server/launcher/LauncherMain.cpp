@@ -93,7 +93,7 @@ void executePrivileged(boost::function<void()> func)
 
    if (!options().stdinMode())
    {
-      Error error = temporarilyDropPriv(rstudio::launcher::options().serverUser());
+      Error error = temporarilyDropPriv(rstudio::launcher::options().serverUser(), true);
       if (error)
          LOG_ERROR(error);
 
@@ -580,7 +580,7 @@ int main(int argc, char * const argv[])
          if (core::system::realUserIsRoot())
          {
             // if we have privilege, drop it
-            error = core::system::temporarilyDropPriv(options.serverUser());
+            error = core::system::temporarilyDropPriv(options.serverUser(), true);
             if (error)
                return core::system::exitFailure(error, ERROR_LOCATION);
          }

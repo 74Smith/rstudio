@@ -62,7 +62,10 @@ int main(int argc, char * const argv[])
       // initialize log
       std::string programId = "rworkspaces-" + core::system::username();
       core::log::setProgramId(programId);
-      core::system::initializeLog(programId, core::log::LogLevel::WARN);
+      core::system::initializeLog(programId,
+                                  core::log::LogLevel::WARN,
+                                  core::system::xdg::userLogDir(),
+                                  true); // force log dir to be under user's home directory
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);

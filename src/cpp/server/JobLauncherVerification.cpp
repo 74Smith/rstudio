@@ -313,7 +313,8 @@ Error switchUser(const std::string& username)
    if (error)
       return error;
 
-   return core::system::temporarilyDropPriv(username);
+   // Don't chown the log dir here because we're just doing a verification of launcher sessions, not running long-term
+   return core::system::temporarilyDropPriv(username, false);
 }
 
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
