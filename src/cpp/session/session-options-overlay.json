@@ -155,13 +155,13 @@
             "name": {"constant": "kSessionSslCertOption", "value": "cert"},
             "isHidden": true,
             "type": "string",
-            "description": "File name of the public session ssl certificate. Generally used only with launcher sessions."
+            "description": "File name of the public session SSL certificate. Generally used only with remote sessions."
          },
          {
             "name": {"constant": "kSessionSslCertKeyOption", "value": "cert-key"},
             "isHidden": true,
             "type": "string",
-            "description": "File name of a session ssl certificate private key. Generally used only with launcher sessions."
+            "description": "File name of a session SSL certificate private key. Generally used only with remote sessions."
          }
       ]
    }

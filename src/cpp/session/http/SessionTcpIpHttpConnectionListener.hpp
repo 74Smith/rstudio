@@ -73,7 +73,7 @@ private:
    virtual Error initializeAcceptor(
       http::SocketAcceptorService<boost::asio::ip::tcp>* pAcceptor)
    {
-      if (!certFile_.isEmpty())
+      if (isSsl())
       {
          if (!certFile_.exists())
          {
@@ -114,7 +114,7 @@ private:
       else if (!keyFile_.isEmpty())
       {
          return systemError(boost::system::errc::no_such_file_or_directory,
-                            "Session http with cert key file is missing cert file",
+                            "Session http cert key specified without a cert",
                             ERROR_LOCATION);
       }
       

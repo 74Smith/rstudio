@@ -1673,36 +1673,36 @@ Error constructJob(const std::string& sessionUrl,
                               safe_convert::numberToString(options().authMinimumUserId())));
    }
 
-   if (getSessionSslAutoCert())
+   if (useSessionSslAutoCert())
    {
       std::string sessionSslCert, sessionSslCertKey;
 
       // Generate an SSL certificate with a fixed common name since we do not know which ip-address will be in the endpoint until
       // the job has started. We'll verify the cert using this common name instead.
-      Error error = core::system::crypto::generateRsaCertAndKeyPair(kServerSessionSslCertCommonName, &sessionSslCert, &sessionSslCertKey);
+      Error error = core::system::crypto::generateRsaCertAndKeyPair(kServerSessionSslCertCommonName, sessionSslCert, sessionSslCertKey);
       if (error)
       {
          error.addProperty("description", "Unable to generate session-ssl keys for new session");
+         error.addProperty("username", profile.context.username);
          return error;
       }
       else
       {
-         // Need this one in the job environment and the session's env
+         // Need to pass the session cert to the session via the job/session
          pJob->environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
-         if (profile.config.environment != pJob->environment)
-            profile.config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
+         profile.config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
 
          // Cache this cert in this server for the session. If a subsequent request fails over to a different rserver
          // it will get this value from the job's environment
          LOG_DEBUG_MESSAGE("Caching initial sessionSslCert for session: " + sessionIdentifier + " and username: " + profile.context.username);
          session_proxy::overlay::cacheSessionSslCert(sessionIdentifier, profile.context.username, sessionSslCert);
 
-         // Only need this one in the session's environment so we can retrieve it from the Job metadata
+         // The cert key only needs to be in the session's environment: we don't need to query it from the job metadata
          profile.config.environment.push_back(std::make_pair(kSessionSslCertKeyEnvVar, sessionSslCertKey));
 
       }
    }
-   else if (getSessionSslEnabled())
+   else if (isSessionSslEnabled())
    {
       profile.config.environment.push_back(std::make_pair(kSessionSslCertPathEnvVar, getServerStringOption(kSessionSslCertPath)));
       profile.config.environment.push_back(std::make_pair(kSessionSslCertKeyPathEnvVar, getServerStringOption(kSessionSslCertKeyPath)));

@@ -41,9 +41,9 @@ int getServerIntOption(const std::string& name, int defaultValue);
 
 bool isOptionDefault(const std::string& name);
 
-bool getSessionSslEnabled();
+bool isSessionSslEnabled();
 
-bool getSessionSslAutoCert();
+bool useSessionSslAutoCert();
 
 std::string getSessionSslCertAuthority();
 

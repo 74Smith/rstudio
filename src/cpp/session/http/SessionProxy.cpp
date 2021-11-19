@@ -39,12 +39,14 @@ namespace {
 class SessionProxy : public boost::noncopyable
 {
 public:
-   SessionProxy() {}
+   SessionProxy() = default;
 
    Error start()
    {
       std::string certKey = options().getOverlayOption(kSessionSslCertKeyOption);
-      if (!certKey.empty())
+
+      bool useSsl = !certKey.empty();
+      if (useSsl)
       {
          pServer_.reset(new http::SslAsyncServer("Session proxy https", std::string()));
       }
@@ -68,7 +70,7 @@ public:
 
 
       Error error;
-      if (!certKey.empty())
+      if (useSsl)
          error = boost::static_pointer_cast<http::SslAsyncServer>(pServer_)->init(
                   "0.0.0.0", bindPort, FilePath(options().getOverlayOption(kSessionSslCertOption)), FilePath(certKey));
       else
@@ -81,7 +83,7 @@ public:
          return error;
 
       std::string boundPort = safe_convert::numberToString(pServer_->localEndpoint().port());
-      if (!certKey.empty())
+      if (useSsl)
          std::cout << "Session proxy listening on " << boundPort << " https" << std::endl;
       else
          std::cout << "Session proxy listening on " << boundPort << std::endl;

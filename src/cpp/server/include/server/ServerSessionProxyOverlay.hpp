@@ -1,5 +1,5 @@
 /*
- * ServerSessionProxy.hpp
+ * ServerSessionProxyOverlay.hpp
  *
  * Copyright (C) 2021 by RStudio, PBC
  *

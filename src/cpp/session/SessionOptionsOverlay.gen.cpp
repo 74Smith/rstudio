@@ -91,10 +91,10 @@ void Options::addOverlayOptions(
    pWww->add_options()
       (kSessionSslCertOption,
       value<std::string>(&overlayOptions_[kSessionSslCertOption])->default_value(std::string()),
-      "File name of the public session ssl certificate. Generally used only with launcher sessions.")
+      "File name of the public session SSL certificate. Generally used only with remote sessions.")
       (kSessionSslCertKeyOption,
       value<std::string>(&overlayOptions_[kSessionSslCertKeyOption])->default_value(std::string()),
-      "File name of a session ssl certificate private key. Generally used only with launcher sessions.");
+      "File name of a session SSL certificate private key. Generally used only with remote sessions.");
 }
 
 } // namespace session

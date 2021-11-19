@@ -142,20 +142,20 @@ Error rsaSign(const std::string& message,
                                                       gsl::narrow_cast<int>(pemPrivateKey.size())),
                                                       BIO_free);
    if (!pKeyBuff)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa sign", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA sign", ERROR_LOCATION);
 
 
    std::unique_ptr<RSA, decltype(&RSA_free)> pRsa(PEM_read_bio_RSAPrivateKey(pKeyBuff.get(), nullptr, nullptr, nullptr),
                                                   RSA_free);
    if (!pRsa)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa private key", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA private key", ERROR_LOCATION);
 
 
    // sign the message hash
    std::unique_ptr<unsigned char, decltype(&free)> pSignature((unsigned char*)malloc(RSA_size(pRsa.get())),
                                                               free);
    if (!pSignature)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa signature", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA signature", ERROR_LOCATION);
 
    unsigned int sigLen = 0;
    int ret = RSA_sign(NID_sha256, (const unsigned char*)hash.c_str(),
@@ -186,12 +186,12 @@ Error rsaVerify(const std::string& message,
             gsl::narrow_cast<int>(pemPublicKey.size())),
             BIO_free);
    if (!pKeyBuff)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa bio public key", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA bio public key", ERROR_LOCATION);
 
    std::unique_ptr<RSA, decltype(&RSA_free)> pRsa(PEM_read_bio_RSA_PUBKEY(pKeyBuff.get(), nullptr, nullptr, nullptr),
                                                   RSA_free);
    if (!pRsa)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa pub key", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA pub key", ERROR_LOCATION);
 
    // verify the message hash
    int ret = RSA_verify(NID_sha256, (const unsigned char*)hash.c_str(), static_cast<unsigned int>(hash.size()),
@@ -209,11 +209,11 @@ Error generateRsa(const std::unique_ptr<BIO, decltype(&BIO_free)>& pBioPub,
 {
    std::unique_ptr<RSA, decltype(&RSA_free)> pRsa(RSA_new(), RSA_free);
    if (!pRsa)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa key", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA key", ERROR_LOCATION);
 
    std::unique_ptr<BIGNUM, decltype(&BN_free)> pBigNum(BN_new(), BN_free);
    if (!pBigNum)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa bignum", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA bignum", ERROR_LOCATION);
 
    int ret = BN_set_word(pBigNum.get(), RSA_F4);
    if (ret != 1)
@@ -226,7 +226,7 @@ Error generateRsa(const std::unique_ptr<BIO, decltype(&BIO_free)>& pBioPub,
    // Convert RSA to PKEY
    std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> pKey(EVP_PKEY_new(), EVP_PKEY_free);
    if (!pKey)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa evp key", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA evp key", ERROR_LOCATION);
 
    ret = EVP_PKEY_set1_RSA(pKey.get(), pRsa.get());
    if (ret != 1)
@@ -269,13 +269,13 @@ Error generateRsaKeyPair(std::string* pOutPublicKey,
    std::unique_ptr<BIO, decltype(&BIO_free)> pBioPub(BIO_new(BIO_s_mem()),
                                                      BIO_free);
    if (!pBioPub)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa bio key pair", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA bio key pair", ERROR_LOCATION);
 
    pOutPrivateKey->reserve(4096);
    std::unique_ptr<BIO, decltype(&BIO_free)> pBioPem(BIO_new(BIO_s_mem()),
                                                      BIO_free);
    if (!pBioPem)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa bio priv key", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA bio priv key", ERROR_LOCATION);
 
    Error error = generateRsa(pBioPub, pBioPem);
    if (error)
@@ -304,11 +304,11 @@ Error generateRsaCertAndKey(const std::string& certCommonName,
 
    std::unique_ptr<RSA, decltype(&RSA_free)> pRsa(RSA_new(), RSA_free);
    if (!pRsa)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa key", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA key", ERROR_LOCATION);
 
    std::unique_ptr<BIGNUM, decltype(&BN_free)> pBigNum(BN_new(), BN_free);
    if (!pBigNum)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa big num", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA big num", ERROR_LOCATION);
 
    int ret = BN_set_word(pBigNum.get(), RSA_F4);
    if (ret != 1)
@@ -358,52 +358,52 @@ Error generateRsaCertAndKey(const std::string& certCommonName,
 
 } // end private namespace
 
-Error generateRsaCertAndKeyFiles(const std::string& certCommonName,
-                                 const FilePath& certPath,
-                                 const FilePath& certKeyPath)
+Error generateRsaCertAndKeyFiles(const std::string& in_certCommonName,
+                                 const FilePath& in_certPath,
+                                 const FilePath& in_certKeyPath)
 {
-   std::unique_ptr<BIO, decltype(&BIO_free)> pBioCert(BIO_new_file(certPath.getAbsolutePath().c_str(), "w"),
+   std::unique_ptr<BIO, decltype(&BIO_free)> pBioCert(BIO_new_file(in_certPath.getAbsolutePath().c_str(), "w"),
                                                       BIO_free);
    if (!pBioCert)
       return getLastCryptoError(ERROR_LOCATION);
 
-   std::unique_ptr<BIO, decltype(&BIO_free)> pBioCertKey(BIO_new_file(certKeyPath.getAbsolutePath().c_str(), "w"),
+   std::unique_ptr<BIO, decltype(&BIO_free)> pBioCertKey(BIO_new_file(in_certKeyPath.getAbsolutePath().c_str(), "w"),
                                                          BIO_free);
    if (!pBioCertKey)
       return getLastCryptoError(ERROR_LOCATION);
 
-   Error res = generateRsaCertAndKey(certCommonName, pBioCert, pBioCertKey);
+   Error res = generateRsaCertAndKey(in_certCommonName, pBioCert, pBioCertKey);
    if (res)
       return res;
 
    // change modes so public key is readable by all
-   Error error = certPath.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
+   Error error = in_certPath.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
    if (error)
       return error;
 
    // change mode so private key is only readable by user
-   error = certKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE);
+   error = in_certKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE);
    if (error)
       return error;
 
    return Success();
 }
 
-Error generateRsaCertAndKeyPair(const std::string& certCommonName,
-                                std::string* pOutCert,
-                                std::string* pOutCertKey)
+Error generateRsaCertAndKeyPair(const std::string& in_certCommonName,
+                                std::string& out_cert,
+                                std::string& out_certKey)
 {
    std::unique_ptr<BIO, decltype(&BIO_free)> pBioCert(BIO_new(BIO_s_mem()),
                                                       BIO_free);
    if (!pBioCert)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa cert buffer", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA cert buffer", ERROR_LOCATION);
 
    std::unique_ptr<BIO, decltype(&BIO_free)> pBioCertKey(BIO_new(BIO_s_mem()),
                                                          BIO_free);
    if (!pBioCertKey)
-      return systemError(boost::system::errc::not_enough_memory, "Rsa cert key buffer", ERROR_LOCATION);
+      return systemError(boost::system::errc::not_enough_memory, "RSA cert key buffer", ERROR_LOCATION);
 
-   Error error = generateRsaCertAndKey(certCommonName, pBioCert, pBioCertKey);
+   Error error = generateRsaCertAndKey(in_certCommonName, pBioCert, pBioCertKey);
    if (error)
       return error;
 
@@ -414,8 +414,8 @@ Error generateRsaCertAndKeyPair(const std::string& certCommonName,
    BIO_get_mem_ptr(pBioCert.get(), &certPtr);
    BIO_get_mem_ptr(pBioCertKey.get(), &certKeyPtr);
 
-   *pOutCert = std::string(certPtr->data, certPtr->length);
-   *pOutCertKey = std::string(certKeyPtr->data, certKeyPtr->length);
+   out_cert = std::string(certPtr->data, certPtr->length);
+   out_certKey = std::string(certKeyPtr->data, certKeyPtr->length);
 
    return Success();
 }
@@ -436,13 +436,13 @@ core::Error rsaInit()
 
    int rnd = ::open("/dev/urandom", O_RDONLY);
    if (rnd == -1)
-      return systemError(errno, "Rsa /dev/urandom", ERROR_LOCATION);
+      return systemError(errno, "RSA /dev/urandom", ERROR_LOCATION);
 
    char entropy[ENTROPY_BYTES];
    if (-1 == ::read(rnd, entropy, ENTROPY_BYTES))
    {
       ::close(rnd);
-      return systemError(errno, "Rsa read random", ERROR_LOCATION);
+      return systemError(errno, "RSA read random", ERROR_LOCATION);
    }
    ::close(rnd);
 

@@ -103,7 +103,7 @@ test_context("CryptoTests")
    test_that("Can generate RSA string cert")
    {
       std::string certStr, keyStr;
-      Error error = core::system::crypto::generateRsaCertAndKeyPair("testCN", &certStr, &keyStr);
+      Error error = core::system::crypto::generateRsaCertAndKeyPair("testCN", certStr, keyStr);
       REQUIRE_FALSE(error);
 
       BIO* certBIO = BIO_new_mem_buf(const_cast<char*>(certStr.c_str()), gsl::narrow_cast<int>(certStr.size()));

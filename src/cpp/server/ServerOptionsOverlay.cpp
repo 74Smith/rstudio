@@ -47,6 +47,8 @@
 
 #include "ServerJobLauncher.hpp"
 
+#define kSessionSslCertAuthorityKey "session-ssl-cert-authority-key"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -56,8 +58,6 @@ namespace {
 
 // stores entries indicating if a particular option has not been changed from its default
 std::map<std::string, bool> s_defaultedOptions;
-
-std::string s_sessionSslCertAuthority;
 
 bool validateSslPathOption(const std::string& name, std::string* pErrMsg)
 {
@@ -146,26 +146,26 @@ bool isOptionDefault(const std::string& name)
 }
 
 // Using session ssl if either a cert is specified or the option is set
-bool getSessionSslEnabled()
+bool isSessionSslEnabled()
 {
    if (!server::options().getOverlayOption(kSessionSslCertPath).empty())
       return true;
    return getServerBoolOption(kSessionSslEnabled);
 }
 
-bool getSessionSslAutoCert()
+bool useSessionSslAutoCert()
 {
    return getServerBoolOption(kSessionSslEnabled) && server::options().getOverlayOption(kSessionSslCertPath).empty();
 }
 
 std::string getSessionSslCertAuthority()
 {
-   return s_sessionSslCertAuthority;
+   return server::options().getOverlayOption(kSessionSslCertAuthorityKey);
 }
 
 std::string getSessionSslVerifyAddress()
 {
-   return getSessionSslAutoCert() ? kServerSessionSslCertCommonName : std::string();
+   return useSessionSslAutoCert() ? kServerSessionSslCertCommonName : std::string();
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg,
@@ -216,12 +216,14 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          *pErrMsg = "The path for " + std::string(kSessionSslCertAuthorityPath) + ":" + certAuthPath.getAbsolutePath() + " does not exist";
          return false;
       }
-      core::Error error = core::readStringFromFile(certAuthPath, &s_sessionSslCertAuthority);
+      std::string sslCertAuthority;
+      core::Error error = core::readStringFromFile(certAuthPath, &sslCertAuthority);
       if (error)
       {
          *pErrMsg = error.asString();
          return false;
       }
+      overlayOptions_[kSessionSslCertAuthorityKey] = sslCertAuthority;
       if (server::options().getOverlayOption(kSessionSslCertPath).empty())
       {
          *pErrMsg = "The option: " + std::string(kSessionSslCertAuthorityPath) + " - not allowed unless also setting: " + std::string(kSessionSslCertPath);

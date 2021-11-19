@@ -57,13 +57,13 @@ core::Error generateRsaKeyPair(std::string* pOutPublicKey,
 core::Error generateRsaKeyFiles(const FilePath& publicKeyPath,
                                 const FilePath& privateKeyPath);
 
-core::Error generateRsaCertAndKeyPair(const std::string& certCommonName,
-                                      std::string* pOutCert,
-                                      std::string* pOutPrivateKey);
+core::Error generateRsaCertAndKeyPair(const std::string& in_certCommonName,
+                                      std::string& out_cert,
+                                      std::string& out_privateKey);
 
-core::Error generateRsaCertAndKeyFiles(const std::string& certCommonName,
-                                       const FilePath& certPath,
-                                       const FilePath& certKeyPath);
+core::Error generateRsaCertAndKeyFiles(const std::string& in_certCommonName,
+                                       const FilePath& in_certPath,
+                                       const FilePath& in_certKeyPath);
 
 void rsaPublicKey(std::string* pExponent, std::string* pModulo);
 

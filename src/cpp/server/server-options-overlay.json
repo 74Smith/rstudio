@@ -427,26 +427,26 @@
          {
             "name": {"constant": "kSessionSslEnabled", "value": "session-ssl-enabled"},
             "type": "bool",
-            "defaultValue": false,
-            "description": "Set to false to disable use of the SSL protocol when communicating with launcher sessions. By default, certificates are auto-generated."
+            "defaultValue": true,
+            "description": "Set to false (0) to disable use of the SSL protocol when communicating with launcher sessions. By default, certificates are auto-generated."
          },
          {
             "name": {"constant": "kSessionSslCertPath", "value": "session-ssl-cert"},
             "type": "string",
             "defaultValue": "",
-            "description": "Disables the use of auto-generated per-job certificates for SSL communication between the server and session. Provides the path to existing cert file on the session host, accessible to the session user."
+            "description": "Disables the use of auto-generated per-job certificates for SSL communication between the server and remote sessions. Provides the path to existing cert file on the session host, which must be accessible to the session user."
          },
          {
             "name": {"constant": "kSessionSslCertKeyPath", "value": "session-ssl-cert-key"},
             "type": "string",
             "defaultValue": "",
-            "description": "Path to cert key file, the private key for SSL communication between server and session. Required when using session-ssl-cert and must also be accessible to the session user."
+            "description": "Path to cert key file, the private key for SSL communication between server and remote sessions. Required when using session-ssl-cert and must also be accessible on the session host to the owner of the session."
          },
          {
             "name": {"constant": "kSessionSslCertAuthorityPath", "value": "session-ssl-cert-authority"},
             "type": "string",
             "defaultValue": "",
-            "description": "Path to a certificate file in PEM format on server host to use for trusting session certs wen using session-ssl-cert. This cert will override the default certificate authority for validating self-signed certs or those from a private CA."
+            "description": "Path to a certificate file in PEM format on server host to use for trusting session certs when using session-ssl-cert. This cert will override the default certificate authority for validating self-signed certs or those from a private CA."
          },
          {
             "name": {"constant": "kSessionSslVerifyCerts", "value": "session-ssl-verify-certs"},
