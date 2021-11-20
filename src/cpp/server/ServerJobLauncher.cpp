@@ -1225,7 +1225,7 @@ Error submitJob(const std::string& username,
    return submitJob(username, job, applyConfigSettings, launcherClient(), onComplete, onError);
 }
 
-void setProfile(const std::string& sessionUrl,
+Error setProfile(const std::string& sessionUrl,
                 const std::string& project,
                 const std::string& shortSessionId,
                 const std::string& sessionIdentifier,
@@ -1243,6 +1243,37 @@ void setProfile(const std::string& sessionUrl,
                                                  http::Request(),
                                                  boost::posix_time::time_duration(24 * 365, 0, 0, 0));
    pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
+
+   if (useSessionSslAutoCert())
+   {
+      std::string sessionSslCert, sessionSslCertKey;
+
+      // Generate an SSL certificate with a fixed common name since we do not know which ip-address will be in the endpoint until
+      // the job has started. We'll verify the cert using this common name instead.
+      Error error = core::system::crypto::generateRsaCertAndKeyPair(kServerSessionSslCertCommonName, sessionSslCert, sessionSslCertKey);
+      if (error)
+      {
+         error.addProperty("description", "Unable to generate session-ssl keys for new session");
+         error.addProperty("username", pProfile->context.username);
+         return error;
+      }
+      else
+      {
+         // Need to pass the session cert and key to the session via the environment
+         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
+         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyEnvVar, sessionSslCertKey));
+
+         // Cache this cert in this server for the session. If a subsequent request fails over to a different rserver
+         // it will get this value from the job's environment
+         LOG_DEBUG_MESSAGE("Caching initial sessionSslCert for session: " + sessionIdentifier + " and username: " + pProfile->context.username);
+         session_proxy::overlay::cacheSessionSslCert(sessionIdentifier, pProfile->context.username, sessionSslCert);
+      }
+   }
+   else if (isSessionSslEnabled())
+   {
+      pProfile->config.environment.push_back(std::make_pair(kSessionSslCertPathEnvVar, getServerStringOption(kSessionSslCertPath)));
+      pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyPathEnvVar, getServerStringOption(kSessionSslCertKeyPath)));
+   }
 
    if (pProfile->context.scope.isJupyter())
    {
@@ -1301,7 +1332,7 @@ void setProfile(const std::string& sessionUrl,
       }
 
       pProfile->config.args = args;
-      return;
+      return Success();
    }
 
    if (pProfile->context.scope.isVSCode())
@@ -1383,7 +1414,7 @@ void setProfile(const std::string& sessionUrl,
          LOG_ERROR(error);
 
       pProfile->config.environment.push_back({"PASSWORD", password});
-      return;
+      return Success();
    }
 
    // add the public key to the launcher executable environment
@@ -1456,26 +1487,28 @@ void setProfile(const std::string& sessionUrl,
    core::system::setenv(&pProfile->config.environment,
                         kRStudioDistributedLockingEnabled,
                         "1");
+
+   return Success();
 }
 
-Error constructJob(const std::string& sessionUrl,
+void constructJob(const std::string& sessionUrl,
                   const std::string& project,
                   const std::string& shortSessionId,
                   const std::string& sessionIdentifier,
+                  const r_util::SessionLaunchProfile& profile,
                   const std::vector<std::string>& args,
                   const LaunchParameters& launchParams,
                   bool isContainerSession,
                   const core::system::User& user,
-                  r_util::SessionLaunchProfile* pProfile,
                   rstudio::job_launcher::impls::Job* pJob)
 {
-   bool isJupyter = pProfile->context.scope.isJupyter();
-   bool isVSCode = pProfile->context.scope.isVSCode();
-   WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(pProfile->context.scope);
+   bool isJupyter = profile.context.scope.isJupyter();
+   bool isVSCode = profile.context.scope.isVSCode();
+   WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
 
    // create default job name; we embed a lot of metadata here to make it easy to find the job on
    // the back-end (the user-facing job name is stored in a tag)
-   std::string name("Session " + sessionIdentifier + " (" + pProfile->context.username + ")");
+   std::string name("Session " + sessionIdentifier + " (" + profile.context.username + ")");
    if (!launchParams.name().empty())
       name += " - " + launchParams.name();
 
@@ -1490,7 +1523,7 @@ Error constructJob(const std::string& sessionUrl,
       // if this is a Jupyter notebook job, then we need to store a special tag
       // so that workspaces can construct the URL properly so that future session clicks
       // take the user to the notebook itself, and not the root of the session (the browse URL)
-      std::string notebookUrl = pProfile->context.scope.isJupyterNotebook() ?
+      std::string notebookUrl = profile.context.scope.isJupyterNotebook() ?
                "/notebooks/" : "/lab/tree/";
       size_t pos = sessionUrl.find(notebookUrl);
       if (pos != std::string::npos)
@@ -1503,10 +1536,10 @@ Error constructJob(const std::string& sessionUrl,
    {
       pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
-      pJob->environment = pProfile->config.environment;
+      pJob->environment = profile.config.environment;
    }
 
-   pJob->user = pProfile->context.username;
+   pJob->user = profile.context.username;
    pJob->exe = getServerStringOption(kLauncherPath);
    pJob->args = args;
 
@@ -1675,44 +1708,20 @@ Error constructJob(const std::string& sessionUrl,
 
    if (useSessionSslAutoCert())
    {
-      std::string sessionSslCert, sessionSslCertKey;
-
-      // Generate an SSL certificate with a fixed common name since we do not know which ip-address will be in the endpoint until
-      // the job has started. We'll verify the cert using this common name instead.
-      Error error = core::system::crypto::generateRsaCertAndKeyPair(kServerSessionSslCertCommonName, sessionSslCert, sessionSslCertKey);
-      if (error)
+      for (core::system::Options::const_iterator it = profile.config.environment.begin();
+           it != profile.config.environment.end(); ++it)
       {
-         error.addProperty("description", "Unable to generate session-ssl keys for new session");
-         error.addProperty("username", pProfile->context.username);
-         return error;
+         if (it->first == kSessionSslCertEnvVar)
+         {
+            pJob->environment.push_back(std::make_pair(kSessionSslCertEnvVar, it->second));
+            break;
+         }
       }
-      else
-      {
-         // Need to pass the session cert to the session via the job/session
-         pJob->environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
-         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
-
-         // Cache this cert in this server for the session. If a subsequent request fails over to a different rserver
-         // it will get this value from the job's environment
-         LOG_DEBUG_MESSAGE("Caching initial sessionSslCert for session: " + sessionIdentifier + " and username: " + pProfile->context.username);
-         session_proxy::overlay::cacheSessionSslCert(sessionIdentifier, pProfile->context.username, sessionSslCert);
-
-         // The cert key only needs to be in the session's environment: we don't need to query it from the job metadata
-         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyEnvVar, sessionSslCertKey));
-
-      }
-   }
-   else if (isSessionSslEnabled())
-   {
-      pProfile->config.environment.push_back(std::make_pair(kSessionSslCertPathEnvVar, getServerStringOption(kSessionSslCertPath)));
-      pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyPathEnvVar, getServerStringOption(kSessionSslCertKeyPath)));
    }
 
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
    log::forwardLogOptionsEnvVars(&pJob->environment);
-
-   return Success();
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,
@@ -1738,19 +1747,18 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       std::string shortSessionId = profile.context.scope.id();
       std::string sessionIdentifier = project + profile.context.scope.id();
 
-      setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
-                 isSecureRequest, &profile);
-
-      rstudio::job_launcher::impls::Job job;
-      Error jobError = constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
-                                    args, launchParams, isContainerSession,
-                                    user, &profile, &job);
-
-      if (jobError)
+      Error profileError = setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
+                                  isSecureRequest, &profile);
+      if (profileError)
       {
-         errorHandler(jobError);
+         errorHandler(profileError);
          return;
       }
+
+      rstudio::job_launcher::impls::Job job;
+      constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
+                  profile, args, launchParams, isContainerSession,
+                  user, &job);
 
       WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
       applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
