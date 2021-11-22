@@ -384,9 +384,10 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                   {
                      if (group.name != groupName)
                      {
-                        LOG_WARNING_MESSAGE("Container user init: group with id already exists: " + group.name +
-                                            ":" + std::to_string(groupId) + " skipping group: " + groupName);
-                        addToUser = false;
+                        LOG_DEBUG_MESSAGE("Container user init: group with id: " + std::to_string(groupId) + " exists with: " + group.name +
+                                          " not the requested name: " + groupName);
+                        // We're going to add this group to the user anyway because it's hard to ensure group names match due to the differing rules
+                        // between LDAP/AD and unix
                      }
                      needsCreate = false;
                   }
@@ -741,6 +742,8 @@ int main(int argc, char * const argv[])
                LOG_DEBUG_MESSAGE("Decrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
             } ();
          }
+         else
+            LOG_DEBUG_MESSAGE("No encryption key in profile to fetch password");
 
          // read R versions only if we are launching an R session
          std::vector<r_util::RVersion> rVersions;
