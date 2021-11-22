@@ -121,9 +121,8 @@ public class RVersionSelectWidget extends SelectWidget
             String rHomeDir = values.get(1);
             String label = values.get(2);
             String module = values.get(3);
-            String path = values.get(4);
             if (version.length() > 0 && rHomeDir.length() > 0)
-               return RVersionSpec.create(version, rHomeDir, label, module, path);
+               return RVersionSpec.create(version, rHomeDir, label, module);
          }
       }
       

@@ -180,17 +180,10 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
             rCommand += "if test -e '${RSTUDIO_R_MODULE_SCRIPT}' ; then source '${RSTUDIO_R_MODULE_SCRIPT}'; fi && ";
             rCommand += "module load " + rVersion.getModule() + "; ";
          }
-         else if (!StringUtil.isNullOrEmpty(rVersion.getPath()))
-         {
-            rCommand += rVersion.getPath() + "/bin/";
-         }
          else if (!StringUtil.isNullOrEmpty(rVersion.getRHome()))
          {
             rCommand += rVersion.getRHome() + "/bin/";
          }
-      }
-      if (rVersion != null && !StringUtil.isNullOrEmpty(rVersion.getRHome()))
-      {
       }
       rCommand += "R --slave --no-save --no-restore";
 

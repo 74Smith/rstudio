@@ -2546,10 +2546,6 @@ public class UserPrefsAccessor extends Prefs
          return this && this.label || "";
       }-*/;
 
-      public final native String getPath() /*-{
-         return this && this.path || "";
-      }-*/;
-
       public final native String getModule() /*-{
          return this && this.module || "";
       }-*/;

@@ -105,7 +105,6 @@ core::json::Object createFileSystemItem(const core::FilePath& filePath);
 std::string rVersion();
 std::string rVersionLabel();
 std::string rHomeDir();
-std::string rVersionPath();
 std::string rVersionModule();
 
 // active sessions
