@@ -60,7 +60,7 @@ max-rotations            | Number of maximum log rotation files that can be crea
 delete-days              | Number of days before a rotated log file is deleted. Set to `0` to disable deletion of old log files. Only applicable if rotate is enabled. | `30`
 warn-syslog              | Whether or not to also send warn/error logs to syslog in addition to file for better admin visibility. | `1` (true)
 
-Note that if it does not exist, the specified `log-dir` will be created automatically with full 777 permissions. This ensures that all processes and users can write logs to that directory. If you want to use stricter permissions, you should ensure that the directory is created with the desired permissions before starting any RStudio services.
+Note that if it does not exist, the specified `log-dir` will be created automatically with 775 permissions. If you want to use stricter permissions, you should ensure that the directory is created with the desired permissions before starting any RStudio services.
 
 It is expected that any log files not owned by the `root` user will still be modifiable by `root`. You must ensure that the log directory that you specified is not a root squash mount, otherwise logs will not be writeable during initialization of RStudio processes.
 

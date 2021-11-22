@@ -1,0 +1,40 @@
+#
+# CMakeLists.txt
+#
+# Copyright (C) 2021 by RStudio, PBC
+#
+# Unless you have received this program directly from RStudio pursuant
+# to the terms of a commercial license agreement with RStudio, then
+# this program is licensed to you under the terms of version 3 of the
+# GNU Affero General Public License. This program is distributed WITHOUT
+# ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+# MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+# AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+#
+#
+
+cmake_minimum_required(VERSION 3.4.3)
+project(RSW_HOMEPAGE)
+
+# defines NODEJS, NODEJS_PATH, NPM, NPM_PATH
+include("${CMAKE_CURRENT_LIST_DIR}/../../../../node/CMakeNodeTools.txt")
+
+# ensure yarn and node are on the path
+set(MODIFIED_PATH "${NODEJS_PATH}:${NPM_PATH}:$ENV{PATH}")
+
+add_custom_target(rsw-homepage-npm-install ALL)
+
+# Install node_modules during build phase
+add_custom_command(
+   TARGET rsw-homepage-npm-install
+   PRE_BUILD
+   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+   COMMAND ${CMAKE_COMMAND}
+      -E env PATH="${MODIFIED_PATH}"
+      ${NPM}
+      "install"
+   COMMAND ${CMAKE_COMMAND}
+      -E env PATH="${MODIFIED_PATH}" 
+      ${NODEJS}
+      "./webpack-build.mjs")
+

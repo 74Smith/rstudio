@@ -60,8 +60,8 @@ cp ./install/bin/rsession ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rpostback ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/filebase ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
-cp -Rp ./install/bin/pandoc ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/R ${OUTPUT_FOLDER}/
+cp -Rp ./install/bin/quarto ${OUTPUT_FOLDER}/bin/
  
 # copy web files
 cp -Rp ./install/www/* ${OUTPUT_FOLDER}/www/

@@ -59,7 +59,7 @@ void executePrivileged(boost::function<void()> func)
 
    func();
 
-   error = temporarilyDropPriv(rstudio::pam_session::options().serverUser());
+   error = temporarilyDropPriv(rstudio::pam_session::options().serverUser(), true);
    if (error)
       LOG_ERROR(error);
 }
@@ -122,7 +122,7 @@ int main(int argc, char * const argv[])
          return status.exitCode();
 
       // drop priv
-      error = rstudio::core::system::temporarilyDropPriv(options.serverUser());
+      error = rstudio::core::system::temporarilyDropPriv(options.serverUser(), true);
       if (error)
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
 
