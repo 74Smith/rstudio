@@ -121,7 +121,7 @@ public:
             {
                boost::shared_ptr<core::http::StreamWriter<typename ProtocolType::socket> > pWriter(
                         new core::http::StreamWriter<typename ProtocolType::socket>(
-                           *socket_,
+                           socket(),
                            response,
                            boost::bind(&HttpConnectionImpl::onStreamComplete,
                                        HttpConnectionImpl<ProtocolType>::shared_from_this()),
@@ -143,7 +143,7 @@ public:
          }
          else
          {
-            boost::asio::write(*socket_,
+            boost::asio::write(socket(),
                                response.toBuffers(
                                      core::http::Header::connectionClose()));
          }
@@ -204,7 +204,7 @@ public:
    {
       if (sslStream_)
       {
-         // begin ssl handshake
+         // Begin ssl handshake - on success handleHandake will invoke readSome() to start reading
          sslStream_->async_handshake(boost::asio::ssl::stream_base::server,
                                      boost::bind(&HttpConnectionImpl<ProtocolType>::handleHandshake,
                                                  HttpConnectionImpl<ProtocolType>::shared_from_this(),
