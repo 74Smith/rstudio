@@ -38,7 +38,36 @@ namespace {
 // pointer to global connection listener singleton
 HttpConnectionListener* s_pHttpConnectionListener = nullptr;
 
-}  // anonymouys namespace
+void initTcpHttpConnectionListener(const std::string& wwwAddress,
+                                   const std::string& bindPort,
+                                   session::Options& options,
+                                   const std::string& sharedSecret,
+                                   const std::string& debugName)
+{
+   if (!options.getOverlayOption(kSessionSslCertOption).empty())
+   {
+      LOG_DEBUG_MESSAGE("Initializing " + debugName + " tcp ssl listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
+
+      s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
+                                         wwwAddress,
+                                         bindPort,
+                                         sharedSecret,
+                                         core::FilePath(options.getOverlayOption(kSessionSslCertOption)),
+                                         core::FilePath(options.getOverlayOption(kSessionSslCertKeyOption)));
+
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Initializing " + debugName + " tcp listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
+
+      s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
+                                         wwwAddress,
+                                         bindPort,
+                                         options.sharedSecret());
+   }
+}
+
+}  // anonymous namespace
 
 
 void initializeHttpConnectionListener()
@@ -63,28 +92,7 @@ void initializeHttpConnectionListener()
       }
       else
       {
-
-         if (!options.getOverlayOption(kSessionSslCertOption).empty())
-         {
-            LOG_DEBUG_MESSAGE("Initializing desktop tcp ssl listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
-
-            s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
-                                               options.wwwAddress(),
-                                               options.wwwPort(),
-                                               options.sharedSecret(),
-                                               core::FilePath(options.getOverlayOption(kSessionSslCertOption)),
-                                               core::FilePath(options.getOverlayOption(kSessionSslCertKeyOption)));
-
-         }
-         else
-         {
-            LOG_DEBUG_MESSAGE("Initializing desktop tcp listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
-
-            s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
-                                               options.wwwAddress(),
-                                               options.wwwPort(),
-                                               options.sharedSecret());
-         }
+         initTcpHttpConnectionListener(options.wwwAddress(), options.wwwPort(), options, options.sharedSecret(), "desktop");
       }
    }
    else // mode == "server"
@@ -143,23 +151,7 @@ void initializeHttpConnectionListener()
                bindPort = reusedPort;
          }
 
-         if (!options.getOverlayOption(kSessionSslCertOption).empty())
-         {
-            LOG_DEBUG_MESSAGE("Initializing standalone tcp ssl listener for : " + options.wwwAddress() + ":" + safe_convert::numberToString(options.wwwPort()));
-
-            s_pHttpConnectionListener = new TcpIpHttpConnectionListener(
-                                               options.wwwAddress(),
-                                               options.wwwPort(),
-                                               options.sharedSecret(),
-                                               core::FilePath(options.getOverlayOption(kSessionSslCertOption)),
-                                               core::FilePath(options.getOverlayOption(kSessionSslCertKeyOption)));
-         }
-         else
-         {
-            LOG_DEBUG_MESSAGE("Initializing standalone tcp listener for : " + wwwAddress + ": " + safe_convert::numberToString(bindPort));
-
-            s_pHttpConnectionListener = new TcpIpHttpConnectionListener(wwwAddress, bindPort, "");
-         }
+         initTcpHttpConnectionListener(wwwAddress, bindPort, options, "", "standalone");
       }
       else
       {
