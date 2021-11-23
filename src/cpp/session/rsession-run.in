@@ -179,6 +179,31 @@ fi
 # session arguments
 # escape backslashes in arguments to pass safely to bash below
 RSESSION_ARGS="$${EMPTY}{@//\\/\\\\}"
+
+if [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT}" ]]; then
+   if [[ -z "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" ]]; then
+      echo "Error - public key without private key"
+      exit 10
+   fi
+
+   CERT_DIR="$${EMPTY}{HOME}/.local/share/rstudio/ssl"
+   mkdir -p "$${EMPTY}{CERT_DIR}"
+   find "$${EMPTY}{CERT_DIR}" -maxdepth 1 -name "cert-*.pem" -mtime +1 -exec rm -f {} \;
+   find "$${EMPTY}{CERT_DIR}" -maxdepth 1 -name "key-*.pem" -mtime +1 -exec rm -f {} \;
+   CERT_PID=$$
+   CERT_FILE="$${EMPTY}{CERT_DIR}/cert-$${EMPTY}{CERT_PID}.pem"
+   KEY_FILE="$${EMPTY}{CERT_DIR}/key-$${EMPTY}{CERT_PID}.pem"
+   rm -f $${EMPTY}{CERT_FILE} $${EMPTY}{KEY_FILE}
+   echo "$${EMPTY}{RS_SESSION_SSL_CERT}" > "$${EMPTY}{CERT_FILE}"
+   echo "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" > "$${EMPTY}{KEY_FILE}"
+   RSESSION_ARGS="$${EMPTY}{RSESSION_ARGS} --cert $${EMPTY}{CERT_FILE} --cert-key $${EMPTY}{KEY_FILE}"
+elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
+   # eval variables like $HOME and $USER in RS_SESSION_CERT_PATH
+   eval CERT_PATH=`echo $${EMPTY}{RS_SESSION_SSL_CERT_PATH}`
+   eval KEY_PATH=`echo $${EMPTY}{RS_SESSION_SSL_CERT_KEY_PATH}`
+   RSESSION_ARGS="$${EMPTY}{RSESSION_ARGS} --cert $${EMPTY}{CERT_PATH} --cert-key $${EMPTY}{KEY_PATH}"
+fi
+
 emitDiagnostic "---- session args ----"
 emitDiagnostic "$RSESSION_EXEC_COMMAND + $RSESSION_ARGS"
 
@@ -211,5 +236,10 @@ done
 # dump the session return code and end time
 emitDiagnostic "---- exit code ----"
 emitDiagnostic "$${EMPTY}{RSESSION_EXIT_CODE}"
+
+if [[ -n "$${EMPTY}{CERT_DIR}" ]]; then
+   rm -f "$${EMPTY}{CERT_FILE}"
+   rm -f "$${EMPTY}{KEY_FILE}"
+fi
 
 exit $${EMPTY}{RSESSION_EXIT_CODE}

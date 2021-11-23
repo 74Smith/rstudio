@@ -1386,9 +1386,11 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
        if (boost::regex_search(*pOutput, matches, portRegex))
        {
           std::string port = matches[1];
-          auto range = boost::make_iterator_range(pOutput->begin(),
-                                                  pOutput->begin() + matches.position(1));
-          bool https = !boost::find_last(range, "https").empty();
+          std::string fullMatch = matches[0];
+          // look for the string https only in the range of the regex match to eliminate false positives
+          // the portRegex must include the port as the first capturing value and match the string https for SSL
+          bool https = fullMatch.find("https") != std::string::npos;
+
           onComplete(port, https);
           return false;
        }

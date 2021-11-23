@@ -228,6 +228,21 @@ void Options::addOverlayOptions(
       (kSslHstsIncludeSubdomains,
       value<std::string>(&overlayOptions_[kSslHstsIncludeSubdomains])->default_value("0"),
       "Indicates whether or not to include subdomains in HSTS protection.")
+      (kSessionSslEnabled,
+      value<std::string>(&overlayOptions_[kSessionSslEnabled])->default_value("1"),
+      "Set to false (0) to disable use of the SSL protocol when communicating with launcher sessions. By default, certificates are auto-generated.")
+      (kSessionSslCertPath,
+      value<std::string>(&overlayOptions_[kSessionSslCertPath])->default_value(""),
+      "Disables the use of auto-generated per-job certificates for SSL communication between the server and remote sessions. Provides the path to existing cert file on the session host, which must be accessible to the session user.")
+      (kSessionSslCertKeyPath,
+      value<std::string>(&overlayOptions_[kSessionSslCertKeyPath])->default_value(""),
+      "Path to cert key file, the private key for SSL communication between server and remote sessions. Required when using session-ssl-cert and must also be accessible on the session host to the owner of the session.")
+      (kSessionSslCertAuthorityPath,
+      value<std::string>(&overlayOptions_[kSessionSslCertAuthorityPath])->default_value(""),
+      "Path to a certificate file in PEM format on server host to use for trusting session certs when using session-ssl-cert. This cert will override the default certificate authority for validating self-signed certs or those from a private CA.")
+      (kSessionSslVerifyCerts,
+      value<std::string>(&overlayOptions_[kSessionSslVerifyCerts])->default_value("1"),
+      "Set to 0 to disable session cert verification (useful for testing purposes only - do not use in production).")
       (kSpdyEnabled,
       value<std::string>(&overlayOptions_[kSpdyEnabled])->default_value("0"),
       "Enbles/disables SPDY.")

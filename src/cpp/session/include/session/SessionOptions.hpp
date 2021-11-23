@@ -62,7 +62,8 @@ public:
    core::ProgramStatus read(int argc, char * const argv[], std::ostream& osWarnings) override;
    virtual ~Options() {}
 
-   void addOverlayOptions(boost::program_options::options_description* pOpt);
+   void addOverlayOptions(boost::program_options::options_description* pMisc,
+                          boost::program_options::options_description* pWww);
 
    static std::string parseReposConfig(core::FilePath reposFile);
 

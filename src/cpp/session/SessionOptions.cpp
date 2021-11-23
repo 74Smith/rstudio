@@ -133,7 +133,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
                       &session, &allow, &r, &limits, &external, &git, &user, &misc,
                       &saveActionDefault, &sameSite);
 
-   addOverlayOptions(&misc);
+   addOverlayOptions(&misc, &www);
 
    optionsDesc.commandLine.add(verify);
    optionsDesc.commandLine.add(version);
