@@ -21,7 +21,8 @@ namespace rstudio {
 namespace session {
 
 void Options::addOverlayOptions(
-      boost::program_options::options_description* pMisc)
+      boost::program_options::options_description* pMisc,
+      boost::program_options::options_description* pWww)
 {
    using namespace boost::program_options;
 
@@ -86,6 +87,14 @@ void Options::addOverlayOptions(
       (kSessionCollabServer,
       value<std::string>(&overlayOptions_[kSessionCollabServer])->default_value("0"),
       "Indicates whether or not collaboration happens over the server.");
+
+   pWww->add_options()
+      (kSessionSslCertOption,
+      value<std::string>(&overlayOptions_[kSessionSslCertOption])->default_value(std::string()),
+      "File name of the public session SSL certificate. Generally used only with remote sessions.")
+      (kSessionSslCertKeyOption,
+      value<std::string>(&overlayOptions_[kSessionSslCertKeyOption])->default_value(std::string()),
+      "File name of a session SSL certificate private key. Generally used only with remote sessions.");
 }
 
 } // namespace session
