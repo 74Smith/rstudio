@@ -33,10 +33,11 @@
 
 #include <monitor/MonitorClient.hpp>
 
-#include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionModuleContext.hpp>
-#include <session/SessionServerRpc.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionRouteLock.hpp>
+#include <session/SessionServerRpc.hpp>
+#include <session/SessionSuspend.hpp>
 
 using namespace rstudio::core;
 
@@ -44,6 +45,8 @@ namespace rstudio {
 namespace session {  
 namespace modules {
 namespace overlay {
+
+const char* const kCollabSession = "Hosting a collab session";
 
 void deliverDistributedEvent(const DistributedEvent& event)
 {
@@ -96,7 +99,7 @@ Error initialize()
 
 bool isSuspendable()
 {
-   return modules::collab::isSuspendable();
+   return !suspend::checkBlockingOp(!modules::collab::isSuspendable(), kCollabSession);
 }
 
 bool launcherJobsFeatureDisplayed()
