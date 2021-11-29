@@ -47,6 +47,8 @@
 
 #include "ServerJobLauncher.hpp"
 
+#define kSessionSslCertAuthorityKey "session-ssl-cert-authority-key"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -143,6 +145,29 @@ bool isOptionDefault(const std::string& name)
    return iter->second;
 }
 
+// Using session ssl if either a cert is specified or the option is set
+bool isSessionSslEnabled()
+{
+   if (!server::options().getOverlayOption(kSessionSslCertPath).empty())
+      return true;
+   return getServerBoolOption(kSessionSslEnabled);
+}
+
+bool useSessionSslAutoCert()
+{
+   return getServerBoolOption(kSessionSslEnabled) && server::options().getOverlayOption(kSessionSslCertPath).empty();
+}
+
+std::string getSessionSslCertAuthority()
+{
+   return server::options().getOverlayOption(kSessionSslCertAuthorityKey);
+}
+
+std::string getSessionSslVerifyAddress()
+{
+   return useSessionSslAutoCert() ? kServerSessionSslCertCommonName : std::string();
+}
+
 bool Options::validateOverlayOptions(std::string* pErrMsg,
                                      std::ostream& osWarnings)
 {
@@ -159,6 +184,51 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
       if (!validateSslPathOption(kSslCertificateKey, pErrMsg))
          return false;
+
+      LOG_INFO_MESSAGE("Server ssl is enabled");
+   }
+
+   if (!server::options().getOverlayOption(kSessionSslCertPath).empty())
+   {
+      if (server::options().getOverlayOption(kSessionSslCertKeyPath).empty())
+      {
+         *pErrMsg = "The " + std::string(kSessionSslCertPath) + " option must be specified with " + std::string(kSessionSslCertKeyPath);
+         return false;
+      }
+
+      LOG_INFO_MESSAGE("Session ssl is enabled with cert-path: " + server::options().getOverlayOption(kSessionSslCertPath));
+   }
+   else if (!server::options().getOverlayOption(kSessionSslCertKeyPath).empty())
+   {
+      *pErrMsg = "The " + std::string(kSessionSslCertKeyPath) + " option must be specified with " + std::string(kSessionSslCertPath);
+      return false;
+   }
+   else if (getServerBoolOption(kSessionSslEnabled))
+      LOG_INFO_MESSAGE("Session ssl is enabled with auto certs");
+   else
+      LOG_INFO_MESSAGE("Session ssl is disabled");
+
+   core::FilePath certAuthPath = getServerPathOption(kSessionSslCertAuthorityPath);
+   if (!certAuthPath.isEmpty())
+   {
+      if (!certAuthPath.exists())
+      {
+         *pErrMsg = "The path for " + std::string(kSessionSslCertAuthorityPath) + ":" + certAuthPath.getAbsolutePath() + " does not exist";
+         return false;
+      }
+      std::string sslCertAuthority;
+      core::Error error = core::readStringFromFile(certAuthPath, &sslCertAuthority);
+      if (error)
+      {
+         *pErrMsg = error.asString();
+         return false;
+      }
+      overlayOptions_[kSessionSslCertAuthorityKey] = sslCertAuthority;
+      if (server::options().getOverlayOption(kSessionSslCertPath).empty())
+      {
+         *pErrMsg = "The option: " + std::string(kSessionSslCertAuthorityPath) + " - not allowed unless also setting: " + std::string(kSessionSslCertPath);
+         return false;
+      }
    }
 
    if (getServerBoolOption(kSpdyEnabled))

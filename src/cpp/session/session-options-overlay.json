@@ -149,6 +149,20 @@
             "isHidden": true,
             "description": "Indicates whether or not collaboration happens over the server."
          }
+      ],
+      "www": [
+         {
+            "name": {"constant": "kSessionSslCertOption", "value": "cert"},
+            "isHidden": true,
+            "type": "string",
+            "description": "File name of the public session SSL certificate. Generally used only with remote sessions."
+         },
+         {
+            "name": {"constant": "kSessionSslCertKeyOption", "value": "cert-key"},
+            "isHidden": true,
+            "type": "string",
+            "description": "File name of a session SSL certificate private key. Generally used only with remote sessions."
+         }
       ]
    }
 }

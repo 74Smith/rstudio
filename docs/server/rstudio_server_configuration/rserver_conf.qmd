@@ -1,7 +1,7 @@
 ---
 title: "rserver.conf"
 aliases:
-  - /rstudio-configuration-1.html#rserver.conf
+	- /rstudio-configuration-1.html#rserver.conf
 ---
 
 The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of the `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect RStudio Server.
@@ -458,6 +458,36 @@ Indicates whether or not to include subdomains in HSTS protection.
   
 Type: bool  
 Default: `0  `
+  
+#### **session-ssl-enabled** {.pro-header}  
+Set to false (0) to disable use of the SSL protocol when communicating with launcher sessions. By default, certificates are auto-generated.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **session-ssl-cert** {.pro-header}  
+Disables the use of auto-generated per-job certificates for SSL communication between the server and remote sessions. Provides the path to existing cert file on the session host, which must be accessible to the session user.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-ssl-cert-key** {.pro-header}  
+Path to cert key file, the private key for SSL communication between server and remote sessions. Required when using session-ssl-cert and must also be accessible on the session host to the owner of the session.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-ssl-cert-authority** {.pro-header}  
+Path to a certificate file in PEM format on server host to use for trusting session certs when using session-ssl-cert. This cert will override the default certificate authority for validating self-signed certs or those from a private CA.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-ssl-verify-certs** {.pro-header}  
+Set to 0 to disable session cert verification (useful for testing purposes only - do not use in production).  
+  
+Type: bool  
+Default: `1  `
   
 
 ### *rsession* Settings

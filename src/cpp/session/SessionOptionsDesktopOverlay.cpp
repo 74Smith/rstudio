@@ -21,7 +21,8 @@ namespace rstudio {
 namespace session {
 
 void Options::addOverlayOptions(
-                           boost::program_options::options_description* pOpt)
+                           boost::program_options::options_description* pMisc,
+                           boost::program_options::options_description* pWww)
 {
 }
 
