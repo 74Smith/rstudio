@@ -18,7 +18,7 @@ import App from './App';
 import SessionInfo  from './SessionInfo';
 
 import { IModel } from 'client/Interface';
-import Model, { OfflineModel } from './client/Model';
+import { OfflineModel } from './client/Model';
 import Formatter from './client/Formatter';
 
 import { promises as fsp } from 'fs';
@@ -28,13 +28,11 @@ import { fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { act } from 'react-dom/test-utils';
 import '@testing-library/jest-dom';
-import artificialAuth, { AuthResult, teardown } from './client/artificial_auth';
-import DisplayModel from 'client/DisplayModel';
-
-import URL from 'url';
+// import artificialAuth, { AuthResult, teardown } from './client/artificial_auth';
+// import DisplayModel from 'client/DisplayModel';
 
 const modelData: IModel[] = [];
-let authResult: AuthResult;
+// let authResult: AuthResult;
 
 beforeAll(async () => {
   // jest.useFakeTimers();
@@ -44,13 +42,13 @@ beforeAll(async () => {
     modelData.push(JSON.parse(modelContent.toString('utf8')));
   }
 
-  authResult = await artificialAuth();
+  // authResult = await artificialAuth();
 
   return;
 });
 
 afterAll(async () => {
-  await teardown();
+  // await teardown();
 });
 
 test('render full app with model 1', done => {
@@ -180,6 +178,7 @@ test('render session info for session 1 of model 1', done => {
   model.beginPoll(callback);
 });
 
+/*
 test('online test', async () => {
 
   const { signInData } = authResult;
@@ -208,3 +207,4 @@ test('online test', async () => {
   });
 
 });
+*/
