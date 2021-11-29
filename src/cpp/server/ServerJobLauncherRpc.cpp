@@ -13,7 +13,6 @@
  *
  */
 
-#include "shared_core/json/Json.hpp"
 #define RSTUDIO_DEBUG_MACROS_DISABLED
 
 #include "ServerJobLauncherRpc.hpp"
