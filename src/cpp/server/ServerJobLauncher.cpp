@@ -1150,6 +1150,10 @@ void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
          {
             setenv(&pJob->environment, "RSTUDIO_R_MODULE_SCRIPT", bashInitScript.getAbsolutePath());
          }
+         else
+         {
+            setenv(&pJob->environment, "RSTUDIO_R_MODULE_SCRIPT", "~/.bashrc");
+         }
       }
    }
 }
