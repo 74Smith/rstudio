@@ -28,6 +28,8 @@ import { fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { act } from 'react-dom/test-utils';
 import '@testing-library/jest-dom';
+
+// disable the artificial auth and online tests for now. They will be used later
 // import artificialAuth, { AuthResult, teardown } from './client/artificial_auth';
 // import DisplayModel from 'client/DisplayModel';
 
@@ -178,6 +180,7 @@ test('render session info for session 1 of model 1', done => {
   model.beginPoll(callback);
 });
 
+// disable the artificial auth and online tests for now. They will be used later
 /*
 test('online test', async () => {
 

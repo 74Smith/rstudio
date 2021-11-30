@@ -14,7 +14,6 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// this is cheating, by the way
 
 // perform an interface merge with the existing Window interface
 declare global {
