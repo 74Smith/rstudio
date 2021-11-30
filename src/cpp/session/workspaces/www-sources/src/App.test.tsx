@@ -39,7 +39,7 @@ const modelData: IModel[] = [];
 beforeAll(async () => {
   // jest.useFakeTimers();
 
-  const modelContents = [ await fsp.readFile(resolve('./test_resources', 'model1.json')) ];
+  const modelContents = [ await fsp.readFile(resolve('./test_resources', 'launcher.json')) ];
   for (const modelContent of modelContents) {
     modelData.push(JSON.parse(modelContent.toString('utf8')));
   }
@@ -53,7 +53,7 @@ afterAll(async () => {
   // await teardown();
 });
 
-test('render full app with model 1', done => {
+test('render full app with launcher model', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
     const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
@@ -150,7 +150,7 @@ test('test that only one unique modal can be (effectively) visible at a time', d
   model.beginPoll(callback);
 });
 
-test('render session info for session 1 of model 1', done => {
+test('render session info for session 1 of launcher model', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = () => {
     const sessionInfoProps = { 

@@ -10,6 +10,9 @@ type EvalResult = {
   stderr: string | Buffer
 }
 
+// we do need to use an any here, in order to properly shim over the original
+// exec functionality
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const execp = (...args: [ string, any? ]): Promise<EvalResult> => {
   return new Promise(resolve => {
     const [ command, options = {} ] = args;

@@ -1,6 +1,6 @@
 {
-  "username": "graham",
-  "systemUsername": "graham",
+  "username": "temp1",
+  "systemUsername": "temp1",
   "sessions": [
     {
       "url": "http://localhost:8787/s/d5de8cfc78a31209a3849/",
@@ -34,8 +34,8 @@
         {
           "id": "TG9jYWw6LVFpMkdMb2lQajE2cnpyUXpjWTludz09",
           "cluster": "Local",
-          "name": "Session d5de8cfc78a31209a3849 (graham) - RStudio Session",
-          "user": "graham",
+          "name": "Session d5de8cfc78a31209a3849 (temp1) - RStudio Session",
+          "user": "temp1",
           "queues": [],
           "workingDirectory": "",
           "host": "",
@@ -84,8 +84,8 @@
     {
       "id": "TG9jYWw6clF2aWxKdG5DR3UyODNWOEhQV2VlZz09",
       "cluster": "Local",
-      "name": "Session d5de8cfc78a3152ca99af (graham) - RStudio Session",
-      "user": "graham",
+      "name": "Session d5de8cfc78a3152ca99af (temp1) - RStudio Session",
+      "user": "temp1",
       "queues": [],
       "workingDirectory": "",
       "host": "",

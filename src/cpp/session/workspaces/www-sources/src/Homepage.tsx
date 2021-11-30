@@ -785,16 +785,14 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      // In the case of RStudio sessions we need to check whether
      // the session needs to be resumed
      if (session.workbench === 'RStudio' && this.props.display.model.launcher_sessions) {
+       // this is all launcher-specific behavior
        this.props.remote.isSessionJobActive(
          session,
          (result: boolean) => {
            if (!result) {
              // No job running; we will need to start a new job to resume the session. Prompt for
              // the launch parameters for the new job.
-             if (this.launchModal.current === null) {
-               return;
-             }
-             this.launchModal.current.resumeSession(session);
+             this.launchModal?.current?.resumeSession(session);
            } else if (session.url) {
              // show session information otherwise
              window.location.href = session.url;
@@ -804,8 +802,12 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
            alertError('Session Navigation Warning', error);
          }
        );
-     } else if (session.running && session.url) {
+     } else if (session.url) {
+       // non-launcher sessions don't have a "resume" function, so just
+       // navigate directly to the url. This includes VSCode and Jupyter
        window.location.href = session.url;
+     } else if (!session.url) {
+       alertError('Session Navigation Error', `Session "${session.display_name}" does not have a url.`);
      }
    }
 
