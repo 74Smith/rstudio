@@ -1,8 +1,10 @@
 const path = require('path')
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
+const { DefinePlugin } = require('webpack')
 
-module.exports = {
+module.exports = (env, options) => {
+  return {
   entry: './src/index.tsx',
   mode: 'development',
   plugins: [
@@ -16,6 +18,9 @@ module.exports = {
     new HtmlWebpackPlugin({  // Also generate a test.html
       filename: path.resolve(__dirname, '../www-workspaces', 'index.htm'),
       template: path.resolve(__dirname, 'public/index.html')
+    }),
+    new DefinePlugin({
+        DEVELOPMENT: JSON.stringify(options.mode === 'development')
     })
   ],
   resolve: {
@@ -28,8 +33,8 @@ module.exports = {
   },
   module: {
     rules: [ {
-      test: /\.(ts|js)x?$/,
-      exclude: /node_modules/,
+      test: /^[^.]+\.(ts|js)x?$/,
+      exclude: [ /node_modules/, /test_resources/ ],
       include: [ path.resolve(__dirname, 'src') ],
       use: {
         loader: "babel-loader",
@@ -59,11 +64,12 @@ module.exports = {
   devtool: 'inline-source-map',
   devServer: {
     open: false,
-    host: 'localhost',
+    host: '0.0.0.0',
     port: 4001,
     devMiddleware: {
        writeToDisk: true,
     }
   },
   stats: 'errors-only'
+  }
 }

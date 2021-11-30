@@ -20,16 +20,18 @@ import LoadSpinner from './LoadSpinner';
 import Model from './client/Model';
 import RdpLaunch from './RdpLaunch';
 import CSSLoader from './CSSLoader';
+import { DEVELOPMENT } from './dev_switch';
 
 interface IAppProps {
    page: string;
    resumeSession: string | null;
    projectId: string | null;
+   model?: Model;
  }
 
 interface IAppState {
-   display: DisplayModel | null,
-   transitioning: string[]
+   display: DisplayModel | null;
+   transitioning: string[];
 }
 
 class App extends React.Component <IAppProps, IAppState> {
@@ -40,7 +42,12 @@ class App extends React.Component <IAppProps, IAppState> {
 
    constructor(props: IAppProps) {
      super(props);
-     this.model = new Model();
+     this.model = props.model || new Model();
+     if (!!DEVELOPMENT) {
+       window.client = this.model;
+     } else {
+       window.downloadModel = () => { this.model.downloadModelContents(); };
+     }
      this.page = props.page;
      this.resumeSession = props.resumeSession;
      this.projectId = props.projectId;
