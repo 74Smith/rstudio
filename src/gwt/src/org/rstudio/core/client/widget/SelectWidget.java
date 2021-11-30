@@ -18,6 +18,7 @@ import com.google.gwt.aria.client.Id;
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.GWT;
 import org.rstudio.core.client.CoreClientConstants;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.theme.res.ThemeResources;
 
@@ -71,13 +72,14 @@ public class SelectWidget extends Composite
                        boolean horizontalLayout,
                        boolean listOnLeft)
    {
-      this(label, options, values, isMultipleSelect,
+      this(label, ElementIds.SelectWidgetId.DEFAULT, options, values, isMultipleSelect,
            horizontalLayout, listOnLeft, false);
    }
 
    /**
     * @param label label text, or empty string (supplied later via setLabel), or ExternalLabel if
     *              a label will be associated outside this control
+    * @param uniqueId
     * @param options
     * @param values
     * @param isMultipleSelect
@@ -86,6 +88,7 @@ public class SelectWidget extends Composite
     * @param fillContainer
     */
    public SelectWidget(String label,
+                       ElementIds.SelectWidgetId uniqueId,
                        String[] options,
                        String[] values,
                        boolean isMultipleSelect,
@@ -96,7 +99,11 @@ public class SelectWidget extends Composite
       if (values == null)
          values = options;
 
+      if (uniqueId != ElementIds.SelectWidgetId.DEFAULT)
+         uniqueId_ = "_" + uniqueId;
+
       listBox_ = new ListBox();
+      ElementIds.assignElementId(listBox_, ElementIds.SELECT_WIDGET_LIST_BOX + uniqueId_);
       listBox_.setMultipleSelect(isMultipleSelect);
       if (options == null)
       {
@@ -120,6 +127,8 @@ public class SelectWidget extends Composite
          {
             label_ = new FormLabel(""); // to maintain layout
          }
+         ElementIds.assignElementId(listBox_, ElementIds.SELECT_WIDGET_LABEL + uniqueId_);
+
          if (listOnLeft)
          {
             horizontalPanel_.add(listBox_);
@@ -282,6 +291,7 @@ public class SelectWidget extends Composite
       Roles.getListboxRole().setAriaDescribedbyProperty(listBox_.getElement(), Id.of(id));
    }
 
+   private String uniqueId_;
    private HorizontalPanel horizontalPanel_ = null;
    private FlowPanel flowPanel_ = null;
    private FormLabel label_ = null;
