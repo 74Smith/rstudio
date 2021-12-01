@@ -30,7 +30,7 @@ session-shutdown-minutes | The amount of idle time to wait in minutes before a J
 session-cull-connected | Whether or not to cull sessions that have a browser connected. Regardless of this setting, only idle (unused) sessions are culled. Sets the `--MappingKernelManager.cull_connected` Jupyter setting. | 1 (true)
 
 ::: {.callout-warning}
-Zombie sessions are process that have finished their trask, but the parent process have likely died/crashed. These sessions degrade performance of the server. It is recommended that you configure culling for your sessions using the Configuration Options listed above.
+Zombie sessions are process that have finished their task, but the parent process have likely died/crashed. These sessions degrade performance of the server. It is recommended that you configure culling for your sessions using the Configuration Options listed above.
 :::
 
 For example, your `jupyter.conf` file might look like the following:
