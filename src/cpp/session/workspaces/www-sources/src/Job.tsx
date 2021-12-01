@@ -78,7 +78,7 @@ export default class Job extends React.Component<IJobProps> {
     if (window.JOB_WINDOW_HANDLE == null || !window.JOB_WINDOW_HANDLE.location.href) {
       window.JOB_WINDOW_HANDLE = window.open(href, '_blank');
     } else {
-      window.JOB_WINDOW_HANDLE.location.href = href;
+      window.JOB_WINDOW_HANDLE.location.assign(href);
     }
 
     e.stopPropagation();

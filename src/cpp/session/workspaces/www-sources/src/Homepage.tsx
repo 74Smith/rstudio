@@ -477,7 +477,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      );
 
      if (projects.length < 1 && !this.props.display.model.launcher_sessions) {
-       const newProjectLambda = () => (window.location.href = model.new_project_url);
+       const newProjectLambda = () => { window.location.assign(model.new_project_url); };
        projects.push(
          <a key="new-project" href="#" onClick={ newProjectLambda }>
            <ProjectTutorial />
@@ -794,8 +794,8 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              // the launch parameters for the new job.
              this.launchModal?.current?.resumeSession(session);
            } else if (session.url) {
-             // show session information otherwise
-             window.location.href = session.url;
+             // open the session otherwise 
+             window.location.assign(session.url);
            }
          },
          (error: string) => {
@@ -805,7 +805,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      } else if (session.url) {
        // non-launcher sessions don't have a "resume" function, so just
        // navigate directly to the url. This includes VSCode and Jupyter
-       window.location.href = session.url;
+       window.location.assign(session.url);
      } else if (!session.url) {
        alertError('Session Navigation Error', `Session "${session.display_name}" does not have a url.`);
      }
@@ -859,7 +859,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
            working_directory: workingDir
          },
          (newSession: INewSession) => {
-           window.location.href = newSession.url;
+           window.location.assign(newSession.url);
          }
        );
      }
