@@ -103,7 +103,6 @@ public class SelectWidget extends Composite
          uniqueId_ = "_" + uniqueId;
 
       listBox_ = new ListBox();
-      ElementIds.assignElementId(listBox_, ElementIds.SELECT_WIDGET_LIST_BOX + uniqueId_);
       listBox_.setMultipleSelect(isMultipleSelect);
       if (options == null)
       {
@@ -127,8 +126,9 @@ public class SelectWidget extends Composite
          {
             label_ = new FormLabel(""); // to maintain layout
          }
-         ElementIds.assignElementId(listBox_, ElementIds.SELECT_WIDGET_LABEL + uniqueId_);
 
+         ElementIds.assignElementId(listBox_, ElementIds.SELECT_WIDGET_LIST_BOX + uniqueId_);
+         ElementIds.assignElementId(label_, ElementIds.SELECT_WIDGET_LABEL + uniqueId_);
          if (listOnLeft)
          {
             horizontalPanel_.add(listBox_);
