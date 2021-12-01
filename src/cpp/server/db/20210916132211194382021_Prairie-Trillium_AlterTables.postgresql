@@ -6,8 +6,7 @@ ALTER TABLE licensed_users DROP CONSTRAINT licensed_users_pkey;
 
 ALTER TABLE licensed_users 
    ADD COLUMN IF NOT EXISTS user_id integer NOT NULL DEFAULT -1,
-   ADD COLUMN IF NOT EXISTS id integer NOT NULL,
-   ADD PRIMARY KEY(id);
+   ADD COLUMN IF NOT EXISTS id SERIAL PRIMARY KEY;
 
 ALTER TABLE IF EXISTS active_session_metadata ADD CONSTRAINT 
    fk_user FOREIGN KEY (user_id) 
