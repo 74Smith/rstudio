@@ -30,14 +30,14 @@ import DisplayModel from './DisplayModel';
 import HttpStream from './HttpStream';
 
 interface IErrorProperties {
-   [propertyName: string]: string;
+  [propertyName: string]: string;
 }
 
 interface ILaunchError {
-   code: string;
-   message: string;
-   error: ILaunchError;
-   properties: IErrorProperties;
+  code: string;
+  message: string;
+  error: ILaunchError;
+  properties: IErrorProperties;
 }
 
 /**
@@ -45,713 +45,769 @@ interface ILaunchError {
  * of the server communication and synchronization to the model.
  */
 export default class Model extends EventTarget {
-   private timestamp: number;
-   private modelXHR: XMLHttpRequest | null;
-   private statusStream: HttpStream<IJobStatusUpdate> | null;
-   private displayModel: DisplayModel | null;
-   private callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
-   private pendingSession: INewSession | null; 
-   private forceNav = false;
-   private csrfToken?: string;
-
-   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
-   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
-   // <root> URL may be behind a reverse-proxied path, such that the ultimate RPC url path is
-   // something like:
-   // https://servername/rstudio/job_launcher_rpc.
-   private rpcUrlPrefix = '../../..';
-   public onError = (error: string) => { console.warn(error); };
-
-   constructor() {
-     super();
-     this.timestamp = 0;
-     this.modelXHR = null;
-     this.statusStream = null;
-     this.callback = null;
-     this.pendingSession = null;
-     this.displayModel = null;
-      
-     /* tslint:disable:no-string-literal */
-     // Ascertain and store the browser's hidden page API names
-     // this is supported on our supported browsers without requiring vendor prefixes
-
-     // Register for page visibility changes if we've got them
-        
-     // Handle page visibility change   
-     document.addEventListener('visibilitychange', () => {
-       if (this.pageIsHidden()) {
-         this.cancelActiveUpdate();
-       } else {
-         this.startXHR(this.timestamp);
-       }
-     }, 
-     false
-     );
-
-     // Read the CSRF token from the document head
-     const metas = document.getElementsByTagName('meta');
-
-     // tslint is too dumb to realize that 'metas' is a NodeListOf<>, which is not iterable and
-     // therefore can't use the simpler for..of form it prefers.
-     // tslint:disable:prefer-for-of
-     for (let i = 0; i < metas.length; i++) {
-       if (metas[i].getAttribute('name') === 'rs-csrf-token') {
-         const val = metas[i].getAttribute('content');
-         if (val != null) {
-           this.csrfToken = val;
-         }
-       }
-     }
-   }
-
-   /**
-    * Allocates a new session URL. Note that this doesn't actually start the session; it just
-    * creates an ID for it so it's URL-addressable. We do this as a precursor to actually launching
-    * it when launches are done explicitly using the job launcher.
-    */
-   public newSessionUrl(
-     req: INewSessionRequest, 
-     onSuccess: (newSession: INewSession) => void,
-     onFailure?: (error: string) => void
-   ) {
-     const xhr = new XMLHttpRequest();
-     xhr.open('POST', 'new_session_url');
-     xhr.setRequestHeader('Content-Type', 'application/json');
-     xhr.onload = () => {
-       let result: INewSession | null = null;
-       try {
-         result = JSON.parse(xhr.responseText);
-       }
-       catch(e) {
-         const message = 'Could not create new session: unable to parse \'' + 
-               xhr.responseText + '\'';
-         onFailure?.(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-         return;
-       }
-
-       if (result !== null) {
-         if (typeof(result.url) === 'undefined') {
-           const message = 'Could not create new session: ' + xhr.responseText;
-           onFailure?.(message);
-           this.dispatchEvent(new ErrorEvent(new Error(message)));
-         }
-         onSuccess(result);
-         this.dispatchEvent(new NewSessionUrlEvent(result));
-       } 
-     };
-     xhr.onerror = () => {
-       if (xhr.statusText !== 'abort') {
-         const message = 'Error creating new session: ' + xhr.statusText;
-         onFailure?.(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-       }
-     };
-     this.postXHR(xhr, JSON.stringify(req));
-   }
-
-   /**
-    * Alter a session (rename, etc.).
-    */
-   public relabelSession(
-     sessionId: string,
-     label: string,
-     onSuccess: () => void, 
-     onError: (error: string) => void
-   ) {
-     const xhr = new XMLHttpRequest();
-     xhr.open('post', 'set_session_label?sessionId=' + sessionId);
-     xhr.setRequestHeader('Content-Type', 'application/json');
-     xhr.onload = () => {
-       onSuccess();
-       this.dispatchEvent(new SessionRelabelEvent(sessionId, label));
-       this.reloadModelNow();
-     };
-     xhr.onerror = () => {
-       if (xhr.statusText !== 'abort') {
-         let err = 'Error setting session name.';
-         err += '\n' + xhr.responseText;
-
-         onError(err);
-         this.dispatchEvent(new ErrorEvent(new Error(err)));
-       }
-     };
-     this.postXHR(xhr, JSON.stringify({ label }));
-   }
-
-   /**
-    * Performs an operation (suspend, kill, etc.) on a group of sessions.
-    */
-   public performSessionOp(
-     op: string,
-     sessionIds: string[], 
-     onSuccess: () => void, 
-     onError: (error: string) => void
-   ) {
-     const xhr = new XMLHttpRequest();
-     xhr.open('get', op + '_sessions?sessionIds=' + sessionIds.join(','));
-     xhr.onload = () => {
-       onSuccess();
-       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
-     };
-     xhr.onerror = () => {
-       if (xhr.statusText !== 'abort') {
-         let err = '';
-         if (op === 'shutdown') {
-           err = 'Error shutting down sessions.';
-         }
-         else if (op === 'kill') {
-           err = 'Error force quitting sessions.';
-         }
-         else if (op === 'suspend') {
-           err = 'Error suspending sessions.';
-         }
-
-         err += '\n' + xhr.responseText;
-
-         onError(err);
-         this.dispatchEvent(new ErrorEvent(new Error(err)));
-       }
-     };
-     this.getXHR(xhr);
-   }
-
-   /**
-    * Retrieves all the jobs associated with the given session.
-    */
-   public getSessionJobs(
-     session: ISession, 
-     onSuccess: (result: ISessionJobResult) => void,
-     onError: (error: string) => void
-   ) {
-     const xhr = new XMLHttpRequest();
-     xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_jobs');
-     xhr.setRequestHeader('Content-Type', 'application/json');
-     xhr.onload = () => {
-       let result: ISessionJobResult | null = null;
-
-       try {
-         result = JSON.parse(xhr.responseText);
-       } catch (e) {
-         const message = 'Could not parse sesssion job response: ' + xhr.responseText;
-         onError(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-       }
-
-       if (result !== null) {
-         onSuccess(result);
-         this.dispatchEvent(new GetSessionJobsEvent(result));
-       }
-     };
-     xhr.onerror = () => {
-       if (xhr.statusText !== 'abort') {
-         const message = 'Could not get session job info: ' + xhr.status + ' - ' + xhr.statusText;
-         onError(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-       }
-     };
-
-     // Look for jobs tagged with this session's ID. Note that even though this is a short
-     // (8-character) ID, we don't need to worry about collisions since session IDs are guaranteed
-     // unique per user, and RPC only returns results for the current user.
-     this.postXHR(xhr, JSON.stringify({
-       kwparams: {
-         tags: [ session.id ]
-       },
-       method: 'get_jobs'
-     }));
-   }
-
-   public getJob(
-     id: string,
-     onSuccess: (result: IJobResult) => void,
-     onError: (error: string) => void
-   ) {
-     const xhr = new XMLHttpRequest();
-     xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_job');
-     xhr.onload = () => {
-       let result: IJobResult | null = null;
-       try {
-         result = JSON.parse(xhr.responseText);
-       } catch (e)  {
-         const message = 'Could not parse job details: ' + xhr.responseText;
-         onError(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-       }
-
-       if (result !== null) {
-         onSuccess(result);
-       }
-     };
-     xhr.onerror = () => {
-       if (xhr.statusText !== 'abort') {
-         const message = 'Could not get job details: ' + xhr.status + ' - ' + xhr.statusText;
-         onError(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-       }
-     };
-     this.postXHR(xhr, JSON.stringify({
-       method: 'get_job',
-       params: [ id ]
-     }));
-   }
-
-   /**
-    * Determines whether there's an active (pending or running) job for the given session.
-    */
-   public isSessionJobActive(
-     session: ISession,
-     onResult: (result: boolean) => void,
-     onError: (error: string) => void
-   ) {
-     const xhr = new XMLHttpRequest();
-     xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_jobs');
-     xhr.setRequestHeader('Content-Type', 'application/json');
-     xhr.onload = () => {
-       let result: ISessionJobResult | null = null;
-
-       try {
-         result = JSON.parse(xhr.responseText);
-       } catch (e) {
-         const message = 'Could not find running job: ' + xhr.responseText;
-         onError(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-       }
-
-       if (result !== null && result.jobs) {
-         // If any jobs were returned, the session has an active job
-         onResult(result.jobs.length > 0);
-       }
-     };
-     xhr.onerror = () => {
-       if (xhr.statusText !== 'abort') {
-         const message = 'Could not determine session job state: ' + xhr.status + ' - ' + xhr.statusText;
-         onError(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-       }
-     };
-
-     // Look for pending or running jobs tagged with this session's ID. We only return the ID field
-     // since we only need a count of jobs
-     this.postXHR(xhr, JSON.stringify({
-       kwparams: {
-         fields: [ 'id' ],
-         statuses: [ 'Pending', 'Running' ],
-         tags: [ session.id ]
-       },
-       method: 'get_jobs'
-     }));
-   }
-
-   /**
-    * Initiates the request to update the model with data from the server. This is invoked only
-    * once, on startup; afterwards, the callback is invoked every time new data is received.
-    */
-   public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
-     this.callback = callback;
-
-     // begin a new request if we don't have one in flight
-     if (this.modelXHR === null) {
-       this.startXHR(this.timestamp);
-     }
-   }
-
-   /**
-    * Starts a long-running HTTP request for job output. This HTTP request remains open indefinitely
-    * as the server emits new job output JSON entries into the response.
-    */
-   public startJobOutputStream(
-     jobId: string,
-     callback: (output: IJobOutput) => void
-   ) {
-     const stream = new HttpStream<IJobOutput>(
-       this.rpcUrlPrefix + '/job_launcher_rpc/output_stream',
-       this.csrfToken,
-       callback,
-       (error: string) => {
-         this.onError(error);
-         this.dispatchEvent(new ErrorEvent(new Error(error)));
-       }
-     );
-
-     stream.begin({
-       method: 'output_stream',
-       params: [
-         '',    // no specific session
-         jobId // the job requested
-       ] });
-   }
-
-   /**
-    * Starts a long-running HTTP request for job status information. 
-    */
-   public startJobStatusStream(
-     jobId: string,
-     callback: (update: IJobStatusUpdate) => void
-   ) {
-     const stream = new HttpStream<IJobStatusUpdate>(
-       this.rpcUrlPrefix + '/job_launcher_rpc/status_stream',
-       this.csrfToken,
-       callback,
-       (error: string) => {
-         this.onError(error);
-         this.dispatchEvent(new ErrorEvent(new Error(error)));
-       }
-     );
-
-     stream.begin({
-       method: 'status_stream',
-       params: [
-         '',    // no specific session
-         jobId // the job requested
-       ] });
-   }
-
-   /**
-    * Starts a long-running HTTP request for job resource utilization.
-    */
-   public startJobResourceStream(
-     jobId: string, 
-     callback: (update: IJobResourceUtilization) => void
-   ) {
-     const stream = new HttpStream<IJobResourceUtilization>(
-       this.rpcUrlPrefix + '/job_launcher_rpc/resource_utilization_stream',
-       this.csrfToken,
-       callback,
-       (error: string) => {
-         this.onError(error);
-         this.dispatchEvent(new ErrorEvent(new Error(error)));
-       }
-     );
-
-     stream.begin({
-       method: 'status_stream',
-       params: [
-         '',    // no specific session
-         jobId // the job requested
-       ] });
-   }
-
-   /**
-    * Launches a new session. Note that the session ID must already be allocated.
-    */
-   public async launchSession(newSession: INewSession, 
-     params: LaunchSpec, 
-     username: string, 
-     workbench: string, 
-     deleteSessionOnFailure: boolean,
-     forceNav = false
-   ) {
-
-     // we have a new session URL, but no session yet; invoke a session launch with the
-     // desired parameters
-     const requestBody = JSON.stringify({
-       kwparams: {
-         'launch_parameters': params,
-         'session_url':       newSession.url,
-         'username':          username
-       },
-       method: 'launch_session'
-     });
-
-     const response = await fetch(
-       `${this.rpcUrlPrefix}/job_launcher_rpc/launch_session`,
-       {
-         method: 'POST',
-         headers: {
-           'Content-Type': 'application/json; charset=utf-8',
-           ...this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken }
-         },
-         body: requestBody
-       }
-     );
-
-     let responseJson: JSONPrimitive = {};
-     try {
-       responseJson = await response.json();
-     } catch (err) {
-       throw Error('There was an error parsing the response from the server');
-     } 
-     if (response.status !== 200) {
-       // display some error string from the response here
-       throw Error(`Could not start the session.\n${response.statusText}\n`);
-     }
-
-     if (typeof responseJson.error === 'undefined') {
-       this.pendingSession = newSession;
-       this.forceNav = forceNav;
-
-       // If launching an R session, we need to inform the IDE that we were launched via the launcher
-       if (workbench === 'RStudio') {
-         this.pendingSession.url = `${this.pendingSession.url}?launcher=1`;
-       }
-
-       this.reloadModelNow();
-       return;
-     }
-
-     // launched failed
-     if (deleteSessionOnFailure) {
-       this.deleteSessionDir(newSession.id);
-     }
-
-     // notify user of failure
-     const error: ILaunchError = responseJson.error;
-     const errorMessage = this.getErrorMessage(error);
-     throw Error('Could not launch session.\n' + errorMessage);
-   }
-
-   /**
-    * Returns the CSRF token currently accepted by the server.
-    */
-   public getCsrfToken(): string {
-     return this.csrfToken || '';
-   }
-
-   /**
-    * Reloads the model immediately by requesting updated data as of time 0 (all data)
-    */
-   public reloadModelNow(): void {
-     this.startXHR(0);
-   }
-
-   /**
-    * Loads a prepared display model; feeds it into the callback (updating the display) and
-    * navigates if necessary.
-    */
-   private loadModel(model: DisplayModel): void {
-     // cache reference to model
-     this.displayModel = model;
-
-     if (this.callback !== null) {
-       this.callback(this.displayModel, []);
-     }
-
-     // save timestamp for replay
-     this.timestamp = this.displayModel.model.timestamp;
-
-     // process pending session, if any
-     if (this.pendingSession !== null) {
-       for (const session of this.displayModel.model.sessions) {
-         // only fulfill requests that occurred fewer than a couple of seconds ago, and are
-         // already running, unless we are told to always redirect to the newly created session
-         if (session.id === this.pendingSession.id &&
-                (session.job_status === 'Running' || this.forceNav) &&
-                ((Date.now() - this.pendingSession.when) < 2000) || this.forceNav) {
-           window.location.href = this.pendingSession.url;
-           return;
-         }
-       }
-
-       // forget any pending session launch (if it didn't come back in this model refresh,
-       // we aren't interested)
-       this.pendingSession = null;
-     }
-   }
-
-   /**
-    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
-    * if the request is less than 30s in the past (or unless new results arrive before then), so
-    * pass timestamp = 0 to force a refresh.
-    *
-    * Automatically calls itself to perform another model refresh when complete.
-    */
-   private startXHR(timestamp: number): void {
-     // Cancel any existing model update to ensure that we don't stack requests
-     this.cancelActiveUpdate();
-
-     // Create a new XHR to manage the model update
-     const xhr = new XMLHttpRequest();
-     xhr.open('get', 'model?timestamp=' + timestamp);
-     xhr.onload = () => {
-       let result: IModel;
-       let hasJobs = false;
-
-       if (xhr.status >= 400) {
-         if (window.confirm('Error communicating with server. Error code: ' + xhr.status + '. Reload page?')) {
-           window.location.reload();
-         } else {
-           window.location.href = '../../../auth-sign-in';
-         }
-         return;
-       }
-
-       const contentType = xhr.getResponseHeader('Content-Type');
-       const contentLength = xhr.getResponseHeader('Content-Length') || '';
-       if (contentType === 'text/html' && parseInt(contentLength, 10) > 256) {
-         // This endpoint should return JSON. If it returns a long HTML page, the user is likely
-         // signed out; redirect them to the sign-in page. 
-         const message= 'You must sign in to view this page.';
-         this.onError?.(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-         window.location.href = '../../../auth-sign-in';
-         return;
-       }
-
-       if (contentType === 'application/json') {
-         // If we received JSON...
-         try {
-           // Parse the result
-           result = JSON.parse(xhr.responseText);
-           hasJobs = result.jobs !== null && result.jobs.length > 0;
-         } catch (e) {
-           const message = 'Could not parse model data: ' + xhr.responseText + ' (' +
-                  xhr.getResponseHeader('Content-Type') + ')';
-           this.onError?.(message);
-           this.dispatchEvent(new ErrorEvent(new Error(message)));
-           return;
-         }
-
-         // If it looks like an error, show the error
-         if (result.error) {
-           const message = 'Error loading session information: ' + result.error;
-           this.onError?.(message);
-           this.dispatchEvent(new ErrorEvent(new Error(message)));
-           return;
-         }
-
-         // Load the new model into the UI
-         this.loadModel(new DisplayModel(result));
-         this.dispatchEvent(new LoadModelEvent(result));
-       }
-
-       // Long poll again if we're not hidden
-       if (!this.pageIsHidden()) {
-         this.startXHR(this.timestamp);
-       }
-
-       // If the model contains any jobs, make sure we're polling for job status
-       if (hasJobs) {
-         if (this.statusStream === null || 
-                this.statusStream.readyState() !== XMLHttpRequest.LOADING) {
-           this.startStatusStream();
-         }
-       }
-     };
-     xhr.onerror = () => {
-       // Report only errors with accompanying status text
-       if (xhr.statusText.length > 0 &&
-             xhr.statusText !== 'abort') {
-         const message= 'Error HTTP/' + xhr.status + ' fetching session information: \'' + xhr.statusText + '\'';
-         this.onError?.(message);
-         this.dispatchEvent(new ErrorEvent(new Error(message)));
-       }
-     };
-
-     // Save the XHR and submit it
-     this.modelXHR = xhr;
-     this.getXHR(xhr);
-   }
-
-   /**
-    * Is the page currently hidden? (e.g. in a browser tab that's not active) We don't generally
-    * want to keep refreshing the model if it is.
-    */
-   private pageIsHidden() {
-     return document.hidden ?? false;
-   }
-
-   /**
-    * Cancels the currently running XmlHTTPRequest for updated model information, if any.
-    */
-   private cancelActiveUpdate() {
-     if (this.modelXHR !== null) {
-       this.modelXHR.abort();
-       this.modelXHR = null;
-     }
-   }
-
-   /**
-    * Deletes the directory associated with the given session ID.
-    */
-   private async deleteSessionDir(sessionId: string) {
-     // clean up session directory
-     await fetch('delete_session_dir', {
-       method: 'POST',
-       headers: {
-         ...this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken }
-       },
-       body: JSON.stringify({
-         session_id: sessionId
-       })
-     });
-     this.dispatchEvent(new DeleteSessionDirectoryEvent(sessionId));
-   }
-
-   /**
-    * Given a launch error, attempt to extract a user-friendly error.
-    */
-   private getErrorMessage(error: ILaunchError): string {
-     // tslint:disable:no-string-literal
-     const properties = error.properties;
-     const description = properties['description']; 
-     const message = error.error.message || error.message || ''; 
-
-     if (typeof description === 'undefined') {
-       return message;
-     } else {
-       return `${message}: ${description}`;
-     }
-   }
-
-   /**
-    * Starts a long-running HTTP request for job status information. This HTTP request remains open
-    * indefinitely as the server emits new job status JSON entries into the response.
-    *
-    * Does not self-restart if the HTTP request closes, but will be auto-restarted as part of the
-    * model refresh (which occurs about every 30 seconds) when not running.
-    */
-   private startStatusStream() {
-     this.statusStream = new HttpStream<IJobStatusUpdate>(
-       this.rpcUrlPrefix + '/job_launcher_rpc/status_stream',
-       this.csrfToken,
-       (update: IJobStatusUpdate) => {
-         if (update !== null && this.displayModel !== null) {
-           const sessionId = this.displayModel.updateJobStatus(update);
-           if (this.callback !== null && sessionId !== null) {
-             this.callback(this.displayModel, [ sessionId ]);
-           }
-         }
-       },
-       (error: string) => {
-         this.onError(error);
-         this.dispatchEvent(new ErrorEvent(new Error(error)));
-       }
-     );
-
-     this.statusStream.begin({
-       method: 'status_stream',
-       params: [
-         '',  // no specific session
-         '*' // all jobs
-       ] });
-   }
-
-   private getXHR(xhr: XMLHttpRequest): void {
-     if (this.csrfToken) {
-       xhr.setRequestHeader('X-RS-CSRF-Token', this.csrfToken);
-     }
-     xhr.send();
-   }
-
-   private postXHR(xhr: XMLHttpRequest, payload: string): void {
-     if (this.csrfToken) {
-       xhr.setRequestHeader('X-RS-CSRF-Token', this.csrfToken);
-     }
-     xhr.send(payload);
-   }
+  private timestamp: number;
+  private modelXHR: XMLHttpRequest | null;
+  private statusStream: HttpStream<IJobStatusUpdate> | null;
+  protected displayModel: DisplayModel | null;
+  protected callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
+  private pendingSession: INewSession | null;
+  private forceNav = false;
+  private csrfToken?: string;
+  protected urlPrefix = '';
+
+  // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
+  // levels to reach the <root>. Note that we can't just request methods at "/" since the server
+  // <root> URL may be behind a reverse-proxied path, such that the ultimate RPC url path is
+  // something like:
+  // https://servername/rstudio/job_launcher_rpc.
+  protected rpcUrlPrefix = '../../..';
+  public onError = (error: string) => {
+    console.warn(error);
+  };
+
+  constructor(urlPrefix?: string, csrfToken?: string) {
+    super();
+    this.timestamp = 0;
+    this.modelXHR = null;
+    this.statusStream = null;
+    this.callback = null;
+    this.pendingSession = null;
+    this.displayModel = null;
+
+    /* tslint:disable:no-string-literal */
+    // Ascertain and store the browser's hidden page API names
+    // this is supported on our supported browsers without requiring vendor prefixes
+
+    // Register for page visibility changes if we've got them
+
+    // Handle page visibility change
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (this.pageIsHidden()) {
+          this.cancelActiveUpdate();
+        } else {
+          this.startXHR(this.timestamp);
+        }
+      },
+      false
+    );
+
+    if (urlPrefix) {
+      this.urlPrefix = urlPrefix.replace(/\/$/, '') + '/';
+    }
+
+    if (csrfToken) {
+      this.csrfToken = csrfToken;
+    } else {
+      // Read the CSRF token from the document head
+      const metas = document.getElementsByTagName('meta');
+
+      // tslint is too dumb to realize that 'metas' is a NodeListOf<>, which is not iterable and
+      // therefore can't use the simpler for..of form it prefers.
+      // tslint:disable:prefer-for-of
+      for (let i = 0; i < metas.length; i++) {
+        if (metas[i].getAttribute('name') === 'rs-csrf-token') {
+          const val = metas[i].getAttribute('content');
+          if (val != null) {
+            this.csrfToken = val;
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Allocates a new session URL. Note that this doesn't actually start the session; it just
+   * creates an ID for it so it's URL-addressable. We do this as a precursor to actually launching
+   * it when launches are done explicitly using the job launcher.
+   */
+  public newSessionUrl(
+    req: INewSessionRequest,
+    onSuccess: (newSession: INewSession) => void,
+    onFailure?: (error: string) => void
+  ) {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${this.urlPrefix}new_session_url`);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onload = () => {
+      let result: INewSession | null = null;
+      try {
+        result = JSON.parse(xhr.responseText);
+      } catch (e) {
+        const message = 'Could not create new session: unable to parse \'' + xhr.responseText + '\'';
+        onFailure?.(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        return;
+      }
+
+      if (result !== null) {
+        if (typeof result.url === 'undefined') {
+          const message = 'Could not create new session: ' + xhr.responseText;
+          onFailure?.(message);
+          this.dispatchEvent(new ErrorEvent(new Error(message)));
+        }
+        onSuccess(result);
+        this.dispatchEvent(new NewSessionUrlEvent(result));
+      }
+    };
+    xhr.onerror = () => {
+      if (xhr.statusText !== 'abort') {
+        const message = 'Error creating new session: ' + xhr.statusText;
+        onFailure?.(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+      }
+    };
+    this.postXHR(xhr, JSON.stringify(req));
+  }
+
+  /**
+   * Alter a session (rename, etc.).
+   */
+  public relabelSession(
+    sessionId: string,
+    label: string,
+    onSuccess: () => void,
+    onError: (error: string) => void
+  ) {
+    const xhr = new XMLHttpRequest();
+    xhr.open('post', `${this.urlPrefix}set_session_label?sessionId=` + sessionId);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onload = () => {
+      onSuccess();
+      this.dispatchEvent(new SessionRelabelEvent(sessionId, label));
+      this.reloadModelNow();
+    };
+    xhr.onerror = () => {
+      if (xhr.statusText !== 'abort') {
+        let err = 'Error setting session name.';
+        err += '\n' + xhr.responseText;
+
+        onError(err);
+        this.dispatchEvent(new ErrorEvent(new Error(err)));
+      }
+    };
+    this.postXHR(xhr, JSON.stringify({ label }));
+  }
+
+  /**
+   * Performs an operation (suspend, kill, etc.) on a group of sessions.
+   */
+  public performSessionOp(
+    op: string,
+    sessionIds: string[],
+    onSuccess: () => void,
+    onError: (error: string) => void
+  ) {
+    const xhr = new XMLHttpRequest();
+    xhr.open('get', `${this.urlPrefix}${op}_sessions?sessionIds=${sessionIds.join(',')}`);
+    xhr.onload = () => {
+      onSuccess();
+      this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
+    };
+    xhr.onerror = () => {
+      if (xhr.statusText !== 'abort') {
+        let err = '';
+        if (op === 'shutdown') {
+          err = 'Error shutting down sessions.';
+        } else if (op === 'kill') {
+          err = 'Error force quitting sessions.';
+        } else if (op === 'suspend') {
+          err = 'Error suspending sessions.';
+        }
+
+        err += '\n' + xhr.responseText;
+
+        onError(err);
+        this.dispatchEvent(new ErrorEvent(new Error(err)));
+      }
+    };
+    this.getXHR(xhr);
+  }
+
+  /**
+   * Retrieves all the jobs associated with the given session.
+   */
+  public getSessionJobs(
+    session: ISession,
+    onSuccess: (result: ISessionJobResult) => void,
+    onError: (error: string) => void
+  ) {
+    const xhr = new XMLHttpRequest();
+    xhr.open('post', `${this.rpcUrlPrefix}/job_launcher_rpc/get_jobs`);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onload = () => {
+      let result: ISessionJobResult | null = null;
+
+      try {
+        result = JSON.parse(xhr.responseText);
+      } catch (e) {
+        const message = 'Could not parse sesssion job response: ' + xhr.responseText;
+        onError(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+      }
+
+      if (result !== null) {
+        onSuccess(result);
+        this.dispatchEvent(new GetSessionJobsEvent(result));
+      }
+    };
+    xhr.onerror = () => {
+      if (xhr.statusText !== 'abort') {
+        const message = 'Could not get session job info: ' + xhr.status + ' - ' + xhr.statusText;
+        onError(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+      }
+    };
+
+    // Look for jobs tagged with this session's ID. Note that even though this is a short
+    // (8-character) ID, we don't need to worry about collisions since session IDs are guaranteed
+    // unique per user, and RPC only returns results for the current user.
+    this.postXHR(
+      xhr,
+      JSON.stringify({
+        kwparams: {
+          tags: [ session.id ]
+        },
+        method: 'get_jobs'
+      })
+    );
+  }
+
+  public getJob(
+    id: string,
+    onSuccess: (result: IJobResult) => void,
+    onError: (error: string) => void
+  ) {
+    const xhr = new XMLHttpRequest();
+    xhr.open('post', `${this.rpcUrlPrefix}/job_launcher_rpc/get_job`);
+    xhr.onload = () => {
+      let result: IJobResult | null = null;
+      try {
+        result = JSON.parse(xhr.responseText);
+      } catch (e) {
+        const message = 'Could not parse job details: ' + xhr.responseText;
+        onError(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+      }
+
+      if (result !== null) {
+        onSuccess(result);
+      }
+    };
+    xhr.onerror = () => {
+      if (xhr.statusText !== 'abort') {
+        const message = 'Could not get job details: ' + xhr.status + ' - ' + xhr.statusText;
+        onError(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+      }
+    };
+    this.postXHR(
+      xhr,
+      JSON.stringify({
+        method: 'get_job',
+        params: [ id ]
+      })
+    );
+  }
+
+  /**
+   * Determines whether there's an active (pending or running) job for the given session.
+   */
+  public isSessionJobActive(
+    session: ISession,
+    onResult: (result: boolean) => void,
+    onError: (error: string) => void
+  ) {
+    const xhr = new XMLHttpRequest();
+    xhr.open('post', `${this.rpcUrlPrefix}/job_launcher_rpc/get_jobs`);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onload = () => {
+      let result: ISessionJobResult | null = null;
+
+      try {
+        result = JSON.parse(xhr.responseText);
+      } catch (e) {
+        const message = 'Could not find running job: ' + xhr.responseText;
+        onError(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+      }
+
+      if (result !== null && result.jobs) {
+        // If any jobs were returned, the session has an active job
+        onResult(result.jobs.length > 0);
+      }
+    };
+    xhr.onerror = () => {
+      if (xhr.statusText !== 'abort') {
+        const message =
+          'Could not determine session job state: ' + xhr.status + ' - ' + xhr.statusText;
+        onError(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+      }
+    };
+
+    // Look for pending or running jobs tagged with this session's ID. We only return the ID field
+    // since we only need a count of jobs
+    this.postXHR(
+      xhr,
+      JSON.stringify({
+        kwparams: {
+          fields: [ 'id' ],
+          statuses: [ 'Pending', 'Running' ],
+          tags: [ session.id ]
+        },
+        method: 'get_jobs'
+      })
+    );
+  }
+
+  /**
+   * Initiates the request to update the model with data from the server. This is invoked only
+   * once, on startup; afterwards, the callback is invoked every time new data is received.
+   */
+  public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
+    this.callback = callback;
+
+    // begin a new request if we don't have one in flight
+    if (this.modelXHR === null) {
+      this.startXHR(this.timestamp);
+    }
+  }
+
+  /**
+   * Starts a long-running HTTP request for job output. This HTTP request remains open indefinitely
+   * as the server emits new job output JSON entries into the response.
+   */
+  public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void) {
+    const stream = new HttpStream<IJobOutput>(
+      `${this.rpcUrlPrefix}/job_launcher_rpc/output_stream`,
+      this.csrfToken,
+      callback,
+      (error: string) => {
+        this.onError(error);
+        this.dispatchEvent(new ErrorEvent(new Error(error)));
+      }
+    );
+
+    stream.begin({
+      method: 'output_stream',
+      params: [
+        '', // no specific session
+        jobId // the job requested
+      ]
+    });
+  }
+
+  /**
+   * Starts a long-running HTTP request for job status information.
+   */
+  public startJobStatusStream(jobId: string, callback: (update: IJobStatusUpdate) => void) {
+    const stream = new HttpStream<IJobStatusUpdate>(
+      `${this.rpcUrlPrefix}/job_launcher_rpc/status_stream`,
+      this.csrfToken,
+      callback,
+      (error: string) => {
+        this.onError(error);
+        this.dispatchEvent(new ErrorEvent(new Error(error)));
+      }
+    );
+
+    stream.begin({
+      method: 'status_stream',
+      params: [
+        '', // no specific session
+        jobId // the job requested
+      ]
+    });
+  }
+
+  /**
+   * Starts a long-running HTTP request for job resource utilization.
+   */
+  public startJobResourceStream(
+    jobId: string,
+    callback: (update: IJobResourceUtilization) => void
+  ) {
+    const stream = new HttpStream<IJobResourceUtilization>(
+      `${this.rpcUrlPrefix}/job_launcher_rpc/resource_utilization_stream`,
+      this.csrfToken,
+      callback,
+      (error: string) => {
+        this.onError(error);
+        this.dispatchEvent(new ErrorEvent(new Error(error)));
+      }
+    );
+
+    stream.begin({
+      method: 'status_stream',
+      params: [
+        '', // no specific session
+        jobId // the job requested
+      ]
+    });
+  }
+
+  /**
+   * Launches a new session. Note that the session ID must already be allocated.
+   */
+  public async launchSession(
+    newSession: INewSession,
+    params: LaunchSpec,
+    username: string,
+    workbench: string,
+    deleteSessionOnFailure: boolean,
+    forceNav = false
+  ) {
+    // we have a new session URL, but no session yet; invoke a session launch with the
+    // desired parameters
+    const requestBody = JSON.stringify({
+      kwparams: {
+        launch_parameters: params,
+        session_url: newSession.url,
+        username: username
+      },
+      method: 'launch_session'
+    });
+
+    const response = await fetch(`${this.rpcUrlPrefix}/job_launcher_rpc/launch_session`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: requestBody
+    });
+
+    let responseJson: JSONPrimitive = {};
+    try {
+      responseJson = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+    if (response.status !== 200) {
+      // display some error string from the response here
+      throw Error(`Could not start the session.\n${response.statusText}\n`);
+    }
+
+    if (typeof responseJson.error === 'undefined') {
+      this.pendingSession = newSession;
+      this.forceNav = forceNav;
+
+      // If launching an R session, we need to inform the IDE that we were launched via the launcher
+      if (workbench === 'RStudio') {
+        this.pendingSession.url = `${this.pendingSession.url}?launcher=1`;
+      }
+
+      this.reloadModelNow();
+      return;
+    }
+
+    // launched failed
+    if (deleteSessionOnFailure) {
+      this.deleteSessionDir(newSession.id);
+    }
+
+    // notify user of failure
+    const error: ILaunchError = responseJson.error;
+    const errorMessage = this.getErrorMessage(error);
+    throw Error('Could not launch session.\n' + errorMessage);
+  }
+
+  /**
+   * Returns the CSRF token currently accepted by the server.
+   */
+  public getCsrfToken(): string {
+    return this.csrfToken || '';
+  }
+
+  /**
+   * Reloads the model immediately by requesting updated data as of time 0 (all data)
+   */
+  public reloadModelNow(): void {
+    this.startXHR(0);
+  }
+
+  /**
+   * Loads a prepared display model; feeds it into the callback (updating the display) and
+   * navigates if necessary.
+   */
+  private loadModel(model: DisplayModel): void {
+    // cache reference to model
+    this.displayModel = model;
+
+    if (this.callback !== null) {
+      this.callback(this.displayModel, []);
+    }
+
+    // save timestamp for replay
+    this.timestamp = this.displayModel.model.timestamp;
+
+    // process pending session, if any
+    if (this.pendingSession !== null) {
+      for (const session of this.displayModel.model.sessions) {
+        // only fulfill requests that occurred fewer than a couple of seconds ago, and are
+        // already running, unless we are told to always redirect to the newly created session
+        if (
+          (session.id === this.pendingSession.id &&
+            (session.job_status === 'Running' || this.forceNav) &&
+            Date.now() - this.pendingSession.when < 2000) ||
+          this.forceNav
+        ) {
+          window.location.href = this.pendingSession.url;
+          return;
+        }
+      }
+
+      // forget any pending session launch (if it didn't come back in this model refresh,
+      // we aren't interested)
+      this.pendingSession = null;
+    }
+  }
+
+  /**
+   * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
+   * if the request is less than 30s in the past (or unless new results arrive before then), so
+   * pass timestamp = 0 to force a refresh.
+   *
+   * Automatically calls itself to perform another model refresh when complete.
+   */
+  private startXHR(timestamp: number): void {
+    // Cancel any existing model update to ensure that we don't stack requests
+    this.cancelActiveUpdate();
+
+    // Create a new XHR to manage the model update
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}`);
+    xhr.onload = () => {
+      let result: IModel;
+      let hasJobs = false;
+
+      if (xhr.status >= 400) {
+        if (
+          window.confirm(
+            'Error communicating with server. Error code: ' + xhr.status + '. Reload page?'
+          )
+        ) {
+          window.location.reload();
+        } else {
+          window.location.href = '../../../auth-sign-in';
+        }
+        return;
+      }
+
+      const contentType = xhr.getResponseHeader('Content-Type');
+      const contentLength = xhr.getResponseHeader('Content-Length') || '';
+      if (contentType === 'text/html' && parseInt(contentLength, 10) > 256) {
+        // This endpoint should return JSON. If it returns a long HTML page, the user is likely
+        // signed out; redirect them to the sign-in page.
+        const message = 'You must sign in to view this page.';
+        this.onError?.(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        window.location.href = '../../../auth-sign-in';
+        return;
+      }
+
+      // use "startsWith" because there could be an encoding hint
+      // a regular equality would fail if that were the case
+      if (contentType?.startsWith('application/json')) {
+        // If we received JSON...
+        try {
+          // Parse the result
+          result = JSON.parse(xhr.responseText);
+          hasJobs = result.jobs !== null && result.jobs.length > 0;
+        } catch (e) {
+          const message =
+            'Could not parse model data: ' +
+            xhr.responseText +
+            ' (' +
+            xhr.getResponseHeader('Content-Type') +
+            ')';
+          this.onError?.(message);
+          this.dispatchEvent(new ErrorEvent(new Error(message)));
+          return;
+        }
+
+        // If it looks like an error, show the error
+        if (result.error) {
+          const message = 'Error loading session information: ' + result.error;
+          this.onError?.(message);
+          this.dispatchEvent(new ErrorEvent(new Error(message)));
+          return;
+        }
+
+        // Load the new model into the UI
+        this.loadModel(new DisplayModel(result));
+        this.dispatchEvent(new LoadModelEvent(result));
+      }
+
+      // Long poll again if we're not hidden
+      if (!this.pageIsHidden()) {
+        this.startXHR(this.timestamp);
+      }
+
+      // If the model contains any jobs, make sure we're polling for job status
+      if (hasJobs) {
+        if (
+          this.statusStream === null ||
+          this.statusStream.readyState() !== XMLHttpRequest.LOADING
+        ) {
+          this.startStatusStream();
+        }
+      }
+    };
+    xhr.onerror = () => {
+      // Report only errors with accompanying status text
+      if (xhr.statusText.length > 0 && xhr.statusText !== 'abort') {
+        const message =
+          'Error HTTP/' + xhr.status + ' fetching session information: \'' + xhr.statusText + '\'';
+        this.onError?.(message);
+        this.dispatchEvent(new ErrorEvent(new Error(message)));
+      }
+    };
+
+    // Save the XHR and submit it
+    this.modelXHR = xhr;
+    this.getXHR(xhr);
+  }
+
+  /**
+   * Is the page currently hidden? (e.g. in a browser tab that's not active) We don't generally
+   * want to keep refreshing the model if it is.
+   */
+  private pageIsHidden() {
+    return document.hidden ?? false;
+  }
+
+  /**
+   * Cancels the currently running XmlHTTPRequest for updated model information, if any.
+   */
+  private cancelActiveUpdate() {
+    if (this.modelXHR !== null) {
+      this.modelXHR.abort();
+      this.modelXHR = null;
+    }
+  }
+
+  /**
+   * Deletes the directory associated with the given session ID.
+   */
+  private async deleteSessionDir(sessionId: string) {
+    // clean up session directory
+    await fetch('delete_session_dir', {
+      method: 'POST',
+      headers: {
+        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: JSON.stringify({
+        session_id: sessionId
+      })
+    });
+    this.dispatchEvent(new DeleteSessionDirectoryEvent(sessionId));
+  }
+
+  /**
+   * Given a launch error, attempt to extract a user-friendly error.
+   */
+  private getErrorMessage(error: ILaunchError): string {
+    // tslint:disable:no-string-literal
+    const properties = error.properties;
+    const description = properties['description'];
+    const message = error.error.message || error.message || '';
+
+    if (typeof description === 'undefined') {
+      return message;
+    } else {
+      return `${message}: ${description}`;
+    }
+  }
+
+  /**
+   * Starts a long-running HTTP request for job status information. This HTTP request remains open
+   * indefinitely as the server emits new job status JSON entries into the response.
+   *
+   * Does not self-restart if the HTTP request closes, but will be auto-restarted as part of the
+   * model refresh (which occurs about every 30 seconds) when not running.
+   */
+  private startStatusStream() {
+    this.statusStream = new HttpStream<IJobStatusUpdate>(
+      `${this.rpcUrlPrefix}/job_launcher_rpc/status_stream`,
+      this.csrfToken,
+      (update: IJobStatusUpdate) => {
+        if (update !== null && this.displayModel !== null) {
+          const sessionId = this.displayModel.updateJobStatus(update);
+          if (this.callback !== null && sessionId !== null) {
+            this.callback(this.displayModel, [ sessionId ]);
+          }
+        }
+      },
+      (error: string) => {
+        this.onError(error);
+        this.dispatchEvent(new ErrorEvent(new Error(error)));
+      }
+    );
+
+    this.statusStream.begin({
+      method: 'status_stream',
+      params: [
+        '', // no specific session
+        '*' // all jobs
+      ]
+    });
+  }
+
+  private getXHR(xhr: XMLHttpRequest): void {
+    if (this.csrfToken) {
+      xhr.setRequestHeader('X-RS-CSRF-Token', this.csrfToken);
+    }
+    xhr.send();
+  }
+
+  private postXHR(xhr: XMLHttpRequest, payload: string): void {
+    if (this.csrfToken) {
+      xhr.setRequestHeader('X-RS-CSRF-Token', this.csrfToken);
+    }
+    xhr.send(payload);
+  }
+
+  public dumpModelContentsToString(): string {
+    return this.displayModel?.model ? JSON.stringify(this.displayModel?.model, null, 2) : '';
+  }
+
+  public downloadModelContents() {
+    const modelContentsString = this.dumpModelContentsToString();
+    if (!modelContentsString)
+      return;
+
+    const name = `${new Date().toISOString()}-model.json`;
+    const targetFile = new File([ modelContentsString ], name);
+    const objUrl = URL.createObjectURL(targetFile);
+
+    const atag = document.createElement('a');
+    atag.href = objUrl;
+    atag.style.cssText = 'position: fixed; display: none;';
+    atag.setAttribute('download', name);
+
+    document.body.appendChild(atag);
+
+    atag.click();
+
+    document.body.removeChild(atag);
+
+    URL.revokeObjectURL(objUrl);
+  }
 }
 
 class DeleteSessionDirectoryEvent extends Event {
-  sessionId: string
+  sessionId: string;
   constructor(sessionId: string) {
     super('delete-directory');
-    this.sessionId= sessionId;
+    this.sessionId = sessionId;
   }
 }
 
 class ErrorEvent extends Event {
-  error: Error 
+  error: Error;
   constructor(error: Error) {
     super('error');
     this.error = error;
@@ -759,7 +815,7 @@ class ErrorEvent extends Event {
 }
 
 class GetSessionJobsEvent extends Event {
-  jobs: ISessionJobResult
+  jobs: ISessionJobResult;
   constructor(jobs: ISessionJobResult) {
     super('get-jobs');
     this.jobs = jobs;
@@ -767,8 +823,8 @@ class GetSessionJobsEvent extends Event {
 }
 
 class SessionOperationEvent extends Event {
-  operation: string
-  sessionIds: string[]
+  operation: string;
+  sessionIds: string[];
   constructor(operation: string, sessionIds: string[]) {
     super('session-operation');
     this.operation = operation;
@@ -777,8 +833,8 @@ class SessionOperationEvent extends Event {
 }
 
 class SessionRelabelEvent extends Event {
-  sessionId: string
-  label: string
+  sessionId: string;
+  label: string;
   constructor(sessionId: string, label: string) {
     super('session-relabel');
     this.sessionId = sessionId;
@@ -787,7 +843,7 @@ class SessionRelabelEvent extends Event {
 }
 
 class NewSessionUrlEvent extends Event {
-  session: INewSession
+  session: INewSession;
   constructor(session: INewSession) {
     super('session-new-url');
     this.session = session;
@@ -795,11 +851,36 @@ class NewSessionUrlEvent extends Event {
 }
 
 class LoadModelEvent extends Event {
-  model: IModel
+  model: IModel;
   constructor(model: IModel) {
     super('load-model');
     this.model = model;
   }
+}
+
+class OfflineModel extends Model {
+  modelData: IModel
+
+  constructor(urlPrefix: string, model: IModel) {
+    super(urlPrefix);
+    this.modelData = model;
+  }
+
+  public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
+    this.callback = callback;
+    const displayModel = new DisplayModel(this.modelData);
+    callback(displayModel, []);
+  }
+
+  public getSessionJobs(
+    session: ISession,
+    onSuccess: (result: ISessionJobResult) => void
+  ) {
+    const result = { jobs: session.jobs };
+    onSuccess(result);
+    this.dispatchEvent(new GetSessionJobsEvent(result));
+  }
+
 }
 
 export {
@@ -809,5 +890,6 @@ export {
   SessionOperationEvent,
   SessionRelabelEvent,
   NewSessionUrlEvent,
-  LoadModelEvent
+  LoadModelEvent,
+  OfflineModel 
 };

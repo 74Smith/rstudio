@@ -1826,7 +1826,7 @@ body {
 }
 
 span.itemTitle {
-  color: var(--lt-r-blue);
+  color: var(--primary);
 }
 
 .listItem .itemDetails .itemHeader .itemTitleSmall {

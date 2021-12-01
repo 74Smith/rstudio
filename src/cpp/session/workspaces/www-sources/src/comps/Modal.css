@@ -18,6 +18,7 @@ div.rstudio-modal.modal-layer {
    transition: transform 150ms ease-out, opacity 150ms var(--ease-out);
    z-index: 100;
    background: rgba(0,0,0,30%);
+   margin-bottom: -10px;
    transform: translate3d(0, -10px, 0);
 }
 
@@ -32,6 +33,10 @@ div.modal-dialog {
    width: 60vh;
    min-width: 400px;
    max-width: calc(100vh - 128px);
+}
+
+div.rstudio-modal.modal-layer > .modal-dialog:not(:last-child) {
+  display: none
 }
 
 div.modal-dialog.visible {

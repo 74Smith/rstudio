@@ -38,7 +38,7 @@ If you are running the server as an instance (not as a service), then Webpack au
 
 ```shell
 $ cd ./auto-deploy
-$ npm run start
+$ sudo ./start.sh
 ```
 
 * `sudo` is required for write permissions when copying files to `/usr/lib/rstudio-server`
@@ -50,14 +50,14 @@ The goal is to maintain zero warnings at all times *without* cheating by disabli
 
 ### Debugging
 
-1. Ensure that you are either running the Webpack server in devmode (as explained above), or that you have run `$ npm run deploy-dev`
+1. Ensure that you are either running the Webpack server in devmode (as explained above), or that you have run `$ sudo ./build-and-deploy.sh --mode development`
 2. Open the browser's Developer Tools (e.g. via Inspect Element)
 3. Click the Sources tab
 4. Press <kbd>Ctrl</kbd>+<kbd>P</kbd> and begin typing the name of the TypeScript file you'd like to set a breakpoint in.
 
 ### Unit tests
 
-The unit tests are written using [Jest](https://jestjs.io/).  To run the unit tests, run the following inside the `www-sources` directory:
+The unit tests are written using [Jest](https://jestjs.io/).  To run the unit tests, run the following inside the `www-sources` directory *AS SUDO*:
 
 `$ npm test` 
 
