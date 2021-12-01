@@ -885,7 +885,7 @@ class OfflineModel extends Model {
     session: ISession,
     onResult: (result: boolean) => void
   ) {
-    onResult(session.jobs.reduce<boolean>((active, job) => active || job.status === 'Running', false));
+    onResult(session.jobs?.reduce<boolean>((active, job) => active || job.status === 'Running', false));
   }
 
 }
