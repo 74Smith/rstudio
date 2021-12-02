@@ -73,7 +73,7 @@ public class JobLauncherEnvironmentControls extends Composite
             }
          }
 
-         rVersion_ = new RVersionSelectWidget("R Version:",
+         rVersion_ = new RVersionSelectWidget("R Version:", ElementIds.SelectWidgetId.R_VER_JOB_LAUNCH,
                JsArrayUtil.toJsArray(rVersions), true, true, false);
       }
 
