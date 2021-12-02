@@ -265,7 +265,8 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
             // Module versions require loading /etc/profile and the RSTUDIO_R_MODULE_SCRIPT
             rCommand.append("if test -e /etc/profile; then source /etc/profile; fi; ");
             rCommand.append("if test -e ${RSTUDIO_R_MODULE_SCRIPT} ; ");
-            rCommand.append("then source ${RSTUDIO_R_MODULE_SCRIPT}; fi; ");
+            rCommand.append("then source ${RSTUDIO_R_MODULE_SCRIPT}; ");
+            rCommand.append("else echo 'WARNING: Could not locate module init script'; fi; ");
             rCommand.append("module load ${RSTUDIO_R_MODULE}; ");
          }
          else if (!StringUtil.isNullOrEmpty(version.getRHome()))
