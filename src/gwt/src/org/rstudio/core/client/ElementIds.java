@@ -257,7 +257,7 @@ public class ElementIds
    // Hyperlink Label
    public final static String HYPERLINKLABEL_SSH_SHOW_PUBLIC_KEY = "hll_ssh_show_public_key";
 
-   // SelectWidget 
+   // SelectWidget
    public final static String SELECT_WIDGET_LIST_BOX = "select_list_box";
    public final static String SELECT_WIDGET_LABEL = "select_label";
 
