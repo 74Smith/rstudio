@@ -1,5 +1,7 @@
 #!/bin/bash
 
+echo $(which node)
+
 # build project
 node ./webpack-build.mjs $@
 

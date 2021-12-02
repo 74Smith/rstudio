@@ -156,7 +156,7 @@ const exampleModel: IModel = {
   workbenches: []
 };
 
-it('transforms models correctly', () => {
+test('transform models correctly', () => {
   const model = new DisplayModel(exampleModel);
 
   // Job associated with session should be filtered out
@@ -168,8 +168,10 @@ it('transforms models correctly', () => {
   expect(session.job_status).toBe(job1.status);
 
   // Session formatted data should be filled out
-  expect((session.formatted.get('display_name') as string).length).toBeGreaterThan(0);
-  expect((session.formatted.get('last_used') as string).length).toBeGreaterThan(0);
+  expect((session.formatted.get('display_name') as string)).toBe('(Home)');
+
+  // without control over locale, we can only check that the string length is greater than something
+  expect((session.formatted.get('last_used') as string).length).toBeGreaterThan(1);
 });
 
 

@@ -47,10 +47,17 @@ export default class Formatter {
        // measure initial size and split path into pieces (consider: we could make
        // this smarter, but slower, by measuring each piece and biasing the removal
        // of longer path segments first)
-       const range = new Range();
-       this.el.innerText = path;
-       range.selectNodeContents(this.el);
-       let measuredWidth = range.getBoundingClientRect().width;
+       let measuredWidth = width;
+       try {
+         const range = new Range();
+         this.el.innerText = path;
+         range.selectNodeContents(this.el);
+         measuredWidth = range.getBoundingClientRect().width;
+         range.detach();
+       } catch (err) {
+         // do nothing -- this will fail in jest tests, because jest doesn't
+         // actually provide any layout functionality like this
+       }
        const parts = path.split('/');
 
        // remove pieces until the path is small enough
@@ -81,8 +88,6 @@ export default class Formatter {
 
          // remeasure newly shortened path
          this.el.innerText = path;
-         range.selectNodeContents(this.el);
-         measuredWidth = range.getBoundingClientRect().width;
        }
 
        // if only have one segment and we're still over, just use that
@@ -95,15 +100,16 @@ export default class Formatter {
    }
 
    // formats time (in ms since epoch) to a friendly string
-   public formatTime(inSeconds = false): (ms: number | string) => string {
+   public formatTime(inSeconds = false, locale?: string): (ms: number | string) => string {
      // convert fractional seconds to ms
      return ms => {
        const now = new Date();
        const then = new Date(inSeconds ? Number(ms) * 1000 : Number(ms));
-       if (then.toLocaleDateString() === now.toLocaleDateString()) {
-         return then.toLocaleTimeString();
+       if (then.toLocaleDateString(locale) === now.toLocaleDateString(locale)) {
+         // the above comparison means "on the same day as"
+         return then.toLocaleTimeString(locale);
        } else {
-         return then.toLocaleDateString();
+         return then.toLocaleDateString(locale);
        }
      };
    }
@@ -133,10 +139,10 @@ export default class Formatter {
      };
    }
 
-   public formatISODate(): (date: string) => string {
+   public formatISODate(locale?: string): (date: string) => string {
      return date => {
        const d = new Date(date);
-       return d.toLocaleDateString() + ' ' + d.toLocaleTimeString();
+       return d.toLocaleDateString(locale) + ' ' + d.toLocaleTimeString(locale);
      };
    }
 
@@ -147,7 +153,7 @@ export default class Formatter {
    >(inData: Array<Type>, key: Key, formatter: (value: ValType) => Primitive) {
      for (const entry of inData) {
        const value = (entry as Indexable)[key];
-       if (!entry.formatted) {
+       if (!(entry.formatted instanceof Map)) {
          entry.formatted = new Map<Key, Primitive>();
        }
        entry.formatted.set(key, formatter(value));
