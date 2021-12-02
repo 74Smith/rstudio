@@ -39,7 +39,7 @@ export default class Published extends React.Component<IPublishedProps> {
 
     const navigate = this.props.enable ?
       (e: React.MouseEvent<HTMLDivElement>) => {
-        window.location.href = record.edit_url;
+        window.location.assign(record.edit_url);
         e.stopPropagation();
       } : () => null;
 
