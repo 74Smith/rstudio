@@ -65,6 +65,7 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+#include "core/system/Environment.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "ServerActivation.hpp"
 #include "ServerJobLauncherRpc.hpp"
@@ -1138,6 +1139,22 @@ void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
    for (auto& env: pJob->environment)
    {
       transformEnvVar(pJob->user, &env);
+
+      // When a request is sent with the RSTUDIO_R_MODULE environment variable, we need to ensure
+      // RSTUDIO_R_MODULE_SCRIPT is set so environment modules work properly
+      if (env.first == "RSTUDIO_R_MODULE")
+      {
+         FilePath shInitScript = getServerPathOption(kServerModulesBinPath);
+         FilePath bashInitScript = shInitScript.getParent().completeChildPath("bash");
+         if (bashInitScript.exists())
+         {
+            setenv(&pJob->environment, "RSTUDIO_R_MODULE_SCRIPT", bashInitScript.getAbsolutePath());
+         }
+         else
+         {
+            setenv(&pJob->environment, "RSTUDIO_R_MODULE_SCRIPT", "~/.bashrc");
+         }
+      }
    }
 }
 
