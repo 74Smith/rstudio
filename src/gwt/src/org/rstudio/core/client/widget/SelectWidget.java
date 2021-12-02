@@ -99,11 +99,16 @@ public class SelectWidget extends Composite
       if (values == null)
          values = options;
 
-      if (uniqueId != ElementIds.SelectWidgetId.DEFAULT)
-         uniqueId_ = "_" + uniqueId;
-
       listBox_ = new ListBox();
       listBox_.setMultipleSelect(isMultipleSelect);
+
+      // set the element ID if one is provided, otherwise let it get auto generated
+      if (uniqueId != ElementIds.SelectWidgetId.DEFAULT)
+      {
+         uniqueId_ = "_" + uniqueId;
+         ElementIds.assignElementId(listBox_, ElementIds.SELECT_WIDGET_LIST_BOX + uniqueId_);
+      }
+
       if (options == null)
       {
          listBox_.addItem(constants_.selectWidgetListBoxNone(), constants_.selectWidgetListBoxNone());
@@ -126,9 +131,6 @@ public class SelectWidget extends Composite
          {
             label_ = new FormLabel(""); // to maintain layout
          }
-
-         ElementIds.assignElementId(listBox_, ElementIds.SELECT_WIDGET_LIST_BOX + uniqueId_);
-         ElementIds.assignElementId(label_, ElementIds.SELECT_WIDGET_LABEL + uniqueId_);
          if (listOnLeft)
          {
             horizontalPanel_.add(listBox_);
@@ -158,6 +160,8 @@ public class SelectWidget extends Composite
          panel = flowPanel_;
          panel.add(listBox_);
       }
+      if (!StringUtil.isNullOrEmpty(uniqueId_))
+         ElementIds.assignElementId(label_, ElementIds.SELECT_WIDGET_LABEL + uniqueId_);
 
       initWidget(panel);
 
