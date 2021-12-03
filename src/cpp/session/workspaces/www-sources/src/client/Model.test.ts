@@ -1,4 +1,4 @@
-import { OfflineModel } from './Model'
+import { OfflineModel } from './Model';
 import { promises as fsp } from 'fs';
 import { resolve } from 'path';
 
