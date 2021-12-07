@@ -1,5 +1,5 @@
 /*
- * AboutDialogMessages.java
+ * DataViewerConstants.java
  *
  * Copyright (C) 2021 by RStudio, PBC
  *
@@ -12,11 +12,19 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.application.ui;
 
-import com.google.gwt.i18n.client.Messages;
+package org.rstudio.studio.client.vcs;
 
-public interface AboutDialogMessages extends Messages {
-    @DefaultMessage("About {0}")
-    String title(String version);
+import com.google.gwt.i18n.client.Constants;
+
+public interface VCSConstants extends Constants {
+
+    /**
+     * Translate "RStudio: Review Changes".
+     *
+     * @return the translated value
+     */
+    @DefaultStringValue("RStudio: Review Changes")
+    @Key("vcsWindowTitle")
+    String vcsWindowTitle();
 }

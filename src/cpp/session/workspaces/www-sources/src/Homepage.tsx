@@ -35,6 +35,7 @@ import Session from './Session';
 import SessionTutorial from './SessionTutorial';
 import { Alerts, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
+import { DEVELOPMENT } from './dev_switch';
 
 interface IHomepageProps {
    display: DisplayModel;
@@ -77,7 +78,6 @@ function onError(error: string) {
 export default class Homepage extends React.Component<IHomepageProps, IHomepageState> {
    private launchModal = React.createRef<LaunchModal>();
    private csrf = React.createRef<HTMLInputElement>();
-   private sessionIDs = new Array<ISessionMap>();
    private sessionShown = false;
 
    constructor(props: IHomepageProps) {
@@ -114,19 +114,26 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      });
    }
 
+   private getSessionIDs(sessions = this.state.sessions): ISessionMap[] {
+     const model = this.props.display.model;
+     const now = new Date().getTime();
+     return sessions.map(session => {
+       const suspending = !!this.state.suspending[session.id] && this.state.suspending[session.id] > now;
+       return {
+         id: session.id,
+         isR: this.getIsRSession(session),
+         label: session.label,
+         status: Session.sessionStatus(model.launcher_sessions, session, suspending)
+       };
+     }); 
+   }
+
    public getSessionComponent(session: ISession) {
-     this.sessionIDs = [];
      const model = this.props.display.model;
      const now = new Date().getTime();
      const suspending = !!this.state.suspending[session.id] && this.state.suspending[session.id] > now;
-     const sessionID = {
-       id: session.id,
-       isR: this.getIsRSession(session),
-       label: session.label,
-       status: Session.sessionStatus(model.launcher_sessions, session, suspending)
-     };
-     this.sessionIDs.push(sessionID);
      const transitioning = this.props.transitioning.findIndex(c => c === session.id) >= 0;
+     const [ sessionID ] = this.getSessionIDs([ session ]);
      const onRelabel = () => this.relabelSession(sessionID);
      const onSuspend = () => this.suspendSessions([ sessionID ]);
      const quit = () => this.shutdownSessions([ sessionID ]);
@@ -212,6 +219,8 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        window.location.reload();
      };
 
+     const downloadModelContents = this.props.remote.downloadModelContents.bind(this.props.remote);
+
      const rStudioHeader = (
        <div id="rStudioHeader" role="banner">
          <div className="band">
@@ -222,6 +231,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
              <div id="rightSideContainer">
                <div className="flexCenter">
+                 { !!DEVELOPMENT ? <a onClick={ downloadModelContents }>DEVELOPMENT</a> : null }
                  <div id="currentUser">
                    <div className="user">
                      <div className="userName">{ model.username }</div>
@@ -301,8 +311,9 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          );
 
      const launchEmptyLambda = () => this.launchEmptySession();
-     const suspendAllLambda = () => this.suspendSessions(this.sessionIDs);
-     const shutdownAllLambda = () => this.shutdownSessions(this.sessionIDs);
+     const sessionIDs = this.getSessionIDs();
+     const suspendAllLambda = () => this.suspendSessions(sessionIDs);
+     const shutdownAllLambda = () => this.shutdownSessions(sessionIDs);
 
      const sessionsTitleButtons = enabled ? (
        <div className="actionBar inline showTitles">
@@ -466,7 +477,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      );
 
      if (projects.length < 1 && !this.props.display.model.launcher_sessions) {
-       const newProjectLambda = () => (window.location.href = model.new_project_url);
+       const newProjectLambda = () => { window.location.assign(model.new_project_url); };
        projects.push(
          <a key="new-project" href="#" onClick={ newProjectLambda }>
            <ProjectTutorial />
@@ -774,27 +785,29 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      // In the case of RStudio sessions we need to check whether
      // the session needs to be resumed
      if (session.workbench === 'RStudio' && this.props.display.model.launcher_sessions) {
+       // this is all launcher-specific behavior
        this.props.remote.isSessionJobActive(
          session,
          (result: boolean) => {
            if (!result) {
              // No job running; we will need to start a new job to resume the session. Prompt for
              // the launch parameters for the new job.
-             if (this.launchModal.current === null) {
-               return;
-             }
-             this.launchModal.current.resumeSession(session);
+             this.launchModal?.current?.resumeSession(session);
            } else if (session.url) {
-             // show session information otherwise
-             window.location.href = session.url;
+             // open the session otherwise 
+             window.location.assign(session.url);
            }
          },
          (error: string) => {
            alertError('Session Navigation Warning', error);
          }
        );
-     } else if (session.running && session.url) {
-       window.location.href = session.url;
+     } else if (session.url) {
+       // non-launcher sessions don't have a "resume" function, so just
+       // navigate directly to the url. This includes VSCode and Jupyter
+       window.location.assign(session.url);
+     } else if (!session.url) {
+       alertError('Session Navigation Error', `Session "${session.display_name}" does not have a url.`);
      }
    }
 
@@ -846,7 +859,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
            working_directory: workingDir
          },
          (newSession: INewSession) => {
-           window.location.href = newSession.url;
+           window.location.assign(newSession.url);
          }
        );
      }

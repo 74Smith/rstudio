@@ -26,6 +26,8 @@ const setLayerVisible = (show = true) => {
   modalLayer.classList.toggle('visible', show);
 };
 
+type DismissFn = (accepted: boolean, checked: boolean, input: string) => void;
+
 export interface IModalProps {
   title?: string;
   checkbox?: string;
@@ -34,10 +36,33 @@ export interface IModalProps {
   input?: string;
   cancellable?: boolean;
   acceptText?: string;
-  onDismiss?: (accepted: boolean, checked: boolean, input: string) => void;
+  onDismiss?: DismissFn;
   visible?: boolean;
   children?: React.ReactNode;
 }
+
+const dismissals = new Set<DismissFn>();
+const addDismissal = (fn?: DismissFn) => {
+  if (fn) {
+    dismissals.add(fn);
+    setLayerVisible(!!dismissals.size);
+  }
+};
+const removeDismissal = (fn?: DismissFn) => {
+  if (fn) {
+    dismissals.delete(fn);
+    setLayerVisible(!!dismissals.size);
+  }
+};
+const dismissOthers = (fn?: DismissFn) => {
+  if (fn) {
+    for (const dismiss of dismissals) {
+      if (fn !== dismiss) {
+        dismiss(false, false, '');
+      }
+    }
+  }
+};
 
 export default function Modal({
   title,
@@ -56,15 +81,33 @@ export default function Modal({
   const [ checked, setChecked ] = useState(false);
   const [ input, setInput ] = useState(propInput || '');
 
-  const [ visible, setVisible ] = useState(propVisible ?? false);
+  const [ rendered, setRendered ] = useState(propVisible ?? false);
 
   useEffect(() => {
+    let timerId = -1;
+    const setModalVisible = (show = true) => {
+      if (!show) {
+        timerId = window.setTimeout(() => {
+          setRendered(false);
+        }, 150);
+      } else {
+        setRendered(true);
+        timerId = window.setTimeout(() => {
+          inputRef.current?.select();
+        }, 50);
+      }
+    };
+
     setModalVisible(propVisible ?? false);
+
+    return (() => {
+      window.clearTimeout(timerId);
+    });
   }, [ propVisible ]);
 
   useEffect(() => {
     setInput(propInput || '');
-  }, [ propInput, visible ]);
+  }, [ propInput, propVisible ]);
 
   const toggleCheckbox = () => {
     setChecked(!checked);
@@ -75,56 +118,44 @@ export default function Modal({
   };
 
   const onCancel = () => {
-    setModalVisible(false);
     onDismiss?.(false, false, '');
   };
 
   const onAccept = () => {
-    setModalVisible(false);
     onDismiss?.(true, checked, input);
     return;
-  };
-
-  const setModalVisible = (show = true) => {
-    setLayerVisible(show);
-    if (show) {
-      setTimeout(() => {
-        inputRef.current?.select();
-      }, 100);
-    }
-    setTimeout(
-      () => {
-        setVisible(show);
-      },
-      show ? 0 : 150
-    );
   };
 
   useEffect(() => {
     const onKeyUp = (evt: KeyboardEvent) => {
       if (evt.key === 'Escape') {
-        setModalVisible(false);
         onDismiss?.(false, false, '');
       }
     };
-    if (visible) {
+    if (propVisible) {
+      if (propVisible) {
+        dismissOthers(onDismiss);
+      }
+      addDismissal(onDismiss);
       window.addEventListener('keyup', onKeyUp);
     } else {
+      removeDismissal(onDismiss);
       window.removeEventListener('keyup', onKeyUp);
     }
-    
+
     return () => {
+      removeDismissal(onDismiss);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [ visible, onDismiss ]);
+  }, [ propVisible, onDismiss ]);
    
   // either return no element, so nothing is added to DOM,
   // or return a portal to the element using the modal-layer
-  return !visible ?
+  return !rendered ?
     null
     :
     ReactDOM.createPortal(
-      <div className={ `modal-dialog${visible ? ' visible' : ''}` } role="document">
+      <div className={ `modal-dialog${rendered ? ' visible' : ''}` } role="document">
         <div className="rstudio-modal modal-content">
           <div className="modal-header">
             <h4 className="modal-title">{ title }</h4>

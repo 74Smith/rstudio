@@ -223,7 +223,7 @@ try {
             stage('set up versioning') {
                 prepareWorkspace()
 
-                container = pullBuildPush(image_name: 'jenkins/ide', dockerfile: "docker/jenkins/Dockerfile.versioning", image_tag: "rstudio-versioning", build_args: jenkins_user_build_args())
+                container = pullBuildPush(image_name: 'jenkins/ide', dockerfile: "docker/jenkins/Dockerfile.versioning", image_tag: "rstudio-versioning", build_args: jenkins_user_build_args(), retry_image_pull: 5)
                 container.inside() {
                     stage('bump version') {
                         def rstudioVersion = sh (
@@ -274,7 +274,8 @@ try {
                               pullBuildPush(image_name: 'jenkins/ide',
                                 dockerfile: "docker/jenkins/Dockerfile.${current_image.os}-${current_image.arch}",
                                 image_tag: image_tag,
-                                build_args: github_args + " " + jenkins_user_build_args())
+                                build_args: github_args + " " + jenkins_user_build_args(),
+                                retry_image_pull: 5)
                             }
                         }
                     }
@@ -302,7 +303,9 @@ try {
                   def docker_context = '.'
                   try {
                     image_cache = docker.image(image_name + ':' + cache_tag)
-                    image_cache.pull()
+                    retry(5) {
+                      image_cache.pull()
+                    }
                   } catch(e) { // docker.image throws a generic exception.
                     echo 'Windows container image not found; expect build to take a bit longer.'
                   }

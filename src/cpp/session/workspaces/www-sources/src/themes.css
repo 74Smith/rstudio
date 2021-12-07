@@ -128,7 +128,12 @@ body:is(.high-contrast, .dark-mode) img.spinner {
    mix-blend-mode: screen;
 }
 
-body:is(.high-contrast, .dark-mode) .itemImage.rstudio, 
-body:is(.high-contrast, .dark-mode) #rStudioHeader .productLogo {
+body.dark-mode .itemImage.rstudio, 
+body.dark-mode #rStudioHeader .productLogo {
    filter: invert(1) hue-rotate(180deg);
+}
+
+body.high-contrast .itemImage.rstudio, 
+body.high-contrast #rStudioHeader .productLogo {
+   filter: invert(1) hue-rotate(25deg) brightness(2.5);
 }
