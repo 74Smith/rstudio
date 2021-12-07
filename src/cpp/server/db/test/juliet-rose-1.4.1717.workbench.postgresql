@@ -1,0 +1,127 @@
+--
+-- PostgreSQL database dump
+--
+
+-- Dumped from database version 12.9 (Ubuntu 12.9-0ubuntu0.20.04.1)
+-- Dumped by pg_dump version 12.9 (Ubuntu 12.9-0ubuntu0.20.04.1)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: licensed_users; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.licensed_users (
+    user_name text NOT NULL,
+    locked boolean NOT NULL,
+    last_sign_in text NOT NULL,
+    is_admin boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: licensed_users_metadata; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.licensed_users_metadata (
+    uid text NOT NULL
+);
+
+
+--
+-- Name: revoked_cookie; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.revoked_cookie (
+    expiration text NOT NULL,
+    cookie_data text NOT NULL
+);
+
+
+--
+-- Name: schema_version; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.schema_version (
+    current_version text
+);
+
+
+--
+-- Data for Name: licensed_users; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.licensed_users (user_name, locked, last_sign_in, is_admin) VALUES ('testuser', false, '2021-12-02T21:15:42.365705Z', false);
+INSERT INTO public.licensed_users (user_name, locked, last_sign_in, is_admin) VALUES ('testuser3', false, '2021-12-02T21:15:56.606365Z', false);
+INSERT INTO public.licensed_users (user_name, locked, last_sign_in, is_admin) VALUES ('testuser2', false, '2021-12-02T21:16:05.951975Z', false);
+
+
+--
+-- Data for Name: licensed_users_metadata; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.licensed_users_metadata (uid) VALUES ('6b79b105d0e64e19bed00a0562606283');
+
+
+--
+-- Data for Name: revoked_cookie; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.revoked_cookie (expiration, cookie_data) VALUES ('2021-12-02T22:15:42Z', 'testuser|Thu%2C%2002%20Dec%202021%2022%3A15%3A42%20GMT|S3NE%2FEPb%2BvkKpoRyIQi523ddjifXIpi8blZihFGmZyU%3D');
+INSERT INTO public.revoked_cookie (expiration, cookie_data) VALUES ('2021-12-02T22:15:56Z', 'testuser3|Thu%2C%2002%20Dec%202021%2022%3A15%3A56%20GMT|3pfCdJrzKWAHnqV18dtbJE8bSprV3oPdFCK%2FAaqWU84%3D');
+
+
+--
+-- Data for Name: schema_version; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.schema_version (current_version) VALUES ('20200707140052146588318_AddAdminColumnToNamedUsers');
+
+
+--
+-- Name: licensed_users licensed_users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.licensed_users
+    ADD CONSTRAINT licensed_users_pkey PRIMARY KEY (user_name);
+
+
+--
+-- Name: revoked_cookie revoked_cookie_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.revoked_cookie
+    ADD CONSTRAINT revoked_cookie_pkey PRIMARY KEY (cookie_data);
+
+
+--
+-- Name: licensed_users_sign_in_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX licensed_users_sign_in_index ON public.licensed_users USING btree (last_sign_in);
+
+
+--
+-- Name: revoked_cookie_expiration_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX revoked_cookie_expiration_index ON public.revoked_cookie USING btree (expiration);
+
+
+--
+-- PostgreSQL database dump complete
+--
+
