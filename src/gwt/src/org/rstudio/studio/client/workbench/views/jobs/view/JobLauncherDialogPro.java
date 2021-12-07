@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.JsArray;
 
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.SessionServerPathMapping;
@@ -29,6 +30,7 @@ import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.launcher.model.Container;
+import org.rstudio.studio.client.launcher.model.EnvironmentValue;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 
@@ -149,28 +151,22 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       jobSpec.user = user_;
       jobSpec.exe = "/bin/bash";
 
-      String rCommand;
-      String workingDir = envControls_.workingDir();
-
-      if (StringUtil.isNullOrEmpty(workingDir))
-      {
-         rCommand = "";
-      }
-      else
-      {
-         if (transformPaths)
-         {
-            workingDir = transformPath(workingDir, sessionServer_.getPathMappings());
-         }
-         rCommand = "cd " + StringUtil.escapeBashPath(workingDir, false /*encodeLeadingTilde*/) + " && ";
-      }
-
       RVersionSpec rVersion = envControls_.getRVersion();
-      if (rVersion != null && rVersion.getRHome() != null)
+
+      if (!StringUtil.isNullOrEmpty(rVersion.getModule()))
       {
-         rCommand += rVersion.getRHome() + "/bin/";
+         EnvironmentValue module = new EnvironmentValue();
+         module.name = "RSTUDIO_R_MODULE";
+         module.value = rVersion.getModule();
+         jobSpec.setEnvironmentValue(module);
       }
-      rCommand += "R --slave --no-save --no-restore";
+
+      String workingDir = envControls_.workingDir();
+      if (transformPaths)
+      {
+         workingDir = transformPath(workingDir, sessionServer_.getPathMappings());
+      }
+      String rCommand = getLaunchRCommand(workingDir, rVersion);
 
       if (code_ == null)
       {
@@ -203,6 +199,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       else
          jobSpec.args = new String[]{};
 
+      Debug.logToConsole("R Command: " + rCommand);
       return jobSpec;
    }
 
@@ -241,8 +238,55 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       return tabPanel;
    }
 
+   /**
+    * Constructs a shell command to start R
+    *
+    * @param workingDir The working directory to start R in
+    *
+    * @param version The version of R to start
+    *
+    * @return A string containing the shell command
+    */
+   private String getLaunchRCommand(String workingDir, RVersionSpec version)
+   {
+      StringBuilder rCommand = new StringBuilder();
+
+      if (!StringUtil.isNullOrEmpty(workingDir))
+      {
+         rCommand.append("cd ");
+         rCommand.append(StringUtil.escapeBashPath(workingDir, false /*encodeLeadingTilde*/));
+         rCommand.append(" && ");
+      }
+
+      if (version != null)
+      {
+         if (!StringUtil.isNullOrEmpty(version.getModule()))
+         {
+            // Module versions require loading /etc/profile and the RSTUDIO_R_MODULE_SCRIPT
+            rCommand.append("if test -e /etc/profile; then source /etc/profile; fi; ");
+            rCommand.append("if test -e ${RSTUDIO_R_MODULE_SCRIPT} ; ");
+            rCommand.append("then source ${RSTUDIO_R_MODULE_SCRIPT}; ");
+            rCommand.append("else echo 'WARNING: Could not locate module init script'; fi; ");
+            rCommand.append("module load ${RSTUDIO_R_MODULE}; ");
+         }
+         else if (!StringUtil.isNullOrEmpty(version.getRHome()))
+         {
+            rCommand.append(StringUtil.escapeBashPath(version.getRHome(),
+                                                      false /*encodeLeadingTilde*/));
+            rCommand.append( "/bin/");
+         }
+      }
+
+      rCommand.append("R --slave --no-save --no-restore");
+
+      return rCommand.toString();
+   }
+
    private String transformPath(String path, JsArray<SessionServerPathMapping> pathMappings)
    {
+      if (StringUtil.isNullOrEmpty(path))
+         return path;
+
       // ensure there are no trailing path characters on the path
       // to ensure the below algorithm spits out a well-formed path without extra slashes
       path = path.replaceFirst("\\/$", ""); // posix path character

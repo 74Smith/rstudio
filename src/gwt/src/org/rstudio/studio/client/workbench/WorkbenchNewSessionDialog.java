@@ -213,6 +213,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       {
          rVersionSelector_ = new RVersionSelectWidget(
                RVersionSelectWidget.ExternalLabel,
+               ElementIds.SelectWidgetId.R_VER_WB_NEW_SES_DIA,
                workbenchContext_.getRVersionsInfo().getAvailableRVersions(),
                false,
                false,

@@ -39,7 +39,11 @@ const modelData: IModel[] = [];
 beforeAll(async () => {
   // jest.useFakeTimers();
 
-  const modelContents = [ await fsp.readFile(resolve('./test_resources', 'model1.json')) ];
+  const modelContents = await Promise.all([ 
+    fsp.readFile(resolve('./test_resources', 'launcher_model.json')),
+    fsp.readFile(resolve('./test_resources', 'non_launcher_model.json')),
+    fsp.readFile(resolve('./test_resources', 'r_and_vs_model.json')) 
+  ]);
   for (const modelContent of modelContents) {
     modelData.push(JSON.parse(modelContent.toString('utf8')));
   }
@@ -53,7 +57,7 @@ afterAll(async () => {
   // await teardown();
 });
 
-test('render full app with model 1', done => {
+test('render full app with launcher model', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
     const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
@@ -70,16 +74,16 @@ test('render full app with model 1', done => {
     matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;
     expect(output.getByText(matchString)).toBeTruthy();
 
-    // session in model1 should be idle
+    // session should be idle
     expect(output.getByText('idle')).toBeTruthy();
 
-    // session in model1 should render with a "Suspend" button as well
+    // session should render with a "Suspend" button as well
     // this done with a query selector approach because "suspend" appears multiple times,
     // and we need to be specific
     expect(output.container.querySelector('button[aria-label="Suspend RStudio Session"] > span.actionTitle')?.textContent).toMatch(/Suspend/);
 
     const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
-    // session in model1 should render with an "Info" button
+    // session should render with an "Info" button
     expect(infoButton).toBeTruthy();
     
     if (infoButton) {
@@ -150,7 +154,7 @@ test('test that only one unique modal can be (effectively) visible at a time', d
   model.beginPoll(callback);
 });
 
-test('render session info for session 1 of model 1', done => {
+test('render session info for session 1 of launcher model', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = () => {
     const sessionInfoProps = { 
@@ -176,6 +180,114 @@ test('render session info for session 1 of model 1', done => {
     expect(document.querySelector('div.job-status.Running')).toBeTruthy();
 
     fireEvent.keyUp(window, { key: 'Escape' });
+  };
+  model.beginPoll(callback);
+});
+
+test('test that suspended, non-launcher R sessions will navigate the window when clicked', done => {
+  // non-launcher R-sessions do not have a concept of "resuming," so we just
+  // listen for a window navigation attempt when the user clicks on the session
+  // information.
+  const model = new OfflineModel('', modelData[1]);
+  Object.defineProperty(window, 'location', {
+    value: {
+      assign: jest.fn()
+    }
+  });
+  const callback = async () => {
+    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+
+    // look for the navigable element, which has the onClick event listener 
+    const sessionItem = output.getByLabelText('(Home)')?.querySelector?.('.listItem.navigable');
+    if (!sessionItem) {
+      done(Error('could not locate the session item to click on'));
+      return;
+    }
+
+    fireEvent.click(sessionItem);
+   
+    try {
+      expect(window.location.assign).toHaveBeenCalledWith(modelData[1].sessions[0].url);
+    } catch (err) {
+      done(err);
+      return;
+    }
+
+    done();
+  };
+  model.beginPoll(callback);
+});
+
+test('test that non-R-sessions will navigate the window when clicked, suspended R sessions show "Resume Session" modal', done => {
+  // non-R-sessions (like VSCode) do not have a concept of suspending or
+  // resuming. They should simply attempt to navigate to the url when clicked
+  // without displaying any kind of resume dialog
+  const model = new OfflineModel('', modelData[2]);
+  Object.defineProperty(window, 'location', {
+  });
+  Object.defineProperties(window, {
+    location: {
+      value: {
+        assign: jest.fn()
+      }
+    },
+    launcherUi: {
+      value: jest.fn()
+    },
+    ShowClusterType: {
+      value: {
+        All: 'all',
+        Interactive: 'interactive',
+        NonInteractive: 'non-interactive'
+      }
+    }
+  });
+  const callback = async () => {
+    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+    
+    // look for the navigable element, which has the onClick event listener 
+    let sessionItem = output.getByLabelText('VS Code Session')?.querySelector?.('.listItem.navigable');
+    if (!sessionItem) {
+      done(Error('could not locate the VSCode session item to click on'));
+      return;
+    }
+
+    fireEvent.click(sessionItem);
+   
+    try {
+      expect(window.location.assign).toHaveBeenCalledWith(modelData[2].sessions[1].url);
+    } catch (err) {
+      done(err);
+      return;
+    }
+
+    // get the RStudio session
+    sessionItem = output.getByLabelText('RStudio Session')?.querySelector?.('.listItem.navigable');
+    if (!sessionItem) {
+      done(Error('could not locate the RStudio session item to click on'));
+      return;
+    }
+
+    act(() => {
+      // null check required by ts even though it's already done previously
+      if (sessionItem) {
+        userEvent.click(sessionItem);
+      }
+    });
+
+    try {
+      expect(window.location.assign).not.toHaveBeenCalledWith(modelData[2].sessions[0].url);
+
+      // check that the modal for Resume Session was opened
+      const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
+      expect(h4?.textContent).toBe('Resume Session');
+    } catch (err) {
+      done(err);
+      return;
+    }
+
+    done();
+
   };
   model.beginPoll(callback);
 });

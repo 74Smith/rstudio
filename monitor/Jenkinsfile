@@ -101,7 +101,9 @@ try {
                             // pull the container image from the registry
                             docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
                                 current_image = docker.image("jenkins/ide:monitor-${current_container.os}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}")
-                                current_image.pull()
+                                retry(5) {
+                                   current_image.pull()
+                                }
                             }
                         }
                         stage('build monitor package') {

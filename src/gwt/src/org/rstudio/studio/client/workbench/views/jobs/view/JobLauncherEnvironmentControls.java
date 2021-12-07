@@ -63,18 +63,9 @@ public class JobLauncherEnvironmentControls extends Composite
 
       if (rVersionsInfo.isMultiVersion())
       {
-         ArrayList<RVersionSpec> rVersions = new ArrayList<>();
-         for (int i = 0; i < rVersionsInfo.getAvailableRVersions().length(); i++)
-         {
-            RVersionSpec version = rVersionsInfo.getAvailableRVersions().get(i);
-            if (StringUtil.isNullOrEmpty(version.getModule()))
-            {
-               rVersions.add(version);
-            }
-         }
-
          rVersion_ = new RVersionSelectWidget("R Version:",
-               JsArrayUtil.toJsArray(rVersions), true, true, false);
+               ElementIds.SelectWidgetId.R_VER_JOB_LAUNCH,
+               rVersionsInfo.getAvailableRVersions(), true, true, false);
       }
 
       initWidget(uiBinder.createAndBindUi(this));

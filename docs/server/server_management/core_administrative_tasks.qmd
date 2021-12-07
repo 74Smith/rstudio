@@ -16,6 +16,7 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | logging.conf         | Configuration of the logging system including logger type, location, and level |
 | crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
 | database.conf        | Configuration of the database that RStudio will store data in (see [Database](../database/database.qmd)) |
+| repos.conf          | Customize the location of user packages installed from CRAN as well as the default CRAN repo |
 | nginx.http.conf      | Extra HTTP configuration for nginx [Pro]{.pro-feature} |
 | nginx.server.conf    | Extra server configuration for nginx [Pro]{.pro-feature} |
 | nginx.site           | Extra site configuration for nginx [Pro]{.pro-feature} |

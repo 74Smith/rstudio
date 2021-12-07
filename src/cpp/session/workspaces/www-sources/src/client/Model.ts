@@ -554,7 +554,7 @@ export default class Model extends EventTarget {
             Date.now() - this.pendingSession.when < 2000) ||
           this.forceNav
         ) {
-          window.location.href = this.pendingSession.url;
+          window.location.assign(this.pendingSession.url);
           return;
         }
       }
@@ -591,7 +591,7 @@ export default class Model extends EventTarget {
         ) {
           window.location.reload();
         } else {
-          window.location.href = '../../../auth-sign-in';
+          window.location.assign('../../../auth-sign-in');
         }
         return;
       }
@@ -604,7 +604,7 @@ export default class Model extends EventTarget {
         const message = 'You must sign in to view this page.';
         this.onError?.(message);
         this.dispatchEvent(new ErrorEvent(new Error(message)));
-        window.location.href = '../../../auth-sign-in';
+        window.location.assign('../../../auth-sign-in');
         return;
       }
 
@@ -879,6 +879,13 @@ class OfflineModel extends Model {
     const result = { jobs: session.jobs };
     onSuccess(result);
     this.dispatchEvent(new GetSessionJobsEvent(result));
+  }
+
+  public isSessionJobActive(
+    session: ISession,
+    onResult: (result: boolean) => void
+  ) {
+    onResult(session.jobs?.reduce<boolean>((active, job) => active || job.status === 'Running', false));
   }
 
 }
