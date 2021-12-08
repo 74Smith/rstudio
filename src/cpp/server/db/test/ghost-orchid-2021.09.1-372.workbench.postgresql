@@ -1,0 +1,206 @@
+--
+-- PostgreSQL database dump
+--
+
+-- Dumped from database version 9.6.24
+-- Dumped by pg_dump version 9.6.24
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: plpgsql; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS plpgsql WITH SCHEMA pg_catalog;
+
+
+--
+-- Name: EXTENSION plpgsql; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON EXTENSION plpgsql IS 'PL/pgSQL procedural language';
+
+
+SET default_tablespace = '';
+
+SET default_with_oids = false;
+
+--
+-- Name: cluster; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cluster (
+    id text NOT NULL,
+    key_hash text,
+    protocol text DEFAULT 'http'::text
+);
+
+
+--
+-- Name: licensed_users; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.licensed_users (
+    user_name text NOT NULL,
+    locked boolean NOT NULL,
+    last_sign_in text NOT NULL,
+    is_admin boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: licensed_users_metadata; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.licensed_users_metadata (
+    uid text NOT NULL
+);
+
+
+--
+-- Name: node; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.node (
+    id text NOT NULL,
+    cluster_id text NOT NULL,
+    host text,
+    port text,
+    ipv4 text,
+    last_seen text,
+    status text
+);
+
+
+--
+-- Name: revoked_cookie; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.revoked_cookie (
+    expiration text NOT NULL,
+    cookie_data text NOT NULL
+);
+
+
+--
+-- Name: schema_version; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.schema_version (
+    current_version text NOT NULL,
+    release_name text NOT NULL
+);
+
+
+--
+-- Data for Name: cluster; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.cluster VALUES ('1', '12915738122415511303', 'Http');
+
+
+--
+-- Data for Name: licensed_users; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.licensed_users VALUES ('at', false, '2021-12-07T20:25:36.619064Z', false);
+INSERT INTO public.licensed_users VALUES ('ron', false, '2021-12-07T20:26:52.076607Z', false);
+INSERT INTO public.licensed_users VALUES ('andrew', false, '2021-12-07T20:28:14.367087Z', false);
+
+
+--
+-- Data for Name: licensed_users_metadata; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.licensed_users_metadata VALUES ('58272dff414b46dd9a8a53dc0e067f4a');
+
+
+--
+-- Data for Name: node; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.node VALUES ('2', '1', '172.98.9.203', '80', '172.98.9.203', '2021-12-07T20:24:26Z', 'Online');
+INSERT INTO public.node VALUES ('1', '1', '172.98.19.146', '80', '172.98.19.146', '2021-12-07T20:24:47Z', 'Online');
+
+
+--
+-- Data for Name: revoked_cookie; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.revoked_cookie VALUES ('2021-12-07T21:26:36Z', 'at|Tue%2C%2007%20Dec%202021%2021%3A26%3A36%20GMT|eiFNDFTuKG%2FfiEDtEMn7YRCfMc8v9Tj5Bx7ZXxp%2BdHc%3D');
+INSERT INTO public.revoked_cookie VALUES ('2021-12-07T21:27:54Z', 'ron|Tue%2C%2007%20Dec%202021%2021%3A27%3A54%20GMT|M1OKiW9q7vedTYckeyRdYy5LWu1K%2FKfNnRmt7IbBpyw%3D');
+
+
+--
+-- Data for Name: schema_version; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.schema_version VALUES ('20210721143234291050689', 'Ghost Orchid');
+
+
+--
+-- Name: cluster cluster_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cluster
+    ADD CONSTRAINT cluster_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: licensed_users licensed_users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.licensed_users
+    ADD CONSTRAINT licensed_users_pkey PRIMARY KEY (user_name);
+
+
+--
+-- Name: node node_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.node
+    ADD CONSTRAINT node_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: revoked_cookie revoked_cookie_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.revoked_cookie
+    ADD CONSTRAINT revoked_cookie_pkey PRIMARY KEY (cookie_data);
+
+
+--
+-- Name: licensed_users_sign_in_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX licensed_users_sign_in_index ON public.licensed_users USING btree (last_sign_in);
+
+
+--
+-- Name: revoked_cookie_expiration_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX revoked_cookie_expiration_index ON public.revoked_cookie USING btree (expiration);
+
+
+--
+-- Name: node node_cluster_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.node
+    ADD CONSTRAINT node_cluster_id_fkey FOREIGN KEY (cluster_id) REFERENCES public.cluster(id);
+
+
+--
+-- PostgreSQL database dump complete
+--
