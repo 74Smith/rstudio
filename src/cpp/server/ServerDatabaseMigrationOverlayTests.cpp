@@ -1,5 +1,5 @@
 #include <map>
-#include "ServerDatabaseDataset.h"
+#include "ServerDatabaseDataset.hpp"
 namespace rstudio {
 namespace server {
 namespace db {
