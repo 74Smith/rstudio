@@ -276,6 +276,10 @@ $ sudo rstudio-server unlock-user <username>
 
 Note that RStudio's [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/) only allow this feature to be used to permanently terminate a named user's access.
 
+::: {.callout-note}
+To permanently terminate a user's access to allow re-assignment of their seat per the RStudio's [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/), simply lock that specific user's account.
+:::
+
 ### Taking the Server Offline
 
 If you need to perform system maintenance and want users to receive a friendly message indicating the server is offline you can issue the following command:
