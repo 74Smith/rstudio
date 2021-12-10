@@ -6,8 +6,8 @@ $code-color: #702459;                /* constrast ratio: 8.94 */
 $link-color: darken($primary, 8%);
 $link-hover-color: darken($link-color, 8%);
 $body-color: #404040;                /* rstudio dark gray, matches rstudio.com */
-$navbar-light-color: lighten($navbar-light-hover-color, 40%);
 $navbar-light-hover-color: #000;
+$navbar-light-color: lighten($navbar-light-hover-color, 40%);
 $navbar-light-brand-color: #404040;  /* rstudio dark gray, matches rstudio.com */
 $headings-color: #404040;            /* rstudio dark gray, matches rstudio.com */
 
@@ -117,6 +117,11 @@ div span.pro-feature {
 
 #quarto-sidebar [class*="overflow-scroll"] {
   background-color: #ffffff;
+}
+
+.sidebar.sidebar-navigation a.active {
+  border-left: 2px solid #3779b6;
+  padding-left: 0.5em;
 }
 
 /* darken nav page text */
