@@ -489,7 +489,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        <div id="rStudioFooter" className="band" role="contentinfo">
          <div className="bandContent verticalPadding">
            <div id="versionInfo">
-             Studio Workbench { model.version }, &ldquo;{ model.release_name }&rdquo; (
+             RStudio Workbench { model.version }, &ldquo;{ model.release_name }&rdquo; (
              { model.short_commit }){ model.debug_build && <span> - DEBUG</span> }
            </div>
            <div id="logos">
