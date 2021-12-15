@@ -40,6 +40,48 @@ $ sudo chmod 600 /var/certs/your_domain_name.key
 Note when using an existing load balancing environment and enabling or disabling SSL, the load balancing cluster will need to be reset. See [Defining Nodes](../load_balancing/configuration.qmd#defining-nodes) for more information.
 :::
 
+### Secure Session Communication
+
+For local sessions, not using the Job Launcher, data is transmitted to sessions securely from RStudio Workbench to the session using unix domain sockets.
+
+On the other hand, when RStudio Workbench connects to a Job Launcher session, where sessions can live on a separate host, it uses SSL connections to encrypt traffic over the network by default. RStudio auto-provisions the required SSL certificates, creating one for each job. These certificates are accessible only to RStudio and the session user, and are stored temporarily in a scratch area inside of the user's home directory on the session node. The server only trusts this certificate when making the connection. Using these auto-provisioned certificates eliminates the need to manage per user SSL certificates, while still offering secure connections.
+
+::: {.callout-note}
+Although session SSL is enabled by default, it's important for data security to explicitly configure SSL for RStudio Workbench, and the Job Launcher when it's enabled.
+:::
+
+It's also possible to manually create your own session SSL certificates, and configure RStudio Workbench to use them. To enable this option, set the path names for the session to use to find the private key.pem and public cert.pem files. These files must be accessible to the session user and can make user of environment variables such as USER and HOME. For example:
+
+``` {.ini}
+session-ssl-cert=/home/${USER}/cert.pem
+session-ssl-cert-key=/home/${USER}/key.pem
+```
+
+RStudio will verify the certificate's common name, and/or alternative subject names as usual. When sessions may run on multiple hosts, such as when using load balancing, Slurm, or Kubernetes, a wildcard ip-address pattern, or DNS pattern will be required in the certificate so that one will be valid for all of the session hosts.
+
+::: {.callout-note}
+When creating your own certificates for session SSL, be aware that the private key for these certificates is available to the session user. They are not maintained with the level of secrecy required for a public website, accessed over a public domain. Be careful not to create session certificates using public host names or ip-addresses that could give session users the ability to impersonate or monitor traffic for a public website using the same host name.
+:::
+
+You can disable certificate verification for session SSL connections for debugging or development purposes with this setting:
+
+``` {.ini}
+session-ssl-verify-certs=0
+```
+
+If you are manually provisioning certificates using an authority not trusted by Openssl, configure it with:
+
+``` {.ini}
+session-ssl-cert-authority=/etc/ssl/certs/sessionRootCert.pem
+```
+
+This path name is accessed only by the RStudio Workbench server, not the session, and cannot use environment variables from the session user's environment.
+
+To eliminate the overhead involved with session SSL for a private, secure network, disable this feature by setting `session-ssl-enabled=0` in `rserver.conf`:
+``` {.ini}
+session-ssl-enabled=0
+```
+
 ### SSL Protocols
 
 By default RStudio Workbench supports the TLSv1, TLSv1.1, TLSv1.2, and TLSv1.3 protocols for SSL. The list of supported protocols can configured via the `ssl-protocols` option. For example, to use only the TLSv1.1 and TLSv1.2 protocols you would use:
