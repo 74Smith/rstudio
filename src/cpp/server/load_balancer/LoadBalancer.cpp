@@ -422,26 +422,36 @@ bool reloadConfiguration()
 
 json::Array getAllNodes()
 {
-   boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
-   Cluster cluster;
-   Error error = readCluster(&cluster, connection);
-   if (error)
-      LOG_ERROR(error);
-
-   std::vector<Node> nodes;
-   error = readNodes(&nodes, connection);
-   if (error)
-      LOG_ERROR(error);
-
-   std::sort(nodes.begin(), nodes.end(), sortByOnlineStatusThenID);
-
    json::Array jsonNodes;
-   std::string protocol = cluster.getProtocolAsString();
-   for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
+
+   boost::shared_ptr<IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
    {
-      json::Object node = nodeAsJson(*it);
-      node["protocol"] = protocol;
-      jsonNodes.push_back(node);
+      LOG_ERROR(systemError(boost::system::errc::timed_out,
+                            "Database connection unavailable for 5 seconds - load balancer get all nodes failed",
+                            ERROR_LOCATION));
+   }
+   else
+   {
+      Cluster cluster;
+      Error error = readCluster(&cluster, dbConnection);
+      if (error)
+         LOG_ERROR(error);
+
+      std::vector<Node> nodes;
+      error = readNodes(&nodes, dbConnection);
+      if (error)
+         LOG_ERROR(error);
+
+      std::sort(nodes.begin(), nodes.end(), sortByOnlineStatusThenID);
+
+      std::string protocol = cluster.getProtocolAsString();
+      for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
+      {
+         json::Object node = nodeAsJson(*it);
+         node["protocol"] = protocol;
+         jsonNodes.push_back(node);
+      }
    }
    return jsonNodes;
 }

@@ -38,22 +38,6 @@ namespace load_balancer
 
 namespace
 {
-   Error verifyConnection(boost::shared_ptr<IConnection>* pConnection)
-   {
-      if (!*pConnection)
-      {
-         if (!server_core::database::getConnection(boost::posix_time::seconds(5),
-                                                   pConnection))
-
-         {
-            return Error(boost::system::errc::timed_out,
-                         "Timeout occured while trying to connect to database.",
-                         ERROR_LOCATION);
-         }
-      }
-      return Success();
-   }
-
    // database table names
    static const std::string kClusterTable = "cluster";
    static const std::string kNodeTable = "node";
@@ -112,11 +96,7 @@ Error readNodes(const std::string& host,
                 const std::string& status,
                 std::vector<Node>* pNodes, boost::shared_ptr<IConnection> pConnection)
 {
-   Error error = verifyConnection(&pConnection);
-   if (error)
-      return error;
-
-   error = execAndProcessQuery(pConnection, selectNodeSQL(host, port, status),
+   Error error = execAndProcessQuery(pConnection, selectNodeSQL(host, port, status),
    [&pNodes](const Row& row)
    {
       Node node;
@@ -135,12 +115,9 @@ Error readNodes(const std::string& host,
 
 Error readCluster(Cluster* pCluster, boost::shared_ptr<IConnection> pConnection)
 {
-   Error error = verifyConnection(&pConnection);
-   if (error)
-      return error;
-
    *pCluster = Cluster();
-   error = execAndProcessQuery(pConnection, selectClusterSQL(),
+
+   Error error = execAndProcessQuery(pConnection, selectClusterSQL(),
    [&pCluster](const Row& row)
    {
       if (!pCluster->empty())
@@ -156,16 +133,13 @@ Error readCluster(Cluster* pCluster, boost::shared_ptr<IConnection> pConnection)
 
 Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnection)
 {
-   Error error = verifyConnection(&pConnection);
-   if (error)
-      return error;
    Transaction transaction(pConnection);
    std::string queryStr("UPDATE " + kClusterTable +
                         " SET " + kClusterKeyHash + " = '" + cluster.keyHash + "', "
                                 + kClusterProtocol + " = '" + cluster.getProtocolAsString() + "'");
 
    Query query = pConnection->query(queryStr);
-   error = pConnection->execute(query);
+   Error error = pConnection->execute(query);
    if (error)
       return error;
    transaction.commit();
@@ -174,10 +148,6 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
 
 Error updateNodeLastSeenDb(const std::string& id, boost::shared_ptr<IConnection> pConnection)
 {
-   Error error = verifyConnection(&pConnection);
-   if (error)
-      return error;
-
    Transaction transaction(pConnection);
    Query query = pConnection->query(
       "UPDATE " + kNodeTable +
@@ -185,7 +155,7 @@ Error updateNodeLastSeenDb(const std::string& id, boost::shared_ptr<IConnection>
          date_time::format(boost::posix_time::second_clock::universal_time(),
                            date_time::kIso8601Format) +
       "' WHERE " + kNodeId + " = '" + id + "'");
-   error = pConnection->execute(query);
+   Error error = pConnection->execute(query);
 
    if (error)
       return error;
@@ -203,13 +173,9 @@ Error updateNodeLastSeenDb(const std::string& id, boost::shared_ptr<IConnection>
 Error deleteNodeDb(const std::string& id,
                    boost::shared_ptr<database::IConnection> pConnection)
 {
-   Error error = verifyConnection(&pConnection);
-   if (error)
-      return error;
-
    Transaction transaction(pConnection);
    Query query = pConnection->query("DELETE FROM " + kNodeTable + " WHERE ID = '" + id + "'");
-   error = pConnection->execute(query);
+   Error error = pConnection->execute(query);
 
    if (error)
    {
