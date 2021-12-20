@@ -104,7 +104,17 @@ export default class Formatter {
      // convert fractional seconds to ms
      return ms => {
        const now = new Date();
-       const then = new Date(inSeconds ? Number(ms) * 1000 : Number(ms));
+       // attempt to convert the input to a number
+       const timestamp = Number(ms);
+       let then: Date;
+       if (!isNaN(timestamp)) {
+         // only perform this step if timestamp is a valid number
+         then = new Date(inSeconds ? timestamp * 1000 : timestamp);
+       } else {
+         // otherwise let the date class attempt to decode the string
+         // and create a valid date from it
+         then = new Date(ms);
+       }
        if (then.toLocaleDateString(locale) === now.toLocaleDateString(locale)) {
          // the above comparison means "on the same day as"
          return then.toLocaleTimeString(locale);
