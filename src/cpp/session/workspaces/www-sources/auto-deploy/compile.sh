@@ -1,1 +1,1 @@
-./node_modules/.bin/tsc --project ./
+../node_modules/.bin/tsc --project ./

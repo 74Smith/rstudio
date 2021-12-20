@@ -711,10 +711,10 @@ void getSessions(const std::string& username,
    if (!validateLauncherRpcAuth(pConnection, username, requestUsername))
       return;
 
-   auto onComplete = [=](const json::Array& jobsArray)
+   auto onComplete = [=](const json::Array& sessionsArray)
    {
       json::JsonRpcResponse response;
-      response.setField("sessions", jobsArray);
+      response.setField("sessions", sessionsArray);
       response.setResult(true);
 
       json::setJsonRpcResponse(response, &pConnection->response());

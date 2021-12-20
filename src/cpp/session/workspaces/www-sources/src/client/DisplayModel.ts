@@ -23,7 +23,7 @@ import {
 } from './Interface';
 import Formatter from './Formatter';
 
-export default class DisplayModel {
+export default class DisplayModel extends EventTarget {
 
    // create formatter for computing widths/reformatting values
    private static formatter = new Formatter();
@@ -32,6 +32,7 @@ export default class DisplayModel {
    public model: IModel;
 
    constructor(rawModel: IModel) {
+     super();
      const model: IModel = rawModel as IModel;
 
      // merge shared projects with MRU projects

@@ -154,16 +154,20 @@ function Alerts(): JSX.Element {
   );
 }
 
-export default function alert(props: IAlertProps): string {
-  let hash = '';
-  for (let a = 0; a < 12; a++) {
-    hash += Math.floor(Math.random() * 255)
-      .toString(16)
-      .padStart(2, '0')
-      .toUpperCase();
+export default function alert(props: IAlertProps, id = ''): string {
+  let hash = id;
+  if (!hash) {
+    for (let a = 0; a < 12; a++) {
+      hash += Math.floor(Math.random() * 255)
+        .toString(16)
+        .padStart(2, '0')
+        .toUpperCase();
+    }
   }
   alerts.set(hash, props);
-  alertOrder.push(hash);
+  if (!alertOrder.includes(hash)) {
+    alertOrder.push(hash);
+  }
   hooks.forEach(fn => fn());
   return hash;
 }

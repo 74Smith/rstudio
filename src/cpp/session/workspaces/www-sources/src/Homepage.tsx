@@ -27,7 +27,7 @@ import Job from './Job';
 import LaunchModal from './LaunchModal';
 import SessionInfo, { ISessionInfoProps } from './SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
-import Model, { LoadModelEvent } from './client/Model';
+import Model, { LoadModelEvent, FoundAbnormalExitsEvent } from './client/Model';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
@@ -36,6 +36,7 @@ import SessionTutorial from './SessionTutorial';
 import { Alerts, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
+import { showAbnormalExitsAlert } from './AbnormalExits';
 
 interface IHomepageProps {
    display: DisplayModel;
@@ -111,6 +112,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          return new Date(y.created).valueOf() - new Date(x.created).valueOf();
        });
        this.setState({ sessions: sortedSessions });
+     });
+
+     props.remote.addEventListener('found-abnormal-exits', evt => {
+       const jobs = (evt as FoundAbnormalExitsEvent).jobs;
+       showAbnormalExitsAlert(jobs);
      });
    }
 

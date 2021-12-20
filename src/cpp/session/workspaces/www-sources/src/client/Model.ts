@@ -14,6 +14,7 @@
  */
 
 import {
+  IJob,
   IJobOutput,
   IJobResourceUtilization,
   IJobResult,
@@ -54,6 +55,8 @@ export default class Model extends EventTarget {
   private forceNav = false;
   private csrfToken?: string;
   protected urlPrefix = '';
+
+  protected lastJobIds: string[] = []; // store last-loaded job id list as a string for comparison between loads
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -272,6 +275,38 @@ export default class Model extends EventTarget {
         method: 'get_jobs'
       })
     );
+  }
+
+  public async getJobs(): Promise<IJob[]> {
+    const response = await fetch( `${this.rpcUrlPrefix}/job_launcher_rpc/get_jobs`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: JSON.stringify({
+        method: 'get_job',
+        params: [] 
+      })
+    });
+
+
+    let responseJson: JSONPrimitive = {};
+    try {
+      responseJson = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+    if (response.status !== 200) {
+      // display some error string from the response here
+      throw Error(`Could not start the session.\n${response.statusText}\n`);
+    }
+
+    if (typeof responseJson.error === 'undefined') {
+      return responseJson['jobs'] as IJob[];
+    }
+
+    return [];
   }
 
   public getJob(
@@ -566,20 +601,59 @@ export default class Model extends EventTarget {
   }
 
   /**
+   * look through all of the jobs in the jobs array and look up their exit
+   * codes using getJob. 
+   */
+  public checkForAbnormalExits(jobs: IJob[]): IJob[] {
+    const result: IJob[] = [];
+    if (jobs?.length) {
+      if (jobs.length) {
+        for (let j = 0; j < jobs.length; j++) {
+          const job = jobs[j];
+          if (typeof job.exitCode === 'number' && 
+              job.exitCode !== 0 &&
+              job.status.toLowerCase() === 'finished') {
+            result.push(job);
+          }
+        }
+      }
+    }
+    if (result.length) {
+      const sortedResult = result.sort((a, b) => { 
+        const aTime = new Date(a.submissionTime);
+        const bTime = new Date(b.submissionTime);
+        if (aTime > bTime) return -1;
+        if (bTime > aTime) return 1;
+        return 0;
+      });
+      if (this.displayModel?.model?.jobs) {
+        this.displayModel.model.jobs = sortedResult;
+      }
+      const jobIds = result.map(job => job.id.slice(-12));
+      const listsEqual = jobIds.findIndex((id, index) => this.lastJobIds[index]?.slice(-12) !== id) === -1;
+      if (!listsEqual) {
+        this.lastJobIds = jobIds;
+        this.dispatchEvent(new FoundAbnormalExitsEvent(sortedResult.slice()));
+      }
+    }
+    return result;
+  }
+
+  /**
    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
    * if the request is less than 30s in the past (or unless new results arrive before then), so
    * pass timestamp = 0 to force a refresh.
    *
    * Automatically calls itself to perform another model refresh when complete.
    */
-  private startXHR(timestamp: number): void {
+  private startXHR(timestamp: number) {
     // Cancel any existing model update to ensure that we don't stack requests
     this.cancelActiveUpdate();
 
     // Create a new XHR to manage the model update
     const xhr = new XMLHttpRequest();
     xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}`);
-    xhr.onload = () => {
+    xhr.onload = async () => {
       let result: IModel;
       let hasJobs = false;
 
@@ -639,6 +713,10 @@ export default class Model extends EventTarget {
         // Load the new model into the UI
         this.loadModel(new DisplayModel(result));
         this.dispatchEvent(new LoadModelEvent(result));
+
+        // check for a difference between last load and current load
+        // perform the check whenever there is a difference in the job list
+        this.checkForAbnormalExits(result.jobs);
       }
 
       // Long poll again if we're not hidden
@@ -858,6 +936,14 @@ class LoadModelEvent extends Event {
   }
 }
 
+class FoundAbnormalExitsEvent extends Event {
+  jobs: IJob[] = [];
+  constructor(jobs: IJob[]) {
+    super('found-abnormal-exits');
+    this.jobs = jobs;
+  }
+}
+
 class OfflineModel extends Model {
   modelData: IModel
 
@@ -869,6 +955,7 @@ class OfflineModel extends Model {
   public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
     this.callback = callback;
     const displayModel = new DisplayModel(this.modelData);
+    this.checkForAbnormalExits(this.modelData.jobs || []);
     callback(displayModel, []);
   }
 
@@ -898,5 +985,6 @@ export {
   SessionRelabelEvent,
   NewSessionUrlEvent,
   LoadModelEvent,
-  OfflineModel 
+  OfflineModel,
+  FoundAbnormalExitsEvent
 };
