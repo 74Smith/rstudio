@@ -54,7 +54,7 @@ find_program(NPM
    PATH_SUFFIXES "bin"
    NO_DEFAULT_PATH 
    PATHS "/opt/rstudio-tools/dependencies/common/node/${RSTUDIO_NODE_VERSION}"
-         "${CMAKE_CURRENT_SOURCE_DIR}/../../dependencies/common/node/${RSTUDIO_NODE_VERSION}")
+         "${CMAKE_CURRENT_LIST_DIR}/../../dependencies/common/node/${RSTUDIO_NODE_VERSION}")
 
 if (NOT NPM)
    find_program(NPM NAMES npm)
