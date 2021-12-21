@@ -15,6 +15,7 @@
 
 #include "ServerJobLauncher.hpp"
 
+#include <boost/algorithm/hex.hpp>
 #include <boost/algorithm/string.hpp>
 
 #include <core/collection/LruCache.hpp>
@@ -1261,35 +1262,38 @@ Error setProfile(const std::string& sessionUrl,
                                                  boost::posix_time::time_duration(24 * 365, 0, 0, 0));
    pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
 
-   if (useSessionSslAutoCert())
+   if (isSessionSslEnabled(pProfile->context))
    {
-      std::string sessionSslCert, sessionSslCertKey;
-
-      // Generate an SSL certificate with a fixed common name since we do not know which ip-address will be in the endpoint until
-      // the job has started. We'll verify the cert using this common name instead.
-      Error error = core::system::crypto::generateRsaCertAndKeyPair(kServerSessionSslCertCommonName, sessionSslCert, sessionSslCertKey);
-      if (error)
+      if (useSessionSslAutoCert())
       {
-         error.addProperty("description", "Unable to generate session-ssl keys for new session");
-         error.addProperty("username", pProfile->context.username);
-         return error;
+         std::string sessionSslCert, sessionSslCertKey;
+
+         // Generate an SSL certificate with a fixed common name since we do not know which ip-address will be in the endpoint until
+         // the job has started. We'll verify the cert using this common name instead.
+         Error error = core::system::crypto::generateRsaCertAndKeyPair(kServerSessionSslCertCommonName, sessionSslCert, sessionSslCertKey);
+         if (error)
+         {
+            error.addProperty("description", "Unable to generate session-ssl keys for new session");
+            error.addProperty("username", pProfile->context.username);
+            return error;
+         }
+         else
+         {
+            // Need to pass the session cert and key to the session via the environment
+            pProfile->config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
+            pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyEnvVar, sessionSslCertKey));
+
+            // Cache this cert in this server for the session. If a subsequent request fails over to a different rserver
+            // it will get this value from the job's environment
+            LOG_DEBUG_MESSAGE("Caching initial sessionSslCert for session: " + sessionIdentifier + " and username: " + pProfile->context.username);
+            session_proxy::overlay::cacheSessionSslCert(sessionIdentifier, pProfile->context.username, sessionSslCert);
+         }
       }
       else
       {
-         // Need to pass the session cert and key to the session via the environment
-         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
-         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyEnvVar, sessionSslCertKey));
-
-         // Cache this cert in this server for the session. If a subsequent request fails over to a different rserver
-         // it will get this value from the job's environment
-         LOG_DEBUG_MESSAGE("Caching initial sessionSslCert for session: " + sessionIdentifier + " and username: " + pProfile->context.username);
-         session_proxy::overlay::cacheSessionSslCert(sessionIdentifier, pProfile->context.username, sessionSslCert);
+         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertPathEnvVar, getServerStringOption(kSessionSslCertPath)));
+         pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyPathEnvVar, getServerStringOption(kSessionSslCertKeyPath)));
       }
-   }
-   else if (isSessionSslEnabled())
-   {
-      pProfile->config.environment.push_back(std::make_pair(kSessionSslCertPathEnvVar, getServerStringOption(kSessionSslCertPath)));
-      pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyPathEnvVar, getServerStringOption(kSessionSslCertKeyPath)));
    }
 
    if (pProfile->context.scope.isJupyter())
@@ -1423,14 +1427,27 @@ Error setProfile(const std::string& sessionUrl,
          pProfile->config.environment.push_back({"RS_VSCODE_EXT_VERSION", std::string(vscode::minExtVersion())});
       }
 
-      // newer versions of code-server require the PASSWORD environment variable to be
+      // newer versions of code-server require the PASSWORD or HASHED_PASSWORD environment variable to be
       // set, otherwise one is automatically generated as a file under the user's home directory
+      // Using HASHED_PASSWORD here with sha256 because otherwise, 3.11.0 and higher will use a different hash algorithm
+      // and the "key" cookie we set to authorize requests won't match
       std::string password;
       Error error = vscode::sessionPassword(sessionIdentifier, &password);
       if (error)
          LOG_ERROR(error);
 
-      pProfile->config.environment.push_back({"PASSWORD", password});
+      std::string hashedPassword;
+      error = core::system::crypto::sha256(password, &hashedPassword);
+      if (error)
+         LOG_ERROR(error);
+      else
+      {
+         hashedPassword = boost::algorithm::hex(hashedPassword);
+         boost::algorithm::to_lower(hashedPassword);
+         LOG_DEBUG_MESSAGE("Providing vscode hashed password: " + hashedPassword + " for password: " + password);
+         pProfile->config.environment.push_back({"HASHED_PASSWORD", hashedPassword});
+      }
+
       return Success();
    }
 
@@ -1723,7 +1740,7 @@ void constructJob(const std::string& sessionUrl,
                               safe_convert::numberToString(options().authMinimumUserId())));
    }
 
-   if (useSessionSslAutoCert())
+   if (isSessionSslEnabled(profile.context) && useSessionSslAutoCert())
    {
       for (core::system::Options::const_iterator it = profile.config.environment.begin();
            it != profile.config.environment.end(); ++it)

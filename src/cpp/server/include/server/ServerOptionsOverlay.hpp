@@ -20,6 +20,8 @@
 
 #include <server/ServerOptions.hpp>
 
+#include <core/r_util/RSessionContext.hpp>
+
 #include <server/ServerOptionsOverlay.gen.hpp>
 
 namespace rstudio {
@@ -41,7 +43,7 @@ int getServerIntOption(const std::string& name, int defaultValue);
 
 bool isOptionDefault(const std::string& name);
 
-bool isSessionSslEnabled();
+bool isSessionSslEnabled(const rstudio::core::r_util::SessionContext& context);
 
 bool useSessionSslAutoCert();
 
