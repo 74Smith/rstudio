@@ -114,6 +114,39 @@ json::Object createUserData(const std::string& editFilePath,
 {
    json::Object user;
    user["username"] = options().userIdentity();
+
+   // compute a display name for the user
+   std::string displayName;
+   core::system::User systemUser;
+   Error error = core::system::User::getCurrentUser(systemUser);
+   if (!error && !systemUser.getRealName().empty())
+   {
+      // first choice for display name is the GECOS record if it is present
+      displayName = systemUser.getRealName();
+   }
+   else if (!persistentState().userDisplayName().empty())
+   {
+      // second choice for display name is the user's display name provided upstream via a proxy
+      // auth header; this is saved into persistent client state when the browser first connects to
+      // the session in client_init.
+      displayName = persistentState().userDisplayName();
+   }
+   else if (!options().userIdentity().empty())
+   {
+      // third and last choice is the user identity (username) provided by the server
+      displayName = options().userIdentity(); 
+   }
+   else if (!error)
+   {
+      // it's unlikely, but fall back on the system username if we have to
+      displayName = systemUser.getUsername();
+   }
+   else
+   {
+      LOG_ERROR(error);
+   }
+
+   user["display_name"] = displayName;
    user["session_id"] = options().sessionScope().id();
    user["client_id"] = persistentState().activeClientId();
    user["color"] = computeUserColor();
