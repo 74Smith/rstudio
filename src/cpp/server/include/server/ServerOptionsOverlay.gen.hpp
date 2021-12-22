@@ -105,7 +105,6 @@
 #define kSpdyHeadersComp                             "spdy-headers-comp"
 #define kSpdyChunkSizeKb                             "spdy-chunk-size-kb"
 #define kFilebasePath                                "filebase-path"
-#define kRSessionCollabServer                        "rsession-collab-server"
 #define kRSessionExecCommand                         "rsession-exec-command"
 #define kRSessionNoProfile                           "rsession-no-profile"
 #define kRSessionDiagnosticsEnabled                  "rsession-diagnostics-enabled"

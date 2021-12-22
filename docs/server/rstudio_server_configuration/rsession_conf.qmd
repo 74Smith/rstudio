@@ -1,7 +1,7 @@
 ---
 title: "rsession.conf"
 aliases:
-  - /rstudio-configuration-1.html#rsession.conf
+	- /rstudio-configuration-1.html#rsession.conf
 ---
 
 The following is a list of available options that can be specified in the `rsession.conf` configuration file, which controls behavior of the `rsession` process, allowing you to tune various R session parameters.
@@ -359,7 +359,7 @@ Default: `0  `
 Specifies the maximum graphics engine version that this version of RStudio is compatible with.  
   
 Type: int  
-Default: `14  `
+Default: `15  `
   
 #### **r-resources-path**   
 Specifies the directory containing external resources.  

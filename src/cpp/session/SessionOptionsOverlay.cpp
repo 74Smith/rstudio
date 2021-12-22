@@ -33,14 +33,6 @@ bool isLoadBalanced()
 
 bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarnings)
 {
-   FilePath filebasePath(getOverlayOption(kFilebasePath));
-   if (!filebasePath.exists())
-   {
-      *pErrMsg = "Specified '" kFilebasePath "' file not found (" +
-                 filebasePath.getAbsolutePath() + ")";
-      return false;
-   }
-
    std::string sharedStoragePath = getOverlayOption(kSharedStoragePath);
    std::string timeoutSessionKill = getOverlayOption(kTimeoutSessionKillOption);
 
@@ -56,8 +48,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarni
 
 void Options::resolveOverlayOptions()
 {
-   resolvePath(resourcePath_, &overlayOptions_[kFilebasePath]);
-
    // additional environment variables that cannot be auto-generated
 
    // get R versions json (override of R versions file for containers)

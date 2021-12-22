@@ -803,12 +803,6 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
    pArgs->push_back(std::make_pair("--" kLauncherAvailable,
          launcherJobsEnabled(JobsEnabledCheck::CHECK_LICENSE) ? "1" : "0"));
 
-   // Unless enabled, the collab process runs on the server as opposed to a session even for non-launcher
-   if (!getServerBoolOption(kLauncherSessionsEnabled) && !getServerBoolOption(kRSessionCollabServer))
-   {
-      pArgs->push_back(std::make_pair("--" kSessionCollabServer, "1"));
-   }
-
    // export important path variables
    pEnvironment->push_back(
             std::make_pair(kServerTmpDirEnvVar, serverTmpDir().getAbsolutePath()));
