@@ -137,6 +137,14 @@ Alternatively, the `auth-required-user-group` setting can be used. This setting 
 
 You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.org/sssd.sssd/users/faq.html#when-should-i-enable-enumeration-in-sssd-or-why-is-enumeration-disabled-by-default).
 
+#### User Display Names
+
+Inside a shared project, RStudio Workbench displays a list of other user sessions that are active inside the shared project. In order to determine the name of each user, the following fields are examined; the first non-empty one will be used.
+
+1. The first record in the user's [GECOS field](https://en.wikipedia.org/wiki/Gecos_field), representing the user's full name.
+2. The user's display username, as supplied by [Proxied Authentication](../authenticating_users/proxied_authentication.qmd).
+3. The user's system username.
+
 #### Shared Storage
 
 To use Project Sharing, a directory must be specified to which all users on the server can read and write. It must also have the [sticky bit](https://en.wikipedia.org/wiki/Sticky_bit) set, so that users cannot remove each others' content. In a single-server installation, RStudio uses this location by default:
