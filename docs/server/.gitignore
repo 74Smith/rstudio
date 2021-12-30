@@ -18,3 +18,5 @@ _main.html
 _variables.yml
 _site/
 /.quarto/
+.bash_history
+.cache/*
