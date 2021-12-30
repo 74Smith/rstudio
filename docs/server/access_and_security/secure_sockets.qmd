@@ -46,11 +46,11 @@ For local sessions, not using the Job Launcher, data is transmitted to sessions 
 
 On the other hand, when RStudio Workbench connects to a Job Launcher session, where sessions can live on a separate host, it uses SSL connections to encrypt traffic over the network by default. RStudio auto-provisions the required SSL certificates, creating one for each job. These certificates are accessible only to RStudio and the session user, and are stored temporarily in a scratch area inside of the user's home directory on the session node. The server only trusts this certificate when making the connection. Using these auto-provisioned certificates eliminates the need to manage per user SSL certificates, while still offering secure connections.
 
-::: {.callout-note}
+::: {.callout-important}
 Although session SSL is enabled by default, it's important for data security to explicitly configure SSL for RStudio Workbench, and the Job Launcher when it's enabled.
 :::
 
-It's also possible to manually create your own session SSL certificates, and configure RStudio Workbench to use them. To enable this option, set the path names for the session to use to find the private key.pem and public cert.pem files. These files must be accessible to the session user and can make user of environment variables such as USER and HOME. For example:
+Auto-generated certificates are easy to use but may not adhere to security policies that require use of certificates explicitly created using a different process. In that case, it is also possible to manually create your own session SSL certificates, and configure RStudio Workbench to use them. To enable this option, set the path names for the session to use to find the private key.pem and public cert.pem files. These files must be accessible to the session user and can make user of environment variables such as USER and HOME. For example:
 
 ``` {.ini}
 session-ssl-cert=/home/${USER}/cert.pem
@@ -59,7 +59,7 @@ session-ssl-cert-key=/home/${USER}/key.pem
 
 RStudio will verify the certificate's common name, and/or alternative subject names as usual. When sessions may run on multiple hosts, such as when using load balancing, Slurm, or Kubernetes, a wildcard ip-address pattern, or DNS pattern will be required in the certificate so that one will be valid for all of the session hosts.
 
-::: {.callout-note}
+::: {.callout-important}
 When creating your own certificates for session SSL, be aware that the private key for these certificates is available to the session user. They are not maintained with the level of secrecy required for a public website, accessed over a public domain. Be careful not to create session certificates using public host names or ip-addresses that could give session users the ability to impersonate or monitor traffic for a public website using the same host name.
 :::
 
@@ -68,6 +68,9 @@ You can disable certificate verification for session SSL connections for debuggi
 ``` {.ini}
 session-ssl-verify-certs=0
 ```
+::: {.callout-important}
+It is strongly recommended to leave certificate verification enabled when using RStudio in production. 
+:::
 
 If you are manually provisioning certificates using an authority not trusted by Openssl, configure it with:
 
@@ -81,6 +84,9 @@ To eliminate the overhead involved with session SSL for a private, secure networ
 ``` {.ini}
 session-ssl-enabled=0
 ```
+::: {.callout-important}
+It is strongly recommended to leave session SSL enabled unless using a secure, private network. Otherwise, session information is transmitted without encryption and susceptible to misuse by anyone with access to the network traffic.
+:::
 
 ### SSL Protocols
 
