@@ -47,6 +47,8 @@
 
 #include "ServerJobLauncher.hpp"
 
+#include <server/vscode/VSCode.hpp>
+
 #define kSessionSslCertAuthorityKey "session-ssl-cert-authority-key"
 
 using namespace rstudio::core;
@@ -146,8 +148,11 @@ bool isOptionDefault(const std::string& name)
 }
 
 // Using session ssl if either a cert is specified or the option is set
-bool isSessionSslEnabled()
+bool isSessionSslEnabled(const rstudio::core::r_util::SessionContext& context)
 {
+   // Disable SSL with code-server 3.9.3 sessions due to a code-server bug in that version
+   if (context.scope.isVSCode() && vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3))
+      return false;
    if (!server::options().getOverlayOption(kSessionSslCertPath).empty())
       return true;
    return getServerBoolOption(kSessionSslEnabled);

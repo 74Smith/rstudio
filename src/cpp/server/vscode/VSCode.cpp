@@ -551,6 +551,10 @@ Error initialize()
       }
 
       LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
+
+      if (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3))
+         LOG_WARNING_MESSAGE("Upgrade code-server to enable session SSL for VSCode sessions");
+
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,
                                                                             authFunc,
