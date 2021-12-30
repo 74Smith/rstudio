@@ -75,7 +75,7 @@ If you are manually provisioning certificates using an authority not trusted by 
 session-ssl-cert-authority=/etc/ssl/certs/sessionRootCert.pem
 ```
 
-This path name is accessed only by the RStudio Workbench server, not the session, and cannot use environment variables from the session user's environment.
+This path is accessed only by the RStudio Workbench server, not the session, and cannot use environment variables from the session user's environment.
 
 To eliminate the overhead involved with session SSL for a private, secure network, disable this feature by setting `session-ssl-enabled=0` in `rserver.conf`:
 ``` {.ini}
