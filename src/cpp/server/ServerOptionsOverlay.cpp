@@ -150,7 +150,7 @@ bool isOptionDefault(const std::string& name)
 // Using session ssl if either a cert is specified or the option is set
 bool isSessionSslEnabled(const rstudio::core::r_util::SessionContext& context)
 {
-   // Workaround bug in 3.9.3 with sessionSSL
+   // Disable SSL with code-server 3.9.3 sessions due to a code-server bug in that version
    if (context.scope.isVSCode() && vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3))
       return false;
    if (!server::options().getOverlayOption(kSessionSslCertPath).empty())
