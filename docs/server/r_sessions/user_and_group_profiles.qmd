@@ -176,7 +176,7 @@ The `max-processes` setting controls the maximum number of system processes crea
 max-processes = 800
 ```
 
-Note that `max-processes` refers to system processes, not R processes. Users may need to create many system processes in order to use RStudio, so we recommend setting this value high and testing the outcome before deploying in production.
+Note that `max-processes` refers to the total number of system processes and threads the user needs to run their R sessions, and any jobs launched by that session.  A given R session may create many processes and threads behind the scenes so we recommend setting this value high and testing the outcome before deploying in production. Use `ps -LU username` to see the set of processes and threads running on behalf of the supplied `username`.
 
 This setting applies to all session types (RStudio, Jupyter, and VS Code).
 

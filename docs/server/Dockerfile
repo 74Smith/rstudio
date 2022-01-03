@@ -1,16 +1,23 @@
-FROM ubuntu:xenial
+FROM ubuntu:bionic
+
+# install quarto manually to a known good version
+ARG QUARTO_VERSION=0.2.405
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ="Etc/UTC"
+
+RUN apt-get update
+
+RUN apt-get install -y gnupg
 
 # set up for installation of R
 RUN set -x \
-    && export DEBIAN_FRONTEND=noninteractive \
     && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
-    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu trusty/' >> /etc/apt/sources.list \
+    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu bionic-cran40/' >> /etc/apt/sources.list \
     && apt-get update
 
 # install R itself
 RUN apt-get install -y r-base
-
-RUN apt-get update
 
 # install other packages needed
 RUN apt-get install -y --fix-missing \
@@ -30,12 +37,9 @@ RUN cd /tmp \
 # install devtools and RMarkdown
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com")'
 
-# install quarto manually to a known good version
-ARG QUARTO_VERSION=0.2.94
-
 RUN cd /tmp \
-	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-amd64.deb \
-	&& dpkg -i quarto-$QUARTO_VERSION-amd64.deb
+	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
+	&& dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb
 
 # Ensure that quarto installs the latex packages it needs
 RUN quarto tools install tinytex
