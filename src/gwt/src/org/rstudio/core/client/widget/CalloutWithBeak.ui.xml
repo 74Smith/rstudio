@@ -41,8 +41,14 @@
    min-width: 130px;
 }
 
+.calloutWrapper
+{
+   z-index: 100;
+   position: relative;
+}
+
 </ui:style>
-<g:HTMLPanel>
+<g:HTMLPanel styleName="{style.calloutWrapper}">
    <g:HTMLPanel styleName="{style.calloutBorder}">
       <g:HTMLPanel styleName="{style.calloutBeak}"></g:HTMLPanel>
    </g:HTMLPanel>

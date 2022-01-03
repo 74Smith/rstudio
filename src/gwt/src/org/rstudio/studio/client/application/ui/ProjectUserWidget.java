@@ -72,7 +72,7 @@ public class ProjectUserWidget extends Composite
    public ProjectUserWidget(final ProjectsServerOperations server, 
          final ProjectUser user)
    {
-      String firstLetter = user.getUsername().toUpperCase().substring(0, 1);
+      String firstLetter = user.getDisplayName().toUpperCase().substring(0, 1);
       host_ = new HTMLPanel("");
       host_.addStyleName(RESOURCES.style().projectUserHost());
       final Label letter = new Label(firstLetter);

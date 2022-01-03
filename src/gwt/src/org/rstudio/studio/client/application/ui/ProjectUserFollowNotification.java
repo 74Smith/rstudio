@@ -38,7 +38,7 @@ public class ProjectUserFollowNotification extends Composite
    {
       initWidget(uiBinder.createAndBindUi(this));
       
-      userName_.setText(user.getUsername());
+      userName_.setText(user.getDisplayName());
       if (following)
       {
          notificationText_.setText("started following your cursor");

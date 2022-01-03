@@ -54,7 +54,7 @@ public class ProjectUserContents extends Composite
          boolean followed, final Command onDismissed)
    {
       initWidget(uiBinder.createAndBindUi(this));
-      userNameLabel_.setText(user.getUsername());
+      userNameLabel_.setText(user.getDisplayName());
       
       final String lastSeen = StringUtil.formatElapsedTime(
             user.getTimeSinceLastSeen()) + " ago";
