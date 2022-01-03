@@ -5,6 +5,7 @@ declare abstract class LauncherControl {
     private formControl;
     protected uiOptions: LauncherUIOptions;
     protected controlId: string;
+    onChange?: (value: string) => void;
 }
 declare class ImageControl extends LauncherControl {
     readonly images: Array<Image>;
@@ -96,6 +97,8 @@ interface LaunchInput {
 interface LaunchSpec {
     cluster: string;
     container_image: string;
+    default_image: string;
+    container_images: string[];
     placement_constraints: Array<PlacementConstraint>;
     queues: Array<string>;
     name: string;
@@ -179,8 +182,10 @@ declare class LauncherUI {
     readonly rpcUrlPrefix: string;
     readonly input: LaunchInput;
     uiOptions?: LauncherUIOptions;
+    private onLaunchSpecModified;
     constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions);
     initialize(): void;
+    setOnLaunchSpecModified(value: (spec: LaunchSpec) => void): void;
     renderError(error: ServerError): void;
     renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void;
     hasCollection(collection: Array<any>): boolean;

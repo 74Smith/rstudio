@@ -26,6 +26,7 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.launcher.events.LaunchSpecModifiedEvent;
 import org.rstudio.studio.client.launcher.model.LaunchInput;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
@@ -93,8 +94,22 @@ public class JobLauncherClusterControls extends Composite
          options.textbox_error_class = "gwt-TextBox " + styles_.inputerror();
 
          launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, rpcUrlPrefix, input, options);
+         setOnLaunchSpecModified(launcherUi_);
       }, rpcUrlPrefix);
       RStudioGinjector.INSTANCE.getEventBus().addHandler(LauncherJobScriptSelectedEvent.TYPE, this);
+   }
+
+   // add an event trigger to the launcher ui so GWT can listen for changes
+   private native void setOnLaunchSpecModified(LauncherUi ui) /*-{
+      var self = this; 
+      var callback = $entry(function(spec) {
+         self.@org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherClusterControls::onLaunchSpecModified(*)(spec);
+      });
+      ui.setOnLaunchSpecModified(callback);
+   }-*/;
+
+   private void onLaunchSpecModified(LaunchSpec spec) {
+      RStudioGinjector.INSTANCE.getEventBus().fireEvent(new LaunchSpecModifiedEvent(spec));
    }
 
    public LaunchSpec getLaunchSpec()

@@ -14,29 +14,39 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
-import java.util.ArrayList;
-
 import com.google.gwt.resources.client.CssResource;
 import org.rstudio.core.client.ElementIds;
-import org.rstudio.core.client.JsArrayUtil;
-import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FileChooserTextBox;
+import org.rstudio.core.client.widget.TextBoxWithButton;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.event.dom.client.ChangeEvent;
+import com.google.gwt.event.dom.client.ChangeHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
+import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.application.ui.RVersionSelectWidget;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobScriptSelectedEvent;
+import org.rstudio.studio.client.launcher.events.LaunchSpecModifiedEvent;
 
-public class JobLauncherEnvironmentControls extends Composite
+public class JobLauncherEnvironmentControls extends Composite 
+   implements LaunchSpecModifiedEvent.Handler
 {
+
+   @Override
+   public void onLaunchSpecModified(LaunchSpecModifiedEvent event) {
+      this.setLaunchSpec(event.getLaunchSpec());
+   }
+
    private static JobLauncherControlsProUiBinder uiBinder = GWT
          .create(JobLauncherControlsProUiBinder.class);
 
@@ -65,10 +75,29 @@ public class JobLauncherEnvironmentControls extends Composite
       {
          rVersion_ = new RVersionSelectWidget("R Version:",
                ElementIds.SelectWidgetId.R_VER_JOB_LAUNCH,
-               rVersionsInfo.getAvailableRVersions(), true, true, false);
+               rVersionsInfo.getAvailableRVersions(), true, true, false, false);
+
+         rVersion_.addChangeHandler(new ChangeHandler() {
+            @Override
+            public void onChange(ChangeEvent event) {
+               rHome_.setVisible(rVersion_.isUserSpecified());
+            } 
+         });
       }
 
+      rHome_ = new TextBoxWithButton("Path to R_HOME", "", "Clear", null,
+            ElementIds.TextBoxButtonId.PRO_R_HOME, false, 
+            (ClickEvent) -> {
+               rHome_.setText("");
+      });
+
+      String rString = RStudioGinjector.INSTANCE.getSession().getSessionInfo().getRVersionsInfo().getRVersion();
+      rString = "/opt/R/" + rString;
+      rHome_.setPlaceholder("e.g. " + rString);
+      rHome_.setVisible(false);
+
       initWidget(uiBinder.createAndBindUi(this));
+      RStudioGinjector.INSTANCE.getEventBus().addHandler(LaunchSpecModifiedEvent.TYPE, this);
    }
 
    public void setScriptPath(FileSystemItem path)
@@ -98,10 +127,67 @@ public class JobLauncherEnvironmentControls extends Composite
 
    public RVersionSpec getRVersion()
    {
-      return rVersion_.getRVersion();
+      if (!rVersion_.isUserSpecified())
+         return rVersion_.getRVersion();
+      else
+         return RVersionSpec.create(
+               rVersion_.getValue(),
+               rHome_.getText(),
+               rVersion_.getValue()
+            );
    }
 
+   private void updateControlVisibility() 
+   {
+      if (cachedLaunchSpec_ == null)
+         return;
+
+      boolean visible = false;
+      String message = "";	
+      LaunchSpec sessionLaunchSpec = null;
+      try
+      {
+         sessionLaunchSpec = AdaptObject.asLaunchSpec(
+               RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters()
+               );
+      }
+      catch (Error err)
+      {
+         /* do nothing */
+      }
+      if (sessionLaunchSpec == null) 
+      {
+         visible = true;
+         message = "The R Versions presented are from the current environment." +
+            " Please make sure that the R version you choose exists in the target environment.";
+      }
+      else if (cachedLaunchSpec_.container_image.toLowerCase() != 
+          sessionLaunchSpec.container_image.toLowerCase()) 
+      {
+         visible = true;
+         message = "The R Versions presented are from the current environment." +
+            " Please make sure that the R version you choose exists in the target environment.";
+      }
+      rVersionWarning_.setVisible(visible);
+      rVersionWarning_.setText(message);
+      rVersion_.setIncludeUserSpecified(visible);
+      rHome_.setVisible(false);
+   }
+
+   public void setLaunchSpec(LaunchSpec launchSpec) 
+   {
+      if (launchSpec == null)
+         return;
+
+      cachedLaunchSpec_ = launchSpec;
+      updateControlVisibility();
+   }
+
+   private LaunchSpec cachedLaunchSpec_;
+ 
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;
+   @UiField Label rVersionWarning_;
    @UiField(provided=true) RVersionSelectWidget rVersion_;
+   @UiField(provided=true) TextBoxWithButton rHome_;
 }

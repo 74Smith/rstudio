@@ -39,6 +39,7 @@ abstract class LauncherControl {
    private formControl: LabeledFormControl;
    protected uiOptions: LauncherUIOptions;
    protected controlId: string;
+   public onChange?: (value: string) => void;
 }
 
 
