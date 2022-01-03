@@ -1252,7 +1252,7 @@ Error setProfile(const std::string& sessionUrl,
                 r_util::SessionLaunchProfile* pProfile)
 {
 
-   bool isJupyter = pProfile -> context.scope.isJupyter();
+   bool isJupyter = pProfile->context.scope.isJupyter();
    bool isVSCode = pProfile -> context.scope.isVSCode();
    // create an auth cookie for use by the job launcher session to pass back
    // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
