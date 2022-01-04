@@ -108,12 +108,9 @@ Error Config::read()
             "load balancing configuration", kLoadBalancerConfig);
 
       boost::shared_ptr<IConnection> dbConnection;
-      if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
-      {
-         return systemError(boost::system::errc::timed_out,
-                            "Database connection unavailable for 5 seconds - load balancer config read failed",
-                            ERROR_LOCATION);
-      }
+      Error dbError = verifyConnection(&dbConnection, "load balancer config read");
+      if (dbError)
+         return dbError;
 
       if (server_core::database::getConnection()->driver() != database::Driver::Postgresql)
       {
@@ -497,11 +494,10 @@ Error Config::read()
                [nodeId]()
                {
                   boost::shared_ptr<IConnection> nodeDbConnection;
-                  if (!server_core::database::getConnection(boost::posix_time::seconds(5), &nodeDbConnection))
+                  Error dbError = verifyConnection(&nodeDbConnection, "update node last seen time");
+                  if (dbError)
                   {
-                     LOG_ERROR(systemError(boost::system::errc::timed_out,
-                                        "Database connection unavailable for 5 seconds - update node last seen time failed",
-                                        ERROR_LOCATION));
+                     LOG_ERROR(dbError);
                   }
                   else
                   {
@@ -532,13 +528,10 @@ Error Config::updateNodeStatus(const DbNodeStatus& status)
 {
    localNode_.dbStatus = status;
    boost::shared_ptr<IConnection> dbConnection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
-   {
-      return systemError(boost::system::errc::timed_out,
-                         "Database connection unavailable for 5 seconds - update node status failed",
-                         ERROR_LOCATION);
-   }
-   Error error = execAndProcessQuery(dbConnection, updateNodeStatusSQL(&localNode_));
+   Error error = verifyConnection(&dbConnection, "update node status failed");
+   if (error)
+      return error;
+   error = execAndProcessQuery(dbConnection, updateNodeStatusSQL(&localNode_));
    if (error)
    {
       error.addProperty("description", "Could not update node status to " +
@@ -604,13 +597,10 @@ Error Config::resetCluster()
    {
       cluster_ = Cluster();
       boost::shared_ptr<IConnection> dbConnection;
-      if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
-      {
-         return systemError(boost::system::errc::timed_out,
-                            "Database connection unavailable for 5 seconds - resetCluster failed",
-                            ERROR_LOCATION);
-      }
-      Error error = updateClusterDb(cluster_, dbConnection);
+      Error error = verifyConnection(&dbConnection, "resetCluster failed");
+      if (error)
+         return error;
+      error = updateClusterDb(cluster_, dbConnection);
       if (error)
          return error;
    }
@@ -636,12 +626,9 @@ Error Config::deleteNode(const std::string& id, Node* pNode)
          *pNode = *node;
    
          boost::shared_ptr<IConnection> dbConnection;
-         if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
-         {
-            return systemError(boost::system::errc::timed_out,
-                               "Database connection unavailable for 5 seconds - delete node failed",
-                               ERROR_LOCATION);
-         }
+         error = verifyConnection(&dbConnection, "delete node failed");
+         if (error)
+            return error;
          error = execAndProcessQuery(dbConnection, updateNodeStatusSQL(&*node));
          if (error)
          {
@@ -829,12 +816,9 @@ Error Config::updateCluster(const Cluster& cluster, boost::shared_ptr<database::
 Error Config::initLocalNode(const std::string& wwwHostName)
 {
    boost::shared_ptr<IConnection> dbConnection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
-   {
-      return systemError(boost::system::errc::timed_out,
-                         "Database connection unavailable for 5 seconds - init local node failed",
-                         ERROR_LOCATION);
-   }
+   Error error = verifyConnection(&dbConnection, "init local node failed");
+   if (error)
+      return error;
    if (!localNodeInitialized(wwwHostName, dbConnection))
    {
       if (!clusterInitialized(dbConnection))
@@ -1005,13 +989,10 @@ Error Config::rereadNodes(std::vector<Node>* pNodes)
    {
       std::vector<Node> newNodes;
       boost::shared_ptr<IConnection> dbConnection;
-      if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
-      {
-         return systemError(boost::system::errc::timed_out,
-                            "Database connection unavailable for 5 seconds - failed to refresh balanced nodes from database",
-                            ERROR_LOCATION);
-      }
-      Error error = readNodes(&newNodes, dbConnection);
+      Error error = verifyConnection(&dbConnection, "failed to refresh balanced nodes from database");
+      if (error)
+         return error;
+      error = readNodes(&newNodes, dbConnection);
       if (error)
          return error;
       *pNodes = newNodes;

@@ -425,11 +425,10 @@ json::Array getAllNodes()
    json::Array jsonNodes;
 
    boost::shared_ptr<IConnection> dbConnection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &dbConnection))
+   Error error = verifyConnection(&dbConnection, "load balancer get all nodes failed");
+   if (error)
    {
-      LOG_ERROR(systemError(boost::system::errc::timed_out,
-                            "Database connection unavailable for 5 seconds - load balancer get all nodes failed",
-                            ERROR_LOCATION));
+      LOG_ERROR(error);
    }
    else
    {

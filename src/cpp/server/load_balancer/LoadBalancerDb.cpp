@@ -58,6 +58,17 @@ namespace
 
 } // anonymous namespace
 
+Error verifyConnection(boost::shared_ptr<IConnection>* pConnection, const std::string& message)
+{
+   if (!server_core::database::getConnection(boost::posix_time::seconds(5), pConnection))
+   {
+      return Error(boost::system::errc::timed_out,
+                   "Timeout occured while trying to connect to database: " + message,
+                   ERROR_LOCATION);
+   }
+   return Success();
+}
+
 Error readNodes(std::vector<Node>* pNodes,
                 boost::shared_ptr<IConnection> pConnection)
 {
