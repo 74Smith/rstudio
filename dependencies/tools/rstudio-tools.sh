@@ -314,6 +314,12 @@ platform () {
 			return 0
 		fi
 
+      # Detect Rocky Linux
+      if grep -siq "rocky" /etc/redhat-release; then
+         echo "rocky"
+         return 0
+      fi
+
 		# Warn about other RedHat flavors we don't yet recognize
 		echo "unrecognized redhat variant '$(cat /etc/redhat-release)'"
 		return 1
@@ -425,6 +431,10 @@ is-redhat () {
 
 is-centos () {
 	[ "$(platform)" = "centos" ]
+}
+
+is-rocky () {
+   [ "$(platform)" = "rocky" ]
 }
 
 is-fedora () {
