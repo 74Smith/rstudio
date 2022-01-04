@@ -65,7 +65,7 @@ try {
           [os: 'centos7', arch: 'x86_64'],
           [os: 'opensuse', arch: 'x86_64'],
           [os: 'opensuse15', arch: 'x86_64'],
-          [os: 'centos8', arch: 'x86_64'],
+          [os: 'rockylinux8', arch: 'x86_64'],
           [os: 'debian9', arch: 'x86_64']
         ]
 
