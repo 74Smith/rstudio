@@ -27,9 +27,6 @@ void Options::addOverlayOptions(
    using namespace boost::program_options;
 
    pMisc->add_options()
-      (kFilebasePath,
-      value<std::string>(&overlayOptions_[kFilebasePath])->default_value("bin/filebase"),
-      "The relative path from the RStudio installation directory, or absolute path where the filebase (collaborative server) binary resides.")
       (kSharedStoragePath,
       value<std::string>(&overlayOptions_[kSharedStoragePath])->default_value(""),
       "Specifies the path to the shared storage directory.")
@@ -83,10 +80,7 @@ void Options::addOverlayOptions(
       "Specifies the port that the session proxy should listen on. Used for Launcher sessions.")
       (kLauncherAvailable,
       value<std::string>(&overlayOptions_[kLauncherAvailable])->default_value("0"),
-      "Indicates whether or not the Launcher is available to the session.")
-      (kSessionCollabServer,
-      value<std::string>(&overlayOptions_[kSessionCollabServer])->default_value("0"),
-      "Indicates whether or not collaboration happens over the server.");
+      "Indicates whether or not the Launcher is available to the session.");
 
    pWww->add_options()
       (kSessionSslCertOption,

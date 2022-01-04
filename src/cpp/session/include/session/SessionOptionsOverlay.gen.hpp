@@ -26,7 +26,6 @@
 #include <session/SessionOptionsOverlay.hpp>
 
 
-#define kFilebasePath                       "filebase-path"
 #define kSharedStoragePath                  "server-shared-storage-path"
 #define kTutorialApiEnabled                 "tutorial-api-enabled"
 #define kTutorialApiParentNotifyEnabled     "tutorial-api-parent-notify-enabled"
@@ -44,7 +43,6 @@
 #define kSessionProxyEnabled                "session-proxy-enabled"
 #define kSessionProxyPort                   "session-proxy-port"
 #define kLauncherAvailable                  "launcher-available"
-#define kSessionCollabServer                "session-collab-server"
 #define kSessionSslCertOption               "cert"
 #define kSessionSslCertKeyOption            "cert-key"
 #define kRStudioRVersionsJson               "RS_R_VERSIONS_JSON"

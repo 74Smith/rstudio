@@ -257,9 +257,6 @@ void Options::addOverlayOptions(
       (kFilebasePath,
       value<std::string>(&overlayOptions_[kFilebasePath])->default_value("bin/filebase"),
       "The relative path from the RStudio installation directory, or absolute path where the filebase (collaborative server) binary resides.")
-      (kRSessionCollabServer,
-      value<std::string>(&overlayOptions_[kRSessionCollabServer])->default_value("0"),
-      "Indicates whether or not the collaboration server should be owned by sessions or not. If not, it will be owned by rserver itself. Generally only modified for Launcher sessions.")
       (kRSessionExecCommand,
       value<std::string>(&overlayOptions_[kRSessionExecCommand])->default_value(""),
       "Specifies the wrapper command used when executing the rsession binary.")
