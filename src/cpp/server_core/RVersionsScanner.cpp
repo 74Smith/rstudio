@@ -301,7 +301,7 @@ boost::shared_ptr<r_util::RVersion> RVersionsScanner::parseREntry(
    if (module.empty() && (path.empty() || !rPath.exists()))
    {
       LOG_ERROR_MESSAGE("Invalid R path specified in " + versionsFile.getAbsolutePath() + ": " +
-                        path + "This version of R will be skipped");
+                        path + " This version of R will be skipped");
       return pVersion;
    }
 
