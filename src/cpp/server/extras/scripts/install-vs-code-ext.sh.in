@@ -116,7 +116,7 @@ else
    fi
 fi
 
-if [[ $installDirectory || $needToUpgrade -eq 1 || $wantToUpgrade -eq1]]
+if [[ $installDirectory || $needToUpgrade -eq 1 || $wantToUpgrade -eq 1 ]]
 then
    if [ -z $installDirectory ]
    then
