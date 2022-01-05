@@ -1,7 +1,7 @@
 /*
  * Config.cpp
  *
- * Copyright (C) 2021 by RStudio, PBC
+ * Copyright (C) 2022 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -102,11 +102,15 @@ Error Config::read()
       balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
       diagnostics_ = DiagnosticsNone;
-      ptrConnection_ = server_core::database::getConnection();
 
       // check for load balancer node config file
       FilePath configFile = core::system::xdg::findSystemConfigFile(
             "load balancing configuration", kLoadBalancerConfig);
+
+      boost::shared_ptr<IConnection> dbConnection;
+      Error dbError = verifyConnection(&dbConnection, "load balancer config read");
+      if (dbError)
+         return dbError;
 
       if (server_core::database::getConnection()->driver() != database::Driver::Postgresql)
       {
@@ -125,7 +129,7 @@ Error Config::read()
          }
       }
 
-      bool clusterExistsPriorToNode = clusterInitialized();
+      bool clusterExistsPriorToNode = clusterInitialized(dbConnection);
       if (!configFile.exists())
       {
          if (clusterExistsPriorToNode)
@@ -144,17 +148,17 @@ Error Config::read()
       // Querying for and updating the cluster is all performed in a single transaction with a lock
       // to prevent multiple nodes trying to update the cluster at the same time.
       // The lock is automatically released at the end of the transaction.
-      Transaction transaction(ptrConnection_);
-      Query query = ptrConnection_->query(lockClusterSQL());
-      ptrConnection_->execute(query);
+      Transaction transaction(dbConnection);
+      Query query = dbConnection->query(lockClusterSQL());
+      dbConnection->execute(query);
 
-      Error error = initCluster();
+      Error error = initCluster(dbConnection);
       if (error)
       {
          error.addProperty("description", kConfigErrorDescription);
          return error;
       }
-      readNodes(&nodes_, ptrConnection_);
+      readNodes(&nodes_, dbConnection);
 
       // If this node did not insert the cluster into the database, but will be the first node
       // Online, allow it to update the cluster's database table
@@ -167,11 +171,10 @@ Error Config::read()
          if (it == nodes_.end())
          {
             Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
-            updateCluster(cluster);
+            updateCluster(cluster, dbConnection);
          }
       }
       transaction.commit();
-
 
       std::string wwwHostName;
       if (configFile.exists())
@@ -182,7 +185,7 @@ Error Config::read()
 
          // read file
          std::vector<std::string> lines;
-         Error error = core::readStringVectorFromFile(configFile, &lines);
+         error = core::readStringVectorFromFile(configFile, &lines);
          if (error)
             return error;
 
@@ -490,10 +493,18 @@ Error Config::read()
                boost::posix_time::minutes(server_core::database::getNodeCheckinMinutes()),
                [nodeId]()
                {
-                  boost::shared_ptr<IConnection> connection = boost::shared_ptr<IConnection>();
-                  Error error = updateNodeLastSeenDb(nodeId, connection);
-                  if (error)
-                     LOG_ERROR(error);
+                  boost::shared_ptr<IConnection> nodeDbConnection;
+                  Error dbError = verifyConnection(&nodeDbConnection, "update node last seen time");
+                  if (dbError)
+                  {
+                     LOG_ERROR(dbError);
+                  }
+                  else
+                  {
+                     Error error = updateNodeLastSeenDb(nodeId, nodeDbConnection);
+                     if (error)
+                        LOG_ERROR(error);
+                  }
                   return true;
                }
             )));
@@ -504,12 +515,11 @@ Error Config::read()
             return error;
          }
       }
-
-      // read nodes again to get our latest updates
-      nodes_.clear();
-      readNodes(&nodes_, ptrConnection_);
    }
    END_LOCK_MUTEX
+
+   // read nodes again to get our latest updates
+   rereadNodes(&nodes_);
 
    return Success();
 }
@@ -517,7 +527,11 @@ Error Config::read()
 Error Config::updateNodeStatus(const DbNodeStatus& status)
 {
    localNode_.dbStatus = status;
-   Error error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&localNode_));
+   boost::shared_ptr<IConnection> dbConnection;
+   Error error = verifyConnection(&dbConnection, "update node status failed");
+   if (error)
+      return error;
+   error = execAndProcessQuery(dbConnection, updateNodeStatusSQL(&localNode_));
    if (error)
    {
       error.addProperty("description", "Could not update node status to " +
@@ -582,7 +596,11 @@ Error Config::resetCluster()
    LOCK_MUTEX(mutex_)
    {
       cluster_ = Cluster();
-      Error error = updateClusterDb(cluster_, ptrConnection_);
+      boost::shared_ptr<IConnection> dbConnection;
+      Error error = verifyConnection(&dbConnection, "resetCluster failed");
+      if (error)
+         return error;
+      error = updateClusterDb(cluster_, dbConnection);
       if (error)
          return error;
    }
@@ -607,7 +625,11 @@ Error Config::deleteNode(const std::string& id, Node* pNode)
          node->dbStatus = DbNodeStatus::Deleting;
          *pNode = *node;
    
-         error = execAndProcessQuery(ptrConnection_, updateNodeStatusSQL(&*node));
+         boost::shared_ptr<IConnection> dbConnection;
+         error = verifyConnection(&dbConnection, "delete node failed");
+         if (error)
+            return error;
+         error = execAndProcessQuery(dbConnection, updateNodeStatusSQL(&*node));
          if (error)
          {
             error.addProperty("description", "Could not prepare node for deletion.");
@@ -615,7 +637,7 @@ Error Config::deleteNode(const std::string& id, Node* pNode)
          }
          else
          {
-            error = deleteNodeDb(node->id, ptrConnection_);
+            error = deleteNodeDb(node->id, dbConnection);
             nodes_.erase(node);
          }
       }
@@ -735,14 +757,14 @@ bool Config::verifySslCerts() const
 }
 
 
-Error Config::initCluster()
+Error Config::initCluster(boost::shared_ptr<IConnection> dbConnection)
 {
-   if (!clusterInitialized())
+   if (!clusterInitialized(dbConnection))
    {
       cluster_ =
           resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
 
-      Error error = execAndProcessQuery(ptrConnection_, insertClusterSQL(cluster_));
+      Error error = execAndProcessQuery(dbConnection, insertClusterSQL(cluster_));
       if (error)
       {
          error.addProperty("description", "Could not insert cluster table");
@@ -752,18 +774,18 @@ Error Config::initCluster()
    else if (cluster_.keyHash.empty() || cluster_.protocol == ClusterProtocol::Undefined)
    {
       Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
-      updateCluster(cluster);
+      updateCluster(cluster, dbConnection);
    }
 
    return Success();
 }
 
-bool Config::clusterInitialized()
+bool Config::clusterInitialized(boost::shared_ptr<IConnection> dbConnection)
 {
    if (!cluster_.empty())
       return true;
 
-   Error error = readCluster(&cluster_, ptrConnection_);
+   Error error = readCluster(&cluster_, dbConnection);
    if (error)
    {
       error.addProperty("description",
@@ -774,16 +796,16 @@ bool Config::clusterInitialized()
    return !cluster_.empty();
 }
 
-Error Config::updateCluster(const Cluster& cluster)
+Error Config::updateCluster(const Cluster& cluster, boost::shared_ptr<database::IConnection> dbConnection)
 {
-   if (clusterInitialized())
+   if (clusterInitialized(dbConnection))
    {
       if (cluster_.keyHash != cluster.keyHash ||
           (cluster_.protocol != cluster.protocol ||
            cluster_.protocol == ClusterProtocol::Undefined))
       {
          cluster_ = cluster;
-         Error error = updateClusterDb(cluster_, ptrConnection_);
+         Error error = updateClusterDb(cluster_, dbConnection);
          if (error)
             return error;
       }
@@ -793,9 +815,13 @@ Error Config::updateCluster(const Cluster& cluster)
 
 Error Config::initLocalNode(const std::string& wwwHostName)
 {
-   if (!localNodeInitialized(wwwHostName))
+   boost::shared_ptr<IConnection> dbConnection;
+   Error error = verifyConnection(&dbConnection, "init local node failed");
+   if (error)
+      return error;
+   if (!localNodeInitialized(wwwHostName, dbConnection))
    {
-      if (!clusterInitialized())
+      if (!clusterInitialized(dbConnection))
       {
          return (Error(errc::lbCategory(),
                        errc::InitError,
@@ -805,7 +831,7 @@ Error Config::initLocalNode(const std::string& wwwHostName)
 
       localNode_ =
           resolveNode(getNextId(nodes_), cluster_, wwwHostName);
-      Error error = execAndProcessQuery(ptrConnection_, insertNodeSQL(localNode_));
+      Error error = execAndProcessQuery(dbConnection, insertNodeSQL(localNode_));
       if (error)
       {
          error.addProperty("description", "Could not insert node " + localNode_.id + " into database.");
@@ -849,7 +875,7 @@ Error Config::initLocalNode(const std::string& wwwHostName)
 
       if (originalIpv4 != localNode_.ipv4)
       {
-         Error error = execAndProcessQuery(ptrConnection_, updateNodeIpv4(&localNode_));
+         Error error = execAndProcessQuery(dbConnection, updateNodeIpv4(&localNode_));
          if (error)
          {
             // We only log the error message here instead of returning it so the server will still
@@ -865,14 +891,14 @@ Error Config::initLocalNode(const std::string& wwwHostName)
    return Success();
 }
 
-bool Config::localNodeInitialized(const std::string& wwwHostName)
+bool Config::localNodeInitialized(const std::string& wwwHostName, boost::shared_ptr<IConnection> dbConnection)
 {
    if (!localNode_.empty())
       return true;
 
    Node node = resolveNode(-1, cluster_, wwwHostName);
    std::vector<Node> nodes;
-   Error error = readNodes(node.host, node.port, &nodes, ptrConnection_);
+   Error error = readNodes(node.host, node.port, &nodes, dbConnection);
    if (error)
    {
       error.addProperty("description", "Could not verify node is initialized");
@@ -961,11 +987,15 @@ Error Config::rereadNodes(std::vector<Node>* pNodes)
 {
    LOCK_MUTEX(mutex_)
    {
-      nodes_.clear();
-      Error error = readNodes(&nodes_, ptrConnection_);
+      std::vector<Node> newNodes;
+      boost::shared_ptr<IConnection> dbConnection;
+      Error error = verifyConnection(&dbConnection, "failed to refresh balanced nodes from database");
       if (error)
          return error;
-      *pNodes = nodes_;
+      error = readNodes(&newNodes, dbConnection);
+      if (error)
+         return error;
+      *pNodes = newNodes;
    }
    END_LOCK_MUTEX
 

@@ -488,13 +488,6 @@
             "description": "The relative path from the RStudio installation directory, or absolute path where the filebase (collaborative server) binary resides."
          },
          {
-            "name": {"constant": "kRSessionCollabServer", "value": "rsession-collab-server"},
-            "type": "bool",
-            "defaultValue": false,
-            "isHidden": true,
-            "description": "Indicates whether or not the collaboration server should be owned by sessions or not. If not, it will be owned by rserver itself. Generally only modified for Launcher sessions."
-         },
-         {
             "name": {"constant": "kRSessionExecCommand", "value": "rsession-exec-command"},
             "type": "string",
             "defaultValue": "",

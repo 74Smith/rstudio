@@ -18,13 +18,6 @@
    "options": {
       "misc": [
          {
-            "name": {"constant": "kFilebasePath", "value": "filebase-path"},
-            "type": "string",
-            "defaultValue": "bin/filebase",
-            "isHidden": true,
-            "description": "The relative path from the RStudio installation directory, or absolute path where the filebase (collaborative server) binary resides."
-         },
-         {
             "name": {"constant": "kSharedStoragePath", "value": "server-shared-storage-path"},
             "isHidden": true,
             "type": "string",
@@ -141,13 +134,6 @@
             "defaultValue": false,
             "isHidden": true,
             "description": "Indicates whether or not the Launcher is available to the session."
-         },
-         {
-            "name": {"constant": "kSessionCollabServer", "value": "session-collab-server"},
-            "type": "bool",
-            "defaultValue": false,
-            "isHidden": true,
-            "description": "Indicates whether or not collaboration happens over the server."
          }
       ],
       "www": [

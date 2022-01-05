@@ -1,7 +1,7 @@
 /*
  * LoadBalancerDb.hpp
  *
- * Copyright (C) 2021 by RStudio, PBC
+ * Copyright (C) 2022 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -65,6 +65,8 @@ std::string selectNodeSQL(const std::string& host,
 
 std::string updateNodeIpv4(Node* pNode);
 std::string updateNodeStatusSQL(Node* pNode);
+
+Error verifyConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection, const std::string& message);
 
 } // namespace load_balancer
 } // namespace server

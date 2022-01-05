@@ -11,11 +11,8 @@ book:
     collapse-level: 1
     style: "docked"
     align: "center"
-    background: light
 
   navbar:
-    type: light
-    search: true
     pinned: true
     logo: images/RStudio-ball.svg
     title: "RStudio Workbench Administration Guide {{< var buildType >}} {{< var version >}}"
@@ -26,6 +23,9 @@ book:
         url: "https://www.rstudio.com/products/rstudio/release-notes/"
       - text: "Help"
         url: "https://support.rstudio.com/hc/en-us"
+  search:
+    location: navbar
+    type: textbox
 
   chapters:
     - part: "Getting Started"
@@ -177,6 +177,7 @@ book:
         - hardening/database.qmd
         - hardening/other.qmd
         - hardening/example_secure_configuration.qmd
+    - part: "-----"
   appendices:
     - session_user_settings/session_user_settings.qmd
     - rstudio_ide_commands/rstudio_ide_commands.qmd
@@ -189,10 +190,9 @@ book:
         - rstudio_server_configuration/rserver_conf.qmd
         - rstudio_server_configuration/rsession_conf.qmd
 
-  footer:
-    pinned: true
+  page-footer:
     left: |
-      Copyright © 2021 RStudio, PBC. All Rights Reserved.
+      Copyright © 2022 RStudio, PBC. All Rights Reserved.
     right:
       - icon: house-fill
         href: https://www.rstudio.com

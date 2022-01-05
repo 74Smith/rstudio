@@ -99,7 +99,7 @@ Error initialize()
 
 bool isSuspendable()
 {
-   return !suspend::checkBlockingOp(!modules::collab::isSuspendable(), kCollabSession);
+   return !suspend::checkBlockingOp(false, kCollabSession);
 }
 
 bool launcherJobsFeatureDisplayed()

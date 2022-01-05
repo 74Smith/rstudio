@@ -1,7 +1,7 @@
 /*
  * App.test.tsx
  *
- * Copyright (C) 2021 by RStudio, PBC
+ * Copyright (C) 2022 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -68,7 +68,14 @@ test('render full app with launcher model', done => {
     // check that the session has rendered all the elements that it needs to
     // created date
     let matchString = `created: ${new Formatter().formatTime()(modelData[0].sessions[0].created)}`;
-    expect(output.getByText(matchString)).toBeTruthy();
+    const submissionTimeLabel = output.getByText(matchString);
+    expect(submissionTimeLabel).toBeTruthy();
+
+    // check that the output is actually the date string we expected, and not
+    // just whatever the formatter has produced.
+    // this might fail based on locale...
+    expect(submissionTimeLabel.textContent === 'created: 11/12/2021' ||
+           submissionTimeLabel.textContent === 'created: 12/11/2021').toBeTruthy();
 
     // last-used date
     matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;

@@ -1,7 +1,7 @@
 /*
  * ServerJobLauncher.cpp
  *
- * Copyright (C) 2021 by RStudio, PBC
+ * Copyright (C) 2022 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -1252,6 +1252,9 @@ Error setProfile(const std::string& sessionUrl,
                 bool isSecureRequest,
                 r_util::SessionLaunchProfile* pProfile)
 {
+
+   bool isJupyter = pProfile->context.scope.isJupyter();
+   bool isVSCode = pProfile -> context.scope.isVSCode();
    // create an auth cookie for use by the job launcher session to pass back
    // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
    // because it is only applicable to the job launcher session and users should always be able
@@ -1296,7 +1299,7 @@ Error setProfile(const std::string& sessionUrl,
       }
    }
 
-   if (pProfile->context.scope.isJupyter())
+   if (isJupyter)
    {
       pProfile->executablePath = jupyter::options().jupyterSessionPath();
 
@@ -1356,7 +1359,7 @@ Error setProfile(const std::string& sessionUrl,
       return Success();
    }
 
-   if (pProfile->context.scope.isVSCode())
+   if (isVSCode)
    {
       pProfile->executablePath = vscode::options().vscodeSessionPath();
 
@@ -1465,12 +1468,6 @@ Error setProfile(const std::string& sessionUrl,
 
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
 
-
-   if (getServerBoolOption(kServerProjectSharing))
-   {
-      pProfile->config.args.push_back({"--" kSessionCollabServer, "1"});
-   }
-
    if (isContainerSession)
    {
       // the rsession process needs to bind to a port explicitly instead of choosing a port
@@ -1490,11 +1487,6 @@ Error setProfile(const std::string& sessionUrl,
    }
    else
    {
-      if (callbackAddressDisabled && getServerBoolOption(kServerProjectSharing))
-      {
-         pProfile->config.args.push_back({"--" kSessionCollabServer, "1"});
-      }
-
       // tell rsession to bind on a random port
       pProfile->config.args.push_back({"--" kWwwPortSessionOption, "0"});
 

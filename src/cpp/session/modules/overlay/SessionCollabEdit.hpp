@@ -1,7 +1,7 @@
 /*
  * SessionCollabEdit.hpp
  *
- * Copyright (C) 2021 by RStudio, PBC
+ * Copyright (C) 2022 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -31,7 +31,6 @@ namespace collab {
 
 core::Error initialize();
 void setCurrentlyEditing(const std::string& path, const std::string& id);
-bool isSuspendable();
 
 } // namespace collab
 } // namespace modules
