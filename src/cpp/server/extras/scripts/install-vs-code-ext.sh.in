@@ -3,7 +3,7 @@
 
 set -e
 
-s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com/
+s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
 default_ext_version=1.1.7
 
 while getopts d:lv: flag
