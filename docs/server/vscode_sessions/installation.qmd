@@ -83,7 +83,7 @@ rm vs-code-server.tar.gz
 
 When VS Code sessions are configured with a global extensions directory, it is possible to manually install the VS Code extension rather than using the provided `install-vs-code-ext` script. If VS Code sessions are not configured with a global extensions directory, the RStudio Workbench VS Code Extension will be automatically installed the first time a user launches a VS Code session. It is still possible to manually install the extension in this circumstance, however the operation will have to be performed for every user.
 
-The RStudio Workbench VS Code extension can be downloaded from <https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-1.0.4.vsix>. The current latest version is 1.0.4.
+The RStudio Workbench VS Code extension can be downloaded from <https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-1.1.7.vsix>. The current latest version is 1.1.7.
 
 For example, to install the RStudio Workbench VS Code extension to the global extension directory `/opt/code-server/extensions`:
 
@@ -93,7 +93,7 @@ mkdir -p /opt/code-server/extensions
 cd /opt/code-server/extensions
 
 # Download the extension
-export RSW_EXT_VERSION=1.0.4
+export RSW_EXT_VERSION=1.1.7
 wget https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-${RSW_EXT_VERSION}.vsix -O rstudio-workbench-${RSW_EXT_VERSION}.vsix
 
 # Install the extension
@@ -109,7 +109,7 @@ mkdir -p "${XDG_DATA_HOME:-~/.local/share}/rstudio"
 cd "${XDG_DATA_HOME:-~/.local/share}/rstudio"
 
 # Download the extension
-export RSW_EXT_VERSION=1.0.4
+export RSW_EXT_VERSION=1.1.7
 wget https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-${RSW_EXT_VERSION}.vsix -O rstudio-workbench-${RSW_EXT_VERSION}.vsix
 
 # Install the extension

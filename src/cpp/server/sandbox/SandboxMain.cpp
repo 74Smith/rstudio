@@ -1,7 +1,7 @@
 /*
  * SandboxMain.cpp
  *
- * Copyright (C) 2021 by RStudio, PBC
+ * Copyright (C) 2022 by RStudio, PBC
  *
  * This program implements a sandboxing mechanism similar to the
  * SELinux sandbox (http://linux.die.net/man/8/sandbox) but without
