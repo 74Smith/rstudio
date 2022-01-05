@@ -45,7 +45,7 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
-const std::string CodeServerVersion::DEFAULT_VERSION = "3.9.3";
+const std::string CodeServerVersion::DEFAULT_VERSION = "3.12.0";
 namespace errc {
 
 enum errc_t
