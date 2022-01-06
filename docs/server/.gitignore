@@ -15,6 +15,7 @@ rstudio-server-pro-*-admin-guide.*
 _main.html
 *.zip
 
+index_files/**
 _variables.yml
 _site/
 /.quarto/
