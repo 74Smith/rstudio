@@ -45,7 +45,7 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
-const std::string CodeServerVersion::DEFAULT_VERSION = "3.9.3";
+const std::string CodeServerVersion::DEFAULT_VERSION = "3.12.0";
 namespace errc {
 
 enum errc_t
@@ -70,7 +70,8 @@ core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-Version kDefaultRSWExtensionVersion(1, 0, 4);
+// Using extension version 1.1.7
+Version kDefaultRSWExtensionVersion(1, 1, 7);
 const char* kRSWExtensionName = "rstudio-workbench";
 
 std::string extensionDownloadName()

@@ -3,6 +3,7 @@
 
 set -e
 
+s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
 default_ext_version=1.1.7
 
 while getopts d:lv: flag
@@ -69,6 +70,11 @@ echo "Starting VS Code management process..."
 if [ -z "$ext_version" ]; then
   ext_version=$default_ext_version
 fi
+# Compare installed version of code-server with the recommended version
+latestCodeServerVersion=3.12.0
+latestCodeServerMajor=3
+latestCodeServerMinor=12
+latestCodeServerPatch=0
 
 # compare installed version of code-server with the minimum required
 minCodeServerVersion=3.9.3
@@ -97,6 +103,28 @@ else
            $codeServerPatch -lt $minCodeServerPatch ]]; then
       needToUpgrade=1
    fi
+
+   if [[ $codeServerMajor -lt $latestCodeServerMajor ]]; then
+      wantToUpgrade=1
+   elif [[ $codeServerMajor -eq $latestCodeServerMajor &&
+         $codeServerMinor -lt $latestCodeServerMinor ]]; then
+      wantToUpgrade=1
+   elif [[ $codeServerMajor -eq $latestCodeServerMajor &&
+         $codeServerMinor -eq $latestCodeServerMinor &&
+         $codeServerPatch -lt $latestCodeServerPatch ]]; then
+      wantToUpgrade=1
+   fi
+fi
+
+
+if [[ ! $installDirectory && $needToUpgrade -ne 1 && $wantToUpgrade -eq 1 ]]
+then
+   # warn that a newer version of code-server is recommended and then continue on
+   1>&2 echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have newer" \
+         "version than '$minCodeServerVersion' in order to esatablish secure SSL communication with the code-server session. " \
+         "The recommended version of code-server is '$latestCodeServerVersion' and the current version is '$codeServerVersion'. " \
+         "Run 'install-vs-code-ext' with '-d' and code-server's install directory to" \
+         "upgrade code-server to '$latestCodeServerVersion' and install the extension.\n"
 fi
 
 if [[ $installDirectory || $needToUpgrade -eq 1 ]]
@@ -104,10 +132,11 @@ then
    if [ -z $installDirectory ]
    then
       # warn and exit if upgrade code-server is required
-      echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
-              "minimum version of '$minCodeServerVersion', and the current version is '$codeServerVersion'." \
-              "Run 'install-vs-code-ext' with '-d' and code-server's install directory to" \
-              "upgrade code-server to '$minCodeServerVersion' and install the extension.\n"
+      1>&2 echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
+            "minimum version of '$minCodeServerVersion', and the current version is '$codeServerVersion'. " \
+            "The recommended version of code-server is '$latestCodeServerVersion'. " \
+            "Run 'install-vs-code-ext' with '-d' and code-server's install directory to" \
+            "upgrade code-server to '$latestCodeServerVersion' and install the extension.\n"
          exit 1
    fi
 
@@ -120,9 +149,10 @@ then
       rm -rf $(dirname $cs_exe)/lib/vscode/node_modules
    fi
 
-   curl -L https://rstd.io/vs-code-server-3-9-3 -o "/tmp/vs-code-server-3.9.3.tar.gz"
-   tar zxvf "/tmp/vs-code-server-3.9.3.tar.gz" --strip 1 -C "$installDirectory"
-   rm "/tmp/vs-code-server-3.9.3.tar.gz"
+   codeServerTar="vs-code-server-$${EMPTY}{latestCodeServerVersion}.tar.gz"
+   curl -L "$${EMPTY}{s3_bucket}/code-server/code-server-$${EMPTY}{latestCodeServerVersion}-linux-amd64.tar.gz" -o "/tmp/$${EMPTY}{codeServerTar}"
+   tar zxvf "/tmp/$${EMPTY}{codeServerTar}" --strip 1 -C "$installDirectory"
+   rm "/tmp/$${EMPTY}{codeServerTar}"
 
    # code-server removed the --disable-updates flag in 3.3.0 and moved the executable to /bin
    if [[ $codeServerMajor -lt 3 ]] ||
@@ -166,7 +196,7 @@ then
       echo -e "\nExtension already downloaded, skipping download ...\n"
    else
       echo -e "\nDownloading the RStudio Workbench VS Code extension ...\n"
-      curl -L https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix -o $userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix
+      curl -L "$${EMPTY}{s3_bucket}/rstudio-workbench-$ext_version.vsix" -o "$userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix"
    fi
 
    # install the extension
@@ -185,7 +215,7 @@ then
       echo -e "\nExtension already downloaded, skipping download ...\n"
    else
       echo -e "\nDownloading the RStudio Workbench VS Code extension ...\n"
-      curl -L "https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-$ext_version.vsix" -o "$ext_dir/rstudio-workbench-$ext_version.vsix"
+      curl -L "$${EMPTY}{s3_bucket}/rstudio-workbench-$ext_version.vsix" -o "$ext_dir/rstudio-workbench-$ext_version.vsix"
    fi
 
    # install extension
