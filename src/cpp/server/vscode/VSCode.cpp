@@ -70,6 +70,7 @@ core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
+// Using extension version 1.1.7
 Version kDefaultRSWExtensionVersion(1, 1, 7);
 const char* kRSWExtensionName = "rstudio-workbench";
 
