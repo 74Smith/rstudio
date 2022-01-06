@@ -32,7 +32,7 @@ add_custom_command(
    COMMAND ${CMAKE_COMMAND}
       -E env PATH="${MODIFIED_PATH}"
       ${NPM}
-      "install"
+      "ci"
    COMMAND ${CMAKE_COMMAND}
       -E env PATH="${MODIFIED_PATH}" 
       ${NODEJS}
