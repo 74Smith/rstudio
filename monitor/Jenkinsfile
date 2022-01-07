@@ -57,7 +57,13 @@ try {
            guid: 'c377c155981f38032a617.51222781',
            verify: '/var/lib/rstudio-pm/verify',
            userspace: 'rstudio-pm',
-           install: 'rstudio-pm/bin']
+           install: 'rstudio-pm/bin'],
+          [product: 'workbench-azureml',
+           port: '8959',
+           guid: '6kjigr6bzedlrewo7rhettpzuvwcg6y',
+           verify: '/var/lib/rstudio-workbench/verify',
+           userspace: 'rstudio-workbench',
+           install: 'rstudio-workbench/bin']
         ]
         def containers = [
           [os: 'bionic', arch: 'x86_64'],
