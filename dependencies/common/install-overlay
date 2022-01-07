@@ -78,7 +78,7 @@ fi
 if [ "$PLATFORM" == "Linux" ]; then
    # First, make sure a valid flavor of Linux was supplied - if not, we need to
    # prompt the user to rerun with a valid flavor
-   PLATFORMS="opensuse opensuse15 debian9 centos7 rockylinux8 bionic focal"
+   PLATFORMS="opensuse opensuse15 debian9 centos7 rhel8 bionic focal"
    if [ ! $(grep -w "$1" <<< "$PLATFORMS") ]; then
       echo "Error: You must specify a valid flavor of Linux as the first command line parameter to this script to finish installing overlay dependencies"
       echo "Ex: ./install-common <flavor>"

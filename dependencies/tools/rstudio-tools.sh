@@ -314,7 +314,7 @@ platform () {
 			return 0
 		fi
 
-      # Detect Rocky Linux
+      # Detect Rocky Linux (used for RHEL8)
       if grep -siq "rocky" /etc/redhat-release; then
          echo "rocky"
          return 0
@@ -433,7 +433,7 @@ is-centos () {
 	[ "$(platform)" = "centos" ]
 }
 
-is-rocky () {
+is-rhel () {
    [ "$(platform)" = "rocky" ]
 }
 
