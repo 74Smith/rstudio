@@ -135,7 +135,7 @@ popd () {
 	command popd "$@" > /dev/null
 }
 
-# Detect whether a command is available (e.g. program on the PATH,
+		# Detect whether a command is available (e.g. program on the PATH,
 # Bash builtin, or otherwise)
 has-command () {
 	command -v "$1" &> /dev/null
@@ -314,11 +314,11 @@ platform () {
 			return 0
 		fi
 
-      # Detect Rocky Linux (used for RHEL8)
-      if grep -siq "rocky" /etc/redhat-release; then
-         echo "rocky"
-         return 0
-      fi
+		# Detect Rocky Linux (used for RHEL8)
+		if grep -siq "rocky" /etc/redhat-release; then
+			echo "rocky"
+			return 0
+		fi
 
 		# Warn about other RedHat flavors we don't yet recognize
 		echo "unrecognized redhat variant '$(cat /etc/redhat-release)'"
@@ -434,7 +434,7 @@ is-centos () {
 }
 
 is-rhel () {
-   [ "$(platform)" = "rocky" ]
+	[ "$(platform)" = "rocky" ]
 }
 
 is-fedora () {
