@@ -95,6 +95,7 @@ Error ActiveSessions::create(const std::string& project,
       std::string name = launchParams.getObject()["name"].getString();
       activeSession.setLabel(name);
    }
+   activeSession.setLastResumed();
 
    // return the id if requested
    if (pId != nullptr)
