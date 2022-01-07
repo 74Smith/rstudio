@@ -46,6 +46,21 @@ test('test that invalid date input string input does not create a valid date', (
 
 });
 
+test('test that undefined or empty date input string returns an empty string', () => {
+  const msFormatterEN = new Formatter().formatTime(false, 'en-US');
+
+  const sFormatterEN = new Formatter().formatTime(true, 'en-US');
+  
+  expect(msFormatterEN('')).toBe('');
+  expect(sFormatterEN('')).toBe('');
+
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  expect(msFormatterEN(undefined as any)).toBe('');
+  expect(sFormatterEN(undefined as any)).toBe('');
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+
+});
+
 test('fomatter "is today" check function', () => {
   // 2021/11/09 in ms
   const fixedTs = 1636490106805; 

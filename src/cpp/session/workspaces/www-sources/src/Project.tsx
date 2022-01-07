@@ -51,7 +51,7 @@ export default class Session extends React.Component <IProjectProps> {
             </div>
             <div className="itemInfo">
               <span className="chunk">
-                <span className="label">Last used: { project.formatted.get('last_used') }</span>
+                <span className="label">Last Used: { project.formatted.get('last_used') }</span>
               </span>
             </div>
           </div>
