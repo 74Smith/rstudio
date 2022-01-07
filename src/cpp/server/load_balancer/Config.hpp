@@ -1,7 +1,7 @@
 /*
  * Config.hpp
  *
- * Copyright (C) 2021 by RStudio, PBC
+ * Copyright (C) 2022 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -101,12 +101,12 @@ public:
    bool isValidNode(const std::string hostName) const;
 
 private:
-   core::Error initCluster();
-   bool clusterInitialized();
-   core::Error updateCluster(const Cluster& cluster);
+   core::Error initCluster(boost::shared_ptr<database::IConnection> dbConnection);
+   bool clusterInitialized(boost::shared_ptr<database::IConnection> dbConnection);
+   core::Error updateCluster(const Cluster& cluster, boost::shared_ptr<database::IConnection> dbConnection);
 
    core::Error initLocalNode(const std::string& wwwHostName);
-   bool localNodeInitialized(const std::string& wwwHostName);
+   bool localNodeInitialized(const std::string& wwwHostName, boost::shared_ptr<database::IConnection> dbConnection);
    core::Error updateNodeStatus(const DbNodeStatus& status);
 
    mutable boost::mutex mutex_;
@@ -118,8 +118,6 @@ private:
    Diagnostics diagnostics_;
    boost::posix_time::time_duration connectionTimeout_;
    bool verifySslCerts_;
-
-   boost::shared_ptr<database::IConnection> ptrConnection_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

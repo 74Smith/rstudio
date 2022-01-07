@@ -135,7 +135,7 @@ popd () {
 	command popd "$@" > /dev/null
 }
 
-		# Detect whether a command is available (e.g. program on the PATH,
+# Detect whether a command is available (e.g. program on the PATH,
 # Bash builtin, or otherwise)
 has-command () {
 	command -v "$1" &> /dev/null

@@ -55,9 +55,12 @@ then
 fi
 
 # install code-server
-curl -L https://rstd.io/vs-code-server-3-9-3 -o "/tmp/vs-code-server-3.9.3.tar.gz"
-tar zxvf "/tmp/vs-code-server-3.9.3.tar.gz" --strip 1 -C "$installDirectory"
-rm "/tmp/vs-code-server-3.9.3.tar.gz"
+s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
+latestCodeServerVersion=3.12.0
+codeServerTar="vs-code-server-${latestCodeServerVersion}.tar.gz"
+curl -L "${s3_bucket}/code-server/code-server-${latestCodeServerVersion}-linux-amd64.tar.gz" -o "/tmp/${codeServerTar}"
+tar zxvf "/tmp/${codeServerTar}" --strip 1 -C "$installDirectory"
+rm "/tmp/${codeServerTar}"
 
 echo "code-server installed at $installDirectory/code-server"
 

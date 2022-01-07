@@ -47,6 +47,8 @@
 * Added support for Amazon Linux 2 (Pro #2474)
 * Treat Alt and Caption fields differently depending on file type (#9713)
 * Fixed shortcut conflict on German keyboard (#9276)
+* Removed some unnecessary warnings in the RStudio VS Code Extension when using Dash (Ext #98)
+* Added a link to a help article about using VS Code Sessions in RSTudio Workbench
 
 #### R
 
@@ -67,6 +69,7 @@
 * Fixed permissions on Mac Desktop application so all user accounts can launch it (#9945, #10267)
 * Fixed logging directory permissions to be more restrictive (775 instead of 777) (#3099)
 * Fixed Duplicate --session-collab-server when launching R session (pro #3106)
+* Fixed errors when opening or saving Rmarkdown documents when R is busy (#9868)
 
 ### Breaking
 * Remove --session-collab-server and filebase-path (pro #3181)
