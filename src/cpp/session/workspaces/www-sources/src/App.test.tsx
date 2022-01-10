@@ -15,14 +15,12 @@
 
 import React from 'react';
 import App from './App';
-import SessionInfo  from './SessionInfo';
 
 import { IModel } from 'client/Interface';
 import { OfflineModel } from './client/Model';
 import Formatter from './client/Formatter';
 
-import { promises as fsp } from 'fs';
-import { resolve } from 'path';
+import loadTestModels from './client/TestModelLoader';
 
 import { fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -39,16 +37,12 @@ const modelData: IModel[] = [];
 beforeAll(async () => {
   // jest.useFakeTimers();
 
-  const modelContents = await Promise.all([ 
-    fsp.readFile(resolve('./test_resources', 'launcher_model.json')),
-    fsp.readFile(resolve('./test_resources', 'non_launcher_model.json')),
-    fsp.readFile(resolve('./test_resources', 'r_and_vs_model.json')) 
-  ]);
-  for (const modelContent of modelContents) {
-    modelData.push(JSON.parse(modelContent.toString('utf8')));
-  }
-
-  // authResult = await artificialAuth();
+  Array.prototype.push.apply(modelData, await loadTestModels([ 
+    './test_resources/launcher_model.json',
+    './test_resources/non_launcher_model.json',
+    './test_resources/r_and_vs_model.json',
+    './test_resources/jupyter_model.json'
+  ]));
 
   return;
 });
@@ -157,36 +151,6 @@ test('test that only one unique modal can be (effectively) visible at a time', d
     } else {
       done(Error('info button and rename button not found'));
     }
-  };
-  model.beginPoll(callback);
-});
-
-test('render session info for session 1 of launcher model', done => {
-  const model = new OfflineModel('', modelData[0]);
-  const callback = () => {
-    const sessionInfoProps = { 
-      remote: model,
-      onDismiss: () => {
-        done();
-      },
-      visible: true,
-      session: modelData[0].sessions[0]
-    };
-    const output = render(<SessionInfo { ...sessionInfoProps } />);
-
-    const tabs = output.queryAllByRole('tab');
-    // there is a job on this model, so the tab for it should render
-    expect(tabs.length).toBe(2);
-
-    fireEvent.click(tabs[1]);
-
-    expect(tabs[1].className).toMatch(/tab-title active/);
-
-    // check that the Running badge is present. This has to be at the document
-    // level because the modal renders a portal
-    expect(document.querySelector('div.job-status.Running')).toBeTruthy();
-
-    fireEvent.keyUp(window, { key: 'Escape' });
   };
   model.beginPoll(callback);
 });
