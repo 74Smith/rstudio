@@ -50,6 +50,7 @@
 * Fixed shortcut conflict on German keyboard (#9276)
 * Removed some unnecessary warnings in the RStudio VS Code Extension when using Dash (Ext #98)
 * Added a link to a help article about using VS Code Sessions in RSTudio Workbench
+* Updated shinymod snippet for Shiny modules (#10009)
 
 #### R
 
