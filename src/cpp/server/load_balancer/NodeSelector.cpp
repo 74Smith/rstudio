@@ -265,7 +265,6 @@ void balanceByCustom(const std::string& username,
    core::system::setenv(&env, "RSTUDIO_NODES", nodeList);
    core::system::ProcessOptions options;
    options.environment = env;
-   options.callbacksRequireMainThread = false;
 
    // run the balancer script asynchronously
    FilePath scriptPath = config().balancerScript();
