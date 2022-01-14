@@ -442,6 +442,10 @@ private:
    boost::recursive_mutex mutex_;
 };
 
+bool enforceMainThreadScheduling();
+
+void setEnforceMainThreadScheduling(bool enforce);
+
 } // namespace system
 } // namespace core
 } // namespace rstudio

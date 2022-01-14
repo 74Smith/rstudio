@@ -182,7 +182,6 @@ void ProcessMonitor::launchProcess(Process proc)
    core::system::ProcessOptions options;
    if (!proc.environment().empty())
       options.environment = proc.environment();
-   options.callbacksRequireMainThread = false;
    options.onAfterFork = boost::bind(onAfterFork,
                                      proc.runAsRoot(),
                                      server::options().serverUser());

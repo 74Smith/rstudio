@@ -60,7 +60,6 @@ core::Error FilebaseHost::start(
    core::system::ProcessOptions options;
    options.workingDir = filebasePath.getParent();
    options.detachSession = true;
-   options.callbacksRequireMainThread = false;
 
    // set up callbacks
    core::system::ProcessCallbacks cb;

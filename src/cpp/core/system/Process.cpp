@@ -36,6 +36,8 @@ namespace rstudio {
 namespace core {
 namespace system {
 
+bool s_enforceMainThreadScheduling = false;
+
 const char* const kSmartTerm = "xterm-256color";
 const char* const kDumbTerm = "dumb";
 
@@ -400,6 +402,16 @@ bool ProcessSupervisor::wait(
    }
 
    return true;
+}
+
+void setEnforceMainThreadScheduling(bool enforce)
+{
+   s_enforceMainThreadScheduling = enforce;
+}
+
+bool enforceMainThreadScheduling()
+{
+   return s_enforceMainThreadScheduling;
 }
 
 } // namespace system

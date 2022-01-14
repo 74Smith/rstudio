@@ -126,7 +126,6 @@ void aclRequestHandler(
 
    core::system::ProcessOptions options;
    options.threadSafe = true;
-   options.callbacksRequireMainThread = false;
 
    LOG_DEBUG_MESSAGE("Running acls helper: " + aclsHelperPath.getAbsolutePath() + " " + args[0] + " " + sharingRootDir + " body: " + request.body());
 
