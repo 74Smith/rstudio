@@ -186,6 +186,7 @@ int main(int argc, char * const argv[])
 
       // setup process options
       rstudio::core::system::ProcessOptions opts;
+      opts.callbacksRequireMainThread = false;
       opts.environment = profile.config.environment;
       opts.onAfterFork = permanentlyDropPriv;
 

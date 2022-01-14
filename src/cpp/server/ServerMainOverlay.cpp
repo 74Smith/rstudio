@@ -122,6 +122,7 @@ bool deleteStaleSessions()
 
    system::ProcessOptions processOptions;
    processOptions.environment = env;
+   processOptions.callbacksRequireMainThread = false;
 
    system::ProcessCallbacks callbacks;
 
