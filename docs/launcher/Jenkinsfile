@@ -32,7 +32,7 @@ pipeline {
               def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
               def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
               container = pullBuildPush(
-                  image_name: 'launcher',
+                  image_name: 'jenkins/ide',
                   image_tag: "launcher-docs-${LAUNCHER_VERSION}",
                   dockerfile: "jenkins/docker/Dockerfile.docs",
                   build_args: " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}")
