@@ -27,14 +27,21 @@ pipeline {
     rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}${RSTUDIO_VERSION_SUFFIX}"
   }
 
-  stages {
-    node {
-      dir('docs/launcher/') {
-        git url: 'git@github.com:rstudio/launcher'
-        sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
+  node {
+    dir('docs/launcher/') {
+      stages {
+        stage("Checkout the launcher repo") {
+          git url: 'git@github.com:rstudio/launcher'
+        }
         
-        sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
-        sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
+        stage("Build admin guide") {
+          sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
+        }
+
+        stage("Upload admin guide") {
+          sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
+          sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
+        }
       }
     }
   }
