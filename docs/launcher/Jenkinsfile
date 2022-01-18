@@ -27,11 +27,16 @@ pipeline {
     stage('Prepare docs container') {
       steps {
         script {
-          def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
-          def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-          container = pullBuildPush(image_name: 'jenkins/ide-desktop-docs', 
-                                    docker_context: 'docs/desktop/', 
-                                    build_args: " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}")
+            dir('docs/launcher/') {
+              checkout changelog: false, poll: false, scm: [$class: 'GitSCM', branches: [[name: 'refs/tags/v${LAUNCHER_VERSION}']], userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: 'git@github.com:rstudio/launcher']]]
+              def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+              def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
+              container = pullBuildPush(
+                  image_name: 'launcher',
+                  image_tag: "launcher-docs-${LAUNCHER_VERSION}",
+                  dockerfile: "jenkins/docker/Dockerfile.docs",
+                  build_args: jenkins_user_build_args("amd64"))
+            }
         }
       }
     }
@@ -41,8 +46,6 @@ pipeline {
         script {
           container.inside() {
             dir('docs/launcher/') {
-              checkout changelog: false, poll: false, scm: [$class: 'GitSCM', branches: [[name: 'refs/tags/v${LAUNCHER_VERSION}']], userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: 'git@github.com:rstudio/launcher']]]
-
               sh "src/cpp/job_launcher/docs/admin/build-book.sh \"${rstudioVersion}\" \"./book\""
 
               sh "aws s3 sync docs/launcher/book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
