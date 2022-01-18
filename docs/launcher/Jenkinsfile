@@ -34,7 +34,7 @@ pipeline {
       steps {
         container.inside() {
           dir('docs/launcher/') {
-            git url: 'git@github.com:rstudio/launcher'
+            git url: 'git@github.com:rstudio/launcher', credentialsId: 'github-rstudio-jenkins'
 
             sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
 
