@@ -26,9 +26,11 @@ pipeline {
     stage('Prepare docs container') {
       steps {
         script {
-          container = pullBuildPush(image_name: 'jenkins/ide-launcher-docs', 
+          def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+          def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
+          container = pullBuildPush(image_name: 'jenkins/ide-desktop-docs', 
                                     docker_context: 'docs/desktop/', 
-                                    build_args: jenkins_user_build_args())
+                                    build_args: " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}")
         }
       }
     }
