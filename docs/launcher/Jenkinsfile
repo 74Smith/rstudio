@@ -43,17 +43,15 @@ pipeline {
 
     stage("Build and upload admin guide") {
       steps {
-        dir('docs/launcher/') {
+        dir('docs/launcher/src/cpp/job_launcher/docs/admin') {
           script {
             container.inside() {
-                sh "src/cpp/job_launcher/docs/admin/build-book.sh \"${rstudioVersion}\" \"_book\""
+                sh "./build-book.sh ${rstudioVersion} ./_book"
             }
           }
 
-          withAWS(role: 'jenkins', roleAccount: '749683154838') {
-            sh "aws s3 sync _book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
-            sh "aws s3 sync _book/ s3://docs.rstudio.com/job-launcher/latest/"
-          }
+          sh "aws s3 sync ./_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
+          sh "aws s3 sync ./_book/ s3://docs.rstudio.com/job-launcher/latest/"
         }
       }
     }
