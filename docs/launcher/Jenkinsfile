@@ -35,7 +35,7 @@ pipeline {
                   image_name: 'launcher',
                   image_tag: "launcher-docs-${LAUNCHER_VERSION}",
                   dockerfile: "jenkins/docker/Dockerfile.docs",
-                  build_args: jenkins_user_build_args("amd64"))
+                  build_args: " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}")
             }
         }
       }
