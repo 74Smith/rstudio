@@ -22,7 +22,6 @@ pipeline {
 
   stages {
     stage('Prepare docs container') {
-      step([$class: 'WsCleanup'])
       checkout scm
       sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
       container = pullBuildPush(image_name: 'jenkins/ide-launcher-docs', 
