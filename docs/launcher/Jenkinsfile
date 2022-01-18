@@ -43,7 +43,7 @@ pipeline {
             dir('docs/launcher/') {
               checkout changelog: false, poll: false, scm: [$class: 'GitSCM', branches: [[name: 'refs/tags/v${LAUNCHER_VERSION}']], userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: 'git@github.com:rstudio/launcher']]]
 
-              sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
+              sh "src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
 
               sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
               sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
