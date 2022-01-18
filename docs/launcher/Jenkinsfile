@@ -20,25 +20,31 @@ pipeline {
     rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}${RSTUDIO_VERSION_SUFFIX}"
   }
 
+  agent { label 'docker' }
+
   stages {
     stage('Prepare docs container') {
-      checkout scm
-      sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
-      container = pullBuildPush(image_name: 'jenkins/ide-launcher-docs', 
-                                docker_context: 'docs/desktop/', 
-                                build_args: jenkins_user_build_args())
+      steps {
+        script {
+          container = pullBuildPush(image_name: 'jenkins/ide-launcher-docs', 
+                                    docker_context: 'docs/desktop/', 
+                                    build_args: jenkins_user_build_args())
+        }
+      }
     }
 
     stage("Build and upload admin guide") {
       steps {
-        container.inside() {
-          dir('docs/launcher/') {
-            git url: 'git@github.com:rstudio/launcher', credentialsId: 'github-rstudio-jenkins'
+        script {
+          container.inside() {
+            dir('docs/launcher/') {
+              git url: 'git@github.com:rstudio/launcher', credentialsId: 'github-rstudio-jenkins'
 
-            sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
+              sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
 
-            sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
-            sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
+              sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
+              sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
+            }
           }
         }
       }
