@@ -28,16 +28,14 @@ pipeline {
   }
 
   stages {
-    stage('build docs') {
-        dir('docs/launcher/') {
-          git url: 'git@github.com:rstudio/launcher'
-          sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
+    node {
+      dir('docs/launcher/') {
+        git url: 'git@github.com:rstudio/launcher'
+        sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
+        
+        sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
+        sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
       }
-    }
-
-    stage('upload docs') {
-      sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
-      sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
     }
   }
   
