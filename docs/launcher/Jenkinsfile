@@ -11,6 +11,7 @@ pipeline {
     string name: 'RSTUDIO_VERSION_MINOR',  defaultValue: '1', description: 'RStudio Minor Version'
     string name: 'RSTUDIO_VERSION_PATCH',  defaultValue: '0', description: 'RStudio Patch Version'
     string name: 'RSTUDIO_VERSION_SUFFIX', defaultValue: '0', description: 'RStudio Pro Suffix Version'
+    string name: 'LAUNCHER_VERSION', defaultValue: '2.4.0', description: 'Current Launcher version'
     string name: 'GIT_REVISION', defaultValue: 'main', description: 'Git revision to build'
     string name: 'BRANCH_NAME', defaultValue: 'main', description: 'Branch name to build'
     string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.'
@@ -40,7 +41,7 @@ pipeline {
         script {
           container.inside() {
             dir('docs/launcher/') {
-              git url: 'git@github.com:rstudio/launcher', credentialsId: 'github-rstudio-jenkins'
+              checkout changelog: false, poll: false, scm: [$class: 'GitSCM', branches: [[name: 'refs/tags/v${LAUNCHER_VERSION}']], userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: 'git@github.com:rstudio/launcher']]]
 
               sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
 
