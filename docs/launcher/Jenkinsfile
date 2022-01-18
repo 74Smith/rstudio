@@ -16,27 +16,31 @@ pipeline {
     string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.'
   }
 
-  agent {
-    dockerfile {
-      dir "docs/desktop"
-      additionalBuildArgs "--build-arg JENKINS_UID=\$(id -u jenkins) --build-arg JENKINS_GID=\$(id -g jenkins)"
-    }
-  }
-
   environment {
     rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}${RSTUDIO_VERSION_SUFFIX}"
   }
 
   stages {
+    stage('Prepare docs container') {
+      step([$class: 'WsCleanup'])
+      checkout scm
+      sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
+      container = pullBuildPush(image_name: 'jenkins/ide-launcher-docs', 
+                                docker_context: 'docs/desktop/', 
+                                build_args: jenkins_user_build_args())
+    }
+
     stage("Build and upload admin guide") {
       steps {
-        dir('docs/launcher/') {
-          git url: 'git@github.com:rstudio/launcher'
+        container.inside() {
+          dir('docs/launcher/') {
+            git url: 'git@github.com:rstudio/launcher'
 
-          sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
+            sh "launcher/src/cpp/job_launcher/docs/admin/build-book.sh ${rstudioVersion} _book"
 
-          sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
-          sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
+            sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
+            sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
+          }
         }
       }
     }
