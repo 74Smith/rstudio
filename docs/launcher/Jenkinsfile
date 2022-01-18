@@ -46,10 +46,10 @@ pipeline {
         script {
           container.inside() {
             dir('docs/launcher/') {
-              sh "src/cpp/job_launcher/docs/admin/build-book.sh \"${rstudioVersion}\" \"./book\""
+              sh "src/cpp/job_launcher/docs/admin/build-book.sh \"${rstudioVersion}\" \"_book\""
 
-              sh "aws s3 sync docs/launcher/book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
-              sh "aws s3 sync docs/launcher/book/ s3://docs.rstudio.com/job-launcher/latest/"
+              sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/${rstudioVersion}/"
+              sh "aws s3 sync docs/launcher/_book/ s3://docs.rstudio.com/job-launcher/latest/"
             }
           }
         }
