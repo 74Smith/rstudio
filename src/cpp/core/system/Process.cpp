@@ -36,7 +36,7 @@ namespace rstudio {
 namespace core {
 namespace system {
 
-bool s_enforceMainThreadScheduling = false;
+bool s_enableCallbacksRequireMainThread = false;
 
 const char* const kSmartTerm = "xterm-256color";
 const char* const kDumbTerm = "dumb";
@@ -404,14 +404,14 @@ bool ProcessSupervisor::wait(
    return true;
 }
 
-void setEnforceMainThreadScheduling(bool enforce)
+void setEnableCallbacksRequireMainThread(bool enabled)
 {
-   s_enforceMainThreadScheduling = enforce;
+   s_enableCallbacksRequireMainThread = enabled;
 }
 
-bool enforceMainThreadScheduling()
+bool enableCallbacksRequireMainThread()
 {
-   return s_enforceMainThreadScheduling;
+   return s_enableCallbacksRequireMainThread;
 }
 
 } // namespace system

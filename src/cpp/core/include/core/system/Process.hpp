@@ -442,9 +442,9 @@ private:
    boost::recursive_mutex mutex_;
 };
 
-bool enforceMainThreadScheduling();
+bool enableCallbacksRequireMainThread();
 
-void setEnforceMainThreadScheduling(bool enforce);
+void setEnableCallbacksRequireMainThread(bool enforce);
 
 } // namespace system
 } // namespace core

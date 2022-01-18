@@ -1017,7 +1017,7 @@ void AsyncChildProcess::poll()
 {
    // skip polling if we're not on the main thread,
    // and the process options request we run on the main thread only
-   if (enforceMainThreadScheduling() && options().callbacksRequireMainThread && !core::thread::isMainThread())
+   if (enableCallbacksRequireMainThread() && options().callbacksRequireMainThread && !core::thread::isMainThread())
    {
       LOG_DEBUG_MESSAGE("Skipping poll events for child process - not on main thread");
       return;
