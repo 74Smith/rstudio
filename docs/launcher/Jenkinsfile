@@ -27,9 +27,9 @@ pipeline {
     rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}${RSTUDIO_VERSION_SUFFIX}"
   }
 
-  node {
-    dir('docs/launcher/') {
-      stages {
+  stages {
+    node {
+      dir('docs/launcher/') {
         stage("Checkout the launcher repo") {
           git url: 'git@github.com:rstudio/launcher'
         }
