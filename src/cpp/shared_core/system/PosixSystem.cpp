@@ -216,6 +216,11 @@ Error temporarilyDropPrivileges(const User& in_user, const boost::optional<GidTy
    // init supplemental group list
    // NOTE: if porting to CYGWIN may need to call getgroups/setgroups
    // after initgroups -- more research required to confirm
+   // NOTE: We are intentionally specifying the user's primary group here
+   // regardless of whether an alternate group is provided. This so all of 
+   // the user's groups are maintained for the new process. Initializing
+   // with the alternate group results in the process running with only a single
+   // group.
    if (::initgroups(in_user.getUsername().c_str(), in_user.getGroupId()) < 0)
       return systemError(errno, ERROR_LOCATION);
 
@@ -255,6 +260,11 @@ Error temporarilyDropPrivileges(const User& in_user, const boost::optional<GidTy
    GidType targetGID = in_group.value_or(in_user.getGroupId());
 
    // init supplemental group list
+   // NOTE: We are intentionally specifying the user's primary group here
+   // regardless of whether an alternate group is provided. This so all of 
+   // the user's groups are maintained for the new process. Initializing
+   // with the alternate group results in the process running with only a single
+   // group.
    if (::initgroups(in_user.getUsername().c_str(), in_user.getGroupId()) < 0)
       return systemError(errno, ERROR_LOCATION);
 

@@ -2521,6 +2521,11 @@ Error permanentlyDropPriv(const std::string& newUsername, const std::string& new
    errno = 0;
 
    // supplemental group list
+   // NOTE: We are intentionally specifying the user's primary group here
+   // regardless of whether an alternate group is provided. This so all of 
+   // the user's groups are maintained for the new process. Initializing
+   // with the alternate group results in the process running with only a single
+   // group.
    if (::initgroups(user.getUsername().c_str(), user.getGroupId()) < 0)
       return systemError(errno, ERROR_LOCATION);
 
@@ -2585,6 +2590,11 @@ Error permanentlyDropPriv(const std::string& newUsername, const std::string& new
    GidType targetGID = groupOpt.value_or(user.getGroupId());
 
    // supplemental group list
+   // NOTE: We are intentionally specifying the user's primary group here
+   // regardless of whether an alternate group is provided. This so all of 
+   // the user's groups are maintained for the new process. Initializing
+   // with the alternate group results in the process running with only a single
+   // group.
    if (::initgroups(user.getUsername().c_str(), user.getGroupId()) < 0)
       return systemError(errno, ERROR_LOCATION);
 
