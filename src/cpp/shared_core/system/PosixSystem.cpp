@@ -22,7 +22,6 @@
  */
 
 #include <shared_core/system/PosixSystem.hpp>
-#include <iostream>
 #include <csignal>
 #include <grp.h>
 #include <ifaddrs.h>
