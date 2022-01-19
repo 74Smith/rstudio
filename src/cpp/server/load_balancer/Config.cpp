@@ -656,10 +656,9 @@ void Config::stopLocalNode()
    {
       // Declare dbConnection in a new block so it's freed before updateNodeStatus gets another one
       boost::shared_ptr<IConnection> dbConnection;
-      Error error = verifyConnection(&dbConnection, "init local node failed");
+      Error error = verifyConnection(&dbConnection, "Failed to stop local node in database");
       if (error)
       {
-         error.addProperty("description", "Could not insert stop local node in table");
          LOG_ERROR(error);
       }
       else
