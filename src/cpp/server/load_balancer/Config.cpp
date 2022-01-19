@@ -112,7 +112,7 @@ Error Config::read()
       if (dbError)
          return dbError;
 
-      if (server_core::database::getConnection()->driver() != database::Driver::Postgresql)
+      if (dbConnection->driver() != database::Driver::Postgresql)
       {
          if (configFile.exists())
          {
@@ -320,7 +320,7 @@ Error Config::read()
             LOG_INFO_MESSAGE("Attempting to initialize node from wwwHostName: " + wwwHostName);
          }
 
-         error = initLocalNode(wwwHostName);
+         error = initLocalNode(wwwHostName, dbConnection);
          if (error)
          {
             error.addProperty("description", kConfigErrorDescription);
@@ -431,7 +431,7 @@ Error Config::read()
 
          if (fileMode != FileMode::USER_READ_WRITE)
          {
-            error = updateNodeStatus(CookieInvalidPermissions);
+            error = updateNodeStatus(CookieInvalidPermissions, dbConnection);
             if (error)
                LOG_ERROR(error);
             return systemError(
@@ -451,7 +451,7 @@ Error Config::read()
                                      http::secure_cookie::getKey().length());
             if (std::to_string(hash) != cluster_.keyHash)
             {
-               error = updateNodeStatus(CookieInvalidHash);
+               error = updateNodeStatus(CookieInvalidHash, dbConnection);
                if (error)
                   LOG_ERROR(error);
                return Error(boost::system::errc::protocol_error,
@@ -463,7 +463,7 @@ Error Config::read()
       }
       else
       {
-         error = updateNodeStatus(CookieMissing);
+         error = updateNodeStatus(CookieMissing, dbConnection);
          if (error)
             LOG_ERROR(error);
          return systemError(
@@ -482,10 +482,10 @@ Error Config::read()
       if (localNode_.dbStatus == DbNodeStatus::Starting)
       {
          if (server::options().serverOffline())
-            error = updateNodeStatus(DbNodeStatus::Offline);
+            error = updateNodeStatus(DbNodeStatus::Offline, dbConnection);
          else
          {
-            error = updateNodeStatus(DbNodeStatus::Online);
+            error = updateNodeStatus(DbNodeStatus::Online, dbConnection);
 
             // schedule regular update to database to update Last Seen field
             std::string nodeId = localNode_.id;
@@ -524,14 +524,10 @@ Error Config::read()
    return Success();
 }
 
-Error Config::updateNodeStatus(const DbNodeStatus& status)
+Error Config::updateNodeStatus(const DbNodeStatus& status, boost::shared_ptr<IConnection> dbConnection)
 {
    localNode_.dbStatus = status;
-   boost::shared_ptr<IConnection> dbConnection;
-   Error error = verifyConnection(&dbConnection, "update node status failed");
-   if (error)
-      return error;
-   error = execAndProcessQuery(dbConnection, updateNodeStatusSQL(&localNode_));
+   Error error = execAndProcessQuery(dbConnection, updateNodeStatusSQL(&localNode_));
    if (error)
    {
       error.addProperty("description", "Could not update node status to " +
@@ -658,7 +654,15 @@ void Config::stopLocalNode()
 {
    LOCK_MUTEX(mutex_)
    {
-      config().updateNodeStatus(DbNodeStatus::Offline);
+      // Declare dbConnection in a new block so it's freed before updateNodeStatus gets another one
+      boost::shared_ptr<IConnection> dbConnection;
+      Error error = verifyConnection(&dbConnection, "Failed to stop local node in database");
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+         config().updateNodeStatus(DbNodeStatus::Offline, dbConnection);
    }
    END_LOCK_MUTEX
 }
@@ -813,12 +817,8 @@ Error Config::updateCluster(const Cluster& cluster, boost::shared_ptr<database::
    return Success();
 }
 
-Error Config::initLocalNode(const std::string& wwwHostName)
+Error Config::initLocalNode(const std::string& wwwHostName, boost::shared_ptr<IConnection> dbConnection)
 {
-   boost::shared_ptr<IConnection> dbConnection;
-   Error error = verifyConnection(&dbConnection, "init local node failed");
-   if (error)
-      return error;
    if (!localNodeInitialized(wwwHostName, dbConnection))
    {
       if (!clusterInitialized(dbConnection))
@@ -853,9 +853,9 @@ Error Config::initLocalNode(const std::string& wwwHostName)
    {
       Error error;
       if (!server::options().serverOffline())
-         error = updateNodeStatus(DbNodeStatus::Starting);
+         error = updateNodeStatus(DbNodeStatus::Starting, dbConnection);
       else // update status, just in case 
-         error = updateNodeStatus(DbNodeStatus::Offline);
+         error = updateNodeStatus(DbNodeStatus::Offline, dbConnection);
 
       if (error)
          return error;
@@ -869,7 +869,7 @@ Error Config::initLocalNode(const std::string& wwwHostName)
          // update it to reflect a generic resolve failure
          if (localNode_.dbStatus == DbNodeStatus::Starting)
             localNode_.dbStatus = DbNodeStatus::FailedToResolve;
-         updateNodeStatus(localNode_.dbStatus);
+         updateNodeStatus(localNode_.dbStatus, dbConnection);
          return error;
       }
 
