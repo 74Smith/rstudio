@@ -98,29 +98,29 @@ namespace core {
 namespace system {
 
 namespace {
-   
+
 int signalForType(SignalType type)
 {
    switch(type)
    {
       case SigInt:
          return SIGINT;
-         
+
       case SigHup:
          return SIGHUP;
 
       case SigAbrt:
          return SIGABRT;
-         
+
       case SigSegv:
          return SIGSEGV;
-         
+
       case SigIll:
          return SIGILL;
-         
+
       case SigUsr1:
          return SIGUSR1;
-         
+
       case SigUsr2:
          return SIGUSR2;
 
@@ -132,7 +132,7 @@ int signalForType(SignalType type)
 
       case SigTerm:
          return SIGTERM;
-         
+
       default:
          return -1;
    }
@@ -167,11 +167,11 @@ Error realPath(const std::string& path, FilePath* pRealPath)
       error.addProperty("path", path);
       return error;
    }
-   
+
   *pRealPath = FilePath(realPath);
    return Success();
 }
-     
+
 void initHook()
 {
 }
@@ -188,31 +188,31 @@ Error findProgramOnPath(const std::string& program,
       int fd = ::open(path.c_str(), 0);
       if (fd == -1)
          continue;
-      
+
       // clean up when we're done
       BOOST_SCOPE_EXIT( (&fd) )
       {
          ::close(fd);
       }
       BOOST_SCOPE_EXIT_END;
-      
+
       // confirm that it's a regular file
       struct stat sb;
       int status = ::fstatat(fd, program.c_str(), &sb, 0);
       if (status == -1)
          continue;
-      
+
       bool isRegularFile = S_ISREG(sb.st_mode);
       if (!isRegularFile)
          continue;
-      
+
       // confirm that it's executable
       // note that we use AT_EACCESS to ensure checks are done using
       // the effective user id
       status = ::faccessat(fd, program.c_str(), X_OK, AT_EACCESS);
       if (status == -1)
          continue;
-      
+
       // all checks passed; return full path
       *pProgramPath = FilePath(path).completeChildPath(program);
       return Success();
@@ -307,7 +307,7 @@ void registerSighupHandler(const boost::function<void()>& sighupHandler)
 {
    s_sighupHandler = sighupHandler;
 }
-   
+
 Error ignoreTerminalSignals()
 {
    ExecBlock ignoreBlock;
@@ -318,7 +318,7 @@ Error ignoreTerminalSignals()
       (boost::bind(posix::ignoreSignal, SIGTTIN));
    return ignoreBlock.execute();
 }
-      
+
 Error ignoreChildExits()
 {
 #if defined(HAVE_SA_NOCLDWAIT) // POSIX compliant
@@ -331,11 +331,11 @@ Error ignoreChildExits()
 #else // other systems
    if (::signal(SIGCHLD, SIG_IGN) == SIG_ERR)
       return systemError(errno, ERROR_LOCATION);
-#endif // NO_CLDWAIT   
-   
+#endif // NO_CLDWAIT
+
    return Success();
 }
-   
+
 namespace {
 
 void handleSIGCHLD(int sig)
@@ -345,9 +345,9 @@ void handleSIGCHLD(int sig)
    {
    }
 }
-   
+
 }
-   
+
 Error reapChildren()
 {
    // setup signal handler
@@ -356,7 +356,7 @@ Error reapChildren()
    sa.sa_handler = handleSIGCHLD;
    sigemptyset(&sa.sa_mask);
    sa.sa_flags = SA_RESTART;
-   
+
    // install it
    int result = ::sigaction(SIGCHLD, &sa, nullptr);
    if (result != 0)
@@ -364,9 +364,9 @@ Error reapChildren()
    else
       return Success();
 }
-   
 
-   
+
+
 // SignalBlocker -- block signals in a scope
 //
 // NOTE: boost has a portable signal_blocker class however we don't use it b/c:
@@ -383,38 +383,38 @@ struct SignalBlocker::Impl
    Impl() : blocked(false) {}
    bool blocked;
    sigset_t oldMask;
-   
+
    Error block(sigset_t* pBlockMask)
    {
       // install mask
       int result = ::pthread_sigmask(SIG_BLOCK, pBlockMask, &oldMask);
       if (result != 0)
          return systemError(result, ERROR_LOCATION);
-      
+
       // set restore bit and return success
       blocked = true;
       return Success();
    }
 };
-   
+
 SignalBlocker::SignalBlocker()
    : pImpl_(new Impl())
 {
 }
-   
-   
+
+
 Error SignalBlocker::block(SignalType signal)
 {
    // get signal
    int sig = signalForType(signal);
    if (sig < 0)
       return systemError(EINVAL, ERROR_LOCATION);
-   
+
    // create a mask for blocking the signal
    sigset_t blockMask;
    sigemptyset(&blockMask);
    sigaddset(&blockMask, sig);
-   
+
    // block
    return pImpl_->block(&blockMask);
 }
@@ -424,11 +424,11 @@ Error SignalBlocker::blockAll()
    // create mask to block all signals
    sigset_t blockMask;
    sigfillset(&blockMask);
-   
+
    // block
    return pImpl_->block(&blockMask);
 }
-      
+
 SignalBlocker::~SignalBlocker()
 {
    try
@@ -445,7 +445,7 @@ SignalBlocker::~SignalBlocker()
    {
    }
 }
-   
+
 Error clearSignalMask()
 {
    int result = signal_safe::clearSignalMask();
@@ -454,33 +454,33 @@ Error clearSignalMask()
    else
       return Success();
 }
-   
+
 Error handleSignal(SignalType signal, void (*handler)(int))
 {
    int sig = signalForType(signal);
    if (sig < 0)
       return systemError(EINVAL, ERROR_LOCATION);
-   
+
    ::signal(sig, handler);
-   
+
    return Success();
 }
-   
+
 core::Error ignoreSignal(SignalType signal)
 {
    int sig = signalForType(signal);
    if (sig < 0)
       return systemError(EINVAL, ERROR_LOCATION);
-   
+
    return posix::ignoreSignal(sig);
-}   
+}
 
 
 Error useDefaultSignalHandler(SignalType signal)
 {
    int sig = signalForType(signal);
    if (sig < 0)      return systemError(EINVAL, ERROR_LOCATION);
-   
+
    struct sigaction sa;
    ::memset(&sa, 0, sizeof sa);
    sa.sa_handler = SIG_DFL;
@@ -878,11 +878,11 @@ void setStandardStreamsToDevNull()
 }
 
 
-bool isHiddenFile(const FilePath& filePath) 
+bool isHiddenFile(const FilePath& filePath)
 {
    std::string filename = filePath.getFilename();
    return (!filename.empty() && (filename[0] == '.'));
-}  
+}
 
 bool isHiddenFile(const FileInfo& fileInfo)
 {
@@ -910,12 +910,12 @@ bool isReadOnly(const FilePath& filePath)
       return false;
    }
 }
-   
+
 bool stderrIsTerminal()
 {
    return ::isatty(STDERR_FILENO) == 1;
 }
-      
+
 bool stdoutIsTerminal()
 {
    return ::isatty(STDOUT_FILENO) == 1;
@@ -1900,7 +1900,7 @@ Error processInfo(const std::string& process, std::vector<ProcessInfo>* pInfo, b
    for (const std::string& line : lines)
    {
       if (line.empty()) continue;
-       
+
       std::vector<std::string> lineInfo;
       boost::algorithm::split(lineInfo,
                               line,
@@ -2444,11 +2444,28 @@ bool effectiveUserIsRoot()
 Error temporarilyDropPriv(const std::string& newUsername,
                           bool chownLogDir)
 {
+   return temporarilyDropPriv(newUsername, "", chownLogDir);
+}
+
+Error temporarilyDropPriv(const std::string& newUsername,
+                          const std::string& newGroupname,
+                          bool chownLogDir)
+{
    // get user info
    User user;
    Error error = User::getUserFromIdentifier(newUsername, user);
    if (error)
       return error;
+
+   // get group info if one was provided
+   boost::optional<GidType> groupOpt;
+   if (!newGroupname.empty()) {
+      group::Group group;
+      error = group::groupFromName(newGroupname, &group);
+      if (error)
+         return error;
+      groupOpt = group.groupId;
+   }
 
    // before changing the process user, ensure it becomes the new
    // owner of any file logs so we can ensure that we can keep writing to them
@@ -2457,7 +2474,7 @@ Error temporarilyDropPriv(const std::string& newUsername,
    // can create new log files after giving up root privilege
    core::log::refreshAllLogDestinations(core::log::RefreshParams{ user, chownLogDir });
 
-   return posix::temporarilyDropPrivileges(user);
+   return posix::temporarilyDropPrivileges(user, groupOpt);
 }
 
 Error restorePriv()
@@ -2470,13 +2487,30 @@ Error restorePriv()
 
 Error permanentlyDropPriv(const std::string& newUsername)
 {
+   return permanentlyDropPriv(newUsername, "");
+}
+
+Error permanentlyDropPriv(const std::string& newUsername, const std::string& newGroupname)
+{
    // get user info
    User user;
    Error error = User::getUserFromIdentifier(newUsername, user);
    if (error)
       return error;
 
-   // Refresh the destinations without providing a user since we are have the parent processes's file destinations 
+   // get group info if one was provided
+   boost::optional<GidType> groupOpt;
+   if (!newGroupname.empty()) {
+      group::Group group;
+      error = group::groupFromName(newGroupname, &group);
+      if (error)
+         return error;
+      groupOpt = group.groupId;
+   }
+
+   GidType targetGID = groupOpt.value_or(user.getGroupId());
+
+   // Refresh the destinations without providing a user since we are have the parent processes's file destinations
    // and don't want to change the ownership of the log files to newUsername. We do still want to make sure we are set up to log in case
    // there are errors before we call ::execve - in particular, for syslog
    core::log::refreshAllLogDestinations();
@@ -2485,17 +2519,17 @@ Error permanentlyDropPriv(const std::string& newUsername)
    errno = 0;
 
    // supplemental group list
-   if (::initgroups(user.getUsername().c_str(), user.getGroupId()) < 0)
+   if (::initgroups(user.getUsername().c_str(), targetGID) < 0)
       return systemError(errno, ERROR_LOCATION);
 
    // set group
-   if (::setresgid(user.getGroupId(), user.getGroupId(), user.getGroupId()) < 0)
+   if (::setresgid(targetGID, targetGID, targetGID) < 0)
       return systemError(errno, ERROR_LOCATION);
    // verify
    gid_t rgid, egid, sgid;
    if (::getresgid(&rgid, &egid, &sgid) < 0)
       return systemError(errno, ERROR_LOCATION);
-   if (rgid != user.getGroupId() || egid != user.getGroupId() || sgid != user.getGroupId())
+   if (rgid != targetGID || egid != targetGID || sgid != targetGID)
       return systemError(EACCES, ERROR_LOCATION);
 
    // set user
@@ -2521,6 +2555,11 @@ namespace {
 
 Error permanentlyDropPriv(const std::string& newUsername)
 {
+   return permanentlyDropPriv(newUsername, "");
+}
+
+Error permanentlyDropPriv(const std::string& newUsername, const std::string& newGroupname)
+{
    // clear error state
    errno = 0;
 
@@ -2530,15 +2569,27 @@ Error permanentlyDropPriv(const std::string& newUsername)
    if (error)
       return error;
 
+   // get group info if one was provided
+   boost::optional<GidType> groupOpt;
+   if (!newGroupname.empty()) {
+      group::Group group;
+      error = group::groupFromName(newGroupname, &group);
+      if (error)
+         return error;
+      groupOpt = group.groupId;
+   }
+
+   GidType targetGID = groupOpt.value_or(user.getGroupId());
+
    // supplemental group list
-   if (::initgroups(user.getUsername().c_str(), user.getGroupId()) < 0)
+   if (::initgroups(user.getUsername().c_str(), targetGID) < 0)
       return systemError(errno, ERROR_LOCATION);
 
    // set group
-   if (::setregid(user.getGroupId(), user.getGroupId()) < 0)
+   if (::setregid(targetGID, targetGID) < 0)
       return systemError(errno, ERROR_LOCATION);
    // verify
-   if (::getgid() != user.getGroupId() || ::getegid() != user.getGroupId())
+   if (::getgid() != targetGID || ::getegid() != targetGID)
       return systemError(EACCES, ERROR_LOCATION);
 
    // set user
@@ -2562,4 +2613,3 @@ Error restoreRoot()
 } // namespace system
 } // namespace core
 } // namespace rstudio
-
