@@ -2444,7 +2444,7 @@ bool effectiveUserIsRoot()
 Error temporarilyDropPriv(const std::string& newUsername,
                           bool chownLogDir)
 {
-   return temporarilyDropPriv(newUsername, "", chownLogDir);
+   return temporarilyDropPriv(newUsername, std::string(), chownLogDir);
 }
 
 Error temporarilyDropPriv(const std::string& newUsername,
@@ -2459,7 +2459,8 @@ Error temporarilyDropPriv(const std::string& newUsername,
 
    // get group info if one was provided
    boost::optional<GidType> groupOpt;
-   if (!newGroupname.empty()) {
+   if (!newGroupname.empty())
+   {
       group::Group group;
       error = group::groupFromName(newGroupname, &group);
       if (error)
@@ -2487,7 +2488,7 @@ Error restorePriv()
 
 Error permanentlyDropPriv(const std::string& newUsername)
 {
-   return permanentlyDropPriv(newUsername, "");
+   return permanentlyDropPriv(newUsername, std::string());
 }
 
 Error permanentlyDropPriv(const std::string& newUsername, const std::string& newGroupname)
@@ -2500,7 +2501,8 @@ Error permanentlyDropPriv(const std::string& newUsername, const std::string& new
 
    // get group info if one was provided
    boost::optional<GidType> groupOpt;
-   if (!newGroupname.empty()) {
+   if (!newGroupname.empty())
+   {
       group::Group group;
       error = group::groupFromName(newGroupname, &group);
       if (error)
@@ -2555,7 +2557,7 @@ namespace {
 
 Error permanentlyDropPriv(const std::string& newUsername)
 {
-   return permanentlyDropPriv(newUsername, "");
+   return permanentlyDropPriv(newUsername, std::string());
 }
 
 Error permanentlyDropPriv(const std::string& newUsername, const std::string& newGroupname)
@@ -2571,7 +2573,8 @@ Error permanentlyDropPriv(const std::string& newUsername, const std::string& new
 
    // get group info if one was provided
    boost::optional<GidType> groupOpt;
-   if (!newGroupname.empty()) {
+   if (!newGroupname.empty())
+   {
       group::Group group;
       error = group::groupFromName(newGroupname, &group);
       if (error)
