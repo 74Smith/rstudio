@@ -206,7 +206,7 @@ Error restorePrivileges()
    return Success();
 }
 
-Error temporarilyDropPrivileges(const User& in_user, const boost::optional<GidType> in_group)
+Error temporarilyDropPrivileges(const User& in_user, const boost::optional<GidType>& in_group)
 {
    // clear error state
    errno = 0;
@@ -247,7 +247,7 @@ Error restorePrivileges()
    return restorePrivilegesImpl(s_privUid);
 }
 
-Error temporarilyDropPrivileges(const User& in_user, const boost::optional<GidType> in_group)
+Error temporarilyDropPrivileges(const User& in_user, const boost::optional<GidType>& in_group)
 {
    // clear error state
    errno = 0;

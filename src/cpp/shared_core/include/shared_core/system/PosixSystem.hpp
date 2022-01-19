@@ -189,7 +189,7 @@ Error restorePrivileges();
  *
  * @return Success if privileges could be dropped to the requested user and group; Error otherwise.
  */
-Error temporarilyDropPrivileges(const User& in_user, const boost::optional<GidType> in_group);
+Error temporarilyDropPrivileges(const User& in_user, const boost::optional<GidType>& in_group);
 
 } // namespace posix
 } // namespace system
