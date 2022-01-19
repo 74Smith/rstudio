@@ -105,9 +105,11 @@ private:
    bool clusterInitialized(boost::shared_ptr<database::IConnection> dbConnection);
    core::Error updateCluster(const Cluster& cluster, boost::shared_ptr<database::IConnection> dbConnection);
 
-   core::Error initLocalNode(const std::string& wwwHostName);
+   core::Error initLocalNode(const std::string& wwwHostName,
+                             boost::shared_ptr<database::IConnection> dbConnection);
    bool localNodeInitialized(const std::string& wwwHostName, boost::shared_ptr<database::IConnection> dbConnection);
-   core::Error updateNodeStatus(const DbNodeStatus& status);
+   core::Error updateNodeStatus(const DbNodeStatus& status,
+                                boost::shared_ptr<database::IConnection> dbConnection);
 
    mutable boost::mutex mutex_;
    Cluster cluster_;
