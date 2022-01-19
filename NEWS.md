@@ -50,6 +50,7 @@
 * Fixed shortcut conflict on German keyboard (#9276)
 * Removed some unnecessary warnings in the RStudio VS Code Extension when using Dash (Ext #98)
 * Added a link to a help article about using VS Code Sessions in RSTudio Workbench
+* Add a -G option to `rsandbox` to allow configuring the effective group of the process (#3214)
 
 #### R
 
