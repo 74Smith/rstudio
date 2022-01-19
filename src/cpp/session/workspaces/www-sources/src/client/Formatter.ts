@@ -103,6 +103,13 @@ export default class Formatter {
    public formatTime(inSeconds = false, locale?: string): (ms: number | string) => string {
      // convert fractional seconds to ms
      return ms => {
+       // return early if the input is nothing
+       if (typeof ms === 'undefined') {
+         return '';
+       } else if (typeof ms === 'string' && !ms) {
+         return '';
+       }
+
        const now = new Date();
        // attempt to convert the input to a number
        const timestamp = Number(ms);
