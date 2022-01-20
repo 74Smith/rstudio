@@ -16,7 +16,7 @@
          font-weight: bold;
       }
 
-      .red {
+      .ltgrey {
          color: hsl(0deg, 10%, 50%);
       }
    </ui:style>
@@ -24,7 +24,7 @@
       <g:Label styleName="{style.header}" text="Script Paths"></g:Label>
       <rw:FileChooserTextBox styleName="{style.spaced}" ui:field="file_"></rw:FileChooserTextBox>
       <rw:DirectoryChooserTextBox styleName="{style.spaced}" ui:field="dir_"></rw:DirectoryChooserTextBox>
-      <g:Label styleName="{style.red}" ui:field="rVersionWarning_"></g:Label>
+      <g:Label styleName="{style.ltgrey}" ui:field="rVersionWarning_"></g:Label>
       <ra:RVersionSelectWidget styleName="{style.spaced}" ui:field="rVersion_"></ra:RVersionSelectWidget>
       <rw:TextBoxWithButton ui:field="rHome_"></rw:TextBoxWithButton>
    </g:VerticalPanel>
