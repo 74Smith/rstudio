@@ -28,7 +28,7 @@ cd docs/server
 docker build --tag rstudio/docs .
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
 
-cmake -E env RSTUDIO_BUILD_TYPE=TESTING RSTUDIO_VERSION_MAJOR=2021-08 RSTUDIO_VERSION_MINOR=0 RSTUDIO_VERSION_PATCH=291 RSTUDIO_VERSION_SUFFIX=420 cmake .
+RSTUDIO_BUILD_TYPE=Dev RSTUDIO_VERSION_MAJOR=2022 RSTUDIO_VERSION_MINOR=02 RSTUDIO_VERSION_PATCH=0 RSTUDIO_VERSION_SUFFIX=-dev+999.pro1 cmake .
 ```
 Note that the `cmake` command needs to be run in the `docs/server` folder.
 
