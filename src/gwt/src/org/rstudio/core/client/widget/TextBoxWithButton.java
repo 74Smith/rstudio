@@ -177,7 +177,7 @@ public class TextBoxWithButton extends Composite
       useDefaultValue_ = useDefaultValue;
    }
 
-   public void setPlaceholder(String text) 
+   public void setPlaceholder(String text)
    {
       textBox_.getElement().setPropertyString("placeholder", text);
    }
