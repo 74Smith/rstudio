@@ -98,6 +98,8 @@ interface LaunchInput {
 interface LaunchSpec {
    cluster: string;
    container_image: string;
+   default_image: string;
+   container_images: string[];
    placement_constraints: Array<PlacementConstraint>;
    queues: Array<string>;
    name: string;

@@ -25,6 +25,8 @@ public class LaunchSpec
 {
    public String cluster;
    public String container_image;
+   public String default_image;
+   public String[] container_images;
    public PlacementConstraint[] placement_constraints;
    public String[] queues;
    public String name;

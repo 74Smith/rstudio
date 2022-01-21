@@ -58,6 +58,10 @@ var ImageControl = (function (_super) {
         this.select = document.createElement('select');
         this.select.className = this.uiOptions.select_class;
         this.select.id = this.controlId;
+        this.select.addEventListener("change", function () {
+            var _a;
+            (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, _this.select.value);
+        });
         if (!this.defaultImage) {
             var def = document.createElement('option');
             def.value = "";
@@ -72,8 +76,11 @@ var ImageControl = (function (_super) {
             if (val.image === this.defaultImage) {
                 option.selected = true;
                 option.text += " (default)";
+                this.select.insertBefore(option, this.select.firstElementChild);
             }
-            this.select.add(option);
+            else {
+                this.select.add(option);
+            }
         }
         if (this.allowUnknown) {
             var other = document.createElement('option');
@@ -553,7 +560,8 @@ var LauncherUI = (function () {
         if (csrfToken !== "") {
             xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
         }
-        xhr.onload = function (evt) {
+        xhr.onload = function () {
+            var _a;
             var result = null;
             try {
                 result = JSON.parse(xhr.responseText);
@@ -570,15 +578,19 @@ var LauncherUI = (function () {
             }
             try {
                 _this.renderUI(result, _this.uiOptions);
+                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
             }
             catch (e) {
                 _this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
             }
         };
-        xhr.onerror = function (evt) {
+        xhr.onerror = function () {
             _this.host.innerText = xhr.statusText;
         };
         xhr.send(JSON.stringify({ method: "get_info" }));
+    };
+    LauncherUI.prototype.setOnLaunchSpecModified = function (value) {
+        this.onLaunchSpecModified = value;
     };
     LauncherUI.prototype.renderError = function (error) {
         this.host.innerHTML = "";
@@ -611,7 +623,7 @@ var LauncherUI = (function () {
         nameControl.addControl(nameHost);
         form.appendChild(nameControl.host);
         var dirty = false;
-        nameInput.addEventListener("keypress", function (evt) {
+        nameInput.addEventListener("keypress", function () {
             dirty = true;
         });
         var workbenchControl = new LabeledFormControl(this.uiOptions, "Editor");
@@ -632,6 +644,7 @@ var LauncherUI = (function () {
         }
         nameInput.value = this.input.default_names[0];
         this.workbench.addEventListener("change", function (evt) {
+            var _a;
             if (dirty) {
                 return;
             }
@@ -639,6 +652,7 @@ var LauncherUI = (function () {
             nameInput.value = _this.input.default_names[target.selectedIndex] || _this.input.default_names[0];
             _this.populateAvailableClusters(_this.input.workbenches[target.selectedIndex]);
             _this.showClusterOptions(_this.cluster.selectedIndex);
+            (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
         });
         var index = this.input.workbenches.indexOf("RStudio");
         if (index == -1) {
@@ -656,8 +670,10 @@ var LauncherUI = (function () {
         this.cluster.id = clusterControl.controlId;
         this.cluster.className = this.uiOptions.select_class;
         this.populateAvailableClusters(workbenchName);
-        this.cluster.addEventListener("change", function (evt) {
+        this.cluster.addEventListener("change", function () {
+            var _a;
             _this.showClusterOptions(_this.cluster.selectedIndex);
+            (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
         });
         clusterHost.appendChild(this.cluster);
         clusterControl.addControl(clusterHost);
@@ -723,6 +739,7 @@ var LauncherUI = (function () {
         }
     };
     LauncherUI.prototype.showClusterOptions = function (index) {
+        var _this = this;
         this.options.innerHTML = "";
         this.image = null;
         this.limits = new Array();
@@ -825,6 +842,10 @@ var LauncherUI = (function () {
             }
             var control = new ImageControl(availableImages, defaultImage, cluster.allowUnknownImages);
             this.image = control;
+            this.image.onChange = function () {
+                var _a;
+                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+            };
             this.options.appendChild(control.make(this.uiOptions));
             if (this.resuming()) {
                 control.set(this.input.launch_spec.container_image);
@@ -868,9 +889,13 @@ var LauncherUI = (function () {
         }
         if (this.image) {
             spec.container_image = this.image.value();
+            spec.default_image = this.image.defaultImage;
+            spec.container_images = this.image.images.map(function (img) { return img.image; });
         }
         else {
             spec.container_image = "";
+            spec.default_image = "";
+            spec.container_images = [""];
         }
         return spec;
     };
