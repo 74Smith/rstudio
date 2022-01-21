@@ -52,6 +52,8 @@ void handleAclHelperResult(
       LOG_WARNING_MESSAGE("Received error output from ACL helper binary: "+
             result.stdErr);
    }
+   else
+      LOG_DEBUG_MESSAGE("ACL helper success with output: " + result.stdOut);
 
    // pass the result back to the session
    pConnection->response().setBody(result.stdOut);
@@ -124,6 +126,8 @@ void aclRequestHandler(
 
    core::system::ProcessOptions options;
    options.threadSafe = true;
+
+   LOG_DEBUG_MESSAGE("Running acls helper: " + aclsHelperPath.getAbsolutePath() + " " + args[0] + " " + sharingRootDir + " body: " + request.body());
 
    error = supervisor().runProgram(
             aclsHelperPath.getAbsolutePath(),

@@ -183,6 +183,7 @@ public class ElementIds
 
    public final static String PACKAGE_MANAGEMENT_PREFS = "package_management_prefs";
    public final static String PACKAGE_DEVELOPMENT_PREFS = "package_development_prefs";
+   public final static String PACKAGE_CPP_PREFS = "package_cpp_prefs";
 
    public final static String TERMINAL_GENERAL_PREFS = "terminal_general_prefs";
    public final static String TERMINAL_CLOSING_PREFS = "terminal_closing_prefs";
@@ -239,6 +240,8 @@ public class ElementIds
    public static String getNewRmdTemplateLabel() { return getElementId(NEW_RMD_TEMPLATE_LABEL); }
    public final static String NEW_RMD_TEMPLATE = "new_rmd_template";
    public static String getNewRmdTemplate() { return getElementId(NEW_RMD_TEMPLATE); }
+   public final static String NEW_RMD_AUTO_DATE = "new_rmd_auto_date";
+   public static String getNewRmdAutoDate() { return getElementId(NEW_RMD_AUTO_DATE); }
 
    // RmdTemplateChooser
    public final static String RMD_TEMPLATE_CHOOSER_NAME = "rmd_template_chooser_name";

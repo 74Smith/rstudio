@@ -88,8 +88,8 @@ case "$IMAGE_SHORT" in
       CONTAINER_OS="centos7"
       CONTAINER_ARCH="x86_64"
       ;;
-   centos8)
-      CONTAINER_OS="centos8"
+   rhel8)
+      CONTAINER_OS="rhel8"
       CONTAINER_ARCH="x86_64"
       ;;
    opensuse)
@@ -118,7 +118,7 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "bionic"
     echo -e "xenial"
     echo -e "centos7"
-    echo -e "centos8"
+    echo -e "rhel8"
     echo -e "opensuse"
     echo -e "opensuse15"
     echo -e "debian9"
