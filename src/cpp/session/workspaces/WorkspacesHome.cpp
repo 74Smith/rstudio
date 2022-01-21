@@ -425,7 +425,8 @@ private:
 
       // get username and hostPageUrl
       const http::Request& request = pendingRequests_[0]->request();
-      std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+      // Use the system username here, not the display username since that's what's returned in the job metadata
+      std::string username = core::system::username();
       std::string hostPageUrl = request.headerValue("referer");
 
       // establish the lastUpdate_ time
@@ -1031,8 +1032,8 @@ void shutdownSessionsRequestHandler(
    // get the sessions to shutdown
    std::string sessionIds = request.queryParamValue("sessionIds");
 
-   // get the username from the request for logging and interacting with the session
-   std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+   // get the current user's system username, not the display username from the request since this is used in getUserFromIdentifier later
+   std::string username = core::system::username();
 
    if (shouldSendDistributedEvent())
    {
@@ -1077,8 +1078,8 @@ void killSessionsRequestHandler(boost::shared_ptr<http::AsyncConnection> pConnec
    // get the sessions to kill
    std::string sessionIds = request.queryParamValue("sessionIds");
 
-   // get the username from the request for logging and interacting with the session
-   std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+   // get the current user's system username, not the display username from the request since this is used in getUserFromIdentifier later
+   std::string username = core::system::username();
 
    if (shouldSendDistributedEvent())
    {
