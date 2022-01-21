@@ -24,11 +24,11 @@ Options& options()
    static Options instance;
    return instance;
 }
-   
+
 ProgramStatus Options::read(int argc, char * const argv[])
 {
    using namespace boost::program_options;
-   
+
    // sandbox options
    std::vector<std::string> mounts;
    options_description sandbox("sandbox");
@@ -36,6 +36,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("username,U",
           value<std::string>(&username_),
           "switch to username in sandbox")
+          ("groupname,G",
+          value<std::string>(&groupname_)
+                     ->default_value(""),
+          "set the effective group in sandbox")
          ("pam-profile,P",
           value<std::string>(&pamProfile_)
                      ->default_value(""),
@@ -63,7 +67,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    program_options::OptionsDescription optionsDesc("rsandbox");
    optionsDesc.commandLine.add(sandbox);
    optionsDesc.positionalOptions.add("command", -1);
-   
+
    // read options
    ProgramStatus status = rstudio::core::program_options::read(optionsDesc,
                                                       argc,
