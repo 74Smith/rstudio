@@ -453,7 +453,7 @@ TEST_CASE("PermanentlyDropPrivPrimaryTests", "[requiresRoot]")
    }
 
    test_that("permanentlyDropPriv uses primary group")
-   {         
+   {
       // drop privs to the unprivileged user
       Error error = permanentlyDropPriv(s_testUser.getUsername().c_str());
       expect_true(error == Success());
