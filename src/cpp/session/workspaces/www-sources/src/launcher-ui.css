@@ -1,0 +1,32 @@
+div.launcher-ui label.control-label {
+  margin-bottom: 0.5em;
+}
+
+div.launcher-ui fieldset {
+  margin-top: 1em;
+}
+
+div.launcher-ui legend.options {
+  margin-bottom: 0.5em;
+  font-size: 11pt;
+  position: relative;
+}
+
+div.launcher-ui legend.options::after {
+  content: "";
+  font-size: 11pt;
+  position: absolute;
+  height: 1px;
+  color: transparent;
+  background-color: var(--grey83);
+  top: calc(50% - 1px);
+  right: 0;
+  left: 9ch;
+}
+
+
+div.launcher-ui .input-group {
+  align-items: center;
+  gap: 1ch;
+}
+

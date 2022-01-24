@@ -98,7 +98,9 @@ const session1: ISession = {
     'queues' : [
     ],
     'resource_limits' : [
-    ]
+    ],
+    'default_image': '',
+    'container_images': []
   },
   'project_id' : 'none',
   'r_version' : '3.2.3',
