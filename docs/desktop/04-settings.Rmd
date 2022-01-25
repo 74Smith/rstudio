@@ -32,7 +32,7 @@ User preferences set in the RStudio IDE's *Global Options* dialog can also be se
 
 By default, RStudio Server asks to save the workspace after the R session ends, and it always loads the workspace when starting a new session. Some organizations prefer to disable this behavior in order to discourage users from accumulating too much ad-hoc state. To do so, set the following:
 
-*%PROGRAMDATA%\RStudio\rstudio-prefs.json*
+*%PROGRAMDATA%\\RStudio\\rstudio-prefs.json*
 ```json
 {
     "save_workspace": "never",
