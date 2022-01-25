@@ -16,7 +16,9 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 
+import org.rstudio.core.client.widget.VerticalFlexPanel;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.SessionServer;
@@ -26,14 +28,17 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.Container;
 import org.rstudio.studio.client.launcher.model.EnvironmentValue;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 
+import com.google.gwt.user.client.ui.SimplePanel;
 import com.google.gwt.user.client.ui.Widget;
 
 import java.util.ArrayList;
@@ -105,8 +110,12 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       {
          jobName = JobLauncherDialog.computeSelectionJobName(scriptPath.getPath());
       }
+
       envControls_ = new JobLauncherEnvironmentControls(browseButtonDisabled, rVersionsInfo);
       clusterControls_ = new JobLauncherClusterControls(jobName, rpcUrlPrefix);
+
+      infoContainer_ = new SimplePanel();
+      infoContainer_.getElement().getStyle().setOpacity(0.5);
 
       if (scriptPath != null)
          envControls_.setScriptPath(scriptPath);
@@ -121,6 +130,58 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       user_ = userName;
 
       setOkButtonCaption("Start");
+
+      LaunchSpec sessionLaunchSpec = null;
+      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters() != null) 
+      {
+         sessionLaunchSpec = AdaptObject.asLaunchSpec(
+               RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters()
+               );
+
+      }
+      updateLaunchSpec(sessionLaunchSpec);
+      
+   }
+
+   private void updateLaunchSpec(LaunchSpec sessionLaunchSpec) 
+   {
+
+      // build info html
+      SafeHtmlBuilder sb = new SafeHtmlBuilder();
+      sb.appendHtmlConstant("<div>Current Environment</div>");
+      sb.appendHtmlConstant("<div style='display: flex'>");
+      sb.appendHtmlConstant("<div style='width: 1em'></div>");
+
+      sb.appendHtmlConstant("<div>");
+      if (sessionLaunchSpec == null)
+      {
+         sb.appendHtmlConstant("<div>No cluster</div>");
+      }
+      else 
+      {
+         if (!StringUtil.isNullOrEmpty(sessionLaunchSpec.container_image))
+         {
+            sb.appendHtmlConstant("<div>");
+            sb.appendEscaped(sessionLaunchSpec.cluster);
+            sb.appendHtmlConstant("</div>");
+         }
+
+         if (!StringUtil.isNullOrEmpty(sessionLaunchSpec.container_image))
+         {
+            sb.appendHtmlConstant("<div>");
+            sb.appendEscaped(sessionLaunchSpec.container_image);
+            sb.appendHtmlConstant("</div>");
+         }
+      }
+
+      sb.appendHtmlConstant("<div>");
+      sb.appendEscaped("R " + RStudioGinjector.INSTANCE.getSession().getSessionInfo().getRVersionsInfo().getRVersion());
+      sb.appendHtmlConstant("</div>");
+
+      sb.appendHtmlConstant("</div>"); // closes info sub-container
+      sb.appendHtmlConstant("</div>"); // closes the flex container
+
+      infoContainer_.getElement().setInnerSafeHtml(sb.toSafeHtml());
    }
 
    @Override
@@ -220,11 +281,13 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    @Override
    protected Widget createMainWidget()
    {
+      VerticalFlexPanel vertPanel = new VerticalFlexPanel();
       DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel("Job Launcher");
       tabPanel.addWidgetPanel(clusterControls_, "Launcher Options", ElementIds.JOB_LAUNCHER_PRO_OPTIONS);
       tabPanel.addWidgetPanel(envControls_, "Environment", ElementIds.JOB_LAUNCHER_PRO_ENVIRONMENT);
-      tabPanel.setWidth("485px");
-      tabPanel.setHeight("500px");
+      tabPanel.getElement().getStyle().setProperty("flex", "1 1 auto");
+      vertPanel.setWidth("485px");
+      vertPanel.setHeight("500px");
 
       // If no script selected and source code not supplied, select the
       // Environment tab so user can select a script, otherwise show the
@@ -235,7 +298,11 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          defaultTab = 1;  // Environment
       }
       tabPanel.selectTab(defaultTab);
-      return tabPanel;
+
+      vertPanel.add(tabPanel);
+      vertPanel.add(infoContainer_);
+
+      return vertPanel;
    }
 
    /**
@@ -326,6 +393,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    private final String code_;
    private final String user_;
    private final SessionServer sessionServer_;
-   private final JobLauncherEnvironmentControls envControls_;
    private final JobLauncherClusterControls clusterControls_;
+   private final JobLauncherEnvironmentControls envControls_;
+   private final SimplePanel infoContainer_;
 }

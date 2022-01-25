@@ -66,6 +66,9 @@ class ImageControl extends LauncherControl {
       this.select = document.createElement('select');
       this.select.className = this.uiOptions.select_class;
       this.select.id = this.controlId;
+      this.select.addEventListener("change", () => {
+        this.onChange?.(this.select.value);
+      })
 
       // If the default is unspecified, create a default option so users can start jobs without
       // specifying the image
@@ -84,8 +87,10 @@ class ImageControl extends LauncherControl {
          if (val.image === this.defaultImage) {
             option.selected = true;
             option.text += " (default)";   // Indicate the default
+            this.select.insertBefore(option, this.select.firstElementChild);
+         } else {
+            this.select.add(option);
          }
-         this.select.add(option);
       }
 
       // If unknown images are allowed, add an option for freeform entry

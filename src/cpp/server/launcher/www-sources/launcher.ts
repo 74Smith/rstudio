@@ -22,6 +22,9 @@
 /// <reference path="labeled-control.ts" />
 
 class LauncherUI {
+
+   private onLaunchSpecModified: (spec: LaunchSpec) => void;
+
    constructor(readonly host: HTMLElement,
                readonly rpcUrlPrefix: string,
                readonly input: LaunchInput,
@@ -88,7 +91,7 @@ class LauncherUI {
          xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
       }
 
-      xhr.onload = evt => {
+      xhr.onload = () => {
          let result: Object = null;
 
          // Parse the result
@@ -114,14 +117,19 @@ class LauncherUI {
          // Otherwise, render the result
          try {
             this.renderUI(<InfoResult> result, this.uiOptions);
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
          } catch (e) {
             this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
          }
       }
-      xhr.onerror = evt => {
+      xhr.onerror = () => {
          this.host.innerText = xhr.statusText;
       }
       xhr.send(JSON.stringify({method: "get_info"}));
+   }
+
+   public setOnLaunchSpecModified(value: (spec: LaunchSpec) => void) {
+      this.onLaunchSpecModified = value;
    }
 
    /**
@@ -178,7 +186,7 @@ class LauncherUI {
       // add an event listener to the name textbox to inform us
       // when the user has manually changed its text
       let dirty = false;
-      nameInput.addEventListener("keypress", (evt) => {
+      nameInput.addEventListener("keypress", () => {
         dirty = true;
       });
 
@@ -217,6 +225,8 @@ class LauncherUI {
 
         // redraw the cluster info
         this.showClusterOptions(this.cluster.selectedIndex);
+
+        this.onLaunchSpecModified?.(this.getLaunchSpec());
      });
 
       // Default the workbench to RStudio if it is available
@@ -247,8 +257,9 @@ class LauncherUI {
       this.populateAvailableClusters(workbenchName);
 
       // Change cluster options whenever cluster changes
-      this.cluster.addEventListener("change", (evt) => {
+      this.cluster.addEventListener("change", () => {
          this.showClusterOptions(this.cluster.selectedIndex);
+         this.onLaunchSpecModified?.(this.getLaunchSpec());
       });
 
       clusterHost.appendChild(this.cluster);
@@ -479,6 +490,11 @@ class LauncherUI {
          let control = new ImageControl(availableImages, 
             defaultImage, cluster.allowUnknownImages);
          this.image = control;
+
+         this.image.onChange = () => {
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
+         };
+
          this.options.appendChild(control.make(this.uiOptions));
 
          if (this.resuming()) {
@@ -543,8 +559,14 @@ class LauncherUI {
       // Populate container image
       if (this.image) {
          spec.container_image = this.image.value();
+
+         // also add the default and all of the rest of the images
+         spec.default_image = this.image.defaultImage;
+         spec.container_images = this.image.images.map(img => img.image);
       } else {
          spec.container_image = "";
+         spec.default_image = "";
+         spec.container_images = [""];
       }
 
       return spec;
