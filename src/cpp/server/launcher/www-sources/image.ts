@@ -89,7 +89,7 @@ class ImageControl extends LauncherControl {
             option.text += " (default)";   // Indicate the default
             this.select.insertBefore(option, this.select.firstElementChild);
          } else {
-            this.select.add(option);
+            this.select.appendChild(option);
          }
       }
 
@@ -98,8 +98,8 @@ class ImageControl extends LauncherControl {
          let other = <HTMLOptionElement> document.createElement('option');   
          other.value = "other";
          other.text = "Other...";
-         this.select.add(other);
-         this.select.addEventListener('change', evt => {
+         this.select.appendChild(other);
+         this.select.addEventListener('change', () => {
             // When the last option is selected, show the UI for freeform entry
             if (this.select.selectedIndex === this.select.options.length - 1) {
                this.buildInput();
@@ -108,6 +108,7 @@ class ImageControl extends LauncherControl {
       }
 
       this.group.appendChild(this.select);
+      this.onChange?.(this.select.firstChild?.textContent || '');
    }
 
    buildInput(): void {
@@ -118,6 +119,9 @@ class ImageControl extends LauncherControl {
       this.input.type = "text";
       this.input.className = this.uiOptions.textbox_class;
       this.input.id = this.controlId;
+      this.input.addEventListener('change', () => {
+        this.onChange?.(this.input.value);
+      });
       this.group.appendChild(this.input);
 
       if (this.images && this.images.length > 0) {
@@ -126,7 +130,7 @@ class ImageControl extends LauncherControl {
          let more = document.createElement('a');
          more.className = this.uiOptions.link_label_class;
          more.innerText = "Show list";
-         more.addEventListener('click', evt => {
+         more.addEventListener('click', () => {
             this.buildSelect();
          });
          this.group.appendChild(more);
@@ -181,6 +185,7 @@ class ImageControl extends LauncherControl {
       } else if (this.input !== null) {
          this.input.value = value;
       } 
+      this.onChange?.(value)
    }
 
    label(): string {
