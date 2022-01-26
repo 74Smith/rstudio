@@ -221,6 +221,7 @@ if(APPLE)
 else()
    set_target_properties(license-manager PROPERTIES
                          INSTALL_RPATH ${CMAKE_INSTALL_PREFIX}/${LICENSE_MANAGER_INSTALL_BIN})
+   set(LINK_FLAGS -Wl,-rpath,'$ORIGIN')
 endif()
 
 # set link dependencies
