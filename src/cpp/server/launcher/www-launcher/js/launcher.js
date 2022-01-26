@@ -54,6 +54,7 @@ var ImageControl = (function (_super) {
     };
     ImageControl.prototype.buildSelect = function () {
         var _this = this;
+        var _a, _b;
         this.clear();
         this.select = document.createElement('select');
         this.select.className = this.uiOptions.select_class;
@@ -68,8 +69,8 @@ var ImageControl = (function (_super) {
             def.text = "Default";
             this.select.add(def);
         }
-        for (var _i = 0, _a = this.images; _i < _a.length; _i++) {
-            var val = _a[_i];
+        for (var _i = 0, _c = this.images; _i < _c.length; _i++) {
+            var val = _c[_i];
             var option = document.createElement('option');
             option.value = val.image;
             option.text = val.image;
@@ -79,21 +80,22 @@ var ImageControl = (function (_super) {
                 this.select.insertBefore(option, this.select.firstElementChild);
             }
             else {
-                this.select.add(option);
+                this.select.appendChild(option);
             }
         }
         if (this.allowUnknown) {
             var other = document.createElement('option');
             other.value = "other";
             other.text = "Other...";
-            this.select.add(other);
-            this.select.addEventListener('change', function (evt) {
+            this.select.appendChild(other);
+            this.select.addEventListener('change', function () {
                 if (_this.select.selectedIndex === _this.select.options.length - 1) {
                     _this.buildInput();
                 }
             });
         }
         this.group.appendChild(this.select);
+        (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, ((_b = this.select.firstChild) === null || _b === void 0 ? void 0 : _b.textContent) || '');
     };
     ImageControl.prototype.buildInput = function () {
         var _this = this;
@@ -102,12 +104,16 @@ var ImageControl = (function (_super) {
         this.input.type = "text";
         this.input.className = this.uiOptions.textbox_class;
         this.input.id = this.controlId;
+        this.input.addEventListener('change', function () {
+            var _a;
+            (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, _this.input.value);
+        });
         this.group.appendChild(this.input);
         if (this.images && this.images.length > 0) {
             var more = document.createElement('a');
             more.className = this.uiOptions.link_label_class;
             more.innerText = "Show list";
-            more.addEventListener('click', function (evt) {
+            more.addEventListener('click', function () {
                 _this.buildSelect();
             });
             this.group.appendChild(more);
@@ -148,6 +154,7 @@ var ImageControl = (function (_super) {
         return "";
     };
     ImageControl.prototype.set = function (value) {
+        var _a;
         if (this.select !== null) {
             for (var i = 0; i < this.select.options.length; i++) {
                 if (this.select.options[i].value === value) {
@@ -159,6 +166,7 @@ var ImageControl = (function (_super) {
         else if (this.input !== null) {
             this.input.value = value;
         }
+        (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, value);
     };
     ImageControl.prototype.label = function () {
         return "Image";
