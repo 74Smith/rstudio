@@ -41,7 +41,7 @@ provider=postgresql
 host=localhost
 
 # Specifies the database to connect to
-database=rstudiodb
+database=rstudio
 
 # Specifies the TCP port where the database is listening for connections
 port=5432
@@ -73,7 +73,7 @@ provider=postgresql
 # override any other postgresql parameters that have been set, with the exception of the password. A password in 
 # the URI is supported as a convenience but we strongly recommend using the separate password field, which will
 # always replace any password specified in the URI.
-connection-uri=postgresql://rstudio@localhost:5432/rstudiodb?sslmode=allow&options=-csearch_path=public
+connection-uri=postgresql://rstudio@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=public
 ```
 
 Available PostgreSQL connection string parameters are documented in the [official PostgreSQL documentation](https://www.postgresql.org/docs/10/libpq-connect.html#LIBPQ-PARAMKEYWORDS).
