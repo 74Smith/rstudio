@@ -15,6 +15,8 @@
 #
 #
 
+set -e
+
 if [ "$#" = "0" ] || [ "$1" = "--help" ]; then
 	echo "Usage: codesign-package.sh [package] [codesign arguments...]"
 	exit 0
@@ -27,6 +29,7 @@ shift
 codesign_args=("$@")
 
 codesign-file () {
+	echo "codesign: '$1'"
 	codesign "${codesign_args[@]}" "$1"
 }
 
@@ -51,12 +54,8 @@ codesign-directory () {
 echo "[i] Running codesign on package: ${package}"
 codesign-directory "${package}"
 
-echo "[i] Validating codesign signature"
-codesign -dv --verbose=4 "${package}"
-status=$?
+echo "[i] Re-signing RStudio binary"
+codesign-file "${package}/Contents/MacOS/RStudio"
 
-if [ "${status}" != "0" ]; then
-	echo "[x] codesign failed [error code ${status}]"
-	exit 1
-fi
-
+echo "[i] Validating signatures"
+codesign -vvv --deep --strict "${package}"
