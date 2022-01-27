@@ -80,7 +80,24 @@ try {
                         }
                     }
                     stage('upload session') {
-                        sh "aws s3 cp package/linux/build-Session-${current_container.os}/*.tar.gz s3://rstudio-ide-build/session/${current_container.os}/"
+
+                        // Find the session tarball we just built. (We do it
+                        // this way so we don't have to hardcode the formula
+                        // for composing the filename from the version/OS
+                        // components, which has been known to change.)
+                        def buildFolder = "package/linux/build-Session-${current_container.os}"
+                        def packageFile = sh (
+                          script: "basename `ls ${buildFolder}/*.tar.gz`",
+                          returnStdout: true
+                        ).trim()
+
+                        // Copy the tarball to S3
+                        sh "aws s3 cp ${buildFolder}/${packageFile} s3://rstudio-ide-build/session/${current_container.os}/"
+
+                        // Publish the tarball on the dailies build page
+                        withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
+                            sh "docker/jenkins/publish-build.sh --build session/${current_container.os} --url https://s3.amazonaws.com/rstudio-ide-build/session/${current_container.os}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}${params.RSTUDIO_VERSION_SUFFIX}"
+                        }
                     }
                 }
             }
