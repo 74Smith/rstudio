@@ -116,7 +116,7 @@ function Alert({
   );
 }
 
-const hooks = new Array<() => void>();
+const hooks = new Set<() => void>();
 
 function Alerts(): JSX.Element {
 
@@ -128,13 +128,10 @@ function Alerts(): JSX.Element {
       setAlertOrderInternal(alertOrder.slice());
     };
 
-    hooks.push(hook);
+    hooks.add(hook);
 
     return () => {
-      const ind = hooks.findIndex(fn => fn === hook);
-      if (ind > -1) {
-        hooks.splice(1, ind);
-      }
+      hooks.delete(hook);
     };
   }, []);
 

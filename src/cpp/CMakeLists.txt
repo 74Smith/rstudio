@@ -13,8 +13,6 @@
 #
 #
 
-set (RSTUDIO_DESKTOP 0)
-
 # set minimum version
 cmake_minimum_required(VERSION 3.4.3)
 

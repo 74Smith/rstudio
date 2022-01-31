@@ -277,38 +277,6 @@ export default class Model extends EventTarget {
     );
   }
 
-  public async getJobs(): Promise<IJob[]> {
-    const response = await fetch( `${this.rpcUrlPrefix}/job_launcher_rpc/get_jobs`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
-      },
-      body: JSON.stringify({
-        method: 'get_job',
-        params: [] 
-      })
-    });
-
-
-    let responseJson: JSONPrimitive = {};
-    try {
-      responseJson = await response.json();
-    } catch (err) {
-      throw Error('There was an error parsing the response from the server');
-    }
-    if (response.status !== 200) {
-      // display some error string from the response here
-      throw Error(`Could not start the session.\n${response.statusText}\n`);
-    }
-
-    if (typeof responseJson.error === 'undefined') {
-      return responseJson['jobs'] as IJob[];
-    }
-
-    return [];
-  }
-
   public getJob(
     id: string,
     onSuccess: (result: IJobResult) => void,
@@ -605,7 +573,7 @@ export default class Model extends EventTarget {
    * codes using getJob. 
    */
   public checkForAbnormalExits(jobs: IJob[]): IJob[] {
-    const result: IJob[] = [];
+    let result: IJob[] = [];
     if (jobs?.length) {
       if (jobs.length) {
         for (let j = 0; j < jobs.length; j++) {
@@ -626,15 +594,7 @@ export default class Model extends EventTarget {
         if (bTime > aTime) return 1;
         return 0;
       });
-      if (this.displayModel?.model?.jobs) {
-        this.displayModel.model.jobs = sortedResult;
-      }
-      const jobIds = result.map(job => job.id.slice(-12));
-      const listsEqual = jobIds.findIndex((id, index) => this.lastJobIds[index]?.slice(-12) !== id) === -1;
-      if (!listsEqual) {
-        this.lastJobIds = jobIds;
-        this.dispatchEvent(new FoundAbnormalExitsEvent(sortedResult.slice()));
-      }
+      result = sortedResult;
     }
     return result;
   }
@@ -716,7 +676,13 @@ export default class Model extends EventTarget {
 
         // check for a difference between last load and current load
         // perform the check whenever there is a difference in the job list
-        this.checkForAbnormalExits(result.jobs);
+        const abnormalExits = this.checkForAbnormalExits(result.jobs);
+        const jobIds = abnormalExits.map(job => job.id.slice(-12));
+        const listsEqual = jobIds.findIndex((id, index) => this.lastJobIds[index]?.slice(-12) !== id) === -1;
+        if (!listsEqual) {
+          this.lastJobIds = jobIds;
+          this.dispatchEvent(new FoundAbnormalExitsEvent(abnormalExits.slice()));
+        }
       }
 
       // Long poll again if we're not hidden
@@ -955,7 +921,6 @@ class OfflineModel extends Model {
   public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
     this.callback = callback;
     const displayModel = new DisplayModel(this.modelData);
-    this.checkForAbnormalExits(this.modelData.jobs || []);
     callback(displayModel, []);
   }
 

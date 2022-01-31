@@ -1,21 +1,20 @@
 import { OfflineModel } from './Model';
-import { promises as fsp } from 'fs';
-import { resolve } from 'path';
 
 import { IModel } from './Interface';
+import loadTestModels from './TestModelLoader';
 
 const modelData: IModel[] = [];
+// let authResult: AuthResult;
 
 beforeAll(async () => {
+  // jest.useFakeTimers();
 
-  const modelContents = await Promise.all([ 
-    fsp.readFile(resolve('./test_resources', 'launcher_model.json')),
-    fsp.readFile(resolve('./test_resources', 'non_launcher_model.json')),
-    fsp.readFile(resolve('./test_resources', 'r_and_vs_model.json')) 
-  ]);
-  for (const modelContent of modelContents) {
-    modelData.push(JSON.parse(modelContent.toString('utf8')));
-  }
+  Array.prototype.push.apply(modelData, await loadTestModels([ 
+    './test_resources/launcher_model.json',
+    './test_resources/non_launcher_model.json',
+    './test_resources/r_and_vs_model.json',
+    './test_resources/abnormal_exits.json'
+  ]));
 
   return;
 });
@@ -60,4 +59,11 @@ test('VSCode and suspended-session model have active and inactive jobs respectiv
       }
     });
   });
+});
+
+test('Abnormal exits are detected correctly', () => {
+  // this model has two jobs that count as abnormal
+  const model = new OfflineModel('', modelData[3]);
+  const abnormalExits = model.checkForAbnormalExits(modelData[3].jobs);
+  expect(abnormalExits.length).toBe(2);
 });
