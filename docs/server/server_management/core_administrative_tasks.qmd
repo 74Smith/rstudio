@@ -124,7 +124,7 @@ HTTP_PROXY=http://192.168.1.1
 XDG_DATA_HOME=/mnt/storage/$USER
 ```
 
-The `env-vars` file is reloaded, and the environment variables set again, when the server process receives a `SIGHUP` signal. See [Reloading Configuration](../r_versions/using_multiple_versions_of_r.qmd#reloading-configuration) for an example.
+The `env-vars` file is reloaded, and the environment variables set again, when you restart RStudio or reload the configuration. See [Reloading Configuration Values](#reloading-configuration-values) for more info.
 
 ::: {.callout-note}
 This technique cannot be used to set the specific environment variables `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, because those variables control where configuration files are loaded from, and `env-vars` is *itself* a configuration file. Use your system's service manage to set those variables as described in [Alternate Configuration File Location].
