@@ -26,7 +26,7 @@ CREATE TEMPORARY TABLE licensed_users_backup(
 );
 
 INSERT INTO licensed_users_backup 
-   SELECT *
+   SELECT user_name, locked, last_sign_in, is_admin
    FROM licensed_users;
 
 DROP TABLE licensed_users;
