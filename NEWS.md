@@ -31,6 +31,8 @@
 * Add ability to insert citation for R Packages (#8921)
 * Fixed BetterBibTeX detection on Linux (#10007)
 * Fixed DT tables being squashed in the viewer pane (#10276)
+* "Clean and Rebuild" and "Install and Restart" have been merged into "Install Package", the "Project Options > Build" gains a "clean before install" option to toggle the --preclean flag. 
+* The Build toolbar changes to "Install | Test | Check | More v"
 
 #### RStudio Workbench
 
@@ -59,6 +61,7 @@
 * RStudio now supports the experimental UTF-8 UCRT builds of R (#9824)
 * Preliminary support for R graphics engine version 15 in R 4.2.0. (#10058)
 * Default file download method in Windows for R 4.2 and above changed from `wininet` to `libcurl` (#10163)
+* `list.files()` and `list.dirs()` now handle international characters on Windows (#10451)
 
 #### Misc
 
