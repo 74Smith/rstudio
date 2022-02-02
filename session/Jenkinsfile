@@ -16,12 +16,6 @@ properties([
                 ])
 ])
 
-def jenkins_user_build_args() {
-  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
-  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
-}
-
 def prepareWorkspace(){ // accessory to clean workspace and checkout
   step([$class: 'WsCleanup'])
   checkout scm
@@ -64,7 +58,7 @@ try {
                         container = pullBuildPush(image_name: 'jenkins/ide',
                                                   image_tag: "session-${current_container.os}",
                                                   dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}",
-                                                  build_args: jenkins_user_build_args())
+                                                  retry_image_pull: 5)
                         container.inside() {
                             stage('build session package') {
                                 def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} "
@@ -92,7 +86,9 @@ try {
                         ).trim()
 
                         // Copy the tarball to S3
-                        sh "aws s3 cp ${buildFolder}/${packageFile} s3://rstudio-ide-build/session/${current_container.os}/"
+                        retry(5) {
+                            sh "aws s3 cp ${buildFolder}/${packageFile} s3://rstudio-ide-build/session/${current_container.os}/"
+                        }
 
                         // Publish the tarball on the dailies build page
                         withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
