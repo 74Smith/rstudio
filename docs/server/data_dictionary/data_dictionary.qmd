@@ -14,14 +14,14 @@ The fields which have the `Integer/Boolean` field are `Integer` type if SQLite i
 
 The `licensed_users` table tracks the last sign in time of every user of RStudio Workbench. It also keeps track of whether a particular user has administrator privileges, and whether a user is locked from the system.
 
-| Column Name     | Type            | Not Null | Description                                                               |
-|-----------------|-----------------|:--------:|---------------------------------------------------------------------------|
-| user_name       | Text            |   Yes    | The username associated with the user.                                    |
-| locked          | Integer/Boolean |   Yes    | Whether or not the user is locked (disabled from signing in).             |
-| last_sign_in^†^ | Text            |   Yes    | The date and time (UTC) when the user last signed in.                     |
-| is_admin        | Integer/Boolean |   Yes    | Indicates if the user is an admin.                                        |
-| user_id         | Integer         |   Yes    | The Posix/Operating-System-Level ID of the user                           |
-| id^⁕^           | Integer         |    No    | Auto incrementing ID for each user for internal foreign key relationships |
+| Column Name     | Type            | Can be Null | Description                                                               |
+|-----------------|-----------------|:-----------:|---------------------------------------------------------------------------|
+| user_name       | Text            |    No       | The username associated with the user.                                    |
+| locked          | Integer/Boolean |    No       | Whether or not the user is locked (disabled from signing in).             |
+| last_sign_in^†^ | Text            |    No       | The date and time (UTC) when the user last signed in.                     |
+| is_admin        | Integer/Boolean |    No       | Indicates if the user is an admin.                                        |
+| user_id         | Integer         |    No       | The Posix/Operating-System-Level ID of the user                           |
+| id^⁕^           | Integer         |    No       | Auto incrementing ID for each user for internal foreign key relationships |
 
 <!-- Using Unicode 0x2005 em space for nicer formatting -->
 
@@ -31,18 +31,18 @@ The `licensed_users` table tracks the last sign in time of every user of RStudio
 
 The `licensed_users_metadata` table stores metadata associated with the current licensed users, used for quickly looking up known users.
 
-| Column Name | Type | Not Null | Description                                                            |
-|-------------|------|:--------:|------------------------------------------------------------------------|
-| uid         | Text |   Yes    | Randomly generated unique ID associated with the current locked users. |
+| Column Name | Type | Can be Null | Description                                                            |
+|-------------|------|:-----------:|------------------------------------------------------------------------|
+| uid         | Text |    No       | Randomly generated unique ID associated with the current locked users. |
 
 ### revoked_cookie
 
 The `revoked_cookie` table tracks authentication cookies which have been revoked before they expire. Authentication cookies are revoked before expiry when a user logs out of RStudio.
 
-| Column Name    | Type | Not Null | Description                                                                                                      |
-|----------------|------|:--------:|------------------------------------------------------------------------------------------------------------------|
-| expiration     | Text |   Yes    | The expiration date string at which this cookie expires. Derivative of the CookieData used for sorting purposes. |
-| cookie_data^⁕^ | Text |   Yes    | The actual cookie data.                                                                                          |
+| Column Name    | Type | Can be Null | Description                                                                                                      |
+|----------------|------|:-----------:|------------------------------------------------------------------------------------------------------------------|
+| expiration     | Text |    No       | The expiration date string at which this cookie expires. Derivative of the CookieData used for sorting purposes. |
+| cookie_data^⁕^ | Text |    No       | The actual cookie data.                                                                                          |
 
 ^⁕^ Primary Key
 
@@ -50,30 +50,31 @@ The `revoked_cookie` table tracks authentication cookies which have been revoked
 
 The `schema_version` table is used to keep track of the version of the database schema currently in use, for the purposes of managing changes to the database schema over time.
 
-| Column Name     | Type | Not Null | Description                                                                          |
-|-----------------|------|:--------:|--------------------------------------------------------------------------------------|
-| current_version | Text |   Yes    | The schema version, which is derived from the date and time on which it was created. |
-| release_name    | Text |   Yes    | The code name of the release to which this version of the schema belongs.            |
+| Column Name     | Type | Can be Null | Description                                                                          |
+|-----------------|------|:-----------:|--------------------------------------------------------------------------------------|
+| current_version | Text |    No       | The schema version, which is derived from the date and time on which it was created. |
+| release_name    | Text |    No       | The code name of the release to which this version of the schema belongs.            |
 
 ### active_session_metadata
 
 The `active_session_metadata` table is used to keep track of metadata used by R Sessions. In versions previous to Wake Robin this metadata was held in individual files on the filesystem in `~/.local/share/rstudio/sessions/active/<session_id>/properites/`
 
-| Column Name          | Type    | Not Null | Description                                                                                         |
-|----------------------|---------|:--------:|-----------------------------------------------------------------------------------------------------|
-| session_id^⁕^        | Text    |   Yes    | The ID of the session                                                                               |
-| user_id^‡^           | Integer |   Yes    | The user that owns the session. Corresponds (via foreign key) to `id` in the `licensed_users` table |
-| workbench            | Text    |   Yes    | The type of session (ex R, VSCode, or Jupyter)                                                      |
-| created              | Text    |   Yes    | The time stamp (ms since epoch) at which the session was first created                              |
-| last_used            | Text    |   Yes    | The time stamp (ms since epoch) at which the session was last used                                  |
-| r_version            | Text    |    No    | The version of R in use, if the session is an R session                                             |
-| r_version_label      | Text    |    No    | The label of the version of R in use, if the session is an R session                                |
-| r_version_home       | Text    |    No    | The R home of the version of R in use, if the session is an R session                               |
-| working_directory    | Text    |    No    | The working directory of the session                                                                |
-| activity_state       | Text    |   Yes    | The state of the session (`running`, `executing`, or `suspended`)                                   |
-| label                | Text    |   Yes    | The display label for this session                                                                  |
-| launch_parameters    | Text    |   Yes    | The parameters with which the session was launched                                                  |
-| save_prompt_required | Text    |   Yes    | Whether or not a save prompt is required                                                            |
+| Column Name          | Type    | Can be Null | Description                                                                                         |
+|----------------------|---------|:-----------:|-----------------------------------------------------------------------------------------------------|
+| session_id^⁕^        | Text    |    No       | The ID of the session                                                                               |
+| user_id^‡^           | Integer |    No       | The user that owns the session. Corresponds (via foreign key) to `id` in the `licensed_users` table |
+| workbench            | Text    |    No       | The type of session (ex R, VSCode, or Jupyter)                                                      |
+| created              | Text    |    No       | The time stamp (ms since epoch) at which the session was first created                              |
+| last_used            | Text    |    No       | The time stamp (ms since epoch) at which the session was last used                                  |
+| r_version            | Text    |   Yes       | The version of R in use, if the session is an R session                                             |
+| r_version_label      | Text    |   Yes       | The label of the version of R in use, if the session is an R session                                |
+| r_version_home       | Text    |   Yes       | The R home of the version of R in use, if the session is an R session                               |
+| project              | Text    |   Yes       | The open project, if any                                                                            |
+| working_directory    | Text    |   Yes       | The working directory of the session                                                                |
+| activity_state       | Text    |    No       | The state of the session (`running`, `executing`, or `suspended`)                                   |
+| label                | Text    |    No       | The display label for this session                                                                  |
+| launch_parameters    | Text    |    No       | The parameters with which the session was launched                                                  |
+| save_prompt_required | Text    |    No       | Whether or not a save prompt is required                                                            |
 
 <!-- Using Unicode 0x2005 em space for nicer formatting -->
 
@@ -87,11 +88,11 @@ The `cluster` and `node` tables are only available in PostgreSQL, since SQLite c
 
 The `cluster` table stores information about a cluster in a load-balanced configuration.
 
-| Column Name | Type | Not Null | Description                                                                                                         |
-|-------------|------|:--------:|---------------------------------------------------------------------------------------------------------------------|
-| id^⁕^       | Text |   Yes    | A unique ID representing the cluster.                                                                               |
-| key_hash    | Text |    No    | A hash of the cluster's `secure-cookie-key` value. Used to ensure that all nodes in the cluster have matching keys. |
-| protocol    | Text |    No    | The protocol used to communicate among nodes in the cluster. Must be one of `http`, `https`, or `https no verify`.  |
+| Column Name | Type | Can be Null | Description                                                                                                         |
+|-------------|------|:-----------:|---------------------------------------------------------------------------------------------------------------------|
+| id^⁕^       | Text |    No       | A unique ID representing the cluster.                                                                               |
+| key_hash    | Text |   Yes       | A hash of the cluster's `secure-cookie-key` value. Used to ensure that all nodes in the cluster have matching keys. |
+| protocol    | Text |   Yes       | The protocol used to communicate among nodes in the cluster. Must be one of `http`, `https`, or `https no verify`.  |
 
 ^⁕^ Primary Key
 
@@ -99,15 +100,15 @@ The `cluster` table stores information about a cluster in a load-balanced config
 
 The `node` table stores information about a single node in a load-balanced cluster.
 
-| Column Name   | Type | Not Null | Description                                                                                                   |
-|---------------|------|:--------:|---------------------------------------------------------------------------------------------------------------|
-| id^⁕^         | Text |   Yes    | A unique ID representing the node.                                                                            |
-| cluster_id^‡^ | Text |   Yes    | The ID of the cluster to which the node belongs. Corresponds (via foreign key) to `id` in the `cluster` table |
-| host          | Text |    No    | The node's hostname, or its raw IP address.                                                                   |
-| port          | Text |    No    | The port to connect to; defaults to `443` for https and `8787` for http.                                      |
-| ipv4          | Text |    No    | The resolved IPv4 address of the host, if applicable.                                                         |
-| last_seen     | Text |    No    | The date and time (UTC) the node was last seen; the node updates this every 5 minutes while it's healthy.     |
-| status        | Text |    No    | The node's status (`starting`, `failed to resolve`, `online`, or `offline`)                                   |
+| Column Name   | Type | Can be Null | Description                                                                                                   |
+|---------------|------|:-----------:|---------------------------------------------------------------------------------------------------------------|
+| id^⁕^         | Text |    No       | A unique ID representing the node.                                                                            |
+| cluster_id^‡^ | Text |    No       | The ID of the cluster to which the node belongs. Corresponds (via foreign key) to `id` in the `cluster` table |
+| host          | Text |   Yes       | The node's hostname, or its raw IP address.                                                                   |
+| port          | Text |   Yes       | The port to connect to; defaults to `443` for https and `8787` for http.                                      |
+| ipv4          | Text |   Yes       | The resolved IPv4 address of the host, if applicable.                                                         |
+| last_seen     | Text |   Yes       | The date and time (UTC) the node was last seen; the node updates this every 5 minutes while it's healthy.     |
+| status        | Text |   Yes       | The node's status (`starting`, `failed to resolve`, `online`, or `offline`)                                   |
 
 <!-- Using Unicode 0x2005 em space for nicer formatting -->
 
