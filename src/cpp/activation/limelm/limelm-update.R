@@ -33,7 +33,8 @@ mappings <- list(
    
    # Linux
    "bin-linux/x86/lib" = "linux/i386",
-   "bin-linux/x64/lib" = "linux/x86_64"
+   "bin-linux/x64/lib" = "linux/x86_64",
+   "bin-linux/aarch64/lib" = "linux/aarch64"
    
 )
 
@@ -45,6 +46,11 @@ for (i in seq_along(mappings)) {
    source <- grep(lhs, all, value = TRUE)
    target <- rhs
    
+   fmt <- "Copying '%s' => '%s'"
+   msg <- sprintf(fmt, source, target)
+   writeLines(msg)
+
+   dir.create(dirname(target), recursive = TRUE, showWarnings = FALSE)
    file.copy(source, target, overwrite = TRUE)
    
 }
