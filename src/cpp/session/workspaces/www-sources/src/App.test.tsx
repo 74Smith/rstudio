@@ -263,12 +263,6 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
   model.beginPoll(callback);
 });
 
-/*
-test('failure', () => {
-  expect(0).toBe(1);
-});
-*/
-
 // disable the artificial auth and online tests for now. They will be used later
 /*
 test('online test', async () => {
