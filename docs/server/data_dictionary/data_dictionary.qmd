@@ -55,31 +55,6 @@ The `schema_version` table is used to keep track of the version of the database 
 | current_version | Text |    No       | The schema version, which is derived from the date and time on which it was created. |
 | release_name    | Text |    No       | The code name of the release to which this version of the schema belongs.            |
 
-### active_session_metadata
-
-The `active_session_metadata` table is used to keep track of metadata used by R Sessions. In versions previous to Wake Robin this metadata was held in individual files on the filesystem in `~/.local/share/rstudio/sessions/active/<session_id>/properites/`
-
-| Column Name          | Type    | Can be Null | Description                                                                                         |
-|----------------------|---------|:-----------:|-----------------------------------------------------------------------------------------------------|
-| session_id^⁕^        | Text    |    No       | The ID of the session                                                                               |
-| user_id^‡^           | Integer |    No       | The user that owns the session. Corresponds (via foreign key) to `id` in the `licensed_users` table |
-| workbench            | Text    |    No       | The type of session (ex R, VSCode, or Jupyter)                                                      |
-| created              | Text    |    No       | The time stamp (ms since epoch) at which the session was first created                              |
-| last_used            | Text    |    No       | The time stamp (ms since epoch) at which the session was last used                                  |
-| r_version            | Text    |   Yes       | The version of R in use, if the session is an R session                                             |
-| r_version_label      | Text    |   Yes       | The label of the version of R in use, if the session is an R session                                |
-| r_version_home       | Text    |   Yes       | The R home of the version of R in use, if the session is an R session                               |
-| project              | Text    |   Yes       | The open project, if any                                                                            |
-| working_directory    | Text    |   Yes       | The working directory of the session                                                                |
-| activity_state       | Text    |    No       | The state of the session (`running`, `executing`, or `suspended`)                                   |
-| label                | Text    |    No       | The display label for this session                                                                  |
-| launch_parameters    | Text    |    No       | The parameters with which the session was launched                                                  |
-| save_prompt_required | Text    |    No       | Whether or not a save prompt is required                                                            |
-
-<!-- Using Unicode 0x2005 em space for nicer formatting -->
-
-^⁕^ Primary Key   ^‡^ Foreign Key
-
 ## PostgreSQL-Only Tables
 
 The `cluster` and `node` tables are only available in PostgreSQL, since SQLite cannot be used in load-balanced configurations.
