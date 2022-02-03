@@ -22,6 +22,12 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
 }
 
+def jenkins_user_build_args() {
+  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
+}
+
 // make a nicer slack message
 rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
 if (params.RSTUDIO_VERSION_SUFFIX != 0) {
@@ -79,6 +85,7 @@ try {
                         pullBuildPush(image_name: 'jenkins/ide',
                             image_tag: "monitor-${current_image.os}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}",
                             dockerfile: "monitor/docker/Dockerfile.${current_image.os}-${current_image.arch}",
+                            build_args: jenkins_user_build_args(),
                             retry_image_pull: 5)
                     }
                 }

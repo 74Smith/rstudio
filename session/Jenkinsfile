@@ -22,6 +22,12 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
 }
 
+def jenkins_user_build_args() {
+  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
+}
+
 def sentry_upload(os) {
   withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]){
     sh "cd package/linux/build-Session-${os}/src/cpp && ../../../../../docker/jenkins/sentry-upload.sh ${SENTRY_API_KEY}"
@@ -58,6 +64,7 @@ try {
                         container = pullBuildPush(image_name: 'jenkins/ide',
                                                   image_tag: "session-${current_container.os}",
                                                   dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}",
+                                                  build_args: jenkins_user_build_args(),
                                                   retry_image_pull: 5)
                         container.inside() {
                             stage('build session package') {

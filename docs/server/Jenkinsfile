@@ -22,6 +22,12 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
 }
 
+def jenkins_user_build_args() {
+  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
+}
+
 // make a nicer slack message
 rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}${RSTUDIO_VERSION_SUFFIX}"
 messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
@@ -31,7 +37,7 @@ try {
         node('docker') {
           stage('prepare ws/container') {
             prepareWorkspace()
-            container = pullBuildPush(image_name: 'jenkins/ide-docs', docker_context: 'docs/server/', retry_image_pull: 5)
+            container = pullBuildPush(image_name: 'jenkins/ide-docs', docker_context: 'docs/server/', build_args: jenkins_user_build_args(), retry_image_pull: 5)
           }
           stage('build docs') {
             container.inside() {
