@@ -5,7 +5,7 @@ book:
   title: "RStudio Workbench Administration Guide"
   subtitle: "{{< var buildType >}} Version {{< var version >}}"
   page-navigation: true
-  site-url: https://docs.rstudio.com/ide/server-pro/
+  site-url: https://docs.rstudio.com/ide/server-pro/{{<var version >}}
 
   sidebar:
     collapse-level: 1
