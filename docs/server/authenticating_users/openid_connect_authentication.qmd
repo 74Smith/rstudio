@@ -95,12 +95,13 @@ auth-openid-issuer=https://op.example.com
 #### OpenID Claims
 
 Your OP must return at least one claim matching a valid Linux account username. See [PAM Basics](pam_authentication.html) for details on username handling. By default, RStudio Workbench will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
-
-
+ 
 ```ini
 # /etc/rstudio/rserver.conf
 auth-openid-username-claim=other
 ```
+
+Note that, because the username claim must match a Linux account username, the username claim is subject to the same restrictions as those applied by the operating system to account usernames. See the CAVEATS section on the [useradd man-page](https://www.unix.com/man-page/linux/8/useradd/) for more information about username restrictions. To summarize: usernames are limited to **32 characters in length**, and must only contain **alphanumeric** characters, **underscores**, and **dashes**. Optionally, they can end with a '$' dollar sign character. These restrictions my vary depending on the flavor of Linux.
 
 ### Advanced Options
 
