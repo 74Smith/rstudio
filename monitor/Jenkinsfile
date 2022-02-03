@@ -16,13 +16,6 @@ properties([
                 ])
 ])
 
-
-def jenkins_user_build_args() {
-  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
-  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
-}
-
 def prepareWorkspace(){ // accessory to clean workspace and checkout
   step([$class: 'WsCleanup'])
   checkout scm
@@ -86,7 +79,7 @@ try {
                         pullBuildPush(image_name: 'jenkins/ide',
                             image_tag: "monitor-${current_image.os}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}",
                             dockerfile: "monitor/docker/Dockerfile.${current_image.os}-${current_image.arch}",
-                            build_args: jenkins_user_build_args())
+                            retry_image_pull: 5)
                     }
                 }
             }
@@ -126,7 +119,9 @@ try {
                             }
                         }
                         stage('upload monitor') {
-                            sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/${current_container.os}/"
+                            retry(5) {
+                                sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/${current_container.os}/"
+                            }
                         }
                     }
                 }
