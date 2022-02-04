@@ -26,6 +26,8 @@ Logs for the `rsession` and the `rworkspaces` programs, run on behalf of each se
     ~/.local/share/rstudio/log
 ```
 
+This path is configured with [XDG_DATA_HOME](../r_sessions/workspace_management.qmd#storage-location-customization).
+
 ### Configuration File
 
 The logging configuration file is located at `/etc/rstudio/logging.conf`. It allows you to specify logging options in a hierarchy of three different types:
