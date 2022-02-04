@@ -139,9 +139,9 @@ When RStudio Workbench is configured to use [launcher sessions](../job_launcher/
 Executable Name              |  Description
 ---------------------------- | --------------------------------------------------------------------------
 rstudio-launcher             | Job Launcher main process
-rstudio-local-launcher       | Job launcher local plugin
-rstudio-kubernetes-launcher  | Job launcher kubernetes plugin
-rstudio-slurm-launcher       | Job launcher slurm plugin
+rstudio-local-launcher       | Job Launcher Local plugin
+rstudio-kubernetes-launcher  | Job Launcher Kubernetes plugin
+rstudio-slurm-launcher       | Job Launcher Slurm plugin
 
 #### Session Executables
 
