@@ -4,17 +4,58 @@ aliases:
   - /server-management.html#logging
 ---
 
-RStudio provides the ability to change various facets of its logging functionality, such as changing the logger type (syslog vs file) on a per-binary or per-section basis. In most configurations, it is recommended that you do not change the logging configuration, but in some circumstances it is desirable to turn on debug logging to help troubleshoot issues.
+RStudio provides the ability to change various facets of its logging functionality, such as changing the logger type (e.g. syslog vs. file) on a per-executable or per-section basis. In most configurations, it is recommended that you do not change the logging configuration, but in some circumstances it is desirable to turn on debug logging to help troubleshoot issues.
+
+### Default Log File Locations
+
+RStudio programs that run on behalf of the rstudio-server user, such as rserver, and rserver-launcher create log files using the executable name in the directory:
+
+```html
+    /var/log/rstudio/rstudio-server
+```
+
+When using the Job Launcher, the log files for the launcher and its plugins are stored under the directory:
+
+```html
+    /var/log/rstudio/launcher
+```
+
+Logs for the `rsession` and the `rworkspaces` programs, run on behalf of each session user, are stored by default in the home directory of that user in:
+
+```html
+    ~/.local/share/rstudio/log
+```
+
+This path is configured with [XDG_DATA_HOME](../r_sessions/workspace_management.qmd#storage-location-customization).
 
 ### Configuration File
 
 The logging configuration file is located at `/etc/rstudio/logging.conf`. It allows you to specify logging options in a hierarchy of three different types:
 
 1) Global (`[*]`)
-2) Per-binary (`[@binary name]`)
-3) Per log section (`[log section name]`)
+2) Per executable (`[@executable-name]`)
+3) Per log section (`[log-section-name]`)
 
-For example:
+#### Debug Logging
+
+To help diagnose problems, enable debug logging for all executables and sections create `/etc/rstudio/logging.conf` with:
+
+```ini
+[*]
+log-level=debug
+```
+
+::: {.callout-important}
+Once you've fixed the problem, remove the `log-level=debug` setting to improve efficiency.
+:::
+
+#### Reloading Logging Configuration
+
+After makes changes to the logging configuration, either [reload the configuration values](core_administrative_tasks.html#reloading-configuration-values), or [restart RStudio](core_administrative_tasks.html#stopping-and-starting) to apply the change.
+
+#### Configuration Example
+
+Here's a more complete example `logging.conf` file:
 
 ```ini
 # /etc/rstudio/logging.conf
@@ -36,7 +77,7 @@ log-dir=/var/log/file-locking
 log-file-mode=600
 ```
 
-This configuration specifies that by default, all logging should be sent to `syslog` at `info` level or higher. Debug logging is enabled for the `rserver` binary specifically, where logs are written to file with a maximum log file size of 10MB, in the default `/var/log/rstudio/rstudio-server` directory, with a maximum of 50 log file rotations to be retained for up to 10 days before they are deleted. File locking logging is also specifically redirected to a different logging directory, `/var/log/file-locking`, with a specific file creation mode of `600`. All logging sections named `file-locking` which occur in the `rserver` process will be logged to file, whereas the same logging sections in other binaries will continue to be logged to `syslog`.
+This example specifies that by default, all logging should be sent to `syslog` at `info` level or higher. Debug logging is enabled for the `rserver` executable specifically, where logs are written to file with a maximum log file size of 10MB, in the default `/var/log/rstudio/rstudio-server` directory, with a maximum of 50 log file rotations to be retained for up to 10 days before they are deleted. File locking logging is also specifically redirected to a different logging directory, `/var/log/file-locking`, with a specific file creation mode of `600`. All logging sections named `file-locking` which occur in the `rserver` process will be logged to file, whereas the same logging sections in other binaries will continue to be logged to `syslog`.
 
 The following settings may be specified in `/etc/rstudio/logging.conf`:
 
@@ -50,7 +91,7 @@ When using the file logger, the following can also be specified:
 
 Config Option            | Description                                                                                        | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------
-log-dir                  | The log directory to store log files in. The resulting log file name is based on the binary name (and optionally the process ID). | `/var/log/rstudio/rstudio-server`
+log-dir                  | The log directory to store log files in. The resulting log file name is based on the executable name (and optionally the process ID). | `/var/log/rstudio/rstudio-server`
 log-file-mode            | The filemode to use when creating the log file. Must be a valid POSIX octal file mode.             | `666` (All read/write)
 log-file-include-pid     | Whether to include the process id in the filename. Useful for differentiating between multiple processes of the same name. Can be `0` (false) or `1` (true) | `0` (false)
 rotate                   | Whether or not to rotate the log file as it reaches maximum size. Can be `0` (false) or `1` (true) | `1` (true)
@@ -72,16 +113,57 @@ Section Name              | Description
 ------------------------- | --------------------------------------------------------------------------
 file-locking              | Logging of file locking operations, such as processes acquiring and releasing locks.
 
+#### List of Executables
 
-#### Reloading Configuration
+The following three categories of executables use the logging system and can be targeted with `[@executable-name]`. 
 
-In order to reload the logging settings during run-time of a process, simply send the `SIGHUP` signal to the desired process, and the logging configuration will be reloaded for that binary.
+#### RStudio Server Executables
 
-For example, to send the `SIGHUP` signal to the `rserver` process after changing the configuration file:
+These executables are run using the configured rstudio-server user and store logs in `/var/log/rstudio/rstudio-server` by default.
 
-```bash
-pidof rserver | sudo xargs kill -s SIGHUP
+Executable Name              |  Description
+---------------------------- | --------------------------------------------------------------------------
+rserver                      | The main server process for the rstudio-server service.
+rserver-launcher             | Launches individual user sessions.
+rsandbox                     | Start the PAM session before exec'ing the session executable.
+rserver-acls                 | Used for project sharing to adjust acls of files for managing secure access.
+rserver-pam                  | The default executable for auth-pam-helper-path, used for validating PAM logins by rserver.
+rserver-openid               | Used with `auth-openid=1` to proxy auth requests.
+rserver-saml                 | Used with `auth-saml=1` to proxy auth requests.
+rserver-admin                | Manages the admin page.
+rserver-http                 | An automatically configured and managed nginx server that proxies requests to rserver.
+rserver-session-reaper       | Cleans up expired local sessions.
+
+#### Launcher Executables
+
+When RStudio Workbench is configured to use [launcher sessions](../job_launcher/configuration.html), it starts the rstudio-launcher service. That service provides these executables that use the log directory: `/var/log/rstudio/launcher` by default.
+
+Executable Name              |  Description
+---------------------------- | --------------------------------------------------------------------------
+rstudio-launcher             | Job Launcher main process
+rstudio-local-launcher       | Job Launcher Local plugin
+rstudio-kubernetes-launcher  | Job Launcher Kubernetes plugin
+rstudio-slurm-launcher       | Job Launcher Slurm plugin
+
+#### Session Executables
+
+These executables are run as the session user and store their results in `~/.local/share/rstudio/log/` by default. The log file name includes the session user's username - e.g. 'rsession-username.log'.
+You can either target all rsessions with `[@rsession]` or target a specific user with `[@rsession-username]`.
+
+Executable Name              |  Description
+---------------------------- | --------------------------------------------------------------------------
+rsession                     | The main session process for R applications run in the RStudio IDE.
+rworkspaces                  | The process started for each session user in RStudio Workbench for managing session metadata for the homepage.
+
+### RStudio Server Monitor Logging
+
+The RStudio Server Monitor collects errors and warnings from multiple executables as an alternative to `logger-type=syslog` for centralized log file management. By default, it logs to the file:
+
+```html
+    /var/lib/rstudio-server/monitor/log/rstudio-server.log
 ```
+
+Errors and warnings are collected from: rserver, rserver-admin, rsession, rstudio-launcher, and rworkspaces.
 
 ### Environment Variable Configuration
 
