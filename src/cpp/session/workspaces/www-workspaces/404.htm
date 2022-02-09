@@ -27,14 +27,10 @@
       cssLink.rel = "stylesheet";
  
       var bootstrapLink = document.createElement("link");
-      bootstrapLink.href = getBaseUri() + "/workspaces/bootstrap-3.3.7/css/bootstrap.min.css";  
+      bootstrapLink.href = getBaseUri() + "/workspaces/bootstrap-5.1.1/css/bootstrap.min.css";  
       bootstrapLink.rel = "stylesheet";
 
-      var jsLink = document.createElement("script");
-      jsLink.src = getBaseUri() + "/workspaces/static/js/jquery-3.5.1.min.js";
-
       document.getElementsByTagName("head")[0].appendChild(bootstrapLink);
-      document.getElementsByTagName("head")[0].appendChild(jsLink);
       document.getElementsByTagName("head")[0].appendChild(cssLink);
    </script>
    <style type="text/css">
