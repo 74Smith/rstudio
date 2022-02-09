@@ -1,16 +1,18 @@
 #! /usr/bin/env Rscript
 
-# remove existing _book
-unlink('_book', recursive = TRUE)
-
+# Install TinyTex to support PDF rendering
 system2("quarto", c("tools", "install", "tinytex"))
 
 # render all formats
-system2("quarto", c("render", "--to", "all"))
+result <- system2("quarto", c("render", "--to", "all"))
 
-# build zipfile for transfer
-oldwd <- setwd('_book')
-on.exit(setwd(oldwd), add = TRUE)
-book_files <- list.files(recursive = TRUE)
-zip('../rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide.zip', book_files)
-
+if (result == 0) {
+	# If the render succeeded, create a zip of the docs
+	oldwd <- setwd('_book')
+	on.exit(setwd(oldwd), add = TRUE)
+	book_files <- list.files(recursive = TRUE)
+	zip('../rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide.zip', book_files)
+} else {
+	# The render failed :(
+	stop("Render failed with a non-zero error code")
+}
