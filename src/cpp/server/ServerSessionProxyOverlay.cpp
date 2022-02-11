@@ -1462,8 +1462,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
 
    // disable code-server's exposed-port proxying
    boost::smatch match;
-   std::string proxyUrl = "/proxy/";
-   boost::regex re(proxyUrl + "([0-9]{1,4})(/|$)");
+   boost::regex re("/(abs)?proxy/([0-9]+)(/|$)");
    if (regex_utils::match(pRequest->uri(), match, re))
    {
       LOG_WARNING_MESSAGE("Returning NotFound error for code-server proxy request: " + pRequest->uri());
@@ -1485,6 +1484,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    {
       // First check for the portToken in the request's headers since this is the fastest lookup
       std::string portToken = pRequest->cookieValue(kPortTokenCookie);
+      std::string proxyUrl = "/proxy/";
       if (!portToken.empty())
       {
          LOG_DEBUG_MESSAGE(

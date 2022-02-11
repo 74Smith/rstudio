@@ -220,7 +220,7 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
       std::map<std::string, std::string> vars;
 
       // read existing CSRF token 
-      std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+      std::string csrfToken = core::http::getCSRFTokenCookie(request);
       vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
       vars["csrf_token_meta"] = kCSRFTokenCookie;
 
@@ -586,7 +586,7 @@ bool refreshLocks()
 void pageNotFoundHandler(const http::Request& request,
                          http::Response* pResponse)
 {
-   std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+   std::string csrfToken = core::http::getCSRFTokenCookie(request);
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
@@ -793,7 +793,7 @@ void showErrorPage(const core::Error& error,
                    const core::http::Request& request,
                    core::http::Response& response)
 {
-   std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+   std::string csrfToken = core::http::getCSRFTokenCookie(request);
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
