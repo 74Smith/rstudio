@@ -54,8 +54,8 @@ export default class RdpLaunch extends React.Component<IRdpLaunchProps> {
          <LaunchModal
            remote={ this.props.remote }
            display={ this.props.display }
-           hideCancel={ true }
-           forceNav={ true }
+           forceNav
+           hideCancel
            onError={ onError }
            ref={ this.launchModal }
          />

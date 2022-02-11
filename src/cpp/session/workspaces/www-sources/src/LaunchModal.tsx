@@ -29,6 +29,7 @@ export interface ILaunchModalProps extends IModalProps {
   hideCancel: boolean;
   forceNav: boolean;
   onError: (error: string) => void;
+  onCancel?: () => void;
 }
 
 interface IModalState {
@@ -38,7 +39,6 @@ interface IModalState {
 }
 
 export default class LaunchModal extends React.Component<ILaunchModalProps, IModalState> {
-  private body = React.createRef<HTMLParagraphElement>();
   private plugin = document.createElement('p');
   private launcher: LauncherUI | null;
   private project: IRecentProject | null;
@@ -63,6 +63,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
   private onDismiss(accepted: boolean) {
     if (accepted) {
       this.accept();
+    } else {
+      this.props.onCancel?.();
     }
 
     // hide the modal if it's currently visible
@@ -76,7 +78,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         visible={ this.state.visible }
         acceptText={ this.state.ok }
         onDismiss={ this.onDismiss }
-        cancellable={ true }
+        cancellable={ !this.props.hideCancel }
       >
         <div
           className="launcher-ui"
