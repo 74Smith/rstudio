@@ -70,7 +70,7 @@ std::string setCSRFTokenCookie(const http::Request& request,
       oldCookie.setExpires(*expiresFromNow);
    }
 
-   pResponse->addCookie(cookie);
+   pResponse->addCookie(oldCookie);
    pResponse->addCookie(cookie);
    return csrfToken;
 }
