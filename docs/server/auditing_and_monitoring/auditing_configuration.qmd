@@ -111,7 +111,7 @@ You can customize both the location where audit data is written as well as the m
 audit-data-path=/audit-data
 ```
 
-Note that this path affects the location of both R console auditing and R session auditing data. RStudio Workbench will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server Permissions](../access_and_security/server_permissions.qmd).
+Note that this path affects the location of both R console auditing and R session auditing data. When RStudio Workbench starts, it will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server Permissions](../access_and_security/server_permissions.qmd).  If it is unable to change the ownership on this directory, it may be unable to write audit data under it.
 
 ::: {.callout-note}
 When running RStudio Workbench in a Load Balanced cluster (see [Load Balancing](../load_balancing/load_balancing.qmd) for more details), the `audit-data-path` should be distinct for each instance of RStudio Workbench to prevent the servers from overwriting each others' data.
