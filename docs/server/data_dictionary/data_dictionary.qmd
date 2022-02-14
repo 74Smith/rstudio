@@ -41,10 +41,12 @@ The `revoked_cookie` table tracks authentication cookies which have been revoked
 
 | Column Name    | Type | Can be Null | Description                                                                                                      |
 |----------------|------|:-----------:|------------------------------------------------------------------------------------------------------------------|
-| expiration     | Text |    No       | The expiration date string at which this cookie expires. Derivative of the CookieData used for sorting purposes. |
+| expiration^†^  | Text |    No       | The expiration date string at which this cookie expires. Derivative of the CookieData used for sorting purposes. |
 | cookie_data^⁕^ | Text |    No       | The actual cookie data.                                                                                          |
 
-^⁕^ Primary Key
+<!-- Using Unicode 0x2005 em space for nicer formatting -->
+
+^⁕^ Primary Key   ^†^ Indexed Column
 
 ### schema_version
 
