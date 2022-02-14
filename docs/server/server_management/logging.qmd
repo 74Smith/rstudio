@@ -14,7 +14,7 @@ RStudio programs that run on behalf of the rstudio-server user, such as rserver,
     /var/log/rstudio/rstudio-server
 ```
 
-When using the Job Launcher, the log files for the launcher and its plugins are stored under the directory:
+When using the RStudio Launcher, the log files for the Launcher and its plugins are stored under the directory:
 
 ```html
     /var/log/rstudio/launcher
@@ -117,7 +117,7 @@ file-locking              | Logging of file locking operations, such as processe
 
 The following three categories of executables use the logging system and can be targeted with `[@executable-name]`. 
 
-#### RStudio Server Executables
+##### RStudio Server Executables
 
 These executables are run using the configured rstudio-server user and store logs in `/var/log/rstudio/rstudio-server` by default.
 
@@ -134,9 +134,9 @@ rserver-admin                | Manages the admin page.
 rserver-http                 | An automatically configured and managed nginx server that proxies requests to rserver.
 rserver-session-reaper       | Cleans up expired local sessions.
 
-#### Launcher Executables
+##### Launcher Executables
 
-When RStudio Workbench is configured to use [launcher sessions](../job_launcher/configuration.html), it starts the rstudio-launcher service. That service provides these executables that use the log directory: `/var/log/rstudio/launcher` by default.
+When RStudio Workbench is configured to use [Launcher sessions](../job_launcher/configuration.html), it starts the rstudio-launcher service. That service provides these executables that use the log directory: `/var/log/rstudio/launcher` by default.
 
 Executable Name              |  Description
 ---------------------------- | --------------------------------------------------------------------------
@@ -145,7 +145,7 @@ rstudio-local-launcher       | Job Launcher Local plugin
 rstudio-kubernetes-launcher  | Job Launcher Kubernetes plugin
 rstudio-slurm-launcher       | Job Launcher Slurm plugin
 
-#### Session Executables
+##### Session Executables
 
 These executables are run as the session user and store their results in `~/.local/share/rstudio/log/` by default. The log file name includes the session user's username - e.g. 'rsession-username.log'.
 You can either target all rsessions with `[@rsession]` or target a specific user with `[@rsession-username]`.
@@ -164,6 +164,8 @@ The RStudio Server Monitor collects errors and warnings from multiple executable
 ```
 
 Errors and warnings are collected from: rserver, rserver-admin, rsession, rstudio-launcher, and rworkspaces.
+
+For more information about how to confiugre monitor logging, see [Monitoring Configuration](../auditing_and_monitoring/monitoring_configuration.qmd).
 
 ### Environment Variable Configuration
 
