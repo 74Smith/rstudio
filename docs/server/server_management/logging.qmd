@@ -14,7 +14,7 @@ RStudio programs that run on behalf of the rstudio-server user, such as rserver,
     /var/log/rstudio/rstudio-server
 ```
 
-When using the Job Launcher, the log files for the launcher and its plugins are stored under the directory:
+When using the RStudio Launcher, the log files for the Launcher and its plugins are stored under the directory:
 
 ```html
     /var/log/rstudio/launcher
@@ -136,7 +136,7 @@ rserver-session-reaper       | Cleans up expired local sessions.
 
 ##### Launcher Executables
 
-When RStudio Workbench is configured to use [launcher sessions](../job_launcher/configuration.html), it starts the rstudio-launcher service. That service provides these executables that use the log directory: `/var/log/rstudio/launcher` by default.
+When RStudio Workbench is configured to use [Launcher sessions](../job_launcher/configuration.html), it starts the rstudio-launcher service. That service provides these executables that use the log directory: `/var/log/rstudio/launcher` by default.
 
 Executable Name              |  Description
 ---------------------------- | --------------------------------------------------------------------------
