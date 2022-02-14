@@ -14,7 +14,7 @@ The storage of system monitoring data requires about 20MB of disk space and the 
 # /etc/rstudio/rserver.conf
 monitor-data-path=/monitor-data
 ```
-RStudio Workbench will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server Permissions](../access_and_security/server_pemissions.qmd).
+RStudio Workbench will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server Permissions](../access_and_security/server_permissions.qmd).
 
 ::: {.callout-note}
 When running RStudio Workbench in a Load Balanced cluster (see [Load Balancing](../load_balancing/load_balancing.qmd) for more details), the `monitor-data-path` should be distinct for each instance of RStudio Workbench to prevent the servers from overwriting each others' data.
