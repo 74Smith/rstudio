@@ -165,6 +165,8 @@ The RStudio Server Monitor collects errors and warnings from multiple executable
 
 Errors and warnings are collected from: rserver, rserver-admin, rsession, rstudio-launcher, and rworkspaces.
 
+For more information about how to confiugre monitor logging, see [Monitoring Configuration](../auditing_and_monitoring/monitoring_configuration.qmd).
+
 ### Environment Variable Configuration
 
 Logging can also be controlled using environment variables. The environment variables allow you to override logger settings specified in a logging.conf file. The environment variables *always* take precedence.
