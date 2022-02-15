@@ -182,7 +182,7 @@ Follow these additional steps to configure load balancing with Local Launcher Se
 
 2. Set the `scratch-path` attribute in `launcher.conf` to the path of a network shared directory that's writable by the rstudio-server user. This directory is used by different launcher instances to share cluster and job information.
 
-3. Ensure that individual servers in the cluster can reach each other by their configured ip-addresses. You can see the list of addresses used by the Job Launcher for one cluster member to route requests to sessions running on another by looking in the `Local/job` sub-directory of the `scratch-path`. As each launcher instance is started, it creates a sub-directory of the `job` directory using its hostname. Inside of that directory it creates a file called `addrs` that contains the list of ip-addresses found that for that host. Make sure that at least one ip-address in that list can be used by other nodes in the cluster.
+3. Ensure that individual servers in the cluster can reach each other by their configured ip-addresses. You can see the list of addresses used by the Job Launcher for one cluster member to route requests to sessions running on another by looking in the `Local/jobs` sub-directory of the `scratch-path`. As each launcher instance is started, it creates a sub-directory of the `jobs` directory using its hostname. Inside of that directory, it creates a file called `addrs` that contains the list of ip-addresses found that for that host. Make sure that at least one ip-address in that list can be used by other nodes in the cluster.
 
 4. Ensure the following ports are open to allow the exchange of session metadata, proxying requests between rservers, the launcher servers, and sessions started by the local launcher plugin:
 
