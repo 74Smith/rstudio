@@ -46,7 +46,7 @@ def run_tests(os, type, flavor) {
 
   try {
     // run the Jest tests for the homepage
-    sh "cd src/cpp/session/workspaces/www-sources && node test.mjs"
+    sh "cd src/cpp/session/workspaces/www-sources && ./run-tests.sh"
   } catch(err) {
     unstable("Homepage tests failed (${flavor.capitalize()} ${type} on ${os})")
   }

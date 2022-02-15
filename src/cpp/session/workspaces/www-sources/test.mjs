@@ -20,7 +20,7 @@ const runTests = async() => {
         for (const assertion of result.assertionResults) {
           if (assertion.status.toLowerCase() === 'failed') {
             process.stderr.write(`\n\t- ${assertion.fullName}\n`)
-            process.stderr.write(`\t\x9B;31m${assertion.failureMessages.join('\n')}\x9B;m\n`)
+            process.stderr.write(`\t\x1B[;31m${assertion.failureMessages.join('\n')}\x1B[;m\n`)
           }
         }
       }
@@ -31,7 +31,7 @@ const runTests = async() => {
     process.exit(1)
   }
 
-  process.stdout.write('\n\t\x9B;32mall tests passed\x9B;m\n\n')
+  process.stdout.write('\n\t\x1B[;32mall tests passed\x1B[;m\n\n')
   process.exit(0)
 }
 
