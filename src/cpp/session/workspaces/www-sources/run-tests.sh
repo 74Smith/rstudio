@@ -1,6 +1,8 @@
-NODE_PATH=../../../../../dependencies/common/node/*/bin/node 
+SRC=$(dirname $(readlink -f $0))
+NODE_VERSION=14.17.5
+NODE_PATH=${SRC}/../../../../../dependencies/common/node/${NODE_VERSION}/bin/node
 if [ -x ${NODE_PATH} ]; then
-  ${NODE_PATH} ./test.mjs
+  (cd ${SRC} && ${NODE_PATH} ./test.mjs)
 else
   echo 'unable to find node executable'
   exit 1 
