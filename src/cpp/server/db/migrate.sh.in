@@ -59,7 +59,7 @@ fi
 # First & Second sed: Allow running the PostgreSQL CreateTables file 
 # Third sed: PRAGMAs are specific to SQLite3.
 # Fourth & Fifth sed: postgres has booleans but the default is FALSE not zero.
-# Sixth sed: Don't add a second row to schema version
+# Sixth sed: Let CreateTables.postgresql insert the schema version
 sqlite3 $SQLITE_DB_PATH .dump | \
     sed "s/CREATE TABLE/CREATE TABLE IF NOT EXISTS/ig" | \
     sed "s/CREATE INDEX/CREATE INDEX IF NOT EXISTS/ig" | \
