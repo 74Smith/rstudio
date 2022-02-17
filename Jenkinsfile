@@ -415,7 +415,7 @@ try {
                   def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
                   packageVersion = packageVersion.replace('+', '-')
 
-                  def packageName = "RStudio-${packageVersion}-RelWithDebInfo"
+                  def packageName = "RStudio-pro-${packageVersion}-RelWithDebInfo"
 
                   withCredentials([file(credentialsId: 'ide-windows-signing-pfx', variable: 'pfx-file'), string(credentialsId: 'ide-pfx-passphrase', variable: 'pfx-passphrase')]) {
                     bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.17134.0\\x86\\signtool\" sign /f %pfx-file% /p %pfx-passphrase% /v /debug /n \"RStudio PBC\" /t http://timestamp.digicert.com  package\\win32\\build\\${packageName}.exe"
@@ -428,7 +428,7 @@ try {
                   packageVersion = packageVersion.replace('+', '-')
 
                   def buildDest = "s3://rstudio-ide-build/${current_container.flavor}/windows"
-                  def packageName = "RStudio-${packageVersion}"
+                  def packageName = "RStudio-pro-${packageVersion}"
 
                   // strip unhelpful suffixes from filenames
                   bat "move package\\win32\\build\\${packageName}-RelWithDebInfo.exe package\\win32\\build\\${packageName}.exe"
@@ -448,7 +448,7 @@ try {
                   def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
                   packageVersion = packageVersion.replace('+', '-')
 
-                  def packageName = "RStudio-${packageVersion}"
+                  def packageName = "RStudio-pro-${packageVersion}"
                   withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
 
                     // derive product
