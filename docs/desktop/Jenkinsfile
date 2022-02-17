@@ -16,16 +16,16 @@ properties([
                 ])
 ])
 
-def jenkins_user_build_args() {
-  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
-  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
-}
-
 def prepareWorkspace(){ // accessory to clean workspace and checkout
   step([$class: 'WsCleanup'])
   checkout scm
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
+}
+
+def jenkins_user_build_args() {
+  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
 }
 
 // make a nicer slack message
@@ -38,8 +38,9 @@ try {
           stage('prepare desktop docs container') {
             prepareWorkspace()
             container = pullBuildPush(image_name: 'jenkins/ide-desktop-docs', 
-                                      docker_context: 'docs/desktop/', 
-                                      build_args: jenkins_user_build_args())
+                                      docker_context: 'docs/desktop/',
+                                      build_args: jenkins_user_build_args(),
+                                      retry_image_pull: 5)
           }
           stage('build desktop docs') {
             container.inside() {
@@ -48,8 +49,10 @@ try {
             }
           }
           stage('upload desktop docs') {
-            sh "aws s3 sync docs/desktop/_book/ s3://docs.rstudio.com/ide/desktop-pro/${rstudioVersion}/"
-            sh "aws s3 sync docs/desktop/_book/ s3://docs.rstudio.com/ide/desktop-pro/latest/"
+            retry(5) {
+              sh "aws s3 sync docs/desktop/_book/ s3://docs.rstudio.com/ide/desktop-pro/${rstudioVersion}/"
+              sh "aws s3 sync docs/desktop/_book/ s3://docs.rstudio.com/ide/desktop-pro/latest/"
+            }
           }
         }
         sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"

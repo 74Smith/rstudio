@@ -1,7 +1,7 @@
 FROM ubuntu:bionic
 
 # install quarto manually to a known good version
-ARG QUARTO_VERSION=0.2.444
+ARG QUARTO_VERSION=0.3.92
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ="Etc/UTC"
@@ -41,12 +41,6 @@ RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb
 
-# Ensure that quarto installs the latex packages it needs
-RUN quarto tools install tinytex
-
-# Add root directory to path so that Quarto can see it at render time
-ENV PATH="${PATH}:/root/bin" 
-
 # set up LANG for building books; otherwise pandoc writes "C" as the language,
 # which confuses kindlegen
 RUN locale-gen en_US.utf8
@@ -58,3 +52,10 @@ ARG JENKINS_UID=999
 RUN groupadd -g $JENKINS_GID jenkins && \
     useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
     echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+
+# Ensure that quarto installs the latex packages it needs as jenkins
+USER jenkins
+RUN quarto tools install tinytex
+
+# Add bin directory to path so that Quarto can find tinytex at render time
+ENV PATH="${PATH}:/var/lib/jenkins/bin"

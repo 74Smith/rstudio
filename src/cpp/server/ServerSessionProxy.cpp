@@ -120,7 +120,7 @@ Error launchSessionRecovery(
       const r_util::SessionContext& context)
 {
    // if this request is marked as requiring an existing
-   // session then return session unavilable error
+   // session then return session unavailable error
    if (requiresSession(request))
    {
       LOG_DEBUG_MESSAGE("Failed to connect to session for user: " + context.username +
@@ -829,6 +829,7 @@ http::Headers getAuthCookies(const http::Response& response)
    http::Headers authCookies;
    for (const http::Header& cookie : response.getCookies({ 
       kCSRFTokenCookie,
+      kOldCSRFTokenCookie,
       kUserIdCookie,
       kUserListCookie,
       kPersistAuthCookie }))
