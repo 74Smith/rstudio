@@ -9,7 +9,6 @@ const [node, script, x64AppPath, arm64AppPath, outPath] = process.argv;
 // for x64, we don't build a universal application; instead,
 // we just copy the x64 Electron bits directly into the package
 let tmpPath = "";
-
 let hasArm64Build = existsSync(arm64AppPath);
 if (hasArm64Build) {
 
