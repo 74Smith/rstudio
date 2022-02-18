@@ -1,3 +1,5 @@
+#!/bin/bash
+
 SRC=$(dirname $(readlink -f $0))
 
 # get the current rstudio node version from the tools script
