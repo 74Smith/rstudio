@@ -1,7 +1,7 @@
 FROM ubuntu:bionic
 
 # install quarto manually to a known good version
-ARG QUARTO_VERSION=0.3.92
+ARG QUARTO_VERSION=0.9.34
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ="Etc/UTC"
