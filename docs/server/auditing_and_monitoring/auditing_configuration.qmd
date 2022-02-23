@@ -46,42 +46,6 @@ audit-r-console-format=json
 
 Note that when using the JSON format the entire file is not a valid JSON object but rather each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
 
-#### Storage Options
-
-You can customize both the location where audit data is written as well as the maximum amount of data to log per-user (by default this is 50 MB). To specify the root directory for audit data you use the `audit-data-path` setting. For example:
-
-```ini
-# /etc/rstudio/rserver.conf
-audit-data-path=/audit-data
-```
-
-Note that this path affects the location of both R console auditing and R session auditing data.
-
-To specify the maximum amount of data to write to an individual user's R console log file you use the `audit-r-console-user-limit-mb` setting. For example:
-
-```ini
-# /etc/rstudio/rserver.conf
-audit-r-console-user-limit-mb=100
-```
-
-The default maximum R console log file size is 50 megabytes per-user. To configure no limit to the size of files which can be written you set the value to `0`, for example:
-
-
-```ini
-# /etc/rstudio/rserver.conf
-audit-r-console-user-limit-mb=0
-```
-
-If you wish for RStudio to automatically roll the log files once the maximum size is reached, set the `audit-r-console-user-limit-months` setting. For example:
-
-```ini
-# /etc/rstudio/rserver.conf
-audit-r-console-user-limit-months=2
-```
-
-This will cause log files to be rolled over once the maximum size is reached, and only two months of data will be kept. Note that this setting is not set by default.
-
-Note that if the month limit is not set, then log files will not be rolled automatically. Depending on the number of users and their activity level this means that you should either create a scheduled (e.g. cron) job to periodically move the files off the server onto auxiliary storage and/or ensure that the volume they are stored on has sufficient capacity. 
 
 ### R Session Auditing
 
@@ -138,7 +102,7 @@ audit-r-sessions-format=json
 
 Note that when using the JSON format the entire file is not a valid JSON object but rather each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
 
-#### Storage Options
+### Storage Options
 
 You can customize both the location where audit data is written as well as the maximum amount of R session event data to log (by default this is 1 GB). To specify the root directory for audit data you use the `audit-data-path` setting. For example:
 
@@ -147,7 +111,41 @@ You can customize both the location where audit data is written as well as the m
 audit-data-path=/audit-data
 ```
 
-Note that this path affects the location of both R console auditing and R session auditing data.
+Note that this path affects the location of both R console auditing and R session auditing data. When RStudio Workbench starts, it will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server Permissions](../access_and_security/server_permissions.qmd). If it is unable to change the ownership on this directory, it may be unable to write audit data under it.
+
+::: {.callout-note}
+When running RStudio Workbench in a Load Balanced cluster (see [Load Balancing](../load_balancing/load_balancing.qmd) for more details), the `audit-data-path` should be distinct for each instance of RStudio Workbench to prevent the servers from overwriting each others' data.
+:::
+
+#### R Console Auditing Storage Options
+
+To specify the maximum amount of data to write to an individual user's R console log file you use the `audit-r-console-user-limit-mb` setting. For example:
+
+```ini
+# /etc/rstudio/rserver.conf
+audit-r-console-user-limit-mb=100
+```
+
+The default maximum R console log file size is 50 megabytes per-user. To configure no limit to the size of files which can be written you set the value to `0`, for example:
+
+
+```ini
+# /etc/rstudio/rserver.conf
+audit-r-console-user-limit-mb=0
+```
+
+If you wish for RStudio to automatically roll the log files once the maximum size is reached, set the `audit-r-console-user-limit-months` setting. For example:
+
+```ini
+# /etc/rstudio/rserver.conf
+audit-r-console-user-limit-months=2
+```
+
+This will cause log files to be rolled over once the maximum size is reached, and only two months of data will be kept. Note that this setting is not set by default.
+
+Note that if the month limit is not set, then log files will not be rotated automatically. Depending on the number of users and their activity level this means that you should either create a scheduled (e.g. cron) job to periodically move the files off the server onto auxiliary storage and/or ensure that the volume they are stored on has sufficient capacity. 
+
+#### R Session Auditing Storage Options
 
 To specify the maximum amount of R session event data to log you use the `audit-r-sessions-limit-mb` setting. For example:
 
@@ -172,7 +170,7 @@ audit-r-sessions-limit-months=13
 
 This will cause log files to be rolled over once the maximum size is reached, and only thirteen months of data will be kept. We do not recommend you change this setting if using named user licenses.
 
-Note that if the month limit is not set, then log files will not be rolled automatically. This means that you should either create a scheduled (e.g. cron) job to periodically move the file off the server onto auxiliary storage and/or ensure that the volume that it is stored on has sufficient capacity. 
+Note that if the month limit is not set, then log files will not be rotated automatically. This means that you should either create a scheduled (e.g. cron) job to periodically move the file off the server onto auxiliary storage and/or ensure that the volume that it is stored on has sufficient capacity. 
 
 In any case, the amount of data written to the R session event log file is not large (less than 1 KB per session) so a large number of session events can be stored within the default 1 GB maximum log file size.
 
