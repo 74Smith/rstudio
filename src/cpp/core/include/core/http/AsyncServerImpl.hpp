@@ -46,6 +46,7 @@
 #include <core/http/SocketUtils.hpp>
 #include <core/http/SocketAcceptorService.hpp>
 
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace core {

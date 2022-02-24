@@ -9,7 +9,7 @@
 #include <iostream>
 #include <stdio.h>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/make_shared.hpp>
 
 #include <core/CrashHandler.hpp>
@@ -28,7 +28,7 @@
 
 using namespace rstudio::core;
 using namespace rstudio::pam_session;
-
+using namespace boost::placeholders;
 using rstudio::core::system::PAMSession;
 
 namespace {

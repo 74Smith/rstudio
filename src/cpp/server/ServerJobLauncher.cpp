@@ -83,6 +83,7 @@
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace server {

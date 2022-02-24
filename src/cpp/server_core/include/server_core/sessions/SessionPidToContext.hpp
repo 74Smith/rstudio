@@ -39,6 +39,8 @@
 #define kServerLocalSocketPathEnvVar "RS_SERVER_LOCAL_SOCKET_PATH"
 #define kSessionTmpDirEnvVar         "RS_SESSION_TMP_DIR"
 
+using namespace boost::placeholders;
+
 namespace rstudio {
 namespace server_core {
 namespace sessions {

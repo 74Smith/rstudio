@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
 
@@ -32,6 +32,7 @@
 #include <admin/AdminRouter.hpp>
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace admin {

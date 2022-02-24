@@ -35,6 +35,7 @@
 #define kAuthSamlSignIn             "auth-saml-sign-in"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace server {

@@ -14,7 +14,7 @@
 
 #include <boost/foreach.hpp>
 #include <boost/format.hpp>
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/function.hpp>
 
 #include <core/Algorithm.hpp>
@@ -30,6 +30,8 @@
 #include <server_core/http/HeaderConstants.hpp>
 
 #define kColAlignCenter "column-align-center"
+
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace admin {

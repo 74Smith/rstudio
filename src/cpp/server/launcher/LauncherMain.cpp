@@ -56,7 +56,7 @@
 using namespace rstudio;
 using namespace rstudio::core;
 using namespace rstudio::launcher;
-
+using namespace boost::placeholders;
 using rstudio::core::system::PAMSession;
 
 namespace {

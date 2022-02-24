@@ -18,7 +18,7 @@
 
 #include <vector>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/foreach.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -39,6 +39,8 @@
 // This header is basically for code and constant sharing between the
 // rserver and rlauncher processes (since both have the session/include
 // directory on their include path)
+
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace session {

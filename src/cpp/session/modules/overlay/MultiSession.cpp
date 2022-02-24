@@ -16,7 +16,7 @@
 #include "MultiSession.hpp"
 
 #include <boost/foreach.hpp>
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/shared_ptr.hpp>
 
 #include <shared_core/Error.hpp>

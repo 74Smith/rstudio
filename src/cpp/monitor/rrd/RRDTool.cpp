@@ -7,7 +7,7 @@
 
 #include <monitor/rrd/RRDTool.hpp>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/foreach.hpp>
 #include <boost/format.hpp>
 #include <boost/algorithm/string/join.hpp>
@@ -21,6 +21,7 @@
 #include <core/system/ShellUtils.hpp>
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace monitor {

@@ -54,6 +54,7 @@
 
 using namespace rstudio::core;
 using namespace rstudio::server_core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace server {
