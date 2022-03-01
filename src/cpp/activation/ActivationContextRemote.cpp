@@ -21,7 +21,7 @@
 #include <csignal>
 #endif
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/regex.hpp>
 
 #include <limelm/TurboFloat.h>
@@ -36,6 +36,7 @@
 #include "ActivationResult.hpp"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace activation {

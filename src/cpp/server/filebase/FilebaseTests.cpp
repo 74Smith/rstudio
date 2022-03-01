@@ -15,7 +15,7 @@
 
 #include <iostream>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/make_shared.hpp>
 #include <boost/function.hpp>
 
@@ -23,6 +23,8 @@
 
 #include "FilebaseNode.hpp"
 #include "Filebase.hpp"
+
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace filebase {

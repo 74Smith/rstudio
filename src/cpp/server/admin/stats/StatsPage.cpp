@@ -7,7 +7,7 @@
 
 #include <admin/stats/StatsPage.hpp>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 
 #include <core/BoostThread.hpp>
 #include <core/text/TemplateFilter.hpp>
@@ -20,6 +20,7 @@
 
 using namespace rstudio::core;
 using namespace rstudio::monitor;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace admin {

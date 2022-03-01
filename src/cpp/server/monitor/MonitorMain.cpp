@@ -25,6 +25,7 @@
 using namespace rstudio;
 using namespace rstudio::core;
 using namespace rstudio::monitor;
+using namespace boost::placeholders;
 using boost::bind;
 
 namespace {

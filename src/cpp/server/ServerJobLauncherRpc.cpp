@@ -51,6 +51,7 @@
 
 using namespace rstudio::core;
 using namespace rstudio::core::distributed_events;
+using namespace boost::placeholders;
 
 enum StreamType
 {

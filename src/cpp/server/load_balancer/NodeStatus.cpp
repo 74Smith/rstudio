@@ -17,7 +17,7 @@
 
 #include <sstream>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/foreach.hpp>
 #include <boost/utility.hpp>
 #include <boost/shared_ptr.hpp>
@@ -39,6 +39,7 @@
 #include "Common.hpp"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace server {

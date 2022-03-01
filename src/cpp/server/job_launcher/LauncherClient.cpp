@@ -32,6 +32,7 @@
 
 using namespace rstudio::core;
 using namespace rstudio::job_launcher::impls;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace job_launcher {

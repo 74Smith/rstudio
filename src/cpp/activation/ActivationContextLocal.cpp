@@ -19,6 +19,7 @@
 
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>
+#include <boost/bind/bind.hpp>
 
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
@@ -37,6 +38,7 @@
 #include "ActivationResult.hpp"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace activation {

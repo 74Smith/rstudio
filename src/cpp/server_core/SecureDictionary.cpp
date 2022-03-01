@@ -21,13 +21,15 @@
 
 #include <iostream>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/interprocess/managed_external_buffer.hpp>
 #include <boost/interprocess/allocators/allocator.hpp>
 #include <boost/interprocess/containers/string.hpp>
 
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
+
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace core {

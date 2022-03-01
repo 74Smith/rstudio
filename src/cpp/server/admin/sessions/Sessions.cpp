@@ -7,7 +7,7 @@
 
 #include <admin/sessions/Sessions.hpp>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/regex.hpp>
 #include <boost/foreach.hpp>
 #include <boost/algorithm/string/split.hpp>
