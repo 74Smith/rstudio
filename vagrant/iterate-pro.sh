@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Stop and uninstall RStudio Server Pro, then build from source
+# Stop and uninstall RStudio Workbench, then build from source
 # and reinstall. Execute this from the rstudio-pro/package/linux
 # directory. Only supports DEB package format.
 #
