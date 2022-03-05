@@ -233,6 +233,11 @@ public:
 
    void sendRequestToEndpoints(const boost::shared_ptr<SessionEndpoints>& pEndpoints,
                                const boost::shared_ptr<const core::http::Request>& pRequest,
+                               const std::string& sessionId,
+                               const std::string& sessionSslCert,
+                               const bool verifyCerts,
+                               const std::string& verifyAddress,
+                               const int connectionTimeout,
                                const core::http::ResponseHandler& onResponse,
                                const ErrorHandler& onError);
 
@@ -362,6 +367,8 @@ private:
    boost::regex portRegex_;
    boost::regex jupyterRegex_;
 };
+
+std::string getJobEnvVar(const rstudio::job_launcher::impls::JobPtr pJob, const std::string envName);
 
 } // namespace client
 } // namespace job_launcher

@@ -691,11 +691,17 @@ Error LauncherClient::getJobStatus(const std::string& jobId,
 
 void LauncherClient::sendRequestToEndpoints(const boost::shared_ptr<SessionEndpoints>& pEndpoints,
                                             const boost::shared_ptr<const http::Request>& pRequest,
+                                            const std::string& sessionId,
+                                            const std::string& sessionSslCert,
+                                            const bool verifyCerts,
+                                            const std::string& verifyAddress,
+                                            const int connectionTimeout,
                                             const http::ResponseHandler& onResponse,
                                             const ErrorHandler& onError)
 {
    if (pEndpoints->size() == 0)
    {
+      LOG_DEBUG_MESSAGE("No more endpoints for session: " + sessionId + " - returning connection refused error for: " + pRequest->host() + ": " + pRequest->uri());
       onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
       return;
    }
@@ -703,22 +709,35 @@ void LauncherClient::sendRequestToEndpoints(const boost::shared_ptr<SessionEndpo
    SessionEndpoint endpoint = pEndpoints->front();
    pEndpoints->pop_front();
 
+   const boost::posix_time::time_duration& timeoutDuration = connectionTimeout == 0 ?
+                                                               boost::posix_time::time_duration(boost::posix_time::pos_infin) :
+                                                               boost::posix_time::seconds(connectionTimeout);
+
    // create async client
    boost::shared_ptr<http::IAsyncClient> pClient;
    if (endpoint.protocol == "https")
-      pClient.reset(new http::TcpIpAsyncClientSsl(ioService_, endpoint.host, endpoint.port, verifySslCerts_));
+   {
+      pClient.reset(new http::TcpIpAsyncClientSsl(ioService_, endpoint.host, endpoint.port,
+                                                  verifyCerts,
+                                                  sessionSslCert,
+                                                  timeoutDuration, "", verifyAddress));
+   }
    else
-      pClient.reset(new http::TcpIpAsyncClient(ioService_, endpoint.host, endpoint.port));
+      pClient.reset(new http::TcpIpAsyncClient(ioService_, endpoint.host, endpoint.port, timeoutDuration));
 
    pClient->request().assign(*pRequest);
 
    SharedThis instance = shared_from_this();
 
+   LOG_DEBUG_MESSAGE("In sendRequestToEndpoints - trying endpoint: " + endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pRequest->uri());
+
    pClient->execute(onResponse,
     [=](const Error& error)
     {
+       LOG_DEBUG_MESSAGE("Error: " + error.asString() + " from endpoint: " + endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pRequest->uri());
+
        // keep trying all other endpoints
-       instance->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
+       instance->sendRequestToEndpoints(pEndpoints, pRequest, sessionId, sessionSslCert, verifyCerts, verifyAddress, connectionTimeout, onResponse, onError);
     });
 }
 
@@ -1422,6 +1441,16 @@ boost::shared_ptr<http::IAsyncClient> LauncherClient::launcherClient()
                   new http::TcpIpAsyncClientSsl(ioService_, address_, port_.get(), verifySslCerts_));
       }
    }
+}
+
+std::string getJobEnvVar(const rstudio::job_launcher::impls::JobPtr pJob, const std::string envName)
+{
+   for (const std::pair<std::string, std::string>& env : pJob->environment)
+   {
+      if (env.first == envName)
+         return env.second;
+   }
+   return std::string();
 }
 
 } // namespace client
