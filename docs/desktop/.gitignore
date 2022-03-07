@@ -11,10 +11,13 @@ _bookdown.yml
 cover.tex
 build-book.sh
 cmake_install.cmake
-rstudio-server-pro-*-admin-guide.*
+rstudio-desktop-pro-*-admin-guide.*
 _main.html
 *.zip
 
+index_files/**
 _variables.yml
 _site/
 /.quarto/
+.bash_history
+.cache/*
