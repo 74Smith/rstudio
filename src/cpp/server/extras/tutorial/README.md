@@ -9,5 +9,5 @@ The Tutorial API files are installed with RStudio Server in:
 - **demo.htm** is an example host page
 - **rstudio.js** is used by a hosting page to interact with the Tutorial API
 
-Configuration and usage instructions are in the RStudio Server Professional Administration Guide:
+Configuration and usage instructions are in the RStudio Workbench Administration Guide:
 https://www.rstudio.org/links/rsp_tutorial_api
