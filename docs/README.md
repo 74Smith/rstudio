@@ -4,11 +4,11 @@ Here's how to work with the docs in this folder:
     * Download the CLI [here](https://github.com/quarto-dev/quarto-cli/releases/latest)
     * Install the Quarto R Package with `install.packages("quarto")`
 2. Clone [rstudio-pro](https://github.com/rstudio/rstudio-pro)
-3. Open up `rstudio-pro/docs/server` in your favorite IDE. 
-    * There is an Rproj file in `rstudio-pro/docs/server`. Also, the daily build of RStudio has nice support for developing in Quarto.
+3. Open up `rstudio-pro/docs/server` in your favorite IDE (or `rstudio-pro/docs/desktop` to work on the desktop admin guide). 
+    * There is an Rproj file in `rstudio-pro/docs/server` and in `rstudio-pro/docs/desktop`. Also, the daily build of RStudio has nice support for developing in Quarto.
 4. Serve the project. 
     * From RStudio, enter `quarto::quarto_preview()`
-    * From the command line, `quarto preview` from within the `rstudio-pro/docs/server` directory
+    * From the command line, `quarto preview` from within the `rstudio-pro/docs/server` or `rstudio-pro/docs/desktop` directory
 
 This will serve the site to your web browser. Quarto will detect when you make changes to any of the `qmd` files and rerender that page. 
 An exception to this is if the page contains code - Quarto will not rerender this during `quarto serve`. 
