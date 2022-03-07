@@ -24,11 +24,12 @@ In order to test that the Jenkinsfile build works properly, do the following.
 ### <a id="generate"></a> Generate \_quarto.yml and \_variables.yml
 
 ```
-cd docs/server
+cd docs/desktop
 docker build --tag rstudio/docs .
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
 
-cmake -E env RSTUDIO_BUILD_TYPE=TESTING RSTUDIO_VERSION_MAJOR=2021-08 RSTUDIO_VERSION_MINOR=0 RSTUDIO_VERSION_PATCH=291 RSTUDIO_VERSION_SUFFIX=420 cmake .
+cmake -E env RSTUDIO_BUILD_TYPE=Dev RSTUDIO_VERSION_MAJOR=2022 
+RSTUDIO_VERSION_MINOR=06 RSTUDIO_VERSION_PATCH=999 RSTUDIO_VERSION_SUFFIX=.pro9 cmake .
 ```
 Note that the `cmake` command needs to be run in the `docs/desktop` folder.
 

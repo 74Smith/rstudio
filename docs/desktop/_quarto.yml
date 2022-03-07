@@ -2,7 +2,7 @@ project:
   type: book
 
 book:
-  title: "RStudio Desktop Administration {{< var buildType >}} {{< var version >}}"
+  title: "RStudio Desktop Administration Guide"
   subtitle: "{{< var buildType >}} Version {{< var version >}}"
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/desktop-pro/
