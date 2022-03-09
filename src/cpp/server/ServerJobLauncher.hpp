@@ -32,6 +32,8 @@ namespace rstudio {
 namespace server {
 namespace job_launcher {
 
+extern const char * kRSessionPortRegex;
+
 struct LaunchParameters;
 
 // which type of job to apply launcher collections to

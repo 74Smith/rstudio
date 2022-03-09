@@ -175,7 +175,6 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 // The port must be in the first capturing group and the regex must include 'https' if using SSL or
 // if it's not possible to get https in the same output line, override the protocol based on the
 // rserver session-ssl-enabled configuration
-const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)(\\shttps)?\n";
 const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
 const char* s_vscodePortRegex = "[S|s]erver listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(\\shttps)?\n");
@@ -790,7 +789,7 @@ boost::regex getPortRegexForScope(const r_util::SessionScope& scope)
    else if (scope.isVSCode())
       portRegex = s_vscodePortRegex;
    else
-      portRegex = s_portRegex;
+      portRegex = job_launcher::kRSessionPortRegex;
 
    return portRegex;
 }
@@ -1120,22 +1119,12 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
       LOG_DEBUG_MESSAGE("getJobConnectionStatus - waiting for status of: " + sessionIdentifier + " clientInitId: " + clientInitId + " for user: " + username);
 }
 
-std::string getJobEnvVar(const rstudio::job_launcher::impls::JobPtr pJob, const std::string envName)
-{
-   for (const std::pair<std::string, std::string>& env : pJob->environment)
-   {
-      if (env.first == envName)
-         return env.second;
-   }
-   return std::string();
-}
-
 bool cacheJobSessionSslCert(const rstudio::job_launcher::impls::JobPtr pJob,
                             const std::string sessionIdentifier,
                             const std::string username,
                             const http::ErrorHandler& errorHandler)
 {
-   std::string sslCert = getJobEnvVar(pJob, kSessionSslCertEnvVar);
+   std::string sslCert = rstudio::job_launcher::client::getJobEnvVar(pJob, kSessionSslCertEnvVar);
    if (sslCert.empty())
    {
       LOG_WARNING_MESSAGE("Ssl cert for session: " + sessionIdentifier + " not found for job");
