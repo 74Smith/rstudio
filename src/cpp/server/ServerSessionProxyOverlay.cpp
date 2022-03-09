@@ -175,7 +175,7 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 // The port must be in the first capturing group and the regex must include 'https' if using SSL or
 // if it's not possible to get https in the same output line, override the protocol based on the
 // rserver session-ssl-enabled configuration
-const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)(\\shttps)?\n";
+const char* s_portRegex = RSESSION_PORT_REGEX;
 const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
 const char* s_vscodePortRegex = "[S|s]erver listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(\\shttps)?\n");

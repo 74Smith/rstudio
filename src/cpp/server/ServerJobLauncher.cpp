@@ -113,8 +113,6 @@ std::vector<PortConfigEntry> s_ports;
 std::set<std::string> s_sessionContainerImages;
 std::set<std::string> s_adhocJobContainerImages;
 
-const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
-
 WorkbenchScope workbenchScopeFromSessionScope(const r_util::SessionScope& scope)
 {
    if (scope.isVSCode())
@@ -1958,7 +1956,7 @@ Error sendJobSessionRequest(const http::Request& request,
        {
           // cached endpoint no longer works - try to get latest endpoints
           Error error = launcherClient()->getJobEndpoints(
-           pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(s_portRegex),
+           pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(RSESSION_PORT_REGEX),
            [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
            {
               sendRequest(endpoints, sessionId, sessionSslCert, onError);
@@ -1971,7 +1969,7 @@ Error sendJobSessionRequest(const http::Request& request,
    {
       // no cached endpoint so go fetch it
       error = launcherClient()->getJobEndpoints(
-       pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(s_portRegex),
+       pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(RSESSION_PORT_REGEX),
        [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
        {
           sendRequest(endpoints, sessionId, sessionSslCert, onError);
