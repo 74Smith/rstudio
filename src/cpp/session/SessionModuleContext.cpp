@@ -100,7 +100,6 @@ namespace module_context {
 bool isSessionSslEnabled()
 {
    return !options().getOverlayOption(kSessionSslCertKeyOption).empty();
-
 }
 
 core::Error sendSessionRequest(const std::string& uri,
