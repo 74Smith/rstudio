@@ -88,6 +88,8 @@ namespace rstudio {
 namespace server {
 namespace job_launcher {
 
+const char * kRSessionPortRegex = "Listener bound to address [\\S]+ port ([\\d]+)(\\shttps)?\n";
+
 namespace {
 
 // endpoint cache
@@ -1956,7 +1958,7 @@ Error sendJobSessionRequest(const http::Request& request,
        {
           // cached endpoint no longer works - try to get latest endpoints
           Error error = launcherClient()->getJobEndpoints(
-           pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(RSESSION_PORT_REGEX),
+           pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
            [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
            {
               sendRequest(endpoints, sessionId, sessionSslCert, onError);
@@ -1969,7 +1971,7 @@ Error sendJobSessionRequest(const http::Request& request,
    {
       // no cached endpoint so go fetch it
       error = launcherClient()->getJobEndpoints(
-       pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(RSESSION_PORT_REGEX),
+       pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
        [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
        {
           sendRequest(endpoints, sessionId, sessionSslCert, onError);

@@ -28,11 +28,11 @@
 
 #define kVSCodePortTokenEnvVar     "RS_PORT_TOKEN"
 
-#define RSESSION_PORT_REGEX        "Listener bound to address [\\S]+ port ([\\d]+)(\\shttps)?\n"
-
 namespace rstudio {
 namespace server {
 namespace job_launcher {
+
+extern const char * kRSessionPortRegex;
 
 struct LaunchParameters;
 
