@@ -89,6 +89,8 @@ namespace rstudio {
 namespace server {
 namespace job_launcher {
 
+const char * kRSessionPortRegex = "Listener bound to address [\\S]+ port ([\\d]+)(\\shttps)?\n";
+
 namespace {
 
 // endpoint cache
@@ -113,8 +115,6 @@ std::vector<PortConfigEntry> s_ports;
 // allowed R container images
 std::set<std::string> s_sessionContainerImages;
 std::set<std::string> s_adhocJobContainerImages;
-
-const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
 
 WorkbenchScope workbenchScopeFromSessionScope(const r_util::SessionScope& scope)
 {
@@ -1921,32 +1921,48 @@ Error sendJobSessionRequest(const http::Request& request,
       return error;
 
    auto sendRequest = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+                          const std::string& sessionId,
+                          const std::string& sessionSslCert,
                           const http::ErrorHandler& errorHandler)
    {
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pEndpoints(
             new rstudio::job_launcher::client::SessionEndpoints(endpoints));
-      launcherClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
+      launcherClient()->sendRequestToEndpoints(pEndpoints, pRequest, sessionId, sessionSslCert,
+                                               getServerBoolOption(kSessionSslVerifyCerts),
+                                               getSessionSslVerifyAddress(),
+                                               getServerIntOption(kLauncherSessionsConnectionTimeoutSeconds, 0),
+                                               onResponse, onError);
    };
 
    std::string sessionId;
+   std::string sessionSslCert;
+
    error = getSessionIdFromJob(pJob, &sessionId);
    if (error)
       return error;
+
+   // Need the sessionSslCert that should be cached in the Job's env if using auto-certs because we use it for the root CA in verifying SSL connections
+   if (useSessionSslAutoCert())
+   {
+      sessionSslCert = rstudio::job_launcher::client::getJobEnvVar(pJob, kSessionSslCertEnvVar);
+      if (sessionSslCert.empty())
+         LOG_WARNING_MESSAGE("Missing sessionSslCert from Job's environment when using auto-certs for session: " + sessionId);
+   }
 
    rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
    if (getCachedSessionEndpoint(sessionId, pJob->user, &sessionEndpoint))
    {
       rstudio::job_launcher::client::SessionEndpoints endpoints;
       endpoints.push_back(sessionEndpoint);
-      sendRequest(endpoints,
+      sendRequest(endpoints, sessionId, sessionSslCert,
        [=](const Error&)
        {
           // cached endpoint no longer works - try to get latest endpoints
           Error error = launcherClient()->getJobEndpoints(
-           pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(s_portRegex),
+           pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
            [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
            {
-              sendRequest(endpoints, onError);
+              sendRequest(endpoints, sessionId, sessionSslCert, onError);
            }, onError);
           if (error)
              LOG_ERROR(error);
@@ -1956,10 +1972,10 @@ Error sendJobSessionRequest(const http::Request& request,
    {
       // no cached endpoint so go fetch it
       error = launcherClient()->getJobEndpoints(
-       pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(s_portRegex),
+       pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
        [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
        {
-          sendRequest(endpoints, onError);
+          sendRequest(endpoints, sessionId, sessionSslCert, onError);
        }, onError);
    }
    return error;
