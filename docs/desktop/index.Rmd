@@ -1,4 +1,4 @@
---- 
+---
 title: "RStudio Desktop Professional Edition `r params$version`"
 subtitle: "Administration Guide"
 date: "`r Sys.Date()`"
@@ -20,7 +20,7 @@ params:
 
 # Getting Started
 
-## Introduction 
+## Introduction
 
 RStudio Desktop provides the RStudio IDE as a native desktop application for Windows, Mac, and Linux.
 
@@ -33,7 +33,7 @@ This manual describes *RStudio Desktop Professional Edition* which adds the foll
 - RStudio Professional Database Drivers for connecting to many of the most popular databases
 
 ## Prerequisites
-RStudio Desktop requires a previous installation of R version 3.0.1 or higher. If you don't already have R, download it from [https://cran.rstudio.com/](https://cran.rstudio.com/). A 64-bit version of R is required on macOS and Linux; RStudio Desktop Pro for Microsoft Windows supports both 32-bit and 64-bit R sessions.
+RStudio Desktop requires a previous installation of R version 3.3.0 or higher. If you don't already have R, download it from [https://cran.rstudio.com/](https://cran.rstudio.com/). A 64-bit version of R is required on macOS and Linux; RStudio Desktop Pro for Microsoft Windows supports both 32-bit and 64-bit R sessions.
 
 ## Installation
 
@@ -76,7 +76,7 @@ RStudio produces binary packages targeting the following 64-bit Linux desktop di
 
 Linux desktop users may need to import [RStudio's public code-signing key](https://www.rstudio.com/code-signing/) prior to installation, depending on the operating system's security policy.
 
-## Activation {.pro-header} 
+## Activation {.pro-header}
 
 When a user first starts RStudio it will activate an initial evaluation period during which the product is fully usable. After the evaluation period expires, the product will need to be activated with a license to continue using it.
 
