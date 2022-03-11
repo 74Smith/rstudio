@@ -4,5 +4,5 @@ aliases:
   - /job-launcher.html#creating-plugins
 ---
 
-Plugins allow communication with specific batch cluster / container orchestration systems like Slurm and Kubernetes. However, you may be using a system that RStudio does not natively support. The [RStudio Launcher Plugin SDK](https://rstudio.com/products/launcher-plugin-sdk) can be used to quickly develop Plugins in C/C++.
+Plugins are simply executables that are started by the main Job Launcher executable, `rstudio-launcher`. They allow communication with specific batch cluster / container orchestration systems like Slurm and Kubernetes. However, you may be using a system that RStudio does not natively support. In which case, you can develop your own Plugin in C/C++ using the [RStudio Launcher Plugin SDK](https://rstudio.com/products/launcher-plugin-sdk). The [RStudio Launcher Plugin SDK QuickStart Guide](https://docs.rstudio.com/rlps/quickstart) can help you get started.
 
