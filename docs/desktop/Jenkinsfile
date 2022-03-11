@@ -38,7 +38,7 @@ try {
           stage('prepare desktop docs container') {
             prepareWorkspace()
             container = pullBuildPush(image_name: 'jenkins/ide-desktop-docs', 
-                                      docker_context: 'docs/desktop/',
+                                      docker_context: 'docs/',
                                       build_args: jenkins_user_build_args(),
                                       retry_image_pull: 5)
           }
