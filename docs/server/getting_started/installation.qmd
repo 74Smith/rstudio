@@ -14,7 +14,7 @@ RStudio Workbench runs on most modern Linux distributions, and can be accessed i
 
 #### R Versions
 
-RStudio requires a previous installation of R version 3.0.1 or higher; see [Installing R](../r_versions/installing_r.qmd) for instructions on installing R on your specific Linux distribution.
+RStudio requires a previous installation of R version 3.3.0 or higher; see [Installing R](../r_versions/installing_r.qmd) for instructions on installing R on your specific Linux distribution.
 
 We recommend installing multiple versions of R. An environment with multiple versions of R helps you provide a stable, reproducible environment for your R developers. Install R using the directions at <https://docs.rstudio.com/resources/install-r/>.
 
