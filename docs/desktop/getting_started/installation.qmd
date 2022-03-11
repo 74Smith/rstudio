@@ -36,7 +36,7 @@ RStudio produces binary packages targeting the following 64-bit Linux desktop di
 +----------------------+---------------------------+
 | RHEL/CentOS 7        | rpm                       |
 +----------------------+---------------------------+
-| RHEL/CentOS 8        | rpm                       |
+| RHEL 8               | rpm                       |
 +----------------------+---------------------------+
 | SLES 12              | rpm                       |
 +----------------------+---------------------------+
