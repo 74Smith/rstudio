@@ -1,12 +1,8 @@
 ---
-knit: bookdown::preview_chapter
+title: "Session Servers"
+aliases:
+  - /remote-desktop.html#session-servers
 ---
-
-# Remote Desktop {.pro-header}
-
-When using RStudio Desktop Pro, you can launch and connect to sessions via a remote RStudio Workbench instance, allowing you to do your work on a more powerful computing system while providing the enhanced desktop look-and-feel. 
-
-> Note: RStudio Desktop Pro clients will be unable to connect to RStudio Workbench when it is configured to use Google Authentication due to restrictions from Google - see [Google's Notice](https://developers.googleblog.com/2020/08/guidance-for-our-effort-to-block-less-secure-browser-and-apps.html) for more information.
 
 ## Session Servers
 
@@ -16,15 +12,15 @@ When using RStudio Desktop Pro, you can launch and connect to sessions via a rem
 
 Session servers can be defined by going to the session server settings dialog, which you can find underneath the connection status dropdown in the upper right corner of the IDE.
 
-![](images/connection-status-dropdown.png "Connection Status Dropdown")
+![Connection Status Dropdown](../images/connection-status-dropdown.png)
 
 Click on `Session Server Settings` and you'll be presented with a dialog where you can add and remove session servers.
 
-![](images/session-server-settings.png "Session Server Settings Dialog")
+![Session Server Settings Dialog](../images/session-server-settings.png)
 
 Upon clicking on the `Add` button, you will be shown the following dialog to add a session server. Simply give the server the desired name and add the base URL of your RStudio Workbench instance. 
 
-![](images/add-session-server.png "Add Session Server Dialog")
+![Add Session Server Dialog](../images/add-session-server.png)
 
 Path mappings allow you to map local system paths to remote server paths that will automatically be replaced when running Launcher Jobs on that particular session server. For example, if you map a shared drive on your local Windows machine at `H:` and this maps to `/shared/code` on your remote session server, you can add a path mapping from `H:->/shared/code` to ensure Launcher job paths including local paths are properly rewritten to remote paths.
 
@@ -69,7 +65,7 @@ remotePath (string) | The remote path
 
 The following is an example `session-servers.conf`:
 
-```
+```json
 {
    "servers":[
     {
@@ -90,5 +86,6 @@ The following is an example `session-servers.conf`:
     "closeServerSessionsOnExit":"Never"
 }
 ```
+
 
 
