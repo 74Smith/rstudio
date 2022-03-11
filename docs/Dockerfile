@@ -1,10 +1,10 @@
-FROM ubuntu:focal
+FROM ubuntu:bionic
 
 # set up for installation of R
 RUN set -x \
     && export DEBIAN_FRONTEND=noninteractive \
     && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
-    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu trusty/' >> /etc/apt/sources.list \
+    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu bionic-cran40/' >> /etc/apt/sources.list \
     && apt-get update
 
 # install R itself
@@ -20,6 +20,10 @@ RUN apt-get install -y --fix-missing \
     libssl-dev \
     libxml2-dev \
     locales \
+    texlive-fonts-recommended \
+    texlive-latex-base \
+    texlive-latex-extra \
+    texlive-latex-recommended \
     wget
 
 # install pandoc manually to a known good version
@@ -54,3 +58,10 @@ ARG JENKINS_UID=999
 RUN groupadd -g $JENKINS_GID jenkins && \
     useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
     echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+
+# Ensure that quarto installs the latex packages it needs as jenkins
+USER jenkins
+RUN quarto tools install tinytex
+
+# Add bin directory to path so that Quarto can find tinytex at render time
+ENV PATH="${PATH}:/var/lib/jenkins/bin"
