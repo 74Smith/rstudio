@@ -746,7 +746,7 @@ void onDistributedEvent(const DistributedEvent& event)
 
 }
 
-void removeSourceDoc(const std::string& id);
+bool removeSourceDoc(const std::string& id);
 bool removeServerForDoc(const std::string& id)
 {
    // erase our knowledge of this server once it's disconnected
@@ -821,13 +821,14 @@ void onSourceDocRemoved(const std::string& id, const std::string& )
    removeSourceDoc(id);
 }
 
-void removeSourceDoc(const std::string& id)
+bool removeSourceDoc(const std::string& id)
 {
    // when a document is removed from the source database, remove anything we
    // know about the server it was connected to
    bool removed = removeServerForDoc(id);
    if (removed)
    {
+      LOG_DEBUG_MESSAGE("Removed an active server for source document: " + id);
       json::Object evt;
       evt[kActiveFileId] = id;
       if (module_context::isLoadBalanced())
@@ -837,14 +838,24 @@ void removeSourceDoc(const std::string& id)
       }
       DistributedEvent distEvt(DistEvtServerCollabEndRequested, evt, module_context::activeSession().id());
       emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, distEvt);
-      return;
    }
+   else
+      LOG_WARNING_MESSAGE("Attempt to remove active server for source document failed: " + id);
+   return removed;
 }
 
 void onSourceDocRemoveAll()
 {
-   for (ActiveServers::value_type it : s_activeServers)
-      removeSourceDoc(it.first);
+   while (s_activeServers.size() > 0)
+   {
+      ActiveServers::iterator it = s_activeServers.begin();
+      if (!removeSourceDoc(it->first))
+      {
+         // This should not happen but if there's a threading problem here, don't want to infinite loop! 
+         LOG_ERROR_MESSAGE("ActiveServer not found in onSourceDocRemoveAll!");
+         break;
+      }
+   }
 }
 
 void onSourceEditorFileSaved(FilePath path)
