@@ -6,7 +6,13 @@ SRC=$(dirname $(readlink -f $0))
 source ${SRC}/../../../../../dependencies/tools/rstudio-tools.sh
 
 NODE_VERSION=${RSTUDIO_NODE_VERSION}
+
+# location on dev machines
 NODE_PATH=${SRC}/../../../../../dependencies/common/node/${NODE_VERSION}/bin/node
+if [ ! -x ${NODE_PATH} ]; then
+  # location in docker containers
+  NODE_PATH=/opt/rstudio-tools/dependencies/common/node/${NODE_VERSION}/bin/node
+fi
 if [ -x ${NODE_PATH} ]; then
   (cd ${SRC} && ${NODE_PATH} ./test.mjs)
 else
