@@ -13,10 +13,8 @@ if [ ! -d ${NODE_PATH} ]; then
   # location in docker containers
   NODE_PATH=/opt/rstudio-tools/dependencies/common/node/${NODE_VERSION}/bin
 fi
-NODE=${NODE_PATH}/node
-if [ -x ${NODE} ]; then
-  export PATH=${NODE_PATH}:$PATH
-  (cd ${SRC} && ${NODE} ./test.mjs)
+if [ -x ${NODE_PATH}/node ]; then
+  (cd ${SRC} && PATH=${NODE_PATH}:$PATH node ./test.mjs)
 else
   echo 'unable to find node executable'
   exit 1
