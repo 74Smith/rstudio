@@ -8,14 +8,16 @@ source ${SRC}/../../../../../dependencies/tools/rstudio-tools.sh
 NODE_VERSION=${RSTUDIO_NODE_VERSION}
 
 # location on dev machines
-NODE_PATH=${SRC}/../../../../../dependencies/common/node/${NODE_VERSION}/bin/node
-if [ ! -x ${NODE_PATH} ]; then
+NODE_PATH=${SRC}/../../../../../dependencies/common/node/${NODE_VERSION}/bin
+if [ ! -d ${NODE_PATH} ]; then
   # location in docker containers
-  NODE_PATH=/opt/rstudio-tools/dependencies/common/node/${NODE_VERSION}/bin/node
+  NODE_PATH=/opt/rstudio-tools/dependencies/common/node/${NODE_VERSION}/bin
 fi
-if [ -x ${NODE_PATH} ]; then
-  (cd ${SRC} && ${NODE_PATH} ./test.mjs)
+NODE=${NODE_PATH}/node
+if [ -x ${NODE} ]; then
+  export PATH=${NODE_PATH}:$PATH
+  (cd ${SRC} && ${NODE} ./test.mjs)
 else
   echo 'unable to find node executable'
-  exit 1 
+  exit 1
 fi
