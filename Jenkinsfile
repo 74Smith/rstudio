@@ -44,12 +44,13 @@ def run_tests(os, type, flavor) {
     unstable("GWT unit tests failed (${flavor.capitalize()} ${type} on ${os})")
   }
 
-  try {
-    // run the Jest tests for the homepage
-    sh "cd src/cpp/session/workspaces/www-sources && ./run-tests.sh"
-  } catch(err) {
-    unstable("Homepage tests failed (${flavor.capitalize()} ${type} on ${os})")
-  }
+  // https://github.com/rstudio/rstudio-pro/issues/3141
+  //try {
+  //  // run the Jest tests for the homepage
+  //  sh "cd src/cpp/session/workspaces/www-sources && ./run-tests.sh"
+  //} catch(err) {
+  //  unstable("Homepage tests failed (${flavor.capitalize()} ${type} on ${os})")
+  //}
 
   try {
     // attempt to run cpp unit tests
