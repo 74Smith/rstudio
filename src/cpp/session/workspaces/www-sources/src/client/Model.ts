@@ -14,6 +14,7 @@
  */
 
 import {
+  IJob,
   IJobOutput,
   IJobResourceUtilization,
   IJobResult,
@@ -54,6 +55,8 @@ export default class Model extends EventTarget {
   private forceNav = false;
   private csrfToken?: string;
   protected urlPrefix = '';
+
+  protected lastJobIds: string[] = []; // store last-loaded job id list as a string for comparison between loads
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -566,20 +569,51 @@ export default class Model extends EventTarget {
   }
 
   /**
+   * look through all of the jobs in the jobs array and look up their exit
+   * codes using getJob. 
+   */
+  public checkForAbnormalExits(jobs: IJob[]): IJob[] {
+    let result: IJob[] = [];
+    if (jobs?.length) {
+      if (jobs.length) {
+        for (let j = 0; j < jobs.length; j++) {
+          const job = jobs[j];
+          if (typeof job.exitCode === 'number' && 
+              job.exitCode !== 0 &&
+              job.status.toLowerCase() === 'finished') {
+            result.push(job);
+          }
+        }
+      }
+    }
+    if (result.length) {
+      const sortedResult = result.sort((a, b) => { 
+        const aTime = new Date(a.submissionTime);
+        const bTime = new Date(b.submissionTime);
+        if (aTime > bTime) return -1;
+        if (bTime > aTime) return 1;
+        return 0;
+      });
+      result = sortedResult;
+    }
+    return result;
+  }
+
+  /**
    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
    * if the request is less than 30s in the past (or unless new results arrive before then), so
    * pass timestamp = 0 to force a refresh.
    *
    * Automatically calls itself to perform another model refresh when complete.
    */
-  private startXHR(timestamp: number): void {
+  private startXHR(timestamp: number) {
     // Cancel any existing model update to ensure that we don't stack requests
     this.cancelActiveUpdate();
 
     // Create a new XHR to manage the model update
     const xhr = new XMLHttpRequest();
     xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}`);
-    xhr.onload = () => {
+    xhr.onload = async () => {
       let result: IModel;
       let hasJobs = false;
 
@@ -639,6 +673,16 @@ export default class Model extends EventTarget {
         // Load the new model into the UI
         this.loadModel(new DisplayModel(result));
         this.dispatchEvent(new LoadModelEvent(result));
+
+        // check for a difference between last load and current load
+        // perform the check whenever there is a difference in the job list
+        const abnormalExits = this.checkForAbnormalExits(result.jobs);
+        const jobIds = abnormalExits.map(job => job.id.slice(-12));
+        const listsEqual = jobIds.findIndex((id, index) => this.lastJobIds[index]?.slice(-12) !== id) === -1;
+        if (!listsEqual) {
+          this.lastJobIds = jobIds;
+          this.dispatchEvent(new FoundAbnormalExitsEvent(abnormalExits.slice()));
+        }
       }
 
       // Long poll again if we're not hidden
@@ -858,6 +902,14 @@ class LoadModelEvent extends Event {
   }
 }
 
+class FoundAbnormalExitsEvent extends Event {
+  jobs: IJob[] = [];
+  constructor(jobs: IJob[]) {
+    super('found-abnormal-exits');
+    this.jobs = jobs;
+  }
+}
+
 class OfflineModel extends Model {
   modelData: IModel
 
@@ -898,5 +950,6 @@ export {
   SessionRelabelEvent,
   NewSessionUrlEvent,
   LoadModelEvent,
-  OfflineModel 
+  OfflineModel,
+  FoundAbnormalExitsEvent
 };

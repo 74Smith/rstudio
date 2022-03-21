@@ -559,7 +559,8 @@ private:
          "statusMessage",
          "submissionTime",
          "tags",
-         "workingDirectory"
+         "workingDirectory",
+         "exitCode"
       };
 
       // build parameters for call

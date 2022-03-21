@@ -37,9 +37,13 @@ fi
 # run the session
 /bin/bash --login $JUPYTER_PROFILE_OPTIONS -c "$JUPYTER_EXEC_COMMAND $JUPYTER_ARGS"
 
+# store exit code of command
+EXIT_CODE=$?
+
 if [[ -n "$${EMPTY}{CERT_DIR}" ]]; then
    rm -f "$${EMPTY}{CERT_FILE}"
    rm -f "$${EMPTY}{KEY_FILE}"
 fi
 
-exit $?
+# exit with previously-stored exit code, after cleanup
+exit $EXIT_CODE
