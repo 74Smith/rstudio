@@ -26,7 +26,20 @@
 #include "job_launcher/Job.hpp"
 #include "job_launcher/LauncherClient.hpp"
 
-#define kVSCodePortTokenEnvVar     "RS_PORT_TOKEN"
+// Jupyter and VS Code session environment variables
+#define kPortTokenEnvVar     "RS_PORT_TOKEN"
+#define kUriSchemeEnvVar     "RS_URI_SCHEME"
+#define kSessionUrlEnvVar    "RS_SESSION_URL"
+#define kServerUrlEnvVar     "RS_SERVER_URL"
+
+// VS Code session environment variables
+#define kHomeUrlEnvVar              "RS_HOME_URL"
+#define kVSCodeExtensionVerEnvVar   "RS_VSCODE_EXT_VERSION"
+
+// VS Code environment variables that correspond to code-server variables
+// These names must match the variables used by code-server exactly
+#define kCodeServerServiceUrlEnvVar   "SERVICE_URL"
+#define kCodeServerItemUrlEnvVar      "ITEM_URL"
 
 namespace rstudio {
 namespace server {
