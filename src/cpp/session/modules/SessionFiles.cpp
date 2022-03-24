@@ -230,7 +230,7 @@ core::Error getFileContents(const json::JsonRpcRequest& request,
    FilePath targetPath = module_context::resolveAliasedPath(path);
    if (!module_context::isPathViewAllowed(targetPath))
    {
-      return Error(json::errc::ParamInvalid, ERROR_LOCATION);
+      return Error(json::errc::DirectoryViewListingProhibited, ERROR_LOCATION);
    }
 
    std::string contents;
@@ -258,7 +258,7 @@ Error listFiles(const json::JsonRpcRequest& request, json::JsonRpcResponse* pRes
    FilePath targetPath = module_context::resolveAliasedPath(path);
    if (!module_context::isPathViewAllowed(targetPath))
    {  
-      return Error(json::errc::ParamInvalid, ERROR_LOCATION);
+      return Error(json::errc::DirectoryViewListingProhibited, ERROR_LOCATION);
    }
 
    json::Object result;
