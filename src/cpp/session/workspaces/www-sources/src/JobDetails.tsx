@@ -60,7 +60,12 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
         <div className="job-status-badge">
           <div className={ 'job-status ' + job.status }>{ job.status }</div>
           { this.props.embedded && (
-            <a href="#" title={ job.name } onClick={ this.navigate }>
+            <a 
+              style= { { fontSize: 'var(--font-regular)' } }
+              href="#" 
+              title={ job.name } 
+              onClick={ this.navigate }
+            >
               Details <span className="glyphicon bi-window" />
             </a>
           ) }

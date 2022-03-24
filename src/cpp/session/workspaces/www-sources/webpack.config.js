@@ -24,7 +24,7 @@ module.exports = (env, options) => {
       template: path.resolve(__dirname, 'public/rdplaunch.html')
     }),
     new DefinePlugin({
-        DEVELOPMENT: JSON.stringify(options.mode === 'development')
+      DEVELOPMENT: JSON.stringify(options.mode === 'development')
     })
   ],
   resolve: {

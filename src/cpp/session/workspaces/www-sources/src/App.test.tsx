@@ -17,7 +17,7 @@ import React from 'react';
 import App from './App';
 
 import { IModel } from 'client/Interface';
-import { OfflineModel } from './client/Model';
+import { FoundAbnormalExitsEvent, OfflineModel } from './client/Model';
 import Formatter from './client/Formatter';
 
 import loadTestModels from './client/TestModelLoader';
@@ -41,7 +41,8 @@ beforeAll(async () => {
     './test_resources/launcher_model.json',
     './test_resources/non_launcher_model.json',
     './test_resources/r_and_vs_model.json',
-    './test_resources/jupyter_model.json'
+    './test_resources/jupyter_model.json',
+    './test_resources/abnormal_exits.json'
   ]));
 
   return;
@@ -258,6 +259,35 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
     }
 
     done();
+
+  };
+  model.beginPoll(callback);
+});
+
+test('test that an alert appears for the abnormal exits model', done => {
+  const model = new OfflineModel('', modelData[4]);
+  const callback = async () => {
+    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+
+    await act(() => {
+      return new Promise(resolve => {
+        const jobs = model.checkForAbnormalExits(modelData[4].jobs);
+        model.addEventListener('found-abnormal-exits', () => {
+          resolve();
+        });
+        model.dispatchEvent(new FoundAbnormalExitsEvent(jobs));
+      });
+    });
+
+    const alerts = output.container.querySelector('div[data-hash="abnormal-exits"]');
+
+    try {
+      expect(alerts).not.toBeNull();
+      expect(alerts?.textContent?.toLowerCase()).toContain('2 jobs exited abnormally between');
+      done();
+    } catch (err) {
+      done(err);
+    }
 
   };
   model.beginPoll(callback);

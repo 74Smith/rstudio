@@ -37,7 +37,7 @@ try {
         node('docker') {
           stage('prepare ws/container') {
             prepareWorkspace()
-            container = pullBuildPush(image_name: 'jenkins/ide-docs', docker_context: 'docs/server/', build_args: jenkins_user_build_args(), retry_image_pull: 5)
+            container = pullBuildPush(image_name: 'jenkins/ide-docs', docker_context: 'docs/', build_args: jenkins_user_build_args(), retry_image_pull: 5)
           }
           stage('build docs') {
             container.inside() {

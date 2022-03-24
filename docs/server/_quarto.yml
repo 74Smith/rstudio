@@ -139,8 +139,11 @@ book:
         - text: "Overview"
           file: job_launcher/job_launcher.qmd
         - job_launcher/configuration.qmd
-        - job_launcher/running_the_launcher.qmd
+        - job_launcher/launcher_administration.qmd
         - job_launcher/load_balancing.qmd
+        - job_launcher/local_plugin.qmd
+        - job_launcher/kubernetes_plugin.qmd
+        - job_launcher/slurm_plugin.qmd
         - job_launcher/creating_plugins.qmd
         - job_launcher/troubleshooting.qmd
     - part: "Tutorial API"
