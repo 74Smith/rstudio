@@ -16,6 +16,7 @@
 # acl shared data
 if(RSTUDIO_SERVER)
    add_subdirectory(acls)
+   add_subdirectory(server/url-ports)
 endif()
 
 # for the monitor-only config we need to include the server directories
