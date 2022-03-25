@@ -279,8 +279,6 @@ bool isCookieRevoked(const std::string& cookie)
    return false;
 }
 
-} // anonymous namespace
-
 // uri constants
 const char * const kSignIn = "/auth-sign-in";
 const char * const kSignOut = "/auth-sign-out";
