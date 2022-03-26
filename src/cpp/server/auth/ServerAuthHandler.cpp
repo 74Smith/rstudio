@@ -232,7 +232,6 @@ bool isCookieRevoked(const std::string& cookie)
 
       if (removeStaleCookies)
       {
-         LOG_DEBUG_MESSAGE("Checking to remove stale cookies");
          s_lastCookieCheckTime = now;
       }
 
