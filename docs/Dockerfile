@@ -48,7 +48,7 @@ RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", r
 ARG QUARTO_VERSION=0.9.80
 
 RUN cd /tmp \
-	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-amd64.deb \
+	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-amd64.deb
 
 # Ensure that quarto installs the latex packages it needs
