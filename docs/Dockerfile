@@ -1,7 +1,7 @@
 FROM ubuntu:bionic
 
 # install quarto manually to a known good version
-ARG QUARTO_VERSION=0.9.34
+ARG QUARTO_VERSION=0.9.80
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ="Etc/UTC"
@@ -17,23 +17,15 @@ RUN set -x \
     && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu bionic-cran40/' >> /etc/apt/sources.list \
     && apt-get update
 
-# install R itself
-RUN apt-get install -y r-base
-
-RUN apt-get update
-
-# install other packages needed
+# install R and other packages needed
 RUN apt-get install -y --fix-missing \
+    r-base \
     cmake \
     libcurl4-openssl-dev \
     libssh2-1-dev \
     libssl-dev \
     libxml2-dev \
     locales \
-    texlive-fonts-recommended \
-    texlive-latex-base \
-    texlive-latex-extra \
-    texlive-latex-recommended \
     wget
 
 # install pandoc manually to a known good version
@@ -44,14 +36,12 @@ RUN cd /tmp \
 # install devtools and RMarkdown
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com")'
 
-# install quarto manually to a known good version
-ARG QUARTO_VERSION=0.9.80
-
 RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb
 
 # Ensure that quarto installs the latex packages it needs
+RUN which quarto
 RUN quarto tools install tinytex
 
 # Add root directory to path so that Quarto can see it at render time
