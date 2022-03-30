@@ -45,6 +45,3 @@ target_link_libraries(rserver-url
 
 # installation rules
 install(TARGETS rserver-url DESTINATION ${RSTUDIO_INSTALL_BIN})
-
-
-
