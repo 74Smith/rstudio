@@ -42,9 +42,10 @@ int main(int argc, char * const argv[])
       system::initializeLog("rserver-url", log::LogLevel::WARN);
       if (argc != 3)
       {
-         std::cerr << "\nThis binary is not designed for running this way\n"
+         std::cerr << "\nInvalid arguments to the rserver-url program\n"
             "-- the system administrator has been informed\n\n";
-         log::logWarningMessage("Innapropriate use of rserver-url", ERROR_LOCATION);
+         log::logWarningMessage("Inappropriate use of rserver-url", ERROR_LOCATION);
+         return EXIT_FAILURE;
       }
       std::cout << server_core::transformPort(argv[1], std::stoi(argv[2]));
       return EXIT_SUCCESS;
