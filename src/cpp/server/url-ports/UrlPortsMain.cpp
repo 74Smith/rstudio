@@ -24,7 +24,7 @@ using namespace rstudio;
 using namespace rstudio::core;
 
 /**
- * A simple binary that obfuscates a port number
+ * This executable is used by programs such as quarto, that need to launch a server on behalf of a given session user. This program takes the port number and a secure token and returns an obfuscated URL that rserver will accept in order to proxy traffic to the specific port for the session user.  
  * 
  * Parameters are provided as command line arguments.
  * @param $1 The token to use to transform the port
@@ -47,6 +47,7 @@ int main(int argc, char * const argv[])
          log::logWarningMessage("Innapropriate use of rserver-url", ERROR_LOCATION);
       }
       std::cout << server_core::transformPort(argv[1], std::stoi(argv[2]));
+      return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION
    return EXIT_FAILURE;
