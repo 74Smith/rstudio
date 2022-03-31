@@ -1,0 +1,75 @@
+#!/usr/bin/env groovy
+!!! Add suffix
+
+def srcDir = 'src/cpp/session/workspaces/rsw-jupyterlab'
+def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw'
+def rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
+
+pipeline {
+
+  parameters { booleanParam(name: 'PYPI_UPLOAD', defaultValue: false, description: 'Publish extension to PyPI') }
+
+  agent { dockerfile { dir srcDir } }
+
+  stages {
+
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Clean') {
+      steps {
+        sh 'git reset --hard'
+        sh 'git clean -ffdx'
+      }
+    }
+
+    stage('Build') {
+      steps {
+        dir(extDir) {
+          sh python3 -m build
+        }
+      }
+    }
+
+    stage('Artifacts') {
+      steps {
+        dir(extDir) {
+          archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
+          stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
+        }
+      }
+    }
+
+    stage('Upload to S3') {
+      steps {
+        dir(srcDir) {
+          unstash 'wheel'
+          sh 'aws s3 sync dist s3://rstudio-ide-build/rsw-jupyterlab/'
+        }
+      }
+    }
+
+    stage('Publish to PyPI') {
+      when { expression { params.PYPI_UPLOAD } }
+      environment { PYPI_CREDS = credentials('pypi') }
+      steps {
+        dir(srcDir) {
+          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${rstudioVersion}-py3-none-any.whl ."
+          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${rstudioVersion}.tar.gz ."
+          sh """python3 -m twine upload \
+             -u ${PYPI_CREDS_USR} \
+             -p ${PYPI_CREDS_PSW} \
+             jupyterlab_rsw-${rstudioVersion}-.py3-none-any.whl \
+             jupyterlab_rsw-${rstudioVersion}.tar.gz \
+             """  
+        }
+      }
+    }
+
+  } // stages
+
+} // pipeline
+

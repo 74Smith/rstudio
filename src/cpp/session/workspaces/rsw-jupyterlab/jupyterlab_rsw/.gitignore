@@ -47,6 +47,7 @@ MANIFEST
 *.spec
 
 # Installer logs
+yarn-error.log
 pip-log.txt
 pip-delete-this-directory.txt
 
