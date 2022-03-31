@@ -84,9 +84,13 @@ export class GwtCallback extends EventEmitter {
   // https://github.com/foliojs/font-manager/issues/15
   // the fork did not correct usage of Fontconfig
   // getAvailableFontsSync() incorrectly sets the monospace property
-  monospaceFonts = [...new Set<string>(findFontsSync({ monospace: true }).map((fd) => fd.family))].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  monospaceFonts = [
+    ...new Set<string>(
+      findFontsSync({ monospace: true }).map((fd) => {
+        return process.platform === 'darwin' ? fd.postscriptName : fd.family;
+      }),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
   proportionalFonts = [...new Set<string>(findFontsSync({ monospace: false }).map((fd) => fd.family))].sort((a, b) =>
     a.localeCompare(b),
   );
@@ -614,15 +618,6 @@ export class GwtCallback extends EventEmitter {
 
     ipcMain.on('desktop_set_enable_accessibility', (event, enable) => {
       GwtCallback.unimpl('desktop_set_enable_accessibility');
-    });
-
-    ipcMain.handle('desktop_get_clipboard_monitoring', () => {
-      GwtCallback.unimpl('desktop_get_clipboard_monitoring');
-      return false;
-    });
-
-    ipcMain.on('desktop_set_clipboard_monitoring', (event, monitoring) => {
-      GwtCallback.unimpl('desktop_set_clipboard_monitoring');
     });
 
     ipcMain.handle('desktop_get_ignore_gpu_exclusion_list', (event, ignore) => {
