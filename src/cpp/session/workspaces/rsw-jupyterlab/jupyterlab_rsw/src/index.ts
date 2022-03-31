@@ -2,7 +2,7 @@ import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application'
 import { ICommandPalette } from '@jupyterlab/apputils';
 import { LabIcon } from '@jupyterlab/ui-components';
 import { Widget } from '@lumino/widgets';
-import rstudioHome from './rstudio.svg';
+import rstudioHome from '../images/rstudio.svg';
 
 const rstudioIcon = new LabIcon({
   name: 'jupyterlab_rsw:home-icon',
@@ -41,6 +41,7 @@ function addRStudioIcon(app: JupyterFrontEnd): void {
 }
 
 function activate(app: JupyterFrontEnd, palette: ICommandPalette): void {
+  console.log('JupyterLab RSW extension is activated!');
   registerCommands(app, palette);
   addRStudioIcon(app);
 }
