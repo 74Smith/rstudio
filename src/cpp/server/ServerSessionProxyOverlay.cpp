@@ -43,6 +43,7 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionProxyOverlay.hpp>
 #include <server/vscode/VSCode.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
@@ -336,6 +337,8 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
       if (response.statusCode() == http::status::SwitchingProtocols ||
           http::util::isWSUpgradeRequest(pClient->request()))
       {
+         LOG_DEBUG_MESSAGE("Request upgrading to websocket: " + pContext->request()->uri());
+
          // write the response but don't close the connection
          pContext->connection()->writeResponse(response, false);
 
@@ -346,7 +349,8 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
             boost::static_pointer_cast<http::Socket>(pClient);
 
          // connect the sockets
-         http::SocketProxy::create(ptrClient, ptrServer);
+         http::SocketProxy::create(ptrClient, ptrServer,
+                                   boost::bind(sessionCookieValid, pContext->request()->cookieValue(kUserIdCookie)));
       }
       else
       {
@@ -723,7 +727,8 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
             }
 
             // stamp the auth key cookie on the request
-            pContext->request()->addCookie("key", authKey);
+            pContext->request()->addCookie(
+                vscode::codeServerVersion() > vscode::CodeServerVersion(4, 0, 0) ? "code-server-session" : "key", authKey);
 
             // cache key for later quick retrieval
             s_vscodeSessionKeys.insert(pContext->sessionIdentifier(), authKey);
