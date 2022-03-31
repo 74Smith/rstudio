@@ -201,6 +201,7 @@ RToken RTokenizer::nextToken()
      // R 4.2.0 introduced the pipe-bind operator;
      // parse that as a special identifier.
      return consumeToken(RToken::ID, 1);
+
   }
 
   wchar_t cNext = peek(1);

@@ -15,7 +15,18 @@
 
 // TODO clean this up
 
-import { app, BrowserWindow, clipboard, dialog, ipcMain, screen, shell, webContents, webFrameMain } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  Rectangle,
+  screen,
+  shell,
+  webContents,
+  webFrameMain,
+} from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
 import EventEmitter from 'events';
 import { mkdtempSync, writeFileSync } from 'fs';
@@ -73,9 +84,13 @@ export class GwtCallback extends EventEmitter {
   // https://github.com/foliojs/font-manager/issues/15
   // the fork did not correct usage of Fontconfig
   // getAvailableFontsSync() incorrectly sets the monospace property
-  monospaceFonts = [...new Set<string>(findFontsSync({ monospace: true }).map((fd) => fd.family))].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  monospaceFonts = [
+    ...new Set<string>(
+      findFontsSync({ monospace: true }).map((fd) => {
+        return process.platform === 'darwin' ? fd.postscriptName : fd.family;
+      }),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
   proportionalFonts = [...new Set<string>(findFontsSync({ monospace: false }).map((fd) => fd.family))].sort((a, b) =>
     a.localeCompare(b),
   );
@@ -411,10 +426,18 @@ export class GwtCallback extends EventEmitter {
       GwtCallback.unimpl('desktop_close_named_window');
     });
 
-    ipcMain.on(
+    ipcMain.handle(
       'desktop_copy_page_region_to_clipboard',
-      (event, left: number, top: number, width: number, height: number) => {
-        GwtCallback.unimpl('desktop_copy_page_region_to_clipboard');
+      (_event, x: number, y: number, width: number, height: number) => {
+        const rect: Rectangle = { x, y, width, height };
+        this.mainWindow.window
+          .capturePage(rect)
+          .then((image) => {
+            clipboard.writeImage(image);
+          })
+          .catch((error) => {
+            logger().logError(error);
+          });
       },
     );
 
@@ -595,15 +618,6 @@ export class GwtCallback extends EventEmitter {
 
     ipcMain.on('desktop_set_enable_accessibility', (event, enable) => {
       GwtCallback.unimpl('desktop_set_enable_accessibility');
-    });
-
-    ipcMain.handle('desktop_get_clipboard_monitoring', () => {
-      GwtCallback.unimpl('desktop_get_clipboard_monitoring');
-      return false;
-    });
-
-    ipcMain.on('desktop_set_clipboard_monitoring', (event, monitoring) => {
-      GwtCallback.unimpl('desktop_set_clipboard_monitoring');
     });
 
     ipcMain.handle('desktop_get_ignore_gpu_exclusion_list', (event, ignore) => {
