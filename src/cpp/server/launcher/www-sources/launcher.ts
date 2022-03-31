@@ -498,7 +498,7 @@ class LauncherUI {
          this.options.appendChild(control.make(this.uiOptions));
 
          if (this.resuming()) {
-            control.set(this.input.launch_spec.container_image);
+            control.set(this.input.launch_spec.container_image, cluster.allowUnknownImages);
          }
       }
    }
