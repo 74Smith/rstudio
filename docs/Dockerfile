@@ -41,7 +41,6 @@ RUN cd /tmp \
 	&& dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb
 
 # Ensure that quarto installs the latex packages it needs
-RUN which quarto
 RUN quarto tools install tinytex
 
 # Add root directory to path so that Quarto can see it at render time
