@@ -1399,7 +1399,7 @@ bool rejectExposedPortRequest(const boost::shared_ptr<http::Request> pRequest,
    // Jupyter with Jupyter Server Proxy installed accepts proxying to /proxy/<port>
    // We disable any predictable proxied URLs
    boost::smatch match;
-   boost::regex re("/(abs)?proxy/([0-9]+)(/|$)");
+   boost::regex re("(/s/[^/]+/)?(abs)?proxy/([0-9]+)(/|$)");
    if (regex_utils::match(pRequest->uri(), match, re))
    {
       LOG_WARNING_MESSAGE("Returning NotFound error for exposed port proxy request: " + pRequest->uri());
@@ -1410,7 +1410,7 @@ bool rejectExposedPortRequest(const boost::shared_ptr<http::Request> pRequest,
    return false;
 }
 
-void rerouteEncodedPortRequest(const r_util::SessionContext& context,
+bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
                                const http::ErrorHandler& errorHandler,
                                const boost::shared_ptr<http::Request> pRequest,
                                const boost::shared_ptr<AsyncConnectionContext> pContext,
@@ -1418,30 +1418,41 @@ void rerouteEncodedPortRequest(const r_util::SessionContext& context,
 {
    // route requests to encoded ports to their appropriate endpoints
    boost::smatch match;
-   boost::regex re("/p/([0-9a-z]{8})(/.*|$)");
+   boost::regex re("(/s/[^/]+)?/p/([0-9a-z]{8})([/?].*|$)");
    if (regex_utils::match(pRequest->uri(), match, re))
    {
       // First check for the portToken in the request's headers since this is the fastest lookup
       std::string portToken = pRequest->cookieValue(kPortTokenCookie);
       std::string proxyUrl = "/proxy/";
+
+      // Use variables here to maintain to prevent the values being lost in the lambda later on
+      const std::string sessionId = match.str(1);
+      const std::string securePort = match.str(2);
+      const std::string proxiedPath = match.str(3);
+
       if (!portToken.empty())
       {
          LOG_DEBUG_MESSAGE(
             "Found port token in cookie for session " +
             pContext->sessionIdentifier() +
-            " and URI " + 
+            " and URI " +
             pRequest->uri());
-         int port = detransformPort(pContext, match[1], &portToken, ptrConnection);
+         int port = detransformPort(pContext, securePort, &portToken, ptrConnection);
 
          if (port < 0)
-            return;
+         {
+            LOG_WARNING_MESSAGE("Attempt to detransform port value returned a negative port number."
+                                " Request will not be proxied.");
+            return false;
+         }
 
-         std::string cookieProxyUrl = proxyUrl + std::to_string(port) + match[2];
+         std::string cookieProxyUrl = sessionId + proxyUrl + std::to_string(port) + proxiedPath;
 
          LOG_DEBUG_MESSAGE("Proxying session http server request using port-token cookie to: " + cookieProxyUrl);
 
          // proxy the request to the /proxy/port endpoint
          pRequest->setUri(cookieProxyUrl);
+         proxyRequestToSession(pContext, errorHandler);
       }
       else
       {
@@ -1452,13 +1463,14 @@ void rerouteEncodedPortRequest(const r_util::SessionContext& context,
          LOG_DEBUG_MESSAGE(
             "Retrieving port token from launcher for session " +
             pContext->sessionIdentifier() +
-            " and URI " + 
+            " and URI " +
             pRequest->uri());
 
          Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
                                                        false, false,
-            [pContext, ptrConnection, pRequest, proxyUrl, context, errorHandler, match]
+
+            [pContext, ptrConnection, pRequest, proxyUrl, context, errorHandler, sessionId, securePort, proxiedPath]
             (const rstudio::job_launcher::impls::JobPtr& pJob)
             {
                std::string portToken;
@@ -1466,12 +1478,12 @@ void rerouteEncodedPortRequest(const r_util::SessionContext& context,
                                         pContext->sessionIdentifier(),
                                         pJob,
                                         &portToken);
-               int port = detransformPort(pContext, match[1], &portToken, ptrConnection);
+               int port = detransformPort(pContext, securePort, &portToken, ptrConnection);
                // this is done after detransformPort because it may change the value of portToken
                addPortTokenCookie(portToken, pContext);
                if (port > -1)
                {
-                  std::string jobProxyUrl = proxyUrl + std::to_string(port) + match[2];
+                  std::string jobProxyUrl = sessionId + proxyUrl + std::to_string(port) + proxiedPath;
 
                   LOG_DEBUG_MESSAGE("Proxying session http server request from job to: " + jobProxyUrl);
 
@@ -1480,16 +1492,17 @@ void rerouteEncodedPortRequest(const r_util::SessionContext& context,
                   proxyRequestToSession(pContext, errorHandler);
                }
             },
-          errorHandler);
+         errorHandler);
 
          if (error)
          {
             error.addProperty("context", "Failed to get port token for request " + pRequest->uri());
             LOG_ERROR(error);
          }
-         return;
       }
+      return true;
    }
+   return false;
 }
 
 void proxyJupyterRequest(const r_util::SessionContext& context,
@@ -1513,8 +1526,8 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
                                                     pRequest,
                                                     context,
                                                     ptrConnection);
-   rerouteEncodedPortRequest(context, errorHandler, pRequest, pContext, ptrConnection);
-   proxyRequestToSession(pContext, errorHandler);
+   if (!rerouteEncodedPortRequest(context, errorHandler, pRequest, pContext, ptrConnection))
+      proxyRequestToSession(pContext, errorHandler);
 }
 
 
@@ -1566,8 +1579,8 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
                                                   context,
                                                   ptrConnection);
 
-   rerouteEncodedPortRequest(context, errorHandler, pRequest, pContext, ptrConnection);
-   proxyRequestToSession(pContext, errorHandler);
+   if (!rerouteEncodedPortRequest(context, errorHandler, pRequest, pContext, ptrConnection))
+      proxyRequestToSession(pContext, errorHandler);
 }
 
 bool proxyLocalhostRequest(

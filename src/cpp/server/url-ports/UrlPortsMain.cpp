@@ -14,6 +14,7 @@
  */
 
 #include <iostream> 
+#include <cstdlib>
 
 #include <core/Log.hpp>
 #include <core/system/System.hpp>
@@ -27,27 +28,35 @@ using namespace rstudio::core;
  * This executable is used by programs such as quarto, that need to launch a server on behalf of a given session user. This program takes the port number and a secure token and returns an obfuscated URL that rserver will accept in order to proxy traffic to the specific port for the session user.  
  * 
  * Parameters are provided as command line arguments.
- * @param $1 The token to use to transform the port
- * @param $2 The port number to be transformed
+ * @param $1 The port number to be transformed
+ * @param $2 (optional) The token to use to transform the port. If no port is provided,
+ * the token will be read from RS_PORT_TOKEN
  * 
  * @return The obfuscated port value
  */
 
 int main(int argc, char * const argv[])
 {
+   if (argc < 2 || argc > 3 ||
+      (argc == 2 && std::getenv("RS_PORT_TOKEN") == NULL))
+   {
+      std::cerr << "\nrserver-url: invalid options\n"
+         "Usage: rserver-url <PORT> <TOKEN>\n"
+         "TOKEN is optional when the environment variable RS_PORT_TOKEN is set.\n\n"; 
+      return EXIT_FAILURE;
+   }
+
    try
    {
-      // initialize log
-      log::setProgramId("rserver-url");
-      system::initializeLog("rserver-url", log::LogLevel::WARN);
-      if (argc != 3)
+      if (argc == 2)
       {
-         std::cerr << "\nInvalid arguments to the rserver-url program\n"
-            "-- the system administrator has been informed\n\n";
-         log::logWarningMessage("Inappropriate use of rserver-url", ERROR_LOCATION);
-         return EXIT_FAILURE;
+         std::cout <<
+            server_core::transformPort(std::getenv("RS_PORT_TOKEN"), std::stoi(argv[1]));
       }
-      std::cout << server_core::transformPort(argv[1], std::stoi(argv[2]));
+      else 
+      {
+         std::cout << server_core::transformPort(argv[2], std::stoi(argv[1]));
+      }
       return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION

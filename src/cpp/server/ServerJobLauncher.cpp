@@ -1565,6 +1565,7 @@ void constructJob(const std::string& sessionUrl,
          std::string notebookName = sessionUrl.substr(pos + notebookUrl.size());
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
+      pJob->environment = profile.config.environment;
    }
    else if (isVSCode)
    {
