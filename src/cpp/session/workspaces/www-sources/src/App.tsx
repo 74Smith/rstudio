@@ -31,7 +31,6 @@ interface IAppProps {
 
 interface IAppState {
    display: DisplayModel | null;
-   transitioning: string[];
 }
 
 class App extends React.Component <IAppProps, IAppState> {
@@ -51,19 +50,13 @@ class App extends React.Component <IAppProps, IAppState> {
      this.page = props.page;
      this.resumeSession = props.resumeSession;
      this.projectId = props.projectId;
-     this.state = {
-       display: null,
-       transitioning: []
-     };
+     this.state = { display: null };
    }
 
    /**
     * Top-level render method for the RStudio Workbench homepage
     */
    public render() {
-     const onTransition = (sessionIds: string[]) => {
-       this.setState({ transitioning: sessionIds });
-     };
      return (
        <>
          <CSSLoader />
@@ -73,8 +66,6 @@ class App extends React.Component <IAppProps, IAppState> {
            <Homepage
              display={ this.state.display }
              remote={ this.model }
-             transitioning={ this.state.transitioning }
-             onTransition={ onTransition }
              resumeSession={ this.resumeSession }
              projectId={ this.projectId }
            />
@@ -82,8 +73,6 @@ class App extends React.Component <IAppProps, IAppState> {
            <RdpLaunch
              display={ this.state.display }
              remote={ this.model }
-             transitioning={ this.state.transitioning }
-             onTransition={ onTransition }
            />
          ) }
        </>
@@ -96,20 +85,7 @@ class App extends React.Component <IAppProps, IAppState> {
 
        // When data is received, update our state
        this.setState(() => {
-         let transitioning = this.state.transitioning;
-
-         if (updatedSessions.length === 0) {
-           // If this update doesn't pertain to a particular set of sessions, clear the
-           // transitional state of all sessions
-           transitioning = [];
-         } else {
-           // Keep only the sessions that weren't updated
-           transitioning = transitioning.filter((s: string) => {
-             return updatedSessions.findIndex((u: string) => {
-               return u === s;
-             }) === -1;
-           });
-
+         if (updatedSessions.length !== 0) {
            // if one of the updated sessions was a non-RStudio session, we need to forcefully 
            // repoll the model - this is because workspaces will not automatically send the 
            // latest model if a Job Launcher job is quit - this is only done when an RStudio 
@@ -119,13 +95,11 @@ class App extends React.Component <IAppProps, IAppState> {
                      updatedSessions.find(id => id === elem.id) !== undefined) !== undefined;
            if (externalWorkbenchUpdated) {
              this.model.reloadModelNow();
+
            }
          }
    
-         return { 
-           'display': display,
-           'transitioning': transitioning 
-         };
+         return { 'display': display };
        });
      });
    }

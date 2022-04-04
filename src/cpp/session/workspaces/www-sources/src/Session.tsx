@@ -13,11 +13,15 @@
  *
  */
 
-import { ISession } from './client/Interface';
-import React from 'react';
+import { IJob, ISession } from './client/Interface';
+import React, { useEffect, useState } from 'react';
 
-import Model from './client/Model';
+import Model, { SetLastUserActionsEvent, UserAction } from './client/Model';
 import { getTruncatedString } from './utils';
+import { sessionStatus } from './client/Status';
+import StatusIndicator from './StatusIndicator';
+
+import './Session.css';
 
 interface ISessionProps {
    launcher: boolean;
@@ -25,270 +29,289 @@ interface ISessionProps {
    onNavigate: (session: ISession, newTab?: boolean) => void;
    onSuspend: (session: ISession) => void;
    onRelabel: (session: ISession) => void;
-   onInfo: (session: ISession) => void;
+   onInfo: (session: ISession, job?: IJob) => void;
    remote: Model;
    session: ISession;
-   suspending: boolean;
-   transitioning: boolean;
+   lastUserAction?: UserAction
 }
 
-interface ISessionState {
-   href: string;
-   selected: boolean;
-}
+export default function Session({
+  launcher,
+  onQuit,
+  onNavigate,
+  onSuspend,
+  onRelabel,
+  onInfo,
+  remote,
+  session: propSession,
+  lastUserAction: propLastUserAction
+}: ISessionProps): JSX.Element | null {
 
-export default class Session extends React.Component<ISessionProps, ISessionState> {
-  constructor(props: ISessionProps) {
-    super(props);
-    this.state = {
-      href: props.session.url || '#',
-      selected: false
+  const [ lastUserAction, setLastUserAction ] = useState(propLastUserAction);
+  const [ session, setSession ] = useState(propSession);
+  const [ status, setStatus ] = useState(sessionStatus(propSession, launcher));
+  const [ summaryExpanded, setSummaryExpanded ] = useState(false);
+
+  useEffect(() => {
+    const session = { ...propSession };
+    if (lastUserAction) {
+      session.lastUserAction = lastUserAction.name;
+      session.lastUserActionTimestamp = lastUserAction.timestamp;
+    }
+
+    setStatus(sessionStatus(session, launcher));
+    setSession(session);
+
+  }, [ propSession, lastUserAction, launcher ]);
+
+  useEffect(() => {
+
+    const onSetLastUserAction = (evt: Event) => {
+      const lastUserAction = (evt as SetLastUserActionsEvent).lastUserActions.get(propSession.id);
+      setLastUserAction(lastUserAction);
     };
 
-    // Bind callbacks so we can use 'this' correctly in event handlers
-    this.showInfo = this.showInfo.bind(this);
-    this.navigate = this.navigate.bind(this);
-    this.quit = this.quit.bind(this);
-    this.suspend = this.suspend.bind(this);
-    this.relabel = this.relabel.bind(this);
+    remote.addEventListener('set-last-user-actions', onSetLastUserAction);
+
+    return (() => {
+      remote.removeEventListener('set-last-user-actions', onSetLastUserAction);
+    });
+  }, [ remote, propSession ]);
+
+
+  const handleOnSuspend = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    onSuspend(propSession);
+  };
+
+  const handleOnNavigate = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    onNavigate(propSession); 
+  };
+
+  const handleOnShowInfo = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    onInfo(propSession); 
+  };
+
+  const handleOnRelabel = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    onRelabel(propSession); 
+  };
+
+  const handleOnQuit = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    onQuit(propSession); 
+  };
+
+  const handleOnSummaryExpanded = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    setSummaryExpanded(!summaryExpanded);
+  };
+
+  const nameFormatted = session.formatted.get('display_name') as string;
+
+  const suspendResumeButton = !!session.workbench &&
+    session.running &&
+    status.name !== 'Killed' &&
+    session.workbench === 'RStudio' ?
+    <button
+      aria-label={ 'Suspend ' + nameFormatted }
+      className="action"
+      onClick={ handleOnSuspend }
+      style={ { padding: '0px' } }
+    >
+      <span className="infoIcon bi-pause-circle"></span>
+      <span className="actionTitle">Suspend</span>
+    </button>
+    : 
+    null;
+
+  let iconType = 'rstudio';
+  if (!!session.workbench && session.workbench.toLowerCase().indexOf('jupyter') !== -1) {
+    iconType = 'jupyterNotebook';
+  } else if (!!session.workbench && session.workbench.toLowerCase().indexOf('vs') !== -1) {
+    iconType = 'vsCode';
   }
 
-  public static sessionStatus(launcher: boolean, session: ISession, suspending: boolean) {
-    // Compute status
-    let status = '';
-    if (session.running) {
-      if (
-        launcher &&
-            (session.job_status === 'Finished' ||
-               typeof session.jobs === 'undefined' ||
-               session.jobs.length === 0)
-      ) {
-        // In launcher mode, a running session should have a running job. If it doesn't,
-        // something is out of sync; presume that the job has been killed.
-        status = 'killed';
-      } else if (session.executing) {
-        status = 'executing';
-      } else {
-        status = session.workbench == 'RStudio' ? 'idle' : 'active';
-      }
-    } else {
-      if (session.job_status === 'Pending') {
-        // Session is not running yet
-        status = 'pending';
-      } else if (session.job_status === 'Running') {
-        // Job is running but session isn't; we are probably either starting up or shutting down
-        // (but no way to tell which one from here)
-        status = 'preparing';
-      } else {
-        status = 'suspended';
-      }
-    }
+  const iconClass = 'itemImage ' + iconType;
 
-    if (suspending && status !== 'suspended') {
-      status = 'suspending';
-    }
+  const transitionClass = status.interactionEnabled ? '' : 'transitioning';
 
-    return status;
-  }
-
-  private onNewProps(props: ISessionProps) {
-    const session = props.session;
-
-    if (props.launcher) {
-      // only allow direct link opening of launcher sessions is already active, otherwise we need to prompt
-      const status = Session.sessionStatus(props.launcher, session, props.suspending);
-      if (status === 'executing' || status === 'idle' || status === 'active') {
-        let url = session.url;
-
-        // There's a job running for this session, so we can navigate there directly.
-        // R sessions need to inform the IDE that they were launched with the launcher
-        if (!!session.workbench && session.workbench === 'RStudio') {
-          url = url + '?launcher=1';
-        }
-
-        this.setState({ href: url });
-      }
-    } else {
-      this.setState({ href: session.url });
-    }
-  }
-
-  public componentDidMount() {
-    this.onNewProps(this.props);
-  }
-
-  public render() {
-    const session = this.props.session;
-    const status = Session.sessionStatus(this.props.launcher, session, this.props.suspending);
-
-    // reset link state on session suspend
-    const suspendClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (this.props.launcher) {
-        this.setState({ href: '#' });
-      }
-      this.suspend(e);
-    };
-
-    const nameFormatted = session.formatted.get('display_name') as string;
-
-    const suspendResumeButton =
-         !!session.workbench &&
-         session.running &&
-         status !== 'killed' &&
-         session.workbench === 'RStudio' ? (
-             <button
-               aria-label={ 'Suspend ' + nameFormatted }
-               className="action"
-               onClick={ suspendClick }
-               style={ { padding: '0px' } }
-             >
-               <span className="infoIcon bi-pause-circle"></span>
-               <span className="actionTitle">Suspend</span>
-             </button>
-           ) : null;
-
-    let iconType = 'rstudio';
-    if (!!session.workbench && session.workbench.toLowerCase().indexOf('jupyter') !== -1) {
-      iconType = 'jupyterNotebook';
-    } else if (!!session.workbench && session.workbench.toLowerCase().indexOf('vs') !== -1) {
-      iconType = 'vsCode';
-    }
-
-    const iconClass = 'itemImage ' + iconType;
-
-    const isNewSession = new Date().getTime() - new Date(session.created).getTime() < 1000;
-    if (isNewSession) {
-      // we want to remove a class based on static data after an amount of time
-      // so a simple one time forceUpdate feels appropriate in this circumstance
-      setTimeout(() => this.forceUpdate(), 2000);
-    }
-
-    // a very simple outline class instead of doing fancy animations
-    // as it scales with accessibility and meshes with other styles
-    const newOutline = isNewSession ? 'newListItem' : '';
-
-    const transitionClass =
-         !!this.props.transitioning || status === 'suspending' ? 'transitioning' : '';
-
-    const truncName = getTruncatedString(nameFormatted);
-
-    const lastUsedBlock =
-         !!session.r_version &&
-         iconType !== 'jupyterNotebook' &&
-         iconType !== 'vsCode' &&
-         (session.formatted.get('last_used') as string)?.length > 0 ? (
-             <span className="chunk uppercased">
-               <span className="label">last used: { session.formatted.get('last_used') }</span>
-             </span>
-           ) : null;
-
-    const sessionLink =
-      <span className="itemTitle" title={ nameFormatted }>
-        { truncName }
-      </span>;
-
-    return (
-      <div role="listitem" aria-label={ nameFormatted } className={ transitionClass }>
-        <div 
-          className={ `listItem navigable ${newOutline}` } 
-          onClick={ this.navigate }
-        >
-          <div className={ iconClass } />
-          <div className="itemDetails">
-            <div className="itemHeader">
-              <a 
-                rstudio-session-link={ session.url }
-                href={ session.url } 
-                rel="noreferrer" 
-                target="_blank"
-                onClick={ e => { e.preventDefault(); } }
-              >{ sessionLink }</a>
-              <div className="actionBar inline showTitles smallBar">
+  return (
+    <div role="listitem" aria-label={ nameFormatted } className={ transitionClass }>
+      <div className="listItem navigable" onClick={ handleOnNavigate }>
+        <div className={ iconClass } />
+        <div className="itemDetails">
+          <div className="itemHeader">
+            <span className="itemTitle" title={ nameFormatted }> { getTruncatedString(nameFormatted) } </span>
+            <div className="actionBar inline showTitles smallBar">
+              <button
+                aria-label={ 'Info on ' + nameFormatted }
+                className="action"
+                onClick={ handleOnShowInfo }
+                style={ { padding: '0px' } }
+              >
+                <span className="infoIcon bi-info-circle" />
+                <span className="actionTitle"> Info</span>
+              </button>
+              { session.workbench === 'RStudio' && (
                 <button
-                  aria-label={ 'Info on ' + nameFormatted }
+                  aria-label={ 'Rename ' + nameFormatted }
                   className="action"
-                  onClick={ this.showInfo }
+                  onClick={ handleOnRelabel }
                   style={ { padding: '0px' } }
                 >
-                  <span className="infoIcon bi-info-circle" />
-                  <span className="actionTitle"> Info</span>
+                  <span className="infoIcon bi-pencil" />
+                  <span className="actionTitle"> Rename</span>
                 </button>
-                { session.workbench === 'RStudio' && (
-                  <button
-                    aria-label={ 'Rename ' + nameFormatted }
-                    className="action"
-                    onClick={ this.relabel }
-                    style={ { padding: '0px' } }
-                  >
-                    <span className="infoIcon bi-pencil" />
-                    <span className="actionTitle"> Rename</span>
-                  </button>
-                ) }
-                { suspendResumeButton }
-                <button
-                  aria-label={ 'Quit ' + nameFormatted }
-                  className="action"
-                  onClick={ this.quit }
-                  style={ { padding: '0px' } }
-                >
-                  <span className="infoIcon bi-power" />
-                  <span className="actionTitle"> Quit</span>
-                </button>
-              </div>
+              ) }
+              { suspendResumeButton }
+              <button
+                aria-label={ 'Quit ' + nameFormatted }
+                className="action"
+                onClick={ handleOnQuit }
+                style={ { padding: '0px' } }
+              >
+                <span className="infoIcon bi-power" />
+                <span className="actionTitle"> Quit</span>
+              </button>
             </div>
-
-            <div className="itemMeta">
-              <div className="itemInfo">
-                <span className={ `chunk status-tag ${status}` }>{ status }</span>
+          </div>
+          <div className="itemMeta">
+            <div className="itemInfo">
+              <StatusIndicator status={ status }/>
+              { !!session.r_version &&
+                iconType !== 'jupyterNotebook' &&
+                iconType !== 'vsCode' ?
                 <span className="chunk">
-                  { !!session.r_version &&
-                              iconType !== 'jupyterNotebook' &&
-                              iconType !== 'vsCode' && <span>R { session.r_version }</span> }
-                  { session.r_version_label ? '(' + session.r_version_label + ')' : '' }
+                  <span>R { session.r_version }</span> 
+                  { session.r_version_label ? '(' + session.r_version_label + ')' : null }
                 </span>
-              </div>
-              <div className="itemInfo">
-                <span className="chunk">
-                  { getTruncatedString(session.formatted.get('working_dir') as string) }
-                </span>
-                <span className="chunk uppercased">
-                  <span className="label">
-                              created: { session.formatted.get('created') }
+                :
+                null
+              }
+            </div>
+            <div className="itemInfo">
+              <span className="chunk">
+                { getTruncatedString(session.formatted.get('working_dir') as string) }
+              </span>
+              <span className="chunk uppercased">
+                <span className="label">created: { session.formatted.get('created') }</span>
+              </span>
+              {
+                !!session.r_version &&
+                  iconType !== 'jupyterNotebook' &&
+                  iconType !== 'vsCode' &&
+                  (session.formatted.get('last_used') as string)?.length > 0 ? 
+                  <span className="chunk uppercased">
+                    <span className="label">last used: { session.formatted.get('last_used') }</span>
                   </span>
-                </span>
-                { lastUsedBlock }
-              </div>
+                  : 
+                  null
+              }
+              { session.jobs?.length ? 
+                <button 
+                  className={ `dropdown bi ${ summaryExpanded ? 'bi-chevron-up' : 'bi-chevron-down'}` }
+                  style={ { position: 'absolute', bottom: 0, right: 0 } }
+                  onClick={ handleOnSummaryExpanded }
+                />
+                :
+                null
+              }
             </div>
+            { session.jobs?.length ? 
+              <JobSummary 
+                session={ session } 
+                expanded={ summaryExpanded }
+                onSelect={ job => { onInfo(session, job); } }
+              />
+              :
+              null
+            }
           </div>
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
-  public relabel(e: React.MouseEvent<HTMLButtonElement>) {
-    this.props.onRelabel(this.props.session);
-    e.stopPropagation();
-  }
+interface JobSummaryProps {
+  session: ISession
+  expanded: boolean
+  onSelect: (job: IJob) => void
+}
 
-  public showInfo<Type>(e: React.MouseEvent<Type>) {
-    this.props.onInfo(this.props.session);
-    e.stopPropagation();
-  }
+function categorizeJobs(session: ISession): Map<string, IJob[]> {
+  const jobsCategorized = new Map<string, IJob[]>();  
 
-  public navigate<Type>(e: React.MouseEvent<Type>) {
-    if (e.button !== 1) {
-      this.props.onNavigate(this.props.session);
-      e.stopPropagation();
+  for (const job of session.jobs) {
+    const status = job.status.toLowerCase();
+    if (!jobsCategorized.has(status)) {
+      jobsCategorized.set(status, [ job ]);
+    } else {
+      jobsCategorized.get(status)?.push(job);
     }
   }
 
-  private quit(e: React.MouseEvent<HTMLButtonElement>) {
-    this.props.onQuit(this.props.session);
-    e.stopPropagation();
-  }
+  return jobsCategorized;
+}
 
-  private suspend(e: React.MouseEvent<HTMLButtonElement>) {
-    this.props.onSuspend(this.props.session);
-    e.stopPropagation();
-  }
+function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Element {
+
+  const jobsCategorized = categorizeJobs(session);
+
+  const formatCategoryText = (status: string, categorizedJobs: ReturnType<typeof categorizeJobs>): string => {
+    const jobList = categorizedJobs.get(status.toLowerCase());
+    if (!jobList) { return ''; }
+
+    return `${jobList.length} job${jobList.length > 1 ? 's' : ''} ${status}`;
+  };
+
+  const lastRunning = jobsCategorized.get('running')?.at(-1);
+
+  const handleOnSelect = (status: string): (e: React.MouseEvent<HTMLDivElement>) => void => {
+    return (e: React.MouseEvent<HTMLDivElement>) => {
+      e.stopPropagation();
+      const firstOfStatus = jobsCategorized.get(status)?.[0];
+      if (!firstOfStatus) { return; }
+      onSelect(firstOfStatus);
+    };
+  };
+
+  return (
+    <div className="job-summary" style={ { display: expanded ? 'block' : 'none' } } >
+      {
+        !lastRunning ?
+          null
+          :
+          <div className="job-summary-details" onClick={ handleOnSelect('running') }>
+            <>
+              <div style={ { gridColumn: '1 / span 2' } }>
+                { formatCategoryText('running', jobsCategorized) }
+              </div>
+              <div className="job-summary-label">NAME</div> 
+              <div className="job-summary-value">{ lastRunning.name }</div> 
+              <div className="job-summary-label">CLUSTER</div> 
+              <div className="job-summary-value">{ lastRunning.cluster }</div> 
+              <div className="job-summary-label">IMAGE</div> 
+              <div className="job-summary-value">{ lastRunning.container?.image }</div> 
+            </>
+          </div>
+      }
+      { Array.from(jobsCategorized.keys()).map(key => {
+        if (key === 'running') { return null; }
+        return <div 
+          key={ key }
+          className="job-summary-details" 
+          onClick={ handleOnSelect(key) }
+        >
+          <div style={ { gridColumn: '1 / span 2' } }>
+            { formatCategoryText(key, jobsCategorized) }
+          </div>
+        </div>;
+      }) }
+    </div>
+  );
+
 }

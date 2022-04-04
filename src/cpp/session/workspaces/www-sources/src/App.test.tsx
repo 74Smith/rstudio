@@ -56,64 +56,68 @@ afterAll(async () => {
 test('render full app with launcher model', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
-    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+    try {
+      const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
 
-    // this model should only ever have one single session
-    expect(output.queryAllByText('RStudio Session').length).toBe(1);
+      // this model should only ever have one single session
+      expect(output.queryAllByText('RStudio Session').length).toBe(1);
 
-    // check that the session has rendered all the elements that it needs to
-    // created date
-    let matchString = `created: ${new Formatter().formatTime()(modelData[0].sessions[0].created)}`;
-    const submissionTimeLabel = output.getByText(matchString);
-    expect(submissionTimeLabel).toBeTruthy();
+      // check that the session has rendered all the elements that it needs to
+      // created date
+      let matchString = `created: ${new Formatter().formatTime()(modelData[0].sessions[0].created)}`;
+      const submissionTimeLabel = output.getByText(matchString);
+      expect(submissionTimeLabel).toBeTruthy();
 
-    // check that the output is actually the date string we expected, and not
-    // just whatever the formatter has produced.
-    // this might fail based on locale...
-    expect(submissionTimeLabel.textContent === 'created: 11/12/2021' ||
-           submissionTimeLabel.textContent === 'created: 12/11/2021').toBeTruthy();
+      // check that the output is actually the date string we expected, and not
+      // just whatever the formatter has produced.
+      // this might fail based on locale...
+      expect(submissionTimeLabel.textContent === 'created: 11/12/2021' ||
+             submissionTimeLabel.textContent === 'created: 12/11/2021').toBeTruthy();
 
-    // last-used date
-    matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;
-    expect(output.getByText(matchString)).toBeTruthy();
+      // last-used date
+      matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;
+      expect(output.getByText(matchString)).toBeTruthy();
 
-    // session should be idle
-    expect(output.getByText('idle')).toBeTruthy();
+      // session should be idle
+      expect(output.getByText(/idle/i)).toBeTruthy();
 
-    // session should render with a "Suspend" button as well
-    // this done with a query selector approach because "suspend" appears multiple times,
-    // and we need to be specific
-    expect(output.container.querySelector('button[aria-label="Suspend RStudio Session"] > span.actionTitle')?.textContent).toMatch(/Suspend/);
+      // session should render with a "Suspend" button as well
+      // this done with a query selector approach because "suspend" appears multiple times,
+      // and we need to be specific
+      expect(output.container.querySelector('button[aria-label="Suspend RStudio Session"] > span.actionTitle')?.textContent).toMatch(/Suspend/);
 
-    const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
-    // session should render with an "Info" button
-    expect(infoButton).toBeTruthy();
-    
-    if (infoButton) {
+      const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
+      // session should render with an "Info" button
+      expect(infoButton).toBeTruthy();
 
-      model.addEventListener('get-jobs', () => {
-        // testing the session info is performed a later test,
-        // this is here simply to check that it opens the modal correctly
-        //
-        // this listener is required because the session info will check
-        // for jobs, so the test model mocks a response -- however, it's still
-        // considered asynchronous, so we have to wait for the event to fire
-        setTimeout(() => {
-          try {
-            const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
-            expect(h4?.textContent).toBe('RStudio Session');
-            done();
-          } catch (err) {
-            done(err);
-          }
-        }, 300);
-      });
+      if (infoButton) {
 
-      act(() => {
-        userEvent.click(infoButton);
-      });
-    } else {
-      done(Error('info button not found'));
+        model.addEventListener('get-jobs', () => {
+          // testing the session info is performed a later test,
+          // this is here simply to check that it opens the modal correctly
+          //
+          // this listener is required because the session info will check
+          // for jobs, so the test model mocks a response -- however, it's still
+          // considered asynchronous, so we have to wait for the event to fire
+          setTimeout(() => {
+            try {
+              const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
+              expect(h4?.textContent).toBe('RStudio Session');
+              done();
+            } catch (err) {
+              done(err);
+            }
+          }, 300);
+        });
+
+        act(() => {
+          userEvent.click(infoButton);
+        });
+      } else {
+        done(Error('info button not found'));
+      }
+    } catch (err) {
+      done(err);
     }
   };
   model.beginPoll(callback);

@@ -22,6 +22,7 @@ import {
   Primitive 
 } from './Interface';
 import Formatter from './Formatter';
+import Model from './Model';
 
 export default class DisplayModel extends EventTarget {
 
@@ -30,10 +31,12 @@ export default class DisplayModel extends EventTarget {
    private static readonly SessionNameTag = 'rstudio-r-session-name';
 
    public model: IModel;
+   public remote?: Model;
 
-   constructor(rawModel: IModel) {
+   constructor(rawModel: IModel, remote?: Model) {
      super();
-     const model: IModel = rawModel as IModel;
+     this.remote = remote;
+     const model = rawModel as IModel;
 
      // merge shared projects with MRU projects
      for (const project of model.shared_projects) {
@@ -391,10 +394,25 @@ export default class DisplayModel extends EventTarget {
 
      // Tests a name for uniqueness
      const isUnique = (name: string) => {
+       // check existing sessions loaded in the model
        for (const session of this.model.sessions) {
          if (name === session.display_name ||
-                   name === session.formatted.get('display_name') ||
-                   name === session.label) {
+             name === session.formatted.get('display_name') ||
+             name === session.label) {
+           return false;
+         }
+       }
+       // check pending sessions queued for launch
+       const lastUserActions = this.remote?.getLastUserActions();
+       if (!lastUserActions?.size) { return true; }
+
+       const canon = (str: string) => {
+         return str.toLowerCase().replace(/\W/g, '');
+       };
+
+       for (const pendingSession of lastUserActions.values()) {
+         if (pendingSession.sessionName &&
+             canon(name) === canon(pendingSession.sessionName)) {
            return false;
          }
        }

@@ -24,8 +24,6 @@ import { Alerts, error as alertError } from './Alerts';
 interface IRdpLaunchProps {
    display: DisplayModel;
    remote: Model;
-   transitioning: string[];
-   onTransition: (sessionIds: string[]) => void;
 }
 
 function onError(error: string) {

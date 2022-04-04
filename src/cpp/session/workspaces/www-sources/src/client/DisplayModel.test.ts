@@ -158,6 +158,8 @@ const exampleModel: IModel = {
   workbenches: []
 };
 
+
+
 test('transform models correctly', () => {
   const model = new DisplayModel(exampleModel);
 
@@ -175,5 +177,4 @@ test('transform models correctly', () => {
   // without control over locale, we can only check that the string length is greater than something
   expect((session.formatted.get('last_used') as string).length).toBeGreaterThan(1);
 });
-
 

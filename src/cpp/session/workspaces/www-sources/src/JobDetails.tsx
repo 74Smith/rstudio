@@ -56,7 +56,10 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
     const className = 'task ' + job.status;
 
     return (
-      <div className="job-details">
+      <div 
+        className="job-details"
+        data-job-id={ job.id }
+      >
         <div className="job-status-badge">
           <div className={ 'job-status ' + job.status }>{ job.status }</div>
           { this.props.embedded && (

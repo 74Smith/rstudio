@@ -36,8 +36,6 @@ test('test that title link can be clicked and causes a navigation, middle click 
       const output = render(<Session
         session={ session }
         key={ session.id }
-        transitioning={ false }
-        suspending={ false }
         remote={ model }
         launcher={ true }
         onQuit={ onQuit }

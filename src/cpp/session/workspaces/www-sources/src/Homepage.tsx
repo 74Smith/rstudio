@@ -37,12 +37,11 @@ import { Alerts, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
 import { showAbnormalExitsAlert } from './AbnormalExits';
+import { ISessionState, sessionStatus } from './client/Status';
 
 interface IHomepageProps {
    display: DisplayModel;
    remote: Model;
-   transitioning: string[];
-   onTransition: (sessionIds: string[]) => void;
    resumeSession: string | null;
    projectId: string | null;
 }
@@ -58,15 +57,13 @@ interface IHomepageState {
 interface ISessionMap {
    id: string;
    isR: boolean;
-   status: string;
+   status: ISessionState;
    label: string;
 }
 
 const OpenFilesWarning =
    'All of the open files in the sessions will be closed without saving ' +
    'and, if applicable, any global environment data will be lost.';
-
-const suspendDebounceMills = 45 * 1000; // debounce suspending session states
 
 function onError(error: string) {
   alertError('Warning', error);
@@ -122,35 +119,30 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
    private getSessionIDs(sessions = this.state.sessions): ISessionMap[] {
      const model = this.props.display.model;
-     const now = new Date().getTime();
      return sessions.map(session => {
-       const suspending = !!this.state.suspending[session.id] && this.state.suspending[session.id] > now;
        return {
          id: session.id,
          isR: this.getIsRSession(session),
          label: session.label,
-         status: Session.sessionStatus(model.launcher_sessions, session, suspending)
+         status: sessionStatus(session, model.launcher_sessions)
        };
      }); 
    }
 
    public getSessionComponent(session: ISession) {
      const model = this.props.display.model;
-     const now = new Date().getTime();
-     const suspending = !!this.state.suspending[session.id] && this.state.suspending[session.id] > now;
-     const transitioning = this.props.transitioning.findIndex(c => c === session.id) >= 0;
+     const lastUserAction = this.props.remote.getLastUserAction(session.id);
      const [ sessionID ] = this.getSessionIDs([ session ]);
      const onRelabel = () => this.relabelSession(sessionID);
      const onSuspend = () => this.suspendSessions([ sessionID ]);
      const quit = () => this.shutdownSessions([ sessionID ]);
      const nav = (session: ISession, newTab?: boolean) => this.navigateSession(session, newTab);
-     const info = () => this.sessionInfo(session);
+     const info = (session: ISession, job?: IJob) => this.showSessionInfo(session, job);
      return (
        <Session
          session={ session }
          key={ session.id }
-         transitioning={ transitioning }
-         suspending={ suspending }
+         lastUserAction={ lastUserAction }
          remote={ this.props.remote }
          launcher={ model.launcher_sessions }
          onQuit={ quit }
@@ -600,6 +592,8 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
    public relabelSession(session: ISessionMap) {
      const dismiss = (accepted: boolean, checked: boolean, prompt: string) => {
+       checked;
+
        // ignore if canceled
        this.setState({ modalProps: { ...modalProps, visible: false } });
        if (!accepted) {
@@ -684,13 +678,13 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          );
        } else if (operation === 'suspend') {
          // check to see if all the sessions passed in are suspended, if so, do nothing
-         let allSusp = true;
-         sessions.forEach(s => {
-           if (s.status !== 'suspended') {
-             allSusp = false;
+         let allSuspended = true;
+         sessions.forEach(session => {
+           if (session.status.name !== 'Suspended') {
+             allSuspended = false;
            }
          });
-         if (allSusp) {
+         if (allSuspended) {
            return;
          }
 
@@ -725,9 +719,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      this.props.remote.relabelSession(
        id,
        label,
-       () => {
-         this.props.onTransition([ id ]);
-       },
+       () => { return; },
        (error: string) => {
          alertError('Relabel Warning', `Could not label the session. \n${error}`);
        }
@@ -738,29 +730,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      this.props.remote.performSessionOp(
        operation,
        ids,
-       () => {
-         // tracking suspending sessions for status debouncing
-         if (operation === 'suspend') {
-           const mills = new Date().getTime() + suspendDebounceMills;
-           const sus = { ...this.state.suspending };
-           for (const id of ids) {
-             sus[id] = mills;
-           }
-           this.setState({ suspending: sus });
-
-           // clear all suspending session tracking after time has elapsed
-           setTimeout(() => {
-             const stateSus = { ...this.state.suspending };
-             for (const id of ids) {
-               stateSus[id] = null;
-             }
-             this.setState({ suspending: stateSus });
-           }, suspendDebounceMills);
-         }
-
-         this.props.onTransition(ids);
-         return;
-       },
+       () => { return; },
        (error: string) => {
          const verbFormal = verb[0].toUpperCase + verb.slice(1).toLowerCase();
          alertError(`${verbFormal} Warning`, `Could not ${verb} the session(s). \n${error}`);
@@ -825,11 +795,12 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      }
    }
 
-   private sessionInfo(session: ISession) {
+   private showSessionInfo(session: ISession, job?: IJob) {
      this.setState({ sessionInfoProps: { 
        ...this.state.sessionInfoProps,
        visible: true,
-       session
+       session,
+       job
      } });
    }
 

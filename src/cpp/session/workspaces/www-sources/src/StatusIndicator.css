@@ -1,0 +1,37 @@
+.status-tag {
+   display: inline-block;
+   font-size: var(--font-regular);
+   text-transform: uppercase;
+   --status-col: var(--grey50);
+   border: 1px solid var(--status-col);
+   position: relative;
+   margin-right: 1em;
+   padding: 0.2em 0.4em;
+   border-radius: 5px;
+}
+.status-tag::before {
+   content: "";
+   display: inline-block;
+   width: 10px;
+   height: 10px;
+   margin-right: 5px;
+   border-radius: 5px;
+  background-color: var(--status-col);
+}
+.status-tag::after {
+  content: "";
+  background-color: var(--status-col);
+  inset: 0;
+  position: absolute;
+  opacity: 20%;
+  transition: all 150ms;
+}
+
+.status-indicator {
+  --status-col: var(--grey50);
+  font-size: var(--font-regular);
+  padding: 0.75em;
+  background-color: var(--white);
+  margin: -3px;
+  border-left: 3px solid var(--status-col);
+}

@@ -15,6 +15,7 @@
 
 import { ISession } from './client/Interface';
 import React from 'react';
+import { sessionStatus } from './client/Status';
 
 interface ISessionDetailsProps {
    session: ISession;
@@ -24,19 +25,9 @@ export default class Session extends React.Component <ISessionDetailsProps> {
 
   public render() {
     const session = this.props.session;
-    let suspended = false;
 
-    const status = new Array<string>();
-    if (session.running) {
-      status.push('Running');
-    }
-    if (session.executing) {
-      status.push('Executing');
-    }
-    if (status.length === 0) {
-      status.push('Suspended');
-      suspended = true;
-    }
+    const suspended = !session.running && !session.executing;
+    const status = sessionStatus(session, !!session.launch_parameters?.name);
 
     const renderOpenInRDPLink = session.workbench === 'RStudio';
 
@@ -79,7 +70,16 @@ export default class Session extends React.Component <ISessionDetailsProps> {
           }
           <tr>
             <th>Status</th>
-            <td>{ status.join(', ') }</td>
+            <td>
+              <span 
+                className="status-tag"
+                style={ {
+                  '--status-col': status.color || 'var(--grey50)'
+                } as React.CSSProperties }
+              >
+                { status.name }
+              </span>
+            </td>
           </tr>
           { suspended ?
             <tr>

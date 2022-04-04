@@ -29,14 +29,17 @@ import TabPanel, { Tab } from './comps/TabPanel';
 
 export interface ISessionInfoProps extends IModalProps {
    session?: ISession;
+   job?: IJob;
    remote: Model;
 }
 
 export default function SessionInfo({
   session,
+  job,
   remote,
   ...modalProps
 }: ISessionInfoProps): JSX.Element {
+
   const [ jobs, setJobs ] = useState<Array<IJob>>(session?.jobs || []);
   const [ jobError, setJobError ] = useState('');
 
@@ -82,7 +85,9 @@ export default function SessionInfo({
     <Modal { ...{ ...modalProps, title: session?.display_name || 'Session' } }>
       { !session.jobs && <SessionDetails session={ session } /> }
       { session.jobs && (
-        <TabPanel>
+        <TabPanel
+          { ...!!job && { activeTab: 'Jobs' } }
+        >
           <Tab 
             title="Session"
           >
@@ -91,7 +96,7 @@ export default function SessionInfo({
           <Tab title="Jobs">
             { jobError && <span className="error">{ jobError }</span> }
             { jobs === null && <span className="loading">Loading jobs...</span> }
-            { jobs !== null && <JobList jobs={ jobs } /> }
+            { jobs !== null && <JobList jobs={ jobs } focus={ job }/> }
           </Tab>
         </TabPanel>
       ) }

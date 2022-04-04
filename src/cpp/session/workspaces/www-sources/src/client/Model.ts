@@ -24,6 +24,7 @@ import {
   INewSessionRequest,
   ISession,
   ISessionJobResult,
+  ISessionPrimitive,
   JSONPrimitive
 } from './Interface';
 
@@ -39,6 +40,13 @@ interface ILaunchError {
   message: string;
   error: ILaunchError;
   properties: IErrorProperties;
+}
+
+export interface UserAction {
+  sessionName?: string
+  sessionId: string 
+  name: string
+  timestamp: number
 }
 
 /**
@@ -57,6 +65,9 @@ export default class Model extends EventTarget {
   protected urlPrefix = '';
 
   protected lastJobIds: string[] = []; // store last-loaded job id list as a string for comparison between loads
+  
+  // local holdover until database meta is amended
+  protected lastUserActions = new Map<string, UserAction>();
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -173,11 +184,19 @@ export default class Model extends EventTarget {
     onSuccess: () => void,
     onError: (error: string) => void
   ) {
+    const timestamp = new Date().getTime();
+    this.lastUserActions.set(sessionId, {
+      name: 'relabel',
+      sessionId,
+      timestamp 
+    });
+    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
     const xhr = new XMLHttpRequest();
     xhr.open('post', `${this.urlPrefix}set_session_label?sessionId=` + sessionId);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
       onSuccess();
+
       this.dispatchEvent(new SessionRelabelEvent(sessionId, label));
       this.reloadModelNow();
     };
@@ -202,10 +221,20 @@ export default class Model extends EventTarget {
     onSuccess: () => void,
     onError: (error: string) => void
   ) {
+    const timestamp = new Date().getTime();
+    for (const sessionId of sessionIds) {
+      this.lastUserActions.set(sessionId, {
+        name: op,
+        sessionId,
+        timestamp 
+      });
+    }
+    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
     const xhr = new XMLHttpRequest();
     xhr.open('get', `${this.urlPrefix}${op}_sessions?sessionIds=${sessionIds.join(',')}`);
     xhr.onload = () => {
       onSuccess();
+
       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
     };
     xhr.onerror = () => {
@@ -462,6 +491,16 @@ export default class Model extends EventTarget {
     deleteSessionOnFailure: boolean,
     forceNav = false
   ) {
+
+    const timestamp = new Date().getTime();
+    this.lastUserActions.set(newSession.id, {
+      name: 'launch',
+      sessionName: params.name,
+      sessionId: newSession.id,
+      timestamp 
+    });
+    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
+
     // we have a new session URL, but no session yet; invoke a session launch with the
     // desired parameters
     const requestBody = JSON.stringify({
@@ -486,6 +525,7 @@ export default class Model extends EventTarget {
     try {
       responseJson = await response.json();
     } catch (err) {
+      console.error(err);
       throw Error('There was an error parsing the response from the server');
     }
     if (response.status !== 200) {
@@ -551,8 +591,7 @@ export default class Model extends EventTarget {
       for (const session of this.displayModel.model.sessions) {
         // only fulfill requests that occurred fewer than a couple of seconds ago, and are
         // already running, unless we are told to always redirect to the newly created session
-        if (
-          (session.id === this.pendingSession.id &&
+        if ((session.id === this.pendingSession.id &&
             (session.job_status === 'Running' || this.forceNav) &&
             Date.now() - this.pendingSession.when < 2000) ||
           this.forceNav
@@ -566,6 +605,9 @@ export default class Model extends EventTarget {
       // we aren't interested)
       this.pendingSession = null;
     }
+
+    this.lastUserActions.clear();
+    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
   }
 
   /**
@@ -580,6 +622,7 @@ export default class Model extends EventTarget {
           const job = jobs[j];
           if (typeof job.exitCode === 'number' && 
               job.exitCode !== 0 &&
+              ![ 100, 101, 102 ].includes(job.exitCode) &&
               job.status.toLowerCase() === 'finished') {
             result.push(job);
           }
@@ -595,6 +638,18 @@ export default class Model extends EventTarget {
         return 0;
       });
       result = sortedResult;
+    }
+    return result;
+  }
+
+  public getLastUserAction(sessionId: string): UserAction | undefined {
+    return this.lastUserActions.get(sessionId);
+  }
+
+  public getLastUserActions() {
+    const result = new Map<string, UserAction>();
+    for (const [ key, value ] of this.lastUserActions.entries()) {
+      result.set(key, { ...value });
     }
     return result;
   }
@@ -645,9 +700,7 @@ export default class Model extends EventTarget {
       // use "startsWith" because there could be an encoding hint
       // a regular equality would fail if that were the case
       if (contentType?.startsWith('application/json')) {
-        // If we received JSON...
         try {
-          // Parse the result
           result = JSON.parse(xhr.responseText);
           hasJobs = result.jobs !== null && result.jobs.length > 0;
         } catch (e) {
@@ -662,7 +715,6 @@ export default class Model extends EventTarget {
           return;
         }
 
-        // If it looks like an error, show the error
         if (result.error) {
           const message = 'Error loading session information: ' + result.error;
           this.onError?.(message);
@@ -670,8 +722,40 @@ export default class Model extends EventTarget {
           return;
         }
 
+        // update the previousState values of each session
+        for (const session of result.sessions) {
+          const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
+          if (!existingSession) { continue; }
+
+          // typescript won't let us delete keys that aren't in the type, so this has to be built additively
+          session.previousState = {
+            url: existingSession.url,
+            display_name: existingSession.display_name,
+            id: existingSession.id,
+            job_name: existingSession.job_name,
+            label: existingSession.label,
+            running: existingSession.running,
+            executing: existingSession.executing,
+            suspend_size: existingSession.suspend_size,
+            r_version: existingSession.r_version,
+            r_version_label: existingSession.r_version_label,
+            r_version_home: existingSession.r_version_home,
+            project_id: existingSession.project_id,
+            working_dir: existingSession.working_dir,
+            created: existingSession.created,
+            last_used: existingSession.last_used,
+            workbench: existingSession.workbench,
+            pending: existingSession.pending,
+            job_status: existingSession.job_status,
+            job_id: existingSession.job_id,
+            job_start_time: existingSession.job_start_time,
+            lastUserAction: existingSession.lastUserAction,
+            lastUserActionTimestamp: existingSession.lastUserActionTimestamp
+          };
+        }
+
         // Load the new model into the UI
-        this.loadModel(new DisplayModel(result));
+        this.loadModel(new DisplayModel(result, this));
         this.dispatchEvent(new LoadModelEvent(result));
 
         // check for a difference between last load and current load
@@ -842,7 +926,7 @@ export default class Model extends EventTarget {
   }
 }
 
-class DeleteSessionDirectoryEvent extends Event {
+export class DeleteSessionDirectoryEvent extends Event {
   sessionId: string;
   constructor(sessionId: string) {
     super('delete-directory');
@@ -850,7 +934,7 @@ class DeleteSessionDirectoryEvent extends Event {
   }
 }
 
-class ErrorEvent extends Event {
+export class ErrorEvent extends Event {
   error: Error;
   constructor(error: Error) {
     super('error');
@@ -858,7 +942,7 @@ class ErrorEvent extends Event {
   }
 }
 
-class GetSessionJobsEvent extends Event {
+export class GetSessionJobsEvent extends Event {
   jobs: ISessionJobResult;
   constructor(jobs: ISessionJobResult) {
     super('get-jobs');
@@ -866,7 +950,7 @@ class GetSessionJobsEvent extends Event {
   }
 }
 
-class SessionOperationEvent extends Event {
+export class SessionOperationEvent extends Event {
   operation: string;
   sessionIds: string[];
   constructor(operation: string, sessionIds: string[]) {
@@ -876,7 +960,7 @@ class SessionOperationEvent extends Event {
   }
 }
 
-class SessionRelabelEvent extends Event {
+export class SessionRelabelEvent extends Event {
   sessionId: string;
   label: string;
   constructor(sessionId: string, label: string) {
@@ -886,7 +970,7 @@ class SessionRelabelEvent extends Event {
   }
 }
 
-class NewSessionUrlEvent extends Event {
+export class NewSessionUrlEvent extends Event {
   session: INewSession;
   constructor(session: INewSession) {
     super('session-new-url');
@@ -894,7 +978,7 @@ class NewSessionUrlEvent extends Event {
   }
 }
 
-class LoadModelEvent extends Event {
+export class LoadModelEvent extends Event {
   model: IModel;
   constructor(model: IModel) {
     super('load-model');
@@ -902,7 +986,7 @@ class LoadModelEvent extends Event {
   }
 }
 
-class FoundAbnormalExitsEvent extends Event {
+export class FoundAbnormalExitsEvent extends Event {
   jobs: IJob[] = [];
   constructor(jobs: IJob[]) {
     super('found-abnormal-exits');
@@ -910,7 +994,17 @@ class FoundAbnormalExitsEvent extends Event {
   }
 }
 
-class OfflineModel extends Model {
+export class SetLastUserActionsEvent extends Event {
+  lastUserActions = new Map<string, UserAction>();
+  constructor(lastUserActions: Map<string, UserAction>) {
+    super('set-last-user-actions');
+    for (const [ key, value ] of lastUserActions.entries()) {
+      this.lastUserActions.set(key, value);
+    }
+  }
+}
+
+export class OfflineModel extends Model {
   modelData: IModel
 
   constructor(urlPrefix: string, model: IModel) {
@@ -920,7 +1014,7 @@ class OfflineModel extends Model {
 
   public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
     this.callback = callback;
-    const displayModel = new DisplayModel(this.modelData);
+    const displayModel = new DisplayModel(this.modelData, this);
     callback(displayModel, []);
   }
 
@@ -942,14 +1036,3 @@ class OfflineModel extends Model {
 
 }
 
-export {
-  DeleteSessionDirectoryEvent,
-  ErrorEvent,
-  GetSessionJobsEvent,
-  SessionOperationEvent,
-  SessionRelabelEvent,
-  NewSessionUrlEvent,
-  LoadModelEvent,
-  OfflineModel,
-  FoundAbnormalExitsEvent
-};

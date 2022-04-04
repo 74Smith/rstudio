@@ -2,12 +2,15 @@ import { OfflineModel } from './Model';
 
 import { IModel } from './Interface';
 import loadTestModels from './TestModelLoader';
+import DisplayModel from './DisplayModel';
+import { enableFetchMocks } from 'jest-fetch-mock';
 
 const modelData: IModel[] = [];
 // let authResult: AuthResult;
 
 beforeAll(async () => {
   // jest.useFakeTimers();
+  enableFetchMocks();
 
   Array.prototype.push.apply(modelData, await loadTestModels([ 
     './test_resources/launcher_model.json',
@@ -19,7 +22,7 @@ beforeAll(async () => {
   return;
 });
 
-test('launcher model has an RSession with active job(s)', done => {
+test('Launcher model has an RSession with active job(s)', done => {
   const model = new OfflineModel('', modelData[0]);
   model.isSessionJobActive(modelData[0].sessions[0], result => {
     try {
@@ -31,7 +34,7 @@ test('launcher model has an RSession with active job(s)', done => {
   });
 });
 
-test('non-launcher model doesn not have any jobs', () => {
+test('Non-launcher model does not have any jobs', () => {
   expect(modelData[1].sessions[0].jobs).toBeUndefined();
 });
 
@@ -66,4 +69,58 @@ test('Abnormal exits are detected correctly', () => {
   const model = new OfflineModel('', modelData[3]);
   const abnormalExits = model.checkForAbnormalExits(modelData[3].jobs);
   expect(abnormalExits.length).toBe(2);
+});
+
+test('Names are guaranteed to be unique even during latent posts to the server', async () => {
+  // offline model will never post sessions, but it will cache user operations
+  const rawModel = modelData[0];
+  const model = new OfflineModel('', rawModel); 
+  const displayModel = new DisplayModel(rawModel, model);
+
+  const projectId = '1234abcd';
+  const workbench = 'RStudio';
+
+  fetchMock.mockResponse(JSON.stringify({ result: true }));
+
+  // this queues a session into the lastUserActions map
+  await model.launchSession({
+    url: '',
+    id: '1',
+    project_id: projectId,
+    when: Date.now()
+  }, {
+    cluster: 'Kubernetes',
+    container_image: '',
+    default_image: '',
+    container_images: [],
+    placement_constraints: [],
+    queues: [],
+    name: 'RStudio Session',
+    resource_limits:  []
+  }, 'k8s', workbench, false);
+
+  const nextName = displayModel.newSessionName(projectId, [ workbench ])[0];
+
+  // this queues a second session into the lastUserActions map
+  await model.launchSession({
+    url: '',
+    id: '2',
+    project_id: projectId,
+    when: Date.now()
+  }, {
+    cluster: 'Kubernetes',
+    container_image: '',
+    default_image: '',
+    container_images: [],
+    placement_constraints: [],
+    queues: [],
+    name: nextName,
+    resource_limits:  []
+  }, 'k8s', workbench, false);
+
+  // neither of these calls will return anything, and the session map will not be cleared as a result
+  expect(model.getLastUserActions().size).toBe(2);
+  expect(nextName).toBe(`${workbench} Session 2`);
+  expect(displayModel.newSessionName(projectId, [ workbench ])[0]).toBe(`${workbench} Session 3`);
+
 });
