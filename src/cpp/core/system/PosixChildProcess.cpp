@@ -27,6 +27,7 @@
 #else
 #include <pty.h>
 #include <asm/ioctls.h>
+#include <sys/prctl.h>
 #endif
 
 #include <sys/wait.h>
@@ -602,6 +603,14 @@ Error ChildProcess::run()
             if (error)
                LOG_ERROR(error);
          }
+
+#ifndef __APPLE__
+         // set a bit indicating we want to die when our parent dies
+         // this is extra protection since we already send a SIGTERM
+         // in terminateProcesses below
+         if (::prctl(PR_SET_PDEATHSIG, SIGTERM) == -1)
+            LOG_ERROR(systemError(errno, ERROR_LOCATION));
+#endif
 
          // check for an onAfterFork function
           if (options_.onAfterFork)
