@@ -73,10 +73,6 @@ const boost::posix_time::milliseconds kCheckSubprocDelay =
 const boost::posix_time::milliseconds kCheckCwdDelay =
                                          boost::posix_time::milliseconds(2000);
 
-// exit code for when a thread-safe spawn fails - chosen to be something "unique" enough to identify
-// since thread-safe forks cannot actually log effectively
-const int kThreadSafeForkErrorExit = 153;
-
 int resolveExitStatus(int status)
 {
    if (WIFEXITED(status))
@@ -752,24 +748,24 @@ Error ChildProcess::run()
          if (runAsUser)
          {
             if (signal_safe::permanentlyDropPriv(runAsUser.get()) == -1)
-               ::_exit(kThreadSafeForkErrorExit);
+               ::_exit(errno);
          }
 
          if (options_.detachSession)
          {
             if (::setsid() == -1)
-               ::_exit(kThreadSafeForkErrorExit);
+               ::_exit(errno);
          }
          else if (options_.terminateChildren)
          {
             if (::setpgid(0,0) == -1)
-               ::_exit(kThreadSafeForkErrorExit);
+               ::_exit(errno);
          }
 
          // clear signal mask so that child process does not unintentionally
          // block any signals that our parent is blocking
          if (signal_safe::clearSignalMask() != 0)
-            ::_exit(kThreadSafeForkErrorExit);
+            ::_exit(errno);
 
          // close pipe end that we do not need
          // this is not critical and as such, is best effort
@@ -782,15 +778,15 @@ Error ChildProcess::run()
          // wire standard streams
          int result = ::dup2(fdInput[READ], STDIN_FILENO);
          if (result == -1)
-            ::_exit(kThreadSafeForkErrorExit);
+            ::_exit(errno);
 
          result = ::dup2(fdOutput[WRITE], STDOUT_FILENO);
          if (result == -1)
-            ::_exit(kThreadSafeForkErrorExit);
+            ::_exit(errno);
 
          result = ::dup2(options_.redirectStdErrToStdOut ? fdOutput[WRITE] : fdError[WRITE], STDERR_FILENO);
          if (result == -1)
-            ::_exit(kThreadSafeForkErrorExit);
+            ::_exit(errno);
 
          // close inherited file descriptors - this prevents
          // the child from clobbering the parent's FDs
@@ -822,7 +818,7 @@ Error ChildProcess::run()
          ::exit(EXIT_FAILURE);
       }
       else
-         ::_exit(kThreadSafeForkErrorExit);
+         ::_exit(errno);
    }
 
    // parent
