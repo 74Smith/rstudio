@@ -19,7 +19,6 @@
 
 #ifndef __APPLE__
 #include <sys/types.h>
-#include <sys/prctl.h>
 #include <signal.h>
 #endif
 
@@ -39,37 +38,6 @@ namespace rstudio {
 namespace server {
 
 namespace {
-
-// code we execute after fork and before exec
-void onAfterFork(bool runAsRoot, std::string runAsUser)
-{
-   if (runAsRoot && !core::system::effectiveUserIsRoot())
-   {
-      Error error = core::system::restorePriv();
-      if (error)
-         LOG_ERROR(error);
-   }
-
-   if (!runAsRoot && core::system::realUserIsRoot())
-   {
-      Error error = core::system::restorePriv();
-      if (error)
-         LOG_ERROR(error);
-
-      error = core::system::permanentlyDropPriv(runAsUser);
-      if (error)
-         LOG_ERROR(error);
-   }
-
-#ifndef __APPLE__
-   // set a bit indicating we want to die when our parent dies
-   // this is extra protection since we already send a SIGTERM
-   // in terminateProcesses below
-   int res = ::prctl(PR_SET_PDEATHSIG, SIGTERM);
-   if (res == -1)
-      LOG_ERROR(systemError(errno, ERROR_LOCATION));
-#endif
-}
 
 bool logProcessStderr(const std::string& processName,
                       const std::string& output)
