@@ -69,7 +69,7 @@
             "name": {"constant": "kServerNginxAccessLog", "value": "server-access-log"},
             "type": "bool",
             "defaultValue": false,
-            "description": "Indicates whether or not to write HTTP access logs to /var/log/rstudio-server."
+            "description": "Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-server."
          },
          {
             "name": {"constant": "kServerNginxHttpDirectivesPathOption", "value": "server-nginx-http-directives-path"},
