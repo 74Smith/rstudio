@@ -180,7 +180,7 @@ class ImageControl extends LauncherControl {
          for (let i = 0; i < this.select.options.length; i++) {
             if (this.select.options[i].value === value) {
                this.select.selectedIndex = i;
-               this.select.options[i].value += " (current)"
+               this.select.options[i].text += " (current)"
                found = true;
                break;
             }
