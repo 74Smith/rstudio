@@ -151,9 +151,9 @@ void ProcessMonitor::launchProcess(Process proc)
    core::system::ProcessOptions options;
    if (!proc.environment().empty())
       options.environment = proc.environment();
-   options.onAfterFork = boost::bind(onAfterFork,
-                                     proc.runAsRoot(),
-                                     server::options().serverUser());
+   if (proc.runAsRoot())
+      options.runAsUser = "root"; // Will this always work?
+
 
    core::system::ProcessCallbacks cb;
    cb.onContinue = proc.onContinue();
