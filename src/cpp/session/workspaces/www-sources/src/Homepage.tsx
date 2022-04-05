@@ -27,7 +27,7 @@ import Job from './Job';
 import LaunchModal from './LaunchModal';
 import SessionInfo, { ISessionInfoProps } from './SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
-import Model, { LoadModelEvent, FoundAbnormalExitsEvent } from './client/Model';
+import HomepageClient, { LoadModelEvent, FoundAbnormalExitsEvent } from './client/HomepageClient';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
@@ -41,7 +41,7 @@ import { ISessionState, sessionStatus } from './client/Status';
 
 interface IHomepageProps {
    display: DisplayModel;
-   remote: Model;
+   remote: HomepageClient;
    resumeSession: string | null;
    projectId: string | null;
 }
@@ -757,7 +757,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      return !session.workbench || session.workbench === 'RStudio';
    }
 
-   private navigateSession(session: ISession, newTab =  false): void {
+   private navigateSession(session: ISession, newTab = false): void {
      // In the case of RStudio sessions we need to check whether
      // the session needs to be resumed
      if (session.workbench === 'RStudio' && this.props.display.model.launcher_sessions) {

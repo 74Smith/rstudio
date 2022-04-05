@@ -46,7 +46,8 @@ export default function StatusIndicator({ status }: StatusIndicatorProps): JSX.E
             <div 
               className="status-indicator"
               style={ {
-                '--status-col': status.color || 'var(--grey50)'
+                '--status-col': status.color || 'var(--grey50)',
+                maxWidth: '33vw'
               } as React.CSSProperties }
             >
               <div>{ status.description }</div>

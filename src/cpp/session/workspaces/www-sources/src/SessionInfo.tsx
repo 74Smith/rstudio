@@ -22,7 +22,7 @@ import React from 'react';
 import { useState, useEffect } from 'react';
 
 import JobList from './JobList';
-import Model from './client/Model';
+import HomepageClient from './client/HomepageClient';
 import SessionDetails from './SessionDetails';
 import Modal, { IModalProps } from './comps/Modal';
 import TabPanel, { Tab } from './comps/TabPanel';
@@ -30,7 +30,7 @@ import TabPanel, { Tab } from './comps/TabPanel';
 export interface ISessionInfoProps extends IModalProps {
    session?: ISession;
    job?: IJob;
-   remote: Model;
+   remote: HomepageClient;
 }
 
 export default function SessionInfo({

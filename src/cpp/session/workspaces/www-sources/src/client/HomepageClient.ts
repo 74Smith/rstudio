@@ -53,7 +53,7 @@ export interface UserAction {
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
  */
-export default class Model extends EventTarget {
+export default class HomepageClient extends EventTarget {
   private timestamp: number;
   private modelXHR: XMLHttpRequest | null;
   private statusStream: HttpStream<IJobStatusUpdate> | null;
@@ -88,7 +88,6 @@ export default class Model extends EventTarget {
     this.pendingSession = null;
     this.displayModel = null;
 
-    /* tslint:disable:no-string-literal */
     // Ascertain and store the browser's hidden page API names
     // this is supported on our supported browsers without requiring vendor prefixes
 
@@ -117,9 +116,6 @@ export default class Model extends EventTarget {
       // Read the CSRF token from the document head
       const metas = document.getElementsByTagName('meta');
 
-      // tslint is too dumb to realize that 'metas' is a NodeListOf<>, which is not iterable and
-      // therefore can't use the simpler for..of form it prefers.
-      // tslint:disable:prefer-for-of
       for (let i = 0; i < metas.length; i++) {
         if (metas[i].getAttribute('name') === 'rs-csrf-token') {
           const val = metas[i].getAttribute('content');
@@ -1004,7 +1000,7 @@ export class SetLastUserActionsEvent extends Event {
   }
 }
 
-export class OfflineModel extends Model {
+export class OfflineModel extends HomepageClient {
   modelData: IModel
 
   constructor(urlPrefix: string, model: IModel) {

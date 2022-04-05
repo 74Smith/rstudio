@@ -18,12 +18,12 @@ import React from 'react';
 import CSSLoader from './CSSLoader';
 import DisplayModel from './client/DisplayModel';
 import LaunchModal from './LaunchModal';
-import Model from './client/Model';
+import HomepageClient from './client/HomepageClient';
 import { Alerts, error as alertError } from './Alerts';
 
 interface IRdpLaunchProps {
    display: DisplayModel;
-   remote: Model;
+   remote: HomepageClient;
 }
 
 function onError(error: string) {

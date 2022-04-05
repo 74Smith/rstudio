@@ -22,7 +22,7 @@ import {
   Primitive 
 } from './Interface';
 import Formatter from './Formatter';
-import Model from './Model';
+import HomepageClient from './HomepageClient';
 
 export default class DisplayModel extends EventTarget {
 
@@ -31,9 +31,9 @@ export default class DisplayModel extends EventTarget {
    private static readonly SessionNameTag = 'rstudio-r-session-name';
 
    public model: IModel;
-   public remote?: Model;
+   public remote?: HomepageClient;
 
-   constructor(rawModel: IModel, remote?: Model) {
+   constructor(rawModel: IModel, remote?: HomepageClient) {
      super();
      this.remote = remote;
      const model = rawModel as IModel;

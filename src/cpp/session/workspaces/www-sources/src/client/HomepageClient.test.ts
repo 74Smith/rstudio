@@ -1,4 +1,4 @@
-import { OfflineModel } from './Model';
+import { OfflineModel } from './HomepageClient';
 
 import { IModel } from './Interface';
 import loadTestModels from './TestModelLoader';

@@ -16,12 +16,13 @@
 import { IJob, ISession } from './client/Interface';
 import React, { useEffect, useState } from 'react';
 
-import Model, { SetLastUserActionsEvent, UserAction } from './client/Model';
+import HomepageClient, { SetLastUserActionsEvent, UserAction } from './client/HomepageClient';
 import { getTruncatedString } from './utils';
-import { sessionStatus } from './client/Status';
+import { sessionStatus, jobStatus, IJobState } from './client/Status';
 import StatusIndicator from './StatusIndicator';
 
 import './Session.css';
+import { CSSTransition } from 'react-transition-group';
 
 interface ISessionProps {
    launcher: boolean;
@@ -30,9 +31,16 @@ interface ISessionProps {
    onSuspend: (session: ISession) => void;
    onRelabel: (session: ISession) => void;
    onInfo: (session: ISession, job?: IJob) => void;
-   remote: Model;
+   remote: HomepageClient;
    session: ISession;
    lastUserAction?: UserAction
+}
+
+function noProp<T extends React.SyntheticEvent>(fn: (e: T) => void): (e: T) => void {
+  return (e: T) => {
+    e.stopPropagation();
+    fn(e);
+  };
 }
 
 export default function Session({
@@ -79,33 +87,34 @@ export default function Session({
   }, [ remote, propSession ]);
 
 
-  const handleOnSuspend = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
+  const handleOnSuspend = () => {
     onSuspend(propSession);
   };
 
-  const handleOnNavigate = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.stopPropagation();
+  const handleOnNavigate = () => {
     onNavigate(propSession); 
   };
 
-  const handleOnShowInfo = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
+  const onMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
+    // middle click detect
+    if (e.button === 1) {
+      onNavigate(propSession, true); 
+    }
+  };
+
+  const handleOnShowInfo = () => {
     onInfo(propSession); 
   };
 
-  const handleOnRelabel = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
+  const handleOnRelabel = () => {
     onRelabel(propSession); 
   };
 
-  const handleOnQuit = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
+  const handleOnQuit = () => {
     onQuit(propSession); 
   };
 
-  const handleOnSummaryExpanded = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
+  const handleOnSummaryExpanded = () => {
     setSummaryExpanded(!summaryExpanded);
   };
 
@@ -118,7 +127,7 @@ export default function Session({
     <button
       aria-label={ 'Suspend ' + nameFormatted }
       className="action"
-      onClick={ handleOnSuspend }
+      onClick={ noProp(handleOnSuspend) }
       style={ { padding: '0px' } }
     >
       <span className="infoIcon bi-pause-circle"></span>
@@ -140,7 +149,11 @@ export default function Session({
 
   return (
     <div role="listitem" aria-label={ nameFormatted } className={ transitionClass }>
-      <div className="listItem navigable" onClick={ handleOnNavigate }>
+      <div 
+        className="listItem navigable" 
+        onClick={ noProp(handleOnNavigate) } 
+        onMouseUp={ noProp(onMouseUp) }
+      >
         <div className={ iconClass } />
         <div className="itemDetails">
           <div className="itemHeader">
@@ -149,7 +162,7 @@ export default function Session({
               <button
                 aria-label={ 'Info on ' + nameFormatted }
                 className="action"
-                onClick={ handleOnShowInfo }
+                onClick={ noProp(handleOnShowInfo) }
                 style={ { padding: '0px' } }
               >
                 <span className="infoIcon bi-info-circle" />
@@ -159,7 +172,7 @@ export default function Session({
                 <button
                   aria-label={ 'Rename ' + nameFormatted }
                   className="action"
-                  onClick={ handleOnRelabel }
+                  onClick={ noProp(handleOnRelabel) }
                   style={ { padding: '0px' } }
                 >
                   <span className="infoIcon bi-pencil" />
@@ -170,7 +183,7 @@ export default function Session({
               <button
                 aria-label={ 'Quit ' + nameFormatted }
                 className="action"
-                onClick={ handleOnQuit }
+                onClick={ noProp(handleOnQuit) }
                 style={ { padding: '0px' } }
               >
                 <span className="infoIcon bi-power" />
@@ -214,7 +227,7 @@ export default function Session({
                 <button 
                   className={ `dropdown bi ${ summaryExpanded ? 'bi-chevron-up' : 'bi-chevron-down'}` }
                   style={ { position: 'absolute', bottom: 0, right: 0 } }
-                  onClick={ handleOnSummaryExpanded }
+                  onClick={ noProp(handleOnSummaryExpanded) }
                 />
                 :
                 null
@@ -257,6 +270,20 @@ function categorizeJobs(session: ISession): Map<string, IJob[]> {
   return jobsCategorized;
 }
 
+function heightZero(node: HTMLElement) {
+  node.style.height = '0';
+}
+
+function heightAuto(node: HTMLElement) {
+  node.style.height = '';
+}
+
+function heightContent(node: HTMLElement) {
+  const range = new Range();
+  range.selectNodeContents(node);
+  node.style.height = `${range.getBoundingClientRect().height + 4}px`;
+}
+
 function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Element {
 
   const jobsCategorized = categorizeJobs(session);
@@ -271,23 +298,43 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
   const lastRunning = jobsCategorized.get('running')?.at(-1);
 
   const handleOnSelect = (status: string): (e: React.MouseEvent<HTMLDivElement>) => void => {
-    return (e: React.MouseEvent<HTMLDivElement>) => {
-      e.stopPropagation();
+    return () => {
       const firstOfStatus = jobsCategorized.get(status)?.[0];
       if (!firstOfStatus) { return; }
       onSelect(firstOfStatus);
     };
   };
 
+  const status: IJobState = lastRunning ? jobStatus(lastRunning) : { name: '', description: '', color: 'var(--grey50)' };
+
   return (
-    <div className="job-summary" style={ { display: expanded ? 'block' : 'none' } } >
-      {
-        !lastRunning ?
-          null
-          :
-          <div className="job-summary-details" onClick={ handleOnSelect('running') }>
-            <>
-              <div style={ { gridColumn: '1 / span 2' } }>
+    <CSSTransition
+      in={ expanded }
+      timeout={ 300 }
+      style={ { height: 0, overflow: 'hidden', transition: 'all 300ms var(--ease-out)' } }
+      onEnter={ heightZero }
+      onEntering={ heightContent }
+      onEntered={ heightAuto }
+      onExit={ heightContent }
+      onExiting={ heightZero }
+    >
+      <div className="job-summary">
+        {
+          !lastRunning ?
+            null
+            :
+            <div 
+              className="job-summary-details" 
+              style={ { '--status-col': status.color } as React.CSSProperties }
+              onClick={ noProp(handleOnSelect('running')) }
+            >
+              <div 
+                className="status-tag plain" 
+                style={ { 
+                  gridColumn: '1 / span 2',
+                  '--status-col': status.color 
+                } as React.CSSProperties }
+              >
                 { formatCategoryText('running', jobsCategorized) }
               </div>
               <div className="job-summary-label">NAME</div> 
@@ -296,22 +343,31 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
               <div className="job-summary-value">{ lastRunning.cluster }</div> 
               <div className="job-summary-label">IMAGE</div> 
               <div className="job-summary-value">{ lastRunning.container?.image }</div> 
-            </>
-          </div>
-      }
-      { Array.from(jobsCategorized.keys()).map(key => {
-        if (key === 'running') { return null; }
-        return <div 
-          key={ key }
-          className="job-summary-details" 
-          onClick={ handleOnSelect(key) }
-        >
-          <div style={ { gridColumn: '1 / span 2' } }>
-            { formatCategoryText(key, jobsCategorized) }
-          </div>
-        </div>;
-      }) }
-    </div>
+            </div>
+        }
+        { Array.from(jobsCategorized.entries()).map(entry => {
+          const [ key, value ] = entry;
+          if (key === 'running') { return null; }
+
+          const status = jobStatus(value[0]); 
+          return <div 
+            key={ key }
+            className="job-summary-details" 
+            onClick={ noProp(handleOnSelect(key)) }
+          >
+            <div 
+              className="status-tag plain" 
+              style={ { 
+                gridColumn: '1 / span 2',
+                '--status-col': status.color
+              } as React.CSSProperties }
+            >
+              { formatCategoryText(key, jobsCategorized) }
+            </div>
+          </div>;
+        }) }
+      </div>
+    </CSSTransition>
   );
 
 }

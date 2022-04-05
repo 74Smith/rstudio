@@ -17,7 +17,7 @@ import React from 'react';
 import App from './App';
 
 import { IModel } from 'client/Interface';
-import { FoundAbnormalExitsEvent, OfflineModel } from './client/Model';
+import { FoundAbnormalExitsEvent, OfflineModel } from './client/HomepageClient';
 import Formatter from './client/Formatter';
 
 import loadTestModels from './client/TestModelLoader';

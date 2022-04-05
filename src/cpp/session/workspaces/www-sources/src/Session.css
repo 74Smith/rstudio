@@ -16,8 +16,16 @@
 
 .job-summary-label {
   margin-right: 1em;
-  margin-left: 1em;
+  margin-left: 10px;
   color: var(--grey50);
-  border-left: 1px solid var(--grey50);
+  border-left: 1px solid var(--status-col);
   padding-left: 0.5em;
+}
+
+.status-tag.plain {
+  border: none;
+}
+
+.status-tag.plain::after {
+  background-color: transparent;
 }

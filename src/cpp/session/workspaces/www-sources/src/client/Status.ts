@@ -1,4 +1,4 @@
-import { ISession } from './Interface';
+import { IJob, ISession } from './Interface';
 
 export type SessionType = 'all' | 'other' | 'r'
 
@@ -9,6 +9,12 @@ export interface ISessionState {
   color?: string 
   promptRequired: boolean
   interactionEnabled: boolean
+}
+
+export interface IJobState {
+  name: string
+  description: string
+  color?: string 
 }
 
 /**
@@ -122,6 +128,49 @@ export function sessionStatus(session: ISession, launcher = false): ISessionStat
       result.description = 'The session is running.';
       result.promptRequired = false;
     }
+  }
+
+  return result;
+}
+
+export function jobStatus(job: IJob): IJobState {
+  const result: IJobState = {
+    name: job.status,
+    description: '',
+    color: 'var(--grey50)'
+  };
+
+  switch (job.status.toLowerCase()) {
+  case 'canceled':
+    result.description = 'The job was canceled by the user before it began to run.';
+    result.color = 'var(--red-orange)';
+    break;
+  case 'failed':
+    result.description = `The job could not be launched due to an error. 
+    This status does not refer to jobs where the process exited with a non-zero exit code.`;
+    result.color = 'var(--red)';
+    break;
+  case 'finished':
+    result.description  = `The job was launched and finished executing.
+    This includes jobs where the process exited with a non-zero exit code.`;
+    result.color = 'var(--olive)';
+    break;
+  case 'killed':
+    result.description = 'The job was forcibly killed while it was running.';
+    result.color = 'var(--red-orange)';
+    break;
+  case 'pending':
+    result.description = 'The job was successfully submitted to the job scheduling system but has not started running yet.';
+    result.color = 'var(--gold)';
+    break;
+  case 'running':
+    result.description = 'The job is currently running.';
+    result.color = 'var(--med-blue)';
+    break;
+  case 'suspended':
+    result.description = 'The job was running, but execution was paused and may be resumed at a later time.';
+    result.color = '#a89c8a';
+    break;
   }
 
   return result;

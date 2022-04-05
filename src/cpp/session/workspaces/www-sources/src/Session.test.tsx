@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { IModel } from 'client/Interface';
-import { OfflineModel } from './client/Model';
+import { OfflineModel } from './client/HomepageClient';
 
 import loadTestModels from './client/TestModelLoader';
 

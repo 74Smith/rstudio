@@ -17,7 +17,7 @@ import React from 'react';
 import DisplayModel from './client/DisplayModel';
 import Homepage from './Homepage';
 import LoadSpinner from './LoadSpinner';
-import Model from './client/Model';
+import HomepageClient from './client/HomepageClient';
 import RdpLaunch from './RdpLaunch';
 import CSSLoader from './CSSLoader';
 import { DEVELOPMENT } from './dev_switch';
@@ -26,7 +26,7 @@ interface IAppProps {
    page: string;
    resumeSession: string | null;
    projectId: string | null;
-   model?: Model;
+   model?: HomepageClient;
  }
 
 interface IAppState {
@@ -34,14 +34,14 @@ interface IAppState {
 }
 
 class App extends React.Component <IAppProps, IAppState> {
-   private model: Model;
+   private model: HomepageClient;
    private page: string;
    private resumeSession: string | null;
    private projectId: string | null;
 
    constructor(props: IAppProps) {
      super(props);
-     this.model = props.model || new Model();
+     this.model = props.model || new HomepageClient();
      if (!!DEVELOPMENT) {
        window.client = this.model;
      } else {

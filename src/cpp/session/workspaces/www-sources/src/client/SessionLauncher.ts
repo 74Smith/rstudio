@@ -20,11 +20,11 @@ import {
   ISession,
   JSONPrimitive 
 } from './Interface';
-import Model from './Model';
+import HomepageClient from './HomepageClient';
 
 export default class SessionLauncher {
   constructor(
-      readonly remote: Model,
+      readonly remote: HomepageClient,
       readonly workbench: string,
       readonly params: LaunchSpec,
       readonly username: string,
