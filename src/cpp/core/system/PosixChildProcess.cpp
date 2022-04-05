@@ -491,7 +491,11 @@ Error ChildProcess::run()
       // fetch the user to switch to before forking, as the method is not
       // async signal safe and could cause lockups
       core::system::User user;
-      error = User::getUserFromIdentifier(options_.runAsUser, user);
+      if (options_.runAsUser == "root")
+         error = User::getUserFromIdentifier(0, user);
+      else
+         error = User::getUserFromIdentifier(options_.runAsUser, user);
+      
       if (error)
          return error;
 
@@ -598,10 +602,14 @@ Error ChildProcess::run()
             if (error)
                LOG_ERROR(error);
 
-            // switch user
-            error = core::system::permanentlyDropPriv(options_.runAsUser);
-            if (error)
-               LOG_ERROR(error);
+
+            if (options_.runAsUser != "root") 
+            {
+               // switch user if not root
+               error = core::system::permanentlyDropPriv(options_.runAsUser);
+               if (error)
+                  LOG_ERROR(error);
+            }
          }
 
 #ifndef __APPLE__
