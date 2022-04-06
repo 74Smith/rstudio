@@ -53,7 +53,8 @@
     "@jupyterlab/application": "^3.3.2",
     "@jupyterlab/notebook": "^3.3.2",
     "@jupyterlab/ui-components": "^3.3.2",
-    "@lumino/widgets": "^1.31.1"
+    "@lumino/widgets": "^1.31.1",
+    "@playwright/test": "^1.20.2"
   },
   "devDependencies": {
     "@jupyterlab/builder": "^3.1.0",
