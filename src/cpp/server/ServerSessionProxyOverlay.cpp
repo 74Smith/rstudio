@@ -1332,51 +1332,11 @@ void removePrefixFromRequestUri(const std::string& prefix, boost::shared_ptr<htt
    pRequest->setUri(uri.empty() ? "/" : uri);
 }
 
-void proxyJupyterRequest(const r_util::SessionContext& context,
-                         boost::shared_ptr<http::AsyncConnection> ptrConnection,
-                         const http::ErrorHandler& errorHandler)
-{
-   // construct Jupyter request
-   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
-   pRequest->assign(ptrConnection->request());
 
-   // rewrite the URL to not include the /jupyter prefix, which we artificially added
-   // ourselves within this process to facilitate with routing the request to the correct module
-   removePrefixFromRequestUri("/jupyter", pRequest);
-
-   // create connection context associated with the request
-   boost::shared_ptr<AsyncConnectionContext> pContext =
-         boost::make_shared<AsyncConnectionContext>(RequestType::Jupyter,
-                                                    pRequest,
-                                                    context,
-                                                    ptrConnection);
-   proxyRequestToSession(pContext, errorHandler);
-}
-
-void retrieveVSCodePortTokenFromJob(const std::string& username,
-                                    const std::string& sessionId,
-                                    const rstudio::job_launcher::impls::JobPtr& pJob,
-                                    std::string* pPortToken)
-{
-   // retrieve token from the Job's environment variable
-   auto it = std::find_if(pJob->environment.begin(), pJob->environment.end(),
-                          [](const std::pair<std::string, std::string>& value)
-                          {
-                             return value.first == kVSCodePortTokenEnvVar;
-                          });
-
-   // there shouldn't be a scenario where we can't locate the token in the session's
-   // environment, but if so we try using the default token
-   if (it == pJob->environment.end())
-      LOG_WARNING_MESSAGE("Could not find the environment port token for user " + username +
-                          " session " + sessionId);
-   *pPortToken = it == pJob->environment.end() ? kDefaultPortToken : it->second;
-}
-
-int detransformVSCodePort(const boost::shared_ptr<AsyncConnectionContext> pContext,
-                          const std::string& securePort,
-                          std::string* pPortToken,
-                          boost::shared_ptr<http::AsyncConnection> ptrConnection)
+int detransformPort(const boost::shared_ptr<AsyncConnectionContext> pContext,
+                    const std::string& securePort,
+                    std::string* pPortToken,
+                    boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    // decode the port
    bool server;
@@ -1388,7 +1348,7 @@ int detransformVSCodePort(const boost::shared_ptr<AsyncConnectionContext> pConte
 
    if (port < 0)
    {
-      LOG_ERROR_MESSAGE("Could not decode port from VSCode.");
+      LOG_ERROR_MESSAGE("Could not decode obscured port.");
       ptrConnection->response().setStatusCode(http::status::NotFound);
       ptrConnection->writeResponse();
    }
@@ -1396,8 +1356,28 @@ int detransformVSCodePort(const boost::shared_ptr<AsyncConnectionContext> pConte
    return port;
 }
 
-void addVSCodePortTokenCookie(const std::string& portToken,
-                              const boost::shared_ptr<AsyncConnectionContext>& pContext)
+void retrievePortTokenFromJob(const std::string& username,
+                              const std::string& sessionId,
+                              const rstudio::job_launcher::impls::JobPtr& pJob,
+                              std::string* pPortToken)
+{
+   // retrieve token from the Job's environment variable
+   auto it = std::find_if(pJob->environment.begin(), pJob->environment.end(),
+                          [](const std::pair<std::string, std::string>& value)
+                          {
+                             return value.first == kPortTokenEnvVar;
+                          });
+
+   // there shouldn't be a scenario where we can't locate the token in the session's
+   // environment, but if so we try using the default token
+   if (it == pJob->environment.end())
+      LOG_WARNING_MESSAGE("Could not find the environment port token for user " + username +
+                          " session " + sessionId);
+   *pPortToken = it == pJob->environment.end() ? kDefaultPortToken : it->second;
+}
+
+void addPortTokenCookie(const std::string& portToken,
+                        const boost::shared_ptr<AsyncConnectionContext>& pContext)
 {
    std::string path = pContext->request()->proxiedUri();
    boost::algorithm::replace_all(path, pContext->request()->uri(), "");
@@ -1416,6 +1396,145 @@ void addVSCodePortTokenCookie(const std::string& portToken,
                        isSecure);
    pContext->connection()->response().addCookie(cookie);
 }
+
+bool rejectExposedPortRequest(const boost::shared_ptr<http::Request> pRequest,
+                              boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{
+   // code-server accepts proxying to /proxy/<port> and /absproxy/<port>
+   // Jupyter with Jupyter Server Proxy installed accepts proxying to /proxy/<port>
+   // We disable any predictable proxied URLs
+   boost::smatch match;
+   boost::regex re("(/s/[^/]+/)?(abs)?proxy/([0-9]+)(/|$)");
+   if (regex_utils::match(pRequest->uri(), match, re))
+   {
+      LOG_WARNING_MESSAGE("Returning NotFound error for exposed port proxy request: " + pRequest->uri());
+      ptrConnection->response().setStatusCode(http::status::NotFound);
+      ptrConnection->writeResponse();
+      return true;
+   }
+   return false;
+}
+
+bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
+                               const http::ErrorHandler& errorHandler,
+                               const boost::shared_ptr<http::Request> pRequest,
+                               const boost::shared_ptr<AsyncConnectionContext> pContext,
+                               boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{
+   // route requests to encoded ports to their appropriate endpoints
+   boost::smatch match;
+   boost::regex re("(/s/[^/]+)?/p/([0-9a-z]{8})([/?].*|$)");
+   if (regex_utils::match(pRequest->uri(), match, re))
+   {
+      // First check for the portToken in the request's headers since this is the fastest lookup
+      std::string portToken = pRequest->cookieValue(kPortTokenCookie);
+      std::string proxyUrl = "/proxy/";
+
+      // Use variables here to maintain to prevent the values being lost in the lambda later on
+      const std::string sessionId = match.str(1);
+      const std::string securePort = match.str(2);
+      const std::string proxiedPath = match.str(3);
+
+      if (!portToken.empty())
+      {
+         LOG_DEBUG_MESSAGE(
+            "Found port token in cookie for session " +
+            pContext->sessionIdentifier() +
+            " and URI " +
+            pRequest->uri());
+         int port = detransformPort(pContext, securePort, &portToken, ptrConnection);
+
+         if (port < 0)
+         {
+            LOG_WARNING_MESSAGE("Attempt to detransform port value returned a negative port number."
+                                " Request will not be proxied.");
+            return false;
+         }
+
+         std::string cookieProxyUrl = sessionId + proxyUrl + std::to_string(port) + proxiedPath;
+
+         LOG_DEBUG_MESSAGE("Proxying session http server request using port-token cookie to: " + cookieProxyUrl);
+
+         // proxy the request to the /proxy/port endpoint
+         pRequest->setUri(cookieProxyUrl);
+         proxyRequestToSession(pContext, errorHandler);
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Proxying session http server request without port-token cookie: " + pRequest->uri());
+
+         // Logic within the onComplete lambda below is duplicated outside of this else
+         // to prevent deadlocking that occured when a condition variable was used.
+         LOG_DEBUG_MESSAGE(
+            "Retrieving port token from launcher for session " +
+            pContext->sessionIdentifier() +
+            " and URI " +
+            pRequest->uri());
+
+         Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
+                                                       pContext->context().username,
+                                                       false, false,
+
+            [pContext, ptrConnection, pRequest, proxyUrl, context, errorHandler, sessionId, securePort, proxiedPath]
+            (const rstudio::job_launcher::impls::JobPtr& pJob)
+            {
+               std::string portToken;
+               retrievePortTokenFromJob(pContext->context().username,
+                                        pContext->sessionIdentifier(),
+                                        pJob,
+                                        &portToken);
+               int port = detransformPort(pContext, securePort, &portToken, ptrConnection);
+               // this is done after detransformPort because it may change the value of portToken
+               addPortTokenCookie(portToken, pContext);
+               if (port > -1)
+               {
+                  std::string jobProxyUrl = sessionId + proxyUrl + std::to_string(port) + proxiedPath;
+
+                  LOG_DEBUG_MESSAGE("Proxying session http server request from job to: " + jobProxyUrl);
+
+                  // proxy the request to the /proxy/port endpoint
+                  pRequest->setUri(jobProxyUrl);
+                  proxyRequestToSession(pContext, errorHandler);
+               }
+            },
+         errorHandler);
+
+         if (error)
+         {
+            error.addProperty("context", "Failed to get port token for request " + pRequest->uri());
+            LOG_ERROR(error);
+         }
+      }
+      return true;
+   }
+   return false;
+}
+
+void proxyJupyterRequest(const r_util::SessionContext& context,
+                         boost::shared_ptr<http::AsyncConnection> ptrConnection,
+                         const http::ErrorHandler& errorHandler)
+{
+   // construct Jupyter request
+   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+   pRequest->assign(ptrConnection->request());
+
+   // rewrite the URL to not include the /jupyter prefix, which we artificially added
+   // ourselves within this process to facilitate with routing the request to the correct module
+   removePrefixFromRequestUri("/jupyter", pRequest);
+
+   if (rejectExposedPortRequest(pRequest, ptrConnection))
+      return;
+
+   // create connection context associated with the request
+   boost::shared_ptr<AsyncConnectionContext> pContext =
+         boost::make_shared<AsyncConnectionContext>(RequestType::Jupyter,
+                                                    pRequest,
+                                                    context,
+                                                    ptrConnection);
+   if (!rerouteEncodedPortRequest(context, errorHandler, pRequest, pContext, ptrConnection))
+      proxyRequestToSession(pContext, errorHandler);
+}
+
 
 void proxyVSCodeRequest(const r_util::SessionContext& context,
                         boost::shared_ptr<http::AsyncConnection> ptrConnection,
@@ -1455,16 +1574,8 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
       return;
    }
 
-   // disable code-server's exposed-port proxying
-   boost::smatch match;
-   boost::regex re("/(abs)?proxy/([0-9]+)(/|$)");
-   if (regex_utils::match(pRequest->uri(), match, re))
-   {
-      LOG_WARNING_MESSAGE("Returning NotFound error for code-server proxy request: " + pRequest->uri());
-      ptrConnection->response().setStatusCode(http::status::NotFound);
-      ptrConnection->writeResponse();
+   if (rejectExposedPortRequest(pRequest, ptrConnection))
       return;
-   }
 
    // create connection context associated with the request
    boost::shared_ptr<AsyncConnectionContext> pContext =
@@ -1473,80 +1584,8 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
                                                   context,
                                                   ptrConnection);
 
-   // route requests to encoded ports to their appropriate endpoints
-   re = "/p/([0-9a-z]{8})(/.*|$)";
-   if (regex_utils::match(pRequest->uri(), match, re))
-   {
-      // First check for the portToken in the request's headers since this is the fastest lookup
-      std::string portToken = pRequest->cookieValue(kPortTokenCookie);
-      std::string proxyUrl = "/proxy/";
-      if (!portToken.empty())
-      {
-         LOG_DEBUG_MESSAGE(
-            "Found port token in cookie for session " +
-            pContext->sessionIdentifier() +
-            " and URI " + 
-            pRequest->uri());
-         int port = detransformVSCodePort(pContext, match[1], &portToken, ptrConnection);
-
-         if (port < 0)
-            return;
-
-         std::string cookieProxyUrl = proxyUrl + std::to_string(port) + match[2];
-
-         LOG_DEBUG_MESSAGE("Proxying vscode session http server request using port-token cookie to: " + cookieProxyUrl);
-
-         // proxy the request to the /proxy/port endpoint
-         pRequest->setUri(cookieProxyUrl);
-      }
-      else
-      {
-         LOG_DEBUG_MESSAGE("Proxying vscode session http server request without port-token cookie: " + pRequest->uri());
-
-         // Logic within the onComplete lambda below is duplicated outside of this else
-         // to prevent deadlocking that occured when a condition variable was used.
-         LOG_DEBUG_MESSAGE(
-            "Retrieving port token from launcher for session " +
-            pContext->sessionIdentifier() +
-            " and URI " + 
-            pRequest->uri());
-
-         Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
-                                                       pContext->context().username,
-                                                       false, false,
-            [pContext, ptrConnection, pRequest, proxyUrl, context, errorHandler, match]
-            (const rstudio::job_launcher::impls::JobPtr& pJob)
-            {
-               std::string portToken;
-               retrieveVSCodePortTokenFromJob(pContext->context().username,
-                                             pContext->sessionIdentifier(),
-                                             pJob,
-                                             &portToken);
-               int port = detransformVSCodePort(pContext, match[1], &portToken, ptrConnection);
-               // this is done after detransformVSCodePort because it may change the value of portToken
-               addVSCodePortTokenCookie(portToken, pContext);
-               if (port > -1)
-               {
-                  std::string jobProxyUrl = proxyUrl + std::to_string(port) + match[2];
-
-                  LOG_DEBUG_MESSAGE("Proxying vscode session http server request from job to: " + jobProxyUrl);
-
-                  // proxy the request to the /proxy/port endpoint
-                  pRequest->setUri(jobProxyUrl);
-                  proxyRequestToSession(pContext, errorHandler);
-               }
-            },
-          errorHandler);
-
-         if (error)
-         {
-            error.addProperty("context", "Failed to get port token for request " + pRequest->uri());
-            LOG_ERROR(error);
-         }
-         return;
-      }
-   }
-   proxyRequestToSession(pContext, errorHandler);
+   if (!rerouteEncodedPortRequest(context, errorHandler, pRequest, pContext, ptrConnection))
+      proxyRequestToSession(pContext, errorHandler);
 }
 
 bool proxyLocalhostRequest(
