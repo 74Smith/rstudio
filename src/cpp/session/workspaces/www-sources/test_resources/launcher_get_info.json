@@ -2,30 +2,6 @@
   "result": true,
   "clusters": [
     {
-      "supportsContainers": false,
-      "queues": [],
-      "config": [
-        { "name": "pamProfile", "valueType": "string" },
-        { "name": "encryptedPassword", "valueType": "string" },
-        { "name": "initializationVector", "valueType": "string" }
-      ],
-      "resourceLimits": [],
-      "placementConstraints": [],
-      "name": "Local",
-      "type": "Local",
-      "workbenches": {
-        "RStudio": {
-          "supports_interactive_sessions": true,
-          "supports_adhoc_jobs": true
-        },
-        "VS Code": {
-          "supports_interactive_sessions": true,
-          "supports_adhoc_jobs": true
-        }
-      },
-      "images": []
-    },
-    {
       "supportsContainers": true,
       "config": [{ "name": "secret", "valueType": "string" }],
       "resourceLimits": [
@@ -43,7 +19,33 @@
       "placementConstraints": [],
       "images": [
         {
-          "image": "rstudio/r-session-complete-preview:bionic-2022.02.0-preview-412.pro2",
+          "image": "rstudio/r-session-complete-preview:centos7-2022.02.0-443.pro2",
+          "workbenches": {
+            "RStudio": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": true
+            },
+            "VS Code": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": false
+            }
+          }
+        },
+        {
+          "image": "test-image1",
+          "workbenches": {
+            "RStudio": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": true
+            },
+            "VS Code": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": false
+            }
+          }
+        },
+        {
+          "image": "test-image2",
           "workbenches": {
             "RStudio": {
               "supports_interactive_sessions": true,
@@ -56,7 +58,7 @@
           }
         }
       ],
-      "defaultImage": "rstudio/r-session-complete-preview:bionic-2022.02.0-preview-412.pro2",
+      "defaultImage": "rstudio/r-session-complete-preview:centos7-2022.02.0-443.pro2",
       "allowUnknownImages": true,
       "name": "Kubernetes",
       "type": "Kubernetes",

@@ -19,7 +19,7 @@ const URL_PREFIX = `http://localhost:${PORT}`;
 const mockServer = new MockServer(PORT);
 
 beforeAll(async () => {
-  Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/launcher_model.json' ]));
+  Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/launcher_kubernetes_model.json' ]));
 
   // load in the launcher UI
 
@@ -57,6 +57,7 @@ beforeEach(() => {
 
 test('test that launcherUi loads in and can be called', done => {
   const model = new OfflineModel('', modelData[0]);
+  let count = 0;
   const callback = async (displayModel: DisplayModel) => {
     try {
       const ref = React.createRef<LaunchModal>();
@@ -83,9 +84,28 @@ test('test that launcherUi loads in and can be called', done => {
           output.debug();
           try {
             expect(global.launcherUi).toHaveBeenCalled();
-            done();
+            let spec = launcherUiInstance.getLaunchSpec();
+
+            // This code gets called multiple times over this test
+            // We only care when the container_image has been updated
+            // to match the container the session is using
+            if (spec.container_image != 'test-image1')
+              return;
+              
+            let imageControl = launcherUiInstance.image
+            expect(spec.container_image).not.toEqual(imageControl.defaultImage)
+            expect(spec.container_image).toEqual(imageControl.select.options[imageControl.select.selectedIndex].value)
+            
+            const index = imageControl.select.selectedIndex
+            const selectedImage = imageControl.select.options[index].value
+            expect(selectedImage).toEqual(spec.container_image)
+            
+            // In total we should reach here twice, but done() should
+            // only ever be called once at test completion.
+            if (++count === 2)
+              done();
           } catch (err) {
-            done(err);
+            
           }
         });
         return launcherUiInstance;
