@@ -1,6 +1,11 @@
 """
+setup.py
+
+Copyright (C) 2021 by RStudio, PBC
+
 jupyterlab_rsw setup
 """
+
 import json
 import sys
 from pathlib import Path

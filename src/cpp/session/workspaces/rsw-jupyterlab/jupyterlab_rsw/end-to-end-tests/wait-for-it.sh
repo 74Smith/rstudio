@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright (c) 2020, Project Jupyter Contributors.
+# All rights reserved.
 # Use this script to test if a given TCP host/port are available
 
 WAITFORIT_cmdname=${0##*/}

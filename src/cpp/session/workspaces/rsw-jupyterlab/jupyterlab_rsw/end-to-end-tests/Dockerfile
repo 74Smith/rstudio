@@ -1,3 +1,6 @@
+# Copyright (c) 2020, Project Jupyter Contributors.
+# All rights reserved.
+
 # Use base jupyter image that comes with jupyterlab
 FROM jupyter/base-notebook
 

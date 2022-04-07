@@ -1,5 +1,4 @@
 #!/usr/bin/env groovy
-!!! Add suffix
 
 def srcDir = 'src/cpp/session/workspaces/rsw-jupyterlab'
 def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw'

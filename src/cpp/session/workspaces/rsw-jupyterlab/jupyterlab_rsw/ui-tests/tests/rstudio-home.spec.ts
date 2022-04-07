@@ -1,6 +1,13 @@
+/*
+ * rstudio-home.spec.ts
+ *
+ * Copyright (C) 2021 by RStudio, PBC
+ *
+ */
+
 import { test, expect } from '@playwright/test';
 
-const TARGET_URL = process.env.TARGET_URL ?? 'http://localhost:8889';
+const TARGET_URL = process.env.TARGET_URL ?? 'http://localhost:8888';
 
 test('RStudio icon should be present', async({ page }) => {
   await page.goto(`${TARGET_URL}/lab`);
