@@ -10,6 +10,8 @@ type EvalResult = {
   stderr: string | Buffer
 }
 
+const TEMP_USER_FILE = 'temp_users';
+
 // we do need to use an any here, in order to properly shim over the original
 // exec functionality
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -17,6 +19,7 @@ const execp = (...args: [ string, any? ]): Promise<EvalResult> => {
   return new Promise(resolve => {
     const [ command, options = {} ] = args;
     exec(command, options, (err, stdout, stderr) => {
+      err;
       resolve({ stdout, stderr }); 
     });
   });
@@ -56,8 +59,8 @@ const getCsrfToken = (): Promise<string> => {
 
 const encrypt = async (text: string): Promise<string> => {
   // load the encrypt.min.js script from the server 
-  const encryptionCode = await fsp.readFile(resolve('../../../../gwt/tools/rsa.js'));
-  const script = new vm.Script(encryptionCode.toString('utf8'));
+  const encryptionCode = await fsp.readFile(resolve('../../../../gwt/tools/rsa.js'), 'utf8');
+  const script = new vm.Script(encryptionCode);
   const context = vm.createContext({ navigator: { appName: '' } });
 
   // context now has functions(classes) that let us call the exact same
@@ -232,12 +235,33 @@ const getWorkspaceUrl = (signInData: SignInData): Promise<string> => {
   
 };
 
-const teardown = async () => {
+const teardown = async (username = '') => {
   try {
-    await execp('userdel -f temp1');
-    console.log('removed user: temp1');
+    if (username) {
+      await execp(`userdel -f ${username}`);
+      console.log(`removed temp user: ${username}`);
+    } else {
+      const userFileText = await fsp.readFile(resolve(TEMP_USER_FILE), 'utf8');
+
+      if (!userFileText) {
+        throw(Error('temp user file is empty'));
+      }
+
+      const users = userFileText.split('\n').map(str => str.trim());
+      for (const user of users) {
+        if (!user) { continue; }
+        try {
+          await teardown(user);
+        } catch (err) {
+          // this will error if the user does not exist, and that's fine
+        }
+      }
+
+      await fsp.unlink(resolve(TEMP_USER_FILE));
+      console.log('removed temp user file');
+    }
   } catch (err) {
-    // do nothing
+    // do nothing :(
   }
 };
 
@@ -251,17 +275,26 @@ export interface AuthResult {
 export default async function auth(): Promise<AuthResult> {
 
   try {
-    await execp('useradd temp1');
-    console.log('added user: temp1');
-    await execp('yes temp1 | passwd temp1');
-    console.log('set passwd for user: temp1 to "temp1"');
-    const [ encryptedCreds, csrf ] = await Promise.all([ encrypt('temp1\ntemp1'), getCsrfToken() ]);
+    const username = `temp${Math.round(Math.random() * 0xFFFFFFFF).toString(16).padStart(8, '0')}`;
+    await execp(`echo '${username}' >> ${resolve(TEMP_USER_FILE)}`);
+    console.log(`added temp user ${username} to temp user file`);
+
+    await execp(`useradd ${username}`);
+    console.log(`added temp user: ${username}`);
+
+    await execp(`yes ${username} | passwd ${username}`);
+    console.log(`set passwd for temp user: ${username} to "${username}"`);
+
+    const [ encryptedCreds, csrf ] = await Promise.all([ encrypt(`${username}\n${username}`), getCsrfToken() ]);
     console.log(`got csrf token: ${csrf.slice(0, 6)}...${csrf.slice(-6)}`);
     console.log(`got encrypted creds: ${encryptedCreds.slice(0, 6)}...${encryptedCreds.slice(-6)}`);
+
     const signInData = await signIn(encryptedCreds, csrf);
     console.log('signed in');
+
     const url = await getWorkspaceUrl(signInData);
     console.log(`workspace url: ${url}`);
+
     signInData.url = url.replace(/\/$/, '') + '/';
 
     const requestWithAuth = (url: string, options: http.RequestOptions = {}): http.ClientRequest => {
@@ -282,7 +315,10 @@ export default async function auth(): Promise<AuthResult> {
       signInData
     };
   } catch (err) {
-    throw err;
+    console.error('Sign-in was unable to be completed! Attempting to clean up temp user(s)...');
+
+    await teardown();
+    throw (err);
   }
 
 }

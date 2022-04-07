@@ -54,9 +54,9 @@ enum errc_t {
    InvalidSession = 14,   // target session is invalid
    MaxSessionsReached = 15,     // license error - max sessions reached
    MaxUsersReached = 16,  // license error - max users reached
-
    // launcher session parameters not found and should be resent to implicitly resume the session
    LaunchParametersMissing = 17,
+   DirectoryViewListingProhibited = 18, // directory view listing not allowed
 
    // profile errors - those imposed by limits in user profiles
    LimitSessionsReached = 20,
