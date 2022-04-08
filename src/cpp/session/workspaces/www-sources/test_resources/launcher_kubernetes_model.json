@@ -33,7 +33,7 @@
                     }
                 ],
                 "queues": [],
-                "container_image": "test-image1",
+                "container_image": "test-image3",
                 "default_image": "rstudio/r-session-complete-preview:centos7-2022.02.0-443.pro2",
                 "container_images": [
                     "rstudio/r-session-complete-preview:centos7-2022.02.0-443.pro2",
@@ -64,7 +64,7 @@
             "queues": [],
             "workingDirectory": "",
             "container": {
-                "image": "test-image1"
+                "image": "test-image3"
             },
             "host": "",
             "status": "Finished",
