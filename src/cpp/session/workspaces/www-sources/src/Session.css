@@ -29,3 +29,43 @@
 .status-tag.plain::after {
   background-color: transparent;
 }
+
+.listItem.new-session {
+  position: relative;
+}
+
+@keyframes new-session-fadein {
+  0% {
+    opacity: 0;
+    inset: 0;
+  }
+
+  25% {
+    inset: -4px;
+    opacity: 20%;
+  }
+
+  75% {
+    inset: -4px;
+    opacity: 20%;
+  }
+
+  100% {
+    opacity: 10%;
+    inset: 0;
+  }
+}
+
+.listItem.new-session::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--primary);
+  opacity: 10%;
+  border-radius: 4px;
+  animation-name: new-session-fadein ;
+  animation-duration: 2s;
+  animation-fill-mode: forwards;
+  animation-timing-function: var(--ease-out);
+  pointer-events: none;
+}

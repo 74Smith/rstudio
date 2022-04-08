@@ -49,6 +49,8 @@ export interface UserAction {
   timestamp: number
 }
 
+const NEW_SESSIONS = 'new-sessions';
+
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
@@ -66,8 +68,11 @@ export default class HomepageClient extends EventTarget {
 
   protected lastJobIds: string[] = []; // store last-loaded job id list as a string for comparison between loads
   
-  // local holdover until database meta is amended
+  // instant feedback for session state updates
   protected lastUserActions = new Map<string, UserAction>();
+
+  // maintain a list of sessions that have been created but not opened
+  protected newSessions: string[] = JSON.parse(localStorage.getItem(NEW_SESSIONS) || '[]') as string[];
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -224,8 +229,10 @@ export default class HomepageClient extends EventTarget {
         sessionId,
         timestamp 
       });
+      this.markNewSessionUsed(sessionId, true);
     }
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
+    this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
     const xhr = new XMLHttpRequest();
     xhr.open('get', `${this.urlPrefix}${op}_sessions?sessionIds=${sessionIds.join(',')}`);
     xhr.onload = () => {
@@ -233,6 +240,7 @@ export default class HomepageClient extends EventTarget {
 
       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
     };
+
     xhr.onerror = () => {
       if (xhr.statusText !== 'abort') {
         let err = '';
@@ -497,6 +505,12 @@ export default class HomepageClient extends EventTarget {
     });
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
 
+    this.newSessions.unshift(newSession.id);
+    if (this.newSessions.length > 16) {
+      this.newSessions.pop();
+    }
+    this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
+
     // we have a new session URL, but no session yet; invoke a session launch with the
     // desired parameters
     const requestBody = JSON.stringify({
@@ -650,6 +664,23 @@ export default class HomepageClient extends EventTarget {
     return result;
   }
 
+  public getNewSessions(): string[] { 
+    return this.newSessions.slice();
+  }
+
+  public markNewSessionUsed(sessionId: string, quiet = false) {
+    for (let s = 0; s < this.newSessions.length; s++) {
+      if (this.newSessions[s] === sessionId) {
+        this.newSessions.splice(s, 1);
+        break;
+      }
+    }
+    window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
+    if (!quiet) {
+      this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
+    }
+  }
+
   /**
    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
    * if the request is less than 30s in the past (or unless new results arrive before then), so
@@ -719,8 +750,10 @@ export default class HomepageClient extends EventTarget {
         }
 
         // update the previousState values of each session
+        const sessionIds: string[] = [];
         for (const session of result.sessions) {
           const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
+          sessionIds.push(session.id);
           if (!existingSession) { continue; }
 
           // typescript won't let us delete keys that aren't in the type, so this has to be built additively
@@ -748,7 +781,20 @@ export default class HomepageClient extends EventTarget {
             lastUserAction: existingSession.lastUserAction,
             lastUserActionTimestamp: existingSession.lastUserActionTimestamp
           };
+
+          // only add to newSessions if the session is now 'idle/active'
         }
+
+        // remove "stale" ids that are no longer part of the model
+        for (let s = this.newSessions.length - 1; s >= 0; s--) {
+          const sessionId = this.newSessions[s];
+          if (!sessionIds.includes(sessionId)) {
+            this.newSessions.splice(s, 1);
+          }
+        }
+
+        window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
+        this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
 
         // Load the new model into the UI
         this.loadModel(new DisplayModel(result, this));
@@ -997,6 +1043,14 @@ export class SetLastUserActionsEvent extends Event {
     for (const [ key, value ] of lastUserActions.entries()) {
       this.lastUserActions.set(key, value);
     }
+  }
+}
+
+export class SetNewSessionsEvent extends Event {
+  newSessions: string[] = [] 
+  constructor(readySessions: string[]) {
+    super('set-new-sessions');
+    this.newSessions = readySessions.slice();
   }
 }
 

@@ -771,6 +771,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              this.launchModal?.current?.resumeSession(session);
            } else if (session.url) {
              // open the session otherwise 
+             this.props.remote.markNewSessionUsed(session.id);
              if (newTab) {
                window.open(session.url, '_blank');
              } else {
@@ -785,6 +786,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      } else if (session.url) {
        // non-launcher sessions don't have a "resume" function, so just
        // navigate directly to the url. This includes VSCode and Jupyter
+       this.props.remote.markNewSessionUsed(session.id);
        if (newTab) {
          window.open(session.url, '_blank');
        } else {

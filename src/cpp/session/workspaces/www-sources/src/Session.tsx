@@ -16,7 +16,7 @@
 import { IJob, ISession } from './client/Interface';
 import React, { useEffect, useState } from 'react';
 
-import HomepageClient, { SetLastUserActionsEvent, UserAction } from './client/HomepageClient';
+import HomepageClient, { SetLastUserActionsEvent, SetNewSessionsEvent, UserAction } from './client/HomepageClient';
 import { getTruncatedString } from './utils';
 import { sessionStatus, jobStatus, IJobState } from './client/Status';
 import StatusIndicator from './StatusIndicator';
@@ -56,6 +56,7 @@ export default function Session({
 }: ISessionProps): JSX.Element | null {
 
   const [ lastUserAction, setLastUserAction ] = useState(propLastUserAction);
+  const [ newSession, setNewSession ] = useState(remote.getNewSessions().includes(propSession.id));
   const [ session, setSession ] = useState(propSession);
   const [ status, setStatus ] = useState(sessionStatus(propSession, launcher));
   const [ summaryExpanded, setSummaryExpanded ] = useState(false);
@@ -79,10 +80,17 @@ export default function Session({
       setLastUserAction(lastUserAction);
     };
 
+    const onSetNewSessions = (evt: Event) => {
+      const newSessions = (evt as SetNewSessionsEvent).newSessions;
+      setNewSession(newSessions.includes(propSession.id));
+    };
+
     remote.addEventListener('set-last-user-actions', onSetLastUserAction);
+    remote.addEventListener('set-new-sessions', onSetNewSessions);
 
     return (() => {
       remote.removeEventListener('set-last-user-actions', onSetLastUserAction);
+      remote.removeEventListener('set-new-sessions', onSetNewSessions);
     });
   }, [ remote, propSession ]);
 
@@ -150,7 +158,7 @@ export default function Session({
   return (
     <div role="listitem" aria-label={ nameFormatted } className={ transitionClass }>
       <div 
-        className="listItem navigable" 
+        className={ `listItem navigable${newSession ? ' new-session' : ''}` }
         onClick={ noProp(handleOnNavigate) } 
         onMouseUp={ noProp(onMouseUp) }
       >
