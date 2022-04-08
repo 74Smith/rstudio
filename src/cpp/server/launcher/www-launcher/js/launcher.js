@@ -171,9 +171,9 @@ var ImageControl = (function (_super) {
                 option.text = value + " (current)";
                 this.select.appendChild(option);
                 this.select.selectedIndex = this.select.options.length - 1;
-             }
+            }
         }
-        else if (this.input !== null) {
+        else if (this.input !== null && add) {
             this.input.value = value;
         }
         (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, value);
@@ -285,7 +285,7 @@ var LimitInput = (function () {
     LimitInput.prototype.value = function () {
         return this.input.value.trim();
     };
-    LimitInput.prototype.set = function (value, add=false) {
+    LimitInput.prototype.set = function (value) {
         this.input.value = value;
     };
     return LimitInput;
@@ -479,8 +479,8 @@ var ResourceControl = (function (_super) {
             value: this.input.value()
         };
     };
-    ResourceControl.prototype.set = function (value, add=false) {
-        this.input.set(value, add);
+    ResourceControl.prototype.set = function (value) {
+        this.input.set(value);
     };
     return ResourceControl;
 }(LauncherControl));
