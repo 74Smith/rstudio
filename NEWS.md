@@ -47,6 +47,7 @@
 - Fixed a security issue where shiny apps and vscode sessions remained active after signout (rstudio-pro#3287)
 - (Windows only) Fixed an issue where multiple instances of RStudio launched at the same time could bind to the same session. (#10488)
 - Fixed unintended change of date/time formatting in the VCS commit history (#10810)
+- Add back link to the title of sessions so that users can easily open sessions in new tabs and copy session links (rstudio-pro#3290)
 
 ### RStudio Workbench
 
