@@ -1404,7 +1404,7 @@ bool rejectExposedPortRequest(const boost::shared_ptr<http::Request> pRequest,
    // Jupyter with Jupyter Server Proxy installed accepts proxying to /proxy/<port>
    // We disable any predictable proxied URLs
    boost::smatch match;
-   boost::regex re("(/s/[^/]+/)?(abs)?proxy/([0-9]+)(/|$)");
+   boost::regex re("(/s/[^/]+)?/(abs)?proxy/([0-9]+)(/|$)");
    if (regex_utils::match(pRequest->uri(), match, re))
    {
       LOG_WARNING_MESSAGE("Returning NotFound error for exposed port proxy request: " + pRequest->uri());
@@ -1412,6 +1412,7 @@ bool rejectExposedPortRequest(const boost::shared_ptr<http::Request> pRequest,
       ptrConnection->writeResponse();
       return true;
    }
+
    return false;
 }
 
