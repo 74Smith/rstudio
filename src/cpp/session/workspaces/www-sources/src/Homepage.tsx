@@ -116,7 +116,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
      props.remote.addEventListener('found-abnormal-exits', evt => {
        const jobs = (evt as FoundAbnormalExitsEvent).jobs;
-       showAbnormalExitsAlert(jobs);
+       showAbnormalExitsAlert(this.props.remote, jobs);
      });
    }
 

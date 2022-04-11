@@ -41,6 +41,8 @@ interface ILaunchError {
   properties: IErrorProperties;
 }
 
+const ABNORMAL_EXITS = 'abnormal-exits';
+
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
@@ -56,7 +58,9 @@ export default class Model extends EventTarget {
   private csrfToken?: string;
   protected urlPrefix = '';
 
-  protected lastJobIds: string[] = []; // store last-loaded job id list as a string for comparison between loads
+  // store last-loaded job id list as a string for comparison between loads
+  protected abnormalJobIds: string[] = JSON.parse(window.localStorage.getItem(ABNORMAL_EXITS) || '[]') as string[];
+  
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -580,6 +584,7 @@ export default class Model extends EventTarget {
           const job = jobs[j];
           if (typeof job.exitCode === 'number' && 
               job.exitCode !== 0 &&
+              ![ 101, 102, 103 ].includes(job.exitCode) &&
               job.status.toLowerCase() === 'finished') {
             result.push(job);
           }
@@ -597,6 +602,10 @@ export default class Model extends EventTarget {
       result = sortedResult;
     }
     return result;
+  }
+
+  public dismissAbnormalExits() {
+    window.localStorage.setItem(ABNORMAL_EXITS, JSON.stringify(this.abnormalJobIds));
   }
 
   /**
@@ -645,9 +654,7 @@ export default class Model extends EventTarget {
       // use "startsWith" because there could be an encoding hint
       // a regular equality would fail if that were the case
       if (contentType?.startsWith('application/json')) {
-        // If we received JSON...
         try {
-          // Parse the result
           result = JSON.parse(xhr.responseText);
           hasJobs = result.jobs !== null && result.jobs.length > 0;
         } catch (e) {
@@ -662,7 +669,6 @@ export default class Model extends EventTarget {
           return;
         }
 
-        // If it looks like an error, show the error
         if (result.error) {
           const message = 'Error loading session information: ' + result.error;
           this.onError?.(message);
@@ -677,10 +683,10 @@ export default class Model extends EventTarget {
         // check for a difference between last load and current load
         // perform the check whenever there is a difference in the job list
         const abnormalExits = this.checkForAbnormalExits(result.jobs);
-        const jobIds = abnormalExits.map(job => job.id.slice(-12));
-        const listsEqual = jobIds.findIndex((id, index) => this.lastJobIds[index]?.slice(-12) !== id) === -1;
+        const abnormalJobIds = abnormalExits.map(job => job.id.slice(-12));
+        const listsEqual = abnormalJobIds.findIndex((id, index) => this.abnormalJobIds[index]?.slice(-12) !== id) === -1;
         if (!listsEqual) {
-          this.lastJobIds = jobIds;
+          this.abnormalJobIds = abnormalJobIds;
           this.dispatchEvent(new FoundAbnormalExitsEvent(abnormalExits.slice()));
         }
       }
@@ -842,7 +848,7 @@ export default class Model extends EventTarget {
   }
 }
 
-class DeleteSessionDirectoryEvent extends Event {
+export class DeleteSessionDirectoryEvent extends Event {
   sessionId: string;
   constructor(sessionId: string) {
     super('delete-directory');
@@ -850,7 +856,7 @@ class DeleteSessionDirectoryEvent extends Event {
   }
 }
 
-class ErrorEvent extends Event {
+export class ErrorEvent extends Event {
   error: Error;
   constructor(error: Error) {
     super('error');
@@ -858,7 +864,7 @@ class ErrorEvent extends Event {
   }
 }
 
-class GetSessionJobsEvent extends Event {
+export class GetSessionJobsEvent extends Event {
   jobs: ISessionJobResult;
   constructor(jobs: ISessionJobResult) {
     super('get-jobs');
@@ -866,7 +872,7 @@ class GetSessionJobsEvent extends Event {
   }
 }
 
-class SessionOperationEvent extends Event {
+export class SessionOperationEvent extends Event {
   operation: string;
   sessionIds: string[];
   constructor(operation: string, sessionIds: string[]) {
@@ -876,7 +882,7 @@ class SessionOperationEvent extends Event {
   }
 }
 
-class SessionRelabelEvent extends Event {
+export class SessionRelabelEvent extends Event {
   sessionId: string;
   label: string;
   constructor(sessionId: string, label: string) {
@@ -886,7 +892,7 @@ class SessionRelabelEvent extends Event {
   }
 }
 
-class NewSessionUrlEvent extends Event {
+export class NewSessionUrlEvent extends Event {
   session: INewSession;
   constructor(session: INewSession) {
     super('session-new-url');
@@ -894,7 +900,7 @@ class NewSessionUrlEvent extends Event {
   }
 }
 
-class LoadModelEvent extends Event {
+export class LoadModelEvent extends Event {
   model: IModel;
   constructor(model: IModel) {
     super('load-model');
@@ -902,7 +908,7 @@ class LoadModelEvent extends Event {
   }
 }
 
-class FoundAbnormalExitsEvent extends Event {
+export class FoundAbnormalExitsEvent extends Event {
   jobs: IJob[] = [];
   constructor(jobs: IJob[]) {
     super('found-abnormal-exits');
@@ -910,7 +916,7 @@ class FoundAbnormalExitsEvent extends Event {
   }
 }
 
-class OfflineModel extends Model {
+export class OfflineModel extends Model {
   modelData: IModel
 
   constructor(urlPrefix: string, model: IModel) {
@@ -941,15 +947,3 @@ class OfflineModel extends Model {
   }
 
 }
-
-export {
-  DeleteSessionDirectoryEvent,
-  ErrorEvent,
-  GetSessionJobsEvent,
-  SessionOperationEvent,
-  SessionRelabelEvent,
-  NewSessionUrlEvent,
-  LoadModelEvent,
-  OfflineModel,
-  FoundAbnormalExitsEvent
-};
