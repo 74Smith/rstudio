@@ -228,14 +228,27 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
    bool containersRunAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
    std::string homeMountPath = containersRunAsRoot ? "/root" : "/home";
 
+   bool verifyProjectSharingMounts = getServerBoolOption(kServerProjectSharing) &&
+                                     (scope == job_launcher::WorkbenchScope::ANY ||
+                                      scope == job_launcher::WorkbenchScope::RSTUDIO);
+   FilePath projectSharingRootDir(getServerStringOption(kServerProjectSharingRootDir));
+
    for (const std::string& cluster : containerClusters)
    {
       bool hasHomeMount = false;
       bool hasDataMount = true; // presume we don't need to check for a data dir mount
+
+      // the following variables are used to validate that project sharing root directories are
+      // mounted - their default value is true if they don't need to be validated
+      bool hasProjectSharingHomeMount = !verifyProjectSharingMounts ||
+                                        !projectSharingRootDir.isEmpty();
+      bool hasProjectSharingMount = !verifyProjectSharingMounts ||
+                                    projectSharingRootDir.isEmpty();
+
       std::string dataMountPath = core::system::getenv("XDG_DATA_HOME");
       if (!dataMountPath.empty())
       {
-         // we do need to check for a data dir moount if XDG_DATA_HOME is set
+         // we do need to check for a data dir mount if XDG_DATA_HOME is set
          hasDataMount = false;
 
          // clear vars from data directory since they won't be present in the mount
@@ -253,9 +266,20 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
              (mount.cluster.empty() || mount.cluster == cluster))
          {
             if (mount.mount.mountPath.find(homeMountPath) != std::string::npos)
+            {
                hasHomeMount = true;
+
+               if (!hasProjectSharingHomeMount &&
+                   !boost::algorithm::contains(mount.mount.mountPath, "{USER}"))
+                  hasProjectSharingHomeMount = true;
+            }
+
             if (mount.mount.mountPath.find(dataMountPath) != std::string::npos)
                hasDataMount = true;
+
+            if (!hasProjectSharingMount &&
+                projectSharingRootDir.isWithin(FilePath(mount.mount.mountPath)))
+               hasProjectSharingMount = true;
          }
       }
 
@@ -302,6 +326,29 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
                                " environment variable",
                             ERROR_LOCATION);
       }
+
+      if (!hasProjectSharingHomeMount)
+      {
+         LOG_WARNING_MESSAGE("The home directory mount for cluster " + cluster +
+                             " is a user-specific path, but a separate project sharing directory "
+                             "has not been configured. Users will not be able to access projects "
+                             "that have been shared with them unless all user home directories are "
+                             "mounted or a project sharing directory is set with the " +
+                             kServerProjectSharingRootDir + " option in " +
+                             core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath() +
+                             " and mounted");
+      }
+
+      if (!hasProjectSharingMount)
+      {
+         LOG_WARNING_MESSAGE("The project sharing root directory " +
+                             projectSharingRootDir.getAbsolutePath() +  " specified in " +
+                             core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath() +
+                             " is not configured to be mounted for cluster " + cluster +
+                             ". This directory must be mounted for users to access shared " + 
+                             "projects from this cluster");
+      }
+
    }
 
    return Success();

@@ -136,6 +136,12 @@
             "title": "Show line numbers in editor",
             "description": "Show line numbers in RStudio's code editor."
         },
+        "relative_line_numbers": {
+            "type": "boolean",
+            "default": false,
+            "title": "Use relative line numbers in editor",
+            "description": "Show relative, rather than absolute, line numbers in RStudio's code editor."
+        },
         "highlight_selected_word": {
             "type": "boolean",
             "default": true,
@@ -800,6 +806,12 @@
             "title": "Document author",
             "description": "The default name to use as the document author when creating new documents."
         },
+        "rmd_auto_date": {
+            "type": "boolean",
+            "default": false,
+            "title": "Use current date when rendering document",
+            "description": "Use current date when rendering document"
+        },
         "rmd_preferred_template_path": {
             "type": "string",
             "default": "",
@@ -1143,6 +1155,12 @@
             "title": "Use the devtools R package if available",
             "description": "Whether to use the devtools R package."
         },
+        "clean_before_install": {
+            "type": "boolean",
+            "default": true,
+            "title": "Clean before install", 
+            "description": "Clean before install."
+        },
         "use_internet2": {
             "type": "boolean",
             "default": true,
@@ -1247,6 +1265,12 @@
             "default": 50,
             "title": "Maximum number of columns in data viewer",
             "description": "The maximum number of columns to show at once in the data viewer."
+        },
+        "data_viewer_max_cell_size": {
+            "type": "integer",
+            "default": 50,
+            "title": "Maximum number of character in data viewer cells", 
+            "description": "The maximum number of characters to show in a data viewer cell."
         },
         "enable_screen_reader": {
             "type": "boolean",
@@ -1563,8 +1587,15 @@
             "type": "string",
             "enum": ["auto", "enabled", "disabled", "hidden"],
             "default": "auto",
-            "title": "Enble Quarto features",
+            "title": "Enable Quarto features",
             "description": "Enable IDE features for the Quarto publishing system."
+        },
+         "ui_language": {
+            "type": "string",
+            "enum": ["en", "fr"],
+            "default": "en",
+            "title": "User Interface Language",
+            "description": "The IDE's user-interface language."
         }
     }
 }

@@ -1,4 +1,5 @@
-/* UserPrefsAccessorConstants.java
+/*
+ * UserPrefsAccessorConstants.java
  *
  * Copyright (C) 2022 by RStudio, PBC
  *
@@ -157,6 +158,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String showLineNumbersTitle();
    @DefaultStringValue("Show line numbers in RStudio's code editor.")
    String showLineNumbersDescription();
+
+   /**
+    * Show relative, rather than absolute, line numbers in RStudio's code editor.
+    */
+   @DefaultStringValue("Use relative line numbers in editor")
+   String relativeLineNumbersTitle();
+   @DefaultStringValue("Show relative, rather than absolute, line numbers in RStudio's code editor.")
+   String relativeLineNumbersDescription();
 
    /**
     * Highlight the selected word in RStudio's code editor.
@@ -907,7 +916,7 @@ public interface UserPrefsAccessorConstants extends Constants {
     */
    @DefaultStringValue("C++ template")
    String cppTemplateTitle();
-   @DefaultStringValue("C++ template")
+   @DefaultStringValue("C++ template.")
    String cppTemplateDescription();
 
    /**
@@ -983,6 +992,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String documentAuthorDescription();
 
    /**
+    * Use current date when rendering document
+    */
+   @DefaultStringValue("Use current date when rendering document")
+   String rmdAutoDateTitle();
+   @DefaultStringValue("Use current date when rendering document")
+   String rmdAutoDateDescription();
+
+   /**
     * The path to the preferred R Markdown template.
     */
    @DefaultStringValue("Path to preferred R Markdown template")
@@ -997,14 +1014,6 @@ public interface UserPrefsAccessorConstants extends Constants {
    String rmdViewerTypeTitle();
    @DefaultStringValue("Where to display R Markdown documents when they have completed rendering.")
    String rmdViewerTypeDescription();
-
-   /**
-    * Whether to use current date when rendering document.
-    */
-   @DefaultStringValue("Use current date when rendering document")
-   String rmdAutoDateTitle();
-   @DefaultStringValue("Use current date when rendering document.")
-   String rmdAutoDateDescription();
 
    /**
     * Whether to show verbose diagnostic information when publishing content.
@@ -1413,6 +1422,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String useDevtoolsDescription();
 
    /**
+    * Clean before install.
+    */
+   @DefaultStringValue("Clean before install")
+   String cleanBeforeInstallTitle();
+   @DefaultStringValue("Clean before install.")
+   String cleanBeforeInstallDescription();
+
+   /**
     * Whether to use Internet2 for networking on R for Windows.
     */
    @DefaultStringValue("")
@@ -1531,6 +1548,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String dataViewerMaxColumnsTitle();
    @DefaultStringValue("The maximum number of columns to show at once in the data viewer.")
    String dataViewerMaxColumnsDescription();
+
+   /**
+    * The maximum number of characters to show in a data viewer cell.
+    */
+   @DefaultStringValue("Maximum number of character in data viewer cells")
+   String dataViewerMaxCellSizeTitle();
+   @DefaultStringValue("The maximum number of characters to show in a data viewer cell.")
+   String dataViewerMaxCellSizeDescription();
 
    /**
     * Support accessibility aids such as screen readers (RStudio Server).
@@ -1901,10 +1926,18 @@ public interface UserPrefsAccessorConstants extends Constants {
    /**
     * Enable IDE features for the Quarto publishing system.
     */
-   @DefaultStringValue("Enble Quarto features")
+   @DefaultStringValue("Enable Quarto features")
    String quartoEnabledTitle();
    @DefaultStringValue("Enable IDE features for the Quarto publishing system.")
    String quartoEnabledDescription();
+
+   /**
+    * The IDE's user-interface language.
+    */
+   @DefaultStringValue("User Interface Language")
+   String uiLanguageTitle();
+   @DefaultStringValue("The IDE's user-interface language.")
+   String uiLanguageDescription();
 
 
 

@@ -196,6 +196,12 @@ RToken RTokenizer::nextToken()
      return matchWhitespace();
   case L'\\':
      return matchIdentifier();
+     
+  case L'_':
+     // R 4.2.0 introduced the pipe-bind operator;
+     // parse that as a special identifier.
+     return consumeToken(RToken::ID, 1);
+
   }
 
   wchar_t cNext = peek(1);
@@ -554,12 +560,16 @@ wchar_t RTokenizer::peek()
    return peek(0);
 }
 
-wchar_t RTokenizer::peek(std::size_t lookahead)
+wchar_t RTokenizer::peek(int lookahead)
 {
-   if ((pos_ + lookahead) >= data_.end())
+   // NOTE: MSVC is extra picky in debug mode, so when we compare
+   // iterators here we need to make sure we don't construct an iterator
+   // that points outside of the string from which it was derived
+   // this is a safer way of checking pos_ + lookahead >= data_.end()
+   if (UNLIKELY(data_.end() - pos_ <= lookahead))
       return 0;
-   else
-      return *(pos_ + lookahead);
+
+   return *(pos_ + lookahead);
 }
 
 wchar_t RTokenizer::eat()

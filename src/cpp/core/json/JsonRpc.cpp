@@ -21,6 +21,8 @@
 #include <core/system/Process.hpp>
 #include <core/http/Response.hpp>
 
+using namespace boost::placeholders;
+
 namespace rstudio {
 namespace core {
 namespace json {
@@ -459,6 +461,9 @@ std::string JsonRpcErrorCategory::message( int ev ) const
 
       case errc::LimitSessionsReached:
          return "The maximum amount of concurrent session allowed for the user profile has been reached";
+
+      case errc::DirectoryViewListingProhibited:
+         return "Viewing of this directory/file is prohibited as per configuration";
 
       default:
          BOOST_ASSERT(false);

@@ -146,13 +146,12 @@
    <set-configuration-property name="locale.useragent" value="Y"/>
 
    <!-- Set order of precidence for locale settings -->
-   <set-configuration-property name="locale.searchorder" value="queryparam,cookie,useragent,meta"/>
+   <set-configuration-property name="locale.searchorder" value="meta"/>
 
    <!-- Specify supported locales -->
    <extend-property name="locale" values="en,fr"/>
 
-   <!-- Set locale and default locale to en -->
-   <set-property name="locale" value="en"/>
+   <!-- Set default locale to en -->
    <set-property-fallback name="locale" value="en"/>
 
    <!-- Collapse properties -->

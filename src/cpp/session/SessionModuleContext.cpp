@@ -92,10 +92,23 @@
 #include "session-config.h"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace session {   
 namespace module_context {
+
+bool isSessionSslEnabled()
+{
+   return !options().getOverlayOption(kSessionSslCertKeyOption).empty();
+}
+
+core::Error sendSessionRequest(const std::string& uri,
+                               const std::string& body,
+                               core::http::Response* pResponse)
+{
+   return session::http::sendSessionRequest(uri, body, isSessionSslEnabled(), pResponse);
+}
       
 namespace {
 
@@ -134,7 +147,7 @@ private:
                return;
             
             core::http::Response response;
-            Error error = session::http::sendSessionRequest(
+            Error error = session::module_context::sendSessionRequest(
                      "/rpc/console_input",
                      input,
                      &response);
@@ -1601,7 +1614,7 @@ Error installPackage(const std::string& pkgPath, const std::string& libPath)
       installCommand << "\"" + libPath + "\"";
    }
 
-   // add pakage path
+   // add package path
    installCommand << "\"" + pkgPath + "\"";
    core::system::ProcessResult result;
 

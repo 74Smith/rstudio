@@ -17,6 +17,8 @@
 
 #include <boost/asio/placeholders.hpp>
 
+using namespace boost::placeholders;
+
 namespace rstudio {
 namespace server_core {
 namespace http {

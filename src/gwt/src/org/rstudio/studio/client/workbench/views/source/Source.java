@@ -913,7 +913,7 @@ public class Source implements InsertSourceEvent.Handler,
    @Handler
    public void onNewCppDoc()
    {
-      server_.projectGuessCppStyle(new ServerRequestCallback<String>()
+      server_.cppProjectStyle(new ServerRequestCallback<String>()
       {
 
          @Override
@@ -1758,7 +1758,7 @@ public class Source implements InsertSourceEvent.Handler,
          return;
       FilePosition pos = FilePosition.create(event.getLine(),
          event.getColumn());
-      columnManager_.scrollToPosition(pos, event.getMoveCursor());
+      columnManager_.scrollToPosition(pos, event.getMoveCursor(), null);
    }
 
    public void onNewDocumentWithCode(final NewDocumentWithCodeEvent event)
@@ -2902,6 +2902,7 @@ public class Source implements InsertSourceEvent.Handler,
    {
       GetEditorContextEvent.Data data = event.getData();
       int type = data.getType();
+      String id = data.getDocId();
 
       if (type == GetEditorContextEvent.TYPE_ACTIVE_EDITOR)
       {
@@ -2922,8 +2923,16 @@ public class Source implements InsertSourceEvent.Handler,
       }
       else if (type == GetEditorContextEvent.TYPE_SOURCE_EDITOR)
       {
-         if (columnManager_.requestActiveEditorContext())
-            return;
+         if (StringUtil.isNullOrEmpty(id))
+         {
+            if (columnManager_.requestActiveEditorContext())
+               return;
+         }
+         else
+         {
+            if (columnManager_.requestEditorContext(id))
+               return;
+         }
       }
 
       // We need to ensure a 'getEditorContext' event is always
@@ -3103,20 +3112,38 @@ public class Source implements InsertSourceEvent.Handler,
       else if (type == RStudioApiRequestEvent.TYPE_DOCUMENT_OPEN)
       {
          RStudioApiRequestEvent.DocumentOpenData data = requestEvent.getPayload().cast();
-         final String path = data.getPath();
+         final String path = data.getPath();  
          columnManager_.editFile(path, new ResultCallback<EditingTarget, ServerError>()
          {
             @Override
             public void onSuccess(final EditingTarget result)
             {
-               // focus opened document (note that we may need to suppress
-               // attempts by the shell widget to steal focus here)
-               events_.fireEvent(new SuppressNextShellFocusEvent());
-               result.focus();
+               Command finish = () -> {
+                  // suppress attempts by the shell widget to steal focus here
+                  events_.fireEvent(new SuppressNextShellFocusEvent());
+               
+                  result.focus();
+                  result.ensureCursorVisible();
+                  
+                  JsObject response = JsObject.createJsObject();
+                  response.setString("id", result.getId());
+                  server_.rstudioApiResponse(response, new VoidServerRequestCallback());
+               };
 
-               JsObject response = JsObject.createJsObject();
-               response.setString("id", result.getId());
-               server_.rstudioApiResponse(response, new VoidServerRequestCallback());
+               int row = data.getRow();
+               if (row != -1) 
+               {
+                  // give ace time to render before scrolling to position
+                  Scheduler.get().scheduleDeferred(() ->
+                  {
+                     FilePosition position = FilePosition.create(row, Math.max(data.getColumn(), 1));
+                     columnManager_.scrollToPosition(position, data.getMoveCursor(), finish);
+                  });
+               }
+               else
+               {
+                  finish.execute();
+               }
             }
 
             @Override

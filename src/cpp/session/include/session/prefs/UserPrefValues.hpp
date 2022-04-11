@@ -70,6 +70,7 @@ namespace prefs {
 #define kCustomShellCommand "custom_shell_command"
 #define kCustomShellOptions "custom_shell_options"
 #define kShowLineNumbers "show_line_numbers"
+#define kRelativeLineNumbers "relative_line_numbers"
 #define kHighlightSelectedWord "highlight_selected_word"
 #define kHighlightSelectedLine "highlight_selected_line"
 #define kPanes "panes"
@@ -210,6 +211,7 @@ namespace prefs {
 #define kPlumberViewerTypeWindow "window"
 #define kPlumberViewerTypeBrowser "browser"
 #define kDocumentAuthor "document_author"
+#define kRmdAutoDate "rmd_auto_date"
 #define kRmdPreferredTemplatePath "rmd_preferred_template_path"
 #define kRmdViewerType "rmd_viewer_type"
 #define kRmdViewerTypeWindow "window"
@@ -297,6 +299,7 @@ namespace prefs {
 #define kTerminalPath "terminal_path"
 #define kRsaKeyPath "rsa_key_path"
 #define kUseDevtools "use_devtools"
+#define kCleanBeforeInstall "clean_before_install"
 #define kUseInternet2 "use_internet2"
 #define kUseSecureDownload "use_secure_download"
 #define kCleanupAfterRCmdCheck "cleanup_after_r_cmd_check"
@@ -316,6 +319,7 @@ namespace prefs {
 #define kDefaultRVersionLabel "label"
 #define kDefaultRVersionModule "module"
 #define kDataViewerMaxColumns "data_viewer_max_columns"
+#define kDataViewerMaxCellSize "data_viewer_max_cell_size"
 #define kEnableScreenReader "enable_screen_reader"
 #define kTypingStatusDelayMs "typing_status_delay_ms"
 #define kReducedMotion "reduced_motion"
@@ -399,6 +403,9 @@ namespace prefs {
 #define kQuartoEnabledEnabled "enabled"
 #define kQuartoEnabledDisabled "disabled"
 #define kQuartoEnabledHidden "hidden"
+#define kUiLanguage "ui_language"
+#define kUiLanguageEn "en"
+#define kUiLanguageFr "fr"
 
 class UserPrefValues: public Preferences
 {
@@ -505,6 +512,12 @@ public:
     */
    bool showLineNumbers();
    core::Error setShowLineNumbers(bool val);
+
+   /**
+    * Show relative, rather than absolute, line numbers in RStudio's code editor.
+    */
+   bool relativeLineNumbers();
+   core::Error setRelativeLineNumbers(bool val);
 
    /**
     * Highlight the selected word in RStudio's code editor.
@@ -1041,7 +1054,7 @@ public:
    core::Error setPackagesPaneEnabled(bool val);
 
    /**
-    * Whether to use RCPP templates.
+    * C++ template.
     */
    std::string cppTemplate();
    core::Error setCppTemplate(std::string val);
@@ -1099,6 +1112,12 @@ public:
     */
    std::string documentAuthor();
    core::Error setDocumentAuthor(std::string val);
+
+   /**
+    * Use current date when rendering document
+    */
+   bool rmdAutoDate();
+   core::Error setRmdAutoDate(bool val);
 
    /**
     * The path to the preferred R Markdown template.
@@ -1413,6 +1432,12 @@ public:
    core::Error setUseDevtools(bool val);
 
    /**
+    * Clean before install.
+    */
+   bool cleanBeforeInstall();
+   core::Error setCleanBeforeInstall(bool val);
+
+   /**
     * Whether to use Internet2 for networking on R for Windows.
     */
    bool useInternet2();
@@ -1501,6 +1526,12 @@ public:
     */
    int dataViewerMaxColumns();
    core::Error setDataViewerMaxColumns(int val);
+
+   /**
+    * The maximum number of characters to show in a data viewer cell.
+    */
+   int dataViewerMaxCellSize();
+   core::Error setDataViewerMaxCellSize(int val);
 
    /**
     * Support accessibility aids such as screen readers (RStudio Server).
@@ -1777,6 +1808,12 @@ public:
     */
    std::string quartoEnabled();
    core::Error setQuartoEnabled(std::string val);
+
+   /**
+    * The IDE's user-interface language.
+    */
+   std::string uiLanguage();
+   core::Error setUiLanguage(std::string val);
 
 };
 

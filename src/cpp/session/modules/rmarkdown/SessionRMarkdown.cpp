@@ -70,6 +70,7 @@
 #define kShinyContentWarning "Warning: Shiny application in a static R Markdown document"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace session {
@@ -269,21 +270,6 @@ enum RenderTerminateType
 #define kMaxRenderOutputs 5
 std::vector<std::string> s_renderOutputs(kMaxRenderOutputs);
 int s_currentRenderOutput = 0;
-
-std::string parsableRStudioVersion()
-{
-   std::string version(RSTUDIO_VERSION_MAJOR);
-   version.append(".")
-      .append(RSTUDIO_VERSION_MINOR)
-      .append(".")
-      .append(RSTUDIO_VERSION_PATCH)
-      .append(".")
-      .append(boost::regex_replace(
-         std::string(RSTUDIO_VERSION_SUFFIX),
-         boost::regex("[a-zA-Z\\-+]"),
-         ""));
-   return version;
-}
 
 FilePath outputCachePath()
 {
@@ -656,7 +642,7 @@ private:
       if (!reticulatePython.empty())
       {
          // we found a Python version; forward it
-         environment.push_back({"RETICULATE_PYTHON", reticulatePython});
+         environment.push_back({"RETICULATE_PYTHON_FALLBACK", reticulatePython});
          
          // also update the PATH so this version of Python is visible
          core::system::addToPath(
@@ -695,7 +681,7 @@ private:
          // it's conceivable that there would be other forceMaximize
          // scenarios or that other types of previews where an output file
          // was already in hand would NOT want to do a forceMaximize. We're
-         // leaving this coupling for now to minimze the scope of the change
+         // leaving this coupling for now to minimize the scope of the change
          // required to allow website previews to restore the viewer pane, we
          // may want a more intrusive change if/when we discover other
          // scenarios.
@@ -779,7 +765,7 @@ private:
                                                    (targetFile_.getParent(), allOutput_);
       if (!outputFile.isEmpty())
       {
-         // record ouptut file
+         // record output file
          outputFile_ = outputFile;
 
          // see if the quarto module wants to handle the preview
@@ -1058,6 +1044,7 @@ void initEnvironment()
    std::string rstudioPandoc = core::system::getenv(kRStudioPandoc);
    if (rstudioPandoc.empty())
       rstudioPandoc = session::options().pandocPath().getAbsolutePath();
+   
    r::exec::RFunction sysSetenv("Sys.setenv");
    sysSetenv.addParam(kRStudioPandoc, rstudioPandoc);
 
@@ -1708,6 +1695,21 @@ bool isSiteProject(const std::string& site)
    if (error)
       LOG_ERROR(error);
    return isSite;
+}
+
+std::string parsableRStudioVersion()
+{
+   std::string version(RSTUDIO_VERSION_MAJOR);
+   version.append(".")
+         .append(RSTUDIO_VERSION_MINOR)
+         .append(".")
+         .append(RSTUDIO_VERSION_PATCH)
+         .append(".")
+         .append(boost::regex_replace(
+               std::string(RSTUDIO_VERSION_SUFFIX),
+               boost::regex("[a-zA-Z\\-+]"),
+               ""));
+   return version;
 }
 
 

@@ -333,6 +333,18 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * Show relative, rather than absolute, line numbers in RStudio's code editor.
+    */
+   public PrefValue<Boolean> relativeLineNumbers()
+   {
+      return bool(
+         "relative_line_numbers",
+         _constants.relativeLineNumbersTitle(), 
+         _constants.relativeLineNumbersDescription(), 
+         false);
+   }
+
+   /**
     * Highlight the selected word in RStudio's code editor.
     */
    public PrefValue<Boolean> highlightSelectedWord()
@@ -1538,15 +1550,14 @@ public class UserPrefsAccessor extends Prefs
    /**
     * C++ template.
     */
-    public PrefValue<String> cppTemplate()
-    {
-       return string(
-          "cpp_template",
-          _constants.cppTemplateTitle(), 
-          _constants.cppTemplateDescription(), 
-          "Rcpp");
-    }
- 
+   public PrefValue<String> cppTemplate()
+   {
+      return string(
+         "cpp_template",
+         _constants.cppTemplateTitle(), 
+         _constants.cppTemplateDescription(), 
+         "Rcpp");
+   }
 
    /**
     * Whether to restore the last opened source documents when RStudio starts up.
@@ -1683,16 +1694,15 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
-    * Whether to use current date when rendering document
+    * Use current date when rendering document
     */
    public PrefValue<Boolean> rmdAutoDate()
    {
       return bool(
-         "rmd_auto_date", 
-         _constants.rmdAutoDateTitle(),
+         "rmd_auto_date",
+         _constants.rmdAutoDateTitle(), 
          _constants.rmdAutoDateDescription(), 
-         false
-      );
+         false);
    }
 
    /**
@@ -2434,6 +2444,18 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * Clean before install.
+    */
+   public PrefValue<Boolean> cleanBeforeInstall()
+   {
+      return bool(
+         "clean_before_install",
+         _constants.cleanBeforeInstallTitle(), 
+         _constants.cleanBeforeInstallDescription(), 
+         true);
+   }
+
+   /**
     * Whether to use Internet2 for networking on R for Windows.
     */
    public PrefValue<Boolean> useInternet2()
@@ -2632,6 +2654,18 @@ public class UserPrefsAccessor extends Prefs
          "data_viewer_max_columns",
          _constants.dataViewerMaxColumnsTitle(), 
          _constants.dataViewerMaxColumnsDescription(), 
+         50);
+   }
+
+   /**
+    * The maximum number of characters to show in a data viewer cell.
+    */
+   public PrefValue<Integer> dataViewerMaxCellSize()
+   {
+      return integer(
+         "data_viewer_max_cell_size",
+         _constants.dataViewerMaxCellSizeTitle(), 
+         _constants.dataViewerMaxCellSizeDescription(), 
          50);
    }
 
@@ -3296,6 +3330,25 @@ public class UserPrefsAccessor extends Prefs
    public final static String QUARTO_ENABLED_DISABLED = "disabled";
    public final static String QUARTO_ENABLED_HIDDEN = "hidden";
 
+   /**
+    * The IDE's user-interface language.
+    */
+   public PrefValue<String> uiLanguage()
+   {
+      return enumeration(
+         "ui_language",
+         _constants.uiLanguageTitle(), 
+         _constants.uiLanguageDescription(), 
+         new String[] {
+            UI_LANGUAGE_EN,
+            UI_LANGUAGE_FR
+         },
+         "en");
+   }
+
+   public final static String UI_LANGUAGE_EN = "en";
+   public final static String UI_LANGUAGE_FR = "fr";
+
    public void syncPrefs(String layer, JsObject source)
    {
       if (source.hasKey("run_rprofile_on_resume"))
@@ -3332,6 +3385,8 @@ public class UserPrefsAccessor extends Prefs
          customShellOptions().setValue(layer, source.getString("custom_shell_options"));
       if (source.hasKey("show_line_numbers"))
          showLineNumbers().setValue(layer, source.getBool("show_line_numbers"));
+      if (source.hasKey("relative_line_numbers"))
+         relativeLineNumbers().setValue(layer, source.getBool("relative_line_numbers"));
       if (source.hasKey("highlight_selected_word"))
          highlightSelectedWord().setValue(layer, source.getBool("highlight_selected_word"));
       if (source.hasKey("highlight_selected_line"))
@@ -3530,6 +3585,8 @@ public class UserPrefsAccessor extends Prefs
          plumberViewerType().setValue(layer, source.getString("plumber_viewer_type"));
       if (source.hasKey("document_author"))
          documentAuthor().setValue(layer, source.getString("document_author"));
+      if (source.hasKey("rmd_auto_date"))
+         rmdAutoDate().setValue(layer, source.getBool("rmd_auto_date"));
       if (source.hasKey("rmd_preferred_template_path"))
          rmdPreferredTemplatePath().setValue(layer, source.getString("rmd_preferred_template_path"));
       if (source.hasKey("rmd_viewer_type"))
@@ -3634,6 +3691,8 @@ public class UserPrefsAccessor extends Prefs
          rsaKeyPath().setValue(layer, source.getString("rsa_key_path"));
       if (source.hasKey("use_devtools"))
          useDevtools().setValue(layer, source.getBool("use_devtools"));
+      if (source.hasKey("clean_before_install"))
+         cleanBeforeInstall().setValue(layer, source.getBool("clean_before_install"));
       if (source.hasKey("use_internet2"))
          useInternet2().setValue(layer, source.getBool("use_internet2"));
       if (source.hasKey("use_secure_download"))
@@ -3664,6 +3723,8 @@ public class UserPrefsAccessor extends Prefs
          defaultRVersion().setValue(layer, source.getObject("default_r_version"));
       if (source.hasKey("data_viewer_max_columns"))
          dataViewerMaxColumns().setValue(layer, source.getInteger("data_viewer_max_columns"));
+      if (source.hasKey("data_viewer_max_cell_size"))
+         dataViewerMaxCellSize().setValue(layer, source.getInteger("data_viewer_max_cell_size"));
       if (source.hasKey("enable_screen_reader"))
          enableScreenReader().setValue(layer, source.getBool("enable_screen_reader"));
       if (source.hasKey("typing_status_delay_ms"))
@@ -3756,6 +3817,8 @@ public class UserPrefsAccessor extends Prefs
          checkNullExternalPointers().setValue(layer, source.getBool("check_null_external_pointers"));
       if (source.hasKey("quarto_enabled"))
          quartoEnabled().setValue(layer, source.getString("quarto_enabled"));
+      if (source.hasKey("ui_language"))
+         uiLanguage().setValue(layer, source.getString("ui_language"));
    }
    public List<PrefValue<?>> allPrefs()
    {
@@ -3777,6 +3840,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(customShellCommand());
       prefs.add(customShellOptions());
       prefs.add(showLineNumbers());
+      prefs.add(relativeLineNumbers());
       prefs.add(highlightSelectedWord());
       prefs.add(highlightSelectedLine());
       prefs.add(panes());
@@ -3876,6 +3940,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(shinyBackgroundJobs());
       prefs.add(plumberViewerType());
       prefs.add(documentAuthor());
+      prefs.add(rmdAutoDate());
       prefs.add(rmdPreferredTemplatePath());
       prefs.add(rmdViewerType());
       prefs.add(showPublishDiagnostics());
@@ -3928,6 +3993,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(terminalPath());
       prefs.add(rsaKeyPath());
       prefs.add(useDevtools());
+      prefs.add(cleanBeforeInstall());
       prefs.add(useInternet2());
       prefs.add(useSecureDownload());
       prefs.add(cleanupAfterRCmdCheck());
@@ -3943,6 +4009,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(submitCrashReports());
       prefs.add(defaultRVersion());
       prefs.add(dataViewerMaxColumns());
+      prefs.add(dataViewerMaxCellSize());
       prefs.add(enableScreenReader());
       prefs.add(typingStatusDelayMs());
       prefs.add(reducedMotion());
@@ -3989,6 +4056,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(pythonProjectEnvironmentAutomaticActivate());
       prefs.add(checkNullExternalPointers());
       prefs.add(quartoEnabled());
+      prefs.add(uiLanguage());
       return prefs;
    }
    

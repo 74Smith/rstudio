@@ -692,6 +692,17 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, CONSOLE_INPUT, params, requestCallback);
    }
 
+   @Override
+   public void consoleFollowHyperlink(String url, String text, String params, ServerRequestCallback<Void> requestCallback) {
+      JSONArray array = new JSONArrayBuilder()
+            .add(url)
+            .add(text)
+            .add(params)
+            .get();
+
+      sendRequest(RPC_SCOPE, CONSOLE_FOLLOW_HYPERLINK, array, requestCallback);
+   }
+
    public void resetConsoleActions(ServerRequestCallback<Void> requestCallback)
    {
       sendRequest(RPC_SCOPE, RESET_CONSOLE_ACTIONS, requestCallback);
@@ -4450,6 +4461,8 @@ public class RemoteServer implements Server
                          boolean ignoreCase,
                          FileSystemItem directory,
                          JsArrayString includeFilePatterns,
+                         boolean useGitGrep, 
+                         boolean excludeGitIgnore,
                          JsArrayString excludeFilePatterns,
                          ServerRequestCallback<String> requestCallback)
    {
@@ -4460,7 +4473,9 @@ public class RemoteServer implements Server
       params.set(3, new JSONString(directory == null ? ""
                                                      : directory.getPath()));
       params.set(4, new JSONArray(includeFilePatterns));
-      params.set(5, new JSONArray(excludeFilePatterns));
+      params.set(5, JSONBoolean.getInstance(useGitGrep));
+      params.set(6, JSONBoolean.getInstance(excludeGitIgnore));
+      params.set(7, new JSONArray(excludeFilePatterns));
       sendRequest(RPC_SCOPE, BEGIN_FIND, params, requestCallback);
    }
 
@@ -4873,6 +4888,14 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE,
                   GET_PRODUCT_NOTICE,
                   requestCallback);
+   }
+
+   @Override
+   public void getRVersion(ServerRequestCallback<RVersionSpec> requestCallback)
+   {
+      sendRequest(RPC_SCOPE,
+         GET_RVERSION_INFO,
+         requestCallback);
    }
 
    @Override
@@ -5921,10 +5944,17 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, PROFILE_SOURCES, params, requestCallback);
    }
 
-   public void projectGuessCppStyle(ServerRequestCallback<String> requestCallback) 
+   public void cppProjectStyle(ServerRequestCallback<String> requestCallback) 
    {
       JSONArray params = new JSONArray();
-      sendRequest(RPC_SCOPE, PROJECT_GUESS_CPP_STYLE, params, requestCallback);
+      sendRequest(RPC_SCOPE, CPP_PROJECT_STYLE, params, requestCallback);
+   }
+
+   public void cppSourceFile(String path, ServerRequestCallback<Void> requestCallback) 
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(path));
+      sendRequest(RPC_SCOPE, CPP_SOURCE_FILE, params, requestCallback);
    }
 
    public void removeConnection(ConnectionId id,
@@ -6545,6 +6575,7 @@ public class RemoteServer implements Server
    private static final String FIND_FUNCTION_IN_SEARCH_PATH = "find_function_in_search_path";
 
    private static final String CONSOLE_INPUT = "console_input";
+   private static final String CONSOLE_FOLLOW_HYPERLINK = "console_follow_hyperlink";
    private static final String RESET_CONSOLE_ACTIONS = "reset_console_actions";
    private static final String INTERRUPT = "interrupt";
    private static final String ABORT = "abort";
@@ -6864,6 +6895,7 @@ public class RemoteServer implements Server
    private static final String CHECK_FOR_UPDATES = "check_for_updates";
    private static final String GET_PRODUCT_INFO = "get_product_info";
    private static final String GET_PRODUCT_NOTICE = "get_product_notice";
+   private static final String GET_RVERSION_INFO = "get_rversion_info";
 
    private static final String GET_R_ADDINS = "get_r_addins";
    private static final String PREPARE_FOR_ADDIN = "prepare_for_addin";
@@ -6984,7 +7016,8 @@ public class RemoteServer implements Server
    private static final String REPLACE_COMMENT_HEADER = "replace_comment_header";
    private static final String SET_USER_CRASH_HANDLER_PROMPTED = "set_user_crash_handler_prompted";
 
-   private static final String PROJECT_GUESS_CPP_STYLE = "project_guess_cpp_style";
+   private static final String CPP_PROJECT_STYLE = "cpp_project_style";
+   private static final String CPP_SOURCE_FILE = "cpp_source_file";
 
    private static final String PANDOC_GET_CAPABILITIES = "pandoc_get_capabilities";
    private static final String PANDOC_AST_TO_MARKDOWN = "pandoc_ast_to_markdown";

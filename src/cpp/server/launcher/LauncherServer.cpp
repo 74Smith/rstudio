@@ -25,6 +25,7 @@
 #include <server_core/launcher/LauncherConstants.hpp>
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace launcher {

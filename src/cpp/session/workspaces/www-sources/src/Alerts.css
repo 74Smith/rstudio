@@ -92,6 +92,7 @@ div.alerts-layer .alert .bottom-bar{
    display: flex;
    justify-content: flex-end;
    margin-left: 3em;
+   gap: 0.5em;
 }
 
 div.alerts-layer .alert.warn {

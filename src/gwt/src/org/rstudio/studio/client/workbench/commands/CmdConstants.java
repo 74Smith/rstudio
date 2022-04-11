@@ -939,7 +939,7 @@ public interface CmdConstants extends Constants {
     String quickAddNextButtonLabel();
     @DefaultStringValue("Find and Add Next") // $NON-NLS-1$
     String quickAddNextMenuLabel();
-    @DefaultStringValue("Find and add next occurence") // $NON-NLS-1$
+    @DefaultStringValue("Find and add next occurrence") // $NON-NLS-1$
     String quickAddNextDesc();
     
     // findAll
@@ -953,7 +953,7 @@ public interface CmdConstants extends Constants {
     String findReplaceMenuLabel();
     
     // findNext
-    @DefaultStringValue("Find Next Occurence") // $NON-NLS-1$
+    @DefaultStringValue("Find Next Occurrence") // $NON-NLS-1$
     String findNextLabel();
     @DefaultStringValue("Next") // $NON-NLS-1$
     String findNextButtonLabel();
@@ -963,7 +963,7 @@ public interface CmdConstants extends Constants {
     String findNextDesc();
     
     // findPrevious
-    @DefaultStringValue("Find Previous Occurence") // $NON-NLS-1$
+    @DefaultStringValue("Find Previous Occurrence") // $NON-NLS-1$
     String findPreviousLabel();
     @DefaultStringValue("Prev") // $NON-NLS-1$
     String findPreviousButtonLabel();
@@ -995,6 +995,14 @@ public interface CmdConstants extends Constants {
     // findInFiles
     @DefaultStringValue("Find _in Files...") // $NON-NLS-1$
     String findInFilesMenuLabel();
+    
+    // refreshFindInFiles
+    @DefaultStringValue("") // $NON-NLS-1$
+    String refreshFindInFilesButtonLabel();
+    @DefaultStringValue("_Refresh Find in Files") // $NON-NLS-1$
+    String refreshFindInFilesMenuLabel();
+    @DefaultStringValue("Refresh Find in Files results") // $NON-NLS-1$
+    String refreshFindInFilesDesc();
     
     // fold
     @DefaultStringValue("Collapse Fold") // $NON-NLS-1$
@@ -3193,22 +3201,14 @@ public interface CmdConstants extends Constants {
     String rstudioLicenseMenuLabel();
     
     // buildAll
-    @DefaultStringValue("Install and Restart") // $NON-NLS-1$
+    @DefaultStringValue("Install Package") // $NON-NLS-1$
     String buildAllLabel();
-    @DefaultStringValue("Install and Restart") // $NON-NLS-1$
+    @DefaultStringValue("Install") // $NON-NLS-1$
     String buildAllButtonLabel();
-    @DefaultStringValue("_Install and Restart") // $NON-NLS-1$
+    @DefaultStringValue("_Install Package") // $NON-NLS-1$
     String buildAllMenuLabel();
     @DefaultStringValue("Install the package and restart R") // $NON-NLS-1$
     String buildAllDesc();
-    
-    // rebuildAll
-    @DefaultStringValue("Clean and Rebuild") // $NON-NLS-1$
-    String rebuildAllLabel();
-    @DefaultStringValue("Clean and _Rebuild") // $NON-NLS-1$
-    String rebuildAllMenuLabel();
-    @DefaultStringValue("Clean previous output and rebuild all") // $NON-NLS-1$
-    String rebuildAllDesc();
     
     // cleanAll
     @DefaultStringValue("Clean All") // $NON-NLS-1$
@@ -3257,6 +3257,8 @@ public interface CmdConstants extends Constants {
     String checkPackageDesc();
     
     // testPackage
+    @DefaultStringValue("Test") // $NON-NLS-1$
+    String testPackageButtonLabel();
     @DefaultStringValue("_Test Package") // $NON-NLS-1$
     String testPackageMenuLabel();
     @DefaultStringValue("Run tests for package") // $NON-NLS-1$
@@ -3653,6 +3655,10 @@ public interface CmdConstants extends Constants {
     // showGpuDiagnostics
     @DefaultStringValue("Show _GPU Diagnostics") // $NON-NLS-1$
     String showGpuDiagnosticsMenuLabel();
+    
+    // showA11yDiagnostics
+    @DefaultStringValue("Show _Accessibility Diagnostics") // $NON-NLS-1$
+    String showA11yDiagnosticsMenuLabel();
     
     // toggleEditorTokenInfo
     @DefaultStringValue("_Toggle Editor Token Information") // $NON-NLS-1$

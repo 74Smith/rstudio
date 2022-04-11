@@ -90,7 +90,8 @@ public class YamlEditorContext extends JavaScriptObject
         line: line, 
         code: code,
         position: position,
-        explicit: explicit
+        explicit: explicit,
+        client: "rstudio"
      };
   }-*/;
    
@@ -116,6 +117,10 @@ public class YamlEditorContext extends JavaScriptObject
    
    public native final Position getPosition() /*-{
       return this.position;
+   }-*/;
+   
+   public native final boolean getExplicit() /*-{
+      return this.explicit;
    }-*/;
    
 }

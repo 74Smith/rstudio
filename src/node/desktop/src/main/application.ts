@@ -13,23 +13,23 @@
  *
  */
 
-import { app, BrowserWindow, dialog, WebContents, screen } from 'electron';
+import { app, BrowserWindow, WebContents, screen } from 'electron';
 
 import { getenv, setenv } from '../core/environment';
 import { FilePath } from '../core/file-path';
 import { generateRandomPort } from '../core/system';
-import { logger, enableDiagnosticsOutput } from '../core/logger';
+import { logger } from '../core/logger';
 
-import { productInfo } from './product-info';
 import {
+  getAppPath,
   createStandaloneErrorDialog,
   findComponents,
   initializeLang,
   initializeSharedSecret,
   raiseAndActivateWindow,
 } from './utils';
-import { augmentCommandLineArguments, getComponentVersions, removeStaleOptionsLockfile } from './utils';
-import { exitFailure, exitSuccess, run, ProgramStatus } from './program-status';
+import { augmentCommandLineArguments, removeStaleOptionsLockfile } from './utils';
+import { exitFailure, run, ProgramStatus } from './program-status';
 import { ApplicationLaunch } from './application-launch';
 import { AppState } from './app-state';
 import { SessionLauncher } from './session-launcher';
@@ -39,17 +39,10 @@ import { GwtCallback } from './gwt-callback';
 import { prepareEnvironment, promptUserForR } from './detect-r';
 import { PendingWindow } from './pending-window';
 import { configureSatelliteWindow, configureSecondaryWindow } from './window-utils';
-
-// RStudio command-line switches
-export const kRunDiagnosticsOption = '--run-diagnostics';
-export const kSessionServerOption = '--session-server';
-export const kSessionServerUrlOption = '--session-url';
-export const kTempCookiesOption = '--use-temp-cookies';
-export const kVersion = '--version';
-export const kVersionJson = '--version-json';
-export const kLogLevel = 'log-level';
-export const kDelaySession = 'session-delay';
-export const kSessionExit = 'session-exit';
+import i18next from 'i18next';
+import { ArgsManager } from './args-manager';
+import { SatelliteWindow } from './satellite-window';
+import { SecondaryWindow } from './secondary-window';
 
 /**
  * The RStudio application
@@ -71,11 +64,14 @@ export class Application implements AppState {
   private activationInst?: DesktopActivation;
   private scratchPath?: FilePath;
 
+  argsManager = new ArgsManager();
+
   /**
    * Startup code run before app 'ready' event.
    */
   async beforeAppReady(): Promise<ProgramStatus> {
-    const status = this.initCommandLine(process.argv);
+    const status = this.argsManager.initCommandLine(this);
+
     if (status.exit) {
       return status;
     }
@@ -118,13 +114,18 @@ export class Application implements AppState {
     if (!app.isPackaged) {
       // sanity checking for dev config
       if (!confPath.existsSync()) {
-        await createStandaloneErrorDialog('Dev Mode Config', `conf: ${confPath.getAbsolutePath()} not found.'`);
+        await createStandaloneErrorDialog(
+          i18next.t('applicationTs.devModeConfig'),
+          `${i18next.t('applicationTs.confColon')} ${confPath.getAbsolutePath()} ${i18next.t(
+            'applicationTs.notFoundDotLowercase',
+          )}'`,
+        );
         return exitFailure();
       }
       if (!this.sessionPath.existsSync()) {
         await createStandaloneErrorDialog(
-          'Dev Mode Config',
-          `rsession: ${this.sessionPath.getAbsolutePath()} not found.'`,
+          i18next.t('applicationTs.devModeConfig'),
+          `rsession: ${this.sessionPath.getAbsolutePath()} ${i18next.t('applicationTs.notFoundDotLowercase')}'`,
         );
         return exitFailure();
       }
@@ -132,26 +133,18 @@ export class Application implements AppState {
 
     initializeLang();
 
-    // switch for setting a session start delay in seconds (used for testing, troubleshooting)
-    if (app.commandLine.hasSwitch(kDelaySession)) {
-      this.sessionStartDelaySeconds = 5;
-    }
-
-    // switch for forcing rsession to exit immediately with non-zero exit code
-    // (will happen after session start delay above, if also specified)
-    if (app.commandLine.hasSwitch(kSessionExit)) {
-      this.sessionEarlyExitCode = 1;
-    }
+    this.argsManager.handleAppReadyCommands(this);
 
     // on Windows, ask the user what version of R they'd like to use
+    let rPath = '';
     if (process.platform === 'win32') {
       const [path, preflightError] = await promptUserForR();
       if (preflightError) {
         await createStandaloneErrorDialog(
-          'Error Finding R',
-          'RStudio failed to find any R installations on the system.',
+          i18next.t('applicationTs.errorFindingR'),
+          i18next.t('applicationTs.rstudioFailedToFindRInstalationsOnTheSystem'),
         );
-        console.log(preflightError);
+        logger().logError(preflightError);
         return exitFailure();
       }
 
@@ -159,13 +152,17 @@ export class Application implements AppState {
       if (path == null) {
         return exitFailure();
       }
+      rPath = path;
     }
 
     // prepare the R environment
-    const prepareError = prepareEnvironment();
+    const prepareError = prepareEnvironment(rPath);
     if (prepareError) {
-      await createStandaloneErrorDialog('Error Finding R', 'RStudio failed to find any R installations on the system.');
-      console.log(prepareError);
+      await createStandaloneErrorDialog(
+        i18next.t('applicationTs.errorFindingR'),
+        i18next.t('applicationTs.rstudioFailedToFindRInstalationsOnTheSystem'),
+      );
+      logger().logError(prepareError);
       return exitFailure();
     }
 
@@ -180,31 +177,10 @@ export class Application implements AppState {
     return run();
   }
 
-  initCommandLine(argv: string[]): ProgramStatus {
-    // look for a version check request; if we have one, just do that and exit
-    if (argv.indexOf(kVersion) > -1) {
-      console.log(productInfo().RSTUDIO_VERSION);
-      return exitSuccess();
-    }
-
-    // report extended version info and exit
-    if (argv.indexOf(kVersionJson) > -1) {
-      console.log(getComponentVersions());
-      return exitSuccess();
-    }
-
-    if (argv.indexOf(kRunDiagnosticsOption) > -1) {
-      this.runDiagnostics = true;
-      enableDiagnosticsOutput();
-    }
-
-    return run();
-  }
-
   supportingFilePath(): FilePath {
     if (!this.supportPath) {
       // default to install path
-      this.supportPath = new FilePath(app.getAppPath());
+      this.supportPath = new FilePath(getAppPath());
 
       // adapt for OSX resource bundles
       if (process.platform === 'darwin') {
@@ -218,9 +194,9 @@ export class Application implements AppState {
 
   resourcesPath(): FilePath {
     if (app.isPackaged) {
-      return new FilePath(app.getAppPath());
+      return new FilePath(getAppPath());
     } else {
-      return new FilePath(app.getAppPath()).completePath('../../..');
+      return new FilePath(getAppPath()).completePath('../../..');
     }
   }
 
@@ -261,7 +237,7 @@ export class Application implements AppState {
     // no additional config if pending window is a satellite
     for (const pendingWindow of this.pendingWindows) {
       if (pendingWindow.type === 'satellite') {
-        return { action: 'allow' };
+        return SatelliteWindow.windowOpening();
       }
       break;
     }
@@ -270,7 +246,7 @@ export class Application implements AppState {
     const primaryDisplay = screen.getPrimaryDisplay();
     const width = Math.max(500, Math.min(850, primaryDisplay.workAreaSize.width));
     const height = Math.max(500, Math.min(1100, primaryDisplay.workAreaSize.height));
-    return { action: 'allow', overrideBrowserWindowOptions: { width: width, height: height } };
+    return SecondaryWindow.windowOpening(width, height);
   }
 
   /**

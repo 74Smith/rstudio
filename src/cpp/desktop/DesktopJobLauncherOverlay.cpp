@@ -43,6 +43,7 @@ namespace rstudio {
 namespace desktop {
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 #define kServerConnectSucceeded        "ServerConnectSucceeded"
 #define kServerConnectFailed           "ServerConnectFailed"

@@ -116,7 +116,7 @@ function Alert({
   );
 }
 
-const hooks = new Array<() => void>();
+const hooks = new Set<() => void>();
 
 function Alerts(): JSX.Element {
 
@@ -128,13 +128,10 @@ function Alerts(): JSX.Element {
       setAlertOrderInternal(alertOrder.slice());
     };
 
-    hooks.push(hook);
+    hooks.add(hook);
 
     return () => {
-      const ind = hooks.findIndex(fn => fn === hook);
-      if (ind > -1) {
-        hooks.splice(1, ind);
-      }
+      hooks.delete(hook);
     };
   }, []);
 
@@ -154,16 +151,20 @@ function Alerts(): JSX.Element {
   );
 }
 
-export default function alert(props: IAlertProps): string {
-  let hash = '';
-  for (let a = 0; a < 12; a++) {
-    hash += Math.floor(Math.random() * 255)
-      .toString(16)
-      .padStart(2, '0')
-      .toUpperCase();
+export default function alert(props: IAlertProps, id = ''): string {
+  let hash = id;
+  if (!hash) {
+    for (let a = 0; a < 12; a++) {
+      hash += Math.floor(Math.random() * 255)
+        .toString(16)
+        .padStart(2, '0')
+        .toUpperCase();
+    }
   }
   alerts.set(hash, props);
-  alertOrder.push(hash);
+  if (!alertOrder.includes(hash)) {
+    alertOrder.push(hash);
+  }
   hooks.forEach(fn => fn());
   return hash;
 }

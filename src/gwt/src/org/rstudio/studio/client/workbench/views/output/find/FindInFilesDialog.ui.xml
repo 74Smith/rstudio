@@ -57,7 +57,7 @@
          <rw:FormListBox ui:field="listPresetFilePatterns_"
                     styleName="{style.presetFilePatterns}">
             <g:item value=""><ui:msg key="allFiles">All Files</ui:msg></g:item>
-            <g:item value="*.r, *.R, *.rnw, *.Rnw, *.rmd, *.Rmd, *.rmarkdown, *.Rmarkdown, *.qmd, *.Qmd, *.md, *.rhtml, *.Rhtml, *.h, *.hpp, *.c, *.cpp"><ui:msg key="commonRSourceFiles">Common R source files (R, C/C++, Rnw, Rmd, Rhtml)</ui:msg></g:item>
+            <g:item value="*.r, *.R, *.rnw, *.Rnw, *.rmd, *.Rmd, *.rmarkdown, *.Rmarkdown, *.qmd, *.Qmd, *.md, *.rhtml, *.Rhtml, *.h, *.hpp, *.c, *.cpp, *.js, *.yml, *.yaml"><ui:msg key="commonSourceFiles">Common source files (R, C/C++, Markdown, Rnw, Rhtml, JS, YAML)</ui:msg></g:item>
             <g:item value="*.r, *.R"><ui:msg key="rScripts">R Scripts</ui:msg></g:item>
             <g:item value="packageSource"><ui:msg key="packageSources">Package Sources (R/ , src/)</ui:msg></g:item>
             <g:item value="packageTests"><ui:msg key="packageTests">Package Tests (tests/)</ui:msg></g:item>
@@ -70,19 +70,20 @@
          </div>
       </p>
 
-      <p><rw:FormLabel ui:field="labelExcludeFilePatterns_" text="Exclude these files:"><ui:attribute name="text" key="excludeFiles"/></rw:FormLabel>
-         <rw:FormListBox ui:field="listPresetExcludeFilePatterns_"
-                    styleName="{style.presetFilePatterns}">
-            <g:item value=""> <ui:msg key="noneText">None</ui:msg></g:item>
-            <g:item value="gitExclusions"><ui:msg key="gitExclusionsText">Standard Git exclusions</ui:msg></g:item>
-            <g:item value="custom"><ui:msg key="customText">Custom Filter</ui:msg></g:item>
-         </rw:FormListBox>
-         <div ui:field="divExcludeCustomFilter_">
-            <g:TextBox ui:field="txtExcludeFilePattern_" styleName="{style.filePattern}"/>
-            <br/>
-            <span ui:field="spanExcludePatternExample_" class="{style.example}"><ui:msg key="exampleText">Example: *.R, *.r, *.csv. Separate multiple types with commas.</ui:msg></span>
-         </div>
-      </p>
+      <div ui:field="divExcludeGitIgnore_">
+         <rw:FormCheckBox elementId="{ElementIds.getExcludeGitIgnore}" ui:field="checkboxExcludeGitIgnore_" text="Exclude files matched by .gitignore">
+            <ui:attribute name="text" key="gitExclusionsText"/>
+         </rw:FormCheckBox>
+      </div>
+
+      <rw:FormCheckBox elementId="{ElementIds.getExcludeCustom}" ui:field="checkboxExcludeCustom_" text="Exclude these files:">
+            <ui:attribute name="text" key="customExclusionsText"/>
+      </rw:FormCheckBox>
+      <div ui:field="divExcludeCustomFilter_">
+         <g:TextBox ui:field="txtExcludeFilePattern_" styleName="{style.filePattern}"/>
+         <br/>
+         <span ui:field="spanExcludePatternExample_" class="{style.example}"><ui:msg key="exampleText">Example: *.R, *.r, *.csv. Separate multiple types with commas.</ui:msg></span>
+      </div>
    </g:HTMLPanel>
 
 </ui:UiBinder>

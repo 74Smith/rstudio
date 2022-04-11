@@ -1,1 +1,1 @@
-./node_modules/.bin/ts-node --project ./tsconfig.json ./src/index.ts
+npx ts-node --project ./tsconfig.json ./src/index.ts

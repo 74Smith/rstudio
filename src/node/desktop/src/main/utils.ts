@@ -28,8 +28,16 @@ import { userHomePath } from '../core/user';
 import { WaitResult, WaitTimeoutFn, waitWithTimeout } from '../core/wait-utils';
 import { Err } from '../core/err';
 
-import { productInfo } from './product-info';
 import { MainWindow } from './main-window';
+import i18next from 'i18next';
+import { execSync, spawnSync } from 'child_process';
+
+// work around Electron resolving the application path to 'app.asar'
+const appPath = path.join(path.dirname(app.getAppPath()), 'app');
+
+export function getAppPath(): string {
+  return appPath;
+}
 
 export function initializeSharedSecret(): void {
   const sharedSecret = randomString() + randomString() + randomString();
@@ -62,7 +70,7 @@ export interface VersionInfo {
 
 export function getComponentVersions(): string {
   const componentVers: VersionInfo = process.versions;
-  componentVers['rstudio'] = productInfo().RSTUDIO_VERSION;
+  componentVers['rstudio'] = app.getVersion();
   return JSON.stringify(componentVers, null, 2);
 }
 
@@ -78,12 +86,34 @@ export function augmentCommandLineArguments(): void {
 
   const pieces = user.split(' ');
   pieces.forEach((piece) => {
-    if (piece.startsWith('-')) {
-      app.commandLine.appendSwitch(piece);
-    } else {
+
+    // if this piece doesn't start with '-', treat it as a plain argument
+    if (!piece.startsWith('-')) {
       app.commandLine.appendArgument(piece);
+      return;
     }
+
+    // otherwise, parse it as a switch and add it
+    // switches will have the form '--key=value', so split on the first '='
+    const idx = piece.indexOf('=');
+    if (idx == -1) {
+      if (!app.commandLine.hasSwitch(piece)) {
+        app.commandLine.appendSwitch(piece);
+      }
+      return;
+    }
+
+    const lhs = piece.substring(0, idx);
+    const rhs = piece.substring(idx + 1);
+
+    // replace the old switch if needed
+    if (app.commandLine.hasSwitch(lhs)) {
+      app.commandLine.removeSwitch(lhs);
+    }
+
+    app.commandLine.appendSwitch(lhs, rhs);
   });
+
 }
 
 /**
@@ -116,7 +146,12 @@ export function removeStaleOptionsLockfile(): void {
 }
 
 export function rsessionExeName(): string {
-  return process.platform === 'win32' ? 'rsession.exe' : 'rsession';
+  switch (process.platform) {
+    case 'win32':
+      return 'rsession.exe';
+    default:
+      return 'rsession';
+  }
 }
 
 // used to help find built C++ sources in developer configurations
@@ -140,13 +175,20 @@ function findBuildRootImpl(rootDir: string): string {
   const buildDirs = [];
 
   // root directories to search
-  const buildDirParents = [`${rootDir}`, `${rootDir}/src`, `${rootDir}/src/cpp`];
+  const buildDirParents = [
+    `${rootDir}`,
+    `${rootDir}/src`,
+    `${rootDir}/src/cpp`,
+    `${rootDir}/package/linux`,
+    `${rootDir}/package/osx`,
+    `${rootDir}/package/win32`
+  ];
 
   // list all files + directories in root folder
   for (const buildDirParent of buildDirParents) {
     const buildDirFiles = fs.readdirSync(buildDirParent);
     for (const file of buildDirFiles) {
-      if (file.startsWith('build')) {
+      if (file.startsWith('build') || file.startsWith('cmake-build-')) {
         const path = `${buildDirParent}/${file}`;
         const stat = fs.statSync(path);
         if (stat.isDirectory()) {
@@ -173,13 +215,8 @@ function findBuildRootImpl(rootDir: string): string {
 }
 
 function rsessionNotFoundError(): Error {
-  const message =
-    'Could not find rsession executable. ' +
-    'Try setting the "RSTUDIO_CPP_BUILD_OUTPUT" environment variable ' +
-    'to the location where src/cpp was built.\n' +
-    '(Working directory: ' +
-    process.cwd() +
-    ')';
+  const workingDirectory = '' + process.cwd();
+  const message = i18next.t('utilsTs.rsessionNotFoundError', { workingDirectory });
 
   return Error(message);
 }
@@ -192,11 +229,11 @@ export function findComponents(): [FilePath, FilePath, FilePath] {
   let confPath: FilePath = new FilePath();
   let sessionPath: FilePath = new FilePath();
 
-  const binRoot = new FilePath(app.getAppPath());
+  const binRoot = new FilePath(getAppPath());
   if (app.isPackaged) {
     // confPath is intentionally left empty for a package build
     sessionPath = binRoot.completePath(`bin/${rsessionExeName()}`);
-    return [confPath, sessionPath, new FilePath(app.getAppPath())];
+    return [confPath, sessionPath, new FilePath(getAppPath())];
   }
 
   // developer builds -- first, check for environment variable
@@ -225,7 +262,7 @@ export function findComponents(): [FilePath, FilePath, FilePath] {
     const sessionPath = buildRootPath.completePath(`${subdir}/session/${rsessionExeName()}`);
     if (sessionPath.existsSync()) {
       confPath = buildRootPath.completePath(`${subdir}/conf/rdesktop-dev.conf`);
-      return [confPath, sessionPath, new FilePath(app.getAppPath())];
+      return [confPath, sessionPath, new FilePath(getAppPath())];
     }
   }
 
@@ -361,19 +398,45 @@ export function isSafeHost(host: string): boolean {
   return false;
 }
 
+// this code follows in the footsteps of R.app
+function initializeLangDarwin(): string {
+
+  {
+    // if 'force.LANG' is set, that takes precedencec
+    const args = ['read', 'org.R-project.R', 'force.LANG'];
+    const result = spawnSync('/usr/bin/defaults', args, { encoding: 'utf-8' });
+    if (result.status === 0) {
+      return result.stdout.trim();
+    }
+  }
+
+  {
+    // if 'ignore.system.locale' is set, we'll use a UTF-8 locale
+    const args = ['read', 'org.R-project.R', 'ignore.system.locale'];
+    const result = spawnSync('/usr/bin/defaults', args, { encoding: 'utf-8' });
+    if (result.status === 0 && result.stdout.trim() === 'YES') {
+      return 'en_US.UTF-8';
+    }
+  }
+
+  // next, check the LANG environment variable
+  const lang = getenv('LANG');
+  if (lang.length !== 0) {
+    return lang;
+  }
+
+  // otherwise, just use UTF-8 locale
+  return 'en_US.UTF-8';
+
+}
+
 export function initializeLang(): void {
   if (process.platform === 'darwin') {
-    // TODO: port full language detection, see initializeLang() in DesktopUtilsMac.mm
-
-    let lang = getenv('LANG');
-
-    // None of the above worked. Just hard code it.
-    if (!lang) {
-      lang = 'en_US.UTF-8';
+    const lang = initializeLangDarwin();
+    if (lang.length !== 0) {
+      setenv('LANG', lang);
+      setenv('LC_CTYPE', lang);
     }
-
-    setenv('LANG', lang);
-    setenv('LC_CTYPE', lang);
   }
 }
 

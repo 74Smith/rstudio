@@ -245,6 +245,19 @@ core::Error UserPrefValues::setShowLineNumbers(bool val)
 }
 
 /**
+ * Show relative, rather than absolute, line numbers in RStudio's code editor.
+ */
+bool UserPrefValues::relativeLineNumbers()
+{
+   return readPref<bool>("relative_line_numbers");
+}
+
+core::Error UserPrefValues::setRelativeLineNumbers(bool val)
+{
+   return writePref("relative_line_numbers", val);
+}
+
+/**
  * Highlight the selected word in RStudio's code editor.
  */
 bool UserPrefValues::highlightSelectedWord()
@@ -1532,6 +1545,19 @@ core::Error UserPrefValues::setDocumentAuthor(std::string val)
 }
 
 /**
+ * Use current date when rendering document
+ */
+bool UserPrefValues::rmdAutoDate()
+{
+   return readPref<bool>("rmd_auto_date");
+}
+
+core::Error UserPrefValues::setRmdAutoDate(bool val)
+{
+   return writePref("rmd_auto_date", val);
+}
+
+/**
  * The path to the preferred R Markdown template.
  */
 std::string UserPrefValues::rmdPreferredTemplatePath()
@@ -2208,6 +2234,19 @@ core::Error UserPrefValues::setUseDevtools(bool val)
 }
 
 /**
+ * Clean before install.
+ */
+bool UserPrefValues::cleanBeforeInstall()
+{
+   return readPref<bool>("clean_before_install");
+}
+
+core::Error UserPrefValues::setCleanBeforeInstall(bool val)
+{
+   return writePref("clean_before_install", val);
+}
+
+/**
  * Whether to use Internet2 for networking on R for Windows.
  */
 bool UserPrefValues::useInternet2()
@@ -2400,6 +2439,19 @@ int UserPrefValues::dataViewerMaxColumns()
 core::Error UserPrefValues::setDataViewerMaxColumns(int val)
 {
    return writePref("data_viewer_max_columns", val);
+}
+
+/**
+ * The maximum number of characters to show in a data viewer cell.
+ */
+int UserPrefValues::dataViewerMaxCellSize()
+{
+   return readPref<int>("data_viewer_max_cell_size");
+}
+
+core::Error UserPrefValues::setDataViewerMaxCellSize(int val)
+{
+   return writePref("data_viewer_max_cell_size", val);
 }
 
 /**
@@ -3000,6 +3052,19 @@ core::Error UserPrefValues::setQuartoEnabled(std::string val)
    return writePref("quarto_enabled", val);
 }
 
+/**
+ * The IDE's user-interface language.
+ */
+std::string UserPrefValues::uiLanguage()
+{
+   return readPref<std::string>("ui_language");
+}
+
+core::Error UserPrefValues::setUiLanguage(std::string val)
+{
+   return writePref("ui_language", val);
+}
+
 std::vector<std::string> UserPrefValues::allKeys()
 {
    return std::vector<std::string>({
@@ -3020,6 +3085,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kCustomShellCommand,
       kCustomShellOptions,
       kShowLineNumbers,
+      kRelativeLineNumbers,
       kHighlightSelectedWord,
       kHighlightSelectedLine,
       kPanes,
@@ -3119,6 +3185,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kShinyBackgroundJobs,
       kPlumberViewerType,
       kDocumentAuthor,
+      kRmdAutoDate,
       kRmdPreferredTemplatePath,
       kRmdViewerType,
       kShowPublishDiagnostics,
@@ -3171,6 +3238,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kTerminalPath,
       kRsaKeyPath,
       kUseDevtools,
+      kCleanBeforeInstall,
       kUseInternet2,
       kUseSecureDownload,
       kCleanupAfterRCmdCheck,
@@ -3186,6 +3254,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kSubmitCrashReports,
       kDefaultRVersion,
       kDataViewerMaxColumns,
+      kDataViewerMaxCellSize,
       kEnableScreenReader,
       kTypingStatusDelayMs,
       kReducedMotion,
@@ -3232,6 +3301,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kPythonProjectEnvironmentAutomaticActivate,
       kCheckNullExternalPointers,
       kQuartoEnabled,
+      kUiLanguage,
    });
 }
    

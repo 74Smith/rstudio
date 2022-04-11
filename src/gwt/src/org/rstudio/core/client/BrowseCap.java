@@ -81,7 +81,6 @@ public class BrowseCap
    public static boolean isMacintoshDesktopMojave()
    {
       return isMacintoshDesktop() && isUserAgent("mac os x 10_14");
-
    }
 
    public static boolean isWindows()
@@ -102,6 +101,11 @@ public class BrowseCap
    public static boolean isLinuxDesktop()
    {
       return (Desktop.hasDesktopFrame()) && isLinux();
+   }
+   
+   public static boolean isElectron()
+   {
+      return Desktop.hasDesktopFrame() && isUserAgent("electron");
    }
 
    public static boolean hasUbuntuFonts()
@@ -249,6 +253,15 @@ public class BrowseCap
    static
    {
       Document.get().getBody().addClassName(OPERATING_SYSTEM);
+      
+      if (isSafari())
+      {
+         Document.get().getBody().addClassName("safari");
+      }
+      else if (isChrome())
+      {
+         Document.get().getBody().addClassName("chrome");
+      }
 
       if (isWindowsDesktop())
       {
@@ -269,5 +282,10 @@ public class BrowseCap
          if (isFirefox())
             Document.get().getBody().addClassName("ubuntu_mono_firefox");
       }
+
+      // Add flat theme class. None of our own CSS should use this, but many
+      // third party themes developed against earlier versions of RStudio
+      // (2021.09 and older) use it extensively in selectors.
+      Document.get().getBody().addClassName("rstudio-themes-flat");
    }
 }

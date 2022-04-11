@@ -1,0 +1,12 @@
+/* Removes all tables from the PostgreSQL DB. Used in migrating. */
+
+/* Drop in reverse order of creation. */
+DROP TABLE IF EXISTS node;
+DROP TABLE IF EXISTS cluster;
+DROP TABLE IF EXISTS licensed_users_metadata;
+DROP INDEX IF EXISTS licensed_users_sign_in_index;
+DROP INDEX IF EXISTS revoked_cookie_expiration_index;
+DROP TABLE IF EXISTS active_session_metadata;
+DROP TABLE IF EXISTS licensed_users;
+DROP TABLE IF EXISTS revoked_cookie;
+DROP TABLE IF EXISTS schema_version;

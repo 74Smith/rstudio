@@ -283,7 +283,10 @@ void handleClientInit(const boost::function<void()>& initFunction,
    sessionInfo["python_repl_active"] = modules::reticulate::isReplActive();
    
    // propagate RETICULATE_PYTHON if set
-   sessionInfo["reticulate_python"] = core::system::getenv("RETICULATE_PYTHON");
+   std::string reticulate_python = core::system::getenv("RETICULATE_PYTHON");
+   if (reticulate_python.empty())
+      reticulate_python = core::system::getenv("RETICULATE_PYTHON_FALLBACK");
+   sessionInfo["reticulate_python"] = reticulate_python;
    
    // get current console language
    sessionInfo["console_language"] = modules::reticulate::isReplActive() ? "Python" : "R";
@@ -301,7 +304,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
       {
          // Manually adding message to the console here instead of using consoleWriteOutput()
          // to avoid it ending up in the history and printing out every time this session
-         // resumes/reloads and potentially resulting in an unecessarily long list of
+         // resumes/reloads and potentially resulting in an unnecessarily long list of
          // previous resumed messages
          actionsObject["data"].getArray().push_back(resumeMsg);
          actionsObject["type"].getArray().push_back(kConsoleActionOutput);

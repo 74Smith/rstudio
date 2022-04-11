@@ -1,7 +1,7 @@
-import Chokidar from 'chokidar'
-import path from 'path'
-import { spawn } from 'child_process'
-import fs from 'fs'
+import Chokidar from 'chokidar';
+import path from 'path';
+import { spawn } from 'child_process';
+import fs from 'fs';
 
 console.dir(fs.readdirSync(path.resolve('../../www-workspaces')));
 
@@ -16,7 +16,7 @@ const execCopy = () => {
   }
   copying = true;
 
-  let hash = "";
+  let hash = '';
   for (let a = 0; a < 12; a++) {
     hash += Math.floor(Math.random() * 255)
       .toString(16)
@@ -25,19 +25,19 @@ const execCopy = () => {
   }
 
   console.log(`${hash} detected change, copying...`);
-  const deploy = spawn(path.resolve('./deploy.sh'))
+  const deploy = spawn('sudo', [ path.resolve('./deploy.sh') ]);
   deploy.stdout.on('data', data => {
     console.log(data.toString('utf8'));
-  })
+  });
   deploy.stderr.on('data', data => {
     copying = false;
     console.error(data.toString('utf8'));
-  })
+  });
   deploy.on('close', () => {
     copying = false;
     console.log('done');
-  })
-}
+  });
+};
 
 watcher.on('add', execCopy);
 watcher.on('change', execCopy);

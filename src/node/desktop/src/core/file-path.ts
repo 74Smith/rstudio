@@ -598,7 +598,7 @@ export class FilePath {
    * Gets the parent directory of this file path.
    */
   getParent(): FilePath {
-    throw Error('getParent is NYI');
+    return new FilePath(path.dirname(this.path));
   }
 
   /**
@@ -671,7 +671,8 @@ export class FilePath {
    * Checks whether this file path is a directory.
    */
   isDirectory(): boolean {
-    throw Error('isDirectory is NYI');
+    const stat = fs.lstatSync(this.path);
+    return stat.isDirectory();
   }
 
   /**

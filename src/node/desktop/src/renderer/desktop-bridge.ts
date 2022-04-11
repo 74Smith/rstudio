@@ -14,7 +14,6 @@
  */
 
 import { ipcRenderer } from 'electron';
-import { FilePath } from '../core/file-path';
 
 interface VoidCallback<Type> {
   (result: Type): void;
@@ -69,20 +68,28 @@ export function getDesktopBridge() {
       ipcRenderer
         .invoke('desktop_get_save_file_name', caption, label, dir, defaultExtension, forceDefaultExtension, focusOwner)
         .then((result) => {
-          if (result.canceled as boolean) {
-            callback('');
-          } else {
-            if (defaultExtension.length !== 0) {
-              // Add default extension, if it's missing
-              const fp = new FilePath(result.filePath);
-              if (fp.getExtension().length == 0 || (forceDefaultExtension && fp.getExtension() !== defaultExtension)) {
-                callback(fp.getStem() + defaultExtension);
-                return;
-              }
-            }
 
-            callback(result.filePath);
+          // if the result was canceled, bail early
+          if (result.canceled as boolean) {
+            return callback('');
           }
+
+          // if we don't have a default extension, just invoke callback
+          let filePath = result.filePath as string;
+          if (defaultExtension.length === 0) {
+            return callback(filePath);
+          }
+
+          // add default extension if necessary
+          const dotIndex = filePath.lastIndexOf('.');
+          const ext = dotIndex > 0 ? filePath.substring(dotIndex) : '';
+          if (ext.length === 0 || (forceDefaultExtension && ext !== defaultExtension)) {
+            const name = dotIndex > 0 ? filePath.substring(0, dotIndex) : filePath;
+            filePath = name + defaultExtension;
+          }
+
+          // invoke callback
+          return callback(filePath);
         })
         .catch((error) => reportIpcError('getSaveFileName', error));
     },
@@ -276,8 +283,11 @@ export function getDesktopBridge() {
       ipcRenderer.send('desktop_close_named_window', name);
     },
 
-    copyPageRegionToClipboard: (left: number, top: number, width: number, height: number) => {
-      ipcRenderer.send('desktop_copy_page_region_to_clipboard', left, top, width, height);
+    copyPageRegionToClipboard: (x: number, y: number, width: number, height: number, callback: () => void) => {
+      ipcRenderer
+        .invoke('desktop_copy_page_region_to_clipboard', x, y, width, height)
+        .then(() => callback())
+        .catch((error) => reportIpcError('desktop_copy_page_region_to_clipboard', error));
     },
 
     exportPageRegionToFile: (
@@ -397,10 +407,8 @@ export function getDesktopBridge() {
     },
 
     getZoomLevel: (callback: VoidCallback<number>) => {
-      ipcRenderer
-        .invoke('desktop_get_zoom_level')
-        .then((zoomLevel) => callback(zoomLevel))
-        .catch((error) => reportIpcError('getZoomLevel', error));
+      const zoomLevel = ipcRenderer.sendSync('desktop_get_zoom_level');
+      callback(zoomLevel);
     },
 
     setZoomLevel: (zoomLevel: number) => {
@@ -440,17 +448,6 @@ export function getDesktopBridge() {
 
     setEnableAccessibility: (enable: boolean) => {
       ipcRenderer.send('desktop_set_enable_accessibility', enable);
-    },
-
-    getClipboardMonitoring: (callback: VoidCallback<boolean>) => {
-      ipcRenderer
-        .invoke('desktop_get_clipboard_monitoring')
-        .then((monitoring) => callback(monitoring))
-        .catch((error) => reportIpcError('getClipboardMonitoring', error));
-    },
-
-    setClipboardMonitoring: (monitoring: boolean) => {
-      ipcRenderer.send('desktop_set_clipboard_monitoring', monitoring);
     },
 
     getIgnoreGpuExclusionList: (callback: VoidCallback<boolean>) => {

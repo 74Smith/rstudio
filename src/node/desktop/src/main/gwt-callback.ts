@@ -15,22 +15,35 @@
 
 // TODO clean this up
 
-import { ipcMain, dialog, BrowserWindow, webFrameMain, shell, screen } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  Rectangle,
+  screen,
+  shell,
+  webContents,
+  webFrameMain,
+} from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
-
 import EventEmitter from 'events';
-
-import { logger } from '../core/logger';
+import { mkdtempSync, writeFileSync } from 'fs';
+import i18next from 'i18next';
+import { findFontsSync } from 'node-system-fonts';
+import path from 'path';
 import { FilePath } from '../core/file-path';
+import { logger } from '../core/logger';
 import { isCentOS } from '../core/system';
 import { resolveTemplateVar } from '../core/template-filter';
-
-import { MainWindow } from './main-window';
-import { GwtWindow } from './gwt-window';
-import { openMinimalWindow } from './minimal-window';
+import desktop from '../native/desktop.node';
 import { appState } from './app-state';
+import { GwtWindow } from './gwt-window';
+import { MainWindow } from './main-window';
+import { openMinimalWindow } from './minimal-window';
+import { defaultFonts, ElectronDesktopOptions } from './preferences/electron-desktop-options';
 import { filterFromQFileDialogFilter, resolveAliasedPath } from './utils';
-import { userHomePath } from '../core/user';
 import { activateWindow } from './window-utils';
 
 export enum PendingQuit {
@@ -38,6 +51,20 @@ export enum PendingQuit {
   PendingQuitAndExit,
   PendingQuitAndRestart,
   PendingQuitRestartAndReload,
+}
+
+// The documentation for getFocusedWebContents() has:
+//
+// /**
+//  * The web contents that is focused in this application, otherwise returns `null`.
+//  */
+//
+//  static getFocusedWebContents(): WebContents;
+//
+// and so the documentation appears to state that the return value may be 'null',
+// but the type definition doesn't propagate that reality. Hence, this wrapper function.
+function focusedWebContents(): Electron.WebContents | null {
+  return webContents.getFocusedWebContents();
 }
 
 /**
@@ -53,6 +80,20 @@ export class GwtCallback extends EventEmitter {
 
   // Info used by the "session failed to load" error page (error.html)
   errorPageData = new Map<string, string>();
+
+  // https://github.com/foliojs/font-manager/issues/15
+  // the fork did not correct usage of Fontconfig
+  // getAvailableFontsSync() incorrectly sets the monospace property
+  monospaceFonts = [
+    ...new Set<string>(
+      findFontsSync({ monospace: true }).map((fd) => {
+        return process.platform === 'darwin' ? fd.postscriptName : fd.family;
+      }),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  proportionalFonts = [...new Set<string>(findFontsSync({ monospace: false }).map((fd) => fd.family))].sort((a, b) =>
+    a.localeCompare(b),
+  );
 
   constructor(public mainWindow: MainWindow, public isRemoteDesktop: boolean) {
     super();
@@ -76,10 +117,9 @@ export class GwtCallback extends EventEmitter {
       ) => {
         const openDialogOptions: OpenDialogOptions = {
           title: caption,
-          defaultPath: dir,
+          defaultPath: resolveAliasedPath(dir),
           buttonLabel: label,
         };
-
         openDialogOptions.properties = ['openFile'];
 
         // FileOpen dialog can't be both a file opener and a directory opener on Windows
@@ -116,11 +156,9 @@ export class GwtCallback extends EventEmitter {
         forceDefaultExtension: boolean,
         focusOwner: boolean,
       ) => {
-        const resolvedDir = FilePath.resolveAliasedPathSync(dir, userHomePath()).toString();
-
         const saveDialogOptions: SaveDialogOptions = {
           title: caption,
-          defaultPath: resolvedDir,
+          defaultPath: resolveAliasedPath(dir),
           buttonLabel: label,
         };
 
@@ -145,7 +183,7 @@ export class GwtCallback extends EventEmitter {
       async (event, caption: string, label: string, dir: string, focusOwner: boolean) => {
         const openDialogOptions: OpenDialogOptions = {
           title: caption,
-          defaultPath: dir,
+          defaultPath: resolveAliasedPath(dir),
           buttonLabel: label,
           properties: ['openDirectory', 'createDirectory', 'promptToCreate'],
         };
@@ -154,6 +192,7 @@ export class GwtCallback extends EventEmitter {
         if (focusOwner) {
           focusedWindow = this.getSender('desktop_open_minimal_window', event.processId, event.frameId).window;
         }
+
         if (focusedWindow) {
           return dialog.showOpenDialog(focusedWindow, openDialogOptions);
         } else {
@@ -163,55 +202,94 @@ export class GwtCallback extends EventEmitter {
     );
 
     ipcMain.on('desktop_on_clipboard_selection_changed', () => {
-      GwtCallback.unimpl('desktop_on_clipboard_selection_changed');
+      // This was previously used for Ace-specific workarounds on Qt
+      // Desktop. Those workarounds no longer appear necessary.
     });
 
     ipcMain.on('desktop_undo', () => {
-      GwtCallback.unimpl('desktop_undo');
+      // unless the active element is the ACE editor, the web page will handle it
+      focusedWebContents()?.undo();
     });
 
     ipcMain.on('desktop_redo', () => {
-      GwtCallback.unimpl('desktop_redo');
+      // unless the active element is the ACE editor, the web page will handle it
+      focusedWebContents()?.redo();
     });
 
     ipcMain.on('desktop_clipboard_cut', () => {
-      GwtCallback.unimpl('desktop_clipboard_cut');
+      focusedWebContents()?.cut();
     });
 
     ipcMain.on('desktop_clipboard_copy', () => {
-      GwtCallback.unimpl('desktop_clipboard_copy');
+      focusedWebContents()?.copy();
     });
 
     ipcMain.on('desktop_clipboard_paste', () => {
-      GwtCallback.unimpl('desktop_clipboard_paste');
+      focusedWebContents()?.paste();
     });
 
     ipcMain.on('desktop_set_clipboard_text', (event, text: string) => {
-      GwtCallback.unimpl('desktop_set_clipboard_text');
+      clipboard.writeText(text, 'clipboard');
     });
 
     ipcMain.handle('desktop_get_clipboard_text', () => {
-      GwtCallback.unimpl('desktop_get_clipboard_text');
-      return '';
+      const text = clipboard.readText('clipboard');
+      return text;
     });
 
     ipcMain.handle('desktop_get_clipboard_uris', () => {
-      GwtCallback.unimpl('desktop_get_clipboard_uris');
-      return '';
+      // if we don't have a URI list, nothing to do
+      if (!clipboard.has('text/uri-list')) {
+        return [];
+      }
+
+      // return uri list as array
+      const data = clipboard.read('text/uri-list');
+      const parts = data.split('\n');
+
+      // strip off file prefix, if any
+      const filePrefix = process.platform === 'win32' ? 'file:///' : 'file://';
+      const trimmed = parts.map((x) => {
+        if (x.startsWith(filePrefix)) {
+          x = x.substring(filePrefix.length);
+        }
+        return x;
+      });
+
+      return trimmed;
     });
 
+    // Check for an image on the clipboard; if one exists,
+    // write it to file in the temporary directory and
+    // return the path to that file.
     ipcMain.handle('desktop_get_clipboard_image', () => {
-      GwtCallback.unimpl('desktop_get_clipboard_image');
-      return '';
+      // if we don't have any image, bail
+      if (!clipboard.has('image/png')) {
+        return '';
+      }
+
+      // read image from clipboard
+      const image = clipboard.readImage('clipboard');
+      const pngData = image.toPNG();
+
+      // write to file
+      const scratchDir = appState().scratchTempDir(new FilePath('/tmp'));
+      const prefix = path.join(scratchDir.getAbsolutePath(), 'rstudio-clipboard', 'image-');
+      const tempdir = mkdtempSync(prefix);
+      const pngPath = path.join(tempdir, 'image.png');
+      writeFileSync(pngPath, pngData);
+
+      // return file path
+      return pngPath;
     });
 
     ipcMain.on('desktop_set_global_mouse_selection', (event, selection: string) => {
-      GwtCallback.unimpl('desktop_set_global_mouse_selection');
+      clipboard.writeText(selection, 'clipboard');
     });
 
     ipcMain.handle('desktop_get_global_mouse_selection', () => {
-      GwtCallback.unimpl('desktop_get_global_mouse_selection');
-      return '';
+      const selection = clipboard.readText('selection');
+      return selection;
     });
 
     ipcMain.handle('desktop_get_cursor_position', () => {
@@ -290,6 +368,24 @@ export class GwtCallback extends EventEmitter {
     ipcMain.on(
       'desktop_open_minimal_window',
       (event: IpcMainEvent, name: string, url: string, width: number, height: number) => {
+        // handle some internal chrome urls specially
+        if (url === 'chrome://gpu' || url === 'chrome://accessibility') {
+          const window = new BrowserWindow();
+
+          // ensure window can be closed with Ctrl+W (Cmd+W on macOS)
+          window.webContents.on('before-input-event', (event, input) => {
+            const ctrlOrMeta = process.platform === 'darwin' ? input.meta : input.control;
+            if (ctrlOrMeta && input.key.toLowerCase() === 'w') {
+              event.preventDefault();
+              window.close();
+
+            }
+          });
+
+          return window.loadURL(url);
+        }
+
+        // regular path for other windows
         const sender = this.getSender('desktop_open_minimal_window', event.processId, event.frameId);
         const minimalWindow = openMinimalWindow(sender, name, url, width, height);
         minimalWindow.window.once('ready-to-show', () => {
@@ -341,10 +437,18 @@ export class GwtCallback extends EventEmitter {
       GwtCallback.unimpl('desktop_close_named_window');
     });
 
-    ipcMain.on(
+    ipcMain.handle(
       'desktop_copy_page_region_to_clipboard',
-      (event, left: number, top: number, width: number, height: number) => {
-        GwtCallback.unimpl('desktop_copy_page_region_to_clipboard');
+      (_event, x: number, y: number, width: number, height: number) => {
+        const rect: Rectangle = { x, y, width, height };
+        this.mainWindow.window
+          .capturePage(rect)
+          .then((image) => {
+            clipboard.writeImage(image);
+          })
+          .catch((error) => {
+            logger().logError(error);
+          });
       },
     );
 
@@ -394,11 +498,11 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_rendering_engine', () => {
-      return '';
+      return ElectronDesktopOptions().renderingEngine();
     });
 
     ipcMain.on('desktop_set_desktop_rendering_engine', (event, engine) => {
-      GwtCallback.unimpl('desktop_set_desktop_rendering_engine');
+      ElectronDesktopOptions().setRenderingEngine(engine);
     });
 
     ipcMain.handle('desktop_filter_text', (event, text: string) => {
@@ -407,7 +511,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_clean_clipboard', (event, stripHtml) => {
-      GwtCallback.unimpl('desktop_clean_clipboard');
+      desktop.cleanClipboard(stripHtml);
     });
 
     ipcMain.on('desktop_set_pending_quit', (event, pendingQuit: number) => {
@@ -416,8 +520,9 @@ export class GwtCallback extends EventEmitter {
 
     ipcMain.on('desktop_open_project_in_new_window', (event, projectFilePath) => {
       if (!this.isRemoteDesktop) {
-        const args = [resolveAliasedPath(projectFilePath)];
-        this.mainWindow.launchRStudio(args);
+        this.mainWindow.launchRStudio({
+          projectFilePath: resolveAliasedPath(projectFilePath),
+        });
       } else {
         // start new Remote Desktop RStudio process with the session URL
         this.mainWindow.launchRemoteRStudioProject(projectFilePath);
@@ -426,8 +531,9 @@ export class GwtCallback extends EventEmitter {
 
     ipcMain.on('desktop_open_session_in_new_window', (event, workingDirectoryPath) => {
       if (!this.isRemoteDesktop) {
-        workingDirectoryPath = resolveAliasedPath(workingDirectoryPath);
-        this.mainWindow.launchRStudio([], workingDirectoryPath);
+        this.mainWindow.launchRStudio({
+          workingDirectory: resolveAliasedPath(workingDirectoryPath),
+        });
       } else {
         // start the new session on the currently connected server
         this.mainWindow.launchRemoteRStudio();
@@ -438,18 +544,51 @@ export class GwtCallback extends EventEmitter {
       GwtCallback.unimpl('desktop_open_terminal');
     });
 
-    ipcMain.handle('desktop_get_fixed_width_font_list', () => {
-      GwtCallback.unimpl('desktop_get_fixed_width_font_list');
-      return '';
+    ipcMain.on('desktop_get_fixed_width_font_list', (event) => {
+      event.returnValue = this.monospaceFonts.join('\n');
     });
 
-    ipcMain.handle('desktop_get_fixed_width_font', () => {
-      GwtCallback.unimpl('desktop_get_fixed_width_font');
-      return '';
+    ipcMain.on('desktop_get_fixed_width_font', (event) => {
+      let fixedWidthFont = ElectronDesktopOptions().fixedWidthFont();
+
+      if (!fixedWidthFont) {
+        fixedWidthFont = defaultFonts[0];
+
+        for (const font of defaultFonts) {
+          if (this.monospaceFonts.includes(font)) {
+            fixedWidthFont = font;
+            break;
+          }
+        }
+      }
+
+      event.returnValue = `"${fixedWidthFont}"`;
     });
 
-    ipcMain.on('desktop_set_fixed_width_font', (event, font) => {
-      GwtCallback.unimpl('desktop_set_fixed_width_font');
+    ipcMain.on('desktop_get_proportional_font', (event) => {
+      let defaultFonts: string[];
+      if (process.platform === 'darwin') {
+        defaultFonts = ['Lucida Grande', 'Lucida Sans', 'DejaVu Sans', 'Segoe UI', 'Verdana', 'Helvetica'];
+      } else if (process.platform === 'win32') {
+        defaultFonts = ['Segoe UI', 'Verdana', 'Lucida Sans', 'DejaVu Sans', 'Lucida Grande', 'Helvetica'];
+      } else {
+        defaultFonts = ['Lucida Sans', 'DejaVu Sans', 'Lucida Grande', 'Segoe UI', 'Verdana', 'Helvetica'];
+      }
+
+      let proportionalFont = defaultFonts[0];
+      for (const font of defaultFonts) {
+        if (this.proportionalFonts.includes(font)) {
+          proportionalFont = font;
+          break;
+        }
+      }
+      event.returnValue = `"${proportionalFont}"`;
+    });
+
+    ipcMain.on('desktop_set_fixed_width_font', (_event, font) => {
+      if (font !== undefined) {
+        ElectronDesktopOptions().setFixedWidthFont(font);
+      }
     });
 
     ipcMain.handle('desktop_get_zoom_levels', () => {
@@ -457,13 +596,12 @@ export class GwtCallback extends EventEmitter {
       return '';
     });
 
-    ipcMain.handle('desktop_get_zoom_level', () => {
-      GwtCallback.unimpl('desktop_get_zoom_level');
-      return 1.0;
+    ipcMain.on('desktop_get_zoom_level', (event) => {
+      event.returnValue = ElectronDesktopOptions().zoomLevel();
     });
 
     ipcMain.on('desktop_set_zoom_level', (event, zoomLevel) => {
-      GwtCallback.unimpl('desktop_set_zoom_level');
+      this.getSender('desktop_zoom_actual_size', event.processId, event.frameId).setZoomLevel(zoomLevel);
     });
 
     ipcMain.on('desktop_zoom_in', (event) => {
@@ -485,37 +623,27 @@ export class GwtCallback extends EventEmitter {
     ipcMain.on('desktop_sync_to_editor_theme', (event, isDark) => {});
 
     ipcMain.handle('desktop_get_enable_accessibility', () => {
-      GwtCallback.unimpl('desktop_get_enable_accessibility');
-      return true;
+      return ElectronDesktopOptions().accessibility();
     });
 
     ipcMain.on('desktop_set_enable_accessibility', (event, enable) => {
-      GwtCallback.unimpl('desktop_set_enable_accessibility');
-    });
-
-    ipcMain.handle('desktop_get_clipboard_monitoring', () => {
-      GwtCallback.unimpl('desktop_get_clipboard_monitoring');
-      return false;
-    });
-
-    ipcMain.on('desktop_set_clipboard_monitoring', (event, monitoring) => {
-      GwtCallback.unimpl('desktop_set_clipboard_monitoring');
+      ElectronDesktopOptions().setAccessibility(enable);
     });
 
     ipcMain.handle('desktop_get_ignore_gpu_exclusion_list', (event, ignore) => {
-      return true;
+      return !ElectronDesktopOptions().useGpuExclusionList();
     });
 
-    ipcMain.on('desktop_set_ignore_gpu_exclusion_list', (event, ignore) => {
-      GwtCallback.unimpl('desktop_set_ignore_gpu_exclusion_list');
+    ipcMain.on('desktop_set_ignore_gpu_exclusion_list', (event, ignore: boolean) => {
+      ElectronDesktopOptions().setUseGpuExclusionList(!ignore);
     });
 
     ipcMain.handle('desktop_get_disable_gpu_driver_bug_workarounds', () => {
-      return false;
+      return !ElectronDesktopOptions().useGpuDriverBugWorkarounds();
     });
 
-    ipcMain.on('desktop_set_disable_gpu_driver_bug_workarounds', (event, disable) => {
-      GwtCallback.unimpl('desktop_set_disable_gpu_driver_bug_workarounds');
+    ipcMain.on('desktop_set_disable_gpu_driver_bug_workarounds', (event, disable: boolean) => {
+      ElectronDesktopOptions().setUseGpuDriverBugWorkarounds(!disable);
     });
 
     ipcMain.on('desktop_show_license_dialog', () => {
@@ -702,17 +830,21 @@ export class GwtCallback extends EventEmitter {
   }
 
   static unimpl(ipcName: string): void {
+    if (app.isPackaged) {
+      return;
+    }
+
     const focusedWindow = BrowserWindow.getFocusedWindow();
+
+    const dialogOptions = {
+      title: i18next.t('gwtCallbackTs.unimplemented'),
+      message: i18next.t('gwtCallbackTs.callbackNyiLowercase', { ipcName }),
+    };
+
     if (focusedWindow) {
-      void dialog.showMessageBox(focusedWindow, {
-        title: 'Unimplemented',
-        message: `${ipcName} callback NYI`,
-      });
+      void dialog.showMessageBox(focusedWindow, dialogOptions);
     } else {
-      void dialog.showMessageBox({
-        title: 'Unimplemented',
-        message: `${ipcName} callback NYI`,
-      });
+      void dialog.showMessageBox(dialogOptions);
     }
   }
 

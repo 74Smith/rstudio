@@ -412,7 +412,6 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
       <menu label="_Build">
          <cmd refid="devtoolsLoadAll"/>
          <cmd refid="buildAll"/>
-         <cmd refid="rebuildAll"/>
          <cmd refid="cleanAll"/>
          <separator/>
          <cmd refid="serveQuartoSite"/>
@@ -593,6 +592,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
             <cmd refid="showRequestLog"/>
             <cmd refid="showLogFiles"/>
             <cmd refid="showGpuDiagnostics"/>
+            <cmd refid="showA11yDiagnostics"/>
             <cmd refid="updateCredentials"/>
             <cmd refid="diagnosticsReport"/>
             <cmd refid="openDeveloperConsole"/>
@@ -1707,7 +1707,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         buttonLabel="Add"
         menuLabel="Find and Add Next"
         context="editor"
-        desc="Find and add next occurence"/>
+        desc="Find and add next occurrence"/>
 
    <cmd id="findAll"
         label="Find All"
@@ -1719,7 +1719,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         menuLabel="_Find..."/>
 
    <cmd id="findNext"
-        label="Find Next Occurence"
+        label="Find Next Occurrence"
         buttonLabel="Next"
         menuLabel="Find _Next"
         desc="Find next occurrence"
@@ -1727,7 +1727,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         rebindable="false"/>
 
    <cmd id="findPrevious"
-        label="Find Previous Occurence"
+        label="Find Previous Occurrence"
         buttonLabel="Prev"
         menuLabel="Find Pre_vious"
         desc="Find previous occurrence"
@@ -1753,6 +1753,12 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
    <cmd id="findInFiles"
         menuLabel="Find _in Files..."
         windowMode="main"/>
+
+   <cmd id="refreshFindInFiles"
+        windowMode="main"
+        buttonLabel=""
+        menuLabel="_Refresh Find in Files"
+        desc="Refresh Find in Files results"/>
 
    <cmd id="fold"
         label="Collapse Fold"
@@ -3581,17 +3587,10 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         rebindable="false"/>
 
    <cmd id="buildAll"
-        label="Install and Restart"
-        buttonLabel="Install and Restart"
-        menuLabel="_Install and Restart"
+        label="Install Package"
+        buttonLabel="Install"
+        menuLabel="_Install Package"
         desc="Install the package and restart R"
-        windowMode="main"
-        context="packageDevelopment"/>
-
-   <cmd id="rebuildAll"
-        label="Clean and Rebuild"
-        menuLabel="Clean and _Rebuild"
-        desc="Clean previous output and rebuild all"
         windowMode="main"
         context="packageDevelopment"/>
 
@@ -3637,7 +3636,8 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         menuLabel="_Test Package"
         desc="Run tests for package"
         windowMode="background"
-        context="packageDevelopment"/>
+        context="packageDevelopment"
+        buttonLabel= "Test"/>
 
    <cmd id="testTestthatFile"
         label="Run testthat Tests"
@@ -3945,6 +3945,11 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
 
    <cmd id="showGpuDiagnostics"
         menuLabel="Show _GPU Diagnostics"
+        rebindable="false"
+        context="diagnostics"/>
+
+   <cmd id="showA11yDiagnostics"
+        menuLabel="Show _Accessibility Diagnostics"
         rebindable="false"
         context="diagnostics"/>
 

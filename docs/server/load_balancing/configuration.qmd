@@ -18,10 +18,11 @@ There are several requirements for nodes within RStudio clusters:
    all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with RStudio
   Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
 
-
 6.  An explicit server-wide shared storage path also must be defined. See the [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) section for additional details.
 
 7.  RStudio must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for RStudio to write important cross-node state. If you have previously run RStudio with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
+
+8. When using Launcher Sessions, see additional requirements under [Launcher Considerations].
 
 ### Defining The Cluster
 
@@ -166,6 +167,32 @@ For convenience, this path will often be located on the same volume used for sha
 If you are running RStudio Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from Workbench nodes other than where their sessions were initiated.
 
 For more information, see [RStudio Workbench Integration](../job_launcher/configuration.html#rstudio-workbench-integration).
+
+#### Local Launcher Plugin
+
+When the Job Launcher is configured to use Local sessions, RStudio Workbench chooses the server to start the session using the configured load balancing strategy.
+
+::: {.callout-note}
+Note that currently VS Code and Jupyter sessions are not counted when balancing by sessions with Local Launcher Sessions.
+:::
+
+Follow these additional steps to configure load balancing with Local Launcher Sessions:
+
+1. Ensure that each cluster node has a unique hostname.
+
+2. Set the `scratch-path` attribute in `launcher.conf` to the path of a network shared directory that's writable by the rstudio-server user. This directory is used by different launcher instances to share cluster and job information.
+
+3. Ensure that individual servers in the cluster can reach each other by their configured ip-addresses. You can see the list of addresses used by the Job Launcher for one cluster member to route requests to sessions running on another by looking in the `Local/jobs` sub-directory of the `scratch-path`. As each launcher instance is started, it creates a sub-directory of the `jobs` directory using its hostname. Inside of that directory, it creates a file called `addrs` that contains the list of ip-addresses found that for that host. Make sure that at least one ip-address in that list can be used by other nodes in the cluster.
+
+4. Ensure the following ports are open to allow the exchange of session metadata, proxying requests between rservers, the launcher servers, and sessions started by the local launcher plugin:
+
+* The rserver port (configured in `rserver.conf` with `www-port`)
+* The launcher server port (configured in `launcher.conf` with the `port` value in the `[server]` section)
+* The port range defined by linux in the file: `/proc/sys/net/ipv4/ip_local_port_range` as used by sessions started by the launcher.
+
+5. If you have enabled SSL for the Job Launcher with `launcher-use-ssl=1` in `launcher.conf`, make sure the SSL certificate for each launcher node uses the list of cluster ip-addresses in its Subject Alternative Names field. Currently the Job Launcher only uses ip-addresses to connect to each node in the cluster and so certificate verification will not work using hostnames.
+
+For more information, see the [Local Plugin](https://docs.rstudio.com/job-launcher/{{< var version >}}/local.html) section of the Job Launcher documentation.
 
 ### File Locking
 

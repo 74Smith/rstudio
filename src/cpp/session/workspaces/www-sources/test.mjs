@@ -1,0 +1,39 @@
+import { exec } from 'child_process'
+
+const runTests = async() => {
+  const outputRaw = await new Promise(resolve => {
+    exec('./node_modules/.bin/jest --ci --json', (err, stdout) => {
+      resolve(stdout)
+    })
+  })
+
+  if (!outputRaw) {
+    process.stderr.write('\n\tjest did not output test information\n\n')
+    process.exit(1)
+  }
+
+  try {
+    const output = JSON.parse(outputRaw)
+    if (output.numFailedTestSuites || output.numFailedTests) {
+      process.stderr.write(`${output.numFailedTests} test${output.numFailedTest > 1 ? 's' : ''} failed:\n`)
+      for (const result of output.testResults) {
+        for (const assertion of result.assertionResults) {
+          if (assertion.status.toLowerCase() === 'failed') {
+            process.stderr.write(`\n\t- ${assertion.fullName}\n`)
+            process.stderr.write(`\t\x1B[;31m${assertion.failureMessages.join('\n')}\x1B[;m\n`)
+          }
+        }
+      }
+      process.exit(1)
+    }
+  } catch (err) {
+    process.stderr.write('\n\tjest output was not JSON\n\n')
+    process.exit(1)
+  }
+
+  process.stdout.write('\n\t\x1B[;32mall tests passed\x1B[;m\n\n')
+  process.exit(0)
+}
+
+process.stdout.write('\nrunning homepage tests...\n')
+runTests()

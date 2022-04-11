@@ -13,11 +13,10 @@
  *
  */
 
-import path from 'path';
+import path, { join } from 'path';
 
 import { execSync, spawnSync } from 'child_process';
-import { dialog } from 'electron';
-import { existsSync } from 'fs';
+import { existsSync, readdirSync } from 'fs';
 import { EOL } from 'os';
 
 import { Environment, getenv, setenv, setVars } from '../core/environment';
@@ -26,6 +25,11 @@ import { logger } from '../core/logger';
 import { Err, success, safeError } from '../core/err';
 import { ChooseRModalWindow } from '..//ui/widgets/choose-r';
 import { createStandaloneErrorDialog } from './utils';
+import { t } from 'i18next';
+
+import { ElectronDesktopOptions } from './preferences/electron-desktop-options';
+import { FilePath } from '../core/file-path';
+import { dialog } from 'electron';
 
 let kLdLibraryPathVariable: string;
 if (process.platform === 'darwin') {
@@ -42,8 +46,8 @@ interface REnvironment {
 }
 
 function showRNotFoundError(error?: Error): void {
-  const message = error?.message ?? 'Could not locate an R installation on the system.';
-  void createStandaloneErrorDialog('R not found', message);
+  const message = error?.message ?? t('detectRTs.couldNotLocateAnRInstallationOnTheSystem') ?? '';
+  void createStandaloneErrorDialog(t('detectRTs.rNotFound'), message);
 }
 
 function executeCommand(command: string): Expected<string> {
@@ -55,34 +59,77 @@ function executeCommand(command: string): Expected<string> {
   }
 }
 
-export async function promptUserForR(): Promise<Expected<string | null>> {
-  // nothing to do if RSTUDIO_WHICH_R is set
-  const rstudioWhichR = getenv('RSTUDIO_WHICH_R');
-  if (rstudioWhichR) {
-    return ok(rstudioWhichR);
+export async function promptUserForR(platform = process.platform): Promise<Expected<string | null>> {
+  
+  if (platform === 'win32') {
+
+    const desktop = await import('../native/desktop.node');
+
+    const showUi =
+      getenv('RSTUDIO_DESKTOP_PROMPT_FOR_R').length !== 0 ||
+      desktop.isCtrlKeyDown();
+
+    if (!showUi) {
+
+      // nothing to do if RSTUDIO_WHICH_R is set
+      const rstudioWhichR = getenv('RSTUDIO_WHICH_R');
+      if (rstudioWhichR) {
+        return ok(rstudioWhichR);
+      }
+
+      // if the user selected a version of R previously, then use it
+      const rstudioSavedPath = ElectronDesktopOptions().rBinDir();
+      if (rstudioSavedPath) {
+        return ok(rstudioSavedPath);
+      }
+
+    }
+
+    // discover available R installations
+    const rInstalls = findRInstallationsWin32();
+    if (rInstalls.length === 0) {
+      return err();
+    }
+
+    // ask the user what version of R they'd like to use
+    const chooseRDialog = new ChooseRModalWindow(rInstalls);
+    const [data, error] = await chooseRDialog.showModal();
+    if (error) {
+      return err(error);
+    }
+
+    // if path is null, the operation was cancelled
+    if (data == null) {
+      return ok(null);
+    }
+
+    // save the stored version of R
+    const path = data.binaryPath as string;
+    ElectronDesktopOptions().setRBinDir(path);
+
+    // if the user has changed the default rendering engine,
+    // then we'll need to ask them to restart RStudio now
+    const enginePref = ElectronDesktopOptions().renderingEngine() || 'auto';
+    const engineValue = data.renderingEngine || 'auto';
+    if (enginePref !== engineValue) {
+      ElectronDesktopOptions().setRenderingEngine(engineValue);
+      dialog.showMessageBoxSync({
+        title: t('chooseRDialog.renderingEngineChangedTitle'),
+        message: t('chooseRDialog.renderingEngineChangedMessage'),
+        type: 'info',
+      });
+
+      // TODO: It'd be nice if we could use app.relaunch(), but that doesn't
+      // seem to do what we want it to?
+      return ok(null);
+    }
+
+    // set RSTUDIO_WHICH_R to signal which version of R to be used
+    setenv('RSTUDIO_WHICH_R', path);
+    return ok(path);
   }
 
-  // discover available R installations
-  const rInstalls = findRInstallationsWin32();
-  if (rInstalls.length === 0) {
-    return err();
-  }
-
-  // ask the user what version of R they'd like to use
-  const dialog = new ChooseRModalWindow(rInstalls);
-  const [path, error] = await dialog.showModal();
-  if (error) {
-    return err(error);
-  }
-
-  // if path is null, the operation was cancelled
-  if (path == null) {
-    return ok(null);
-  }
-
-  // set RSTUDIO_WHICH_R to signal which version of R to be used
-  setenv('RSTUDIO_WHICH_R', path);
-  return ok(path);
+  return err(new Error('This window can only be opened on Windows'));
 }
 
 /**
@@ -92,18 +139,18 @@ export async function promptUserForR(): Promise<Expected<string | null>> {
  * // (for example, R_HOME) and other platform-specific work required
  * for R to launch.
  */
-export function prepareEnvironment(): Err {
+export function prepareEnvironment(rPath?: string): Err {
   try {
-    return prepareEnvironmentImpl();
+    return prepareEnvironmentImpl(rPath);
   } catch (error: unknown) {
     logger().logError(error);
     return safeError(error);
   }
 }
 
-function prepareEnvironmentImpl(): Err {
+function prepareEnvironmentImpl(rPath?: string): Err {
   // attempt to detect R environment
-  const [rEnvironment, error] = detectREnvironment();
+  const [rEnvironment, error] = detectREnvironment(rPath);
   if (error) {
     showRNotFoundError(error);
     return error;
@@ -128,12 +175,17 @@ function prepareEnvironmentImpl(): Err {
   return success();
 }
 
-function detectREnvironment(): Expected<REnvironment> {
+function detectREnvironment(rPath?: string): Expected<REnvironment> {
   // scan for R
-  const [R, scanError] = scanForR();
+  const [R, scanError] = rPath ? ok(rPath) : scanForR();
   if (scanError) {
     showRNotFoundError();
     return err(scanError);
+  }
+
+  let rExecutable = new FilePath(R);
+  if (rExecutable.isDirectory()) {
+    rExecutable = rExecutable.completeChildPath(process.platform === 'win32' ? 'R.exe' : 'R');
   }
 
   // generate small script for querying information about R
@@ -143,10 +195,11 @@ function detectREnvironment(): Expected<REnvironment> {
   R.home("doc"),
   R.home("include"),
   R.home("share"),
+  paste(R.version$crt, collapse = ""),
   Sys.getenv("${kLdLibraryPathVariable}")
 ))`;
 
-  const result = spawnSync(R, ['--vanilla', '-s'], {
+  const result = spawnSync(rExecutable.getAbsolutePath(), ['--vanilla', '-s'], {
     encoding: 'utf-8',
     input: rQueryScript,
   });
@@ -156,7 +209,7 @@ function detectREnvironment(): Expected<REnvironment> {
   }
 
   // unwrap query results
-  const [rVersion, rHome, rDocDir, rIncludeDir, rShareDir, rLdLibraryPath] = result.stdout.split(EOL);
+  const [rVersion, rHome, rDocDir, rIncludeDir, rShareDir, rRuntime, rLdLibraryPath] = result.stdout.split(EOL);
 
   // put it all together
   return ok({
@@ -167,6 +220,7 @@ function detectREnvironment(): Expected<REnvironment> {
       R_DOC_DIR: rDocDir,
       R_INCLUDE_DIR: rIncludeDir,
       R_SHARE_DIR: rShareDir,
+      R_RUNTIME: rRuntime,
     },
     ldLibraryPath: rLdLibraryPath,
   });
@@ -199,8 +253,9 @@ function scanForRPosix(): Expected<string> {
   // otherwise, look in some hard-coded locations
   const defaultLocations = ['/opt/local/bin/R', '/usr/local/bin/R', '/usr/bin/R'];
 
-  // also check framework directory for macOS
+  // also check framework directory and homebrew ARM locations for macOS
   if (process.platform === 'darwin') {
+    defaultLocations.push('/opt/homebrew/bin/R');
     defaultLocations.push('/Library/Frameworks/R.framework/Resources/bin/R');
   }
 
@@ -215,8 +270,8 @@ function scanForRPosix(): Expected<string> {
   return err();
 }
 
-function findRInstallationsWin32() {
-  const rInstallations: string[] = [];
+function findRInstallationsWin32(): string[] {
+  const rInstallations = new Set<string>();
 
   // list all installed versions from registry
   const keyName = 'HKEY_LOCAL_MACHINE\\SOFTWARE\\R-Core';
@@ -224,7 +279,7 @@ function findRInstallationsWin32() {
   const [output, error] = executeCommand(regQueryCommand);
   if (error) {
     logger().logError(error);
-    return rInstallations;
+    return Array.from(rInstallations.values());
   }
 
   // parse the actual path from the output
@@ -234,12 +289,30 @@ function findRInstallationsWin32() {
     if (match != null) {
       const rInstallation = match[1];
       if (isValidInstallationWin32(rInstallation)) {
-        rInstallations.push(rInstallation);
+        rInstallations.add(rInstallation);
       }
     }
   }
 
-  return rInstallations;
+  // look for R installations in some common locations
+  const commonLocations = ['C:/R', `${getenv('ProgramFiles')}/R`, `${getenv('ProgramFiles(x86)')}/R`];
+  for (const location of commonLocations) {
+    // nothing to do if it doesn't exist
+    if (!existsSync(location)) {
+      continue;
+    }
+
+    // read directories and check if they're valid R installations
+    const rDirs = readdirSync(location, { encoding: 'utf-8' });
+    for (const rDir of rDirs) {
+      const path = join(location, rDir);
+      if (isValidInstallationWin32(path)) {
+        rInstallations.add(path);
+      }
+    }
+  }
+
+  return Array.from(rInstallations.values());
 }
 
 function isValidInstallationWin32(installPath: string): boolean {

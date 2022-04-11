@@ -15,6 +15,7 @@
 
 import React from 'react';
 import './server-pro.css';
+import './launcher-ui.css';
 import './themes.css';
 import './bootstrap-legacy-icons.css';
 import './bootstrap-icons-1.5.0/bootstrap-icons.css';

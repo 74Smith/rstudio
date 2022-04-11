@@ -27,7 +27,7 @@ import Job from './Job';
 import LaunchModal from './LaunchModal';
 import SessionInfo, { ISessionInfoProps } from './SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
-import Model, { LoadModelEvent } from './client/Model';
+import Model, { LoadModelEvent, FoundAbnormalExitsEvent } from './client/Model';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
@@ -36,6 +36,7 @@ import SessionTutorial from './SessionTutorial';
 import { Alerts, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
+import { showAbnormalExitsAlert } from './AbnormalExits';
 
 interface IHomepageProps {
    display: DisplayModel;
@@ -112,6 +113,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        });
        this.setState({ sessions: sortedSessions });
      });
+
+     props.remote.addEventListener('found-abnormal-exits', evt => {
+       const jobs = (evt as FoundAbnormalExitsEvent).jobs;
+       showAbnormalExitsAlert(jobs);
+     });
    }
 
    private getSessionIDs(sessions = this.state.sessions): ISessionMap[] {
@@ -137,7 +143,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      const onRelabel = () => this.relabelSession(sessionID);
      const onSuspend = () => this.suspendSessions([ sessionID ]);
      const quit = () => this.shutdownSessions([ sessionID ]);
-     const nav = () => this.navigateSession(session);
+     const nav = (session: ISession, newTab?: boolean) => this.navigateSession(session, newTab);
      const info = () => this.sessionInfo(session);
      return (
        <Session
@@ -781,7 +787,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      return !session.workbench || session.workbench === 'RStudio';
    }
 
-   private navigateSession(session: ISession): void {
+   private navigateSession(session: ISession, newTab =  false): void {
      // In the case of RStudio sessions we need to check whether
      // the session needs to be resumed
      if (session.workbench === 'RStudio' && this.props.display.model.launcher_sessions) {
@@ -795,7 +801,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              this.launchModal?.current?.resumeSession(session);
            } else if (session.url) {
              // open the session otherwise 
-             window.location.assign(session.url);
+             if (newTab) {
+               window.open(session.url, '_blank');
+             } else {
+               window.location.assign(session.url);
+             }
            }
          },
          (error: string) => {
@@ -805,7 +815,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      } else if (session.url) {
        // non-launcher sessions don't have a "resume" function, so just
        // navigate directly to the url. This includes VSCode and Jupyter
-       window.location.assign(session.url);
+       if (newTab) {
+         window.open(session.url, '_blank');
+       } else {
+         window.location.assign(session.url);
+       }
      } else if (!session.url) {
        alertError('Session Navigation Error', `Session "${session.display_name}" does not have a url.`);
      }

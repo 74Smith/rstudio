@@ -10,6 +10,13 @@ project (RSERVER_ACTIVATION)
 find_package(TargetArch REQUIRED)
 target_architecture(TARGET_ARCHITECTURE)
 
+# override for aarch64
+if(TARGET_ARCHITECTURE STREQUAL "unknown")
+   if(UNAME_M STREQUAL "aarch64")
+      set(TARGET_ARCHITECTURE "aarch64")
+   endif()
+endif()
+
 # determine platform
 if(UNIX)
    if(NOT APPLE)

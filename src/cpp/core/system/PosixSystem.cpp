@@ -566,7 +566,7 @@ namespace {
 // worst case scenario - close all file descriptors possible
 // this can be EXTREMELY slow when max fd is set to a high value
 // note: this conditional should actually never be true
-// as all linux systems have /proc/self - this is perserved in the codebase
+// as all linux systems have /proc/self - this is preserved in the codebase
 // as a remainder of what was being done in the recent past
 Error closeFileDescriptorsFrom(int fdStart)
 {
@@ -2398,11 +2398,34 @@ bool isUserNotFoundError(const Error& error)
    return error == systemError(boost::system::errc::permission_denied, ErrorLocation());
 }
 
-Error userBelongsToGroup(const User& user,
-                         const std::string& groupName,
-                         bool* pBelongs)
+Error userBelongsToGroupViaGroupList(const User& user,
+                                     const std::string& groupName,
+                                     bool* pBelongs)
 {
    *pBelongs = false; // default to not found
+
+   // get a list of the user's groups
+   std::vector<group::Group> groups;
+   Error error = group::userGroups(user.getUsername(), &groups);
+   if (error)
+      return error;
+
+   // scan the user's groups to see if they are a member of the target group
+   *pBelongs = std::find_if(groups.begin(),
+                            groups.end(),
+                            [&](const group::Group& group)
+                            { return group.name == groupName; }) != groups.end();
+
+   return Success();
+}
+
+Error userBelongsToGroupViaGroupName(const User& user,
+                                     const std::string& groupName,
+                                     bool* pBelongs)
+{
+   *pBelongs = false; // default to not found
+
+   // fetch the group by its name
    group::Group group;
    Error error = group::groupFromName(groupName, &group);
    if (error)
@@ -2413,7 +2436,7 @@ Error userBelongsToGroup(const User& user,
    {
       *pBelongs = true;
    }
-   // else scan the list of member names for this user
+   // else scan the list of group members looking for this user
    else
    {
       *pBelongs = std::find(group.members.begin(),
@@ -2425,6 +2448,42 @@ Error userBelongsToGroup(const User& user,
 }
 
 
+// first try to get the user's groups via getgrouplist. we prefer this to
+// fetching information about the group to test membership because
+// this can fail in the case where SSSD group member data is disabled
+// via ignore_group_members (see https://jhrozek.fedorapeople.org/sssd/1.9.91/man/sssd.conf.5.html)
+//
+// we fallback to the old implementation if this method did not yield a positive result
+// to ensure backwards compatibility in existing customer environments. however,
+// group member enumeration of large groups is expensive and this has been known
+// to be slow in some environments.
+//
+// if the first try fails via getgrouplist, we hold the error and attempt
+// the old implementation before returning. if both calls fail, we return the first error
+Error userBelongsToGroup(const User& user,
+                         const std::string& groupName,
+                         bool* pBelongs)
+{
+   *pBelongs = false; // default to not found
+
+   // first we try to use the getgrouplist(3) implementation to determine
+   // if the user is a member of the target groupName.
+   Error groupListError = userBelongsToGroupViaGroupList(user, groupName, pBelongs);
+
+   // if there was no error, then we can return early.
+   // otherwise, we fallback to the legacy implementation
+   if (!groupListError)
+      return Success();
+
+   // next we try to lookup the target group using the getgrnam_r(3) implementation
+   Error groupNameError = userBelongsToGroupViaGroupName(user, groupName, pBelongs);
+
+   // if both attempts fail, return the first error we encountered
+   if (groupNameError)
+      return groupListError;
+
+   return Success();
+}
 
 /////////////////////////////////////////////////////////////////////
 //
@@ -2444,11 +2503,39 @@ bool effectiveUserIsRoot()
 Error temporarilyDropPriv(const std::string& newUsername,
                           bool chownLogDir)
 {
+   return temporarilyDropPriv(newUsername, std::string(), chownLogDir);
+}
+
+Error temporarilyDropPriv(const std::string& newUsername,
+                          const std::string& newGroupname,
+                          bool chownLogDir)
+{
    // get user info
    User user;
    Error error = User::getUserFromIdentifier(newUsername, user);
    if (error)
       return error;
+
+   // get group info if one was provided
+   boost::optional<GidType> groupOpt;
+   if (!newGroupname.empty())
+   {
+      // verify that the user is a member of the provided group
+      bool belongs = false;
+      error = userBelongsToGroup(user, newGroupname, &belongs);
+      if (error)
+         return error;
+
+      if (!belongs)
+         return systemError(boost::system::errc::permission_denied, ERROR_LOCATION);
+
+      group::Group group;
+      error = group::groupFromName(newGroupname, &group);
+      if (error)
+         return error;
+
+      groupOpt = group.groupId;
+   }
 
    // before changing the process user, ensure it becomes the new
    // owner of any file logs so we can ensure that we can keep writing to them
@@ -2457,7 +2544,7 @@ Error temporarilyDropPriv(const std::string& newUsername,
    // can create new log files after giving up root privilege
    core::log::refreshAllLogDestinations(core::log::RefreshParams{ user, chownLogDir });
 
-   return posix::temporarilyDropPrivileges(user);
+   return posix::temporarilyDropPrivileges(user, groupOpt);
 }
 
 Error restorePriv()
@@ -2470,13 +2557,41 @@ Error restorePriv()
 
 Error permanentlyDropPriv(const std::string& newUsername)
 {
+   return permanentlyDropPriv(newUsername, std::string());
+}
+
+Error permanentlyDropPriv(const std::string& newUsername, const std::string& newGroupname)
+{
    // get user info
    User user;
    Error error = User::getUserFromIdentifier(newUsername, user);
    if (error)
       return error;
 
-   // Refresh the destinations without providing a user since we are have the parent processes's file destinations 
+   // get group info if one was provided
+   boost::optional<GidType> groupOpt;
+   if (!newGroupname.empty())
+   {
+      // verify that the user is a member of the provided group
+      bool belongs = false;
+      error = userBelongsToGroup(user, newGroupname, &belongs);
+      if (error)
+         return error;
+
+      if (!belongs)
+         return systemError(boost::system::errc::permission_denied, ERROR_LOCATION);
+
+      group::Group group;
+      error = group::groupFromName(newGroupname, &group);
+      if (error)
+         return error;
+
+      groupOpt = group.groupId;
+   }
+
+   GidType targetGID = groupOpt.value_or(user.getGroupId());
+
+   // Refresh the destinations without providing a user since we are have the parent processes's file destinations
    // and don't want to change the ownership of the log files to newUsername. We do still want to make sure we are set up to log in case
    // there are errors before we call ::execve - in particular, for syslog
    core::log::refreshAllLogDestinations();
@@ -2485,17 +2600,22 @@ Error permanentlyDropPriv(const std::string& newUsername)
    errno = 0;
 
    // supplemental group list
+   // NOTE: We are intentionally specifying the user's primary group here
+   // regardless of whether an alternate group is provided. This so all of
+   // the user's groups are maintained for the new process. Initializing
+   // with the alternate group results in the process running with only a single
+   // group.
    if (::initgroups(user.getUsername().c_str(), user.getGroupId()) < 0)
       return systemError(errno, ERROR_LOCATION);
 
    // set group
-   if (::setresgid(user.getGroupId(), user.getGroupId(), user.getGroupId()) < 0)
+   if (::setresgid(targetGID, targetGID, targetGID) < 0)
       return systemError(errno, ERROR_LOCATION);
    // verify
    gid_t rgid, egid, sgid;
    if (::getresgid(&rgid, &egid, &sgid) < 0)
       return systemError(errno, ERROR_LOCATION);
-   if (rgid != user.getGroupId() || egid != user.getGroupId() || sgid != user.getGroupId())
+   if (rgid != targetGID || egid != targetGID || sgid != targetGID)
       return systemError(EACCES, ERROR_LOCATION);
 
    // set user
@@ -2515,11 +2635,12 @@ Error permanentlyDropPriv(const std::string& newUsername)
 // privilege manipulation for systems that don't support setresuid/getresuid
 #else
 
-namespace {
-   uid_t s_privUid;
+Error permanentlyDropPriv(const std::string& newUsername)
+{
+   return permanentlyDropPriv(newUsername, std::string());
 }
 
-Error permanentlyDropPriv(const std::string& newUsername)
+Error permanentlyDropPriv(const std::string& newUsername, const std::string& newGroupname)
 {
    // clear error state
    errno = 0;
@@ -2530,15 +2651,43 @@ Error permanentlyDropPriv(const std::string& newUsername)
    if (error)
       return error;
 
+   // get group info if one was provided
+   boost::optional<GidType> groupOpt;
+   if (!newGroupname.empty())
+   {
+      // verify that the user is a member of the provided group
+      bool belongs = false;
+      error = userBelongsToGroup(user, newGroupname, &belongs);
+      if (error)
+         return error;
+
+      if (!belongs)
+         return systemError(boost::system::errc::permission_denied, ERROR_LOCATION);
+
+      group::Group group;
+      error = group::groupFromName(newGroupname, &group);
+      if (error)
+         return error;
+
+      groupOpt = group.groupId;
+   }
+
+   GidType targetGID = groupOpt.value_or(user.getGroupId());
+
    // supplemental group list
+   // NOTE: We are intentionally specifying the user's primary group here
+   // regardless of whether an alternate group is provided. This so all of
+   // the user's groups are maintained for the new process. Initializing
+   // with the alternate group results in the process running with only a single
+   // group.
    if (::initgroups(user.getUsername().c_str(), user.getGroupId()) < 0)
       return systemError(errno, ERROR_LOCATION);
 
    // set group
-   if (::setregid(user.getGroupId(), user.getGroupId()) < 0)
+   if (::setregid(targetGID, targetGID) < 0)
       return systemError(errno, ERROR_LOCATION);
    // verify
-   if (::getgid() != user.getGroupId() || ::getegid() != user.getGroupId())
+   if (::getgid() != targetGID || ::getegid() != targetGID)
       return systemError(EACCES, ERROR_LOCATION);
 
    // set user
@@ -2562,4 +2711,3 @@ Error restoreRoot()
 } // namespace system
 } // namespace core
 } // namespace rstudio
-

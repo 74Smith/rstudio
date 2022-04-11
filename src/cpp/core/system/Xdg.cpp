@@ -99,7 +99,7 @@ FilePath resolveXdgDir(
    std::string env = getenv(rstudioEnvVar);
    if (env.empty())
    {
-      // The RStudio environment variable specifices the final path; if it isn't
+      // The RStudio environment variable specifies the final path; if it isn't
       // set we will need to append "rstudio" to the path later.
       finalPath = false;
       env = getenv(xdgEnvVar);
@@ -124,7 +124,7 @@ FilePath resolveXdgDir(
       else
       {
          LOG_ERROR_MESSAGE("Unable to retrieve app settings path. HRESULT:  " +
-                           safe_convert::numberToString(hr));
+                           safe_convert::numberToHexString(hr));
       }
 
       // Free memory if allocated

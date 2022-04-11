@@ -55,17 +55,24 @@ if [[ -z $TABLES ]]; then
     echo "Empty SQLite database, nothing to migrate, done"
     exit 0
 fi
+ 
+# First & Second sed: Allow running the PostgreSQL CreateTables file 
+# Third sed: PRAGMAs are specific to SQLite3.
+# Fourth & Fifth sed: postgres has booleans but the default is FALSE not zero.
+# Sixth sed: Let CreateTables.postgresql insert the schema version
+sqlite3 $SQLITE_DB_PATH .dump | \
+    sed "s/CREATE TABLE/CREATE TABLE IF NOT EXISTS/ig" | \
+    sed "s/CREATE INDEX/CREATE INDEX IF NOT EXISTS/ig" | \
+    sed '/PRAGMA/d' | \
+    sed -E "s/(boolean\s+.*?DEFAULT\s+)([01])/\1'\2'/ig" | \
+    sed -E "s/(INSERT\s+INTO\s+licensed_users\s+[^,]+,\s*)([01])(([^,]*,){2}\s*)([01])/\1'\2'\3'\5'/ig" | \
+    sed '/INSERT INTO schema_version/d' \
+    > $SQLITE_DUMP_FILE
 
-sqlite3 $SQLITE_DB_PATH .dump > $SQLITE_DUMP_FILE
 if [[ $? -ne 0 ]]; then
     echo "Failed to dump the SQLite database, stopping"
     exit 1
 fi
-
-# PRAGMAs are specific to SQLite3.
-sed -i '/PRAGMA/d' $SQLITE_DUMP_FILE
-# Convert column types.
-sed -i 's/boolean/smallint/ig' $SQLITE_DUMP_FILE # postgres has booleans but the default is FALSE not zero.
 
 # check if there are users in the database and if so ask for confirmation
 function confirm {
@@ -109,18 +116,20 @@ if [[ ! -z $NEWDB ]]; then
 else
     confirm
     echo "Dropping all RStudio tables from the '$PG_DB_NAME' database"
-    while read table_name; do
-        executePsql -c "DROP TABLE IF EXISTS $table_name;" 2>&1 >> $LOGFILE
-        if [[ $? -ne 0 ]]; then
-            echo "Failed to drop the table '$table_name', stopping"
-            rm $SQLITE_DUMP_FILE
-            exit 1
-        fi
-    done <<< "$TABLES"
+    executePsql -f "${CMAKE_INSTALL_PREFIX}/db/DropTables.postgresql" 2>&1 >> $LOGFILE
+    if [[ $? -ne 0 ]]; then
+        echo "Failed to drop tables, stopping"
+        rm $SQLITE_DUMP_FILE
+        exit 1
+    fi
 fi
 
+# Now that we've dropped all the tables, run the CreateTables script for PostgreSQL.
+executePsql -f "${CMAKE_INSTALL_PREFIX}/db/CreateTables.postgresql" 2>&1 >> $LOGFILE
+
+# Proceed with importing the data
 echo "Importing RStudio tables from SQLite into the PostreSQL database '$PG_DB_NAME'"
-executePsql < $SQLITE_DUMP_FILE 2>&1 >> $LOGFILE
+executePsql -f "$SQLITE_DUMP_FILE" 2>&1 >> $LOGFILE
 if [[ $? -ne 0 ]]; then
     echo "Failed to load SQLite database from '$(realpath $SQLITE_DUMP_FILE)', stopping"
     echo "DUMP FILE:" >> $LOGFILE
@@ -130,40 +139,6 @@ if [[ $? -ne 0 ]]; then
     exit 1
 fi
 rm $SQLITE_DUMP_FILE
-
-echo "Adjust RStudio tables type for the '$PG_DB_NAME' database"
-# Use Postgres booleans - first generate the SQL for:
-# - Dropping the default 0 from columns
-DROP_DEFAULT_SQL=$(executePsql -A -t -c "select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' DROP DEFAULT;' from information_schema.columns where data_type='smallint' and table_schema='public' and column_default='0';")
-# - Then alter the type (columns with or without defaults)
-ALTER_TYPE_SQL=$(executePsql -A -t -c "select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' TYPE boolean USING CASE WHEN '||column_name||'=0 THEN FALSE ELSE TRUE END;' from information_schema.columns where data_type='smallint' and table_schema='public';")
-# - Then set back the default to false
-ADD_DEFAULT_SQL=$(executePsql -A -t -c "select 'ALTER TABLE '||table_name||' ALTER COLUMN '||column_name||' SET DEFAULT FALSE;' from information_schema.columns where data_type='smallint' and table_schema='public' and column_default='0';")
-
-# Now execute the SQL in the proper order (one table at a time)
-while read DROP_DEFAULT_STM; do
-    executePsql -c "$DROP_DEFAULT_STM" 2>&1 >> $LOGFILE
-    if [[ $? -ne 0 ]]; then
-        echo "Failed to adjust table types (#1), stopping"
-        exit 1
-    fi
-done <<< "$DROP_DEFAULT_SQL"
-
-while read ALTER_TYPE_STM; do
-    executePsql -c "$ALTER_TYPE_STM" 2>&1 >> $LOGFILE
-    if [[ $? -ne 0 ]]; then
-        echo "Failed to adjust table types (#2), stopping"
-        exit 1
-    fi
-done <<< "$ALTER_TYPE_SQL"
-
-while read ADD_DEFAULT_STM; do
-    executePsql -c "$ADD_DEFAULT_STM" 2>&1 >> $LOGFILE
-    if [[ $? -ne 0 ]]; then
-        echo "Failed to adjust table types (#3), stopping"
-        exit 1
-    fi
-done <<< "$ADD_DEFAULT_SQL"
 
 # Final sanity check
 VERIFIED=1

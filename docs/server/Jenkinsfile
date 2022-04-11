@@ -16,16 +16,16 @@ properties([
                 ])
 ])
 
-def jenkins_user_build_args() {
-  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
-  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
-}
-
 def prepareWorkspace(){ // accessory to clean workspace and checkout
   step([$class: 'WsCleanup'])
   checkout scm
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
+}
+
+def jenkins_user_build_args() {
+  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
 }
 
 // make a nicer slack message
@@ -37,7 +37,7 @@ try {
         node('docker') {
           stage('prepare ws/container') {
             prepareWorkspace()
-            container = pullBuildPush(image_name: 'jenkins/ide-docs', docker_context: 'docs/server/', build_args: jenkins_user_build_args())
+            container = pullBuildPush(image_name: 'jenkins/ide-docs', docker_context: 'docs/', build_args: jenkins_user_build_args(), retry_image_pull: 5)
           }
           stage('build docs') {
             container.inside() {
@@ -52,8 +52,10 @@ try {
             }
           }
           stage('upload docs') {
-            sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro/${rstudioVersion}/"
-            sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro/latest/"
+            retry(5) {
+              sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro/${rstudioVersion}/"
+              sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro/latest/"
+            }
           }
         }
         sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"

@@ -35,6 +35,7 @@
 #include "../ServerLoginPages.hpp"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace server {
@@ -109,7 +110,7 @@ void signIn(const core::http::Request& request,
    }
 
    // re-use existing cookie refreshing its expiration or set new if not present
-   std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+   std::string csrfToken = core::http::getCSRFTokenCookie(request);
    csrfToken = core::http::setCSRFTokenCookie(request,
                                               getCookieExpiry(false),
                                               csrfToken,
@@ -138,6 +139,18 @@ bool validateSignIn(const core::http::Request& request,
 
 ErrorType checkUser(const std::string& username, bool authenticated)
 {
+   if (!authenticated) {
+      LOG_DEBUG_MESSAGE("Failed to authenticate username: " + username);
+      // register failed login with monitor
+      using namespace monitor;
+      client().logEvent(Event(kAuthScope,
+                              kAuthLoginFailedEvent,
+                              "",
+                              username));
+
+      return kErrorInvalidLogin;
+   }
+
    // ensure user is valid
    if (!server::auth::validateUser(username))
    {
@@ -190,17 +203,6 @@ ErrorType checkUser(const std::string& username, bool authenticated)
                               username));
 
       return kErrorUserLicenseLimitReached;
-   }
-
-   if (!authenticated) {
-      // register failed login with monitor
-      using namespace monitor;
-      client().logEvent(Event(kAuthScope,
-                              kAuthLoginFailedEvent,
-                              "",
-                              username));
-
-      return kErrorInvalidLogin;
    }
 
    using namespace monitor;
@@ -357,7 +359,7 @@ void setSignInCookies(const core::http::Request& request,
                       bool staySignedIn,
                       core::http::Response* pResponse)
 {
-   std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+   std::string csrfToken = core::http::getCSRFTokenCookie(request);
    bool secureCookie = isSecureCookie(request);
    boost::posix_time::time_duration validity = getCookieExpiry(true).get();
    boost::optional<boost::posix_time::time_duration> expiry = getCookieExpiry(staySignedIn);

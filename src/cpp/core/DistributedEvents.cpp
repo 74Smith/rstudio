@@ -23,6 +23,7 @@
 #include <core/system/Environment.hpp>
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace core {

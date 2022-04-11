@@ -36,7 +36,7 @@
 #include <iostream>
 #include <stdio.h>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/foreach.hpp>
 
 #include <core/Log.hpp>
@@ -71,17 +71,17 @@ namespace { // anonymous namespace
    const int kAuthFailure = 70;
 
    // Execute a privileged operation before returning to a specified user.
-   void executePrivileged(std::string username, boost::function<void()> func)
+   void executePrivileged(std::string username, std::string groupname, boost::function<void()> func)
    {
       Error error = rstudio::core::system::restorePriv();
       if (error) {
          LOG_ERROR(error);
       }
-  
+
       func();
 
       // The log dir should be owned by the server user, not the sandbox user.
-      error = rstudio::core::system::temporarilyDropPriv(username, false);
+      error = rstudio::core::system::temporarilyDropPriv(username, groupname, false);
       if (error) {
          LOG_ERROR(error);
       }
@@ -89,7 +89,7 @@ namespace { // anonymous namespace
 
    // Permanently drops privileges to a named user and marks that the child
    // should die when the parent dies.
-   void onAfterFork(std::string username)
+   void onAfterFork(std::string username, std::string groupname)
    {
       // determine if we are root
       // if not, we will not log any errors related to attempting to change users
@@ -100,7 +100,7 @@ namespace { // anonymous namespace
          LOG_ERROR(error);
       }
 
-      error = rstudio::core::system::permanentlyDropPriv(username);
+      error = rstudio::core::system::permanentlyDropPriv(username, groupname);
       if (error && isRoot) {
          LOG_ERROR(error);
       }
@@ -115,10 +115,10 @@ namespace { // anonymous namespace
    }
 } // anonymous name space
 
-int main(int argc, char * const argv[]) 
+int main(int argc, char * const argv[])
 {
    try
-   { 
+   {
       // initialize log
       rstudio::core::log::setProgramId("rsandbox");
       rstudio::core::system::initializeStderrLog("rsandbox", rstudio::core::log::LogLevel::WARN);
@@ -201,7 +201,7 @@ int main(int argc, char * const argv[])
       // drop privilege
       if (rstudio::core::system::effectiveUserIsRoot())
       {
-         error = rstudio::core::system::temporarilyDropPriv(options.username(), false);
+         error = rstudio::core::system::temporarilyDropPriv(options.username(), options.groupname(), false);
          if (error)
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
@@ -256,6 +256,7 @@ int main(int argc, char * const argv[])
       if (!options.pamProfile().empty()) {
          // login (assume priv first)
          executePrivileged(options.username(),
+                           options.groupname(),
                            boost::bind(&PAMSession::login, &pamSession,
                                        profile.context.username, profile.password));
          if (pamSession.status() != PAM_SUCCESS) {
@@ -313,7 +314,7 @@ int main(int argc, char * const argv[])
       }
 
       // After forking, both processes permanently drop privs and configure their death.
-      onAfterFork(options.username());
+      onAfterFork(options.username(), options.groupname());
 
       if (pid==0) {
          // Child. Write STDIN for our parent to STDOUT.
@@ -362,11 +363,11 @@ int main(int argc, char * const argv[])
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
       }
-      
+
       return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION
-   
+
    // if we got this far we had an unexpected exception
    return EXIT_FAILURE;
 }
@@ -426,5 +427,3 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
 
    return Success();
 }
-
-

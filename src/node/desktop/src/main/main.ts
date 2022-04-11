@@ -13,14 +13,14 @@
  *
  */
 
-import { app, dialog } from 'electron';
-
-import { ConsoleLogger } from '../core/console-logger';
-import { LogLevel, parseCommandLineLogLevel, setLogger, setLoggerLevel } from '../core/logger';
+import { app } from 'electron';
+import i18next from 'i18next';
 import { safeError } from '../core/err';
-
-import { Application, kLogLevel } from './application';
+import { logLevel } from '../core/logger';
 import { setApplication } from './app-state';
+import { Application } from './application';
+import { initI18n } from './i18n-manager';
+import { ElectronDesktopOptions } from './preferences/electron-desktop-options';
 import { parseStatus } from './program-status';
 import { createStandaloneErrorDialog } from './utils';
 
@@ -39,17 +39,68 @@ class RStudioMain {
       await this.startup();
     } catch (error: unknown) {
       const err = safeError(error);
-      await createStandaloneErrorDialog('Unhandled Exception', err.message);
+      await createStandaloneErrorDialog(i18next.t('mainTs.unhandledException'), err.message);
       console.error(err.message); // logging possibly not available this early in startup
+      if (logLevel() === 'debug') {
+        console.error(err.stack);
+      }
       app.exit(1);
     }
   }
 
+  private async initializeRenderingEngine() {
+    const options = ElectronDesktopOptions();
+
+    if (!options.useGpuDriverBugWorkarounds()) {
+      app.commandLine.appendSwitch('disable-gpu-driver-bug-workarounds');
+    }
+
+    if (!options.useGpuExclusionList()) {
+      app.commandLine.appendSwitch('ignore-gpu-blacklist');
+    }
+
+    // read rendering engine, if any
+    const engine = ElectronDesktopOptions().renderingEngine().toLowerCase();
+
+    // for whatever reason, setting '--use-gl=desktop' doesn't seem to enable
+    // the GPU on macOS; testing on other platforms would be worthwhile but
+    // Chromium will enable GPU acceleration by default where possible so it
+    // seems okay to ignore here
+    if (engine.length === 0 || engine === 'desktop' || engine == 'auto') {
+      return;
+    }
+
+    // handle gles (primarily for linux)
+    if (engine === 'gles') {
+      app.commandLine.appendSwitch('use-gl', 'gles');
+      return;
+    }
+
+    // handle software rendering
+    if (engine === 'software') {
+      app.commandLine.appendSwitch('disable-gpu');
+      return;
+    }
+  }
+
+  private async initializeAccessibility() {
+    // disable chromium renderer accessibility by default (it can cause 
+    // slowdown when used in conjunction with some applications; see e.g. 
+    // https://github.com/rstudio/rstudio/issues/1990) 
+    if (!ElectronDesktopOptions().accessibility()) {
+      app.commandLine.appendSwitch('disable-renderer-accessibility');
+    }
+  }
+
   private async startup(): Promise<void> {
-    // NOTE: On Linux it looks like Electron prefers using ANGLE for GPU rendering;
-    // however, we've seen in at least one case (Ubuntu 20.04 in Parallels VM) fails
-    // to render in that case (we just get a white screen). Prefer 'desktop' by default,
-    // but we'll need to respect the user-defined property as well.
+    await this.initializeRenderingEngine();
+    await this.initializeAccessibility();
+
+    // NOTE: On Linux it looks like Electron prefers using ANGLE for GPU
+    // rendering; however, we've seen in at least one case (Ubuntu 20.04 in
+    // Parallels VM) fails to render in that case (we just get a white screen).
+    // Prefer 'desktop' by default, but we'll need to respect the user-defined
+    // property as well.
     if (process.platform === 'linux') {
       if (!app.commandLine.hasSwitch('use-gl')) {
         app.commandLine.appendSwitch('use-gl', 'desktop');
@@ -57,8 +108,9 @@ class RStudioMain {
     }
 
     const rstudio = new Application();
-    setLogger(new ConsoleLogger());
-    setLoggerLevel(parseCommandLineLogLevel(app.commandLine.getSwitchValue(kLogLevel), LogLevel.ERR));
+
+    rstudio.argsManager.handleLogLevel();
+
     setApplication(rstudio);
 
     if (!parseStatus(await rstudio.beforeAppReady())) {
@@ -74,5 +126,7 @@ class RStudioMain {
 }
 
 // Startup
+initI18n();
+
 const main = new RStudioMain();
 void main.main();

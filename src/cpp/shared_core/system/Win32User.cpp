@@ -77,8 +77,8 @@ FilePath currentCSIDLPersonalHomePath()
    }
    else
    {
-      log::logWarningMessage("Unable to retreive user home path. HRESULT:  " +
-                          safe_convert::numberToString(hr));
+      log::logWarningMessage("Unable to retrieve user home path. HRESULT:  " +
+                          safe_convert::numberToHexString(hr));
       return FilePath();
    }
 }
@@ -100,8 +100,8 @@ FilePath defaultCSIDLPersonalHomePath()
    }
    else
    {
-      log::logWarningMessage("Unable to retreive user home path. HRESULT:  " +
-                          safe_convert::numberToString(hr));
+      log::logWarningMessage("Unable to retrieve user home path. HRESULT:  " +
+                          safe_convert::numberToHexString(hr));
       return FilePath();
    }
 }

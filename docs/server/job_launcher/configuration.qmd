@@ -1,10 +1,10 @@
 ---
-title: "Job Launcher Configuration"
+title: "Launcher Configuration"
 aliases:
   - /job-launcher.html#launcher-configuration
 ---
 
-Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/{{< var version >}}/index.html) for supported configuration options. If the Launcher was installed with RStudio Workbench, a default working configuration that uses the Local plugin is installed for your convenience.
+Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Server Configuration](#server-configuration) for supported configuration options. If the Launcher was installed with RStudio Workbench, a default working configuration that uses the Local plugin is installed for your convenience.
 
 The Launcher configuration parameter `admin-group` should be configured to the group value of the RStudio Workbench server user, specified in the `server-user` configuration parameter in `rserver.conf` (which defaults to  rstudio-server). This makes the server user a Job Launcher admin, which is necessary to properly launch sessions on behalf of other users.
 
@@ -12,33 +12,35 @@ The Launcher configuration parameter `admin-group` should be configured to the g
 
 RStudio Workbench must be configured in order to integrate with the Job Launcher. There are several files which house the configuration, and they are described within subsequent sections.
 
-#### Server Configuration
+### Server Configuration
 
 The RStudio Workbench process `rserver` must be configured to communicate with the Job Launcher in order to enable session launching. The following table lists the various configuration options that are available to be specified in the `rserver.conf` configuration file:
 
+#### Server Options
 **/etc/rstudio/rserver.conf**
 
-Config Option | Description | Required (Y/N) | Default Value
------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------
-launcher-sessions-enabled | Enables launching of rsession processes via the Job Launcher. This must be enabled to use the Job Launcher. | **N** | 0
-launcher-address | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf` configuration value). If using the default launcher configuration that ships with RStudio, this should be `localhost` (assuming you run the launcher side-by-side with RStudio Workbench). | **Y** |
-launcher-port | Port that the launcher is listening on. Only required if not using unix domain sockets. If using the default launcher configuration that ships with RStudio, this should be `5559`. | **Y** |
-launcher-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **N** |
-launcher-sessions-callback-address | Address (HTTP or HTTPS) of RStudio Workbench that will be used by launcher sessions to communicate back for project sharing and launcher features. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. If RStudio is configured to use SSL, you must also ensure that the callback address hostname matches the FQDN of the Common Name or one of the Subject Alternate Names on the HTTPS certificate. See the example configuration below for more details. | **Y** |
-launcher-sessions-callback-verify-ssl-certs | Whether or not to verify SSL certificates when Launcher sessions are connecting to RStudio. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N** | 1 |
-launcher-use-ssl | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets. | **N** | 0
-launcher-verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to the launcher. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N** | 1 |
-launcher-sessions-clusters | List of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N** |
-launcher-adhoc-clusters | List of clusters to allow for submitting adhoc jobs from the Launcher pane. The default allows all job launcher clusters to run adhoc jobs. | **N** |
-launcher-sessions-container-image | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. If none is specified, the Job launcher-specified default will be used, if the plugin supports it. | **N** |
-launcher-sessions-container-images | Comma-separated list of images which may be used for launching sessions. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running the session. Leave blank to allow all images to be used. | **N** |
-launcher-adhoc-container-images | Comma-separated list of images which may be used for launching adhoc jobs. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running an adhoc job. Leave blank to allow all images to be used. | **N** |
-launcher-sessions-container-run-as-root | Whether or not to run as root within the session container. We recommend you do not use this in most cases. | **N** | 0
-launcher-sessions-create-container-user | Whether or not to create the session user within the container. Only applicable if using container sessions and not running containers as root. The created user will have the same UID, GID, home directory, and login shell as the user that launched the session. It is recommended that this option be used, unless your containers connect to an LDAP service to manage users and groups. The container starts as root so it can create the correct user and group ids, then drops privilege to use the created user account. If it cannot drop privilege the container will fail to start. | **N** | 1
-launcher-sessions-forward-container-environment | Whether or not to forward any container environment variables to the session. This is useful for example, propogating Kubernetes secrets to the sesion. However, the variables `USER`, `HOME`, and `LOGNAME` are not forwarded, and are loaded from the user's passwd entry. | **N** | 1
-launcher-sessions-connection-timeout-seconds | Number of seconds to allow for making the initial connection to a launcher session. Connection failures are retried automatically - this is simply to prevent unreachable hosts from hanging the retry process as the default connection timeout on most systems is very high. Only change this if you are having trouble connecting to sessions. A value of 0 indicates that there should be no timeout (system default). | **N** | 3
-launcher-sessions-container-forward-groups | Whether or not to forward the user's supplemental groups to the created containers. This will only be done when not creating the container user, and when running the container as a non-root user, such as if integrating with LDAP. This is enabled by default, but if group lookups are very expensive in your environment and supplemental groups are not necessary, this can be disabled. | **N** | 1
+| Config Option                                 | Description                                                                                                                                     | Required (Y/N) | Default Value |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------| -------------- | ------------- |
+launcher-sessions-enabled                       | Enables launching of rsession processes via the Job Launcher. This must be enabled to use the Job Launcher.                                     | **N**          | 0             |
+launcher-address                                | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf` configuration value). If using the default launcher configuration that ships with RStudio, this should be `localhost` (assuming you run the launcher side-by-side with RStudio Workbench). | **Y**          |               |
+launcher-port                                   | Port that the launcher is listening on. Only required if not using unix domain sockets. If using the default launcher configuration that ships with RStudio, this should be `5559`. | **Y** |
+launcher-default-cluster                        | Name of the cluster to use when launching sessions. Can be overridden by the launching user.                                                    | **N**          |               |
+launcher-sessions-callback-address              | Address (HTTP or HTTPS) of RStudio Workbench that will be used by launcher sessions to communicate back for project sharing and launcher features. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. If RStudio is configured to use SSL, you must also ensure that the callback address hostname matches the FQDN of the Common Name or one of the Subject Alternate Names on the HTTPS certificate. See the example configuration below for more details. | **Y**          |               |
+launcher-sessions-callback-verify-ssl-certs     | Whether or not to verify SSL certificates when Launcher sessions are connecting to RStudio. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N**          | 1             |
+launcher-use-ssl                                | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets.                       | **N**          | 0             |
+launcher-verify-ssl-certs                       | Whether or not to verify SSL certificates when connecting to the launcher. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N**          | 1             |
+launcher-sessions-clusters                      | List of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N**          |               |
+launcher-adhoc-clusters                         | List of clusters to allow for submitting adhoc jobs from the Launcher pane. The default allows all job launcher clusters to run adhoc jobs.     | **N**          |               |
+launcher-sessions-container-image               | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. If none is specified, the Job launcher-specified default will be used, if the plugin supports it. | **N**           |               |
+launcher-sessions-container-images              | Comma-separated list of images which may be used for launching sessions. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running the session. Leave blank to allow all images to be used. | **N**          |               |
+launcher-adhoc-container-images                 | Comma-separated list of images which may be used for launching adhoc jobs. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running an adhoc job. Leave blank to allow all images to be used. | **N**          |               |
+launcher-sessions-container-run-as-root         | Whether or not to run as root within the session container. We recommend you do not use this in most cases.                                     | **N**          | 0             |
+launcher-sessions-create-container-user         | Whether or not to create the session user within the container. Only applicable if using container sessions and not running containers as root. The created user will have the same UID, GID, home directory, and login shell as the user that launched the session. It is recommended that this option be used, unless your containers connect to an LDAP service to manage users and groups. The container starts as root so it can create the correct user and group ids, then drops privilege to use the created user account. If it cannot drop privilege the container will fail to start. | **N**          | 1             |
+launcher-sessions-forward-container-environment | Whether or not to forward any container environment variables to the session. This is useful for example, propogating Kubernetes secrets to the sesion. However, the variables `USER`, `HOME`, and `LOGNAME` are not forwarded, and are loaded from the user's passwd entry. | **N**          | 1             |
+launcher-sessions-connection-timeout-seconds    | Number of seconds to allow for making the initial connection to a launcher session. Connection failures are retried automatically - this is simply to prevent unreachable hosts from hanging the retry process as the default connection timeout on most systems is very high. Only change this if you are having trouble connecting to sessions. A value of 0 indicates that there should be no timeout (system default).                 | **N**          | 3             |
+launcher-sessions-container-forward-groups      | Whether or not to forward the user's supplemental groups to the created containers. This will only be done when not creating the container user, and when running the container as a non-root user, such as if integrating with LDAP. This is enabled by default, but if group lookups are very expensive in your environment and supplemental groups are not necessary, this can be disabled.                                 | **N**          | 1             |
 
+#### Sample Server Configuration
 For example, your `rserver.conf` file might look like the following:
 
 ```ini
@@ -60,19 +62,95 @@ launcher-sessions-container-run-as-root=0
 launcher-sessions-create-container-user=1
 ```
 
-#### SSL Considerations
+### Launcher Configuration
+To configure the Job Launcher, create and modify the `/etc/rstudio/launcher.conf` file. Configuration options are listed below.
 
-Both RStudio Workbench and the Job Launcher can be configured to use SSL. When the Launcher is configured to use SSL, the RStudio Workbench node(s) that are connecting to the Launcher must ensure that the hostname configured in the `launcher-address` field matches the FQDN of the Common Name or Subject Alternate Name of the certificate that is presented by the Launcher. If the hostnames do not match exactly, SSL verification will fail, and RStudio will be unable to connect to the Job Launcher.
+##### Launcher Options
+
+**/etc/rstudio/launcher.conf**
+
+| Config Option           | Description                                                                                                                           | Required (Y/N) | Default Value |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------| -------------- | ------------- |
+| address                 | IPv4 or IPv6 address, or path to Unix domain socket                                                                                   | **Y**          |               |
+| port                    | Port number (0-65535)                                                                                                                 | **Y** (when using IP Address) | |
+| enable-ssl              | Toggle usage of SSL encryption for connections                                                                                        | **N**          | 0             |   
+| certificate-file        | Certificate chain file of public certificates to present to incoming connections. Must be readable by the `server-user` user.         | **Y**          | (Only required when SSL is enabled) |
+| certificate-key-file    | Certificate private key file used for encryption. Must be readable by the `server-user` user.                                         | **Y**          | (Only required when SSL is enabled) |
+| server-user             | Service user. The Launcher should be started as root, and will lower its privilege to this user for normal execution. | **N**          | rstudio-server|
+| authorization-enabled   | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled)                        | **N**          | 1             |
+| admin-group             | Group name of users that are able to see/control all jobs in the system, including jobs belonging to other users. If using with RStudio Workbench, this must match the `rserver.conf`'s `server-user`'s group value. | **N**  | Empty |
+| thread-pool-size        | Size of the thread pools used by the launcher                                                                                          | **N**          | Number of CPUs * 2 |
+| request-timeout-seconds | Number of seconds a plugin has to process a request before it is considered timed out                                                 | **N**          | 120           |
+| bootstrap-timeout-seconds | Number of seconds a plugin has to bootstrap before it is considered a failure                                                       | **N**          | 120           |
+| max-message-size        | Maximum allowed message size (in bytes) of messages sent by plugins. It is **strongly** recommended you do not change this, but it may be increased if you exceed the limit. | **N** | 5242880 |
+| enable-debug-logging    | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                            | **N**          | 0             |
+| scratch-path            | Scratch directory where the launcher and its plugins write temporary state                                                             | **N**          | /var/lib/rstudio-launcher  |
+| logging-dir             | Specifies the path where debug logs should be written.                                                                                | **N**           | /var/log/rstudio/launcher  |
+| secure-cookie-key-file  | Location of the secure cookie key, which is used to perform authorization/authentication. It is **strongly** recommended you do not change this. | **N** | /etc/rstudio/secure-cookie-key |
+
+##### Cluster Options
+
+**/etc/rstudio/launcher.conf**
+
+| Config Option | Description                                                    | Required (Y/N) | Default Value 					  |
+| ------------- | -------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
+| name          | Friendly name of the cluster                                   | **Y**          |               				          | 
+| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local`, `Kubernetes`, or `Slurm` |
+| exe           | Path to the plugin executable for this cluster                 | **N**          | If using an RStudio plugin like `Local`, `Kubernetes`, or `Slurm`, this will be inferred from the value of `type`. If using a custom plugin, you must provide the executable path by configuring this option. |
+| config-file   | Path to the configuration file for the plugin                  | **N**          | Each plugin will have its own default config location |
+| allowed-groups | Comma-separated list of user groups that may access this cluster | **N**       | Empty (all groups may access)                         |
+
+#### Sample Launcher Configuration
+There should be one [server] section in the configuration file. There should also be one [cluster] section in the configuration file per cluster to connect to / plugin to load.
+
+```ini
+# /etc/rstudio/launcher.conf
+[server]
+address=127.0.0.1
+port=5559
+server-user=rstudio-server
+admin-group=rstudio-server
+authorization-enabled=1
+thread-pool-size=4
+enable-debug-logging=1
+
+[cluster]
+name=Local
+type=Local
+exe=/usr/lib/rstudio-server/bin/rstudio-local-launcher
+allowed-groups=devs,admins
+```
+
+### SSL Considerations
+
+The Job Launcher can be configured to use SSL via the use of the `certificate-file` and `certificate-key-file` options above. When the Launcher is configured to use SSL, any node(s) connecting to the Launcher must ensure that the hostname configured in their address field matches the FQDN of the Common Name or Subject Alternate Name of the certificate that is presented by the Launcher. If the hostnames do not match exactly, SSL verification will fail, preventing connections to the Job Launcher.
 
 Similarly, if RStudio Workbench is configured to use SSL, the hostname configured in the `launcher-sessions-callback-address` field must match the FQDN of the Common Name or Subject Alternate Name of the certificate that is presented by RStudio. Failure to do so will cause certificate verification to fail when sessions attempt to connect to RStudio, preventing you from using Job Launcher functionality such as starting Launcher jobs.
 
+The certificate files must be readable by the `server-user` user account, and it is recommended that the permissions be very restrictive to prevent leaking of the private key. This can be accomplished by setting the permissions to `600` and changing the owner to the `server-user` account. For example, if the `server-user` is set to the default `rstudio-server` account:
+
+
+
+```ini
+# /etc/rstudio/launcher.conf
+certificate-file=/etc/rstudio/launcher.crt
+certificate-key-file=/etc/rstudio/launcher.key
+```
+
+```bash
+sudo chmod 0600 /etc/rstudio/launcher.crt
+sudo chmod 0600 /etc/rstudio/launcher.key
+sudo chown rstudio-server /etc/rstudio/launcher.crt
+sudo chown rstudio-server /etc/rstudio/launcher.key
+```
+
 Additionally, both the RStudio Workbench and Job Launcher root certificates need to be imported into the trusted root certificate store on the systems that are accessing those addresses. For example, the Workbench server nodes need to have the Job Launcher root certificate installed in their trusted certificate store to ensure that certificate verification works correctly. The exact steps for importing a certificate into the trusted root store are operating system specific and outside of the scope of this document.
 
-#### Job Launcher and PAM Sessions
+### Job Launcher and PAM Sessions
 
 PAM Sessions work slightly differently when used with Launcher sessions. See [PAM Sessions with the Job Launcher](../r_sessions/pam_sessions.qmd#pam-sessions-with-the-job-launcher) for more information.
 
-#### Authentication
+### Authentication
 
 RStudio Workbench authenticates with the Job Launcher via the `secure-cookie-key` file, a secret key that is read on startup of both the launcher and RStudio which is only readable by the root account. The file is present at `/etc/rstudio/secure-cookie-key`. If the Job Launcher is running on a different machine than RStudio Workbench, you will need to make sure that the exact same `secure-cookie-key` file is present on both machines.
 
@@ -115,7 +193,7 @@ You must ensure that the above private key (.pem) file is owned by root and has 
 
 Once the files are created, simply copy them to each RStudio node in your cluster.
 
-#### Launcher Sessions
+### Launcher Sessions
 
 It is recommended that you configure the Shared Storage path (see [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) for configuration) in a location that will be reachable both by the RStudio Workbench instance and each Launcher Session in order to support various RStudio features. Failure to do so could cause subtle, unintended issues.
 
@@ -145,9 +223,13 @@ RUN yum install -y R
 
 See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
 
-##### Launcher Mounts
+#### Launcher Mounts
 
 When creating containerized sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers, as well as any directories containing per-user state (e.g., a customized `XDG_DATA_HOME`). The home mount path within the container must be the same as the user's home path as seen by the RStudio Workbench instance itself (generally, `/home/{USER}`).
+
+::: {.callout-note}
+When using project sharing, all user home directories must be mounted in each cluster, so the `{USER}` tag should not be included in the mount, or a dedicated project shared directory must be configured and mounted. See [Shared Projects Root Directory](../r_sessions/project_sharing.html#shared-projects-root-directory) for more information.
+:::
 
 To specify mount points, modify the `/etc/rstudio/launcher-mounts` file to consist of multiple mount entries separated by a blank line. The following table lists the fields that are available for each mount entry in the file.
 
@@ -162,20 +244,20 @@ Cluster | The specific cluster that this mount applies to. Applies to all cluste
 
 Depending on the `MountType` specified above, different settings may be used to control the mount.
 
-**MountType: Host**
+##### MountType: Host
 
 Field | Description | Required (Y/N)
 ------ | ---------------------------------------------- | ----
 Path | The source directory of the mount, i.e. where the mount data comes from. | **Y**
 
-**MountType: NFS**
+##### MountType: NFS
 
 Field | Description | Required (Y/N)
 ------ | ---------------------------------------------- | ----
 Path | The source directory of the mount, i.e. where the mount data comes from. | **Y**
 Host | The NFS host name for the NFS mount. | **N**
 
-**MountType: CephFs**
+##### MountType: CephFs
 
 Field | Description | Required (Y/N)
 ------ | ---------------------------------------------- | ----
@@ -185,34 +267,34 @@ User | The Ceph username to use | **N**
 SecretFile | The file which contains the Ceph keyring for authentication | **N**
 SecretRef | Reference to Ceph authentication secrets, which overrides `SecretFile` if specified | **N**
 
-**MountType: GlusterFs**
+##### MountType: GlusterFs
 
 Field | Description | Required (Y/N)
 ------ | ---------------------------------------------- | ----
 Endpoints | The name of the endpoints object that represents a Gluster cluster configuration | **Y**
 Path | The name of the GlusterFs volume | **Y**
 
-**MountType: AzureFile**
+##### MountType: AzureFile
 
 Field | Description | Required (Y/N)
 ------ | ---------------------------------------------- | ----
 SecretName | The name of the secret that contains both the Azure storage account name and the key | **Y**
 ShareName | The share name to be used
 
-**MountType: KubernetesPersistentVolumeClaim**
+##### MountType: KubernetesPersistentVolumeClaim
 
 Field | Description | Required (Y/N)
 ------ | ---------------------------------------------- | ----
 ClaimName | The name of the Kubernetes Persistent Volume Claim to use | **Y**
 SubPath   | The `subPath` to use within the path exposed by the PVC. See [here](https://kubernetes.io/docs/concepts/storage/volumes/#using-subpath) | **N** 
 
-**MountType: Passthrough**
+##### MountType: Passthrough
 
 Field | Description | Required (Y/N)
 ------ | ---------------------------------------------- | ----
 FilePath | Path to a file that contains the raw JSON object representing the mount, which is sent directly to the back-end without transformation | **Y**
 
-Note that for many mount types, paths may contain the special variable `{USER}` to indicate that the user's name be substituted, enabling you to mount user-specific paths.
+> Note that for many mount types, paths may contain the special variable `{USER}` to indicate that the user's name be substituted, enabling you to mount user-specific paths.
 
 An example `/etc/rstudio/launcher-mounts` file is shown below.
 
@@ -255,7 +337,7 @@ MountPath: /root
 ReadOnly: false
 ```
 
-As noted in the [Launcher Sessions] section, it is recommended that you also mount the Shared Storage path (see [Shared Storage] for configuration) into the session container to support various RStudio features. When mounting the shared storage path, ensure that the folder is mounted to the same path within the container to ensure that the `rsession` executable will correctly find it. For example:
+As noted in the [Launcher Sessions] section, it is recommended that you also mount the Shared Storage path (see [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) for configuration) into the session container to support various RStudio features. When mounting the shared storage path, ensure that the folder is mounted to the same path within the container to ensure that the `rsession` executable will correctly find it. For example:
 
 ```ini
 # /etc/rstudio/launcher-mounts
@@ -266,7 +348,7 @@ MountPath: /rstudio/shared-storage
 ReadOnly: false
 ```
 
-##### Launcher Environment
+#### Launcher Environment
 
 You may optionally specify environment variables to set when creating launcher sessions.
 
@@ -307,7 +389,7 @@ IS_LAUNCHER_JOB=1
 USER_HOME=/home/{USER}
 ```
 
-##### Launcher Ports
+#### Launcher Ports
 
 You may optionally specify ports that should be exposed when creating containerized jobs. This will allow the ports to be exposed within the host running the container, allowing the ports to be reachable from external services. For example, for Shiny applications to be usable, you must expose the desired Shiny port, otherwise the browser window will not be able to connect to the Shiny application running within the container.
 
@@ -354,3 +436,6 @@ The adhoc job container will run using the same userId and groupId value as the 
 
 Jobs started from the RStudio console via `rstudioapi::launcherSubmitJob()` have no specific container requirements.
 
+### Job Launcher Plugin Configuration
+
+Each specific cluster plugin can be additionally configured via its own configuration file, and some plugins (such as the Kubernetes plugin) require additional configuration. Documentation for all plugins created by RStudio can be found in the following sections: [Local Plugin](../job_launcher/local_plugin.qmd), [Kubernetes Plugin](../job_launcher/kubernetes_plugin.qmd), [Slurm Plugin](../job_launcher/slurm_plugin.qmd).

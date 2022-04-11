@@ -45,6 +45,7 @@
 
 using namespace rstudio::core;
 using namespace rstudio::server_core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace session {
@@ -558,7 +559,8 @@ private:
          "statusMessage",
          "submissionTime",
          "tags",
-         "workingDirectory"
+         "workingDirectory",
+         "exitCode"
       };
 
       // build parameters for call

@@ -6,8 +6,6 @@ aliases:
 
 In order to set up a database connection, modify the file */etc/rstudio/database.conf*. The file contains documentation about how to use it, and you can simply uncomment any lines that are relevant to your configuration. Note that because the file can contain password data, this file must be user read/write **only** (file mask 600).
 
-RStudio uses the database to store active users, and in a load balancing configuration to coordinate server status and to temporarily store browser cookies that have a valid expire time, but have been invalidated by a session sign-out. There is also a schema_version table that allows RStudio to automatically update the database schema when a newer version is installed.
-
 ### SQLite
 
 By default, RStudio creates a SQLite database for you automatically under the `/var/lib/rstudio-server` directory. For single-node installations, this is sufficient, but as stated before, will not be sufficient for load balanced deployments.
@@ -41,7 +39,7 @@ provider=postgresql
 host=localhost
 
 # Specifies the database to connect to
-database=rstudiodb
+database=rstudio
 
 # Specifies the TCP port where the database is listening for connections
 port=5432
@@ -73,7 +71,7 @@ provider=postgresql
 # override any other postgresql parameters that have been set, with the exception of the password. A password in 
 # the URI is supported as a convenience but we strongly recommend using the separate password field, which will
 # always replace any password specified in the URI.
-connection-uri=postgresql://rstudio@localhost:5432/rstudiodb?sslmode=allow&options=-csearch_path=public
+connection-uri=postgresql://rstudio@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=public
 ```
 
 Available PostgreSQL connection string parameters are documented in the [official PostgreSQL documentation](https://www.postgresql.org/docs/10/libpq-connect.html#LIBPQ-PARAMKEYWORDS).

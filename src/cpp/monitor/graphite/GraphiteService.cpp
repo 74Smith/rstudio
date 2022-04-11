@@ -7,7 +7,7 @@
 
 #include <monitor/graphite/GraphiteService.hpp>
 
-#include <boost/bind.hpp>
+#include <boost/bind/bind.hpp>
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/foreach.hpp>
 
@@ -25,6 +25,7 @@
 // test with: netcat -k -l 2003
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace monitor {

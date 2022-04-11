@@ -45,6 +45,7 @@
 using namespace rstudio;
 using namespace rstudio::filebase;
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 typedef websocketpp::server<websocketpp::config::asio> server;
 typedef server::message_ptr message_ptr;

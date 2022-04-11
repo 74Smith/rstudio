@@ -60,7 +60,7 @@
 
 using namespace rstudio::admin;
 using namespace rstudio::core;
-
+using namespace boost::placeholders;
 
 namespace {
 

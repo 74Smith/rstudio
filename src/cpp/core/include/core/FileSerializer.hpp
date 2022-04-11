@@ -273,7 +273,7 @@ Error readStructVectorFromFile(const core::FilePath& filePath,
 
 
 
-// convenince methods for simple string collections
+// convenience methods for simple string collections
 ReadCollectionAction parseString(const std::string& line, std::string* pStr);
 std::string stringifyString(const std::string& str);
 
@@ -365,7 +365,7 @@ inline core::Error readLinesFromFile(const core::FilePath& filePath, std::vector
       return error;
 
    string_utils::convertLineEndings(&contents, string_utils::LineEndingPosix);
-   *pLines = algorithm::split(contents, "\n");
+   core::algorithm::append(pLines, core::algorithm::split(contents, "\n"));
    return Success();
 }
 

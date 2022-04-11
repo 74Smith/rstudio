@@ -22,20 +22,24 @@ set BASEURL=https://s3.amazonaws.com/rstudio-buildtools/
 set GIN_FILE=gin-2.1.2.zip
 set JUNIT_FILE=junit-4.9b3.jar
 set GNUDIFF_FILE=gnudiff.zip
-set GNUGREP_FILE=gnugrep-2.5.4.zip
+
+set GNUGREP_VERSION=3.0
+set GNUGREP_NAME=gnugrep-%GNUGREP_VERSION%
+set GNUGREP_FILE=%GNUGREP_NAME%.zip
+
 set MSYS_SSH_FILE=msys-ssh-1000-18.zip
 set SUMATRA_PDF_FILE=SumatraPDF-3.1.2-64.zip
 set WINUTILS_FILE=winutils-1.0.zip
 set WINPTY_FILES=winpty-0.4.3-msys2-2.7.0.zip
 set OPENSSL_FILES=openssl-1.1.1i.zip
-set BOOST_FILES=boost-1.69.0-win-msvc141.zip
+set BOOST_FILES=boost-1.78.0-win-msvc142.zip
 set YAML_CPP_FILES=yaml-cpp-0.6.3.zip
 
 set PANDOC_VERSION=2.16.2
 set PANDOC_NAME=pandoc-%PANDOC_VERSION%
 set PANDOC_FILE=%PANDOC_NAME%-windows-x86_64.zip
 
-set QUARTO_VERSION=0.3.32
+set QUARTO_VERSION=0.9.80
 set QUARTO_FILE=quarto-%QUARTO_VERSION%-win.zip
 
 set LIBCLANG_VERSION=5.0.2
@@ -57,11 +61,11 @@ if not exist gnudiff (
   del "%GNUDIFF_FILE%"
 )
 
-if not exist gnugrep (
+if not exist gnugrep\%GNUGREP_VERSION% (
   wget %WGET_ARGS% "%BASEURL%%GNUGREP_FILE%"
-  mkdir gnugrep
+  mkdir gnugrep\%GNUGREP_VERSION%
   echo Unzipping %GNUGREP_FILE%
-  unzip %UNZIP_ARGS% "%GNUGREP_FILE%" -d gnugrep
+  unzip %UNZIP_ARGS% "%GNUGREP_FILE%" -d gnugrep\%GNUGREP_VERSION%
   del "%GNUGREP_FILE%"
 )
 
@@ -201,18 +205,20 @@ pushd ..\..\src\gwt\panmirror\src\editor
 call yarn install
 popd
 
-if exist C:\Windows\py.exe (
-  pushd ..\..\src\gwt\tools\i18n-helpers\
-  py -3 -m venv VENV
-  VENV\Scripts\pip install --disable-pip-version-check -r commands.cmd.xml\requirements.txt
-  popd
+if not defined JENKINS_URL (
+  if exist C:\Windows\py.exe (
+    pushd ..\..\src\gwt\tools\i18n-helpers\
+    py -3 -m venv VENV
+    VENV\Scripts\pip install --disable-pip-version-check -r commands.cmd.xml\requirements.txt
+    popd
+  )
 )
 
 call install-packages.cmd
 
 popd
 
-regsvr32 /s "C:\Program Files (x86)\Microsoft Visual Studio\2017\BuildTools\DIA SDK\bin\msdia140.dll"
+regsvr32 /s "C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\DIA SDK\bin\msdia140.dll"
 
 call install-crashpad.cmd
 call install-soci.cmd

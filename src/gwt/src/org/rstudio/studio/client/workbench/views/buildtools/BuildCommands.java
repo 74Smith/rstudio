@@ -48,15 +48,6 @@ public class BuildCommands
          commands.buildAll().setMenuLabel("_" + constants_.buildAllLabel());
          commands.buildAll().setButtonLabel(constants_.buildAllLabel());
          commands.buildAll().setDesc(constants_.buildAllDesc());
-         
-      }
-      
-      // remove makefile commands if this isn't a makefile
-      if (type == SessionInfo.BUILD_TOOLS_CUSTOM ||
-          type == SessionInfo.BUILD_TOOLS_WEBSITE ||
-          type == SessionInfo.BUILD_TOOLS_QUARTO)
-      {
-         commands.rebuildAll().remove();
       }
       
       if (type == SessionInfo.BUILD_TOOLS_CUSTOM ||
@@ -97,7 +88,6 @@ public class BuildCommands
       if (type == SessionInfo.BUILD_TOOLS_NONE)
       {
          commands.buildAll().remove();
-         commands.rebuildAll().remove();
          commands.cleanAll().remove();
          commands.stopBuild().remove();
          commands.activateBuild().remove();

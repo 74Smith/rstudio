@@ -186,6 +186,7 @@ public interface DocDisplay extends HasValueChangeHandlers<Void>,
    void setHighlightSelectedLine(boolean on);
    void setHighlightSelectedWord(boolean on);
    void setShowLineNumbers(boolean on);
+   void setRelativeLineNumbers(boolean relative);
    void setUseSoftTabs(boolean on);
    void setUseWrapMode(boolean on);
    boolean getUseWrapMode();
@@ -253,6 +254,8 @@ public interface DocDisplay extends HasValueChangeHandlers<Void>,
 
    Position getCursorPosition();
    void setCursorPosition(Position position);
+   int getCursorRow();
+   int getCursorColumn();
 
    Position getCursorPositionScreen();
 

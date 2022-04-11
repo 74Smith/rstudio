@@ -1,7 +1,7 @@
 /*
  * ZoteroCollectionsWeb.cpp
  *
- * Copyright (C) 2009-20 by RStudio, Inc.
+ * Copyright (C) 2022 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -29,6 +29,7 @@
 #include "ZoteroCSL.hpp"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace session {
@@ -638,7 +639,7 @@ void getWebCollectionsForUser(std::string key,
          }
       }
 
-      // associate cache specs with download requests (so we can propogate the version)
+      // associate cache specs with download requests (so we can propagate the version)
       for (ZoteroCollectionSpec cacheSpec : cacheSpecs)
       {
          auto it = std::find_if(pDownloads->begin(), pDownloads->end(), [cacheSpec](const DownloadRequest& request) {

@@ -16,6 +16,8 @@ import { ipcMain, Menu, MenuItem } from 'electron';
 import { MenuItemConstructorOptions } from 'electron/main';
 import EventEmitter from 'events';
 
+import debounce from 'lodash/debounce';
+
 /**
  * Show dummy menu bar to deal with the fact that the real menu bar isn't ready until well
  * after startup.
@@ -61,83 +63,56 @@ export class MenuCallback extends EventEmitter {
   static ZOOM_IN = 'menu-callback-zoom_in';
   static ZOOM_OUT = 'menu-callback-zoom_out';
 
-  mainMenu: Menu | null = null;
-  menuStack: Menu[] = [];
-  actions = new Map<string, MenuItem>();
+  mainMenu: Menu = new Menu();
+  menuStack: MenuItemConstructorOptions[][] = [];
 
-  // keep a list of templates around so we can re-build the menus with them
-  private menuItemTemplates = new Map<MenuItem, MenuItemConstructorOptions>();
+  // keep a list of templates referenced by id so we can re-build the menus with them
+  private menuItemTemplates = new Map<string, MenuItemConstructorOptions>();
+
+  // keep a list of templates referenced by menu so we can re-build the menu
+  private mainMenuTemplate: MenuItemConstructorOptions[] = new Array<MenuItemConstructorOptions>();
 
   lastWasTools = false;
   lastWasDiagnostics = false;
 
-  private setShortcutDebounceId?: NodeJS.Timeout;
-  private setShortcutQueue = new Set<MenuItemConstructorOptions>();
+  isMenuSet = false;
+
+  debounceUpdateMenuLong: any = debounce(() => this.updateMenus(), 5000);
+  debounceUpdateMenuMedium: any = debounce(() => this.updateMenus(), 250);
+  debounceUpdateMenuShort: any = debounce(() => this.updateMenus(), 10);
 
   constructor() {
     super();
     ipcMain.on('menu_begin_main', () => {
-      this.mainMenu = new Menu();
-      if (process.platform === 'darwin') {
-        this.mainMenu.append(new MenuItem({ role: 'appMenu' }));
-      }
+      this.beginMain();
     });
 
-    ipcMain.on('menu_begin', (event, label: string) => {
-      const subMenu = new Menu();
-      const opts: MenuItemConstructorOptions = { submenu: subMenu, label: label, id: menuIdFromLabel(label) };
-      if (label === '&File') {
-        opts.role = 'fileMenu';
-      } else if (label === '&Edit') {
-        opts.role = 'editMenu';
-      } else if (label === '&View') {
-        opts.role = 'viewMenu';
-      } else if (label === '&Help') {
-        opts.role = 'help';
-      } else if (label === '&Tools') {
-        this.lastWasTools = true;
-      } else if (label === 'Dia&gnostics') {
-        this.lastWasDiagnostics = true;
-      }
-
-      const menuItem = new MenuItem(opts);
-      this.menuItemTemplates.set(menuItem, opts);
-      if (this.menuStack.length == 0) {
-        this.mainMenu?.append(menuItem);
-      } else {
-        this.addToCurrentMenu(menuItem);
-      }
-      this.menuStack.push(subMenu);
+    ipcMain.on('menu_begin', (_event, label: string) => {
+      this.menuBegin(label);
     });
 
     ipcMain.on(
       'menu_add_command',
-      (event, cmdId: string, label: string, tooltip: string, shortcut: string, checkable: boolean) => {
-        this.addCommand(cmdId, label, tooltip, shortcut, checkable);
+      (
+        _event,
+        cmdId: string,
+        label: string,
+        tooltip: string,
+        shortcut: string,
+        checkable: boolean,
+        visible: boolean,
+      ) => {
+        this.addCommand(cmdId, label, tooltip, shortcut, checkable, visible);
       },
     );
 
     ipcMain.on('menu_add_separator', () => {
-      const separator = new MenuItem({ type: 'separator' });
-      this.addToCurrentMenu(separator);
+      const separatorTemplate: MenuItemConstructorOptions = { type: 'separator' };
+      this.addToCurrentMenu(separatorTemplate);
     });
 
     ipcMain.on('menu_end', () => {
-      if (this.lastWasDiagnostics) {
-        this.lastWasDiagnostics = false;
-        this.addToCurrentMenu(new MenuItem({ role: 'toggleDevTools' }));
-      }
-
-      this.menuStack.pop();
-
-      if (this.lastWasTools) {
-        this.lastWasTools = false;
-
-        // add the Window menu on mac
-        if (process.platform === 'darwin') {
-          this.mainMenu?.append(new MenuItem({ role: 'windowMenu' }));
-        }
-      }
+      this.menuEnd();
     });
 
     ipcMain.on('menu_end_main', () => {
@@ -146,155 +121,274 @@ export class MenuCallback extends EventEmitter {
 
     // for all events that modify commands, their templates must also be modified!
 
-    ipcMain.on('menu_set_command_visible', (event, commandId: string, visible: boolean) => {
-      const item = this.getMenuItemById(commandId);
-      if (item) {
-        item.visible = visible;
-        const template = this.menuItemTemplates.get(item);
-        if (template) template.visible = visible;
-      }
+    ipcMain.on('menu_set_command_visible', (_event, commandId: string, visible: boolean) => {
+      this.setCommandVisibility(commandId, visible);
     });
 
-    ipcMain.on('menu_set_command_enabled', (event, commandId: string, enabled: boolean) => {
-      const item = this.getMenuItemById(commandId);
-      if (item) {
-        item.enabled = enabled;
-        const template = this.menuItemTemplates.get(item);
-        if (template) template.enabled = enabled;
-      }
+    ipcMain.on('menu_set_command_enabled', (_event, commandId: string, enabled: boolean) => {
+      this.setCommandEnabled(commandId, enabled);
     });
 
-    ipcMain.on('menu_set_command_checked', (event, commandId: string, checked: boolean) => {
-      const item = this.getMenuItemById(commandId);
-      if (item) {
-        item.checked = checked;
-        const template = this.menuItemTemplates.get(item);
-        if (template) template.checked = checked;
-      }
+    ipcMain.on('menu_set_command_checked', (_event, commandId: string, checked: boolean) => {
+      this.setCommandChecked(commandId, checked);
     });
 
     ipcMain.on('menu_set_main_menu_enabled', () => {
       /* do nothing */
     });
 
-    ipcMain.on('menu_set_command_label', (event, commandId: string, label: string) => {
-      const item = this.getMenuItemById(commandId);
-      if (item) {
-        item.label = label;
-        const template = this.menuItemTemplates.get(item);
-        if (template) template.label = label;
-      }
+    ipcMain.on('menu_set_command_label', (_event, commandId: string, label: string) => {
+      this.setCommandLabel(commandId, label);
     });
 
-    ipcMain.on('menu_set_command_shortcut', (event, commandId: string, shortcut: string | null) => {
-      // Electron doesn't support modifying shortcut of an existing MenuItem;
-      // We have to recreate the application menus whenever* we
-      // get this call. For more on this Electron limitation:
-      // https://github.com/electron/electron/issues/528
-      //
-      // You'd think you could remove the old menu item and replace it with an updated
-      // version, but no such thing as menu.remove:
-      // https://github.com/electron/electron/issues/527
-      //
-      // * this call automatically commits changes after 5 seconds
-      //   if the "commit" event is not called before then
-      const item = this.getMenuItemById(commandId);
-      if (item) {
-        const template = this.menuItemTemplates.get(item);
-        if (!template) return;
-
-        const accelerator = this.convertShortcut(shortcut);
-        template.accelerator = accelerator;
-        this.setShortcutQueue.add({ ...template, accelerator });
-
-        if (this.setShortcutDebounceId) clearTimeout(this.setShortcutDebounceId);
-
-        this.setShortcutDebounceId = setTimeout(() => {
-          this.updateMenus(Array.from(this.setShortcutQueue.values()));
-          this.setShortcutQueue.clear();
-        }, 5000);
-      }
+    ipcMain.on('menu_set_command_shortcut', (_event, commandId: string, shortcut: string | null) => {
+      this.setCommandShortcut(commandId, shortcut);
     });
 
     ipcMain.on('menu_commit_command_shortcuts', () => {
-      if (this.setShortcutDebounceId) clearTimeout(this.setShortcutDebounceId);
+      this.debounceUpdateMenuLong.cancel();
 
-      this.updateMenus(Array.from(this.setShortcutQueue.values()));
-      this.setShortcutQueue.clear();
+      if (this.isMenuSet) {
+        this.debounceUpdateMenuMedium();
+      } else {
+        this.updateMenus();
+      }
     });
   }
 
+  beginMain(): void {
+    // Create a new menu and clear the template
+    // GWT redefines and rebuilds the entire menu in some cases
+    this.mainMenu = new Menu();
+    this.mainMenuTemplate = new Array<MenuItemConstructorOptions>();
+
+    if (process.platform === 'darwin') {
+      const appMenu: MenuItemConstructorOptions = { role: 'appMenu', visible: true };
+      this.addToCurrentMenu(appMenu);
+    }
+  }
+
+  menuBegin(label: string): void {
+    const subMenu = new Array<MenuItemConstructorOptions>();
+    const opts: MenuItemConstructorOptions = {
+      submenu: subMenu,
+      label: label,
+      id: menuIdFromLabel(label),
+      visible: true,
+    };
+    if (label === '&File') {
+      opts.role = 'fileMenu';
+    } else if (label === '&Edit') {
+      opts.role = 'editMenu';
+    } else if (label === '&View') {
+      opts.role = 'viewMenu';
+    } else if (label === '&Help') {
+      opts.role = 'help';
+    } else if (label === '&Tools') {
+      this.lastWasTools = true;
+    } else if (label === 'Dia&gnostics') {
+      this.lastWasDiagnostics = true;
+    }
+
+    if (opts.id) {
+      this.menuItemTemplates.set(opts.id, opts);
+    }
+    this.addToCurrentMenu(opts);
+    this.menuStack.push(subMenu);
+  }
+
+  menuEnd(): void {
+    if (this.lastWasDiagnostics) {
+      this.lastWasDiagnostics = false;
+      const template: MenuItemConstructorOptions = { role: 'toggleDevTools' };
+      this.addToCurrentMenu(template);
+    }
+
+    this.menuStack.pop();
+
+    if (this.lastWasTools) {
+      this.lastWasTools = false;
+
+      // add the Window menu on mac
+      if (process.platform === 'darwin') {
+        this.mainMenu.append(new MenuItem({ role: 'windowMenu' }));
+      }
+    }
+  }
+
+  setCommandShortcut(id: string, shortcut: string | null) {
+    // Electron doesn't support modifying shortcut of an existing MenuItem;
+    // We have to recreate the application menus whenever* we
+    // get this call. For more on this Electron limitation:
+    // https://github.com/electron/electron/issues/528
+    //
+    // You'd think you could remove the old menu item and replace it with an updated
+    // version, but no such thing as menu.remove:
+    // https://github.com/electron/electron/issues/527
+    //
+    // * this call automatically commits changes after 5 seconds
+    //   if the "commit" event is not called before then
+    const template = this.menuItemTemplates.get(id);
+    if (!template) return;
+
+    const accelerator = this.convertShortcut(shortcut);
+    template.accelerator = accelerator;
+
+    this.debounceUpdateMenuLong();
+  }
+
+  setCommandVisibility(id: string, newVisibility: boolean) {
+    const template = this.menuItemTemplates.get(id);
+
+    if (template) {
+      // Menu only need to be updated in this case if it has been built already
+      // For increased speed, only if the current template
+      // differs from the new state
+      if (this.isMenuSet && template.visible != newVisibility) {
+        template.visible = newVisibility;
+        this.debounceUpdateMenuShort();
+      }
+      template.visible = newVisibility;
+    }
+  }
+
+  setCommandEnabled(id: string, newEnablement: boolean) {
+    const template = this.menuItemTemplates.get(id);
+
+    if (template) {
+      // Menu only need to be updated in this case if it has been built already
+      // For increased speed, only if the current template
+      // differs from the new state
+      if (this.isMenuSet && template.enabled != newEnablement) {
+        template.enabled = newEnablement;
+        this.debounceUpdateMenuShort();
+      }
+      template.enabled = newEnablement;
+    }
+  }
+
+  setCommandChecked(id: string, newChecked: boolean) {
+    const template = this.menuItemTemplates.get(id);
+
+    if (template) {
+      // Menu only need to be updated in this case if it has been built already
+      // For increased speed, only if the current template
+      // differs from the new state
+      if (this.isMenuSet && template.checked != newChecked) {
+        template.checked = newChecked;
+        this.debounceUpdateMenuShort();
+      }
+      template.checked = newChecked;
+    }
+  }
+
+  setCommandLabel(id: string, newLabel: string) {
+    const template = this.menuItemTemplates.get(id);
+
+    if (template) {
+      // Menu only need to be updated in this case if it has been built already
+      // For increased speed, only if the current template
+      // differs from the new state
+      if (this.isMenuSet && template.label != newLabel) {
+        template.label = newLabel;
+        this.debounceUpdateMenuShort();
+      }
+      template.label = newLabel;
+    }
+  }
+
   /**
-   * Uses a list of templates to update existing menu items by reconstructing the entire app menu
+   * Reconstructs the entire app menu using the _mainMenuTemplate_. Do not update the menu item.
    *
-   * this function performs updates ONLY -- it does not add or remove anything
-   * @param items a list of MenuItemConstructorOptions that will overwrite existing menu items
+   * This function performs will also clean up unnecessary menu items such as hidden items or
+   * unnecessary separators. It is important that this updates the menu templates since hidden items
+   * and unnecessary separators are not added to menus. Hidden items are not added so that the
+   * separator logic can remove unnecessary separators. Unnecessary separators and items are removed
+   * because it is easier than figuring out which ones to hide.
+   *
+   * Use caution when calling this because this it is an expensive call.
+   *
    */
-  updateMenus(items: MenuItemConstructorOptions[]): void {
-    const mainMenu = this.mainMenu;
-    if (!mainMenu) return;
+  updateMenus(): void {
+    /**
+     * Builds the final list of menu items using the given menu template
+     *
+     * @param menuItemTemplates a list of menu item templates representing the full menu (may include hidden items)
+     * @returns the final template list after removing unnecessary separators and hidden items
+     */
+    const recursiveCopy = (menuItemTemplates: MenuItemConstructorOptions[]) => {
+      const newMenuTemplate = new Array<MenuItemConstructorOptions>();
 
-    const newMenu = new Menu();
+      for (const menuItemTemplate of menuItemTemplates) {
+        let referenceMenuItemTemplate;
+        if (menuItemTemplate.id) {
+          referenceMenuItemTemplate = this.menuItemTemplates.get(menuItemTemplate.id) ?? {};
+        }
+        // the new menu item is based on foundMenuItemTemplate then the referenceMenuItemTemplate
+        // menuItemTemplate is the current state (i.e. checkbox state)
+        const newMenuItemTemplate = { ...menuItemTemplate, ...referenceMenuItemTemplate };
 
-    const recursiveCopy = (currentMenu: Menu, targetMenu: Menu) => {
-      for (const item of currentMenu.items) {
-        const itemTemplate = this.menuItemTemplates.get(item);
-        if (!itemTemplate) {
-          // no itemTemplate found (separators, for example)
-          targetMenu.append(item);
+        if (newMenuItemTemplate.type === 'separator') {
+          newMenuTemplate.push(newMenuItemTemplate);
           continue;
         }
 
-        const foundTemplate = items.find((item) => item.id === itemTemplate.id);
-        const newItemTemplate = { ...itemTemplate, ...foundTemplate };
-
-        // remove the current entry, as it will be replaced later
-        this.menuItemTemplates.delete(item);
-
-        // itemTemplate can have a submenu, but that needs to be copied through iteration
-        // to avoid copying by reference
-        const { submenu } = newItemTemplate;
-
-        if (submenu instanceof Menu) {
-          const newSubmenu = new Menu();
-          recursiveCopy(submenu as Menu, newSubmenu);
-          newItemTemplate.submenu = newSubmenu;
+        if (newMenuItemTemplate.id) {
+          this.menuItemTemplates.set(newMenuItemTemplate.id, newMenuItemTemplate);
         }
 
-        const newMenuItem = new MenuItem(newItemTemplate);
+        if (!newMenuItemTemplate.visible && !newMenuItemTemplate.role) continue;
 
-        // replace the existing item with the new item in the actions list
-        if (this.actions.delete(item.id)) {
-          this.actions.set(item.id, newMenuItem);
+        const { submenu } = menuItemTemplate;
+        if (submenu instanceof Array) {
+          newMenuItemTemplate.submenu = recursiveCopy(submenu as Array<MenuItemConstructorOptions>);
         }
 
-        this.menuItemTemplates.set(newMenuItem, newItemTemplate);
-        targetMenu.append(newMenuItem);
+        newMenuTemplate.push(newMenuItemTemplate);
       }
+
+      return newMenuTemplate.filter((item, idx, arr) => {
+        if (item.type !== 'separator') {
+          return true;
+        }
+        const prevItem = arr[idx - 1];
+        return idx !== 0 && prevItem.type !== 'separator' && idx != arr.length - 1;
+      });
     };
 
-    recursiveCopy(mainMenu, newMenu);
-    this.mainMenu = newMenu;
+    const newMainMenuTemplate = recursiveCopy(this.mainMenuTemplate);
+    this.mainMenu = Menu.buildFromTemplate(newMainMenuTemplate);
 
     Menu.setApplicationMenu(this.mainMenu);
+
+    this.isMenuSet = true;
   }
 
-  addCommand(cmdId: string, label: string, tooltip: string, shortcut: string, checkable: boolean): void {
+  addCommand(
+    cmdId: string,
+    label: string,
+    _tooltip: string,
+    shortcut: string,
+    checkable: boolean,
+    visible: boolean,
+  ): void {
     const menuItemOpts: MenuItemConstructorOptions = {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       label: label,
       id: cmdId,
-      click: (menuItem, browserWindow, event) => {
+      click: (menuItem, _browserWindow, _event) => {
         this.emit(MenuCallback.COMMAND_INVOKED, menuItem.id);
       },
     };
 
     if (checkable) {
+      menuItemOpts.type = 'checkbox';
       menuItemOpts.checked = false;
     }
+
     if (shortcut.length > 0) {
       menuItemOpts.accelerator = this.convertShortcut(shortcut);
     }
+    menuItemOpts.visible = visible;
 
     // some shortcuts (namely, the Edit shortcuts) don't have bindings on the client side.
     // populate those here when discovered
@@ -303,11 +397,11 @@ export class MenuCallback extends EventEmitter {
     // code where we assign shortcuts to these commands and let them flow through
     // our regular command handling
     if (cmdId === 'zoomActualSize') {
-      menuItemOpts.role = 'resetZoom';
+      menuItemOpts.accelerator = 'CommandOrControl+0';
     } else if (cmdId === 'zoomIn') {
-      menuItemOpts.role = 'zoomIn';
+      menuItemOpts.accelerator = 'CommandOrControl+=';
     } else if (cmdId === 'zoomOut') {
-      menuItemOpts.role = 'zoomOut';
+      menuItemOpts.accelerator = 'CommandOrControl+-';
     } else if (cmdId === 'cutDummy') {
       menuItemOpts.role = 'cut';
     } else if (cmdId === 'copyDummy') {
@@ -317,25 +411,29 @@ export class MenuCallback extends EventEmitter {
     } else if (cmdId === 'pasteWithIndentDummy') {
       menuItemOpts.role = 'pasteAndMatchStyle';
     } else if (cmdId === 'undoDummy') {
-      menuItemOpts.role = 'undo';
+      menuItemOpts.accelerator = 'CommandOrControl+Z';
     } else if (cmdId === 'redoDummy') {
-      menuItemOpts.role = 'redo';
+      menuItemOpts.accelerator = 'CommandOrControl+Shift+Z';
     }
 
     const menuItem = new MenuItem(menuItemOpts);
-    this.actions.set(cmdId, menuItem);
-    this.menuItemTemplates.set(menuItem, menuItemOpts);
-    this.addToCurrentMenu(menuItem);
+    this.menuItemTemplates.set(menuItem.id, menuItemOpts);
+    this.addToCurrentMenu(menuItemOpts);
   }
 
-  addToCurrentMenu(menuItem: MenuItem): void {
+  addToCurrentMenu(itemTemplate: MenuItemConstructorOptions): void {
+    let menu: MenuItemConstructorOptions[] | undefined;
     if (this.menuStack.length > 0) {
-      this.menuStack[this.menuStack.length - 1].append(menuItem);
+      menu = this.menuStack[this.menuStack.length - 1];
+    } else {
+      menu = new Array<MenuItemConstructorOptions>();
+      this.mainMenuTemplate.push(itemTemplate);
     }
+    menu.push(itemTemplate);
   }
 
-  getMenuItemById(id: string): MenuItem | undefined {
-    return this.actions.get(id);
+  getMenuItemById(id: string): MenuItemConstructorOptions | undefined {
+    return this.menuItemTemplates.get(id);
   }
 
   cleanUpActions(): void {

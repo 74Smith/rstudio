@@ -20,9 +20,13 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     git \
     java-1_8_0-openjdk-devel  \
     libacl-devel \
+    libatk-1_0-0 \
+    libatk-bridge-2_0-0 \
     libattr-devel \
     libcap-devel \
+    libcups2 \
     libcurl-devel \
+    libgtk-3-0 \
     libuser-devel \
     libuuid-devel \
     libxml2-devel \
@@ -38,6 +42,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     postgresql-devel \
     python \
     python-xml \
+    python3 \
     R \
     rpm-build \
     sqlite-devel \
@@ -47,6 +52,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     valgrind \
     wget \
     xml-commons-apis \
+    xvfb-run \
     zlib-devel
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
@@ -103,6 +109,10 @@ RUN cd /tmp && \
 # set github login from build argument if defined
 ARG GITHUB_LOGIN
 ENV RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN
+
+# create nobody user and group, used by unit tests
+RUN groupadd -g 65534 nobody && \
+    useradd -m -d /var/lib/nobody -u 65534 -g nobody nobody
 
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999

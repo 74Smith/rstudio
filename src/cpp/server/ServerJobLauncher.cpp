@@ -83,10 +83,13 @@
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace server {
 namespace job_launcher {
+
+const char * kRSessionPortRegex = "Listener bound to address [\\S]+ port ([\\d]+)(\\shttps)?\n";
 
 namespace {
 
@@ -112,8 +115,6 @@ std::vector<PortConfigEntry> s_ports;
 // allowed R container images
 std::set<std::string> s_sessionContainerImages;
 std::set<std::string> s_adhocJobContainerImages;
-
-const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
 
 WorkbenchScope workbenchScopeFromSessionScope(const r_util::SessionScope& scope)
 {
@@ -1243,6 +1244,22 @@ Error submitJob(const std::string& username,
    return submitJob(username, job, applyConfigSettings, launcherClient(), onComplete, onError);
 }
 
+void setUrlEnvironmentVariables(const std::string& sessionUrl,
+                                const bool isSecureRequest,
+                                std::string* pBaseUrl,
+                                std::string* pSessionPrefix,
+                                std::string* pUrlWithoutPrefix,
+                                r_util::SessionLaunchProfile* pProfile)
+{
+   // add env variables required for Jupyter and VS Code port proxying to profile
+   r_util::parseSessionUrl(sessionUrl, nullptr, pSessionPrefix, pUrlWithoutPrefix, pBaseUrl);
+   pProfile->config.environment.push_back({kUriSchemeEnvVar, isSecureRequest ? "https" : "http"});
+   pProfile->config.environment.push_back({kSessionUrlEnvVar, *pBaseUrl + *pSessionPrefix});
+   pProfile->config.environment.push_back({kServerUrlEnvVar,
+      boost::algorithm::replace_first_copy(*pUrlWithoutPrefix, *pBaseUrl, "")});
+   pProfile->config.environment.push_back({kPortTokenEnvVar, server_core::generateNewPortToken()});
+}
+
 Error setProfile(const std::string& sessionUrl,
                 const std::string& project,
                 const std::string& shortSessionId,
@@ -1254,7 +1271,7 @@ Error setProfile(const std::string& sessionUrl,
 {
 
    bool isJupyter = pProfile->context.scope.isJupyter();
-   bool isVSCode = pProfile -> context.scope.isVSCode();
+   bool isVSCode = pProfile->context.scope.isVSCode();
    // create an auth cookie for use by the job launcher session to pass back
    // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
    // because it is only applicable to the job launcher session and users should always be able
@@ -1314,8 +1331,8 @@ Error setProfile(const std::string& sessionUrl,
 
       // set the base URL argument so that Jupyter URLs are proxied correctly
       // otherwise, they are served from the root / path, which is incorrect
-      std::string baseUrlStr, sessionPrefix;
-      r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, nullptr, &baseUrlStr);
+      std::string baseUrlStr, sessionPrefix, urlWithoutPrefix;
+      setUrlEnvironmentVariables(sessionUrl, isSecureRequest, &baseUrlStr, &sessionPrefix, &urlWithoutPrefix, pProfile);
       std::string jupyterBaseUrl = baseUrlStr + sessionPrefix;
 
       if (pProfile->context.scope.isJupyterNotebook())
@@ -1380,24 +1397,15 @@ Error setProfile(const std::string& sessionUrl,
          args.push_back({userDataDir, std::string()});
       }
 
-      std::string baseUrlStr;
-      std::string sessionPrefix;
-      std::string urlWithoutPrefix;
-      r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, &urlWithoutPrefix, &baseUrlStr);
+      std::string baseUrl, sessionPrefix, urlWithoutPrefix;
+      setUrlEnvironmentVariables(sessionUrl, isSecureRequest, &baseUrl, &sessionPrefix, &urlWithoutPrefix, pProfile);
 
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
-      std::string homeUrl = baseUrlStr + session::workspaces::workspacesHomeUrlPath();
+      std::string homeUrl = baseUrl+ session::workspaces::workspacesHomeUrlPath();
       if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0) &&
           vscode::codeServerVersion() < vscode::CodeServerVersion(3, 9, 2))
          args.push_back({"--home=" + homeUrl, std::string()});
-
-      // env variables required for VS Code extension
-      pProfile->config.environment.push_back({"RS_URI_SCHEME", isSecureRequest ? "https" : "http"});
-      pProfile->config.environment.push_back({"RS_SESSION_URL", baseUrlStr + sessionPrefix});
-      pProfile->config.environment.push_back({"RS_HOME_URL", homeUrl});
-      pProfile->config.environment.push_back({"RS_SERVER_URL",
-         boost::algorithm::replace_first_copy(urlWithoutPrefix, baseUrlStr, "")});
-      pProfile->config.environment.push_back({kVSCodePortTokenEnvVar, server_core::generateNewPortToken()});
+      pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
 
       // disable automatic update prompt - due to versioning, the flag to use is different
       // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
@@ -1418,8 +1426,8 @@ Error setProfile(const std::string& sessionUrl,
             LOG_ERROR(error);
          if (!writeable)
          {
-            pProfile->config.environment.push_back({"SERVICE_URL", "-"});
-            pProfile->config.environment.push_back({"ITEM_URL", "-"});
+            pProfile->config.environment.push_back({kCodeServerServiceUrlEnvVar, "-"});
+            pProfile->config.environment.push_back({kCodeServerItemUrlEnvVar, "-"});
          }
       }
       else if (!options().verifyInstallation() &&
@@ -1427,7 +1435,7 @@ Error setProfile(const std::string& sessionUrl,
       {
          // If we're launching a vscode session without a global extensions directory, and the extension
          // isn't installed, set this environment variable so it will be installed on session launch.
-         pProfile->config.environment.push_back({"RS_VSCODE_EXT_VERSION", std::string(vscode::minExtVersion())});
+         pProfile->config.environment.push_back({kVSCodeExtensionVerEnvVar, std::string(vscode::minExtVersion())});
       }
 
       // newer versions of code-server require the PASSWORD or HASHED_PASSWORD environment variable to be
@@ -1557,6 +1565,7 @@ void constructJob(const std::string& sessionUrl,
          std::string notebookName = sessionUrl.substr(pos + notebookUrl.size());
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
+      pJob->environment = profile.config.environment;
    }
    else if (isVSCode)
    {
@@ -1920,32 +1929,48 @@ Error sendJobSessionRequest(const http::Request& request,
       return error;
 
    auto sendRequest = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+                          const std::string& sessionId,
+                          const std::string& sessionSslCert,
                           const http::ErrorHandler& errorHandler)
    {
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pEndpoints(
             new rstudio::job_launcher::client::SessionEndpoints(endpoints));
-      launcherClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
+      launcherClient()->sendRequestToEndpoints(pEndpoints, pRequest, sessionId, sessionSslCert,
+                                               getServerBoolOption(kSessionSslVerifyCerts),
+                                               getSessionSslVerifyAddress(),
+                                               getServerIntOption(kLauncherSessionsConnectionTimeoutSeconds, 0),
+                                               onResponse, onError);
    };
 
    std::string sessionId;
+   std::string sessionSslCert;
+
    error = getSessionIdFromJob(pJob, &sessionId);
    if (error)
       return error;
+
+   // Need the sessionSslCert that should be cached in the Job's env if using auto-certs because we use it for the root CA in verifying SSL connections
+   if (useSessionSslAutoCert())
+   {
+      sessionSslCert = rstudio::job_launcher::client::getJobEnvVar(pJob, kSessionSslCertEnvVar);
+      if (sessionSslCert.empty())
+         LOG_WARNING_MESSAGE("Missing sessionSslCert from Job's environment when using auto-certs for session: " + sessionId);
+   }
 
    rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
    if (getCachedSessionEndpoint(sessionId, pJob->user, &sessionEndpoint))
    {
       rstudio::job_launcher::client::SessionEndpoints endpoints;
       endpoints.push_back(sessionEndpoint);
-      sendRequest(endpoints,
+      sendRequest(endpoints, sessionId, sessionSslCert,
        [=](const Error&)
        {
           // cached endpoint no longer works - try to get latest endpoints
           Error error = launcherClient()->getJobEndpoints(
-           pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(s_portRegex),
+           pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
            [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
            {
-              sendRequest(endpoints, onError);
+              sendRequest(endpoints, sessionId, sessionSslCert, onError);
            }, onError);
           if (error)
              LOG_ERROR(error);
@@ -1955,10 +1980,10 @@ Error sendJobSessionRequest(const http::Request& request,
    {
       // no cached endpoint so go fetch it
       error = launcherClient()->getJobEndpoints(
-       pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(s_portRegex),
+       pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
        [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
        {
-          sendRequest(endpoints, onError);
+          sendRequest(endpoints, sessionId, sessionSslCert, onError);
        }, onError);
    }
    return error;
