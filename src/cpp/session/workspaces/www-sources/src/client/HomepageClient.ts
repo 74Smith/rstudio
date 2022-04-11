@@ -50,6 +50,7 @@ export interface UserAction {
 }
 
 const NEW_SESSIONS = 'new-sessions';
+const ABNORMAL_EXITS = 'abnormal-exits';
 
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
@@ -66,13 +67,14 @@ export default class HomepageClient extends EventTarget {
   private csrfToken?: string;
   protected urlPrefix = '';
 
-  protected lastJobIds: string[] = []; // store last-loaded job id list as a string for comparison between loads
+  // store last-loaded job id list as a string for comparison between loads
+  protected abnormalJobIds: string[] = JSON.parse(window.localStorage.getItem(ABNORMAL_EXITS) || '[]') as string[];
   
   // instant feedback for session state updates
   protected lastUserActions = new Map<string, UserAction>();
 
   // maintain a list of sessions that have been created but not opened
-  protected newSessions: string[] = JSON.parse(localStorage.getItem(NEW_SESSIONS) || '[]') as string[];
+  protected newSessions: string[] = JSON.parse(window.localStorage.getItem(NEW_SESSIONS) || '[]') as string[];
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -681,6 +683,10 @@ export default class HomepageClient extends EventTarget {
     }
   }
 
+  public dismissAbnormalExits() {
+    window.localStorage.setItem(ABNORMAL_EXITS, JSON.stringify(this.abnormalJobIds));
+  }
+
   /**
    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
    * if the request is less than 30s in the past (or unless new results arrive before then), so
@@ -803,10 +809,10 @@ export default class HomepageClient extends EventTarget {
         // check for a difference between last load and current load
         // perform the check whenever there is a difference in the job list
         const abnormalExits = this.checkForAbnormalExits(result.jobs);
-        const jobIds = abnormalExits.map(job => job.id.slice(-12));
-        const listsEqual = jobIds.findIndex((id, index) => this.lastJobIds[index]?.slice(-12) !== id) === -1;
+        const abnormalJobIds = abnormalExits.map(job => job.id.slice(-12));
+        const listsEqual = abnormalJobIds.findIndex((id, index) => this.abnormalJobIds[index]?.slice(-12) !== id) === -1;
         if (!listsEqual) {
-          this.lastJobIds = jobIds;
+          this.abnormalJobIds = abnormalJobIds;
           this.dispatchEvent(new FoundAbnormalExitsEvent(abnormalExits.slice()));
         }
       }

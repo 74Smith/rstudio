@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import alert from './Alerts';
 
 import Modal, { IModalProps } from './comps/Modal';
+import HomepageClient from 'client/HomepageClient';
 
 interface IAbnormalExitsProps extends IModalProps {
+  client: HomepageClient
   jobs: IJob[]
 }
 
@@ -31,6 +33,7 @@ export default function AbnormalExits({
 }
 
 export function AbnormalExitsAlertAction({
+  client,
   jobs
 }: IAbnormalExitsProps): JSX.Element {
 
@@ -52,13 +55,16 @@ export function AbnormalExitsAlertAction({
         title={ `${jobs.length} Abnormally-exited ${jobText}` }
         jobs={ jobs }
         visible={ visible }
-        onDismiss={ () => { setVisible(false); } }
+        client={ client }
+        onDismiss={ () => { 
+          setVisible(false); } 
+        }
       />
     </div>
   );
 }
 
-export function showAbnormalExitsAlert(jobs: IJob[]) {
+export function showAbnormalExitsAlert(client: HomepageClient, jobs: IJob[]) {
   if (jobs.length) {
     // jobs have already been sorted, so the first is the most recent and the last is the oldest
     const startDate = new Date(jobs[jobs.length - 1].lastUpdateTime);
@@ -75,9 +81,13 @@ export function showAbnormalExitsAlert(jobs: IJob[]) {
       actions: [ 
         <AbnormalExitsAlertAction 
           key='exits'
+          client={ client }
           jobs={ jobs }
         /> 
-      ]
+      ],
+      onDismiss: () => {
+        client.dismissAbnormalExits(); 
+      }
     }, 'abnormal-exits');
   }
 }
