@@ -17,217 +17,176 @@ let scriptCode = '';
 const PORT = 65100;
 const URL_PREFIX = `http://localhost:${PORT}`;
 
-describe('Resuming unknown image when unknown images are allowed', () => {
-  const mockServer = new MockServer(PORT);
-  
-  beforeAll(async () => {
-    Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/launcher_kubernetes_model.json' ]));
-  
-    // load in the launcher UI
-  
-    scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
-  
-    // Use a get_info response that allows unknown images
-    mockServer.addHandler(/.*/g, (url, req, res) => {
-      return new Promise((resolve, reject) => {
-        req;
-        console.log(`handling request for "${url.toString()}"`);
-        const responseStream = createReadStream(path.resolve('./test_resources/launcher_get_info.json'));
-        res.setHeader('Content-Type', 'application/json');
-        responseStream.pipe(res);
-        responseStream.on('error', reject);
-        responseStream.on('end', () => {
-          res.destroy();
-          resolve();
-        });
+const mockServer = new MockServer(PORT);
+
+beforeAll(async () => {
+  Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/launcher_kubernetes_model.json' ]));
+
+  // load in the launcher UI
+
+  scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
+
+  // Use a get_info response that allows unknown images
+  mockServer.addHandler(/.*/g, (url, req, res) => {
+    return new Promise((resolve, reject) => {
+      url;
+      req;
+      // console.log(`handling request for "${url.toString()}."`);
+
+      let readStreamSource = path.resolve('./test_resources/launcher_get_info.json');
+      if (url.pathname.toLowerCase().startsWith('/no-unknown')) {
+        readStreamSource = path.resolve('./test_resources/launcher_no_unknown_get_info.json');
+      }
+
+      const responseStream = createReadStream(readStreamSource);
+      res.setHeader('Content-Type', 'application/json');
+      responseStream.pipe(res);
+      responseStream.on('error', reject);
+      responseStream.on('end', () => {
+        res.destroy();
+        resolve();
       });
     });
-  
-    await mockServer.listen();
   });
-  
-  afterAll(async () => {
-    await mockServer.close();
-  });
-  
-  beforeEach(() => {
-    const script = document.createElement('script');
-    script.innerHTML = scriptCode;
-    script.type = 'text/javascript';
-  
-    document.head.appendChild(script);
-  });
-  
-  test('test that launcherUi uses container_image instead of default_image', done => {
-    const model = new OfflineModel('', modelData[0]);
-    const callback = async (displayModel: DisplayModel) => {
-      try {
-        const ref = React.createRef<LaunchModal>();
-        const output = render(
-          <LaunchModal
-            remote={ model }
-            display={ displayModel }
-            hideCancel={ false }
-            ref={ ref }
-            forceNav={ false }
-            onError={ done }
-          />,
-        );
-  
-        const launcherUi = global.launcherUi;
-        let launcherUiInstance: LauncherUI;
-        global.launcherUi = jest.fn((...args) => { 
-          // args[1] is the rpcUrlPrefix in launcher.ts
-          // this is highly risky
-          args[1] = URL_PREFIX;
-          console.log(args);
-          launcherUiInstance = launcherUi(...args); 
-          launcherUiInstance.setOnLaunchSpecModified(() => {
-            output.debug();
-            try {
-              expect(global.launcherUi).toHaveBeenCalled();
-              let spec = launcherUiInstance.getLaunchSpec();
-  
-              // This code gets called multiple times over this test
-              // We only care when the container_image has been updated
-              // to match the container the session is using
-              if (spec.container_image != 'test-image3')
-                return;
-              else
-                launcherUiInstance.setOnLaunchSpecModified(() => {});
-                
-              let imageControl = launcherUiInstance.image;
-              expect(spec.container_image).not.toEqual(imageControl.defaultImage);
-              expect(spec.container_image).toEqual(imageControl.select.options[imageControl.select.selectedIndex].value);
-              
-              const index = imageControl.select.selectedIndex;
-              const selectedImage = imageControl.select.options[index].value;
-              const text = imageControl.select.options[index].text;
-              
-              expect(selectedImage).toEqual(spec.container_image);
-              expect(text).toEqual(selectedImage + ' (current)');
-              
-              done();
-            } catch (err) {
-              done(err);
-            }
-          });
-          return launcherUiInstance;
-        });
-  
-        act(() => {
-          ref.current?.resumeSession(modelData[0].sessions[0]);
-        });
-  
-      } catch (err) {
-        done(err);
-      }
-    };
-    model.beginPoll(callback);
-  });
+
+  await mockServer.listen();
 });
 
-describe('Resuming unknown image when unknown images are not allowed', () => {
-  const mockServer = new MockServer(PORT);
+afterAll(async () => {
+  await mockServer.close();
+});
 
-  beforeAll(async () => {
-    Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/launcher_kubernetes_model.json' ]));
-  
-    // load in the launcher UI
-  
-    scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
-  
-    // Use a get_info response that does *not* allow unknown images for the test below
-    mockServer.addHandler(/.*/g, (url, req, res) => {
-      return new Promise((resolve, reject) => {
-        req;
-        console.log(`handling request for "${url.toString()}"`);
-        const responseStream = createReadStream(path.resolve('./test_resources/launcher_no_unknown_get_info.json'));
-        res.setHeader('Content-Type', 'application/json');
-        responseStream.pipe(res);
-        responseStream.on('error', reject);
-        responseStream.on('end', () => {
-          res.destroy();
-          resolve();
+beforeEach(() => {
+  const script = document.createElement('script');
+  script.innerHTML = scriptCode;
+  script.type = 'text/javascript';
+
+  document.head.appendChild(script);
+});
+
+test('test that launcherUi uses container_image instead of default_image', done => {
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    try {
+      const ref = React.createRef<LaunchModal>();
+      render(
+        <LaunchModal
+          remote={ model }
+          display={ displayModel }
+          hideCancel={ false }
+          ref={ ref }
+          forceNav={ false }
+          onError={ done }
+        />,
+      );
+
+      const launcherUi = global.launcherUi;
+      let launcherUiInstance: LauncherUI;
+      global.launcherUi = jest.fn((...args) => { 
+        // args[1] is the rpcUrlPrefix in launcher.ts
+        args[1] = URL_PREFIX;
+        launcherUiInstance = launcherUi(...args); 
+        launcherUiInstance.setOnLaunchSpecModified(() => {
+          try {
+            const spec = launcherUiInstance.getLaunchSpec();
+
+            // This code gets called multiple times over this test
+            // We only care when the container_image has been updated
+            // to match the container the session is using
+            if (spec.container_image !== 'test-image3')
+              return;
+
+            launcherUiInstance.setOnLaunchSpecModified(() => { /* do nothing */ });
+              
+            const imageControl = launcherUiInstance.image;
+            expect(spec.container_image).not.toEqual(imageControl.defaultImage);
+            expect(spec.container_image).toEqual(imageControl.select.options[imageControl.select.selectedIndex].value);
+            
+            const index = imageControl.select.selectedIndex;
+            const selectedImage = imageControl.select.options[index].value;
+            const text = imageControl.select.options[index].text;
+            
+            expect(selectedImage).toEqual(spec.container_image);
+            expect(text).toEqual(selectedImage + ' (current)');
+            
+            done();
+          } catch (err) {
+            done(err);
+          }
         });
+        return launcherUiInstance;
       });
-    });
+
+      act(() => {
+        ref.current?.resumeSession(modelData[0].sessions[0]);
+      });
+
+    } catch (err) {
+      done(err);
+    }
+  };
+  model.beginPoll(callback);
+});
+
   
-    await mockServer.listen();
-  });
-  
-  afterAll(async () => {
-    await mockServer.close();
-  });
-  
-  beforeEach(() => {
-    const script = document.createElement('script');
-    script.innerHTML = scriptCode;
-    script.type = 'text/javascript';
-  
-    document.head.appendChild(script);
-  });
-  
-  test('test that launcherUi uses default_image when unknown images arent allowed', done => {
-    const model = new OfflineModel('', modelData[0]);
-    const callback = async (displayModel: DisplayModel) => {
-      try {
-        const ref = React.createRef<LaunchModal>();
-        const output = render(
-          <LaunchModal
-            remote={ model }
-            display={ displayModel }
-            hideCancel={ false }
-            ref={ ref }
-            forceNav={ false }
-            onError={ done }
-          />,
-        );
-  
-        const launcherUi = global.launcherUi;
-        let launcherUiInstance: LauncherUI;
-        global.launcherUi = jest.fn((...args) => { 
-          // args[1] is the rpcUrlPrefix in launcher.ts
-          // this is highly risky
-          args[1] = URL_PREFIX;
-          console.log(args);
-          launcherUiInstance = launcherUi(...args); 
-          launcherUiInstance.setOnLaunchSpecModified(() => {
-            output.debug();
-            try {
-              expect(global.launcherUi).toHaveBeenCalled();
-              let spec = launcherUiInstance.getLaunchSpec();
+test('test that launcherUi uses default_image when unknown images are not allowed', done => {
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    try {
+      const ref = React.createRef<LaunchModal>();
+      render(
+        <LaunchModal
+          remote={ model }
+          display={ displayModel }
+          hideCancel={ false }
+          ref={ ref }
+          forceNav={ false }
+          onError={ done }
+        />,
+      );
+
+      const launcherUi = global.launcherUi;
+      let launcherUiInstance: LauncherUI;
+      global.launcherUi = jest.fn((...args) => { 
+        // args[1] is the rpcUrlPrefix in launcher.ts
+        // differentiate the URL here from the test above
+        // the handler will serve a different file
+        args[1] = `${URL_PREFIX}/no-unknown`;
+        launcherUiInstance = launcherUi(...args); 
+        launcherUiInstance.setOnLaunchSpecModified(() => {
+          try {
+            const spec = launcherUiInstance.getLaunchSpec();
+
+            // Disable any potential future callbacks
+            launcherUiInstance.setOnLaunchSpecModified(() => { /* do nothing */ });
               
-              // Disable any potential future callbacks
-              launcherUiInstance.setOnLaunchSpecModified(() => {});
-                
-              let imageControl = launcherUiInstance.image;
-              expect(spec.container_image).toEqual(imageControl.defaultImage);
-              expect(spec.container_image).toEqual(imageControl.select.options[imageControl.select.selectedIndex].value);
-              
-              const index = imageControl.select.selectedIndex;
-              const selectedImage = imageControl.select.options[index].value;
-              const text = imageControl.select.options[index].text;
-              
-              expect(selectedImage).toEqual(spec.container_image);
-              expect(text).toEqual(selectedImage + ' (default)');
-              
-              done();
-            } catch (err) {
-              done(err);
-            }
-          });
-          return launcherUiInstance;
+            const imageControl = launcherUiInstance.image;
+            expect(spec.container_image).not.toEqual('test-image3');
+            expect(spec.container_image).toEqual(imageControl.defaultImage);
+            expect(spec.container_image).toEqual(imageControl.select.options[imageControl.select.selectedIndex].value);
+            
+            const index = imageControl.select.selectedIndex;
+            const selectedImage = imageControl.select.options[index].value;
+            const text = imageControl.select.options[index].text;
+            
+            expect(selectedImage).toEqual(spec.container_image);
+            expect(text).toEqual(selectedImage + ' (default)');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
         });
-  
-        act(() => {
-          ref.current?.resumeSession(modelData[0].sessions[0]);
-        });
-  
-      } catch (err) {
-        done(err);
-      }
-    };
-    model.beginPoll(callback);
-  });
+        return launcherUiInstance;
+      });
+
+      act(() => {
+        ref.current?.resumeSession(modelData[0].sessions[0]);
+      });
+
+    } catch (err) {
+      done(err);
+    }
+  };
+  model.beginPoll(callback);
 });
