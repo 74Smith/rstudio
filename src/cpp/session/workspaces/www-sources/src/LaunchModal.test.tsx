@@ -27,6 +27,7 @@ describe('Resuming unknown image when unknown images are allowed', () => {
   
     scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
   
+    // Use a get_info response that allows unknown images
     mockServer.addHandler(/.*/g, (url, req, res) => {
       return new Promise((resolve, reject) => {
         req;
@@ -59,7 +60,6 @@ describe('Resuming unknown image when unknown images are allowed', () => {
   
   test('test that launcherUi uses container_image instead of default_image', done => {
     const model = new OfflineModel('', modelData[0]);
-    let count = 0;
     const callback = async (displayModel: DisplayModel) => {
       try {
         const ref = React.createRef<LaunchModal>();
@@ -93,6 +93,8 @@ describe('Resuming unknown image when unknown images are allowed', () => {
               // to match the container the session is using
               if (spec.container_image != 'test-image3')
                 return;
+              else
+                launcherUiInstance.setOnLaunchSpecModified(() => {});
                 
               let imageControl = launcherUiInstance.image;
               expect(spec.container_image).not.toEqual(imageControl.defaultImage);
@@ -105,11 +107,9 @@ describe('Resuming unknown image when unknown images are allowed', () => {
               expect(selectedImage).toEqual(spec.container_image);
               expect(text).toEqual(selectedImage + ' (current)');
               
-              // In total we should reach here twice, but done() should
-              // only ever be called once at test completion.
-              if (++count >= 2)
-                done();
+              done();
             } catch (err) {
+              done(err);
             }
           });
           return launcherUiInstance;
@@ -137,6 +137,7 @@ describe('Resuming unknown image when unknown images are not allowed', () => {
   
     scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
   
+    // Use a get_info response that does *not* allow unknown images for the test below
     mockServer.addHandler(/.*/g, (url, req, res) => {
       return new Promise((resolve, reject) => {
         req;
@@ -169,7 +170,6 @@ describe('Resuming unknown image when unknown images are not allowed', () => {
   
   test('test that launcherUi uses default_image when unknown images arent allowed', done => {
     const model = new OfflineModel('', modelData[0]);
-    let count = 0;
     const callback = async (displayModel: DisplayModel) => {
       try {
         const ref = React.createRef<LaunchModal>();
@@ -197,6 +197,9 @@ describe('Resuming unknown image when unknown images are not allowed', () => {
             try {
               expect(global.launcherUi).toHaveBeenCalled();
               let spec = launcherUiInstance.getLaunchSpec();
+              
+              // Disable any potential future callbacks
+              launcherUiInstance.setOnLaunchSpecModified(() => {});
                 
               let imageControl = launcherUiInstance.image;
               expect(spec.container_image).toEqual(imageControl.defaultImage);
@@ -209,12 +212,9 @@ describe('Resuming unknown image when unknown images are not allowed', () => {
               expect(selectedImage).toEqual(spec.container_image);
               expect(text).toEqual(selectedImage + ' (default)');
               
-              // This code gets executed multiple times as the spec changes
-              // In total we should reach here three times, but done() should
-              // only ever be called once at test completion.
-              if (++count >= 3)
-                done();
+              done();
             } catch (err) {
+              done(err);
             }
           });
           return launcherUiInstance;
