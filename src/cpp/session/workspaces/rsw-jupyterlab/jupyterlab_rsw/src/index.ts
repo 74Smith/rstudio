@@ -1,12 +1,19 @@
 import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { ICommandPalette } from '@jupyterlab/apputils';
 import { LabIcon } from '@jupyterlab/ui-components';
-import { Widget } from '@lumino/widgets';
+import { Panel, Widget } from '@lumino/widgets';
 import rstudioHome from '../images/rstudio.svg';
+import rstudioPanel from '../images/rstudio_panel.svg';
+import { RStudioWorkbenchWidget } from './widget';
 
 const rstudioIcon = new LabIcon({
   name: 'jupyterlab_rsw:home-icon',
   svgstr: rstudioHome,
+});
+
+const rstudioPanelIcon = new LabIcon({
+  name: 'jupyterlab_rsw:panel-icon',
+  svgstr: rstudioPanel,
 });
 
 function returnHome(): void {
@@ -40,10 +47,18 @@ function addRStudioIcon(app: JupyterFrontEnd): void {
   app.shell.add(rstudio_widget, 'top', { rank: 1 });
 }
 
+function addSideBar(app: JupyterFrontEnd) {
+  const panel = new Panel();
+  panel.id = 'RStudio-Workbench-tab';
+  panel.title.icon = rstudioPanelIcon;
+  panel.addWidget(new RStudioWorkbenchWidget());
+  app.shell.add(panel, 'left', { rank: 501})
+}
+
 function activate(app: JupyterFrontEnd, palette: ICommandPalette): void {
-  console.log('JupyterLab RSW extension is activated!');
   registerCommands(app, palette);
   addRStudioIcon(app);
+  addSideBar(app);
 }
 
 /**
