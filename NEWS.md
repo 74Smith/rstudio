@@ -48,6 +48,7 @@
 - (Windows only) Fixed an issue where multiple instances of RStudio launched at the same time could bind to the same session. (#10488)
 - Fixed unintended change of date/time formatting in the VCS commit history (#10810)
 - Add back link to the title of sessions so that users can easily open sessions in new tabs and copy session links (rstudio-pro#3290)
+- (Linux Only) License-manager now works in a installer-less context (rstudio-pro#3150)
 
 ### RStudio Workbench
 
