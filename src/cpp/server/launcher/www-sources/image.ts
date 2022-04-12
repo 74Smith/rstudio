@@ -174,15 +174,27 @@ class ImageControl extends LauncherControl {
       return "";
    }
 
-   set(value: string): void {
+   set(value: string, add: boolean): void {
       if (this.select !== null) {
+         let found = false;
          for (let i = 0; i < this.select.options.length; i++) {
             if (this.select.options[i].value === value) {
                this.select.selectedIndex = i;
+               this.select.options[i].text += " (current)";
+               found = true;
                break;
             }
          }
-      } else if (this.input !== null) {
+
+         // Value not in list, add it here if allowed
+         if (!found && add) {
+            let option = document.createElement('option');
+            option.value = value;
+            option.text = value + " (current)";
+            this.select.appendChild(option);
+            this.select.selectedIndex = this.select.options.length - 1;
+         }
+      } else if (this.input !== null && add) {
          this.input.value = value;
       } 
       this.onChange?.(value)

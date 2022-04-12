@@ -53,6 +53,7 @@
 ### RStudio Workbench
 
 - Add a -G option to `rsandbox` to allow configuring the effective group of the process (#3214)
+- When resuming a suspended session with the Kubernetes Launcher Plugin, the container image that was previously being used will now be selected by default (#1520)
 
 ### Deprecated / Removed
 

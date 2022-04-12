@@ -1,0 +1,88 @@
+{
+  "result": true,
+  "clusters": [
+    {
+      "supportsContainers": true,
+      "config": [{ "name": "secret", "valueType": "string" }],
+      "resourceLimits": [
+        {
+          "type": "cpuCount",
+          "defaultValue": "1.000000",
+          "maxValue": "2.000000"
+        },
+        {
+          "type": "memory",
+          "defaultValue": "512.000000",
+          "maxValue": "1024.000000"
+        }
+      ],
+      "placementConstraints": [],
+      "images": [
+        {
+          "image": "rstudio/r-session-complete-preview:centos7-2022.02.0-443.pro2",
+          "workbenches": {
+            "RStudio": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": true
+            },
+            "VS Code": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": false
+            }
+          }
+        },
+        {
+          "image": "test-image1",
+          "workbenches": {
+            "RStudio": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": true
+            },
+            "VS Code": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": false
+            }
+          }
+        },
+        {
+          "image": "test-image2",
+          "workbenches": {
+            "RStudio": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": true
+            },
+            "VS Code": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": false
+            }
+          }
+        }
+      ],
+      "defaultImage": "rstudio/r-session-complete-preview:centos7-2022.02.0-443.pro2",
+      "allowUnknownImages": false,
+      "name": "Kubernetes",
+      "type": "Kubernetes",
+      "workbenches": {
+        "RStudio": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "VS Code": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        }
+      }
+    }
+  ],
+  "version": {
+    "major": 2,
+    "minor": 4,
+    "patch": 0,
+    "build": 72,
+    "revision": "2021-12-21T16:50:26Z.be5d239d1d"
+  },
+  "workbenches": {
+    "RStudio": { "default_cluster": "Kubernetes", "default_image": "" },
+    "VS Code": { "default_cluster": "", "default_image": "" }
+  }
+}

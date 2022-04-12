@@ -153,17 +153,27 @@ var ImageControl = (function (_super) {
             return this.fixed;
         return "";
     };
-    ImageControl.prototype.set = function (value) {
+    ImageControl.prototype.set = function (value, add) {
         var _a;
         if (this.select !== null) {
+            var found = false;
             for (var i = 0; i < this.select.options.length; i++) {
                 if (this.select.options[i].value === value) {
                     this.select.selectedIndex = i;
+                    this.select.options[i].text += " (current)";
+                    found = true;
                     break;
                 }
             }
+            if (!found && add) {
+                var option = document.createElement('option');
+                option.value = value;
+                option.text = value + " (current)";
+                this.select.appendChild(option);
+                this.select.selectedIndex = this.select.options.length - 1;
+            }
         }
-        else if (this.input !== null) {
+        else if (this.input !== null && add) {
             this.input.value = value;
         }
         (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, value);
@@ -565,6 +575,7 @@ var LauncherUI = (function () {
         var xhr = new XMLHttpRequest();
         xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
         xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.timeout = 5000;
         if (csrfToken !== "") {
             xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
         }
@@ -856,7 +867,7 @@ var LauncherUI = (function () {
             };
             this.options.appendChild(control.make(this.uiOptions));
             if (this.resuming()) {
-                control.set(this.input.launch_spec.container_image);
+                control.set(this.input.launch_spec.container_image, cluster.allowUnknownImages);
             }
         }
     };
