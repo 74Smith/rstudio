@@ -725,7 +725,7 @@ export default class Model extends EventTarget {
    * Is the page currently hidden? (e.g. in a browser tab that's not active) We don't generally
    * want to keep refreshing the model if it is.
    */
-  private pageIsHidden() {
+  protected pageIsHidden() {
     return document.hidden ?? false;
   }
 
@@ -922,6 +922,18 @@ export class OfflineModel extends Model {
   constructor(urlPrefix: string, model: IModel) {
     super(urlPrefix);
     this.modelData = model;
+  }
+
+  protected pageIsHidden() {
+    return true;
+  }
+
+  public setAbnormalJobIds(ids: string[]) {
+    this.abnormalJobIds = ids.slice();
+  }
+
+  public getAbnormalJobIds() {
+    return this.abnormalJobIds.slice();
   }
 
   public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
