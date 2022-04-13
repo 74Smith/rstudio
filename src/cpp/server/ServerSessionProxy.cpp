@@ -112,6 +112,20 @@ Error runVerifyInstallationSession(core::system::User& user,
 
 } // namespace overlay
 
+/*
+ * This is called from the socket proxy before it reads data from the socket to ensure
+ * the socket connection is still valid. When there's no valid UserSession, false is returned
+ * to cause the connection to be closed.
+ *
+ * When the session is alive, the socket's last activity time is updated to 'now' to preserve the
+ * UserSession for the case where the websocket is actively being used, but the rserver session
+ * has passively timed out.
+ *
+ * With normal rserver RPCs, we differentiate between background requests and those that represent real
+ * user interactivity but do not have a way to do that for websockets. Tying websocket activity to
+ * normal session activity is probably too permissive, but closing the socket when a user is actively
+ * using the session causes them to lose work.
+ */
 bool checkForValidUserSession(const std::string& username)
 {
    bool res = auth::handler::UserSession::userSessionValid(username);
