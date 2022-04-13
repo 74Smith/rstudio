@@ -584,7 +584,7 @@ export default class Model extends EventTarget {
           const job = jobs[j];
           if (typeof job.exitCode === 'number' && 
               job.exitCode !== 0 &&
-              ![ 101, 102, 103 ].includes(job.exitCode) &&
+              ![ 100, 101, 102 ].includes(job.exitCode) &&
               job.status.toLowerCase() === 'finished') {
             result.push(job);
           }
