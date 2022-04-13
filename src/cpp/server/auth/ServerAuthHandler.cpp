@@ -276,8 +276,14 @@ void addToUserSessionConnections(const std::string& username, int val)
       boost::shared_ptr<UserSession> pUserSession = UserSession::lookupUserSession(username);
       if (pUserSession)
       {
-         pUserSession->setNumConnections(pUserSession->numConnections() + val);
-         LOG_DEBUG_MESSAGE("UserSession: " + username + " has: " + std::to_string(pUserSession->numConnections()) + " socket connections after adding: " + std::to_string(val));
+         int newCt = pUserSession->numConnections() + val;
+         if (newCt < 0)
+         {
+            LOG_ERROR_MESSAGE("Invalid negative UserSession connection count: " + newCt);
+            newCt = 0;
+         }
+         pUserSession->setNumConnections(newCt);
+         LOG_DEBUG_MESSAGE("UserSession: " + username + " has: " + std::to_string(newCt) + " socket connections after adding: " + std::to_string(val));
       }
    }
    END_LOCK_MUTEX
