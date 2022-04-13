@@ -275,10 +275,7 @@ std::string signOut(const core::http::Request& request,
 
    clearSignInCookies(request, pResponse);
 
-   if (!username.empty())
-   {
-      auth::handler::UserSession::invalidateUserSession(username);
-   }
+   auth::handler::UserSession::invalidateUserSession(username);
 
    // adjust sign out url point internally
    if (!signOutUrl.empty() && signOutUrl[0] == '/')
