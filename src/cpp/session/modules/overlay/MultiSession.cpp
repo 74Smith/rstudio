@@ -73,6 +73,7 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
                                  directory,
                                  launchSpec,
                                  false,
+                                 kWorkbenchRStudio,
                                  &id);
    if (error)
       return error;

@@ -67,6 +67,8 @@ int main(int argc, char * const argv[])
                                   core::system::xdg::userLogDir(),
                                   true); // force log dir to be under user's home directory
 
+      LOG_DEBUG_MESSAGE("Starting workspaces process: " + programId);
+
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)

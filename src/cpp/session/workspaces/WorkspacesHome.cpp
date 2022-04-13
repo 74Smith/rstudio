@@ -45,7 +45,6 @@
 
 using namespace rstudio::core;
 using namespace rstudio::server_core;
-using namespace boost::placeholders;
 
 namespace rstudio {
 namespace session {
@@ -53,6 +52,10 @@ namespace workspaces {
 namespace home {
 
 namespace {
+
+json::Object s_lastModelJson;
+bool s_lastModelJsonSet = false;
+
 
 Error initializeMruPath()
 {
@@ -79,6 +82,11 @@ bool sessionNotExecuting(const json::Value& sessionJsonValue)
 {
    const json::Object& sessionJson = sessionJsonValue.getObject();
    bool isExecuting = true;
+
+   // Only do this for R sessions 
+   if (!sessionJson.hasMember("executing"))
+       return false;
+
    Error error = json::readObject(sessionJson, "executing", isExecuting);
    if (error)
       LOG_ERROR(error);
@@ -187,12 +195,17 @@ json::Array filterJobsByUser(const std::string& username, const json::Array& job
             const std::string& jobUser = job["user"].getString();
             if (jobUser == username)
                result.push_back(job);
+            else
+               LOG_DEBUG_MESSAGE("Filtered job usernames don't match: " + jobUser + " != " + username);
          }
+         else
+            LOG_DEBUG_MESSAGE("Filtered job - missing 'user' field in jobs result");
       }
    }
 
    return result;
 }
+
 
 void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
                              json::Array* pProjects)
@@ -426,7 +439,6 @@ private:
 
       // get username and hostPageUrl
       const http::Request& request = pendingRequests_[0]->request();
-      // Use the system username here, not the display username since that's what's returned in the job metadata
       std::string username = core::system::username();
       std::string hostPageUrl = request.headerValue("referer");
 
@@ -436,9 +448,15 @@ private:
       // get the model
       json::Object modelJson = readModel(username, hostPageUrl, lastUpdate_);
 
+// Unfortunate macro definition collides with the logging variable
+#undef DEBUG
+
       // fulfill all pending requests then clear them
       if (options().launcherSessionsEnabled() || options().launcherJobsEnabled())
       {
+         if (log::isLogLevel(log::LogLevel::DEBUG))
+            LOG_DEBUG_MESSAGE("Requesting jobs from job launcher for: " + username + " for home page: " + hostPageUrl);
+
          // when using the job launcher, request a list of jobs to add to the model
          std::for_each(pendingRequests_.begin(),
                        pendingRequests_.end(),
@@ -456,9 +474,124 @@ private:
       pendingRequests_.clear();
    }
 
+   std::string getJsonString(const json::Object &obj, std::string key)
+   {
+      json::Object::Iterator it = obj.find(key);
+      if (it != obj.end())
+      {
+         json::Value val = (*it).getValue();
+         if (json::isType<std::string>(val))
+            return val.getString();
+      }
+      return std::string();
+   }
+
+   bool getJsonBool(const json::Object &obj, std::string key)
+   {
+      json::Object::Iterator it = obj.find(key);
+      if (it != obj.end())
+      {
+         json::Value val = (*it).getValue();
+         if (json::isType<bool>(val))
+            return val.getBool();
+      }
+      return false;
+   }
+
+   void logModelJsonDebug(const json::Object &modelJson)
+   {
+      if (!s_lastModelJsonSet)
+      {
+         LOG_DEBUG_MESSAGE("First request for workspaces: " + modelJson.writeFormatted());
+         s_lastModelJsonSet = true;
+      }
+      else
+      {
+         bool anyChanges = false;
+         const json::Array& curJobs = (*modelJson.find("jobs")).getValue().getArray();
+         const json::Array& lastJobs = (*s_lastModelJson.find("jobs")).getValue().getArray();
+         for (size_t i = 0; i < curJobs.getSize(); i++)
+         {
+            const json::Object& curJob = curJobs[i].getObject();
+            bool found = false;
+            for (size_t j = 0; j < lastJobs.getSize(); j++)
+            {
+               const json::Object& lastJob = lastJobs[j].getObject();
+
+               const std::string id = getJsonString(lastJob, "id");
+               if (id == getJsonString(curJob, "id"))
+               {
+                  found = true;
+                  std::string lastStatus = getJsonString(lastJob, "status");
+                  std::string curStatus = getJsonString(curJob, "status");
+
+                  if (lastStatus != curStatus)
+                  {
+                     LOG_DEBUG_MESSAGE("Job - status changed from: " + lastStatus + " to: " + curStatus + " for id: " + id);
+                     anyChanges = true;
+                  }
+                  break;
+               }
+            }
+            if (!found)
+            {
+               LOG_DEBUG_MESSAGE("New job: " + curJob.writeFormatted());
+            }
+         }
+         const json::Array& curSessions = (*modelJson.find("sessions")).getValue().getArray();
+         const json::Array& lastSessions = (*s_lastModelJson.find("sessions")).getValue().getArray();;
+         for (size_t i = 0; i < curSessions.getSize(); i++)
+         {
+            const json::Object &curSession = curSessions[i].getObject();
+            bool found = false;
+            for (size_t j = 0; j < lastSessions.getSize(); j++)
+            {
+               const json::Object &lastSession = lastSessions[j].getObject();
+
+               const std::string id = getJsonString(lastSession, "id");
+
+               if (id == getJsonString(curSession, "id"))
+               {
+                  found = true;
+                  bool lastRunning = getJsonBool(lastSession, "running");
+                  bool curRunning = getJsonBool(curSession, "running");
+                  if (lastRunning != curRunning)
+                  {
+                     LOG_DEBUG_MESSAGE("Session - running changed from: " + std::to_string(lastRunning) + " to: " + std::to_string(curRunning) + " for id: " + id);
+                     anyChanges = true;
+                  }
+                  bool lastExecuting = getJsonBool(lastSession, "executing");
+                  bool curExecuting = getJsonBool(curSession, "executing");
+                  if (lastExecuting != curExecuting)
+                  {
+                     LOG_DEBUG_MESSAGE("Session - executing changed from: " + std::to_string(lastExecuting) + " to: " + std::to_string(curExecuting) + " for id: " + id);
+                     anyChanges = true;
+                  }
+                  break;
+               }
+            }
+            if (!found)
+            {
+               LOG_DEBUG_MESSAGE("New session: " + curSession.writeFormatted());
+            }
+         }
+         if (!anyChanges)
+         {
+            LOG_DEBUG_MESSAGE("No changes to sessions or jobs in model");
+         }
+      }
+      s_lastModelJson = modelJson;
+   }
+
    void emitModelJson(const json::Object& modelJson,
                       boost::shared_ptr<http::AsyncConnection> pConnection)
    {
+
+      if (log::isLogLevel(log::LogLevel::DEBUG))
+      {
+         logModelJsonDebug(modelJson);
+      }
+
       pConnection->response().setNoCacheHeaders();
       pConnection->response().setContentType("application/json");
       std::stringstream str;
@@ -481,6 +614,9 @@ private:
       {
          json::Object obj = rpcResult.getObject();
          auto it = obj.find("jobs");
+
+         LOG_DEBUG_MESSAGE("Response from launcher: " + obj.writeFormatted());
+
          if (it != obj.end())
          {
             json::Value jobsValue = (*it).getValue();
@@ -491,36 +627,31 @@ private:
 
             result["jobs"] = filteredJobs;
 
-            // add jupyter sessions to the list of sessions
-            json::Array jupyterSessions;
-            api::jupyterSessionsFromJobs(
-               filteredJobs, hostPageUrl, &jupyterSessions);
-            for (const json::Value& val : jupyterSessions)
-               result["sessions"].getArray().push_back(val);
+            // Now that we have the launcher result, use the jobs along with the session metadata to build the model
+            json::Array sessionsJson = api::getActiveLauncherSessions(hostPageUrl, filteredJobs);
+            result["sessions"] = sessionsJson;
+            updateRemainingSessions(result, sessionsJson);
+            updateActionURLs(result, hostPageUrl, sessionsJson);
 
-            // add other external workbench sessions
-            json::Array vscodeSessions;
-            api::externalWorkbenchSessionsFromJobs(filteredJobs,
-                                                   hostPageUrl,
-                                                   kLauncherVSCodeSessionTag,
-                                                   api::ModifySessionFunc(),
-                                                   &vscodeSessions);
-            for (const json::Value& val : vscodeSessions)
-               result["sessions"].getArray().push_back(val);
+            json::Array recentlyPublishedJson;
+            Error error = api::getRecentlyPublished(15, &recentlyPublishedJson);
+            if (error)
+               LOG_ERROR(error);
+            amendRecentlyPublishedWithUrl(hostPageUrl,
+                                          sessionsJson,
+                                          &recentlyPublishedJson);
+            result["recently_published"] = recentlyPublishedJson;
 
-            if (options().sessionLimit() > 0)
-            {
-               result["remaining_sessions"] = options().sessionLimit() - static_cast<int>(result["sessions"].getArray().getSize());
-            }
-            else
-            {
-               result["remaining_sessions"] = INT_MAX;
-            }
+            LOG_DEBUG_MESSAGE("Updating saved model that has " +
+                              std::to_string(static_cast<int>(result["sessions"].getArray().getSize())) + " sessions " +
+                              std::to_string(result["jobs"].getArray().getSize()) + " jobs from launcher get_jobs result with " +
+                              std::to_string(filteredJobs.getSize()) + " jobs");
          }
          else
          {
             result["jobs_error"] = rpcResult;
          }
+
       }
       else
       {
@@ -529,6 +660,8 @@ private:
          error["message"] = "Could not parse job list: " + response.body();
          error["error"] = json::Value();
          result["jobs_error"] = error;
+
+         LOG_ERROR_MESSAGE("Error parsing get_job result from launcher: " + response.body() + " error: " + error.writeFormatted());
       }
 
       // Pass the updated model to the client
@@ -577,6 +710,31 @@ private:
                boost::bind(&ModelRequestManager::handleJobsRpcError, this, modelJson, pConnection, _1));
    }
 
+   void updateRemainingSessions(json::Object& modelJson, json::Array& sessionsJson)
+   {
+      if (options().sessionLimit() > 0)
+      {
+         modelJson["remaining_sessions"] = options().sessionLimit() - static_cast<int>(sessionsJson.getSize());
+      }
+      else
+      {
+         modelJson["remaining_sessions"] = INT_MAX;
+      }
+
+   }
+
+   void updateActionURLs(json::Object& modelJson, std::string hostPageUrl, json::Array& sessionsJson)
+   {
+      // action urls
+      modelJson["new_session_url"] = newSessionUrl(hostPageUrl);
+      modelJson["new_project_url"] = projectActionUrl("new_project",
+                                                      hostPageUrl,
+                                                      sessionsJson);
+      modelJson["open_project_url"] = projectActionUrl("open_project",
+                                                       hostPageUrl,
+                                                       sessionsJson);
+   }
+
    json::Object readModel(const std::string& username,
                           const std::string& hostPageUrl,
                           double timestamp)
@@ -593,26 +751,19 @@ private:
       core::system::User::getUserFromIdentifier(core::system::effectiveUserId(), user);
       modelJson["systemUsername"] = user.getUsername();
 
-      // active sessions
-      json::Array sessionsJson = api::getActiveSessions(hostPageUrl);
-      modelJson["sessions"] = sessionsJson;
-      if (options().sessionLimit() > 0)
+      json::Array sessionsJson; 
+
+      // When launcher sessions are enabled, we'll compute the sessions list when we have the jobs later
+      if (!options().launcherSessionsEnabled() ||options().launcherJobsEnabled())
       {
-         modelJson["remaining_sessions"] = options().sessionLimit() - static_cast<int>(sessionsJson.getSize());
-      }
-      else
-      {
-         modelJson["remaining_sessions"] = INT_MAX;
+         // active sessions
+         sessionsJson = api::getActiveSessions(hostPageUrl);
+         modelJson["sessions"] = sessionsJson;
+
+         updateRemainingSessions(modelJson, sessionsJson);
+         updateActionURLs(modelJson, hostPageUrl, sessionsJson);
       }
 
-      // action urls
-      modelJson["new_session_url"] = newSessionUrl(hostPageUrl);
-      modelJson["new_project_url"] = projectActionUrl("new_project",
-                                                      hostPageUrl,
-                                                      sessionsJson);
-      modelJson["open_project_url"] = projectActionUrl("open_project",
-                                                       hostPageUrl,
-                                                       sessionsJson);
 
       // shared projects
       json::Array sharedProjectsJson;
@@ -669,15 +820,18 @@ private:
       }
       modelJson["notebooks"] = notebooksJson;
 
-      // recently published
-      json::Array recentlyPublishedJson;
-      error = api::getRecentlyPublished(15, &recentlyPublishedJson);
-      if (error)
-         LOG_ERROR(error);
-      amendRecentlyPublishedWithUrl(hostPageUrl,
-                                    sessionsJson,
-                                    &recentlyPublishedJson);
-      modelJson["recently_published"] = recentlyPublishedJson;
+      if (!options().launcherSessionsEnabled())
+      {
+         // recently published
+         json::Array recentlyPublishedJson;
+         error = api::getRecentlyPublished(15, &recentlyPublishedJson);
+         if (error)
+            LOG_ERROR(error);
+         amendRecentlyPublishedWithUrl(hostPageUrl,
+                                       sessionsJson,
+                                       &recentlyPublishedJson);
+         modelJson["recently_published"] = recentlyPublishedJson;
+      }
 
       // whether or not we use the launcher to create sessions
       modelJson["launcher_sessions"] = options().launcherSessionsEnabled();

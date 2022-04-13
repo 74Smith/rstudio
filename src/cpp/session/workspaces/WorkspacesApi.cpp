@@ -243,6 +243,200 @@ void copyVSCodeUserSettingsTemplate()
    }
 }
 
+void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, const std::string& jobStatus, const std::string& sessionId)
+{
+   using namespace core::r_util;
+   std::string activityState = activeSession.activityState();
+   bool activityStateChanged = false;
+   bool updateTime = true;
+   if (jobStatus == "Pending")
+   {
+      if (activityState == kActivityStateLaunching)
+      {
+         LOG_DEBUG_MESSAGE("Job launcher returned 'Pending' status for launched session: " + sessionId);
+         activityState = kActivityStatePending;
+         activityStateChanged = true;
+         updateTime = false; // We don't consider this a state change from the user's perspective
+      }
+      else if (activityState != kActivityStatePending && !ActiveSession::isTransitionState(activityState))
+         LOG_ERROR_MESSAGE("Job launcher returned 'Pending' status for session: " + sessionId + " that was previously: " + activityState);
+   }
+   else if (jobStatus == "Running")
+   {
+      if (activityState != kActivityStateRunning && !ActiveSession::isTransitionState(activityState))
+      {
+         if (activityState != kActivityStatePending && activityState != kActivityStateLaunching)
+            LOG_ERROR_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " previously: " + activityState);
+         else
+            LOG_DEBUG_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " previously: " + activityState);
+         activityState = kActivityStateRunning;
+         activityStateChanged = true;
+      }
+   }
+   else if (jobStatus == "Finished")
+   {
+      if (activityState != kActivityStateFinished)
+      {
+         if (!ActiveSession::isExitedState(activityState))
+            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
+         else
+            LOG_DEBUG_MESSAGE("Job launcher status 'Finished' for session previously: " + activityState);
+         activityState = kActivityStateFinished;
+         activityStateChanged = true;
+      }
+   }
+   else if (jobStatus == "Canceled")
+   {
+      if (activityState != kActivityStateCanceled)
+      {
+         if (ActiveSession::isExitedState(activityState))
+            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
+         else
+            LOG_DEBUG_MESSAGE("Job launcher status 'Canceled' for session previously: " + activityState);
+         activityState = kActivityStateCanceled;
+         activityStateChanged = true;
+      }
+   }
+   else if (jobStatus == "Failed")
+   {
+      if (activityState != kActivityStateFailed)
+      {
+         if (ActiveSession::isExitedState(activityState))
+            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
+         else
+            LOG_DEBUG_MESSAGE("Job launcher status 'Failed' for session previously: " + activityState);
+         activityState = kActivityStateFailed;
+         activityStateChanged = true;
+      }
+   }
+   else if (jobStatus == "Killed")
+   {
+      if (activityState != kActivityStateKilled)
+      {
+         if (ActiveSession::isExitedState(activityState))
+            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
+         else
+            LOG_DEBUG_MESSAGE("Job launcher status 'Killed' for session previously: " + activityState);
+         activityState = kActivityStateKilled;
+         activityStateChanged = true;
+      }
+   }
+   else if (jobStatus == "Suspended")
+   {
+      if (activityState != kActivityStateSuspended && activityState != kActivityStateSuspending)
+      {
+         if (ActiveSession::isExitedState(activityState))
+            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
+         else
+            LOG_DEBUG_MESSAGE("Job launcher status 'Killed' for session previously: " + activityState);
+         activityState = kActivityStateSuspended;
+         activityStateChanged = true;
+      }
+   }
+   else
+      LOG_WARNING_MESSAGE("Unrecognized job status: " + jobStatus + " for sessionId " + sessionId);
+
+   if (activityStateChanged)
+      activeSession.setActivityState(activityState, updateTime);
+}
+
+bool hasTag(const std::string& tagToFind, const std::string& actualTag)
+{
+   return actualTag.find(tagToFind) != std::string::npos;
+}
+
+bool getTagsFromJob(const json::Object& jobObj, std::vector<std::string>& tags)
+{
+   json::Array tagsArray;
+   Error error = json::readObject(jobObj, "tags", tagsArray);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   tagsArray.toVectorString(tags);
+
+   return true;
+}
+
+bool getSessionIdFromJob(const json::Object& jobObj, std::string& sessionId, std::string& projectId)
+{
+   std::vector<std::string> tags;
+   if (!getTagsFromJob(jobObj, tags))
+      return false;
+
+   auto iter = std::find_if(tags.begin(),
+                            tags.end(),
+                            boost::bind<bool>(hasTag, kSessionIdTag, _1));
+   if (iter == tags.end())
+      return false;
+
+   std::string tag = *iter;
+   projectId = tag.substr(tag.size() - 16, 8);
+   sessionId = tag.substr(tag.size() - 8);
+
+   return true;
+}
+
+bool findJobForSessionId(const json::Array& jobs, const std::string& sessionId, json::Object& jobObj)
+{
+   for (const json::Value& val : jobs)
+   {
+      if (!val.isObject())
+         continue;
+
+      jobObj = val.getObject();
+      std::string jobSessionId, jobProjectId;
+      if (getSessionIdFromJob(jobObj, jobSessionId, jobProjectId) && jobSessionId == sessionId)
+          return true;
+   }
+   return false;
+}
+
+void updateURLForNotebook(const json::Object& jobObj, r_util::SessionScope& scope, core::json::Object& sessionJson)
+{
+   std::vector<std::string> tags;
+   if (!getTagsFromJob(jobObj, tags))
+      return;
+
+   // get the notebook path, if applicable
+   std::string notebook;
+   auto iter = std::find_if(tags.begin(),
+                            tags.end(),
+                            boost::bind<bool>(hasTag, kLauncherJupyterNotebookTag, _1));
+   if (iter != tags.end())
+   {
+      notebook = (*iter).substr((*iter).find(":") + 1);
+   }
+
+   //append notebook path to URL if applicable
+   if (!notebook.empty())
+   {
+      if (scope.isJupyterNotebook())
+         sessionJson["url"] = sessionJson["url"].getString() + "notebooks/" + notebook;
+      else
+         sessionJson["url"] = sessionJson["url"].getString() + "lab/tree/" + notebook;
+   }
+}
+
+std::string getJobNameFromJob(const json::Object& jobObj, std::vector<std::string>& tags)
+{
+   // get session name
+   auto iter = std::find_if(tags.begin(), tags.end(), boost::bind<bool>(hasTag, kLauncherRSessionNameTag, _1));
+   if (iter == tags.end())
+   {
+      LOG_ERROR_MESSAGE("Session job missing missing name tag");
+      return std::string();
+   }
+
+   std::string nameTag = *iter;
+   LOG_DEBUG_MESSAGE("NameTag is: " + nameTag);
+   std::string jobName = nameTag.substr(nameTag.find(":") + 1);
+   LOG_DEBUG_MESSAGE("JobName is: " + jobName);
+   return jobName;
+}
+
 } // anonymous namespace
 
 
@@ -264,19 +458,150 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             hostPageUrl);
 }
 
-bool hasTag(const std::string& tagToFind, const std::string& actualTag)
+/**
+ * When using the job launcher, this method combined the ActiveSessions metadata with the
+ * job status returned from the job launcher to produce the sessions JSON array that's
+ * included in the model.
+ */
+json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json::Array& jobs)
 {
-   return actualTag.find(tagToFind) != std::string::npos;
-}
-
-void externalWorkbenchSessionsFromJobs(const json::Array& jobs,
-                                       const std::string& hostPageUrl,
-                                       const std::string& sessionTag,
-                                       const ModifySessionFunc& modifySession,
-                                       json::Array* sessions)
-{
+   // enumerate active sessions
    using namespace core::r_util;
+   core::json::Array sessionsJson;
+   std::vector<boost::shared_ptr<ActiveSession> > sessions =
+       ActiveSessions(options().userScratchPath()).list(options().userHomePath(), options().allowProjectSharing());
+   BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+   {
+      // create a scope for this session (need for the url)
+      SessionScope scope;
 
+      bool isRSession = pSession->editor() == "" || pSession->editor() == kWorkbenchRStudio;
+
+      ProjectId projectId;
+
+      if (isRSession)
+      {
+         projectId = session::projectToProjectId(options().userScratchPath(),
+                                                           options().sharedStoragePath(),
+                                                           pSession->project());
+         scope = SessionScope::fromProjectId(projectId, pSession->id());
+      }
+      else
+      {
+         scope = SessionScope::fromSessionId(pSession->id(), pSession->editor());
+      }
+
+      // create session json
+      core::json::Object sessionJson;
+
+      sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
+
+      json::Object jobObj;
+      std::string jobName;
+      std::string jobWorkingDir = pSession->workingDir();
+      std::string submissionTime;
+      bool jobIsRunning = false;
+
+      if (findJobForSessionId(jobs, pSession->id(), jobObj))
+      {
+         std::string jobStatus;
+         Error error = json::readObject(jobObj, "status", jobStatus);
+         if (error)
+         {
+            LOG_ERROR(error);
+            jobObj = json::Object();
+         }
+         else
+         {
+            updateActiveSessionFromJobStatus(*pSession, jobStatus, pSession->id());
+            updateURLForNotebook(jobObj, scope, sessionJson);
+         }
+
+         std::vector<std::string> tags;
+         if (!getTagsFromJob(jobObj, tags))
+            continue;
+         jobName = getJobNameFromJob(jobObj, tags);
+
+         error = json::readObject(jobObj,
+                                  "workingDirectory", jobWorkingDir,
+                                  "submissionTime", submissionTime);
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+         jobIsRunning = jobStatus == "Running";
+      }
+
+      sessionJson["id"] = pSession->id();
+      sessionJson["launch_parameters"] = pSession->launchParameters();
+      // Historically this is passed as a double for RSessions passing through the job launcher time otherwise
+      if (submissionTime.empty())
+         sessionJson["created"] = pSession->created();
+      else
+         sessionJson["created"] = submissionTime;
+      sessionJson["activity_state"] = pSession->activityState();
+      sessionJson["last_state_updated"] = pSession->lastStateUpdated();
+
+      if (isRSession)
+      {
+         if (scope.isProjectNone())
+         {
+            sessionJson["project"] = core::json::Value();
+            sessionJson["project_id"] = kProjectNone;
+            if (pSession->label().empty())
+            {
+               // pre-1.4 behavior: follow working dir if no label
+               sessionJson["display_name"] = pSession->workingDir();
+            }
+            else
+            {
+               sessionJson["display_name"] = pSession->label();
+            }
+         }
+         else
+         {
+            sessionJson["project"] = scope.project();
+            sessionJson["project_id"] = projectId.id();
+            if (pSession->label().empty())
+            {
+               // pre-1.4 behavior: follow project if no label
+               sessionJson["display_name"] = pSession->project();
+            }
+            else
+            {
+               sessionJson["display_name"] = pSession->label();
+            }
+         }
+
+         sessionJson["running"] = pSession->running();
+         sessionJson["working_dir"] = pSession->workingDir();
+         sessionJson["executing"] = pSession->executing();
+         sessionJson["save_prompt_required"] = pSession->savePromptRequired();
+         sessionJson["last_used"] = pSession->lastUsed();
+         sessionJson["r_version"] = pSession->rVersion();
+         sessionJson["r_version_label"] = pSession->rVersionLabel();
+         sessionJson["r_version_home"] = pSession->rVersionHome();
+         sessionJson["label"] = pSession->label();
+         sessionJson["suspend_size"] = static_cast<boost::int64_t>(
+               pSession->running() ? 0 : pSession->suspendSize());
+         sessionJson["workbench"] = kWorkbenchRStudio;
+      }
+      else
+      {
+         sessionJson["running"] = jobIsRunning;
+         sessionJson["working_dir"] = jobWorkingDir;
+         sessionJson["created"] = submissionTime;
+         sessionJson["workbench"] = pSession->editor();
+         sessionJson["display_name"] = jobName;
+      }
+
+      // add to sessions
+      sessionsJson.push_back(sessionJson);
+   }
+
+   // Now loop through the jobs and see if there are any that do not have ActiveSession metadata. This happens for
+   // upgrade when there may be job launcher sessions and no active-sessions metadata.
    for (const json::Value& val : jobs)
    {
       if (!val.isObject())
@@ -284,55 +609,37 @@ void externalWorkbenchSessionsFromJobs(const json::Array& jobs,
 
       const json::Object& jobObj = val.getObject();
 
-      json::Array tagsArray;
-      Error error = json::readObject(jobObj,
-                                     "tags", tagsArray);
+      std::string sessionId, projectId;
+      if (!getSessionIdFromJob(jobObj, sessionId, projectId))
+         continue;
+
+      bool found = false;
+      BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+      {
+         if (pSession->id() == sessionId)
+         {
+            found = true;
+            break;
+         }
+      }
+
+      if (found)
+         continue;
+
+      std::string jobStatus;
+      Error error = json::readObject(jobObj, "status", jobStatus);
       if (error)
       {
          LOG_ERROR(error);
          continue;
       }
 
-      std::vector<std::string> tags;
-      tagsArray.toVectorString(tags);
-
-      bool isSession = std::find_if(tags.begin(),
-                                    tags.end(),
-                                    boost::bind<bool>(hasTag, sessionTag, _1)) != tags.end();
-      if (!isSession)
+      // Only creating model sessions from jobs that are active
+      if (jobStatus != "Pending" && jobStatus != "Running")
          continue;
 
-      // we only want to return external workbench sessions (e.g. Jupyter) if they are running,
-      // since such sessions do not support suspend/resume semantics
-      std::string status;
-      error = json::readObject(jobObj,
-                               "status", status);
-      if (error)
-      {
-         LOG_ERROR(error);
-         continue;
-      }
-
-      if (status != "Pending" && status != "Running")
-         continue;
-
-      // create a scope for this session (need for the url)
-      auto iter = std::find_if(tags.begin(),
-                               tags.end(),
-                               boost::bind<bool>(hasTag, kSessionIdTag, _1));
-      if (iter == tags.end())
-      {
-         LOG_ERROR_MESSAGE("Jupyter Session missing session id tag: " + val.write());
-         continue;
-      }
-
-      // strip off the session  and project IDs
-      std::string tag = *iter;
-      std::string projectId = tag.substr(tag.size() - 16, 8);
-      std::string sessionId = tag.substr(tag.size() - 8);
-
-      ProjectId pid(projectId);
-      SessionScope scope = SessionScope::fromProjectId(pid, sessionId);
+      ProjectId projectIdObj(projectId);
+      SessionScope scope = SessionScope::fromProjectId(projectIdObj, sessionId);
 
       std::string workingDir, submissionTime;
       error = json::readObject(jobObj,
@@ -344,73 +651,34 @@ void externalWorkbenchSessionsFromJobs(const json::Array& jobs,
          continue;
       }
 
-      // get session name
-      iter = std::find_if(tags.begin(),
-                          tags.end(),
-                          boost::bind<bool>(hasTag, kLauncherRSessionNameTag, _1));
-      if (iter == tags.end())
-      {
-         LOG_ERROR_MESSAGE("Session job missing missing name tag: " + val.write());
+      std::vector<std::string> tags;
+      if (!getTagsFromJob(jobObj, tags))
          continue;
-      }
 
-      std::string nameTag = *iter;
-      std::string jobName = nameTag.substr(nameTag.find(":") + 1);
+      std::string jobName = getJobNameFromJob(jobObj, tags);
       std::string url = createSessionUrl(hostPageUrl, scope);
 
-      // create session json
       core::json::Object sessionJson;
+
+      // create session json
       sessionJson["url"] = url;
-      sessionJson["running"] = status == "Running";
+      sessionJson["running"] = jobStatus == "Running";
       sessionJson["id"] = sessionId;
+
       sessionJson["working_dir"] = workingDir;
       sessionJson["created"] = submissionTime;
       sessionJson["workbench"] = scope.workbench();
       sessionJson["display_name"] = jobName;
+      sessionJson["activity_state"] = jobStatus == "Pending" ? r_util::kActivityStatePending : r_util::kActivityStateRunning;
+      sessionJson["last_state_updated"] = submissionTime; // Is there anything more accurate?
 
-      if (modifySession)
-         modifySession(tags, scope, sessionJson);
+      updateURLForNotebook(jobObj, scope, sessionJson);
 
-      // add the session to the array
-      sessions->push_back(sessionJson);
+      LOG_DEBUG_MESSAGE("No session metadata for running job: " + sessionId + " status: " + jobStatus + " " + scope.workbench());
+
+      sessionsJson.push_back(sessionJson);
    }
-}
-
-void jupyterSessionsFromJobs(const json::Array& jobs,
-                             const std::string& hostPageUrl,
-                             json::Array* jupyterSessions)
-{
-   using namespace core::r_util;
-
-   auto overrideSessionObject = [](const std::vector<std::string>& tags,
-                                   const SessionScope& sessionScope,
-                                   core::json::Object& sessionJson)
-   {
-      // get the notebook path, if applicable
-      std::string notebook;
-      auto iter = std::find_if(tags.begin(),
-                               tags.end(),
-                               boost::bind<bool>(hasTag, kLauncherJupyterNotebookTag, _1));
-      if (iter != tags.end())
-      {
-         notebook = (*iter).substr((*iter).find(":") + 1);
-      }
-
-      //append notebook path to URL if applicable
-      if (!notebook.empty())
-      {
-         if (sessionScope.isJupyterNotebook())
-            sessionJson["url"] = sessionJson["url"].getString() + "notebooks/" + notebook;
-         else
-            sessionJson["url"] = sessionJson["url"].getString() + "lab/tree/" + notebook;
-      }
-   };
-
-   externalWorkbenchSessionsFromJobs(jobs,
-                                     hostPageUrl,
-                                     kLauncherJupyterSessionTag,
-                                     overrideSessionObject,
-                                     jupyterSessions);
+   return sessionsJson;
 }
 
 Error getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
@@ -429,18 +697,21 @@ Error getActiveSessionObjects(const std::string& username, std::vector<SessionIn
                                                         options().sharedStoragePath(),
                                                         session->project());
 
-      // get the pid for the session
-      pid_t pid = server_core::sessions::findSessionPid(session->id(), username);
-      if (pid > 0 )
-         sessionInfo.pid = pid;
-      else
-         sessionInfo.pid = boost::none;
+      if (session->editor() == kWorkbenchRStudio)
+      {
+         // get the pid for the session
+         pid_t pid = server_core::sessions::findSessionPid(session->id(), username);
+         if (pid > 0 )
+            sessionInfo.pid = pid;
+         else
+            sessionInfo.pid = boost::none;
 
-      // verify that the process exists
-      // it is possible that it has gone down
-      // but the pid file was not cleaned up
-      if (sessionInfo.pid && !core::system::isProcessRunning(sessionInfo.pid.get()))
-         sessionInfo.pid = boost::none;
+         // verify that the process exists
+         // it is possible that it has gone down
+         // but the pid file was not cleaned up
+         if (sessionInfo.pid && !core::system::isProcessRunning(sessionInfo.pid.get()))
+            sessionInfo.pid = boost::none;
+      }
 
       outSessions.push_back(sessionInfo);
    }
@@ -460,20 +731,23 @@ Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
    if (error)
       return error;
 
-   // destroy system session data
-   std::string rootDir = options().sharedStoragePath().getAbsolutePath();
-   if (rootDir.empty())
-      rootDir = core::system::getenv(kServerTmpDirEnvVar);
-
-   FilePath activeSessionsDir = FilePath(rootDir).completeChildPath("sessions").completeChildPath(system::username());
-   boost::shared_ptr<GlobalActiveSession> globalActiveSession =
-         GlobalActiveSessions(activeSessionsDir).get(session->id());
-
-   if (globalActiveSession)
+   if (session->editor() == kWorkbenchRStudio)
    {
-      error = globalActiveSession->destroy();
-      if (error)
-         return error;
+      // destroy system session data
+      std::string rootDir = options().sharedStoragePath().getAbsolutePath();
+      if (rootDir.empty())
+         rootDir = core::system::getenv(kServerTmpDirEnvVar);
+
+      FilePath activeSessionsDir = FilePath(rootDir).completeChildPath("sessions").completeChildPath(system::username());
+      boost::shared_ptr<GlobalActiveSession> globalActiveSession =
+            GlobalActiveSessions(activeSessionsDir).get(session->id());
+
+      if (globalActiveSession)
+      {
+         error = globalActiveSession->destroy();
+         if (error)
+            return error;
+      }
    }
 
    return Success();
@@ -563,8 +837,10 @@ Error doLauncherSessionOperation(const std::string& sessionId,
                                  const std::string& username,
                                  boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {   
+   std::string activityState;
    if (opType == Shutdown)
    {
+      activityState = r_util::kActivityStateShuttingDown;
       json::Array params;
       params.push_back(json::Value(sessionId));
       params.push_back(json::Value(username));
@@ -584,6 +860,7 @@ Error doLauncherSessionOperation(const std::string& sessionId,
    }
    else if (opType == Kill)
    {
+      activityState = r_util::kActivityStateQuitting;
       json::Array params;
       params.push_back(json::Value(sessionId));
       params.push_back(json::Value(username));
@@ -603,6 +880,8 @@ Error doLauncherSessionOperation(const std::string& sessionId,
    }
    else if (opType == Suspend)
    {
+      activityState = r_util::kActivityStateSuspending;
+
       json::Array params;
       params.push_back(json::Value(true));
 
@@ -622,6 +901,9 @@ Error doLauncherSessionOperation(const std::string& sessionId,
                boost::bind(handleSessionRpcError, pConnection, _1));
    }
 
+   if (pInfoPtr)
+      pInfoPtr->session->setActivityState(activityState, true);
+
    return Success();
 }
 
@@ -638,11 +920,15 @@ Error doSessionOperation(const std::string& sessionId,
    else if (pInfoPtr->pid)
       pid = pInfoPtr->pid.get();
 
+   std::string activityState;
+
    if (pid > 0)
    {
       // the session has a pid/is running, so perform the requested operation
       if (opType == Shutdown)
       {
+         activityState = r_util::kActivityStateShuttingDown;
+
          // no next-project param
          json::Array params;
          params.push_back(json::Value(""));
@@ -663,6 +949,8 @@ Error doSessionOperation(const std::string& sessionId,
       }
       else if (opType == Kill)
       {
+         activityState = r_util::kActivityStateQuitting;
+
          // kill all of the session's child processes
          Error error = system::terminateChildProcesses(pid, SIGKILL);
          if (error)
@@ -682,6 +970,8 @@ Error doSessionOperation(const std::string& sessionId,
       }
       else if (opType == Suspend)
       {
+         activityState = r_util::kActivityStateSuspending;
+
          json::Array params;
          params.push_back(json::Value(true));
 
@@ -699,6 +989,10 @@ Error doSessionOperation(const std::string& sessionId,
                   boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
                   boost::bind(handleSessionRpcError, pConnection, _1));
       }
+
+      if (pInfoPtr)
+          pInfoPtr->session->setActivityState(activityState, true);
+
    }
    else if (pInfoPtr)
    {
@@ -780,36 +1074,42 @@ Error createNewSession(const std::string& hostPageUrl,
                        std::string* pNewProjectId)
 {
    std::string sessionId;
-   r_util::SessionScope scope;
+   using namespace r_util;
+
+   SessionScope scope;
 
    bool isJupyter = false;
 
-   if (workbench == kWorkbenchJupyterLab)
+   ActiveSessions sessions(options().userScratchPath());
+
+   if (workbench == kWorkbenchJupyterLab || workbench == kWorkbenchJupyterNotebook || workbench == kWorkbenchVSCode)
    {
-      // jupyter sessions do not store metadata on disk
-      // so we do not need to create an ActiveSession object
-      sessionId = r_util::generateScopeId();
-      scope = r_util::SessionScope::jupyterLabSession(sessionId);
-      isJupyter = true;
-   }
-   else if (workbench == kWorkbenchJupyterNotebook)
-   {
-      sessionId = r_util::generateScopeId();
-      scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
-      isJupyter = true;
-   }
-   else if (workbench == kWorkbenchVSCode)
-   {
-      sessionId = r_util::generateScopeId();
-      scope = r_util::SessionScope::vscodeSession(sessionId);
-      copyVSCodeUserSettingsTemplate();
+      // Storing active session for all types of sessions so we can track the status
+      Error error = sessions.create(std::string(), std::string(), launchParams, true, workbench, &sessionId);
+      if (error)
+         return error;
+
+      if (workbench == kWorkbenchJupyterLab)
+      {
+         // jupyter sessions do not store metadata on disk
+         // so we do not need to create an ActiveSession object
+         scope = r_util::SessionScope::jupyterLabSession(sessionId);
+         isJupyter = true;
+      }
+      else if (workbench == kWorkbenchJupyterNotebook)
+      {
+         scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
+         isJupyter = true;
+      }
+      else if (workbench == kWorkbenchVSCode)
+      {
+         scope = r_util::SessionScope::vscodeSession(sessionId);
+         copyVSCodeUserSettingsTemplate();
+      }
    }
    else // default to RStudio workbench
    {
       // allocate a new session
-      using namespace r_util;
-      ActiveSessions sessions(options().userScratchPath());
-
       // use the working dir as the project directory by default
       // use the special project "none" for the special empty project.
       std::string workingDirectory = workingDir;
@@ -828,7 +1128,7 @@ Error createNewSession(const std::string& hostPageUrl,
       }
 
       // allocate a new session for the project
-      Error error = sessions.create(project, workingDirectory, launchParams, true, &sessionId);
+      Error error = sessions.create(project, workingDirectory, launchParams, true, kWorkbenchRStudio, &sessionId);
       if (error)
          return error;
 

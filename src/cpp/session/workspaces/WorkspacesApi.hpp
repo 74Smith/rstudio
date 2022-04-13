@@ -39,15 +39,7 @@ core::json::Object getConfig();
 
 core::json::Array getActiveSessions(const std::string& hostPageUrl);
 
-void externalWorkbenchSessionsFromJobs(const core::json::Array& jobs,
-                                       const std::string& hostPageUrl,
-                                       const std::string& sessionTag,
-                                       const ModifySessionFunc& modifySession,
-                                       core::json::Array* sessions);
-
-void jupyterSessionsFromJobs(const core::json::Array& jobs,
-                             const std::string& hostPageUrl,
-                             core::json::Array* jupyterSessions);
+core::json::Array getActiveLauncherSessions(const std::string& hostPageUrl, const core::json::Array &jobs);
 
 core::Error createNewSession(const std::string& hostPageUrl,
                              const std::string& projectId,

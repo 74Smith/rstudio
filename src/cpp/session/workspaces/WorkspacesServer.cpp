@@ -56,6 +56,8 @@ bool validateConnection(
    {
       if (pConnection->request().remoteUid() != options().limitRpcClientUid())
       {
+         LOG_ERROR_MESSAGE("Connection to workspaces with unauthorized remoteUid: " + pConnection->request().remoteUid());
+
          http::Response& response = pConnection->response();
          response.setError(http::status::Unauthorized, "Unauthorized");
          pConnection->writeResponse();
@@ -187,6 +189,9 @@ void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
    {
       TRACE("Unable to validate session scope");
 
+      LOG_ERROR_MESSAGE("Error validating session scope for id: " + pSession->id() + " user scratch path: " + userScratchPath.getAbsolutePath() +
+                           (scopeState == core::r_util::ScopeInvalidSession ? " invalid session" : " invalid project"));
+
       // invalid so reset scope to empty
       *pScope = r_util::SessionScope();
    }
@@ -315,12 +320,37 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          if (projectId.id().empty() && !showServerHome)
          {
             TRACE("Using last active session");
+
             pSession = lastActiveSession(sessions);
+
+#undef DEBUG
+            if (log::isLogLevel(log::LogLevel::DEBUG))
+            {
+               if (!pSession)
+                  LOG_DEBUG_MESSAGE("No session found " + (id.empty() ? "<no id>" : "session: " + id) +
+                                    " in list of " + safe_convert::numberToString(sessions.size()) + " sessions and no last active session");
+               else
+                  LOG_DEBUG_MESSAGE("No session found for id: " + (id.empty() ? "<no id>" : "session: " + id) +
+                                    " in list of " + safe_convert::numberToString(sessions.size()) +
+                                    " sessions - choosing lastActiveSession with id: " + pSession->id());
+            }
+         }
+         else if (log::isLogLevel(log::LogLevel::DEBUG))
+         {
+            if (showServerHome)
+               LOG_DEBUG_MESSAGE("No session found " + (id.empty() ? "<no id>" : "session: " + id) +
+                                 " in list of " + safe_convert::numberToString(sessions.size()) + " sessions - going to home page");
+            else
+               LOG_DEBUG_MESSAGE("No session found for id: " + (id.empty() ? "<no id>" : "session: " + id) +
+                                 " and projectId: " + projectId.id() + " with " + safe_convert::numberToString(sessions.size()));
          }
       }
       else
       {
          TRACE("Found existing session with project");
+         if (log::isLogLevel(log::LogLevel::DEBUG))
+            LOG_DEBUG_MESSAGE("No session found: " + (id.empty() ? "<no id>" : "session: " + id) +
+                              " but found session with same project: " + pSession->id());
       }
    }
 
@@ -367,6 +397,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       bool sharedProject = session::isSharedProject(options().sharedStoragePath(), projectId, &hasAccess);
       if (sharedProject && !hasAccess)
       {
+         LOG_ERROR_MESSAGE("Shared project - denied access for: " + projectId.id());
+
          return systemError(boost::system::errc::permission_denied,
                             "You do not have permission to access the project. "
                             "Contact the project owner to request access.",
@@ -392,11 +424,17 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
             validatedScopeFromSession(pIdleSession, &scope);
             if (!scope.empty())
             {
+               if (log::isLogLevel(log::LogLevel::DEBUG))
+                  LOG_DEBUG_MESSAGE("Reusing idle session for project: " + project);
+
                TRACE("Reclaiming existing session for project");
                urlSuffix += "?action=switch_project&id=" + projectId.asString();
             }
             else
             {
+               if (log::isLogLevel(log::LogLevel::DEBUG))
+                  LOG_DEBUG_MESSAGE("Failed to validate session scope for idle session for project: " + project);
+
                TRACE("Failed to validate session scope, showing server home page");
                scope = session::workspaces::workspacesSessionScope();
                urlSuffix = (kWorkspaces "/");
@@ -404,6 +442,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          }
          else
          {
+            if (log::isLogLevel(log::LogLevel::DEBUG))
+               LOG_DEBUG_MESSAGE("Failed to link to non-existent project: " + project);
             TRACE("Linked to project doesn't exist: " + project);
          }
       }
@@ -412,6 +452,9 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       // then resolve the scope to the home page
       else if (project.empty() && showServerHome)
       {
+         if (log::isLogLevel(log::LogLevel::DEBUG))
+            LOG_DEBUG_MESSAGE("No project specified with showServerHome set - going to homepage");
+
          TRACE("Showing server home page");
          scope = session::workspaces::workspacesSessionScope();
          urlSuffix = (kWorkspaces "/");
@@ -432,12 +475,17 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          {
             projSettings.setNextSessionProject(""); // one shot
             projectFile = nextSessionProject;
+
+            if (log::isLogLevel(log::LogLevel::DEBUG))
+               LOG_DEBUG_MESSAGE("Using next session project: " + nextSessionProject);
          }
          else if (!lastProjectPath.isEmpty())
          {
             projSettings.setLastProjectPath(FilePath()); // one shot
             projectFile = FilePath::createAliasedPath(lastProjectPath,
                                                   options().userHomePath());
+            if (log::isLogLevel(log::LogLevel::DEBUG))
+               LOG_DEBUG_MESSAGE("Using last project path: " + lastProjectPath.getAbsolutePath());
          }
 
          // if we have a project file then resolve it to a project dir
@@ -475,7 +523,10 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                                                 project,
                                                 &id);
             if (error)
+            {
+               LOG_ERROR_MESSAGE("Error creating new session for project: " + project + " error: " + error.getSummary());
                return error;
+            }
 
             // create a scope from it
             boost::shared_ptr<ActiveSession> pNewSession = activeSessions.get(id);
@@ -502,7 +553,10 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                                           true,
                                           &id);
       if (error)
+      {
+         LOG_ERROR_MESSAGE("Error creating new session with project none");
          return error;
+      }
 
       // create a scope from it
       scope = r_util::SessionScope::projectNone(id);
@@ -511,6 +565,10 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // return scope as url path
    *pUrl = r_util::urlPathForSessionScope(scope);
    *pUrl += urlSuffix;
+
+   if (log::isLogLevel(log::LogLevel::DEBUG))
+      LOG_DEBUG_MESSAGE("Creating new session with project none url: " + *pUrl);
+
    return Success();
 }
 
@@ -536,6 +594,7 @@ void handleDefaultSessionScope(
    }
    else
    {
+      LOG_ERROR_MESSAGE("Error handling workspaces/default_session_scope " + (id.empty() ? "<no id>" : "session: " + id));
       LOG_ERROR(error);
       showErrorPage(error, ptrConnection->request(), ptrConnection->response());
       ptrConnection->writeResponse();
@@ -663,10 +722,15 @@ Server::Server()
 
 Error Server::init()
 {
-   Error error =  httpServer_.init(
-                        workspacesLocalStreamPath(core::system::username()));
+   FilePath streamPath = workspacesLocalStreamPath(core::system::username());
+   Error error =  httpServer_.init(streamPath);
    if (error)
+   {
+      LOG_ERROR_MESSAGE("Init failed to init http server with local stream path: " + streamPath.getAbsolutePath());
       return error;
+   }
+
+   LOG_DEBUG_MESSAGE("Listening for http requests on local stream path: " + streamPath.getAbsolutePath());
 
    // register workspaces api entry points
    httpServer_.addHandler(kWorkspacesPath kWorkspacesRpc, handleRpcRequest);
