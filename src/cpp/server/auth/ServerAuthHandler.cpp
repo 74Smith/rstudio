@@ -38,6 +38,7 @@
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/auth/ServerAuthCommon.hpp>
 
 #include <session/SessionScopes.hpp>
 
@@ -233,11 +234,9 @@ bool invalidateExpiredSessions()
          return true;
       }
 
-      int timeoutMinutes = server::options().authTimeoutMinutes();
-      if (timeoutMinutes == 0)
-         return true;
+      boost::posix_time::time_duration timeoutInterval = common::getCookieExpiry(true).get();
 
-      boost::posix_time::ptime expireTime = boost::posix_time::second_clock::universal_time() - boost::posix_time::minutes(timeoutMinutes);
+      boost::posix_time::ptime expireTime = boost::posix_time::second_clock::universal_time() - timeoutInterval;
       for (auto it = s_userSessions.begin(); it != s_userSessions.end();)
       {
          const boost::shared_ptr<UserSession> pUserSession = it->second;
@@ -389,7 +388,7 @@ boost::shared_ptr<UserSession> UserSession::createUserSession(const std::string&
    return boost::shared_ptr<UserSession>();
 }
 
-void UserSession::updateSessionLastActiveTime(const std::string &username)
+void UserSession::updateSessionLastActiveTime(const std::string& username)
 {
    RECURSIVE_LOCK_MUTEX(s_mutex)
    {
@@ -402,7 +401,7 @@ void UserSession::updateSessionLastActiveTime(const std::string &username)
    END_LOCK_MUTEX
 }
 
-void UserSession::updateSocketLastActiveTime(const std::string &username)
+void UserSession::updateSocketLastActiveTime(const std::string& username)
 {
    RECURSIVE_LOCK_MUTEX(s_mutex)
    {
@@ -431,7 +430,7 @@ boost::shared_ptr<UserSession> UserSession::lookupUserSession(const std::string&
 bool UserSession::userSessionValid(const std::string& username)
 {
    boost::shared_ptr<UserSession> pUserSession = lookupUserSession(username);
-   return pUserSession != NULL;
+   return pUserSession != nullptr;
 }
 
 void UserSession::addUserSessionConnection(const std::string& username)
@@ -660,8 +659,6 @@ void insertSessionCookie(std::string userIdentifier, std::string cookie)
          session->addSessionCookie(cookie);
          session->updateLastRefreshTime();
       }
-      else
-         LOG_ERROR_MESSAGE("Missing UserSession for user: " + userIdentifier + " but refreshing auth for that session");
    }
    END_LOCK_MUTEX
 }
@@ -673,6 +670,8 @@ void refreshAuthCookies(const std::string& userIdentifier,
    if (server::options().authTimeoutMinutes() > 0 &&
        !s_handler.refreshAuthCookies.empty())
    {
+      // Allocate new auth cookies periodically, rather than on every request to reduce CPU, and limit the
+      // number of cookies to revoke should the user signout.
       boost::shared_ptr<UserSession> pUserSession = UserSession::getOrCreateUserSession(userIdentifier);
       boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
       if (now < pUserSession->lastRefreshTime() + boost::posix_time::seconds(30))
@@ -688,7 +687,7 @@ void refreshAuthCookies(const std::string& userIdentifier,
 
       // We might have long-lasting socket connections using the old cookie, that will need to close
       // and reconnect when we refresh the auth cookie. For example, if a user signs out with a vscode
-      // or shiny app runny in another tab and the auth cookies are refreshed right before the signout,
+      // or shiny app running in another tab and the auth cookies are refreshed right before the signout,
       // we only will invalidate the new cookie unless we invalidate this one here.
       std::string currentCookie = request.cookieValue(kUserIdCookie);
       if (!currentCookie.empty())
@@ -708,7 +707,6 @@ void applyRemoteRevokedCookie(const std::string& cookieValue)
    std::string username = core::http::secure_cookie::readSecureCookie(cookieValue);
    if (!username.empty())
    {
-
       // We received a revoked cookie for this user from a remote rserver so we interpret that as signing out cluster-wide
       if (UserSession::invalidateUserSession(username))
          LOG_DEBUG_MESSAGE("Invalided UserSession for: " + username + " from revoked cookie received from remote server");

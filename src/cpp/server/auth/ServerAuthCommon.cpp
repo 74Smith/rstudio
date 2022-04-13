@@ -80,7 +80,6 @@ void refreshCredentialsThenContinue(
 }
 
 // implemented below
-boost::optional<boost::posix_time::time_duration> getCookieExpiry(bool staySignedIn);
 bool isSecureCookie(const core::http::Request& request);
 
 void signIn(const core::http::Request& request,
