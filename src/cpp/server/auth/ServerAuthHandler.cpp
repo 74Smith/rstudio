@@ -508,9 +508,9 @@ void UserSession::updateSocketLastActiveTime()
    lastSocketActiveTime_ = boost::posix_time::microsec_clock::universal_time();
 }
 
-void UserSession::updateLastRefreshTime()
+void UserSession::updateLastCookieRefreshTime()
 {
-   lastRefreshTime_ = boost::posix_time::microsec_clock::universal_time();
+   lastCookieRefreshTime_ = boost::posix_time::microsec_clock::universal_time();
 }
 
 std::string getUserIdentifier(const core::http::Request& request,
@@ -663,7 +663,7 @@ void insertSessionCookie(std::string userIdentifier, std::string cookie)
       {
          LOG_DEBUG_MESSAGE("Adding previous cookie: " + cookie + " for user: " + userIdentifier);
          session->addSessionCookie(cookie);
-         session->updateLastRefreshTime();
+         session->updateLastCookieRefreshTime();
       }
    }
    END_LOCK_MUTEX
@@ -680,7 +680,7 @@ void refreshAuthCookies(const std::string& userIdentifier,
       // number of cookies to revoke should the user signout.
       boost::shared_ptr<UserSession> pUserSession = UserSession::getOrCreateUserSession(userIdentifier);
       boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-      if (now < pUserSession->lastRefreshTime() + boost::posix_time::seconds(30))
+      if (now < pUserSession->lastCookieRefreshTime() + boost::posix_time::seconds(30))
       {
          return;
       }
@@ -851,11 +851,9 @@ Error initialize()
             LOG_ERROR(error);
       }
 
-      // refreshAuthCookies runs periodically but we need some time before invalidating the old cookie
-      // to allow requests in-flight to be processed. This is particularly important for websockets that might be
-      // still using the old cookie.
+      // Periodically cleanup idle/expired UserSessions, used for validating websocket connections
       scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
-         new PeriodicCommand(boost::posix_time::seconds(60),
+         new PeriodicCommand(boost::posix_time::seconds(10),
                              boost::bind(invalidateExpiredSessions),
                              false)));
 

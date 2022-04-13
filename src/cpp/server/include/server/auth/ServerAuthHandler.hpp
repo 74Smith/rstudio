@@ -100,7 +100,7 @@ class UserSession
         username_(username), numConnections_(0)
       {
          updateLastActiveTime();
-         lastRefreshTime_ = lastActiveTime();
+         lastCookieRefreshTime_ = lastActiveTime();
          lastSocketActiveTime_ = lastActiveTime();
       }
 
@@ -112,11 +112,11 @@ class UserSession
 
       void sessionInvalidated();
       void updateLastActiveTime();
-      void updateLastRefreshTime();
+      void updateLastCookieRefreshTime();
       /* Tracks the last time we read data from the client-side of the socket, to detect idle websockets */
       void updateSocketLastActiveTime();
       boost::posix_time::ptime lastActiveTime() { return lastActiveTime_; }
-      boost::posix_time::ptime lastRefreshTime() { return lastRefreshTime_; }
+      boost::posix_time::ptime lastCookieRefreshTime() { return lastCookieRefreshTime_; }
       boost::posix_time::ptime lastSocketActiveTime() { return lastSocketActiveTime_; }
       const std::string& username() { return username_; }
       /* The number of currently open socket connections */
@@ -142,7 +142,7 @@ class UserSession
       static void addToUserSessionConnection(const std::string& username, const int val);
 
       std::string username_;
-      boost::posix_time::ptime lastRefreshTime_; 
+      boost::posix_time::ptime lastCookieRefreshTime_;
       boost::posix_time::ptime lastActiveTime_; 
       boost::posix_time::ptime lastSocketActiveTime_; 
       std::vector<std::string> sessionCookies_;
