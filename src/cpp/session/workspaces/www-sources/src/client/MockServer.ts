@@ -57,7 +57,6 @@ export default class MockServer {
         await handler.call(this, url, req, res);
       }
     }
-    debugger;
 
     if (!res.writableEnded) {
       res.end();
