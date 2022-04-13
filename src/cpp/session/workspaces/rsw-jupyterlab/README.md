@@ -7,8 +7,17 @@ This directory contains the jupyterlab_rsw JupyterLab plugin for integrating Jup
 To install the extension for development, in an RSW environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in this directory: 
 
 ```
+# install dependencies and the server component
 pip install -ve .
+
+# create a symlink to track development changes to the extension
 jupyter labextension develop --overwrite .
+
+# enable the server component
+jupyter server enable jupyterlab_rsw
+
+# Rebuild the extension Typescript
+jlpm run build
 ```
 This installs the extension's dependencies and creates a symlink from the JupyterLab source directory (likely `/usr/share/jupyter/labextensions`)
 

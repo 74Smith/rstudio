@@ -1,0 +1,39 @@
+'''
+
+    constants.ts
+ 
+    Copyright (C) 2021 by RStudio, PBC
+ 
+'''
+
+import os
+from typing import List
+
+# environment variables set by RSW
+URI_SCHEME = os.getenv('RS_URI_SCHEME')
+SESSION_URL = os.getenv('RS_SESSION_URL')
+HOME_URL = os.getenv('RS_HOME_URL')
+SERVER_URL = (os.getenv('RS_SERVER_URL').slice(0, -1)
+    if os.getenv('RS_SERVER_URL').endsWith('/')
+    else os.getenv('RS_SERVER_URL'))
+
+# default process names
+SHINY_APP = 'Shiny App'
+
+# constants for processing processes
+COMMANDS_TO_SKIP: List[str] = ['^$', 'rsession', 'code-server']
+PROC_DIR: str = '/proc/'
+ARGS_TO_SKIP: List[str] = [
+  'jupyter-lab|ipykernel_launcher|jupyter-notebook',
+  "cat\\('---vsc---'",
+  'debugpy/adapter',
+]
+
+# constants for environment variables
+PORT_ENV = 'PORT'
+
+# port tokens for generating secure URLs
+DEFAULT_PORT_TOKEN = 'a433e59dc087'
+PORT_TOKEN = (os.getenv('RS_PORT_TOKEN')
+    if os.getenv('RS_PORT_TOKEN') is not None
+    else DEFAULT_PORT_TOKEN)

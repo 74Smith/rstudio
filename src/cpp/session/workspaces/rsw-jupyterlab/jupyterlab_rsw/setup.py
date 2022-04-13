@@ -20,7 +20,8 @@ pkg_json = json.loads((HERE / "package.json").read_bytes())
 # The name of the project
 name = "jupyterlab_rsw"
 
-lab_path = (HERE / pkg_json["jupyterlab"]["outputDir"])
+#lab_path = (HERE / pkg_json["jupyterlab"]["outputDir"])
+lab_path = (HERE / name.replace("-", "_")/"labextension")
 
 # Representative files that should exist after a successful build
 ensured_targets = [
@@ -33,6 +34,11 @@ labext_name = pkg_json["name"]
 data_files_spec = [
     ("share/jupyter/labextensions/%s" % labext_name, str(lab_path.relative_to(HERE)), "**"),
     ("share/jupyter/labextensions/%s" % labext_name, str("."), "install.json"),
+    ("etc/jupyter/jupyter_server_config.d",
+     "jupyter-config/server-config", "jupyterlab_rsw.json"),
+    # For backward compatibility with notebook server
+    ("etc/jupyter/jupyter_notebook_config.d",
+     "jupyter-config/nb-config", "jupyterlab_rsw.json"),
 ]
 
 long_description = (HERE / "README.md").read_text()
@@ -54,7 +60,10 @@ setup_args = dict(
     long_description=long_description,
     long_description_content_type="text/markdown",
     packages=setuptools.find_packages(),
-    install_requires=["jupyter-server-proxy"],
+    install_requires=[
+        "jupyter_server>=1.6,<2",
+        "jupyter-server-proxy"
+    ],
     zip_safe=False,
     include_package_data=True,
     python_requires=">=3.7",
@@ -69,10 +78,6 @@ setup_args = dict(
         "Programming Language :: Python :: 3.9",
         "Programming Language :: Python :: 3.10",
         "Framework :: Jupyter",
-        "Framework :: Jupyter :: JupyterLab",
-        "Framework :: Jupyter :: JupyterLab :: 3",
-        "Framework :: Jupyter :: JupyterLab :: Extensions",
-        "Framework :: Jupyter :: JupyterLab :: Extensions :: Prebuilt",
     ],
 )
 

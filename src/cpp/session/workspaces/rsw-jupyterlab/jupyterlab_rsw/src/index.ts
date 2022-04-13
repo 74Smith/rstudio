@@ -2,8 +2,10 @@ import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application'
 import { ICommandPalette } from '@jupyterlab/apputils';
 import { LabIcon } from '@jupyterlab/ui-components';
 import { Panel, Widget } from '@lumino/widgets';
+
 import rstudioHome from '../images/rstudio.svg';
 import rstudioPanel from '../images/rstudio_panel.svg';
+import { requestAPI } from './handler';
 import { RStudioWorkbenchWidget } from './widget';
 
 const rstudioIcon = new LabIcon({
@@ -47,15 +49,26 @@ function addRStudioIcon(app: JupyterFrontEnd): void {
   app.shell.add(rstudio_widget, 'top', { rank: 1 });
 }
 
+async function getEnvVariables() {
+  try {
+    const data = await requestAPI<any>('hello');
+    console.log('received data: ' + data);
+    console.log('type: ' + typeof data);
+  } catch (reason) {
+    console.error(`Error on GET /jupyterlab-rsw/hello. \n${reason}`);
+  }
+}
+
 function addSideBar(app: JupyterFrontEnd) {
   const panel = new Panel();
   panel.id = 'RStudio-Workbench-tab';
   panel.title.icon = rstudioPanelIcon;
+  getEnvVariables();
   panel.addWidget(new RStudioWorkbenchWidget());
-  app.shell.add(panel, 'left', { rank: 501})
+  app.shell.add(panel, 'left', { rank: 501 });
 }
 
-function activate(app: JupyterFrontEnd, palette: ICommandPalette): void {
+async function activate(app: JupyterFrontEnd, palette: ICommandPalette) {
   registerCommands(app, palette);
   addRStudioIcon(app);
   addSideBar(app);
@@ -65,7 +78,7 @@ function activate(app: JupyterFrontEnd, palette: ICommandPalette): void {
  * Initialization data for the jupyterlab_rsw extension.
  */
 const plugin: JupyterFrontEndPlugin<void> = {
-  id: 'jupyterlab_rsw',
+  id: 'jupyterlab-rsw',
   autoStart: true,
   requires: [ICommandPalette],
   activate: activate,
