@@ -7,7 +7,7 @@ RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y \
 	make \
 	git \
 	python3 \
-    python3.8-venv \
+        python3.8-venv \
 	python3-pip \
 	&& rm -rf /var/lib/apt/lists/*
 

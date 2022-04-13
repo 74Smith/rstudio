@@ -1,6 +1,6 @@
 # rsw-jupyterlab
 
-This directory contains the jupyterlab_rsw JupyterLab plugin for integrating JupyterLab with various RSW functions. View `./jupyterlab_rsw/README.md` for detailed information about the plugin's features and requirements.
+This directory contains the `jupyterlab_rsw` JupyterLab plugin for integrating JupyterLab with various RSW functions. View `./jupyterlab_rsw/README.md` for detailed information about the plugin's features and requirements.
 
 ## Development
 
