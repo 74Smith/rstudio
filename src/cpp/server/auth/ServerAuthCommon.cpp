@@ -105,6 +105,9 @@ void signIn(const core::http::Request& request,
       }
       LOG_DEBUG_MESSAGE("Signed in user: " + username + " redirecting to: " + appUri);
 
+      // Create this on signout to set the initial lastActiveTime and lastRefreshTime
+      boost::shared_ptr<auth::handler::UserSession> pUserSession = auth::handler::UserSession::createUserSession(username);
+
       pResponse->setMovedTemporarily(request, appUri);
       return;
    }
@@ -269,8 +272,14 @@ std::string signOut(const core::http::Request& request,
    }
 
    // invalidate the auth cookie so that it can no longer be used
-   clearSignInCookies(request, pResponse);
    auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
+
+   clearSignInCookies(request, pResponse);
+
+   if (!username.empty())
+   {
+      auth::handler::UserSession::invalidateUserSession(username);
+   }
 
    // adjust sign out url point internally
    if (!signOutUrl.empty() && signOutUrl[0] == '/')
