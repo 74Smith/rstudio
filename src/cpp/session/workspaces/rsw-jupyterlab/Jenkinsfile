@@ -1,14 +1,23 @@
 #!/usr/bin/env groovy
 
-def srcDir = 'src/cpp/session/workspaces/rsw-jupyterlab'
-def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw'
-def rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
-
 pipeline {
 
-  parameters { booleanParam(name: 'PYPI_UPLOAD', defaultValue: false, description: 'Publish extension to PyPI') }
+  parameters {
+    booleanParam(name: 'PYPI_UPLOAD', defaultValue: false, description: 'Publish extension to PyPI') 
+    string(name: 'RSW_JL_EXT_MAJOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Major Version')
+    string(name: 'RSW_JL_EXT_MINOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Minor Version')
+    string(name: 'RSW_JL_EXT_PATCH', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Patch Version')
+    string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack Channel')
+  }
 
-  agent { dockerfile { dir srcDir } }
+  environment {
+    SRC_DIR = 'src/cpp/session/workspaces/rsw-jupyterlab'
+    EXT_DIR = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw'
+
+    RSW_JL_EXT_VERSION = '${params.RSW_JL_EXT_MAJOR}.${params.RSW_JL_EXT_MINOR}.${params.RSW_JL_EXT_PATCH}'
+  }
+
+  agent { dockerfile { dir $SRC_DIR } }
 
   stages {
 
@@ -27,15 +36,15 @@ pipeline {
 
     stage('Build') {
       steps {
-        dir(extDir) {
-          sh python3 -m build
+        dir($EXT_DIR) {
+          sh 'python3 -m build'
         }
       }
     }
 
     stage('Artifacts') {
       steps {
-        dir(extDir) {
+        dir($EXT_DIR) {
           archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
           stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
         }
@@ -44,7 +53,7 @@ pipeline {
 
     stage('Upload to S3') {
       steps {
-        dir(srcDir) {
+        dir($SRC_DIR) {
           unstash 'wheel'
           sh 'aws s3 sync dist s3://rstudio-ide-build/rsw-jupyterlab/'
         }
@@ -55,20 +64,25 @@ pipeline {
       when { expression { params.PYPI_UPLOAD } }
       environment { PYPI_CREDS = credentials('pypi') }
       steps {
-        dir(srcDir) {
-          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${rstudioVersion}-py3-none-any.whl ."
-          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${rstudioVersion}.tar.gz ."
+        dir($SRC_DIR) {
+          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${RSW_JL_EXT_VERSION}-py3-none-any.whl ."
+          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${RSW_JL_EXT_VERSION}.tar.gz ."
           sh """python3 -m twine upload \
              -u ${PYPI_CREDS_USR} \
              -p ${PYPI_CREDS_PSW} \
-             jupyterlab_rsw-${rstudioVersion}-.py3-none-any.whl \
-             jupyterlab_rsw-${rstudioVersion}.tar.gz \
+             jupyterlab_rsw-${RSW_JL_EXT_VERSION}-.py3-none-any.whl \
+             jupyterlab_rsw-${RSW_JL_EXT_VERSION}.tar.gz \
              """  
         }
       }
     }
 
   } // stages
+
+  post {
+       always {
+          sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${env.JOB_NAME} build: <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}> ${currentBuild.result ?: 'SUCCESS'}"                                     }
+  } // post
 
 } // pipeline
 

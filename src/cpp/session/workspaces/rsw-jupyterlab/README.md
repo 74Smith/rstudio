@@ -28,3 +28,10 @@ sudo pip install dist/jupyterlab_rsw-0.1.0-py3-none-any.whl
 ```
 > `sudo` is used with pip to install the extension system wide
 > it can be omitted to install on a per-user basis
+
+
+## Releasing
+
+The `jupyter labextension` command requires semantic versioning following the `{MAJOR}.{MINOR}.{PATCH}` pattern. All major version releases should be published to PyPI which requires manually setting the `PYPI_UPLOAD` parameter in the Jenkins job.
+
+To ensure a clean major release number, test builds should be created with the prior release's major and minor values, only incrementing the patch number, until a manual build is run to increment the major release number. At this point, the default version parameter values in `./Jenkinsfile` should be updated to build with the major release number.
