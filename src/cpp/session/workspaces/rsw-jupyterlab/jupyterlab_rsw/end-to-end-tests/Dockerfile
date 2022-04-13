@@ -1,3 +1,5 @@
+# Pulled from https://github.com/jupyterlab/extension-examples
+
 # Copyright (c) 2020, Project Jupyter Contributors.
 # All rights reserved.
 

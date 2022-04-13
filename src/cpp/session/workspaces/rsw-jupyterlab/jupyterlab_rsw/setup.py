@@ -37,12 +37,7 @@ data_files_spec = [
 
 long_description = (HERE / "README.md").read_text()
 
-version = (
-    pkg_json["version"]
-    .replace("-alpha.", "a")
-    .replace("-beta.", "b")
-    .replace("-rc.", "rc")
-) 
+version = (pkg_json["version"]) 
 
 setup_args = dict(
     name=name,
