@@ -1,6 +1,6 @@
 {
   "name": "jupyterlab_rsw",
-  "version": "0.1.0",
+  "version": "{{VERSION}}",
   "description": "Enhance experience of running JupyterLab in RStudio Workbench.",
   "keywords": [
     "jupyter",
