@@ -36,7 +36,7 @@ if [ -z "${FLAVOR}" ]; then
 fi
 
 # install compatible binaries when launcher does not generate a build for the given flavor
-if [[ "${FLAVOR}" == "debian9" || "${FLAVOR}" == "focal" ]]; then
+if [[ "${FLAVOR}" == "debian9" || "${FLAVOR}" == "debian10" "${FLAVOR}" == "focal" ]]; then
    FLAVOR="bionic"
 elif [[ "${FLAVOR}" == "rhel8" ]]; then
    FLAVOR="centos8"

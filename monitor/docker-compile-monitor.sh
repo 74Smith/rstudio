@@ -104,6 +104,10 @@ case "$IMAGE_SHORT" in
       CONTAINER_OS="debian9"
       CONTAINER_ARCH="x86_64"
       ;;
+   debian10)
+      CONTAINER_OS="debian10"
+      CONTAINER_ARCH="x86_64"
+      ;;
    *) IMAGE_SHORT=""
       ;;
 esac
@@ -122,6 +126,7 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "opensuse"
     echo -e "opensuse15"
     echo -e "debian9"
+    echo -e "debian10"
     echo -e "\nValid products:\n"
     echo -e "connect"
     echo -e "shiny-server"
