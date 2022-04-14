@@ -1,6 +1,6 @@
 '''
 
-    constants.ts
+    constants.py
  
     Copyright (C) 2021 by RStudio, PBC
  
@@ -13,8 +13,8 @@ from typing import List
 URI_SCHEME = os.getenv('RS_URI_SCHEME')
 SESSION_URL = os.getenv('RS_SESSION_URL')
 HOME_URL = os.getenv('RS_HOME_URL')
-SERVER_URL = (os.getenv('RS_SERVER_URL').slice(0, -1)
-    if os.getenv('RS_SERVER_URL').endsWith('/')
+SERVER_URL = (os.getenv('RS_SERVER_URL')[:-1] 
+    if os.getenv('RS_SERVER_URL') is not None and os.getenv('RS_SERVER_URL').endswith('/')
     else os.getenv('RS_SERVER_URL'))
 
 # default process names

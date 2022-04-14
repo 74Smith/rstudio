@@ -51,11 +51,11 @@ function addRStudioIcon(app: JupyterFrontEnd): void {
 
 async function getEnvVariables() {
   try {
-    const data = await requestAPI<any>('hello');
+    const data = await requestAPI<any>('envvars');
     console.log('received data: ' + data);
     console.log('type: ' + typeof data);
   } catch (reason) {
-    console.error(`Error on GET /jupyterlab-rsw/hello. \n${reason}`);
+    console.error(`Error on GET /jupyterlab-rsw/envvars. \n${reason}`);
   }
 }
 
