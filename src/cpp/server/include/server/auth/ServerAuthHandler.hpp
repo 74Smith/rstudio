@@ -105,16 +105,12 @@ class UserSession
       }
 
       /* Tracks the set of cookies that have been replaced due to refreshAuth, so we can revoke all of them when the user signs out */
-      void addSessionCookie(std::string& cookie)
+      void addSessionCookie(const std::string& cookie)
       {
          sessionCookies_.push_back(cookie);
       }
 
       void sessionInvalidated();
-      void updateLastActiveTime();
-      void updateLastCookieRefreshTime();
-      /* Tracks the last time we read data from the client-side of the socket, to detect idle websockets */
-      void updateSocketLastActiveTime();
       boost::posix_time::ptime lastActiveTime() { return lastActiveTime_; }
       boost::posix_time::ptime lastCookieRefreshTime() { return lastCookieRefreshTime_; }
       boost::posix_time::ptime lastSocketActiveTime() { return lastSocketActiveTime_; }
@@ -136,10 +132,15 @@ class UserSession
       static void addUserSessionConnection(const std::string& username);
       static void removeUserSessionConnection(const std::string& username);
       static bool userSessionValid(const std::string& username);
+      static void insertSessionCookie(const std::string& username, const std::string& cookie);
 
    private:
       void invalidateSessionCookies();
       static void addToUserSessionConnection(const std::string& username, const int val);
+      void updateLastActiveTime();
+      void updateLastCookieRefreshTime();
+      /* Tracks the last time we read data from the client-side of the socket, to detect idle websockets */
+      void updateSocketLastActiveTime();
 
       std::string username_;
       boost::posix_time::ptime lastCookieRefreshTime_;

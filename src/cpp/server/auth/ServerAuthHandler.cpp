@@ -653,7 +653,7 @@ bool isUserSignInThrottled(const std::string& user)
    return false;
 }
 
-void insertSessionCookie(std::string userIdentifier, std::string cookie)
+void UserSession::insertSessionCookie(const std::string& userIdentifier, const std::string& cookie)
 {
    RECURSIVE_LOCK_MUTEX(s_mutex)
    {
@@ -700,7 +700,7 @@ void refreshAuthCookies(const std::string& userIdentifier,
       {
          LOG_DEBUG_MESSAGE("Refreshing auth: replacing old cookie: " + currentCookie);
 
-         insertSessionCookie(userIdentifier, currentCookie);
+         UserSession::insertSessionCookie(userIdentifier, currentCookie);
       }
 
       s_handler.refreshAuthCookies(request, userIdentifier, persist, pResponse);
