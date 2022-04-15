@@ -1007,6 +1007,7 @@ void proxyRpcRequest(
 
    // refresh auth credentials automatically if this RPC is the result of a user action
    bool refreshCredentials = shouldRefreshCredentials(ptrConnection->request());
+
    if (refreshCredentials)
    {
       auth::handler::UserSession::updateSessionLastActiveTime(username);
