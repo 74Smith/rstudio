@@ -175,7 +175,7 @@ class ImageControl extends LauncherControl {
    }
 
    set(value: string, add: boolean): void {
-      if (this.select !== null) {
+      if (this.select) {
          let found = false;
          for (let i = 0; i < this.select.options.length; i++) {
             if (this.select.options[i].value === value) {
@@ -194,7 +194,7 @@ class ImageControl extends LauncherControl {
             this.select.appendChild(option);
             this.select.selectedIndex = this.select.options.length - 1;
          }
-      } else if (this.input !== null && add) {
+      } else if (this.input && add) {
          this.input.value = value;
       } 
       this.onChange?.(value)
