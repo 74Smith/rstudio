@@ -279,7 +279,7 @@ void addToUserSessionConnections(const std::string& username, int val)
          int newCt = pUserSession->numConnections() + val;
          if (newCt < 0)
          {
-            LOG_ERROR_MESSAGE("Invalid negative UserSession connection count: " + newCt);
+            LOG_ERROR_MESSAGE("Invalid negative UserSession connection count: " + std::to_string(newCt));
             newCt = 0;
          }
          pUserSession->setNumConnections(newCt);
