@@ -1,15 +1,50 @@
-
 FROM ubuntu:20.04
 LABEL maintainer="RStudio IDE Team <ide@rstudio.com>"
 
-RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y \
-	awscli \
-	make \
-	git \
-	python3 \
-    python3.8-venv \
-	python3-pip \
-	&& rm -rf /var/lib/apt/lists/*
+ARG DEBIAN_FRONTEND=noninteractive
+RUN set -x \
+    && apt-get clean -y && apt-get update -y \ 
+    && apt-get install -y \
+    awscli \
+    curl \
+    build-essential \ 
+    locales \
+    make \
+    git \
+    sudo 
+#\ && rm -rf /var/lib/apt/lists/*
 
-RUN python3 -m pip install --upgrade setuptools twine wheel build 
+# set default locale
+RUN update-locale --reset LANG=C.UTF-8
 
+# Install python 3.7
+ARG PYTHON_VERSION="3.7.7"
+RUN mkdir /opt/python && curl -fsSL -o /opt/python/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh && chmod 755 /opt/python/miniconda.sh
+RUN /opt/python/miniconda.sh -b -p /opt/python/miniconda
+RUN /opt/python/miniconda/bin/conda create --quiet --yes \
+    --prefix /opt/python/"${PYTHON_VERSION}" \
+    --channel conda-forge \
+    python="${PYTHON_VERSION}"  "pip<20.1"
+RUN /opt/python/"${PYTHON_VERSION}"/bin/pip install --upgrade pip setuptools twine wheel build jupyter-packaging jupyter jupyterlab
+ENV PATH="/opt/python/${PYTHON_VERSION}/bin:$PATH"
+
+# Install recent version of nodejs
+RUN curl -sL https://deb.nodesource.com/setup_16.x | bash -
+RUN apt-get install -y nodejs
+
+RUN npm install -g typescript@4.1.3
+
+# Install yarn package manager
+RUN curl -sL https://dl.yarnpkg.com/debian/pubkey.gpg | gpg --dearmor | tee /usr/share/keyrings/yarnkey.gpg >/dev/null
+RUN echo "deb [signed-by=/usr/share/keyrings/yarnkey.gpg] https://dl.yarnpkg.com/debian stable main" | tee /etc/apt/sources.list.d/yarn.list
+RUN apt-get update -y && apt-get install -y yarn
+
+ARG JENKINS_GID=999
+ARG JENKINS_UID=999
+COPY jenkins/*id.sh /tmp/
+RUN /tmp/clean-uid.sh $JENKINS_UID && \
+    /tmp/clean-gid.sh $JENKINS_GID
+
+RUN groupadd -g $JENKINS_GID jenkins && \
+    useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
+    echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers

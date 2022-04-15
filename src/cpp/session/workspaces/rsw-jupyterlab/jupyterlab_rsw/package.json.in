@@ -54,7 +54,10 @@
     "@jupyterlab/notebook": "^3.3.2",
     "@jupyterlab/ui-components": "^3.3.2",
     "@lumino/widgets": "^1.31.1",
-    "@playwright/test": "^1.20.2"
+    "@playwright/test": "^1.20.2",
+    "node-gyp-build": "^4.4.0",
+    "react": "^17.0.1",
+    "tsc": "^2.0.4"
   },
   "devDependencies": {
     "@jupyterlab/builder": "^3.1.0",
@@ -96,5 +99,10 @@
         "jlpm clean:all"
       ]
     }
+  },
+  "peerDependencies": {
+    "crypto": "1.0.1",
+    "react": "^17.0.1",
+    "typanion": "^3.7.1"
   }
 }
