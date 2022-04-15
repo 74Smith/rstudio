@@ -2,6 +2,11 @@ FROM debian:buster
 
 ENV OPERATING_SYSTEM=debian_10
 
+# update apt repository to cloudfront's mirror
+RUN set -x \
+    && sed -i "s/deb.debian.org/cloudfront.debian.net/" /etc/apt/sources.list \
+    && sed -i "s/security.debian.org/cloudfront.debian.net/" /etc/apt/sources.list
+
 # update system
 RUN set -x \
     && apt-get update -y
@@ -21,10 +26,8 @@ RUN apt-get update -y && apt-get install -y \
     git \
     gnupg1 \
     libacl1-dev \
-    libacl1-dev \
     libattr1-dev \
     libboost-all-dev \
-    libcap-dev \
     libcap-dev \
     libcurl4-openssl-dev \
     libffi-dev \
