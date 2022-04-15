@@ -715,7 +715,7 @@ void applyRemoteRevokedCookie(const std::string& cookieValue)
    {
       // We received a revoked cookie for this user from a remote rserver so we interpret that as signing out cluster-wide
       if (UserSession::invalidateUserSession(username))
-         LOG_DEBUG_MESSAGE("Invalided UserSession for: " + username + " from revoked cookie received from remote server");
+         LOG_DEBUG_MESSAGE("Invalidated UserSession for: " + username + " from revoked cookie received from remote server");
    }
 }
 
