@@ -17,6 +17,7 @@ import { MenuItemConstructorOptions } from 'electron/main';
 import EventEmitter from 'events';
 
 import debounce from 'lodash/debounce';
+import { ElectronDesktopOptions } from './preferences/electron-desktop-options';
 
 /**
  * Show dummy menu bar to deal with the fact that the real menu bar isn't ready until well
@@ -100,9 +101,10 @@ export class MenuCallback extends EventEmitter {
         tooltip: string,
         shortcut: string,
         checkable: boolean,
+        radio: boolean,
         visible: boolean,
       ) => {
-        this.addCommand(cmdId, label, tooltip, shortcut, checkable, visible);
+        this.addCommand(cmdId, label, tooltip, shortcut, checkable, radio, visible);
       },
     );
 
@@ -310,6 +312,26 @@ export class MenuCallback extends EventEmitter {
    *
    */
   updateMenus(): void {
+    /*
+     * This function will remove items that has a submenu array with no items
+     */
+    const removeItemsWithEmptySubmenuList = (item: MenuItemConstructorOptions) => {
+      if (Object.prototype.hasOwnProperty.call(item, 'submenu')) {
+        if (Array.isArray(item.submenu)) {
+          if (item.submenu.length > 0) {
+            item.submenu = item.submenu.filter((submenu) => {
+              return removeItemsWithEmptySubmenuList(submenu);
+            });
+            return true;
+          } else {
+            return false;
+          }
+        }
+      }
+
+      return true;
+    };
+
     /**
      * Builds the final list of menu items using the given menu template
      *
@@ -349,8 +371,9 @@ export class MenuCallback extends EventEmitter {
 
       return newMenuTemplate.filter((item, idx, arr) => {
         if (item.type !== 'separator') {
-          return true;
+          return removeItemsWithEmptySubmenuList(item);
         }
+
         const prevItem = arr[idx - 1];
         return idx !== 0 && prevItem.type !== 'separator' && idx != arr.length - 1;
       });
@@ -370,6 +393,7 @@ export class MenuCallback extends EventEmitter {
     _tooltip: string,
     shortcut: string,
     checkable: boolean,
+    isRadio: boolean,
     visible: boolean,
   ): void {
     const menuItemOpts: MenuItemConstructorOptions = {
@@ -380,7 +404,12 @@ export class MenuCallback extends EventEmitter {
       },
     };
 
-    if (checkable) {
+    if (isRadio) {
+      // Having true radio menus really only benefits screen-reader users, so avoid the visual
+      // difference unless screen-reader mode is on.
+      menuItemOpts.type = ElectronDesktopOptions().accessibility() ? 'radio' : 'checkbox';
+      menuItemOpts.checked = false;
+    } else if (checkable) {
       menuItemOpts.type = 'checkbox';
       menuItemOpts.checked = false;
     }

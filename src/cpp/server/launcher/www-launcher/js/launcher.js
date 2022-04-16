@@ -155,7 +155,7 @@ var ImageControl = (function (_super) {
     };
     ImageControl.prototype.set = function (value, add) {
         var _a;
-        if (this.select !== null) {
+        if (this.select) {
             var found = false;
             for (var i = 0; i < this.select.options.length; i++) {
                 if (this.select.options[i].value === value) {
@@ -173,7 +173,7 @@ var ImageControl = (function (_super) {
                 this.select.selectedIndex = this.select.options.length - 1;
             }
         }
-        else if (this.input !== null && add) {
+        else if (this.input && add) {
             this.input.value = value;
         }
         (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, value);

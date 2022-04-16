@@ -33,9 +33,12 @@ beforeAll(async () => {
       req;
       // console.log(`handling request for "${url.toString()}."`);
 
+      const pathname = url.pathname.toLowerCase();
       let readStreamSource = path.resolve('./test_resources/launcher_get_info.json');
-      if (url.pathname.toLowerCase().startsWith('/no-unknown')) {
+      if (pathname.startsWith('/no-unknown')) {
         readStreamSource = path.resolve('./test_resources/launcher_no_unknown_get_info.json');
+      } else if (pathname.startsWith('/info-failure')) {
+        readStreamSource = path.resolve('./test_resources/launcher_get_info_fixed.json');
       }
 
       const responseStream = createReadStream(readStreamSource);
@@ -172,6 +175,57 @@ test('test that launcherUi uses default_image when unknown images are not allowe
             expect(selectedImage).toEqual(spec.container_image);
             expect(text).toEqual(selectedImage + ' (default)');
 
+            done();
+          } catch (err) {
+            done(err);
+          }
+        });
+        return launcherUiInstance;
+      });
+
+      act(() => {
+        ref.current?.resumeSession(modelData[0].sessions[0]);
+      });
+
+    } catch (err) {
+      done(err);
+    }
+  };
+  model.beginPoll(callback);
+});
+
+test('test that launcherUi can handle zero available images for a cluster', done => {
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    try {
+      const ref = React.createRef<LaunchModal>();
+      render(
+        <LaunchModal
+          remote={ model }
+          display={ displayModel }
+          hideCancel={ false }
+          ref={ ref }
+          forceNav={ false }
+          onError={ done }
+        />,
+      );
+
+      const launcherUi = global.launcherUi;
+      let launcherUiInstance: LauncherUI;
+      global.launcherUi = jest.fn((...args) => { 
+        args[1] = `${URL_PREFIX}/info-failure`;
+        launcherUiInstance = launcherUi(...args); 
+        launcherUiInstance.setOnLaunchSpecModified(() => {
+          try {
+            launcherUiInstance.setOnLaunchSpecModified(() => { /* do nothing */ });
+
+            // according to this particular model, there are no availableImages to select
+            // The UI will should present a fixed value with the default image of the default workbench (Which is RStudio)
+            expect(launcherUiInstance.image.fixed?.endsWith('rstudio-server:1.26.1')).toBeTruthy();
+
+            // this will handle null or undefined cases -- select should not be set 
+            expect(launcherUiInstance.image.select).toBeFalsy();
+              
             done();
           } catch (err) {
             done(err);
