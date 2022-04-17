@@ -1,12 +1,12 @@
 import json
 from pathlib import Path
 
-from .handlers import setup_handlers
+from .proxiedServersProvider import ProxiedServersProvider
+from .handlers import ProxiedServersHandler, setup_handlers
 from ._version import __version__
-
+ 
 
 HERE = Path(__file__).parent.resolve()
-
 
 with (HERE / "labextension" / "package.json").open() as fid:
     data = json.load(fid)
@@ -26,3 +26,4 @@ def _load_jupyter_server_extension(server_app):
     )
 
 load_jupyter_server_extension = _load_jupyter_server_extension
+provider = ProxiedServersProvider()

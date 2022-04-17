@@ -59,11 +59,22 @@ async function getEnvVariables() {
   }
 }
 
+async function getServers() {
+  try {
+    const data = await requestAPI<any>('servers');
+    console.log('received servers: ' + data);
+    console.log('type: ' + typeof data);
+  } catch (reason) {
+    console.error(`Error on GET /jupyterlab-rsw/servers. \n${reason}`);
+  }
+}
+
 function addSideBar(app: JupyterFrontEnd) {
   const panel = new Panel();
   panel.id = 'RStudio-Workbench-tab';
   panel.title.icon = rstudioPanelIcon;
   getEnvVariables();
+  getServers()
   panel.addWidget(new RStudioWorkbenchWidget());
   app.shell.add(panel, 'left', { rank: 501 });
 }

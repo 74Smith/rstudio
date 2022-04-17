@@ -11,17 +11,17 @@ import re
 import subprocess
 import threading
 
-from constants import PROC_DIR, COMMANDS_TO_SKIP, ARGS_TO_SKIP
+from jupyterlab_rsw.constants import PROC_DIR, COMMANDS_TO_SKIP, ARGS_TO_SKIP
 
-exit_watchers = Dict[int, subprocess.Popen]
+exit_watchers: Dict[int, subprocess.Popen] = {}
 
 class Process:
     def __init__(self, pid, name, args, inodes, wd):
-        self.pid = pid
-        self.name = name
-        self.args = args
-        self.inodes = inodes
-        self.wd = wd
+        self.pid: int = pid
+        self.name: str = name
+        self.args: List[str] = args
+        self.inodes: List[int] = inodes
+        self.wd: str = wd
 
 def cleanup_watchers():
     for value in exit_watchers.values:
@@ -50,26 +50,33 @@ def kill_process(pid):
     subprocess.Popen(['/bin/bash', '-c', f'kill {pid}'])
 
 async def get_processes() -> List[Process]:
-  observed_inodes: Dict[int, List[int]]
-  for path, dirs, files in os.walk(PROC_DIR):
-      for dir in dirs:
-          proc = await get_process(dir)
-          if proc is not None:
-              for inode in proc.inodes:
-                  if inode in observed_inodes:
-                      observed_inodes[inode].append(proc.pid)
-                  else:
-                      observed_inodes[inode] = proc.pid
+    observed_inodes: Dict[int, List[int]] = {}
+    processes: List[Process] = [] 
+    for entry in os.scandir(PROC_DIR):
+        if entry.is_dir() and entry.name.isnumeric():
+            proc = await get_process(entry.name)
+            if proc is not None:
+                processes.append(proc)
+                for inode in proc.inodes:
+                    if inode in observed_inodes:
+                        observed_inodes[inode].append(proc.pid)
+                    else:
+                        observed_inodes[inode] = [proc.pid]
+    mapped_procs: Dict[int, Process] = {}
+    for proc in processes:
+        mapped_procs[proc.pid] = proc
+    processes = await filter_inodes(mapped_procs, observed_inodes)
+    return processes
 
 def get_inodes(proc_path: str) -> List[int]:
-    inodes = List[int]
+    inodes: List[int] = []
     path = f"{proc_path}fd/"
     
     for entry in os.scandir(path):
         if entry.is_symlink():
             link = os.readlink(entry.path)
             reg_match = re.compile('socket:\\[([^\\]]*)\\]').match(link)
-            if len(reg_match) == 2:
+            if reg_match:
                 inode = reg_match[1]
                 # Don't allow duplicates
                 if inode not in inodes:
@@ -81,68 +88,72 @@ async def get_parent_pid(pid: int) -> int:
     ppid_field: int = 3
     stat_path: str = f"{PROC_DIR}{pid}/stat"
 
-    with open(stat_path) as f:
-        data = f.read()
+    try:
+        with open(stat_path) as f:
+            data = f.read()
+    except:
+        return
     
     stat_fields: List[str] = data.split()
     if len(stat_fields) <= ppid_field:
         print(f'Unable to get parent ID of process because {stat_path} could not be parsed - too few fields.')
         return
 
-    if not stat_fields[ppid_field]:
-        print(f'Unable to get parent ID of process because {stat_path} could not be parsed - ppid was not a number.')
+    if not stat_fields[ppid_field].isnumeric():
+        print(f'Unable to get parent ID of process because {stat_path} could not be parsed - ppid {stat_fields[ppid_field]} was not a number.')
         return
-
-    return stat_fields[ppid_field]
+    return int(stat_fields[ppid_field])
 
 async def get_parent_pid_tree(pid: int, ppids: List[int] = []) -> List[int]:
     ppid = await get_parent_pid(pid)
-    if ppid != 0:
+    if ppid is not None and ppid != 0 and ppid != '0':
         ppids.append(ppid)
-        return get_parent_pid_tree(ppid, ppids)
+        return await get_parent_pid_tree(ppid, ppids)
     else:
         return ppids
 
 async def get_process(pid: int) -> Process: 
     proc_path = PROC_DIR + pid + '/'
-    stat_info = os.stat(proc_path)
+    try: 
+        stat_info = os.stat(proc_path)
+        # only retrieve processes that belong to current user
+        if stat_info.st_uid == os.geteuid():
+            # Get the command and args from the command line file
+            with open(f'{proc_path}cmdline') as f:
+                args = list(filter(lambda value: value != '', f.read().split('\0')))
+            cmd = args.pop(0)
+            wd = os.readlink(f'{proc_path}cwd')
+    
+            if not should_skip_process(cmd, args):
+                # Get the inode values and return the Process.
+                # We're only looking for processes that have at least one open socket.
+                inodes = get_inodes(proc_path)
+                if len(inodes) > 0:
+                    print(f'Returning process pid: {pid} cmd: {cmd} args: {args}')
+                    return Process(pid, cmd, args, inodes, wd)
+    except:
+        pass # don't bother logging errors
 
-    if stat_info.st_uid == os.geteuid():
-        # Get the command and args from the command line file
-        with open(f'{proc_path}cmdline') as f:
-            args = filter(lambda value: value != '', f.read().split('\0'))
-        cmd = args.pop(0)
-        with open(f'{proc_path}cwd') as f:
-            wd = f.read()
-
-        if not should_skip_process(cmd, args):
-            # Get the inode values and return the Process.
-            # We're only looking for processes that have at least one open socket.
-            inodes = get_inodes(proc_path)
-            if inodes and len(inodes) > 0:
-                result = Process(pid, cmd, args, inodes, wd)
-                return result
-
-async def filter_inodes(processes: Dict[int, Process], observed_inodes: Dict[int, List[int]]):
-    for inode, pids in observed_inodes:
+async def filter_inodes(processes: Dict[int, Process], observed_inodes: Dict[int, List[int]]) -> List[Process]:
+    for inode, pids in observed_inodes.items():
       # Only worry about duplicates.
       if len(pids) > 1:
           for pid in pids:
               ppids = await get_parent_pid_tree(pid)
               if len(list(filter(lambda v: v in ppids, pids))) > 0:
-                  proc = processes.get(pid)
-                  proc.inodes.splice(proc.inodes.indexOf(inode), 1)
-    return processes
+                  processes.get(pid).inodes.remove(inode)
+    return processes.values()
 
 def should_skip_process(name: str, args: List[str]) -> bool:
     def format_match(values: List[str]) -> re.match:
-        return re.commpile('(' + values.join('|') + ')')
+        sep = '|'
+        return re.compile('(' + sep.join(values) + ')')
     
     if name in COMMANDS_TO_SKIP:
         return True
     
     for value in args:
-        if value.match(format_match(ARGS_TO_SKIP)):
+        if format_match(ARGS_TO_SKIP).match(value):
             return True
 
     return False

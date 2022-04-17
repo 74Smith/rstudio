@@ -14,7 +14,7 @@ pip install -ve .
 jupyter labextension develop --overwrite .
 
 # enable the server component
-jupyter server enable jupyterlab_rsw
+jupyter server extension enable jupyterlab_rsw
 
 # Rebuild the extension Typescript
 jlpm run build
