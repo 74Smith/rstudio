@@ -27,7 +27,7 @@ export default class Session extends React.Component <ISessionDetailsProps> {
     const session = this.props.session;
 
     const suspended = !session.running && !session.executing;
-    const status = sessionStatus(session, !!session.launch_parameters?.name);
+    const status = sessionStatus(session);
 
     const renderOpenInRDPLink = session.workbench === 'RStudio';
 

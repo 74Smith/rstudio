@@ -10,6 +10,8 @@ const defaultSession: ISession = {
   created: now,
   display_name: '~',
   executing: false,
+  activity_state: '',
+  last_state_updated: 0,
   id: '12345678',
   job_name: '',
   label: '',
@@ -148,19 +150,19 @@ test('Session in "Killed" state', () => {
 
   // launcher must be true
   // session has no jobs so it should report 'Killed' and ignore the job_status
-  expect(sessionStatus(session, true).name).toBe('Killed');
+  expect(sessionStatus(session).name).toBe('Killed');
 
   // session is not an RStudio workbench
   // session has jobs
   // job_status is something other than "Finished"
   // the status value in the job is ignored
   session.jobs = [ { ...defaultJob, status: 'Finished' } ];
-  expect(sessionStatus(session, true).name).toBe('Active');
-  expect(sessionStatus(session, true).promptRequired).toBe(false);
+  expect(sessionStatus(session).name).toBe('Active');
+  expect(sessionStatus(session).promptRequired).toBe(false);
 
   session.job_status = 'Finished';
-  expect(sessionStatus(session, true).name).toBe('Killed');
-  expect(sessionStatus(session, true).promptRequired).toBe(true);
+  expect(sessionStatus(session).name).toBe('Killed');
+  expect(sessionStatus(session).promptRequired).toBe(true);
 
 });
 
@@ -177,18 +179,18 @@ test('Session in "Suspending" state', () => {
   };
 
   // only applies to running sessions
-  expect(sessionStatus(session, true).name).toBe('Suspending');
-  expect(sessionStatus(session, true).promptRequired).toBe(true);
+  expect(sessionStatus(session).name).toBe('Suspending');
+  expect(sessionStatus(session).promptRequired).toBe(true);
 
   session.running = false;
-  expect(sessionStatus(session, true).name).toBe('Suspended');
-  expect(sessionStatus(session, true).promptRequired).toBe(true);
+  expect(sessionStatus(session).name).toBe('Suspended');
+  expect(sessionStatus(session).promptRequired).toBe(true);
 
   // does not apply to non RStudio workbenches
   session.running = true;
   session.workbench = NON_R_WORKBENCH;
-  expect(sessionStatus(session, true).name).toBe('Active');
-  expect(sessionStatus(session, true).promptRequired).toBe(false);
+  expect(sessionStatus(session).name).toBe('Active');
+  expect(sessionStatus(session).promptRequired).toBe(false);
 
 });
 

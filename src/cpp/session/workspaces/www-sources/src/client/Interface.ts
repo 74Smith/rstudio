@@ -55,8 +55,8 @@ export interface ISessionPrimitive {
    job_status: string;
    job_id: string;
    job_start_time: string;
-   lastUserAction?: string;
-   lastUserActionTimestamp?: number;
+   activity_state: string;
+   last_state_updated: number;
 }
 
 export interface ISession extends ISessionPrimitive, Formatted<ISession> {

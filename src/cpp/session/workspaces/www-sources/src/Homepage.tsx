@@ -118,13 +118,12 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
    }
 
    private getSessionIDs(sessions = this.state.sessions): ISessionMap[] {
-     const model = this.props.display.model;
      return sessions.map(session => {
        return {
          id: session.id,
          isR: this.getIsRSession(session),
          label: session.label,
-         status: sessionStatus(session, model.launcher_sessions)
+         status: sessionStatus(session)
        };
      }); 
    }

@@ -17,6 +17,9 @@ export interface IJobState {
   color?: string 
 }
 
+/*
+*/
+
 /**
  * Computes the sessionStatus based on information within the session itself, as well
  * as the "launcher" and "suspending" flags
@@ -27,7 +30,7 @@ export interface IJobState {
  *   this information comes from another calculation external to the session itself
  *
  */
-export function sessionStatus(session: ISession, launcher = false): ISessionState {
+export function sessionStatus(session: ISession): ISessionState {
   const result: ISessionState = {
     name: '',
     type: 'all',
@@ -37,99 +40,100 @@ export function sessionStatus(session: ISession, launcher = false): ISessionStat
     interactionEnabled: true
   };
 
-
-  const isR = session.workbench === 'RStudio';
-  const jobStatus = session.job_status.toLowerCase();
-
-  const { lastUserActionTimestamp } = session;
-  const lastUserAction = session.lastUserAction?.toLowerCase();
-  if (lastUserAction && lastUserActionTimestamp) {
+  const { activity_state } = session;
+  const activityState = activity_state.toLowerCase();
+  switch (activityState) {
+  case ('resuming'):
+    result.type = 'r';
+    result.name = 'Resuming';
+    result.color = '#a89c8a';
+    result.description = 'The session is currently being resumed. Large sessions could take a while to resume.';
     result.interactionEnabled = false;
-    if (lastUserAction === 'launch') {
-      result.name = 'Launching';
-      result.color = 'var(--med-blue)';
-      result.description = 'The session is starting up';
-    } else if (lastUserAction === 'suspend') {
-      result.name = 'Suspending';
-      result.color = '#a89c8a';
-      result.description = 'The session is currently suspending to disk.';
-    } else if (lastUserAction === 'shutdown') {
-      result.name = 'Shutting down';
-      result.color = 'var(--red-orange)';
-      result.description = 'The session is shutting down.';
-    } else if (lastUserAction === 'relabel') {
-      result.name = 'Renaming';
-      result.color = '#6f4481';
-      result.description = 'The session being renamed.';
-    } else if (lastUserAction === 'kill') {
-      result.name = 'Killing';
-      result.color = 'var(--red)';
-      result.description = 'The session being killed.';
-    }
-  } else if (!session.running) {
+    break;
+  case ('suspend'):
+  case ('suspending'):
+    result.type = 'r';
+    result.name = 'Suspending';
+    result.color = '#a89c8a';
+    result.description = 'The session is currently suspending to disk.';
+    result.interactionEnabled = false;
+    break;
+  case ('shutdown'):
+  case ('shutting_down'):
+    result.name = 'Shutting down';
+    result.color = 'var(--red-orange)';
+    result.description = 'The session is shutting down.';
+    result.interactionEnabled = false;
+    break;
+  case ('kill'):
+  case ('quitting'):
+    result.name = 'Quitting';
+    result.color = 'var(--red)';
+    result.description = 'The session being forcefully quit.';
+    result.interactionEnabled = false;
+    break;
+  case ('launch'):
+  case ('launching'):
+    result.name = 'Launching';
+    result.color = 'var(--med-blue)';
+    result.description = 'The session is starting up';
+    result.interactionEnabled = false;
+    break;
+  case ('pending'):
+  {
     const pendingJobs = session.jobs?.filter(job => job.status.toLowerCase() === 'pending') || [];
-    if (jobStatus === 'pending' || 
-        pendingJobs.length) {
-      // Session is not running yet
-      result.name = 'Pending';
-      result.color = 'var(--gold)';
-      const plural = pendingJobs.length > 1 ? 'jobs are' : 'job is';
-      result.description = `The session is start up. ${pendingJobs.length} ${plural} in a pending state.`;
-    } else if (jobStatus === 'running') {
-      // Job is running but session isn't; we are probably either starting up or shutting down
-      // (but no way to tell which one from here)
-      result.name = 'Preparing';
-      result.color = '#7d9060';
-      result.description = `A job is running but the session is not.
-      This generally means that the session is waiting to complete 
-      a task before marking itself as "Running."`;
-    } else if (isR) {
-      result.name = 'Suspended';
+    result.name = 'Pending';
+    result.color = 'var(--gold)';
+    const plural = pendingJobs.length > 1 ? 'jobs are' : 'job is';
+    result.description = `The session is start up. ${pendingJobs.length} ${plural} in a pending state.`;
+    break;
+  }
+  case ('running'):
+    if (session.executing) {
       result.type = 'r';
-      result.color = '#a89c8a';
-      result.description = 'The session is suspended to disk.';
-      if (session.formatted?.get('suspend_size')) { 
-        const formattedString = String(session.formatted.get('suspend_size'));
-        result.name += ` (${formattedString})`; 
-        result.description = result.description.slice(0, -1) + `, occupying ${formattedString}.`;
-      }
-    } else {
-      result.name = 'Halted';
-      result.type = 'other';
-      result.color = '#a89c8a';
-      result.description = 'The session is currently halted.';
-    }
-  } else {
-    if (launcher && (jobStatus === 'finished' || !session.jobs?.length)) {
-      result.name = 'Killed';
-      result.color = 'var(--red-orange)';
-      result.description = `In launcher mode, a running session should always have a running job.
-      If it does not, then something is out of sync as the underlying 
-      job was most likely "killed" by another source.`;
-    } else if (isR) {
-      result.type = 'r';
-      if (session.executing) {
-        result.name = 'Executing';
-        result.color = 'var(--olive)';
-        result.description = 'The session is actively executing R code. The console is busy.';
-        // only allow direct link opening of launcher sessions if already active, otherwise we need to prompt
-        result.promptRequired = false;
-      } else {
-        result.name = 'Idle';
-        result.color = 'var(--med-blue)';
-        result.description = 'The session is running in idle. The console is not busy.';
-        result.promptRequired = false;
-      }
-    } else {
-      // "executing" is not set on non-r type sessions
-      result.type = 'other';
+      result.name = 'Executing';
+      result.color = 'var(--olive)';
+      result.description = 'The session is actively executing R code. The console is busy.';
+      // only allow direct link opening of launcher sessions if already active, otherwise we need to prompt
+      result.promptRequired = false;
+    } else { 
       result.name = 'Active';
       result.color = 'var(--med-blue)';
       result.description = 'The session is running.';
       result.promptRequired = false;
     }
+    break;
+  case ('suspended'):
+    result.name = 'Suspended';
+    result.type = 'r';
+    result.color = '#a89c8a';
+    result.description = 'The session is suspended to disk.';
+    if (session.formatted?.get('suspend_size')) { 
+      const formattedString = String(session.formatted.get('suspend_size'));
+      result.name += ` (${formattedString})`; 
+      result.description = result.description.slice(0, -1) + `, occupying ${formattedString}.`;
+    }
+    break;
+  case ('failed'):
+    result.name = 'Failed';
+    result.color = 'var(--red-orange)';
+    result.description = 'Something has caused this session to fail.';
+    break;
+  case ('canceled'):
+    result.name = 'Canceled';
+    result.color = 'var(--red-orange)';
+    result.description = 'This session has been canceled ';
+    break;
+  case ('finished'):
+    result.name = 'Finished';
+    result.color = 'var(--olive)';
+    result.description = 'All jobs are finished on this session.';
+    break;
+  case ('killed'):
+    break;
   }
 
+  result.interactionEnabled = true;
   return result;
 }
 

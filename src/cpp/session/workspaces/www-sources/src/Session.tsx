@@ -58,17 +58,17 @@ export default function Session({
   const [ lastUserAction, setLastUserAction ] = useState(propLastUserAction);
   const [ newSession, setNewSession ] = useState(remote.getNewSessions().includes(propSession.id));
   const [ session, setSession ] = useState(propSession);
-  const [ status, setStatus ] = useState(sessionStatus(propSession, launcher));
+  const [ status, setStatus ] = useState(sessionStatus(propSession));
   const [ summaryExpanded, setSummaryExpanded ] = useState(false);
 
   useEffect(() => {
     const session = { ...propSession };
     if (lastUserAction) {
-      session.lastUserAction = lastUserAction.name;
-      session.lastUserActionTimestamp = lastUserAction.timestamp;
+      session.activity_state = lastUserAction.name;
+      session.last_state_updated = lastUserAction.timestamp;
     }
 
-    setStatus(sessionStatus(session, launcher));
+    setStatus(sessionStatus(session));
     setSession(session);
 
   }, [ propSession, lastUserAction, launcher ]);

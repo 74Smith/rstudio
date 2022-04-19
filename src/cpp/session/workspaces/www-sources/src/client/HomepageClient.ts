@@ -187,13 +187,6 @@ export default class HomepageClient extends EventTarget {
     onSuccess: () => void,
     onError: (error: string) => void
   ) {
-    const timestamp = new Date().getTime();
-    this.lastUserActions.set(sessionId, {
-      name: 'relabel',
-      sessionId,
-      timestamp 
-    });
-    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
     const xhr = new XMLHttpRequest();
     xhr.open('post', `${this.urlPrefix}set_session_label?sessionId=` + sessionId);
     xhr.setRequestHeader('Content-Type', 'application/json');
@@ -241,6 +234,7 @@ export default class HomepageClient extends EventTarget {
       onSuccess();
 
       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
+      this.reloadModelNow();
     };
 
     xhr.onerror = () => {
@@ -784,8 +778,8 @@ export default class HomepageClient extends EventTarget {
             job_status: existingSession.job_status,
             job_id: existingSession.job_id,
             job_start_time: existingSession.job_start_time,
-            lastUserAction: existingSession.lastUserAction,
-            lastUserActionTimestamp: existingSession.lastUserActionTimestamp
+            activity_state: existingSession.activity_state,
+            last_state_updated: existingSession.last_state_updated
           };
 
           // only add to newSessions if the session is now 'idle/active'
