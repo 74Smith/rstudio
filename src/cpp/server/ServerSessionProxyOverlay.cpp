@@ -347,9 +347,12 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          boost::shared_ptr<http::Socket> ptrServer =
             boost::static_pointer_cast<http::Socket>(pClient);
 
+         auth::handler::UserSession::addUserSessionConnection(pContext->context().username);
+
          // connect the sockets
          http::SocketProxy::create(ptrClient, ptrServer,
-                                   boost::bind(sessionCookieValid, pContext->request()->cookieValue(kUserIdCookie)));
+                                   boost::bind(checkForValidUserSession, pContext->context().username),
+                                   boost::bind(socketConnectionClosed, pContext->context().username));
       }
       else
       {
