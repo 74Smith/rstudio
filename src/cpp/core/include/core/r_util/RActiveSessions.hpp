@@ -48,6 +48,8 @@ static const std::string kActivityStateQuitting = "quitting";
 static const std::string kActivityStateLaunching = "launching";
 // job status returned as Pending
 static const std::string kActivityStatePending = "pending";
+// job status is Running when Launching/Pending, before rsession reports running
+static const std::string kActivityStateStarting = "starting";
 // job status returned as Running or for R sessions, beginSession called by rsession
 static const std::string kActivityStateRunning = "running";
 
@@ -373,6 +375,7 @@ private:
       setLastUsed();
       setRunning(true);
       setRVersion(rVersion, rVersionHome, rVersionLabel);
+      setActivityState(kActivityStateRunning, true);
    }
 
    void endSession()
@@ -380,6 +383,10 @@ private:
       setLastUsed();
       setRunning(false);
       setExecuting(false);
+      std::string curState = activityState();
+      if (!isExitedState(curState))
+         setActivityState(kActivityStateFinished, true);
+      LOG_DEBUG_MESSAGE("Ending session with final state: " + curState);
    }
 
    uintmax_t suspendSize()

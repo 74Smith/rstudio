@@ -567,6 +567,13 @@ private:
                      LOG_DEBUG_MESSAGE("Session - executing changed from: " + std::to_string(lastExecuting) + " to: " + std::to_string(curExecuting) + " for id: " + id);
                      anyChanges = true;
                   }
+                  std::string lastStatus = getJsonString(lastSession, "activity_state");
+                  std::string curStatus = getJsonString(curSession, "activity_state");
+                  if (lastStatus != curStatus)
+                  {
+                     LOG_DEBUG_MESSAGE("Session - activity_status changed from: " + lastStatus + " to: " + curStatus + " for id: " + id);
+                     anyChanges = true;
+                  }
                   break;
                }
             }

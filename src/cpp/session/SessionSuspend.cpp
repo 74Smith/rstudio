@@ -313,6 +313,8 @@ bool suspendSession(bool force, int status)
    // record time of suspension
    module_context::activeSession().setSuspensionTime();
 
+   module_context::activeSession().setActivityState(core::r_util::kActivityStateSuspended, true);
+
    // perform the suspend (does not return if successful)
    return r::session::suspend(force, status, session::options().ephemeralEnvVars());
 }

@@ -245,10 +245,15 @@ void copyVSCodeUserSettingsTemplate()
 
 void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, const std::string& jobStatus, const std::string& sessionId)
 {
+   std::string dbgMsg = activeSession.running() ? "running" : "not running";
+   LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with: " + dbgMsg + " for status: " + jobStatus);
+
+
    using namespace core::r_util;
    std::string activityState = activeSession.activityState();
    bool activityStateChanged = false;
    bool updateTime = true;
+   bool isRSession = activeSession.editor() == "" || activeSession.editor() == kWorkbenchRStudio;
    if (jobStatus == "Pending")
    {
       if (activityState == kActivityStateLaunching)
@@ -259,28 +264,33 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          updateTime = false; // We don't consider this a state change from the user's perspective
       }
       else if (activityState != kActivityStatePending && !ActiveSession::isTransitionState(activityState))
-         LOG_ERROR_MESSAGE("Job launcher returned 'Pending' status for session: " + sessionId + " that was previously: " + activityState);
+         LOG_ERROR_MESSAGE("Job launcher returned 'Pending' status for session: " + sessionId + " with activityState: " + activityState);
    }
    else if (jobStatus == "Running")
    {
-      if (activityState != kActivityStateRunning && !ActiveSession::isTransitionState(activityState))
+      std::string newState = !isRSession || activeSession.running() ? kActivityStateRunning : kActivityStateStarting;
+      // Move the state forward from Launching/Pending -> Starting/Running when the job launcher says the session process is running
+      // but be careful because the job launcher can report that we are running right after the process has exited due to being suspended
+      if (activityState != newState && !ActiveSession::isTransitionState(activityState) && (!isRSession || !ActiveSession::isExitedState(activityState)))
       {
-         if (activityState != kActivityStatePending && activityState != kActivityStateLaunching)
-            LOG_ERROR_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " previously: " + activityState);
+         if (activityState != kActivityStatePending && activityState != kActivityStateLaunching && activityState != kActivityStateStarting)
+            LOG_ERROR_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
          else
-            LOG_DEBUG_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " previously: " + activityState);
-         activityState = kActivityStateRunning;
+            LOG_DEBUG_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
+         activityState = newState;
          activityStateChanged = true;
       }
    }
    else if (jobStatus == "Finished")
    {
-      if (activityState != kActivityStateFinished)
+      // When exiting normally the R session will set the finished status (to suspended or finished). If we do it here, there's a race over
+      // the active session state.
+      if (activityState != kActivityStateFinished && !isRSession)
       {
          if (!ActiveSession::isExitedState(activityState))
             LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
          else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Finished' for session previously: " + activityState);
+            LOG_DEBUG_MESSAGE("Job launcher status 'Finished' for session with activityState: " + activityState);
          activityState = kActivityStateFinished;
          activityStateChanged = true;
       }
@@ -292,7 +302,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          if (ActiveSession::isExitedState(activityState))
             LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
          else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Canceled' for session previously: " + activityState);
+            LOG_DEBUG_MESSAGE("Job launcher status 'Canceled' for session with activityState: " + activityState);
          activityState = kActivityStateCanceled;
          activityStateChanged = true;
       }
@@ -304,7 +314,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          if (ActiveSession::isExitedState(activityState))
             LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
          else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Failed' for session previously: " + activityState);
+            LOG_DEBUG_MESSAGE("Job launcher status 'Failed' for session with activityState: " + activityState);
          activityState = kActivityStateFailed;
          activityStateChanged = true;
       }
@@ -316,28 +326,31 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          if (ActiveSession::isExitedState(activityState))
             LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
          else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Killed' for session previously: " + activityState);
+            LOG_DEBUG_MESSAGE("Job launcher status 'Killed' for session with activityState: " + activityState);
          activityState = kActivityStateKilled;
          activityStateChanged = true;
       }
    }
    else if (jobStatus == "Suspended")
    {
-      if (activityState != kActivityStateSuspended && activityState != kActivityStateSuspending)
+      if (activityState != kActivityStateSuspended)
       {
          if (ActiveSession::isExitedState(activityState))
             LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
          else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Killed' for session previously: " + activityState);
+            LOG_DEBUG_MESSAGE("Job launcher status 'Suspended' for session with activityState: " + activityState);
          activityState = kActivityStateSuspended;
          activityStateChanged = true;
       }
    }
    else
-      LOG_WARNING_MESSAGE("Unrecognized job status: " + jobStatus + " for sessionId " + sessionId);
+      LOG_WARNING_MESSAGE("Unrecognized job status: " + jobStatus + " for sessionId " + sessionId + " with activityState: " + activityState);
 
    if (activityStateChanged)
+   {
+      LOG_DEBUG_MESSAGE("Session activityState changed to: " + activityState + " from: " + activeSession.activityState() + " with job status: " + jobStatus + " for session: " + sessionId);
       activeSession.setActivityState(activityState, updateTime);
+   }
 }
 
 bool hasTag(const std::string& tagToFind, const std::string& actualTag)
@@ -838,12 +851,14 @@ Error doLauncherSessionOperation(const std::string& sessionId,
                                  boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {   
    std::string activityState;
+   std::string opName;
    if (opType == Shutdown)
    {
       activityState = r_util::kActivityStateShuttingDown;
       json::Array params;
       params.push_back(json::Value(sessionId));
       params.push_back(json::Value(username));
+      opName = "shutdown";
 
       // send kill method
       boost::shared_ptr<SessionInfo> state;
@@ -864,6 +879,7 @@ Error doLauncherSessionOperation(const std::string& sessionId,
       json::Array params;
       params.push_back(json::Value(sessionId));
       params.push_back(json::Value(username));
+      opName = "kill";
 
       // send kill method
       boost::shared_ptr<SessionInfo> state;
@@ -881,6 +897,7 @@ Error doLauncherSessionOperation(const std::string& sessionId,
    else if (opType == Suspend)
    {
       activityState = r_util::kActivityStateSuspending;
+      opName = "suspend";
 
       json::Array params;
       params.push_back(json::Value(true));
@@ -902,7 +919,10 @@ Error doLauncherSessionOperation(const std::string& sessionId,
    }
 
    if (pInfoPtr)
+   {
+      LOG_DEBUG_MESSAGE("Session activityState changed to: " + activityState + " from: " + pInfoPtr->session->activityState() + " from launcher session operation : " + opName + " for session: " + sessionId);
       pInfoPtr->session->setActivityState(activityState, true);
+   }
 
    return Success();
 }
@@ -921,12 +941,14 @@ Error doSessionOperation(const std::string& sessionId,
       pid = pInfoPtr->pid.get();
 
    std::string activityState;
+   std::string opName;
 
    if (pid > 0)
    {
       // the session has a pid/is running, so perform the requested operation
       if (opType == Shutdown)
       {
+         opName = "shutdown";
          activityState = r_util::kActivityStateShuttingDown;
 
          // no next-project param
@@ -949,6 +971,7 @@ Error doSessionOperation(const std::string& sessionId,
       }
       else if (opType == Kill)
       {
+         opName = "kill";
          activityState = r_util::kActivityStateQuitting;
 
          // kill all of the session's child processes
@@ -970,6 +993,7 @@ Error doSessionOperation(const std::string& sessionId,
       }
       else if (opType == Suspend)
       {
+         opName = "suspend";
          activityState = r_util::kActivityStateSuspending;
 
          json::Array params;
@@ -991,7 +1015,10 @@ Error doSessionOperation(const std::string& sessionId,
       }
 
       if (pInfoPtr)
+      {
+         LOG_DEBUG_MESSAGE("Session activityState changed to: " + activityState + " from: " + pInfoPtr->session->activityState() + " local session operation : " + opName + " for session: " + sessionId);
           pInfoPtr->session->setActivityState(activityState, true);
+      }
 
    }
    else if (pInfoPtr)
@@ -1407,8 +1434,12 @@ public:
                      filePath.getFilename() == "executing" ||
                      filePath.getFilename() == "last-used")
             {
+               LOG_DEBUG_MESSAGE("File name " + filePath.getFilename() + " changed");
                changeTypes.push_back(ChangeTypeSessionStatus);
             }
+            else
+               LOG_DEBUG_MESSAGE("Ignoring active session file change to: " + filePath.getFilename());
+
          }
          else if (filePath.isWithin(recentProjectsDir_))
          {
