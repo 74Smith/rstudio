@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 
-RSW_EXT_VERSION="${RSW_EXT_VERSION:-99.9.9}"
+RSW_EXT_VERSION="${RSW_EXT_VERSION:-9.9.9}"
 
 sed -e "s/{{VERSION}}/${RSW_EXT_VERSION}/g" package.json.in > package.json
