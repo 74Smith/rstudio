@@ -8,14 +8,8 @@ RUN set -x \
     awscli \
     curl \
     build-essential \ 
-    locales \
-    make \
     git \
     sudo 
-#\ && rm -rf /var/lib/apt/lists/*
-
-# set default locale
-RUN update-locale --reset LANG=C.UTF-8
 
 # Install python 3.7
 ARG PYTHON_VERSION="3.7.7"
@@ -32,12 +26,8 @@ ENV PATH="/opt/python/${PYTHON_VERSION}/bin:$PATH"
 RUN curl -sL https://deb.nodesource.com/setup_16.x | bash -
 RUN apt-get install -y nodejs
 
+# Building with Jupyter tools requires this specific version
 RUN npm install -g typescript@4.1.3
-
-# Install yarn package manager
-RUN curl -sL https://dl.yarnpkg.com/debian/pubkey.gpg | gpg --dearmor | tee /usr/share/keyrings/yarnkey.gpg >/dev/null
-RUN echo "deb [signed-by=/usr/share/keyrings/yarnkey.gpg] https://dl.yarnpkg.com/debian stable main" | tee /etc/apt/sources.list.d/yarn.list
-RUN apt-get update -y && apt-get install -y yarn
 
 ARG JENKINS_GID=999
 ARG JENKINS_UID=999
