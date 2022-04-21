@@ -101,12 +101,10 @@ pipeline {
 
   } // stages
 
-/* Temporarily silence slack messages
   post {
        always {
           sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${env.JOB_NAME} build: <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}> ${currentBuild.result ?: 'SUCCESS'}"                                     }
   } // post
-*/
 
 } // pipeline
 
