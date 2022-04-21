@@ -17,9 +17,6 @@ export interface IJobState {
   color?: string 
 }
 
-/*
-*/
-
 /**
  * Computes the sessionStatus based on information within the session itself, as well
  * as the "launcher" and "suspending" flags
@@ -133,7 +130,6 @@ export function sessionStatus(session: ISession): ISessionState {
     break;
   }
 
-  result.interactionEnabled = true;
   return result;
 }
 

@@ -33,6 +33,8 @@
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
+#include <r/session/RSession.hpp>
+
 #include <session/SessionWorkspaces.hpp>
 
 #include "WorkspacesOptions.hpp"
@@ -243,17 +245,18 @@ void copyVSCodeUserSettingsTemplate()
    }
 }
 
-void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, const std::string& jobStatus, const std::string& sessionId)
+void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, const std::string& jobStatus,
+                                      const std::string& sessionId, const json::Object& jobObj)
 {
    std::string dbgMsg = activeSession.running() ? "running" : "not running";
    LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with: " + dbgMsg + " for status: " + jobStatus);
-
 
    using namespace core::r_util;
    std::string activityState = activeSession.activityState();
    bool activityStateChanged = false;
    bool updateTime = true;
    bool isRSession = activeSession.editor() == "" || activeSession.editor() == kWorkbenchRStudio;
+
    if (jobStatus == "Pending")
    {
       if (activityState == kActivityStateLaunching)
@@ -271,27 +274,62 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       std::string newState = !isRSession || activeSession.running() ? kActivityStateRunning : kActivityStateStarting;
       // Move the state forward from Launching/Pending -> Starting/Running when the job launcher says the session process is running
       // but be careful because the job launcher can report that we are running right after the process has exited due to being suspended
-      if (activityState != newState && !ActiveSession::isTransitionState(activityState) && (!isRSession || !ActiveSession::isExitedState(activityState)))
+      if (activityState != newState &&
+          !ActiveSession::isTransitionState(activityState) &&
+          (!isRSession || !ActiveSession::isExitedState(activityState)))
       {
-         if (activityState != kActivityStatePending && activityState != kActivityStateLaunching && activityState != kActivityStateStarting)
-            LOG_ERROR_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
+         if (activityState != kActivityStatePending &&
+             activityState != kActivityStateLaunching &&
+             activityState != kActivityStateStarting)
+            LOG_ERROR_MESSAGE(
+                "Job launcher returned 'Running' status for session: " +
+                sessionId + " with activityState: " + activityState);
          else
-            LOG_DEBUG_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
+            LOG_DEBUG_MESSAGE(
+                "Job launcher returned 'Running' status for session: " +
+                sessionId + " with activityState: " + activityState);
          activityState = newState;
          activityStateChanged = true;
       }
    }
    else if (jobStatus == "Finished")
    {
-      // When exiting normally the R session will set the finished status (to suspended or finished). If we do it here, there's a race over
-      // the active session state.
-      if (activityState != kActivityStateFinished && !isRSession)
+      if (activityState != kActivityStateFinished &&
+          (!isRSession || (activityState == kActivityStateLaunching ||
+                           activityState == kActivityStatePending)))
       {
-         if (!ActiveSession::isExitedState(activityState))
-            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
+         std::string newState = kActivityStateFinished;
+         if (jobObj.find("exitCode") != jobObj.end())
+         {
+            int exitCode;
+            Error error = json::getOptionalParam(jobObj, "exitCode", 0, &exitCode);
+            if (error)
+               LOG_ERROR_MESSAGE("Error reading exitCode from job");
+            else if (exitCode == EX_CONTINUE || exitCode == EX_FORCE || exitCode == EX_SUSPEND_RESTART_LAUNCHER_SESSION)
+            {
+               // do not change state to "failed" for these codes, these are nominal suspend codes
+               LOG_DEBUG_MESSAGE(
+                   "Job launcher 'Finished (suspended)' with exit code: " +
+                   std::to_string(exitCode) +
+                   " - marking session as 'finished': " + sessionId);
+            }
+            else if (exitCode != 0)
+            {
+               LOG_DEBUG_MESSAGE(
+                   "Job launcher 'Finished' with exit code: " +
+                   std::to_string(exitCode) +
+                   " - marking session as 'failed': " + sessionId);
+               newState = kActivityStateFailed;
+            }
+            else
+               LOG_DEBUG_MESSAGE("Job launcher session 'Finished' with 0 exit code when in state: " + activityState);
+         }
          else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Finished' for session with activityState: " + activityState);
-         activityState = kActivityStateFinished;
+            LOG_DEBUG_MESSAGE("Job launcher session 'Finished' without an exit code when in state: " + activityState);
+
+         if (ActiveSession::isExitedState(activityState))
+            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
+         activityState = newState;
          activityStateChanged = true;
       }
    }
@@ -472,7 +510,7 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
 }
 
 /**
- * When using the job launcher, this method combined the ActiveSessions metadata with the
+ * When using the job launcher, this method combines the ActiveSessions metadata with the
  * job status returned from the job launcher to produce the sessions JSON array that's
  * included in the model.
  */
@@ -526,7 +564,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
          else
          {
-            updateActiveSessionFromJobStatus(*pSession, jobStatus, pSession->id());
+            updateActiveSessionFromJobStatus(*pSession, jobStatus, pSession->id(), jobObj);
             updateURLForNotebook(jobObj, scope, sessionJson);
          }
 
@@ -850,20 +888,25 @@ Error doLauncherSessionOperation(const std::string& sessionId,
                                  const std::string& username,
                                  boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {   
-   std::string activityState;
-   std::string opName;
    if (opType == Shutdown)
    {
-      activityState = r_util::kActivityStateShuttingDown;
       json::Array params;
       params.push_back(json::Value(sessionId));
       params.push_back(json::Value(username));
-      opName = "shutdown";
 
       // send kill method
       boost::shared_ptr<SessionInfo> state;
       if (pInfoPtr)
+      {
          state.reset(new SessionInfo(*pInfoPtr));
+         if (!r_util::ActiveSession::isExitedState(pInfoPtr->session->activityState()))
+         {
+            LOG_DEBUG_MESSAGE("Session activityState changed to shutting_down from: " + pInfoPtr->session->activityState() + " for session: " + sessionId);
+            pInfoPtr->session->setActivityState(r_util::kActivityStateShuttingDown, true);
+         }
+         else
+            LOG_DEBUG_MESSAGE("Shutting down session while already in state: " + pInfoPtr->session->activityState());
+      }
 
       server_core::sessions::sendMethodToLocalServer(
                pConnection->ioService(),
@@ -875,16 +918,23 @@ Error doLauncherSessionOperation(const std::string& sessionId,
    }
    else if (opType == Kill)
    {
-      activityState = r_util::kActivityStateQuitting;
       json::Array params;
       params.push_back(json::Value(sessionId));
       params.push_back(json::Value(username));
-      opName = "kill";
 
       // send kill method
       boost::shared_ptr<SessionInfo> state;
       if (pInfoPtr)
+      {
          state.reset(new SessionInfo(*pInfoPtr));
+         if (!r_util::ActiveSession::isExitedState(pInfoPtr->session->activityState()))
+         {
+            LOG_DEBUG_MESSAGE("Session activityState changed to quitting from: " + pInfoPtr->session->activityState() + " for kill of session: " + sessionId);
+            pInfoPtr->session->setActivityState(r_util::kActivityStateQuitting, true);
+         }
+         else
+            LOG_DEBUG_MESSAGE("Quitting while already in state: " + pInfoPtr->session->activityState());
+      }
 
       server_core::sessions::sendMethodToLocalServer(
                pConnection->ioService(),
@@ -896,16 +946,22 @@ Error doLauncherSessionOperation(const std::string& sessionId,
    }
    else if (opType == Suspend)
    {
-      activityState = r_util::kActivityStateSuspending;
-      opName = "suspend";
-
       json::Array params;
       params.push_back(json::Value(true));
 
       // send suspend method
       boost::shared_ptr<SessionInfo> state;
       if (pInfoPtr)
+      {
          state.reset(new SessionInfo(*pInfoPtr));
+         if (!r_util::ActiveSession::isExitedState(pInfoPtr->session->activityState()))
+         {
+            LOG_DEBUG_MESSAGE("Session activityState changed to suspending from: " + pInfoPtr->session->activityState() + " for session: " + sessionId);
+            pInfoPtr->session->setActivityState(r_util::kActivityStateSuspending, true);
+         }
+         else
+            LOG_DEBUG_MESSAGE("Suspending while already in state: " + pInfoPtr->session->activityState());
+      }
 
       server_core::sessions::sendMethodToLauncherSession(
                pConnection->ioService(),
@@ -916,12 +972,6 @@ Error doLauncherSessionOperation(const std::string& sessionId,
                options().rpcSharedSecret(),
                boost::bind(handleLauncherSessionRpcResponse, pConnection, _1, state, opType),
                boost::bind(handleSessionRpcError, pConnection, _1));
-   }
-
-   if (pInfoPtr)
-   {
-      LOG_DEBUG_MESSAGE("Session activityState changed to: " + activityState + " from: " + pInfoPtr->session->activityState() + " from launcher session operation : " + opName + " for session: " + sessionId);
-      pInfoPtr->session->setActivityState(activityState, true);
    }
 
    return Success();
@@ -940,17 +990,11 @@ Error doSessionOperation(const std::string& sessionId,
    else if (pInfoPtr->pid)
       pid = pInfoPtr->pid.get();
 
-   std::string activityState;
-   std::string opName;
-
    if (pid > 0)
    {
       // the session has a pid/is running, so perform the requested operation
       if (opType == Shutdown)
       {
-         opName = "shutdown";
-         activityState = r_util::kActivityStateShuttingDown;
-
          // no next-project param
          json::Array params;
          params.push_back(json::Value(""));
@@ -958,7 +1002,11 @@ Error doSessionOperation(const std::string& sessionId,
          // send abort method asynchronously
          boost::shared_ptr<SessionInfo> state;
          if (pInfoPtr)
+         {
             state.reset(new SessionInfo(*pInfoPtr));
+            LOG_DEBUG_MESSAGE("Session activityState changed to shutting_down from: " + pInfoPtr->session->activityState() + " for session: " + sessionId);
+            pInfoPtr->session->setActivityState(r_util::kActivityStateShuttingDown, true);
+         }
 
          server_core::sessions::sendMethodToSession(
                   pConnection->ioService(),
@@ -971,8 +1019,11 @@ Error doSessionOperation(const std::string& sessionId,
       }
       else if (opType == Kill)
       {
-         opName = "kill";
-         activityState = r_util::kActivityStateQuitting;
+         if (pInfoPtr)
+         {
+            LOG_DEBUG_MESSAGE("Session activityState changed to quitting from: " + pInfoPtr->session->activityState() + " for kill of session: " + sessionId);
+            pInfoPtr->session->setActivityState(r_util::kActivityStateQuitting, true);
+         }
 
          // kill all of the session's child processes
          Error error = system::terminateChildProcesses(pid, SIGKILL);
@@ -993,16 +1044,17 @@ Error doSessionOperation(const std::string& sessionId,
       }
       else if (opType == Suspend)
       {
-         opName = "suspend";
-         activityState = r_util::kActivityStateSuspending;
-
          json::Array params;
          params.push_back(json::Value(true));
 
          // send suspend method asynchronously
          boost::shared_ptr<SessionInfo> state;
          if (pInfoPtr)
+         {
             state.reset(new SessionInfo(*pInfoPtr));
+            LOG_DEBUG_MESSAGE("Session activityState changed to suspending from: " + pInfoPtr->session->activityState() + " for session: " + sessionId);
+            pInfoPtr->session->setActivityState(r_util::kActivityStateSuspending, true);
+         }
 
          server_core::sessions::sendMethodToSession(
                   pConnection->ioService(),
@@ -1013,18 +1065,17 @@ Error doSessionOperation(const std::string& sessionId,
                   boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
                   boost::bind(handleSessionRpcError, pConnection, _1));
       }
-
-      if (pInfoPtr)
-      {
-         LOG_DEBUG_MESSAGE("Session activityState changed to: " + activityState + " from: " + pInfoPtr->session->activityState() + " local session operation : " + opName + " for session: " + sessionId);
-          pInfoPtr->session->setActivityState(activityState, true);
-      }
-
    }
    else if (pInfoPtr)
    {
       if (opType == Kill || opType == Shutdown)
       {
+         if (!r_util::ActiveSession::isExitedState(pInfoPtr->session->activityState()))
+         {
+            LOG_DEBUG_MESSAGE("Session has already exited - updating activityState from: " + pInfoPtr->session->activityState() + " to finished");
+            pInfoPtr->session->setActivityState(r_util::kActivityStateFinished, true);
+         }
+
          // the session has no pid/is not running, so simply delete its info
          Error error = destroySession(pInfoPtr->session);
          if (error)
