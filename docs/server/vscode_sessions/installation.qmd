@@ -42,7 +42,7 @@ You must also install code-server on all Launcher nodes (for Local or Slurm plug
 
 #### Requirements
 
-The RStudio Workbench extension requires at least `code-server` 3.9.3, however `code-server` version 3.12.0 is recommended in order to enable SSL communication between `code-server` and RStudio Workbench. While other versions may work as expected, compatibility is only guaranteed with versions 3.9.3 and 3.12.0. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
+The RStudio Workbench extension requires at least `code-server` 3.9.3, however `code-server` version 4.2.0 is recommended in order to enable SSL communication between `code-server` and RStudio Workbench. While other versions may work as expected, compatibility is only guaranteed with versions 3.9.3 and 4.2.0. The `install-vs-code-ext` command can upgrade `code-server` automatically for you if you include the `-d` flag with the directory that `code-server` should be installed in. For example, your command may look like this:
 
 ``` {.bash}
 rstudio-server install-vs-code-ext -d /opt/code-server

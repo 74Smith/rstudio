@@ -29,6 +29,16 @@ sudo pip install dist/jupyterlab_rsw-0.1.0-py3-none-any.whl
 > `sudo` is used with pip to install the extension system wide
 > it can be omitted to install on a per-user basis
 
+Official release and packaging will be handled by the Jenkins job `rsw-jupyterlab`. To test your changes against a similiar environment before commiting, navigate to this directory and run the following commands:
+
+```
+git clean -ffdx
+docker build . -t build-jup-ext
+docker run -it --mount type=bind,source="$(pwd)",target=/app build-jup-ext bash
+cd app/jupyterlab_rsw
+./configure
+python3 -m build
+```
 
 ## Releasing
 
