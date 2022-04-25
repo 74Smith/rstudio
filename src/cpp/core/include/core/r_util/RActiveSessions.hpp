@@ -117,7 +117,7 @@ private:
 
    static bool isTransitionState(const std::string& state) 
    {
-      return state == kActivityStateSuspending || state == kActivityStateShuttingDown || state == kActivityStateQuitting;
+      return state == kActivityStateSuspending || state == kActivityStateShuttingDown || state == kActivityStateQuitting || state == kActivityStateResuming;
    }
 
    bool empty() const { return scratchPath_.isEmpty(); }

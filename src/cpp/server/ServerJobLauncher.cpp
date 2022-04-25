@@ -1939,7 +1939,7 @@ Error sendJobSessionRequest(const http::Request& request,
                                                getServerBoolOption(kSessionSslVerifyCerts),
                                                getSessionSslVerifyAddress(),
                                                getServerIntOption(kLauncherSessionsConnectionTimeoutSeconds, 0),
-                                               onResponse, onError);
+                                               onResponse, errorHandler);
    };
 
    std::string sessionId;

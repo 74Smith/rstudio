@@ -25,11 +25,19 @@
 #include <core/system/FileChangeEvent.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/r_util/RActiveSessions.hpp>
+#include <core/BoostSignals.hpp>
 
 namespace rstudio {
 namespace session {
 namespace workspaces {
 namespace api {
+
+struct SessionEvents : boost::noncopyable
+{
+   RSTUDIO_BOOST_SIGNAL<void()> onSessionChanged;
+};
+
+SessionEvents& sessionEvents();
 
 typedef boost::function<void(const std::vector<std::string>&,
                              const core::r_util::SessionScope&,
