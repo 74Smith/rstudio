@@ -152,7 +152,7 @@ void ProcessMonitor::launchProcess(Process proc)
    if (!proc.environment().empty())
       options.environment = proc.environment();
    if (proc.runAsRoot())
-      options.runAsUser = "root"; // Will this always work?
+      options.runAsUser = "root";
 
    // This function is never called in a single threaded environment so we must 
    // always request that the child process be launched in a threadsafe way.
