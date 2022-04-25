@@ -495,7 +495,7 @@ Error ChildProcess::run()
          error = User::getUserFromIdentifier(0, user);
       else
          error = User::getUserFromIdentifier(options_.runAsUser, user);
-      
+
       if (error)
          return error;
 
@@ -603,7 +603,7 @@ Error ChildProcess::run()
                LOG_ERROR(error);
 
 
-            if (options_.runAsUser != "root") 
+            if (options_.runAsUser != "root")
             {
                // switch user if not root
                error = core::system::permanentlyDropPriv(options_.runAsUser);
