@@ -425,7 +425,7 @@ Default: `bin/gnudiff  `
 Specifies the path to gnugrep utilities (Windows-only).  
   
 Type: string  
-Default: `bin/gnugrep  `
+Default: `bin/gnugrep/3.0  `
   
 #### **external-msysssh-path**   
 Specifies the path to msys_ssh utilities (Windows-only).  

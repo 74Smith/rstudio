@@ -56,7 +56,7 @@ fi
 
 # install code-server
 s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
-latestCodeServerVersion=3.12.0
+latestCodeServerVersion=4.2.0
 codeServerTar="vs-code-server-${latestCodeServerVersion}.tar.gz"
 curl -L "${s3_bucket}/code-server/code-server-${latestCodeServerVersion}-linux-amd64.tar.gz" -o "/tmp/${codeServerTar}"
 tar zxvf "/tmp/${codeServerTar}" --strip 1 -C "$installDirectory"

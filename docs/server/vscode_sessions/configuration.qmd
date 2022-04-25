@@ -35,7 +35,7 @@ default-session-container-image=rstudio:vscode-session
 
 ### VS Code code-server Versions
 
-Currently, RStudio Workbench supports `code-server` 3.9.3 and above; however, `code-server` version 3.12.0 is recommended in order to enable SSL communication between `code-server` and RStudio Workbench. Due to differences between `code-server` versions, RStudio Workbench needs to know the versions of `code-server` that is in use. It can be automatically detected by RStudio Workbench on start up by running the `code-server` command, or can be specified by using the `version` setting in */etc/rstudio/vscode.conf*. Automatic version detection is done if the default value of `auto` is used.
+Currently, RStudio Workbench supports `code-server` 3.9.3 and above; however, `code-server` version 4.2.0 is recommended in order to enable SSL communication between `code-server` and RStudio Workbench. Due to differences between `code-server` versions, RStudio Workbench needs to know the versions of `code-server` that is in use. It can be automatically detected by RStudio Workbench on start up by running the `code-server` command, or can be specified by using the `version` setting in */etc/rstudio/vscode.conf*. Automatic version detection is done if the default value of `auto` is used.
 
 If you are running VS Code in a remote cluster like Kubernetes, you will need to manually specify the version of `code-server` if it is not locally installed or is not running the same version as the remote cluster. Due to version differences, running against multiple different versions of `code-server` in different Launcher clusters simultaneously is not supported - the versions must match in all clusters.
 
@@ -43,7 +43,7 @@ You can manually specify the version number like so:
 
 ```ini
 # /etc/rstudio/vscode.conf
-version=3.12.0
+version=4.2.0
 ```
 
 ### VS Code User Settings

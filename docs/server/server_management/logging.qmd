@@ -165,7 +165,7 @@ The RStudio Server Monitor collects errors and warnings from multiple executable
 
 Errors and warnings are collected from: rserver, rserver-admin, rsession, rstudio-launcher, and rworkspaces.
 
-For more information about how to confiugre monitor logging, see [Monitoring Configuration](../auditing_and_monitoring/monitoring_configuration.qmd).
+For more information about how to configure monitor logging, see [Monitoring Configuration](../auditing_and_monitoring/monitoring_configuration.qmd).
 
 ### Environment Variable Configuration
 
