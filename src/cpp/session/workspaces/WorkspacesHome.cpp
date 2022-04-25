@@ -367,6 +367,9 @@ private:
                              bind(&ModelRequestManager::onTimer, this),
                              false))
       );
+
+      // Listen for change events from the api to refresh the model
+      api::sessionEvents().onSessionChanged.connect(boost::bind(&ModelRequestManager::invalidateModel, this));
    }
 
 public:
@@ -402,6 +405,12 @@ private:
 
    // if any of the underlying files change then fulfill all pending requests
    void onModelFilesChanged(const std::vector<api::ChangeType>&)
+   {
+      fulfillRequestsAfterSeconds(0);
+   }
+
+
+   void invalidateModel()
    {
       fulfillRequestsAfterSeconds(0);
    }
@@ -502,7 +511,7 @@ private:
    {
       if (!s_lastModelJsonSet)
       {
-         LOG_DEBUG_MESSAGE("First request for workspaces: " + modelJson.writeFormatted());
+         LOG_DEBUG_MESSAGE("Returning initial homepage model: " + modelJson.writeFormatted());
          s_lastModelJsonSet = true;
       }
       else
@@ -527,7 +536,7 @@ private:
 
                   if (lastStatus != curStatus)
                   {
-                     LOG_DEBUG_MESSAGE("Job - status changed from: " + lastStatus + " to: " + curStatus + " for id: " + id);
+                     LOG_DEBUG_MESSAGE("Homepage model job status changed from: " + lastStatus + " to: " + curStatus + " for job: " + id);
                      anyChanges = true;
                   }
                   break;
@@ -535,7 +544,7 @@ private:
             }
             if (!found)
             {
-               LOG_DEBUG_MESSAGE("New job: " + curJob.writeFormatted());
+               LOG_DEBUG_MESSAGE("Homepage model returning new job: " + curJob.writeFormatted());
             }
          }
          const json::Array& curSessions = (*modelJson.find("sessions")).getValue().getArray();
@@ -557,21 +566,21 @@ private:
                   bool curRunning = getJsonBool(curSession, "running");
                   if (lastRunning != curRunning)
                   {
-                     LOG_DEBUG_MESSAGE("Session - running changed from: " + std::to_string(lastRunning) + " to: " + std::to_string(curRunning) + " for id: " + id);
+                     LOG_DEBUG_MESSAGE("Homepage model session running: " + std::to_string(lastRunning) + " to: " + std::to_string(curRunning) + " for session: " + id);
                      anyChanges = true;
                   }
                   bool lastExecuting = getJsonBool(lastSession, "executing");
                   bool curExecuting = getJsonBool(curSession, "executing");
                   if (lastExecuting != curExecuting)
                   {
-                     LOG_DEBUG_MESSAGE("Session - executing changed from: " + std::to_string(lastExecuting) + " to: " + std::to_string(curExecuting) + " for id: " + id);
+                     LOG_DEBUG_MESSAGE("Homepage model session executing: " + std::to_string(lastExecuting) + " to: " + std::to_string(curExecuting) + " for id: " + id);
                      anyChanges = true;
                   }
                   std::string lastStatus = getJsonString(lastSession, "activity_state");
                   std::string curStatus = getJsonString(curSession, "activity_state");
                   if (lastStatus != curStatus)
                   {
-                     LOG_DEBUG_MESSAGE("Session - activity_status changed from: " + lastStatus + " to: " + curStatus + " for id: " + id);
+                     LOG_DEBUG_MESSAGE("Homepage model activityState changed from: " + lastStatus + " to: " + curStatus + " for session: " + id);
                      anyChanges = true;
                   }
                   break;
@@ -579,12 +588,12 @@ private:
             }
             if (!found)
             {
-               LOG_DEBUG_MESSAGE("New session: " + curSession.writeFormatted());
+               LOG_DEBUG_MESSAGE("Homepage model returning new session: " + curSession.writeFormatted());
             }
          }
          if (!anyChanges)
          {
-            LOG_DEBUG_MESSAGE("No changes to sessions or jobs in model");
+            LOG_DEBUG_MESSAGE("Returning homepage model with: " + std::to_string(curSessions.getSize()) + " sessions, no detected changes");
          }
       }
       s_lastModelJson = modelJson;
@@ -1148,6 +1157,8 @@ void deleteSessionDirRequestHandler(
    // delete session directory
    r_util::ActiveSessions sessions(options().userScratchPath());
    boost::shared_ptr<r_util::ActiveSession> pSession = sessions.get(sessionId);
+
+   LOG_DEBUG_MESSAGE("Delete session request: " + sessionId);
 
    Error error = pSession->destroy();
    if (error)
