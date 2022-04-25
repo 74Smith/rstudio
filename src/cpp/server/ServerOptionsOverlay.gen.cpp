@@ -54,7 +54,7 @@ void Options::addOverlayOptions(
       "Specifies the LD_LIBRARY_PATH for the nginx executable.")
       (kServerNginxAccessLog,
       value<std::string>(&overlayOptions_[kServerNginxAccessLog])->default_value("0"),
-      "Indicates whether or not to write HTTP access logs to /var/log/rstudio-server.")
+      "Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-server.")
       (kServerNginxHttpDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxHttpDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.http.conf").getAbsolutePath()),
       "Specifies the path to custom nginx http directives.")

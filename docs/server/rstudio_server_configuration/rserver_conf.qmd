@@ -103,7 +103,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **server-access-log** {.pro-header}  
-Indicates whether or not to write HTTP access logs to /var/log/rstudio-server.  
+Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-server.  
   
 Type: bool  
 Default: `0  `
