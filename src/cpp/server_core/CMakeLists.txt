@@ -24,12 +24,15 @@ set (SERVER_CORE_SOURCE_FILES
    http/SecureCookie.cpp
    RVersionsScanner.cpp
    SecureKeyFile.cpp
-   ServerDatabase.cpp
    ServerLicense.cpp
    sessions/SessionSignature.cpp
    system/Pam.cpp
    UrlPorts.cpp
 )
+
+if (RSTUDIO_HAS_SOCI)
+   list(APPEND SERVER_CORE_SOURCE_FILES ServerDatabase.cpp)
+endif()
 
 # pro-specific source files
 set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
