@@ -51,13 +51,6 @@ export default function StatusIndicator({ status }: StatusIndicatorProps): JSX.E
               } as React.CSSProperties }
             >
               <div>{ status.description }</div>
-              <div style={ { 
-                color: 'var(--grey62)', 
-                marginTop: '0.5em',
-                textAlign: 'right'
-              } }>
-                Applies{ status.type !== 'all' ? ' only' : '' } to { status.type.toUpperCase() } sessions
-              </div>
             </div>
           </MenuItem>
         </FloatingMenu>

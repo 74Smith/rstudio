@@ -46,11 +46,7 @@ export default function SessionInfo({
   useEffect(() => {
     if (session && !remote) {
       if (Array.isArray(session.jobs)) {
-        setJobs(
-          session.jobs.sort((a: IJob, b: IJob) =>
-            new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
-          )
-        );
+        setJobs(session.jobs);
       }
       return;
     }
@@ -62,11 +58,7 @@ export default function SessionInfo({
     remote.getSessionJobs(
       session,
       (result: ISessionJobResult) => {
-        setJobs(
-          result.jobs.sort((a: IJob, b: IJob) =>
-            new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
-          )
-        );
+        setJobs(result.jobs);
       },
       (error: string) => {
         setJobs([]);

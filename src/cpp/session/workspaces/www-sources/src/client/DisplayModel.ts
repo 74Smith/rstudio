@@ -190,6 +190,10 @@ export default class DisplayModel extends EventTarget {
        });
      }
 
+     for (const session of model.sessions) {
+       session.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
+     }
+
      // sort jobs into active/completed
      this.sortJobs(model);
 
@@ -258,8 +262,7 @@ export default class DisplayModel extends EventTarget {
              session.jobs = [];
            }
            session.jobs.push(job);
-         } else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
-               DisplayModel.SessionNameTag) {
+         } else if (tag.substr(0, DisplayModel.SessionNameTag.length) === DisplayModel.SessionNameTag) {
            // record the name of the job
            jobName = tag.substr(DisplayModel.SessionNameTag.length + 1);
          }

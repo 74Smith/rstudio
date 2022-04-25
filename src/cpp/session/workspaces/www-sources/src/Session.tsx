@@ -292,16 +292,16 @@ function heightContent(node: HTMLElement) {
   node.style.height = `${range.getBoundingClientRect().height + 4}px`;
 }
 
+function formatCategoryText(status: string, categorizedJobs: ReturnType<typeof categorizeJobs>): string {
+  const jobList = categorizedJobs.get(status.toLowerCase());
+  if (!jobList) { return ''; }
+
+  return `${jobList.length} ${status}`;
+}
+
 function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Element {
 
   const jobsCategorized = categorizeJobs(session);
-
-  const formatCategoryText = (status: string, categorizedJobs: ReturnType<typeof categorizeJobs>): string => {
-    const jobList = categorizedJobs.get(status.toLowerCase());
-    if (!jobList) { return ''; }
-
-    return `${jobList.length} job${jobList.length > 1 ? 's' : ''} ${status}`;
-  };
 
   const lastRunning = jobsCategorized.get('running')?.at(-1);
 
@@ -343,7 +343,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
                   '--status-col': status.color 
                 } as React.CSSProperties }
               >
-                { formatCategoryText('running', jobsCategorized) }
+                { `Active ${lastRunning.cluster ? 'on ' + lastRunning.cluster.toUpperCase() : ''}` }
               </div>
               <div className="job-summary-label">NAME</div> 
               <div className="job-summary-value">{ lastRunning.name }</div> 

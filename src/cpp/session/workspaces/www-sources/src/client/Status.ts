@@ -40,43 +40,50 @@ export function sessionStatus(session: ISession): ISessionState {
   const { activity_state } = session;
   const activityState = activity_state.toLowerCase();
   switch (activityState) {
-  case ('resuming'):
+  case 'resume':
+  case 'resuming':
     result.type = 'r';
     result.name = 'Resuming';
-    result.color = '#a89c8a';
+    result.color = 'var(--gold)';
     result.description = 'The session is currently being resumed. Large sessions could take a while to resume.';
     result.interactionEnabled = false;
     break;
-  case ('suspend'):
-  case ('suspending'):
+  case 'suspend':
+  case 'suspending':
     result.type = 'r';
     result.name = 'Suspending';
     result.color = '#a89c8a';
     result.description = 'The session is currently suspending to disk.';
     result.interactionEnabled = false;
     break;
-  case ('shutdown'):
-  case ('shutting_down'):
+  case 'shutdown':
+  case 'shutting_down':
     result.name = 'Shutting down';
     result.color = 'var(--red-orange)';
     result.description = 'The session is shutting down.';
     result.interactionEnabled = false;
     break;
-  case ('kill'):
-  case ('quitting'):
+  case 'kill':
+  case 'quitting':
     result.name = 'Quitting';
     result.color = 'var(--red)';
     result.description = 'The session being forcefully quit.';
     result.interactionEnabled = false;
     break;
-  case ('launch'):
-  case ('launching'):
+  case 'launch':
+  case 'launching':
     result.name = 'Launching';
     result.color = 'var(--med-blue)';
     result.description = 'The session is starting up';
     result.interactionEnabled = false;
     break;
-  case ('pending'):
+  case 'starting':
+    result.name = 'Starting';
+    result.color = 'var(--med-blue)';
+    result.description = 'The session is starting up';
+    result.interactionEnabled = false;
+    break;
+  case 'pending':
   {
     const pendingJobs = session.jobs?.filter(job => job.status.toLowerCase() === 'pending') || [];
     result.name = 'Pending';
@@ -85,7 +92,7 @@ export function sessionStatus(session: ISession): ISessionState {
     result.description = `The session is start up. ${pendingJobs.length} ${plural} in a pending state.`;
     break;
   }
-  case ('running'):
+  case 'running':
     if (session.executing) {
       result.type = 'r';
       result.name = 'Executing';
@@ -100,7 +107,7 @@ export function sessionStatus(session: ISession): ISessionState {
       result.promptRequired = false;
     }
     break;
-  case ('suspended'):
+  case 'suspended':
     result.name = 'Suspended';
     result.type = 'r';
     result.color = '#a89c8a';
@@ -111,22 +118,21 @@ export function sessionStatus(session: ISession): ISessionState {
       result.description = result.description.slice(0, -1) + `, occupying ${formattedString}.`;
     }
     break;
-  case ('failed'):
+  case 'killed':
+  case 'failed':
     result.name = 'Failed';
     result.color = 'var(--red-orange)';
-    result.description = 'Something has caused this session to fail.';
+    result.description = 'An error has caused this session to fail unexpectedly.';
     break;
-  case ('canceled'):
+  case 'canceled':
     result.name = 'Canceled';
     result.color = 'var(--red-orange)';
     result.description = 'This session has been canceled ';
     break;
-  case ('finished'):
+  case 'finished':
     result.name = 'Finished';
     result.color = 'var(--olive)';
     result.description = 'All jobs are finished on this session.';
-    break;
-  case ('killed'):
     break;
   }
 

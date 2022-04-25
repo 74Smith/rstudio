@@ -107,7 +107,7 @@ export default class HomepageClient extends EventTarget {
         if (this.pageIsHidden()) {
           this.cancelActiveUpdate();
         } else {
-          this.startXHR(this.timestamp);
+          this.poll(this.timestamp);
         }
       },
       false
@@ -175,7 +175,7 @@ export default class HomepageClient extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(message)));
       }
     };
-    this.postXHR(xhr, JSON.stringify(req));
+    this.sendRequest(xhr, JSON.stringify(req));
   }
 
   /**
@@ -205,7 +205,7 @@ export default class HomepageClient extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(err)));
       }
     };
-    this.postXHR(xhr, JSON.stringify({ label }));
+    this.sendRequest(xhr, JSON.stringify({ label }));
   }
 
   /**
@@ -234,7 +234,13 @@ export default class HomepageClient extends EventTarget {
       onSuccess();
 
       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
-      this.reloadModelNow();
+      if (op === 'suspend') {
+        [ 5, 7, 10 ].forEach(delay => {
+          setTimeout(() => {
+            this.reloadModelNow();
+          }, delay * 1000);
+        });
+      }
     };
 
     xhr.onerror = () => {
@@ -254,7 +260,7 @@ export default class HomepageClient extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(err)));
       }
     };
-    this.getXHR(xhr);
+    this.sendRequest(xhr);
   }
 
   /**
@@ -278,8 +284,10 @@ export default class HomepageClient extends EventTarget {
         onError(message);
         this.dispatchEvent(new ErrorEvent(new Error(message)));
       }
+      
 
       if (result !== null) {
+        result.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
         onSuccess(result);
         this.dispatchEvent(new GetSessionJobsEvent(result));
       }
@@ -295,7 +303,7 @@ export default class HomepageClient extends EventTarget {
     // Look for jobs tagged with this session's ID. Note that even though this is a short
     // (8-character) ID, we don't need to worry about collisions since session IDs are guaranteed
     // unique per user, and RPC only returns results for the current user.
-    this.postXHR(
+    this.sendRequest(
       xhr,
       JSON.stringify({
         kwparams: {
@@ -334,7 +342,7 @@ export default class HomepageClient extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(message)));
       }
     };
-    this.postXHR(
+    this.sendRequest(
       xhr,
       JSON.stringify({
         method: 'get_job',
@@ -381,7 +389,7 @@ export default class HomepageClient extends EventTarget {
 
     // Look for pending or running jobs tagged with this session's ID. We only return the ID field
     // since we only need a count of jobs
-    this.postXHR(
+    this.sendRequest(
       xhr,
       JSON.stringify({
         kwparams: {
@@ -403,7 +411,7 @@ export default class HomepageClient extends EventTarget {
 
     // begin a new request if we don't have one in flight
     if (this.modelXHR === null) {
-      this.startXHR(this.timestamp);
+      this.poll(this.timestamp);
     }
   }
 
@@ -493,8 +501,10 @@ export default class HomepageClient extends EventTarget {
   ) {
 
     const timestamp = new Date().getTime();
+    const existingSession = this.displayModel?.model?.sessions?.find?.(session => session.id === newSession.id);
+
     this.lastUserActions.set(newSession.id, {
-      name: 'launch',
+      name: existingSession ? 'resume' : 'launch',
       sessionName: params.name,
       sessionId: newSession.id,
       timestamp 
@@ -574,7 +584,7 @@ export default class HomepageClient extends EventTarget {
    * Reloads the model immediately by requesting updated data as of time 0 (all data)
    */
   public reloadModelNow(): void {
-    this.startXHR(0);
+    this.poll(0);
   }
 
   /**
@@ -688,7 +698,7 @@ export default class HomepageClient extends EventTarget {
    *
    * Automatically calls itself to perform another model refresh when complete.
    */
-  private startXHR(timestamp: number) {
+  private poll(timestamp: number) {
     // Cancel any existing model update to ensure that we don't stack requests
     this.cancelActiveUpdate();
 
@@ -796,24 +806,26 @@ export default class HomepageClient extends EventTarget {
         window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
         this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
 
-        // Load the new model into the UI
-        this.loadModel(new DisplayModel(result, this));
-        this.dispatchEvent(new LoadModelEvent(result));
-
         // check for a difference between last load and current load
         // perform the check whenever there is a difference in the job list
         const abnormalExits = this.checkForAbnormalExits(result.jobs);
         const abnormalJobIds = abnormalExits.map(job => job.id.slice(-12));
-        const listsEqual = abnormalJobIds.findIndex((id, index) => this.abnormalJobIds[index]?.slice(-12) !== id) === -1;
+        const listsEqual = abnormalJobIds.length === this.abnormalJobIds.length &&
+          abnormalJobIds.findIndex((id, index) => this.abnormalJobIds[index]?.slice(-12) !== id) === -1;
         if (!listsEqual) {
           this.abnormalJobIds = abnormalJobIds;
           this.dispatchEvent(new FoundAbnormalExitsEvent(abnormalExits.slice()));
         }
+
+        // Load the new model into the UI
+        this.loadModel(new DisplayModel(result, this));
+        this.dispatchEvent(new LoadModelEvent(result));
+
       }
 
       // Long poll again if we're not hidden
       if (!this.pageIsHidden()) {
-        this.startXHR(this.timestamp);
+        this.poll(this.timestamp);
       }
 
       // If the model contains any jobs, make sure we're polling for job status
@@ -838,7 +850,7 @@ export default class HomepageClient extends EventTarget {
 
     // Save the XHR and submit it
     this.modelXHR = xhr;
-    this.getXHR(xhr);
+    this.sendRequest(xhr);
   }
 
   /**
@@ -926,18 +938,16 @@ export default class HomepageClient extends EventTarget {
     });
   }
 
-  private getXHR(xhr: XMLHttpRequest): void {
+  private sendRequest(xhr: XMLHttpRequest, payload?: string): void {
     if (this.csrfToken) {
       xhr.setRequestHeader('X-RS-CSRF-Token', this.csrfToken);
     }
-    xhr.send();
-  }
 
-  private postXHR(xhr: XMLHttpRequest, payload: string): void {
-    if (this.csrfToken) {
-      xhr.setRequestHeader('X-RS-CSRF-Token', this.csrfToken);
+    if (payload) {
+      xhr.send(payload);
+    } else {
+      xhr.send();
     }
-    xhr.send(payload);
   }
 
   public dumpModelContentsToString(): string {
@@ -953,16 +963,16 @@ export default class HomepageClient extends EventTarget {
     const targetFile = new File([ modelContentsString ], name);
     const objUrl = URL.createObjectURL(targetFile);
 
-    const atag = document.createElement('a');
-    atag.href = objUrl;
-    atag.style.cssText = 'position: fixed; display: none;';
-    atag.setAttribute('download', name);
+    const aTag = document.createElement('a');
+    aTag.href = objUrl;
+    aTag.style.cssText = 'position: fixed; display: none;';
+    aTag.setAttribute('download', name);
 
-    document.body.appendChild(atag);
+    document.body.appendChild(aTag);
 
-    atag.click();
+    aTag.click();
 
-    document.body.removeChild(atag);
+    document.body.removeChild(aTag);
 
     URL.revokeObjectURL(objUrl);
   }
@@ -1066,6 +1076,10 @@ export class OfflineModel extends HomepageClient {
     this.callback = callback;
     const displayModel = new DisplayModel(this.modelData, this);
     callback(displayModel, []);
+  }
+
+  public setAbnormalJobIds(jobIds: string[]) {
+    this.abnormalJobIds = jobIds.slice();
   }
 
   public getSessionJobs(
