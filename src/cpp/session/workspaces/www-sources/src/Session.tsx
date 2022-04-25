@@ -128,10 +128,9 @@ export default function Session({
 
   const nameFormatted = session.formatted.get('display_name') as string;
 
-  const suspendResumeButton = !!session.workbench &&
-    session.running &&
-    status.name !== 'Killed' &&
-    session.workbench === 'RStudio' ?
+  const suspendResumeButton = session.running &&
+    status.name.toLowerCase() !== 'killed' &&
+    session?.workbench === 'RStudio' ?
     <button
       aria-label={ 'Suspend ' + nameFormatted }
       className="action"

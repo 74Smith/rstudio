@@ -34,7 +34,7 @@ export interface Formatted<Type> {
    formatted: Map<string & keyof Type, Primitive>
 }
 
-export interface ISessionPrimitive {
+export interface ISessionPrimitive extends Indexable {
    display_name: string;
    id: string;
    url: string;
@@ -62,7 +62,6 @@ export interface ISessionPrimitive {
 export interface ISession extends ISessionPrimitive, Formatted<ISession> {
    launch_parameters: LaunchSpec;
    jobs: IJob[];
-   previousState?: ISessionPrimitive;
 }
 
 export interface INewSessionRequest {

@@ -52,6 +52,23 @@ export interface UserAction {
 const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
 
+function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
+
+  if ((!previousState && currentState) || (previousState && !currentState)) { return true; }
+
+  /*
+  for (const key in currentState) {
+    if ([ 'launch_parameters', 'jobs', 'previousState' ].includes(key)) { continue; }
+
+    const currentValue = currentState?.[key];
+    const previousValue = previousState?.[key];
+    if (currentValue !== previousValue) { return true; }
+  }
+  */
+  
+  return previousState?.activity_state !== currentState?.activity_state;
+}
+
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
@@ -107,7 +124,7 @@ export default class HomepageClient extends EventTarget {
         if (this.pageIsHidden()) {
           this.cancelActiveUpdate();
         } else {
-          this.poll(this.timestamp);
+          this.poll(this.timestamp, true);
         }
       },
       false
@@ -235,9 +252,9 @@ export default class HomepageClient extends EventTarget {
 
       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
       if (op === 'suspend') {
-        [ 5, 7, 10 ].forEach(delay => {
+        [ 5, 8, 11 ].forEach(delay => {
           setTimeout(() => {
-            this.reloadModelNow();
+            this.poll(0, true);
           }, delay * 1000);
         });
       }
@@ -411,7 +428,7 @@ export default class HomepageClient extends EventTarget {
 
     // begin a new request if we don't have one in flight
     if (this.modelXHR === null) {
-      this.poll(this.timestamp);
+      this.poll(this.timestamp, true);
     }
   }
 
@@ -504,18 +521,20 @@ export default class HomepageClient extends EventTarget {
     const existingSession = this.displayModel?.model?.sessions?.find?.(session => session.id === newSession.id);
 
     this.lastUserActions.set(newSession.id, {
-      name: existingSession ? 'resume' : 'launch',
+      name: existingSession?.workbench === 'RStudio' ? 'resume' : 'launch',
       sessionName: params.name,
       sessionId: newSession.id,
       timestamp 
     });
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
 
-    this.newSessions.unshift(newSession.id);
-    if (this.newSessions.length > 16) {
-      this.newSessions.pop();
+    if (!existingSession) {
+      this.newSessions.unshift(newSession.id);
+      if (this.newSessions.length > 16) {
+        this.newSessions.pop();
+      }
+      this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
     }
-    this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
 
     // we have a new session URL, but no session yet; invoke a session launch with the
     // desired parameters
@@ -591,16 +610,13 @@ export default class HomepageClient extends EventTarget {
    * Loads a prepared display model; feeds it into the callback (updating the display) and
    * navigates if necessary.
    */
-  private loadModel(model: DisplayModel): void {
+  private loadModel(displayModel: DisplayModel): void {
     // cache reference to model
-    this.displayModel = model;
+    this.displayModel = displayModel;
 
     if (this.callback !== null) {
       this.callback(this.displayModel, []);
     }
-
-    // save timestamp for replay
-    this.timestamp = this.displayModel.model.timestamp;
 
     // process pending session, if any
     if (this.pendingSession !== null) {
@@ -623,6 +639,7 @@ export default class HomepageClient extends EventTarget {
     }
 
     this.lastUserActions.clear();
+    this.dispatchEvent(new LoadModelEvent(displayModel.model));
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
   }
 
@@ -698,7 +715,7 @@ export default class HomepageClient extends EventTarget {
    *
    * Automatically calls itself to perform another model refresh when complete.
    */
-  private poll(timestamp: number) {
+  private poll(timestamp: number, forceRefresh = false) {
     // Cancel any existing model update to ensure that we don't stack requests
     this.cancelActiveUpdate();
 
@@ -760,39 +777,15 @@ export default class HomepageClient extends EventTarget {
         }
 
         // update the previousState values of each session
+        let foundDifferentSession = this.displayModel?.model?.sessions?.length !== result.sessions.length;
         const sessionIds: string[] = [];
         for (const session of result.sessions) {
           const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
           sessionIds.push(session.id);
-          if (!existingSession) { continue; }
-
-          // typescript won't let us delete keys that aren't in the type, so this has to be built additively
-          session.previousState = {
-            url: existingSession.url,
-            display_name: existingSession.display_name,
-            id: existingSession.id,
-            job_name: existingSession.job_name,
-            label: existingSession.label,
-            running: existingSession.running,
-            executing: existingSession.executing,
-            suspend_size: existingSession.suspend_size,
-            r_version: existingSession.r_version,
-            r_version_label: existingSession.r_version_label,
-            r_version_home: existingSession.r_version_home,
-            project_id: existingSession.project_id,
-            working_dir: existingSession.working_dir,
-            created: existingSession.created,
-            last_used: existingSession.last_used,
-            workbench: existingSession.workbench,
-            pending: existingSession.pending,
-            job_status: existingSession.job_status,
-            job_id: existingSession.job_id,
-            job_start_time: existingSession.job_start_time,
-            activity_state: existingSession.activity_state,
-            last_state_updated: existingSession.last_state_updated
-          };
-
-          // only add to newSessions if the session is now 'idle/active'
+          
+          if (!foundDifferentSession && !forceRefresh) {
+            foundDifferentSession = isSessionDifferent(existingSession, session);
+          }
         }
 
         // remove "stale" ids that are no longer part of the model
@@ -817,9 +810,13 @@ export default class HomepageClient extends EventTarget {
           this.dispatchEvent(new FoundAbnormalExitsEvent(abnormalExits.slice()));
         }
 
-        // Load the new model into the UI
-        this.loadModel(new DisplayModel(result, this));
-        this.dispatchEvent(new LoadModelEvent(result));
+        // save timestamp for replay
+        this.timestamp = result.timestamp;
+
+        // Load the new model into the UI only if something changes
+        if (!result.sessions?.length || foundDifferentSession || forceRefresh) {
+          this.loadModel(new DisplayModel(result, this));
+        }
 
       }
 

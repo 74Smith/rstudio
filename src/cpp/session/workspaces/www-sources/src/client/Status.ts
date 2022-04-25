@@ -46,6 +46,10 @@ export function sessionStatus(session: ISession): ISessionState {
     result.name = 'Resuming';
     result.color = 'var(--gold)';
     result.description = 'The session is currently being resumed. Large sessions could take a while to resume.';
+    if (session.formatted?.get('suspend_size')) { 
+      const formattedString = String(session.formatted.get('suspend_size'));
+      result.name += ` (${formattedString})`; 
+    }
     result.interactionEnabled = false;
     break;
   case 'suspend':
@@ -108,16 +112,26 @@ export function sessionStatus(session: ISession): ISessionState {
     }
     break;
   case 'suspended':
+  {
     result.name = 'Suspended';
     result.type = 'r';
     result.color = '#a89c8a';
     result.description = 'The session is suspended to disk.';
-    if (session.formatted?.get('suspend_size')) { 
-      const formattedString = String(session.formatted.get('suspend_size'));
-      result.name += ` (${formattedString})`; 
+    // but if there are any active jobs, then this requires some additional adjustments
+    const activeJobs = session.jobs?.filter(job => job.status.toLowerCase() === 'running') || [];
+    const formattedString = session.formatted?.get('suspend_size') ? String(session.formatted.get('suspend_size')) : '';
+    if (activeJobs.length) {
+      result.interactionEnabled = false;
+      result.name = 'Suspending';
+      result.description = `An active execution is still shutting down. The session will occupy ${formattedString} on disk when suspended.`;
+    } else if (formattedString) {
       result.description = result.description.slice(0, -1) + `, occupying ${formattedString}.`;
     }
+
+    if (formattedString) { result.name += ` (${formattedString})`; }
+
     break;
+  }
   case 'killed':
   case 'failed':
     result.name = 'Failed';
@@ -160,6 +174,9 @@ export function jobStatus(job: IJob): IJobState {
     result.description  = `The job was launched and finished executing.
     This includes jobs where the process exited with a non-zero exit code.`;
     result.color = 'var(--olive)';
+    if (![ 0, 100, 101, 102 ].includes(job.exitCode ?? 0)) {
+      result.color = 'var(--gold)';
+    }
     break;
   case 'killed':
     result.description = 'The job was forcibly killed while it was running.';
