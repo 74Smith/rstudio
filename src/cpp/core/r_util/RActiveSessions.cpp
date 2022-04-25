@@ -86,7 +86,7 @@ Error ActiveSessions::create(const std::string& project,
 
    // write initial settings
    ActiveSession activeSession(id, dir);
-   if (editor == kWorkbenchRStudio)
+   if (editor == "" || editor == kWorkbenchRStudio)
    {
       activeSession.setProject(project);
       activeSession.setWorkingDir(workingDir);
@@ -104,7 +104,7 @@ Error ActiveSessions::create(const std::string& project,
       std::string name = launchParams.getObject()["name"].getString();
       activeSession.setLabel(name);
    }
-   if (editor == kWorkbenchRStudio)
+   if (editor == "" || editor == kWorkbenchRStudio)
       activeSession.setLastResumed();
 
    // return the id if requested
