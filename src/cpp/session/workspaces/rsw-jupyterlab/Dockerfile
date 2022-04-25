@@ -1,0 +1,40 @@
+FROM ubuntu:20.04
+LABEL maintainer="RStudio IDE Team <ide@rstudio.com>"
+
+ARG DEBIAN_FRONTEND=noninteractive
+RUN set -x \
+    && apt-get clean -y && apt-get update -y \ 
+    && apt-get install -y \
+    awscli \
+    curl \
+    build-essential \ 
+    git \
+    sudo 
+
+# Install python 3.7
+ARG PYTHON_VERSION="3.7.7"
+RUN mkdir /opt/python && curl -fsSL -o /opt/python/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh && chmod 755 /opt/python/miniconda.sh
+RUN /opt/python/miniconda.sh -b -p /opt/python/miniconda
+RUN /opt/python/miniconda/bin/conda create --quiet --yes \
+    --prefix /opt/python/"${PYTHON_VERSION}" \
+    --channel conda-forge \
+    python="${PYTHON_VERSION}"  "pip<20.1"
+RUN /opt/python/"${PYTHON_VERSION}"/bin/pip install --upgrade pip setuptools twine wheel build jupyter-packaging jupyter jupyterlab
+ENV PATH="/opt/python/${PYTHON_VERSION}/bin:$PATH"
+
+# Install recent version of nodejs
+RUN curl -sL https://deb.nodesource.com/setup_16.x | bash -
+RUN apt-get install -y nodejs
+
+# Building with Jupyter tools requires this specific version
+RUN npm install -g typescript@4.1.3
+
+ARG JENKINS_GID=999
+ARG JENKINS_UID=999
+COPY jenkins/*id.sh /tmp/
+RUN /tmp/clean-uid.sh $JENKINS_UID && \
+    /tmp/clean-gid.sh $JENKINS_GID
+
+RUN groupadd -g $JENKINS_GID jenkins && \
+    useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
+    echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers

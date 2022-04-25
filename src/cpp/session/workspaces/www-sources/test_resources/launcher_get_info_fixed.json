@@ -1,0 +1,114 @@
+{
+  "result": true,
+  "clusters": [
+    {
+      "defaultImage": "rstudio/r-session-complete:bionic-2021.09.2-382.pro1",
+      "allowUnknownImages": false,
+      "name": "Kubernetes",
+      "type": "Kubernetes",
+      "workbenches": {
+        "RStudio": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "JupyterLab": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "VS Code": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        }
+      },
+      "supportsContainers": true,
+      "config": [{ "name": "secret", "valueType": "string" }],
+      "resourceLimits": [
+        {
+          "type": "cpuCount",
+          "defaultValue": "2.000000",
+          "maxValue": "24.000000"
+        },
+        {
+          "type": "memory",
+          "defaultValue": "6144.000000",
+          "maxValue": "51200.000000"
+        }
+      ],
+      "placementConstraints": [],
+      "images": [
+        {
+          "image": "rstudio-launcher-images/jupyterlab2x:1.26.1",
+          "workbenches": {
+            "RStudio": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": false
+            },
+            "JupyterLab": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": true
+            },
+            "VS Code": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": false
+            }
+          }
+        },
+        {
+          "image": "rstudio-launcher-images/rstudio-server:1.26.1",
+          "workbenches": {
+            "RStudio": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": false
+            },
+            "JupyterLab": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": true
+            },
+            "VS Code": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": false
+            }
+          }
+        },
+        {
+          "image": "rstudio-launcher-images/vs-code:1.26.1",
+          "workbenches": {
+            "RStudio": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": false
+            },
+            "JupyterLab": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": true
+            },
+            "VS Code": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": false
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 2,
+    "minor": 2,
+    "patch": 0,
+    "build": 40,
+    "revision": "2021-06-29T15:41:18Z.cdf6af235a"
+  },
+  "workbenches": {
+    "RStudio": {
+      "default_cluster": "Kubernetes",
+      "default_image": "rstudio-launcher-images/rstudio-server:1.26.1"
+    },
+    "JupyterLab": {
+      "default_cluster": "Kubernetes",
+      "default_image": "rstudio-launcher-images/jupyterlab2x:1.26.1"
+    },
+    "VS Code": {
+      "default_cluster": "Kubernetes",
+      "default_image": "rstudio-launcher-images/vs-code:1.26.1"
+    }
+  }
+}

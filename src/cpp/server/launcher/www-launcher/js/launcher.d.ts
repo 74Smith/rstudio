@@ -17,7 +17,7 @@ declare class ImageControl extends LauncherControl {
     buildInput(): void;
     buildFixed(): void;
     value(): string;
-    set(value: string): void;
+    set(value: string, add: boolean): void;
     label(): string;
     clear(): void;
     select: HTMLSelectElement;

@@ -83,6 +83,7 @@ class LauncherUI {
       const xhr = new XMLHttpRequest();
       xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
       xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.timeout = 5000;
       
       // only set CSRF token header if we successfully read a token
       // if this page was requested cross-origin (e.g. Desktop Pro),
@@ -498,7 +499,7 @@ class LauncherUI {
          this.options.appendChild(control.make(this.uiOptions));
 
          if (this.resuming()) {
-            control.set(this.input.launch_spec.container_image);
+            control.set(this.input.launch_spec.container_image, cluster.allowUnknownImages);
          }
       }
    }
