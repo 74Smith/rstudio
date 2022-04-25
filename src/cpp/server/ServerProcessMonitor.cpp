@@ -158,6 +158,9 @@ void ProcessMonitor::launchProcess(Process proc)
    // always request that the child process be launched in a threadsafe way.
    options.threadSafe = true;
 
+   // Ensure the children of this process exit when it exits
+   options.exitWithParent = true;
+
    core::system::ProcessCallbacks cb;
    cb.onContinue = proc.onContinue();
    cb.onStdout = boost::bind(&ProcessMonitor::onProcessStdout, this, proc, _2);
