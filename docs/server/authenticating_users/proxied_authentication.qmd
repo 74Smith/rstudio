@@ -140,7 +140,7 @@ server-access-log=1
 After restarting RStudio the following file will contain a record of each HTTP request made to the server along with it's HTTP response code:
 
 ```bash
-/var/log/rstudio-server/rserver-http-access.log
+/var/log/rstudio/rstudio-server/rserver-http-access.log
 ```
 
 The log file will contain entries that look like this:

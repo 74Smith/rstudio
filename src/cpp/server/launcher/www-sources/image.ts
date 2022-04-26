@@ -191,8 +191,8 @@ class ImageControl extends LauncherControl {
             let option = document.createElement('option');
             option.value = value;
             option.text = value + " (current)";
-            this.select.appendChild(option);
-            this.select.selectedIndex = this.select.options.length - 1;
+            this.select.prepend(option);
+            this.select.selectedIndex = 0;
          }
       } else if (this.input && add) {
          this.input.value = value;

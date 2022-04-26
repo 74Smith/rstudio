@@ -67,7 +67,7 @@ beforeEach(() => {
   document.head.appendChild(script);
 });
 
-test('test that launcherUi uses container_image instead of default_image', done => {
+test('test that launcherUi uses container_image instead of default_image, container_image at index 0', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async (displayModel: DisplayModel) => {
     try {
@@ -105,7 +105,9 @@ test('test that launcherUi uses container_image instead of default_image', done 
             expect(spec.container_image).not.toEqual(imageControl.defaultImage);
             expect(spec.container_image).toEqual(imageControl.select.options[imageControl.select.selectedIndex].value);
             
-            const index = imageControl.select.selectedIndex;
+            // the (current) image from the launch spec should always be at index 0
+            // or the start of the options list visually.
+            const index = 0;
             const selectedImage = imageControl.select.options[index].value;
             const text = imageControl.select.options[index].text;
             

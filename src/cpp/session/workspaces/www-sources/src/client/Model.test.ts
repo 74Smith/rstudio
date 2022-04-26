@@ -65,5 +65,15 @@ test('Abnormal exits are detected correctly', () => {
   // this model has two jobs that count as abnormal
   const model = new OfflineModel('', modelData[3]);
   const abnormalExits = model.checkForAbnormalExits(modelData[3].jobs);
-  expect(abnormalExits.length).toBe(2);
+  
+  // 101 should not be counted as abnormal
+  expect(abnormalExits.length).toBe(1);
+});
+
+test('Abnormal exits are loaded correctly', () => {
+  localStorage.setItem('abnormal-exits', JSON.stringify([ 'test' ]));
+  // this model has two jobs that count as abnormal
+  const model = new OfflineModel('', modelData[3]);
+
+  expect(model.getAbnormalJobIds()).toEqual([ 'test' ]); 
 });
