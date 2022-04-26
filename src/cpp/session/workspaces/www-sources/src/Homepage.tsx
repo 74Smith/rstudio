@@ -27,7 +27,7 @@ import Job from './Job';
 import LaunchModal from './LaunchModal';
 import SessionInfo, { ISessionInfoProps } from './SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
-import HomepageClient, { LoadModelEvent, FoundAbnormalExitsEvent } from './client/HomepageClient';
+import HomepageClient, { LoadModelEvent, FoundAbnormalExitsEvent, SetPendingAutoJoinEvent } from './client/HomepageClient';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
@@ -37,6 +37,7 @@ import { Alerts, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
 import { showAbnormalExitsAlert } from './AbnormalExits';
+import { showAutoJoinAlert } from './AutoJoinSession';
 import { ISessionState, sessionStatus } from './client/Status';
 
 interface IHomepageProps {
@@ -114,6 +115,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      props.remote.addEventListener('found-abnormal-exits', evt => {
        const jobs = (evt as FoundAbnormalExitsEvent).jobs;
        showAbnormalExitsAlert(this.props.remote, jobs);
+     });
+
+     props.remote.addEventListener('set-pending-auto-join', evt => {
+       const newSession = (evt as SetPendingAutoJoinEvent).newSession;
+       showAutoJoinAlert(this.props.remote, newSession);
      });
    }
 

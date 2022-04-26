@@ -79,7 +79,7 @@ export default class HomepageClient extends EventTarget {
   private statusStream: HttpStream<IJobStatusUpdate> | null;
   protected displayModel: DisplayModel | null;
   protected callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
-  private pendingSession: INewSession | null;
+  private pendingAutoJoin: INewSession | null;
   private forceNav = false;
   private csrfToken?: string;
   protected urlPrefix = '';
@@ -109,7 +109,7 @@ export default class HomepageClient extends EventTarget {
     this.modelXHR = null;
     this.statusStream = null;
     this.callback = null;
-    this.pendingSession = null;
+    this.pendingAutoJoin = null;
     this.displayModel = null;
 
     // Ascertain and store the browser's hidden page API names
@@ -505,6 +505,17 @@ export default class HomepageClient extends EventTarget {
     });
   }
 
+  setPendingAutoJoin(newSession?: INewSession, quiet = false) {
+    this.pendingAutoJoin = newSession || null;
+    if (!quiet) {
+      this.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
+    }
+  }
+
+  getPendingAutoJoin() {
+    return this.pendingAutoJoin;
+  }
+
   /**
    * Launches a new session. Note that the session ID must already be allocated.
    */
@@ -569,14 +580,15 @@ export default class HomepageClient extends EventTarget {
     }
 
     if (typeof responseJson.error === 'undefined') {
-      this.pendingSession = newSession;
+      this.pendingAutoJoin = newSession;
       this.forceNav = forceNav;
 
       // If launching an R session, we need to inform the IDE that we were launched via the launcher
       if (workbench === 'RStudio') {
-        this.pendingSession.url = `${this.pendingSession.url}?launcher=1`;
+        this.pendingAutoJoin.url = `${this.pendingAutoJoin.url}?launcher=1`;
       }
 
+      this.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
       this.reloadModelNow();
       return;
     }
@@ -618,24 +630,33 @@ export default class HomepageClient extends EventTarget {
       this.callback(this.displayModel, []);
     }
 
-    // process pending session, if any
-    if (this.pendingSession !== null) {
+    // process pending auto-join, if any
+    if (this.pendingAutoJoin !== null) {
+      let clearSession = true;
       for (const session of this.displayModel.model.sessions) {
-        // only fulfill requests that occurred fewer than a couple of seconds ago, and are
-        // already running, unless we are told to always redirect to the newly created session
-        if ((session.id === this.pendingSession.id &&
-            (session.job_status === 'Running' || this.forceNav) &&
-            Date.now() - this.pendingSession.when < 2000) ||
-          this.forceNav
-        ) {
-          window.location.assign(this.pendingSession.url);
-          return;
+        if (session.id === this.pendingAutoJoin.id) {
+          // already running, unless we are told to always redirect to the newly created session
+          if ([ 'starting', 'pending', 'launching' ].includes(session.activity_state)) {
+            clearSession = false;
+            if (this.forceNav) {
+              window.location.assign(this.pendingAutoJoin.url);
+              return;
+            }
+          } else if (session.activity_state === 'running') {
+            const millis = Date.now() - this.pendingAutoJoin.when;
+            if (millis < 4000) {
+              window.location.assign(this.pendingAutoJoin.url);
+              return;
+            }
+            console.log(`Not navigating - after delay of: ${millis}`);
+          }
         }
+
       }
 
       // forget any pending session launch (if it didn't come back in this model refresh,
       // we aren't interested)
-      this.pendingSession = null;
+      if (clearSession) { this.setPendingAutoJoin(); }
     }
 
     this.lastUserActions.clear();
@@ -777,14 +798,22 @@ export default class HomepageClient extends EventTarget {
         }
 
         // update the previousState values of each session
-        let foundDifferentSession = this.displayModel?.model?.sessions?.length !== result.sessions.length;
+        let foundDifferentSession = this.displayModel?.model.sessions.length !== result.sessions.length;
         const sessionIds: string[] = [];
+        const now = Date.now();
         for (const session of result.sessions) {
           const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
           sessionIds.push(session.id);
           
           if (!foundDifferentSession && !forceRefresh) {
             foundDifferentSession = isSessionDifferent(existingSession, session);
+          }
+
+          // also check the last_state_updated. If it over thirty seconds, then something is probably
+          // wrong with the instant user feedback. If this is the case, force a refresh of the displayModel
+          if (!foundDifferentSession) {
+            const lastStateUpdated = session.last_state_updated;
+            if (now - lastStateUpdated > 30 * 1000) { foundDifferentSession = true; }
           }
         }
 
@@ -1058,6 +1087,14 @@ export class SetNewSessionsEvent extends Event {
   constructor(readySessions: string[]) {
     super('set-new-sessions');
     this.newSessions = readySessions.slice();
+  }
+}
+
+export class SetPendingAutoJoinEvent extends Event {
+  newSession: INewSession | null
+  constructor(newSession?: INewSession) {
+    super('set-pending-auto-join');
+    this.newSession = newSession || null;
   }
 }
 

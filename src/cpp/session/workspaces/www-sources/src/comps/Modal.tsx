@@ -35,6 +35,7 @@ export interface IModalProps {
   prompt?: string;
   input?: string;
   cancellable?: boolean;
+  cancelText?: string;
   acceptText?: string;
   onDismiss?: DismissFn;
   visible?: boolean;
@@ -71,6 +72,7 @@ export default function Modal({
   prompt,
   input: propInput,
   cancellable,
+  cancelText = 'Cancel',
   acceptText,
   onDismiss,
   visible: propVisible,
@@ -205,7 +207,7 @@ export default function Modal({
                 data-dismiss="modal"
                 onClick={ onCancel }
               >
-                Cancel
+                { cancelText }
               </button>
             ) }
             <button id="modalOkBtn" type="button" className="btn btn-primary" onClick={ onAccept }>

@@ -110,6 +110,7 @@ export default class SessionLauncher {
     deleteSessionOnFailure: boolean,
     forceNav = false
   ) {
+    newSession.name = this.params.name;
     await this.remote.launchSession(
       newSession,
       this.params,
