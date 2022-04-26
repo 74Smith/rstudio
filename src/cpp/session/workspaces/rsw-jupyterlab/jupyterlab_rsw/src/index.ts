@@ -1,12 +1,11 @@
+import rstudioHome from '../images/rstudio.svg';
+import rstudioPanel from '../images/rstudio_panel.svg';
+import { RStudioWorkbenchWidget } from './widget';
+
+import { Panel, Widget } from '@lumino/widgets';
 import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { ICommandPalette } from '@jupyterlab/apputils';
 import { LabIcon } from '@jupyterlab/ui-components';
-import { Panel, Widget } from '@lumino/widgets';
-
-import rstudioHome from '../images/rstudio.svg';
-import rstudioPanel from '../images/rstudio_panel.svg';
-import { requestAPI } from './handler';
-import { RStudioWorkbenchWidget } from './widget';
 
 const rstudioIcon = new LabIcon({
   name: 'jupyterlab_rsw:home-icon',
@@ -34,7 +33,7 @@ function registerCommands(app: JupyterFrontEnd, palette: ICommandPalette): void 
 }
 
 function addRStudioIcon(app: JupyterFrontEnd): void {
-  // Add RStudio icon that return the user to home to menu bar
+  // Add RStudio icon that returns the user to home to menu bar
   const rstudio_widget = new Widget();
   rstudio_widget.id = 'rsw-icon';
   rstudio_widget.node.onclick = returnHome;
@@ -49,37 +48,16 @@ function addRStudioIcon(app: JupyterFrontEnd): void {
   app.shell.add(rstudio_widget, 'top', { rank: 1 });
 }
 
-async function getEnvVariables() {
-  try {
-    const data = await requestAPI<any>('envvars');
-    console.log('received data: ' + data);
-    console.log('type: ' + typeof data);
-  } catch (reason) {
-    console.error(`Error on GET /jupyterlab-rsw/envvars. \n${reason}`);
-  }
-}
-
-async function getServers() {
-  try {
-    const data = await requestAPI<any>('servers');
-    console.log('received servers: ' + data);
-    console.log('type: ' + typeof data);
-  } catch (reason) {
-    console.error(`Error on GET /jupyterlab-rsw/servers. \n${reason}`);
-  }
-}
-
-function addSideBar(app: JupyterFrontEnd) {
+function addSideBar(app: JupyterFrontEnd): void{
+  // Add the RSW side bar widget to the left panel
   const panel = new Panel();
   panel.id = 'RStudio-Workbench-tab';
   panel.title.icon = rstudioPanelIcon;
-  getEnvVariables();
-  getServers()
   panel.addWidget(new RStudioWorkbenchWidget());
   app.shell.add(panel, 'left', { rank: 501 });
 }
 
-async function activate(app: JupyterFrontEnd, palette: ICommandPalette) {
+function activate(app: JupyterFrontEnd, palette: ICommandPalette) {
   registerCommands(app, palette);
   addRStudioIcon(app);
   addSideBar(app);

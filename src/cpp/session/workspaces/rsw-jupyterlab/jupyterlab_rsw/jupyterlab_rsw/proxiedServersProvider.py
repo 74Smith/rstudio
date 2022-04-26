@@ -75,6 +75,8 @@ class Server:
         #self.proxy_uri = self.tooltip
         #self.proxy_uri = 'fake_uri'
         self.description = f'{tcpInfo.address}:{tcpInfo.port}'
+        self.ip = tcpInfo.address
+        self.port = tcpInfo.port
 
     def transform_port(self, token, port):
         stream = os.popen(f'/usr/lib/rstudio-server/bin/rserver-url {port} {token}')
@@ -82,7 +84,7 @@ class Server:
         return output
     
     def to_json(self):
-        return f'{{ "pid": "{self.pid}", "label": "{self.label}", "secure_port": "{self.secure_port}", "description": "{self.description}" }}'
+        return f'{{ "pid": "{self.pid}", "label": "{self.label}", "secure_port": "{self.secure_port}", "description": "{self.label}", "ip": "{self.ip}", "port": "{self.port}" }}'
     
 def resolve_pretty_name(proc: net.ListeningProcess) -> str:
     if len([arg for arg in proc.args if 'shiny::runApp' in arg]) > 0:

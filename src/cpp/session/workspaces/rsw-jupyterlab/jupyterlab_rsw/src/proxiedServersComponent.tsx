@@ -1,5 +1,27 @@
-import React from 'react';
-import { addIcon } from '@jupyterlab/ui-components';
+import React, { Component, Fragment } from 'react';
+import { launcherIcon } from '@jupyterlab/ui-components';
+
+const TitleComponent = (props: { title: string }): JSX.Element => {
+  return (
+    <div>
+      <header>{props.title}</header>
+    </div>
+  );
+};
+
+const ServerComponent = (props: { server: Server }): JSX.Element => {
+  return (
+    <Fragment aria-role='link' aria-label={'Open link for proxied server ' + props.server.label}>
+      <a target="_blank" title={props.server.title} href={props.server.securePath}>
+        <li>
+          <launcherIcon.react paddingRight={5}/>
+          <span className='jp-ServerName'>{props.server.label}</span>
+          <span className='jp-ServerInfo'>{props.server.ip}:{props.server.port}</span>
+        </li>
+      </a>
+    </Fragment>
+  );
+}
 
 export interface Props {
   servers: Array<Server>;
@@ -7,77 +29,44 @@ export interface Props {
 
 export interface State {}
 
-const TitleComponent = (): JSX.Element => {
-  return (
-    <div>
-      <header>Proxied Servers</header>
-    </div>
-  );
-};
+export class ProxiedServersComponent extends Component<Props, State> {
+  constructor(props: { servers: Array<Server> }) {
+    super(props);
+  }
 
-export class ProxiedServersComponent extends React.Component<Props, State> {
   render() {
-    let servers: Array<Server> = Array.from(this.props.servers);
-    const serverItems = servers.map((server) =>
-      <li><addIcon.react paddingRight={5}/><div className='jp-ServerName'>{server.label}</div><div className='jp-ServerInfo'>{server.ip}:{server.port}</div></li>
+    const serverItems = this.props.servers.map((server) =>
+      <ServerComponent server={server} />
     );
   
     return(
-      <React.Fragment>
-        <TitleComponent />
+      <Fragment>
+        <TitleComponent title='Proxied Servers'/>
         <div>
           <ul>
             {serverItems}
           </ul>
         </div>
-      </React.Fragment>
+      </Fragment>
     );
   }
-}
-
-export interface AccessibilityInformation {
-  label: string;
-  role?: string;
 }
 
 export class Server {
   readonly pid: number;
   readonly label: string;
   readonly port: number;
+  readonly securePath: string;
   readonly ip: string;
+  readonly title: string;
 
-  tooltip?: string;
-  proxyUri?: string;
-
-  accessibilityInformation?: AccessibilityInformation;
-
-  constructor(pid: number, name: string, port: number, ip: string) {
-  //constructor(pid: number, name: string, tcpInfo: net.TcpInfo) {
+  constructor(pid: number, name: string, port: number, ip: string, securePort?: string) {
     this.pid = pid;
     this.label = name;
     this.port = port;
     this.ip = ip;
-    
-    /*
-    let securePort: string | undefined = urlPorts.transformPort(constants.kPortToken, tcpInfo.port);
+    this.securePath = securePort ? `p/${securePort}/` : '';
 
-    if (!securePort) {
-      this.tooltip = 'Could not create secure url.';
-    }
-
-    let baseUrl = constants.kServerUrl || (constants.kUriScheme + ':');
-    let portPath = constants.kSessionUrl + 'p/' + securePort + '/';
-
-    this.tooltip = baseUrl + portPath;
-    this.proxyUri = this.tooltip;
-    //this.description = tcpInfo.address + ':' + tcpInfo.port.toString();
-
-    this.port = tcpInfo.port;
-    this.ip = tcpInfo.address;
-    this.accessibilityInformation = {
-      label: 'Open link for proxied server ' + name,
-      role: 'link',
-    };
-*/
+    this.title = securePort ? window.location.href + securePort : 'Could not create secure url.';
   }
 };

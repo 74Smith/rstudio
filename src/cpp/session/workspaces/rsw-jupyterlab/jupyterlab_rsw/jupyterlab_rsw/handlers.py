@@ -34,7 +34,6 @@ class ProxiedServersHandler(APIHandler):
         self.provider = kwargs.pop('provider')
         super().__init__(application, request, **kwargs)
         self.changed = False
-        #self.provider.load_running_servers()
 
     async def prepare(self) -> Optional[Awaitable[None]]:
         self.changed = await self.provider.load_running_servers()

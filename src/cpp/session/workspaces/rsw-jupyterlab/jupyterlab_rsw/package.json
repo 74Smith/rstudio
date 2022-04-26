@@ -51,11 +51,13 @@
   },
   "dependencies": {
     "@jupyterlab/application": "^3.3.2",
+    "@jupyterlab/apputils": "^3.3.4",
     "@jupyterlab/buildutils": "^3.3.3",
     "@jupyterlab/coreutils": "^5.3.3",
     "@jupyterlab/notebook": "^3.3.2",
     "@jupyterlab/services": "^6.3.3",
     "@jupyterlab/ui-components": "^3.3.2",
+    "@lumino/signaling": "^1.10.1",
     "@lumino/widgets": "^1.31.1",
     "@playwright/test": "^1.20.2",
     "mkdirp": "^1.0.4"
