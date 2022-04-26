@@ -500,6 +500,7 @@ if (SOCI_LIB_COUNT EQUAL 0)
 endif()
 
 message(STATUS "SOCI libraries found under ${SOCI_LIBRARY_DIR}")
+set(RSTUDIO_HAS_SOCI 1)
 
 if(UNIX)
 
@@ -559,6 +560,7 @@ endif()
 
 # external libraries
 add_subdirectory(ext)
+include_directories(SYSTEM "${FMT_SOURCE_DIR}/include")
 
 # shared library
 add_subdirectory(shared_core)

@@ -1,25 +1,4 @@
 const config = {
-  makers: [
-    {
-      name: '@electron-forge/maker-squirrel',
-      config: {
-        name: 'rstudio',
-      },
-    },
-    {
-      name: '@electron-forge/maker-zip',
-      platforms: ['linux', 'win32'],
-    },
-    {
-      name: '@electron-forge/maker-deb',
-      config: {},
-    },
-    {
-      name: '@electron-forge/maker-rpm',
-      config: {},
-    },
-  ],
-
   plugins: [
     [
       '@electron-forge/plugin-webpack',
@@ -64,9 +43,20 @@ const config = {
     ],
   ],
 
+  // https://electron.github.io/electron-packager/main/interfaces/electronpackager.options.html 
   packagerConfig: {
     icon: './resources/icons/RStudio',
     appBundleId: 'com.rstudio.desktop',
+    appCopyright: 'Copyright (C) 2022 by RStudio, PBC',
+    name: 'RStudio',
+    executableName: 'rstudio',
+    win32metadata: {
+      CompanyName: "RStudio, PBC",
+      FileDescription: "RStudio",
+      InternalName: "RStudio",
+      ProductName: "RStudio",
+    },
+    extendInfo: './Info.plist',
   },
 };
 

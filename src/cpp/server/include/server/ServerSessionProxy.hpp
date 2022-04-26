@@ -111,6 +111,10 @@ void setSessionContextSource(SessionContextSource source);
 
 core::http::Headers getAuthCookies(const core::http::Response& response);
 
+bool checkForValidUserSession(const std::string& username);
+
+void socketConnectionClosed(const std::string& username);
+
 } // namespace session_proxy
 } // namespace server
 } // namespace rstudio

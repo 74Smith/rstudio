@@ -40,8 +40,6 @@ public class BuildTab extends DelayLoadWorkbenchTab<BuildPresenter>
       @Handler
       public abstract void onDevtoolsLoadAll();
       @Handler
-      public abstract void onRebuildAll();
-      @Handler
       public abstract void onCleanAll();
       @Handler
       public abstract void onBuildSourcePackage();
@@ -73,8 +71,8 @@ public class BuildTab extends DelayLoadWorkbenchTab<BuildPresenter>
                    EventBus eventBus,
                    UserPrefs uiPrefs)
    {
-      super("Build",  shim);
-      
+      super(constants_.buildText(), shim);
+
       session_ = session;
       binder.bind(commands, shim);
 

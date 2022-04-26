@@ -34,6 +34,7 @@ import '@testing-library/jest-dom';
 const modelData: IModel[] = [];
 // let authResult: AuthResult;
 
+
 beforeAll(async () => {
   // jest.useFakeTimers();
 
@@ -272,6 +273,7 @@ test('test that an alert appears for the abnormal exits model', done => {
     await act(() => {
       return new Promise(resolve => {
         const jobs = model.checkForAbnormalExits(modelData[4].jobs);
+        model.setAbnormalJobIds(jobs.map(job => job.id));
         model.addEventListener('found-abnormal-exits', () => {
           resolve();
         });
@@ -283,7 +285,20 @@ test('test that an alert appears for the abnormal exits model', done => {
 
     try {
       expect(alerts).not.toBeNull();
-      expect(alerts?.textContent?.toLowerCase()).toContain('2 jobs exited abnormally between');
+      expect(alerts?.textContent?.toLowerCase()).toContain('a job exited abnormally at');
+
+      // check that sending to local storage works properly
+      expect(localStorage.getItem('abnormal-exits')).toBeNull();
+
+      const dismissButton = alerts?.querySelector('button.dismiss.btn-primary');
+      act(() => {
+        if (!dismissButton) { return; }
+        userEvent.click(dismissButton);
+      });
+
+      expect(JSON.parse(localStorage.getItem('abnormal-exits') || '[]'))
+        .toEqual([ 'S3ViZXJuZXRlczpzZXNzaW9uLTBkYTI5M2M5YWI1YTcxZmMyMmZkMC1rOHMtLS12cy1jb2RlLXNlc3Npb24tdjZxZHM=' ]);
+  
       done();
     } catch (err) {
       done(err);

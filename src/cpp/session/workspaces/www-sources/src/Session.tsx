@@ -22,7 +22,7 @@ import { getTruncatedString } from './utils';
 interface ISessionProps {
    launcher: boolean;
    onQuit: (session: ISession) => void;
-   onNavigate: (session: ISession) => void;
+   onNavigate: (session: ISession, newTab?: boolean) => void;
    onSuspend: (session: ISession) => void;
    onRelabel: (session: ISession) => void;
    onInfo: (session: ISession) => void;
@@ -189,11 +189,20 @@ export default class Session extends React.Component<ISessionProps, ISessionStat
 
     return (
       <div role="listitem" aria-label={ nameFormatted } className={ transitionClass }>
-        <div className={ `listItem navigable ${newOutline}` } onClick={ this.navigate }>
+        <div 
+          className={ `listItem navigable ${newOutline}` } 
+          onClick={ this.navigate }
+        >
           <div className={ iconClass } />
           <div className="itemDetails">
             <div className="itemHeader">
-              { sessionLink }
+              <a 
+                rstudio-session-link={ session.url }
+                href={ session.url } 
+                rel="noreferrer" 
+                target="_blank"
+                onClick={ e => { e.preventDefault(); } }
+              >{ sessionLink }</a>
               <div className="actionBar inline showTitles smallBar">
                 <button
                   aria-label={ 'Info on ' + nameFormatted }
@@ -267,8 +276,10 @@ export default class Session extends React.Component<ISessionProps, ISessionStat
   }
 
   public navigate<Type>(e: React.MouseEvent<Type>) {
-    this.props.onNavigate(this.props.session);
-    e.stopPropagation();
+    if (e.button !== 1) {
+      this.props.onNavigate(this.props.session);
+      e.stopPropagation();
+    }
   }
 
   private quit(e: React.MouseEvent<HTMLButtonElement>) {

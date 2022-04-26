@@ -1037,7 +1037,7 @@ void handleDistributedEvent(const DistributedEvent& event)
          return;
       }
 
-      insertRevokedCookie(RevokedCookie(cookie));
+      rstudio::server::auth::handler::applyRemoteRevokedCookie(cookie);
    }
    else if (event.type() == DistEvtSyncNamedUsers)
    {
