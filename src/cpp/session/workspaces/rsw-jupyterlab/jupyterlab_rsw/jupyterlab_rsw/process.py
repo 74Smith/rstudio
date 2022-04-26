@@ -5,13 +5,13 @@
 
 '''
 
+from jupyterlab_rsw.constants import PROC_DIR, COMMANDS_TO_SKIP, ARGS_TO_SKIP
+
 import os
-from typing import List, Dict
 import re
 import subprocess
 import threading
-
-from jupyterlab_rsw.constants import PROC_DIR, COMMANDS_TO_SKIP, ARGS_TO_SKIP
+from typing import List, Dict
 
 exit_watchers: Dict[int, subprocess.Popen] = {}
 
@@ -82,7 +82,6 @@ def get_inodes(proc_path: str) -> List[int]:
                 if inode not in inodes:
                     inodes.append(inode)
     return inodes
-            
 
 async def get_parent_pid(pid: int) -> int:
     ppid_field: int = 3

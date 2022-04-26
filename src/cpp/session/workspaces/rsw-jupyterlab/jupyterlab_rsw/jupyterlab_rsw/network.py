@@ -4,11 +4,11 @@
   Copyright (C) 2022 by RStudio, PBC
  
 """
-
-from typing import Callable, Dict, List
 import jupyterlab_rsw.process as ps
+
 import os
 import re
+from typing import Callable, Dict, List
 
 # TCP File Field Indices
 LOCAL_ADDR_IND = 1 # TCP Local Address Field
