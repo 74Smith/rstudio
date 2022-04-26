@@ -30,6 +30,8 @@ import {
 
 import DisplayModel from './DisplayModel';
 import HttpStream from './HttpStream';
+import { isTransitionState } from './Status';
+import { navigate } from './Navigation';
 
 interface IErrorProperties {
   [propertyName: string]: string;
@@ -626,9 +628,12 @@ export default class HomepageClient extends EventTarget {
     // cache reference to model
     this.displayModel = displayModel;
 
-    if (this.callback !== null) {
-      this.callback(this.displayModel, []);
-    }
+    this.lastUserActions.clear();
+    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
+
+    this.callback?.(this.displayModel, []);
+
+    this.dispatchEvent(new LoadModelEvent(displayModel.model));
 
     // process pending auto-join, if any
     if (this.pendingAutoJoin !== null) {
@@ -639,16 +644,18 @@ export default class HomepageClient extends EventTarget {
           if ([ 'starting', 'pending', 'launching' ].includes(session.activity_state)) {
             clearSession = false;
             if (this.forceNav) {
-              window.location.assign(this.pendingAutoJoin.url);
+              this.markNewSessionUsed(this.pendingAutoJoin.id);
+              navigate(this.pendingAutoJoin.url);
               return;
             }
           } else if (session.activity_state === 'running') {
             const millis = Date.now() - this.pendingAutoJoin.when;
             if (millis < 4000) {
-              window.location.assign(this.pendingAutoJoin.url);
+              this.markNewSessionUsed(this.pendingAutoJoin.id);
+              navigate(this.pendingAutoJoin.url);
               return;
             }
-            console.log(`Not navigating - after delay of: ${millis}`);
+            // console.log(`Not navigating - after delay of: ${millis}`);
           }
         }
 
@@ -659,9 +666,6 @@ export default class HomepageClient extends EventTarget {
       if (clearSession) { this.setPendingAutoJoin(); }
     }
 
-    this.lastUserActions.clear();
-    this.dispatchEvent(new LoadModelEvent(displayModel.model));
-    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
   }
 
   /**
@@ -809,11 +813,14 @@ export default class HomepageClient extends EventTarget {
             foundDifferentSession = isSessionDifferent(existingSession, session);
           }
 
-          // also check the last_state_updated. If it over thirty seconds, then something is probably
+          // also check the last_state_updated. If it is over thirty seconds, then something is probably
           // wrong with the instant user feedback. If this is the case, force a refresh of the displayModel
-          if (!foundDifferentSession) {
+          if (!foundDifferentSession && !forceRefresh && isTransitionState(session.activity_state)) {
             const lastStateUpdated = session.last_state_updated;
-            if (now - lastStateUpdated > 30 * 1000) { foundDifferentSession = true; }
+            if (now - lastStateUpdated > 30 * 1000) { 
+              foundDifferentSession = true; 
+              // this.dispatchEvent(new LongStateEvent(session));
+            }
           }
         }
 
@@ -1095,6 +1102,14 @@ export class SetPendingAutoJoinEvent extends Event {
   constructor(newSession?: INewSession) {
     super('set-pending-auto-join');
     this.newSession = newSession || null;
+  }
+}
+
+export class LongStateEvent extends Event {
+  session: ISession;
+  constructor(session: ISession) {
+    super('long-state');
+    this.session = session;
   }
 }
 

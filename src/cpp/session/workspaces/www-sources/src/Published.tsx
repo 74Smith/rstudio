@@ -15,6 +15,7 @@
 
 import { IPublishRecord } from './client/Interface';
 import React from 'react';
+import { navigate } from './client/Navigation';
 
 interface IPublishedProps {
    kind: string;
@@ -37,16 +38,16 @@ export default class Published extends React.Component<IPublishedProps> {
       <span className="itemTitleSmall" title={ record.name }>{ truncName }</span>
     );
 
-    const navigate = this.props.enable ?
+    const handleOnNavigate = this.props.enable ?
       (e: React.MouseEvent<HTMLDivElement>) => {
-        window.location.assign(record.edit_url);
+        navigate(record.edit_url);
         e.stopPropagation();
       } : () => null;
 
     const navClass = this.props.enable ? 'navigable' : null;
 
     return (
-      <div role="listitem" aria-label={ record.name } className={ `listItem ${navClass}` } onClick={ navigate }>
+      <div role="listitem" aria-label={ record.name } className={ `listItem ${navClass}` } onClick={ handleOnNavigate }>
         <div className="itemDetails">
           <div className="itemHeader">
             { recordTitle }

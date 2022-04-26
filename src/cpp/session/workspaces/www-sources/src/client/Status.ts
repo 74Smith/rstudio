@@ -17,6 +17,18 @@ export interface IJobState {
   color?: string 
 }
 
+export function isTransitionState(state: string) {
+  return [ 
+    'launching',
+    'resuming',
+    'starting',
+    'pending',
+    'suspending',
+    'shutting_down',
+    'quitting'
+  ].includes(state.toLowerCase());
+}
+
 /**
  * Computes the sessionStatus based on information within the session itself, as well
  * as the "launcher" and "suspending" flags
@@ -56,7 +68,7 @@ export function sessionStatus(session: ISession): ISessionState {
   case 'suspending':
     result.type = 'r';
     result.name = 'Suspending';
-    result.color = '#a89c8a';
+    result.color = 'var(--orange-super-pale)';
     result.description = 'The session is currently suspending to disk.';
     result.interactionEnabled = false;
     break;
@@ -93,7 +105,7 @@ export function sessionStatus(session: ISession): ISessionState {
     result.name = 'Pending';
     result.color = 'var(--gold)';
     const plural = pendingJobs.length > 1 ? 'jobs are' : 'job is';
-    result.description = `The session is start up. ${pendingJobs.length} ${plural} in a pending state.`;
+    result.description = `The session is starting up. ${pendingJobs.length} ${plural} in a pending state.`;
     break;
   }
   case 'running':
@@ -115,7 +127,7 @@ export function sessionStatus(session: ISession): ISessionState {
   {
     result.name = 'Suspended';
     result.type = 'r';
-    result.color = '#a89c8a';
+    result.color = 'var(--orange-super-pale)';
     result.description = 'The session is suspended to disk.';
     // but if there are any active jobs, then this requires some additional adjustments
     const activeJobs = session.jobs?.filter(job => job.status.toLowerCase() === 'running') || [];

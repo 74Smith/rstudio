@@ -27,18 +27,24 @@ import Job from './Job';
 import LaunchModal from './LaunchModal';
 import SessionInfo, { ISessionInfoProps } from './SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
-import HomepageClient, { LoadModelEvent, FoundAbnormalExitsEvent, SetPendingAutoJoinEvent } from './client/HomepageClient';
+import HomepageClient, { 
+  LoadModelEvent,
+  FoundAbnormalExitsEvent,
+  SetPendingAutoJoinEvent,
+  LongStateEvent
+} from './client/HomepageClient';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
 import Session from './Session';
 import SessionTutorial from './SessionTutorial';
-import { Alerts, error as alertError } from './Alerts';
+import { Alerts, error as alertError, warn as alertWarn } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
 import { showAbnormalExitsAlert } from './AbnormalExits';
 import { showAutoJoinAlert } from './AutoJoinSession';
 import { ISessionState, sessionStatus } from './client/Status';
+import { navigate } from './client/Navigation';
 
 interface IHomepageProps {
    display: DisplayModel;
@@ -120,6 +126,14 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      props.remote.addEventListener('set-pending-auto-join', evt => {
        const newSession = (evt as SetPendingAutoJoinEvent).newSession;
        showAutoJoinAlert(this.props.remote, newSession);
+     });
+
+     props.remote.addEventListener('long-state', evt => {
+       const session = (evt as LongStateEvent).session;
+       alertWarn(
+         'Long processing time',
+         `${session?.display_name ? `"${session.display_name}"` : 'A session' } has spent an unusually long time changing states.`
+       );
      });
    }
 
@@ -480,7 +494,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      );
 
      if (projects.length < 1 && !this.props.display.model.launcher_sessions) {
-       const newProjectLambda = () => { window.location.assign(model.new_project_url); };
+       const newProjectLambda = () => { navigate(model.new_project_url); };
        projects.push(
          <a key="new-project" href="#" onClick={ newProjectLambda }>
            <ProjectTutorial />
