@@ -13,7 +13,6 @@ RUN set -x \
 RUN apt-get update -y && apt-get install -y \
     ant \
     bzip2 \
-    cmake \
     curl \
     fakeroot \
     g++ \
@@ -50,6 +49,10 @@ COPY dependencies/tools/rstudio-tools.sh /opt/rstudio-tools/dependencies/tools/r
 # https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
 COPY dependencies/common/install-boost /tmp/
 RUN bash /tmp/install-boost || bash /tmp/install-boost
+
+# install cmake
+COPY package/linux/install-dependencies /tmp/
+RUN bash /tmp/install-dependencies
 
 # install SOCI
 COPY dependencies/common/install-soci /tmp/
