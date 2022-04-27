@@ -128,7 +128,6 @@ async def get_process(pid: int) -> Process:
                 # We're only looking for processes that have at least one open socket.
                 inodes = get_inodes(proc_path)
                 if len(inodes) > 0:
-                    print(f'Returning process pid: {pid} cmd: {cmd} args: {args}')
                     return Process(pid, cmd, args, inodes, wd)
     except:
         pass # don't bother logging errors

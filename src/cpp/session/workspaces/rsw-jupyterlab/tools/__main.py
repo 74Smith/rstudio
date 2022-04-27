@@ -1,10 +1,10 @@
 from distutils.debug import DEBUG
 from jupyterlab_server import LabServerApp
+import jupyterlab_server
 import tornado
 from notebook.notebookapp import NotebookApp
 
 from jupyter_server.serverapp import ServerApp
-# Update this import to reflect your package name
 from jupyterlab_rsw import load_jupyter_server_extension
 
 # Starts a local server, used to attach a debugger

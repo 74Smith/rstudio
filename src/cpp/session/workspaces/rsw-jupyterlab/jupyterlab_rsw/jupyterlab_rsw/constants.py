@@ -18,10 +18,11 @@ SERVER_URL = (os.getenv('RS_SERVER_URL')[:-1]
     else os.getenv('RS_SERVER_URL'))
 
 # default process names
-SHINY_APP = 'Shiny App'
+SHINY_APP = '(Shiny App)'
+QUARTO_APP = '(Quarto App)'
 
 # constants for processing processes
-COMMANDS_TO_SKIP: List[str] = ['^$', 'rsession', 'code-server']
+COMMANDS_TO_SKIP: List[str] = ['^$', 'rsession', 'code-server', 'jupyterlab_rsw']
 PROC_DIR: str = '/proc/'
 ARGS_TO_SKIP: List[str] = [
   'jupyter-lab|ipykernel_launcher|jupyter-notebook',

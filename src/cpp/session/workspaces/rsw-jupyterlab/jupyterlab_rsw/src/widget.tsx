@@ -29,7 +29,7 @@ export class RStudioWorkbenchWidget extends ReactWidget {
         this.servers.clear();
         try {
           response.servers.forEach((server) => {
-            this.servers.set(server.pid, [new Server(server.pid, server.description, server.port, server.ip, server.secure_port)]);
+            this.servers.set(server.pid, [new Server(server.pid, server.label, server.port, server.ip, server.secure_port)]);
           });
           this._signal.emit(this.getServers());
         } catch(error) {

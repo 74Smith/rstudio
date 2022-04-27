@@ -6,9 +6,10 @@
 '''
 
 #from jupyterlab_rsw.constants import PORT_TOKEN
+import re
 import jupyterlab_rsw.network as net
 import jupyterlab_rsw.process as ps
-from jupyterlab_rsw.constants import PORT_TOKEN, SERVER_URL, SESSION_URL, SHINY_APP, URI_SCHEME
+from jupyterlab_rsw.constants import PORT_TOKEN, QUARTO_APP, SHINY_APP
 
 import json
 import os
@@ -19,6 +20,11 @@ class ProxiedServersProvider:
         self.start_up: bool = True
         self.servers: Dict[int, List[Server]] = {}
         self.ignore_servers: Dict[int, str] = {}
+
+    def refresh(self):
+        self.start_up = True
+        self.servers = {}
+        self.ignore_servers = {}
 
     def ignore_process(self, pid: int, name: str) -> bool:
         # If the process name is different, this PID got re-used so remove it from the
@@ -66,15 +72,6 @@ class Server:
         self.pid = pid
         self.label = name
         self.secure_port = self.transform_port(PORT_TOKEN, tcpInfo.port)
-        if self.secure_port is None:
-            self.tooltip = 'Could not create secure url.'
-
-        #base_url = f'{SERVER_URL}' if SERVER_URL is not None else f'{URI_SCHEME}:'
-        #port_path = f'{SESSION_URL}p/{self.secure_port}/'
-        #self.tooltip = f'{base_url}{port_path}'
-        #self.proxy_uri = self.tooltip
-        #self.proxy_uri = 'fake_uri'
-        self.description = f'{tcpInfo.address}:{tcpInfo.port}'
         self.ip = tcpInfo.address
         self.port = tcpInfo.port
 
@@ -84,9 +81,28 @@ class Server:
         return output
     
     def to_json(self):
-        return f'{{ "pid": "{self.pid}", "label": "{self.label}", "secure_port": "{self.secure_port}", "description": "{self.label}", "ip": "{self.ip}", "port": "{self.port}" }}'
+        return f'{{ "pid": "{self.pid}", "label": "{self.label}", "secure_port": "{self.secure_port}", "ip": "{self.ip}", "port": "{self.port}" }}'
     
 def resolve_pretty_name(proc: net.ListeningProcess) -> str:
+    shortProcName: str = proc.name.split('/').pop().strip() if '/' in proc.name else proc.name
+    if re.compile('python(?:[0-9](?:\\.[0-9])?)?').match(shortProcName) or shortProcName == 'R':
+        if len(proc.args) > 0 and re.compile('(/|^)streamlit$').match(proc.args[0]):
+            proc.args.pop()
+        
+        for arg in proc.args:
+            if re.compile('^\\/?(?:[^/]*\\/)+[^/]*$').match(arg):
+                split: List[str] = arg.split('/')
+                if len(split) > 1:
+                    return split[len(split) - 2]
+
+    if '/' in proc.wd:
+        shortProcName = proc.wd.split('/').pop()
+
     if len([arg for arg in proc.args if 'shiny::runApp' in arg]) > 0:
-        return SHINY_APP
-    return proc.name.split('/').pop().strip() if '/' in proc.name else proc.name
+        shortProcName += f' {SHINY_APP}'
+    elif '/quarto/bin/deno' in proc.name:
+        shortProcName += f' {QUARTO_APP}'
+
+    return shortProcName
+
+    

@@ -4,7 +4,9 @@ This directory contains the `jupyterlab_rsw` JupyterLab plugin for integrating J
 
 ## Development
 
-To install the extension for development, in an RSW environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in this directory: 
+In order to allow for variable configuration, this repo contains a `package.json.in` file rather than a `package.json` file. To generate the `package.json` file, run `./jupyterlab_rsw/configure`.
+
+To install the extension for development, in an RSW environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in `./jupyterlab_rsw`. You may need to run these with `sudo` to install the extension for all users. Alternatively, you can install them only for the user you planning on testing with.
 
 ```
 # install dependencies and the server component
@@ -19,7 +21,17 @@ jupyter server extension enable jupyterlab_rsw
 # Rebuild the extension Typescript
 jlpm run build
 ```
-This installs the extension's dependencies and creates a symlink from the JupyterLab source directory (likely `/usr/share/jupyter/labextensions`)
+This installs the extension's dependencies and creates a symlink from the JupyterLab source directory (likely `/usr/share/jupyter/labextensions`). 
+
+After running the above commands, you can iterate on the frontend of the extension with `jlpm run build` and on the server extension with `pip install -ve .`. Alternatively, you can iterate on the server extension without RSW integration, through VS Code, by following the instructions under [[### Debugging]].
+
+### Debugging
+
+The frontend portion of this extension can be debugged using the browser's developer tools.
+
+To debug the server extension, you can use VS Code and VS Code's Python extension:
+* Create a symlink from `./tools/__main.py` to `./jupyterlab_rsw/jupyterlab_rsw/.`
+* Open `__main.py` in VS Code and run the file with the debugger
 
 ### Packaging
 
