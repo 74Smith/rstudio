@@ -13,28 +13,18 @@
  *
  */
 
-#include <core/http/LocalStreamAsyncServer.hpp>
-#include <core/http/Cookie.hpp>
-#include <core/http/CSRFToken.hpp>
-#include <server_core/http/SecureCookie.hpp>
-#include <core/http/TcpIpAsyncServer.hpp>
-#include <core/PeriodicCommand.hpp>
+#include "ServerSessionRpc.hpp"
+
 #include <shared_core/json/Json.hpp>
-#include <server_core/SecureKeyFile.hpp>
+
 #include <core/SocketRpc.hpp>
-#include <core/system/Crypto.hpp>
+#include <core/http/LocalStreamAsyncServer.hpp>
 
-#include <core/system/PosixUser.hpp>
+#include <server_core/http/SecureCookie.hpp>
+#include <server_core/SecureKeyFile.hpp>
 
-#include <server/ServerConstants.hpp>
-#include <server/ServerObject.hpp>
-#include <server/ServerOptions.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerSessionManager.hpp>
-
-#include <session/projects/SessionProjectSharing.hpp>
-
-#include "ServerSessionRpc.hpp"
 
 #define kInvalidSecretEndpoint "/invalid_secret"
 
@@ -46,18 +36,28 @@ namespace server {
 namespace session_rpc {
 
 namespace overlay {
-   Error initialize(
-      const boost::shared_ptr<http::AsyncServer>& pSessionRpcServer,
-      const std::string& sessionSharedSecret);
 
-   void addHandler(
-      const std::string& prefix,
-      const auth::SecureAsyncUriHandlerFunction& handler,
-      bool allowUserAccess);
+typedef boost::function<void(
+   const auth::SecureAsyncUriHandlerFunction&,
+   http::AsyncUriHandlerFunction,
+   bool,
+   boost::shared_ptr<core::http::AsyncConnection>)> ValidationHandler;
 
-   void addHttpProxyHandler(
-      const std::string& prefix,
-      const auth::SecureAsyncUriHandlerFunction& handler);
+Error initialize(
+   const boost::shared_ptr<http::AsyncServer>& pSessionRpcServer,
+   const std::string& sessionSharedSecret,
+   ValidationHandler validationHandler,
+   http::AsyncUriHandlerFunction invalidRequestHandler);
+
+void addHandler(
+   const std::string& prefix,
+   const auth::SecureAsyncUriHandlerFunction& handler,
+   bool allowUserAccess);
+
+void addHttpProxyHandler(
+   const std::string& prefix,
+   const auth::SecureAsyncUriHandlerFunction& handler);
+
 }
 
 namespace {
@@ -243,7 +243,11 @@ Error initialize()
    // inject the shared secret into the session
    sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
 
-   return overlay::initialize(s_pSessionRpcServer, s_sessionSharedSecret);
+   return overlay::initialize(
+      s_pSessionRpcServer,
+      s_sessionSharedSecret,
+      validationHandler,
+      writeInvalidRequest);
 }
 
 } // namespace session_rpc
