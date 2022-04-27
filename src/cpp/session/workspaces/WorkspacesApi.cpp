@@ -295,7 +295,6 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       std::string newState = kActivityStateFinished;
       if (jobObj.find("exitCode") != jobObj.end())
       {
-         int exitCode;
          Error error = json::getOptionalParam(jobObj, "exitCode", 0, &exitCode);
          if (error)
             LOG_ERROR_MESSAGE("Error reading exitCode from job");
@@ -315,7 +314,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       else
          LOG_DEBUG_MESSAGE("Job launcher session 'Finished' without an exit code when in state: " + activityState);
 
-      if (activityState != newState && (!isRSession || (!isRSessionSuccessCode(exitCode) || activityState == kActivityStateLaunching || activityState == kActivityStatePending)))
+      if (activityState != newState && (!isRSession || !isRSessionSuccessCode(exitCode) || activityState == kActivityStateLaunching || activityState == kActivityStatePending))
       {
 
          if (ActiveSession::isExitedState(activityState))
@@ -323,6 +322,8 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          activityState = newState;
          activityStateChanged = true;
       }
+      else
+         LOG_DEBUG_MESSAGE("Not updating activity_state for 'Finished' job with exitCode = " + std::to_string(exitCode) + " old state: " + activityState);
    }
    else if (jobStatus == "Canceled")
    {
