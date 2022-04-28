@@ -85,7 +85,12 @@ class Server:
     
 def resolve_pretty_name(proc: net.ListeningProcess) -> str:
     shortProcName: str = proc.name.split('/').pop().strip() if '/' in proc.name else proc.name
-    if re.compile('python(?:[0-9](?:\\.[0-9])?)?').match(shortProcName) or shortProcName == 'R':
+
+    if len([arg for arg in proc.args if 'shiny::runApp' in arg]) > 0:
+        shortProcName = SHINY_APP
+    elif '/quarto/bin/deno' in proc.name:
+        shortProcName = QUARTO_APP
+    elif re.compile('python(?:[0-9](?:\\.[0-9])?)?').match(shortProcName) or shortProcName == 'R':
         if len(proc.args) > 0 and re.compile('(/|^)streamlit$').match(proc.args[0]):
             proc.args.pop()
         
@@ -93,16 +98,10 @@ def resolve_pretty_name(proc: net.ListeningProcess) -> str:
             if re.compile('^\\/?(?:[^/]*\\/)+[^/]*$').match(arg):
                 split: List[str] = arg.split('/')
                 if len(split) > 1:
-                    return split[len(split) - 2]
+                    shortProcName = split[len(split) - 2]
 
-    if '/' in proc.wd:
-        shortProcName = proc.wd.split('/').pop()
-
-    if len([arg for arg in proc.args if 'shiny::runApp' in arg]) > 0:
-        shortProcName += f' {SHINY_APP}'
-    elif '/quarto/bin/deno' in proc.name:
-        shortProcName += f' {QUARTO_APP}'
-
+    if proc.wd != '':
+        return f"{proc.wd.split('/').pop()} - {shortProcName} "
     return shortProcName
 
     
