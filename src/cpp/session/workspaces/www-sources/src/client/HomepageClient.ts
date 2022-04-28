@@ -24,11 +24,13 @@ import {
   INewSessionRequest,
   ISession,
   ISessionJobResult,
+  ISessionPrimitive,
   JSONPrimitive
 } from './Interface';
 
 import DisplayModel from './DisplayModel';
 import HttpStream from './HttpStream';
+import { navigate } from './Navigation';
 
 interface IErrorProperties {
   [propertyName: string]: string;
@@ -41,19 +43,44 @@ interface ILaunchError {
   properties: IErrorProperties;
 }
 
+export interface UserAction {
+  sessionName?: string
+  sessionId: string 
+  name: string
+  timestamp: number
+}
+
+const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
+
+function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
+
+  if ((!previousState && currentState) || (previousState && !currentState)) { return true; }
+
+  /*
+  for (const key in currentState) {
+    if ([ 'launch_parameters', 'jobs', 'previousState' ].includes(key)) { continue; }
+
+    const currentValue = currentState?.[key];
+    const previousValue = previousState?.[key];
+    if (currentValue !== previousValue) { return true; }
+  }
+  */
+  
+  return previousState?.activity_state !== currentState?.activity_state;
+}
 
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
  */
-export default class Model extends EventTarget {
+export default class HomepageClient extends EventTarget {
   private timestamp: number;
   private modelXHR: XMLHttpRequest | null;
   private statusStream: HttpStream<IJobStatusUpdate> | null;
   protected displayModel: DisplayModel | null;
   protected callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
-  private pendingSession: INewSession | null;
+  private pendingAutoJoin: INewSession | null;
   private forceNav = false;
   private csrfToken?: string;
   protected urlPrefix = '';
@@ -61,6 +88,11 @@ export default class Model extends EventTarget {
   // store last-loaded job id list as a string for comparison between loads
   protected abnormalJobIds: string[] = JSON.parse(window.localStorage.getItem(ABNORMAL_EXITS) || '[]') as string[];
   
+  // instant feedback for session state updates
+  protected lastUserActions = new Map<string, UserAction>();
+
+  // maintain a list of sessions that have been created but not opened
+  protected newSessions: string[] = JSON.parse(window.localStorage.getItem(NEW_SESSIONS) || '[]') as string[];
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -78,10 +110,9 @@ export default class Model extends EventTarget {
     this.modelXHR = null;
     this.statusStream = null;
     this.callback = null;
-    this.pendingSession = null;
+    this.pendingAutoJoin = null;
     this.displayModel = null;
 
-    /* tslint:disable:no-string-literal */
     // Ascertain and store the browser's hidden page API names
     // this is supported on our supported browsers without requiring vendor prefixes
 
@@ -94,7 +125,7 @@ export default class Model extends EventTarget {
         if (this.pageIsHidden()) {
           this.cancelActiveUpdate();
         } else {
-          this.startXHR(this.timestamp);
+          this.poll(this.timestamp, true);
         }
       },
       false
@@ -110,9 +141,6 @@ export default class Model extends EventTarget {
       // Read the CSRF token from the document head
       const metas = document.getElementsByTagName('meta');
 
-      // tslint is too dumb to realize that 'metas' is a NodeListOf<>, which is not iterable and
-      // therefore can't use the simpler for..of form it prefers.
-      // tslint:disable:prefer-for-of
       for (let i = 0; i < metas.length; i++) {
         if (metas[i].getAttribute('name') === 'rs-csrf-token') {
           const val = metas[i].getAttribute('content');
@@ -165,7 +193,7 @@ export default class Model extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(message)));
       }
     };
-    this.postXHR(xhr, JSON.stringify(req));
+    this.sendRequest(xhr, JSON.stringify(req));
   }
 
   /**
@@ -182,6 +210,7 @@ export default class Model extends EventTarget {
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
       onSuccess();
+
       this.dispatchEvent(new SessionRelabelEvent(sessionId, label));
       this.reloadModelNow();
     };
@@ -194,7 +223,7 @@ export default class Model extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(err)));
       }
     };
-    this.postXHR(xhr, JSON.stringify({ label }));
+    this.sendRequest(xhr, JSON.stringify({ label }));
   }
 
   /**
@@ -206,12 +235,25 @@ export default class Model extends EventTarget {
     onSuccess: () => void,
     onError: (error: string) => void
   ) {
+    const timestamp = new Date().getTime();
+    for (const sessionId of sessionIds) {
+      this.lastUserActions.set(sessionId, {
+        name: op,
+        sessionId,
+        timestamp 
+      });
+      this.markNewSessionUsed(sessionId, true);
+    }
+    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
+    this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
     const xhr = new XMLHttpRequest();
     xhr.open('get', `${this.urlPrefix}${op}_sessions?sessionIds=${sessionIds.join(',')}`);
     xhr.onload = () => {
       onSuccess();
+
       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
     };
+
     xhr.onerror = () => {
       if (xhr.statusText !== 'abort') {
         let err = '';
@@ -229,7 +271,7 @@ export default class Model extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(err)));
       }
     };
-    this.getXHR(xhr);
+    this.sendRequest(xhr);
   }
 
   /**
@@ -253,8 +295,10 @@ export default class Model extends EventTarget {
         onError(message);
         this.dispatchEvent(new ErrorEvent(new Error(message)));
       }
+      
 
       if (result !== null) {
+        result.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
         onSuccess(result);
         this.dispatchEvent(new GetSessionJobsEvent(result));
       }
@@ -270,7 +314,7 @@ export default class Model extends EventTarget {
     // Look for jobs tagged with this session's ID. Note that even though this is a short
     // (8-character) ID, we don't need to worry about collisions since session IDs are guaranteed
     // unique per user, and RPC only returns results for the current user.
-    this.postXHR(
+    this.sendRequest(
       xhr,
       JSON.stringify({
         kwparams: {
@@ -309,7 +353,7 @@ export default class Model extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(message)));
       }
     };
-    this.postXHR(
+    this.sendRequest(
       xhr,
       JSON.stringify({
         method: 'get_job',
@@ -356,7 +400,7 @@ export default class Model extends EventTarget {
 
     // Look for pending or running jobs tagged with this session's ID. We only return the ID field
     // since we only need a count of jobs
-    this.postXHR(
+    this.sendRequest(
       xhr,
       JSON.stringify({
         kwparams: {
@@ -378,7 +422,7 @@ export default class Model extends EventTarget {
 
     // begin a new request if we don't have one in flight
     if (this.modelXHR === null) {
-      this.startXHR(this.timestamp);
+      this.poll(this.timestamp, true);
     }
   }
 
@@ -455,6 +499,17 @@ export default class Model extends EventTarget {
     });
   }
 
+  setPendingAutoJoin(newSession?: INewSession, quiet = false) {
+    this.pendingAutoJoin = newSession || null;
+    if (!quiet) {
+      this.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
+    }
+  }
+
+  getPendingAutoJoin() {
+    return this.pendingAutoJoin;
+  }
+
   /**
    * Launches a new session. Note that the session ID must already be allocated.
    */
@@ -466,6 +521,26 @@ export default class Model extends EventTarget {
     deleteSessionOnFailure: boolean,
     forceNav = false
   ) {
+
+    const timestamp = new Date().getTime();
+    const existingSession = this.displayModel?.model?.sessions?.find?.(session => session.id === newSession.id);
+
+    this.lastUserActions.set(newSession.id, {
+      name: existingSession?.workbench === 'RStudio' ? 'resume' : 'launch',
+      sessionName: params.name,
+      sessionId: newSession.id,
+      timestamp 
+    });
+    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
+
+    if (!existingSession) {
+      this.newSessions.unshift(newSession.id);
+      if (this.newSessions.length > 16) {
+        this.newSessions.pop();
+      }
+      this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
+    }
+
     // we have a new session URL, but no session yet; invoke a session launch with the
     // desired parameters
     const requestBody = JSON.stringify({
@@ -490,6 +565,7 @@ export default class Model extends EventTarget {
     try {
       responseJson = await response.json();
     } catch (err) {
+      console.error(err);
       throw Error('There was an error parsing the response from the server');
     }
     if (response.status !== 200) {
@@ -498,14 +574,15 @@ export default class Model extends EventTarget {
     }
 
     if (typeof responseJson.error === 'undefined') {
-      this.pendingSession = newSession;
+      this.pendingAutoJoin = newSession;
       this.forceNav = forceNav;
 
       // If launching an R session, we need to inform the IDE that we were launched via the launcher
       if (workbench === 'RStudio') {
-        this.pendingSession.url = `${this.pendingSession.url}?launcher=1`;
+        this.pendingAutoJoin.url = `${this.pendingAutoJoin.url}?launcher=1`;
       }
 
+      this.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
       this.reloadModelNow();
       return;
     }
@@ -532,44 +609,56 @@ export default class Model extends EventTarget {
    * Reloads the model immediately by requesting updated data as of time 0 (all data)
    */
   public reloadModelNow(): void {
-    this.startXHR(0);
+    this.poll(0);
   }
 
   /**
    * Loads a prepared display model; feeds it into the callback (updating the display) and
    * navigates if necessary.
    */
-  private loadModel(model: DisplayModel): void {
+  private loadModel(displayModel: DisplayModel): void {
     // cache reference to model
-    this.displayModel = model;
+    this.displayModel = displayModel;
 
-    if (this.callback !== null) {
-      this.callback(this.displayModel, []);
-    }
+    this.lastUserActions.clear();
+    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
 
-    // save timestamp for replay
-    this.timestamp = this.displayModel.model.timestamp;
+    this.callback?.(this.displayModel, []);
 
-    // process pending session, if any
-    if (this.pendingSession !== null) {
+    this.dispatchEvent(new LoadModelEvent(displayModel.model));
+
+    // process pending auto-join, if any
+    if (this.pendingAutoJoin !== null) {
+      let clearPending = true;
+      const millis = Date.now() - this.pendingAutoJoin.when;
       for (const session of this.displayModel.model.sessions) {
-        // only fulfill requests that occurred fewer than a couple of seconds ago, and are
-        // already running, unless we are told to always redirect to the newly created session
-        if (
-          (session.id === this.pendingSession.id &&
-            (session.job_status === 'Running' || this.forceNav) &&
-            Date.now() - this.pendingSession.when < 2000) ||
-          this.forceNav
-        ) {
-          window.location.assign(this.pendingSession.url);
-          return;
+        if (session.id === this.pendingAutoJoin.id) {
+          // already running, unless we are told to always redirect to the newly created session
+          if ([ 'starting', 'pending', 'launching' ].includes(session.activity_state)) {
+            clearPending = false;
+            if (this.forceNav) {
+              this.forceNav = false;
+              navigate(session.url, true);
+            } else if (millis > 30_000) {
+              // it's taken too long, clear out auto-join
+              clearPending = true;
+            }
+          } else if (session.activity_state === 'running') {
+            if (millis < 4000) {
+              this.markNewSessionUsed(session.id);
+              navigate(session.url, true);
+            }
+            // console.log(`Not navigating - after delay of: ${millis}`);
+          }
         }
+
       }
 
       // forget any pending session launch (if it didn't come back in this model refresh,
       // we aren't interested)
-      this.pendingSession = null;
+      if (clearPending) { this.setPendingAutoJoin(); }
     }
+
   }
 
   /**
@@ -604,6 +693,35 @@ export default class Model extends EventTarget {
     return result;
   }
 
+  public getLastUserAction(sessionId: string): UserAction | undefined {
+    return this.lastUserActions.get(sessionId);
+  }
+
+  public getLastUserActions() {
+    const result = new Map<string, UserAction>();
+    for (const [ key, value ] of this.lastUserActions.entries()) {
+      result.set(key, { ...value });
+    }
+    return result;
+  }
+
+  public getNewSessions(): string[] { 
+    return this.newSessions.slice();
+  }
+
+  public markNewSessionUsed(sessionId: string, quiet = false) {
+    for (let s = 0; s < this.newSessions.length; s++) {
+      if (this.newSessions[s] === sessionId) {
+        this.newSessions.splice(s, 1);
+        break;
+      }
+    }
+    window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
+    if (!quiet) {
+      this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
+    }
+  }
+
   public dismissAbnormalExits() {
     window.localStorage.setItem(ABNORMAL_EXITS, JSON.stringify(this.abnormalJobIds));
   }
@@ -615,7 +733,7 @@ export default class Model extends EventTarget {
    *
    * Automatically calls itself to perform another model refresh when complete.
    */
-  private startXHR(timestamp: number) {
+  private poll(timestamp: number, forceRefresh = false) {
     // Cancel any existing model update to ensure that we don't stack requests
     this.cancelActiveUpdate();
 
@@ -676,24 +794,64 @@ export default class Model extends EventTarget {
           return;
         }
 
-        // Load the new model into the UI
-        this.loadModel(new DisplayModel(result));
-        this.dispatchEvent(new LoadModelEvent(result));
+        // update the previousState values of each session
+        let foundDifferentSession = this.displayModel?.model.sessions.length !== result.sessions.length;
+        const sessionIds: string[] = [];
+        const now = Date.now();
+        for (const session of result.sessions) {
+          const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
+          sessionIds.push(session.id);
+          
+          if (!foundDifferentSession && !forceRefresh) {
+            foundDifferentSession = isSessionDifferent(existingSession, session);
+          }
+
+          // also check the last_state_updated. If it is over thirty seconds, then something is probably
+          // wrong with the instant user feedback. If this is the case, force a refresh of the displayModel
+          if (!foundDifferentSession && !forceRefresh) {
+            const lastStateUpdated = session.last_state_updated;
+            if (now - lastStateUpdated > 30_000) { 
+              foundDifferentSession = true; 
+              // this.dispatchEvent(new LongStateEvent(session));
+            }
+          }
+        }
+
+        // remove "stale" ids that are no longer part of the model
+        for (let s = this.newSessions.length - 1; s >= 0; s--) {
+          const sessionId = this.newSessions[s];
+          if (!sessionIds.includes(sessionId)) {
+            this.newSessions.splice(s, 1);
+          }
+        }
+
+        window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
+        this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
 
         // check for a difference between last load and current load
         // perform the check whenever there is a difference in the job list
         const abnormalExits = this.checkForAbnormalExits(result.jobs);
         const abnormalJobIds = abnormalExits.map(job => job.id.slice(-12));
-        const listsEqual = abnormalJobIds.findIndex((id, index) => this.abnormalJobIds[index]?.slice(-12) !== id) === -1;
+        const listsEqual = abnormalJobIds.length === this.abnormalJobIds.length &&
+          abnormalJobIds.findIndex((id, index) => this.abnormalJobIds[index]?.slice(-12) !== id) === -1;
         if (!listsEqual) {
           this.abnormalJobIds = abnormalJobIds;
           this.dispatchEvent(new FoundAbnormalExitsEvent(abnormalExits.slice()));
         }
+
+        // save timestamp for replay
+        this.timestamp = result.timestamp;
+
+        // Load the new model into the UI only if something changes
+        if (!result.sessions?.length || foundDifferentSession || forceRefresh) {
+          this.loadModel(new DisplayModel(result, this));
+        }
+
       }
 
       // Long poll again if we're not hidden
       if (!this.pageIsHidden()) {
-        this.startXHR(this.timestamp);
+        this.poll(this.timestamp);
       }
 
       // If the model contains any jobs, make sure we're polling for job status
@@ -718,14 +876,14 @@ export default class Model extends EventTarget {
 
     // Save the XHR and submit it
     this.modelXHR = xhr;
-    this.getXHR(xhr);
+    this.sendRequest(xhr);
   }
 
   /**
    * Is the page currently hidden? (e.g. in a browser tab that's not active) We don't generally
    * want to keep refreshing the model if it is.
    */
-  protected pageIsHidden() {
+  private pageIsHidden() {
     return document.hidden ?? false;
   }
 
@@ -784,10 +942,17 @@ export default class Model extends EventTarget {
       `${this.rpcUrlPrefix}/job_launcher_rpc/status_stream`,
       this.csrfToken,
       (update: IJobStatusUpdate) => {
-        if (update !== null && this.displayModel !== null) {
-          const sessionId = this.displayModel.updateJobStatus(update);
-          if (this.callback !== null && sessionId !== null) {
-            this.callback(this.displayModel, [ sessionId ]);
+        if (update && this.displayModel) {
+          for (const session of this.displayModel.model.sessions) {
+            if (!session.jobs.length) { break; }
+
+            const existingJob = session.jobs.find(job => job.id === update.jobId);
+            if (!existingJob) { break; }
+
+            if (existingJob.status !== update.status) {
+              this.poll(0, true);
+              break;
+            } 
           }
         }
       },
@@ -806,18 +971,16 @@ export default class Model extends EventTarget {
     });
   }
 
-  private getXHR(xhr: XMLHttpRequest): void {
+  private sendRequest(xhr: XMLHttpRequest, payload?: string): void {
     if (this.csrfToken) {
       xhr.setRequestHeader('X-RS-CSRF-Token', this.csrfToken);
     }
-    xhr.send();
-  }
 
-  private postXHR(xhr: XMLHttpRequest, payload: string): void {
-    if (this.csrfToken) {
-      xhr.setRequestHeader('X-RS-CSRF-Token', this.csrfToken);
+    if (payload) {
+      xhr.send(payload);
+    } else {
+      xhr.send();
     }
-    xhr.send(payload);
   }
 
   public dumpModelContentsToString(): string {
@@ -833,16 +996,16 @@ export default class Model extends EventTarget {
     const targetFile = new File([ modelContentsString ], name);
     const objUrl = URL.createObjectURL(targetFile);
 
-    const atag = document.createElement('a');
-    atag.href = objUrl;
-    atag.style.cssText = 'position: fixed; display: none;';
-    atag.setAttribute('download', name);
+    const aTag = document.createElement('a');
+    aTag.href = objUrl;
+    aTag.style.cssText = 'position: fixed; display: none;';
+    aTag.setAttribute('download', name);
 
-    document.body.appendChild(atag);
+    document.body.appendChild(aTag);
 
-    atag.click();
+    aTag.click();
 
-    document.body.removeChild(atag);
+    document.body.removeChild(aTag);
 
     URL.revokeObjectURL(objUrl);
   }
@@ -916,7 +1079,41 @@ export class FoundAbnormalExitsEvent extends Event {
   }
 }
 
-export class OfflineModel extends Model {
+export class SetLastUserActionsEvent extends Event {
+  lastUserActions = new Map<string, UserAction>();
+  constructor(lastUserActions: Map<string, UserAction>) {
+    super('set-last-user-actions');
+    for (const [ key, value ] of lastUserActions.entries()) {
+      this.lastUserActions.set(key, value);
+    }
+  }
+}
+
+export class SetNewSessionsEvent extends Event {
+  newSessions: string[] = [] 
+  constructor(readySessions: string[]) {
+    super('set-new-sessions');
+    this.newSessions = readySessions.slice();
+  }
+}
+
+export class SetPendingAutoJoinEvent extends Event {
+  newSession: INewSession | null
+  constructor(newSession?: INewSession) {
+    super('set-pending-auto-join');
+    this.newSession = newSession || null;
+  }
+}
+
+export class LongStateEvent extends Event {
+  session: ISession;
+  constructor(session: ISession) {
+    super('long-state');
+    this.session = session;
+  }
+}
+
+export class OfflineModel extends HomepageClient {
   modelData: IModel
 
   constructor(urlPrefix: string, model: IModel) {
@@ -924,22 +1121,14 @@ export class OfflineModel extends Model {
     this.modelData = model;
   }
 
-  protected pageIsHidden() {
-    return true;
-  }
-
-  public setAbnormalJobIds(ids: string[]) {
-    this.abnormalJobIds = ids.slice();
-  }
-
-  public getAbnormalJobIds() {
-    return this.abnormalJobIds.slice();
-  }
-
   public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
     this.callback = callback;
-    const displayModel = new DisplayModel(this.modelData);
+    const displayModel = new DisplayModel(this.modelData, this);
     callback(displayModel, []);
+  }
+
+  public setAbnormalJobIds(jobIds: string[]) {
+    this.abnormalJobIds = jobIds.slice();
   }
 
   public getSessionJobs(
@@ -959,3 +1148,4 @@ export class OfflineModel extends Model {
   }
 
 }
+

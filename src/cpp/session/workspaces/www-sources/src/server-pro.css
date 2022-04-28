@@ -32,6 +32,7 @@
    --gold: #fcbf49;
    --d-gold: #d0a010;
    --slt-yellow-pale: #fdf2c2;
+   --orange-super-pale: #a89c8a;
    --font-xsmall: 10px;
    --font-small: 12px;
    --font-regular: 14px;
@@ -1768,6 +1769,7 @@ body {
    display: -webkit-flex;
    -webkit-justify-content: flex-start;
    margin-bottom: 30px;
+   position: relative;
 }
 .listItem .unpub {
    font-style: italic;
@@ -2162,6 +2164,7 @@ table.contentListing.sortableColumns th.unsortable:hover {
 .listItem .itemDetails .itemMeta .itemInfo {
    color: var(--grey18);
    font-size: var(--font-regular);
+   position: relative;
 }
 .listItem .itemDetails .itemMeta .itemInfo .chunk {
    margin-bottom: 3px;
@@ -2559,53 +2562,6 @@ table.contentListing.sortableColumns th.unsortable:hover {
    margin: -5px 5px -5px 0;
 }
 
-.status-tag {
-   display: inline-block;
-   font-size: var(--font-regular);
-   text-transform: uppercase;
-}
-.status-tag::before {
-   content: "";
-   display: inline-block;
-   width: 10px;
-   height: 10px;
-   margin-right: 5px;
-   border-radius: 5px;
-}
-.status-tag.executing::before {
-   background-color: var(--olive);
-}
-.status-tag.running::before {
-   background-color: var(--olive);
-}
-.status-tag.idle::before {
-   background-color: var(--d-red-pale);
-}
-.status-tag.active::before {
-   background-color: var(--d-red-pale);
-}
-.status-tag.suspended::before {
-   background-color: var(--grey62);
-}
-.status-tag.preparing::before {
-   background-color: var(--grey62);
-}
-.status-tag.pending::before {
-   background-color: var(--grey62);
-}
-.status-tag.suspending::before {
-   background-color: var(--grey62);
-}
-.status-tag.killed::before {
-   background-color: var(--red-orange);
-}
-.status-tag.finished::before {
-   background-color: var(--black);
-}
-.status-tag.failed::before {
-   background-color: var(--red);
-}
-
 .uppercased {
    text-transform: uppercase;
 }
@@ -2907,4 +2863,14 @@ table.contentListing.sortableColumns th.unsortable:hover {
 
 .form-group div + div.input-group {
   margin-top: 4px;
+}
+
+.dropdown {
+  background: transparent;
+  height: 26px;
+  width: 26px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
 }

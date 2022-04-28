@@ -1,8 +1,8 @@
-import Model from './client/Model';
+import HomepageClient from './client/HomepageClient';
 
 declare global {
   interface Window { 
-    client: Model 
+    client: HomepageClient 
     downloadModel: ()=> void
   }
 }
