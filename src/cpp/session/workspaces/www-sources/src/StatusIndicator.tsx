@@ -1,11 +1,11 @@
 import React, { useState, useRef } from 'react';
-import { ISessionState } from './client/Status';
+import { IJobState, ISessionState } from './client/Status';
 
 import FloatingMenu, { MenuItem } from './comps/Menu';
 import './StatusIndicator.css';
 
 export interface StatusIndicatorProps {
-  status: ISessionState
+  status: ISessionState | IJobState
 }
 
 export default function StatusIndicator({ status }: StatusIndicatorProps): JSX.Element {
@@ -50,12 +50,17 @@ export default function StatusIndicator({ status }: StatusIndicatorProps): JSX.E
                 maxWidth: '33vw'
               } as React.CSSProperties }
             >
-              <div>{ status.description }</div>
+              <div style={ { lineHeight: '1.25em' } }>{ 
+                status.description.split('\n').map((line, ind) => <p key={ ind }>{ line }</p>)
+              }</div>
             </div>
           </MenuItem>
         </FloatingMenu>
       }
       { status.name }
+      { !status.decoration ? null :
+        <div className={ `decoration ${status.decoration}` }/>
+      }
     </span>
   );
 }

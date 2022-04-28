@@ -24,6 +24,7 @@
 
 .status-tag.plain {
   border: none;
+  cursor: pointer;
 }
 
 .status-tag.plain::after {

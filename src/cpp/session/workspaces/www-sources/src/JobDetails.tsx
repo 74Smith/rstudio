@@ -111,7 +111,7 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
             ) : null }
             { job.statusMessage ? (
               <tr>
-                <th>Status</th>
+                <th>Message</th>
                 <td>{ job.statusMessage }</td>
               </tr>
             ) : null }

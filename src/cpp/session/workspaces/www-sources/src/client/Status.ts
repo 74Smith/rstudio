@@ -9,12 +9,14 @@ export interface ISessionState {
   color?: string 
   promptRequired: boolean
   interactionEnabled: boolean
+  decoration?: string
 }
 
 export interface IJobState {
   name: string
   description: string
   color?: string 
+  decoration?: string
 }
 
 export function isTransitionState(state: string) {
@@ -42,7 +44,8 @@ export function sessionStatus(session: ISession): ISessionState {
     description: '',
     color: 'var(--grey50)',
     promptRequired: true,
-    interactionEnabled: true
+    interactionEnabled: true,
+    decoration: ''
   };
 
   const { activity_state = 'launching' } = session;
@@ -97,11 +100,22 @@ export function sessionStatus(session: ISession): ISessionState {
     break;
   case 'pending':
   {
-    const pendingJobs = session.jobs?.filter(job => job.status.toLowerCase() === 'pending') || [];
+    let pendingJobWithMessage: IJob | undefined = undefined;
+    const pendingJobs = session.jobs?.filter(job => {
+      // use the forbidden technique to find the first job with a status message
+      if (!pendingJobWithMessage && job.statusMessage) { pendingJobWithMessage = job; }
+      return job.status.toLowerCase() === 'pending';  
+    }) || [];
     result.name = 'Pending';
     result.color = 'var(--gold)';
-    const plural = pendingJobs.length > 1 ? 'jobs are' : 'job is';
-    result.description = `The session is starting up. ${pendingJobs.length} ${plural} in a pending state.`;
+    if (!pendingJobWithMessage) {
+      const plural = pendingJobs.length > 1 ? 'jobs are' : 'job is';
+      result.description = `The session is starting up. ${pendingJobs.length} ${plural} in a pending state.`;
+    } else {
+      pendingJobWithMessage = (pendingJobWithMessage as IJob);
+      result.description = `A job in a pending state has returned a diagnostic message:\n"${pendingJobWithMessage.statusMessage}"`;
+      result.decoration = `${Date.now() - new Date(pendingJobWithMessage.submissionTime).valueOf() < 7000 ? 'delay ' :''}warn`;
+    }
     break;
   }
   case 'running':
@@ -179,8 +193,7 @@ export function jobStatus(job: IJob): IJobState {
     result.color = 'var(--red)';
     break;
   case 'finished':
-    result.description  = `The job was launched and finished executing.
-    This includes jobs where the process exited with a non-zero exit code.`;
+    result.description  = `Finished executing with exit code ${job.exitCode}.`;
     result.color = 'var(--olive)';
     if (![ 0, 100, 101, 102 ].includes(job.exitCode ?? 0)) {
       result.color = 'var(--gold)';

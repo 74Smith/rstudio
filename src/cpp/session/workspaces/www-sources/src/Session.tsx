@@ -16,7 +16,11 @@
 import { IJob, ISession } from './client/Interface';
 import React, { useEffect, useState } from 'react';
 
-import HomepageClient, { SetLastUserActionsEvent, SetNewSessionsEvent, UserAction } from './client/HomepageClient';
+import HomepageClient, { 
+  SetLastUserActionsEvent,
+  SetNewSessionsEvent,
+  UserAction 
+} from './client/HomepageClient';
 import { getTruncatedString } from './utils';
 import { sessionStatus, jobStatus, IJobState } from './client/Status';
 import StatusIndicator from './StatusIndicator';

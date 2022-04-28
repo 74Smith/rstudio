@@ -173,13 +173,9 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      );
    }
 
-   public setJobShow(e: React.MouseEvent<HTMLInputElement>) {
-     if (e.currentTarget.value === this.state.jobShow) {
-       return;
-     }
-
+   public setJobShow(evt: React.ChangeEvent<HTMLInputElement>) {
      this.setState({
-       jobShow: e.currentTarget.value
+       jobShow: evt.currentTarget.value
      });
    }
 
@@ -209,18 +205,18 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        return <Project project={ p } key={ p.id } onNavigate={ navProj } />;
      });
 
-     const sortedActiveJobs = model.active_jobs.sort((x, y) => {
-       return new Date(y.submissionTime).getTime() - new Date(x.submissionTime).getTime();
+     const sortedActiveJobs = model.active_jobs.sort((a, b) => {
+       return new Date(b.submissionTime).getTime() - new Date(a.submissionTime).getTime();
      });
-     const activeJobs = sortedActiveJobs.map((j: IJob): JSX.Element => {
-       return <Job job={ j } key={ j.id } />;
+     const activeJobs = sortedActiveJobs.map(job => {
+       return <Job job={ job } key={ job.id } />;
      });
 
-     const sortedCompletedJob = model.completed_jobs.sort((x, y) => {
-       return new Date(y.submissionTime).getTime() - new Date(x.submissionTime).getTime();
+     const sortedCompletedJob = model.completed_jobs.sort((a, b) => {
+       return new Date(b.submissionTime).getTime() - new Date(a.submissionTime).getTime();
      });
-     const completedJobs = sortedCompletedJob.map((j: IJob): JSX.Element => {
-       return <Job job={ j } key={ j.id } />;
+     const completedJobs = sortedCompletedJob.map(job => {
+       return <Job job={ job } key={ job.id } />;
      });
 
      // in launcher mode, only enable click-to-open for published content if we have a live session
@@ -404,7 +400,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              type="radio"
              name="jobsradio"
              value="current"
-             onClick={ this.setJobShow }
+             onChange={ this.setJobShow }
              checked={ this.state.jobShow === 'current' }
            />
            <label
@@ -420,7 +416,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              type="radio"
              name="jobsradio"
              value="completed"
-             onClick={ this.setJobShow }
+             onChange={ this.setJobShow }
              checked={ this.state.jobShow === 'completed' }
            />
            <label

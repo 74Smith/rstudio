@@ -1,5 +1,6 @@
 .status-tag {
-   display: inline-block;
+   display: inline-flex;
+   align-items: center;
    font-size: var(--font-regular);
    text-transform: uppercase;
    --status-col: var(--grey50);
@@ -9,6 +10,7 @@
    padding: 0.2em 0.4em;
    border-radius: 5px;
    pointer-events: all;
+   cursor: default;
 }
 .status-tag::before {
    content: "";
@@ -35,4 +37,44 @@
   background-color: var(--white);
   margin: -3px;
   border-left: 3px solid var(--status-col);
+}
+
+.status-tag .decoration {
+  font-size: calc(var(--font-regular) + 4px);
+  color: var(--status-col);
+  margin-left: 0.5ch;
+}
+
+.status-tag .decoration::before {
+  font-family: "bootstrap-icons";
+}
+
+@keyframes status-delay {
+  0% {
+    width: 0;
+  }
+  50% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+    margin-left: 0.5ch;
+    width: 1em;
+  }
+}
+
+.status-tag .decoration.delay {
+  --delay: 7s;
+  width: 0;
+  opacity: 0;
+  margin-left: 0;
+  animation-name: status-delay;
+  animation-fill-mode: forwards;
+  animation-timing-function: var(--ease-out);
+  animation-delay: var(--delay);
+  animation-duration: 300ms;
+}
+
+.status-tag .decoration.warn::before {
+  content: "\f33a";
 }

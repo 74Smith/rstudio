@@ -629,18 +629,21 @@ export default class HomepageClient extends EventTarget {
 
     // process pending auto-join, if any
     if (this.pendingAutoJoin !== null) {
-      let clearSession = true;
+      let clearPending = true;
+      const millis = Date.now() - this.pendingAutoJoin.when;
       for (const session of this.displayModel.model.sessions) {
         if (session.id === this.pendingAutoJoin.id) {
           // already running, unless we are told to always redirect to the newly created session
           if ([ 'starting', 'pending', 'launching' ].includes(session.activity_state)) {
-            clearSession = false;
+            clearPending = false;
             if (this.forceNav) {
-              this.markNewSessionUsed(session.id);
+              this.forceNav = false;
               navigate(session.url, true);
+            } else if (millis > 30_000) {
+              // it's taken too long, clear out auto-join
+              clearPending = true;
             }
           } else if (session.activity_state === 'running') {
-            const millis = Date.now() - session.when;
             if (millis < 4000) {
               this.markNewSessionUsed(session.id);
               navigate(session.url, true);
@@ -653,7 +656,7 @@ export default class HomepageClient extends EventTarget {
 
       // forget any pending session launch (if it didn't come back in this model refresh,
       // we aren't interested)
-      if (clearSession) { this.setPendingAutoJoin(); }
+      if (clearPending) { this.setPendingAutoJoin(); }
     }
 
   }
@@ -807,7 +810,7 @@ export default class HomepageClient extends EventTarget {
           // wrong with the instant user feedback. If this is the case, force a refresh of the displayModel
           if (!foundDifferentSession && !forceRefresh) {
             const lastStateUpdated = session.last_state_updated;
-            if (now - lastStateUpdated > 30 * 1000) { 
+            if (now - lastStateUpdated > 30_000) { 
               foundDifferentSession = true; 
               // this.dispatchEvent(new LongStateEvent(session));
             }
