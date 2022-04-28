@@ -34,7 +34,7 @@ namespace overlay {
 
 bool useHttp()
 {
-   return options().getOverlayOption(kRServerAddress).empty();
+   return !options().getOverlayOption(kRServerAddress).empty();
 }
 
 Error invokeServerRpc(
