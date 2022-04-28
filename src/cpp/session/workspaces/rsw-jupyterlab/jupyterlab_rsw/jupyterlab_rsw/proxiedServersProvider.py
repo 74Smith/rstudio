@@ -36,7 +36,7 @@ class ProxiedServersProvider:
 
     def remove_server(self, pid: int):
         if pid in self.servers:
-            self.servers.delete(pid)
+            del self.servers[pid]
 
     def get_servers_json(self):
         json_str = '{"servers": ['
@@ -64,7 +64,7 @@ class ProxiedServersProvider:
                     for address in process.addresses:
                         servers.append(Server(process.pid, name, address))
                     self.servers[process.pid] = servers
-                    ps.watch_for_exit(process.pid, self.remove_server)
+                    ps.watch_for_exit(process.pid, self.remove_server, [process.pid])
         self.start_up = False
 
 class Server:

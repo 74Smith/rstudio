@@ -38,12 +38,12 @@ def popen_and_call(on_exit, popen_args):
     # returns immediately after the thread starts
     return thread
     
-def watch_for_exit(pid, on_exit):
+def watch_for_exit(pid, on_exit, args):
   if pid not in exit_watchers:
       def exit_callback():
-          on_exit()
+          on_exit(*args)
           exit_watchers.pop(pid)
-      exit_watcher = popen_and_call(exit_callback, ['/bin/bash', '-c', f'while ps hp {pid}; (( "$?" == "0" )); do sleep 3; done'])
+      exit_watcher = popen_and_call(exit_callback, [['/bin/bash', '-c', f'while ps hp {pid}; (( "$?" == "0" )); do sleep 3; done']])
       exit_watchers[pid] = exit_watcher
 
 def kill_process(pid):
