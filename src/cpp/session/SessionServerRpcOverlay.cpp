@@ -46,40 +46,40 @@ Error invokeServerRpc(
 
    http::URL url(serverAddress);
    int timeout = safe_convert::stringTo<int>(
-         options().getOverlayOption(kRServerConnectionTimeout), 10);
+      options().getOverlayOption(kRServerConnectionTimeout), 10);
    
    if (!url.isValid())
    {
       // not a valid url - we assume this is just a hostname or IP address
       std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
       LOG_DEBUG_MESSAGE("Invoking rserver RPC '" + endpoint + "' on host " + 
-            serverAddress + ":" + tcpPort);
+         serverAddress + ":" + tcpPort);
       return socket_rpc::invokeRpc(
-            serverAddress, 
-            tcpPort, 
-            false, // no SSL 
-            false, // no cert verification
-            boost::posix_time::seconds(timeout), 
-            endpoint, 
-            request, 
-            pResult);
+         serverAddress, 
+         tcpPort, 
+         false, // no SSL 
+         false, // no cert verification
+         boost::posix_time::seconds(timeout), 
+         endpoint, 
+         request, 
+         pResult);
    }
    else
    {
       // valid url - combine url path with requested endpoint
       bool verifySslCerts = options().getOverlayOption(kRServerVerifySslCerts) == "1";
       LOG_DEBUG_MESSAGE("Invoking rserver RPC '" + endpoint + "' on URL " + 
-            serverAddress +
-            (verifySslCerts ? "" : " without SSL validation"));
+         serverAddress +
+         (verifySslCerts ? "" : " without SSL validation"));
       return socket_rpc::invokeRpc(
-            url.hostname(), 
-            url.portStr(), 
-            url.protocol() == "https", // SSL flag
-            verifySslCerts, // skip SSL verification if requested
-            boost::posix_time::seconds(timeout), 
-            url.path() + endpoint, 
-            request, 
-            pResult);
+         url.hostname(), 
+         url.portStr(), 
+         url.protocol() == "https", // SSL flag
+         verifySslCerts, // skip SSL verification if requested
+         boost::posix_time::seconds(timeout), 
+         url.path() + endpoint, 
+         request, 
+         pResult);
    }
 
    return Success();
@@ -96,14 +96,14 @@ void invokeServerRpcAsync(
 
    http::URL url(serverAddress);
    int timeout = safe_convert::stringTo<int>(
-         options().getOverlayOption(kRServerConnectionTimeout), 10);
+      options().getOverlayOption(kRServerConnectionTimeout), 10);
 
    if (!url.isValid())
    {
       // not a valid url - we assume this is just a hostname or IP address
       std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
       LOG_DEBUG_MESSAGE("Invoking async rserver RPC '" + endpoint + "' on host " + 
-            serverAddress + ":" + tcpPort);
+         serverAddress + ":" + tcpPort);
       return socket_rpc::invokeRpcAsync(ioService,
                                         serverAddress,
                                         tcpPort,
@@ -120,8 +120,8 @@ void invokeServerRpcAsync(
       // valid url - combine url path with requested endpoint
       bool verifySslCerts = options().getOverlayOption(kRServerVerifySslCerts) == "1";
       LOG_DEBUG_MESSAGE("Invoking async rserver RPC '" + endpoint + "' on URL " + 
-            serverAddress +
-            (verifySslCerts ? "" : " without SSL validation"));
+         serverAddress +
+         (verifySslCerts ? "" : " without SSL validation"));
       return socket_rpc::invokeRpcAsync(ioService,
                                         url.hostname(),
                                         url.portStr(),
