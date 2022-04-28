@@ -1,6 +1,9 @@
 FROM debian:buster
 
-ENV OPERATING_SYSTEM=debian_10
+# update apt repository to cloudfront's mirror
+RUN set -x \
+    && sed -i "s/deb.debian.org/cloudfront.debian.net/" /etc/apt/sources.list \
+    && sed -i "s/security.debian.org/cloudfront.debian.net/" /etc/apt/sources.list
 
 # update system
 RUN set -x \
@@ -10,26 +13,13 @@ RUN set -x \
 RUN apt-get update -y && apt-get install -y \
     ant \
     bzip2 \
-    clang \
-    cmake \
     curl \
-    debsigs \
-    dpkg-sig \
-    expect \
     fakeroot \
+    g++ \
     gcc \
     git \
-    gnupg1 \
-    libacl1-dev \
-    libacl1-dev \
-    libattr1-dev \
     libboost-all-dev \
-    libcap-dev \
-    libcap-dev \
-    libcurl4-openssl-dev \
     libffi-dev \
-    libfontconfig-dev \
-    libgbm-dev \
     libglib2.0-dev \
     libpam0g-dev \
     libpango-1.0-0 \
@@ -38,23 +28,14 @@ RUN apt-get update -y && apt-get install -y \
     libssl-dev \
     libuser1-dev \
     libxml-commons-external-java \
-    libxml2-dev \
     lsof \
     make \
-    mesa-common-dev \
-    ninja-build \
-    openjdk-11-jdk  \
     patchelf \
-    p7zip-full \
-    procps \
     python \
-    r-base \
     rrdtool \
     sudo \
     uuid-dev \
-    valgrind \
     wget \
-    xvfb \
     zlib1g
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
@@ -69,28 +50,17 @@ COPY dependencies/tools/rstudio-tools.sh /opt/rstudio-tools/dependencies/tools/r
 COPY dependencies/common/install-boost /tmp/
 RUN bash /tmp/install-boost || bash /tmp/install-boost
 
-# add clang to system path
-ENV PATH=/usr/lib/llvm-7/bin:$PATH
+# install cmake
+COPY package/linux/install-dependencies /tmp/
+RUN bash /tmp/install-dependencies
 
-# install crashpad and its dependencies
-COPY dependencies/common/install-crashpad /tmp/
-RUN bash /tmp/install-crashpad debian10
+# install SOCI
+COPY dependencies/common/install-soci /tmp/
+RUN bash /tmp/install-soci
 
-# copy common dependency installation scripts
-RUN mkdir -p /opt/rstudio-tools/dependencies/common
-COPY dependencies/common/ /opt/rstudio-tools/dependencies/common/
-
-# copy panmirror project setup (so install-common can install needed deps)
-RUN mkdir -p /opt/rstudio-tools/panmirror
-COPY src/gwt/panmirror/src/editor/yarn.lock /opt/rstudio-tools/panmirror/
-COPY src/gwt/panmirror/src/editor/package.json /opt/rstudio-tools/panmirror/
-
-# install common dependencies
-RUN cd /opt/rstudio-tools/dependencies/common && /bin/bash ./install-common debian10
-
-# set github login from build argument if defined
-ARG GITHUB_LOGIN
-ENV RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN
+# install yaml-cpp
+COPY dependencies/common/install-yaml-cpp /tmp/
+RUN bash /tmp/install-yaml-cpp
 
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999
