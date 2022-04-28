@@ -527,8 +527,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          s => s.id === this.props.resumeSession
        );
        if (typeof session !== 'undefined') {
-         const sessionCapture = session;
-         setTimeout(() => this.navigateSession(sessionCapture), 500);
+         setTimeout(() => this.navigateSession(session), 500);
        } else {
          // no such session exists (it is not suspended or killed), but we were told to resume the session
          // this can happen if the user attempts to jump directly to a session link - in this case,
@@ -776,7 +775,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      return !session.workbench || session.workbench === 'RStudio';
    }
 
-   private navigateSession(session: ISession, newTab = false): void {
+   private navigateSession(session: ISession, newTab = true): void {
      // In the case of RStudio sessions we need to check whether
      // the session needs to be resumed
      if (session.workbench === 'RStudio' && this.props.display.model.launcher_sessions) {
@@ -791,11 +790,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
            } else if (session.url) {
              // open the session otherwise 
              this.props.remote.markNewSessionUsed(session.id);
-             if (newTab) {
-               window.open(session.url, '_blank');
-             } else {
-               window.location.assign(session.url);
-             }
+             navigate(session.url, newTab);
            }
          },
          (error: string) => {
@@ -806,11 +801,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        // non-launcher sessions don't have a "resume" function, so just
        // navigate directly to the url. This includes VSCode and Jupyter
        this.props.remote.markNewSessionUsed(session.id);
-       if (newTab) {
-         window.open(session.url, '_blank');
-       } else {
-         window.location.assign(session.url);
-       }
+       navigate(session.url, newTab);
      } else if (!session.url) {
        alertError('Session Navigation Error', `Session "${session.display_name}" does not have a url.`);
      }

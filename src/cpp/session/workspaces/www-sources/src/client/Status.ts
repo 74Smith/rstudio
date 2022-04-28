@@ -34,10 +34,6 @@ export function isTransitionState(state: string) {
  * as the "launcher" and "suspending" flags
  * 
  * @param session - the session object used for status calculation
- * @param launcher - whether the launcher environment is active
- * @param suspending - whether the session is currently in transition; 
- *   this information comes from another calculation external to the session itself
- *
  */
 export function sessionStatus(session: ISession): ISessionState {
   const result: ISessionState = {
@@ -49,7 +45,7 @@ export function sessionStatus(session: ISession): ISessionState {
     interactionEnabled: true
   };
 
-  const { activity_state } = session;
+  const { activity_state = 'launching' } = session;
   const activityState = activity_state.toLowerCase();
   switch (activityState) {
   case 'resume':

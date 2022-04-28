@@ -15,7 +15,6 @@
 
 import { 
   IJob,
-  IJobStatusUpdate,
   IModel,
   IRecentProject,
   ISession,
@@ -191,6 +190,7 @@ export default class DisplayModel extends EventTarget {
      }
 
      for (const session of model.sessions) {
+       if (!session.jobs) { continue; }
        session.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
      }
 
@@ -291,58 +291,6 @@ export default class DisplayModel extends EventTarget {
        }
      }
      return false;
-   }
-
-   /**
-    * Given a job status update, update the model to incorporate the job's new status (including the
-    * status of any associated session.
-    *
-    * Returns the session ID updated, if any.
-    */
-   public updateJobStatus(update: IJobStatusUpdate): string | null {
-     let updatedSession: string | null = null;
-     let dirty = false;
-
-     // Update the status of any session associated with this job
-     for (const session of this.model.sessions) {
-       if (session.job_id === update.jobId) {
-         if (session.job_status !== update.status) {
-           session.job_status = update.status;
-
-           // Update running status from job status
-           if (update.status === 'Running') {
-             // When a session transitions to the running state, mark it as running; actual
-             // execution status will need to be loaded in our next full refresh
-             session.running = true;
-           } 
-           updatedSession = session.id;
-         }
-         break;
-       }
-     }
-
-     // update the job itself
-     for (const job of this.model.jobs) {
-       if (job.id === update.jobId) {
-         if (job.status !== update.status) {
-           job.status = update.status;
-           dirty = true;
-         }
-         if (job.statusMessage !== update.statusMessage) {
-           job.statusMessage = update.statusMessage;
-           dirty = true;
-         }
-         break;
-       }
-     }
-
-     // re-sort the jobs if we dirtied the model; (we might need to make an active job completed or
-     // vice versa)
-     if (dirty) {
-       this.sortJobs(this.model);
-     }
-
-     return updatedSession;
    }
 
    /**

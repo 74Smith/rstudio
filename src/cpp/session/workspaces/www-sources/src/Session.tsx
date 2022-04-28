@@ -99,16 +99,13 @@ export default function Session({
     onSuspend(propSession);
   };
 
-  const handleOnNavigate = () => {
-    onNavigate(propSession); 
-  };
-
-  const onMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
-    // middle click detect
-    if (e.button === 1) {
-      onNavigate(propSession, true); 
+  const handleOnNavigate = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 1) {
+      onNavigate(propSession); 
     }
   };
+
+  const onMouseUp = () => { /* do nothing */ };
 
   const handleOnShowInfo = () => {
     onInfo(propSession); 
@@ -154,6 +151,10 @@ export default function Session({
 
   const transitionClass = status.interactionEnabled ? '' : 'transitioning';
 
+  const sessionLink =
+    <span className="itemTitle" title={ nameFormatted }>
+      { getTruncatedString(nameFormatted) }
+    </span>;
   return (
     <div role="listitem" aria-label={ nameFormatted } className={ transitionClass }>
       <div 
@@ -164,7 +165,13 @@ export default function Session({
         <div className={ iconClass } />
         <div className="itemDetails">
           <div className="itemHeader">
-            <span className="itemTitle" title={ nameFormatted }> { getTruncatedString(nameFormatted) } </span>
+            <a 
+              rstudio-session-link={ session.url }
+              href={ session.url } 
+              rel="noreferrer" 
+              target="_blank"
+              onClick={ e => { e.preventDefault(); } }
+            >{ sessionLink }</a>
             <div className="actionBar inline showTitles smallBar">
               <button
                 aria-label={ 'Info on ' + nameFormatted }

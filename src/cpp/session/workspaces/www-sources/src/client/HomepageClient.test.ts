@@ -68,7 +68,7 @@ test('Abnormal exits are detected correctly', () => {
   // this model has two jobs that count as abnormal
   const model = new OfflineModel('', modelData[3]);
   const abnormalExits = model.checkForAbnormalExits(modelData[3].jobs);
-  expect(abnormalExits.length).toBe(2);
+  expect(abnormalExits.length).toBe(1);
 });
 
 test('Names are guaranteed to be unique even during latent posts to the server', async () => {

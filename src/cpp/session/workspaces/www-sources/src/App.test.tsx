@@ -27,13 +27,15 @@ import userEvent from '@testing-library/user-event';
 import { act } from 'react-dom/test-utils';
 import '@testing-library/jest-dom';
 
+import { navigate } from './client/Navigation';
+jest.mock('./client/Navigation');
+
 // disable the artificial auth and online tests for now. They will be used later
 // import artificialAuth, { AuthResult, teardown } from './client/artificial_auth';
 // import DisplayModel from 'client/DisplayModel';
 
 const modelData: IModel[] = [];
 // let authResult: AuthResult;
-
 
 beforeAll(async () => {
   // jest.useFakeTimers();
@@ -51,6 +53,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   // await teardown();
+});
+
+beforeEach(() => {
+  jest.resetAllMocks();
 });
 
 test('render full app with launcher model', done => {
@@ -77,9 +83,6 @@ test('render full app with launcher model', done => {
       // last-used date
       matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;
       expect(output.getByText(matchString)).toBeTruthy();
-
-      // session should be idle
-      expect(output.getByText(/idle/i)).toBeTruthy();
 
       // session should render with a "Suspend" button as well
       // this done with a query selector approach because "suspend" appears multiple times,
@@ -166,11 +169,6 @@ test('test that suspended, non-launcher R sessions will navigate the window when
   // listen for a window navigation attempt when the user clicks on the session
   // information.
   const model = new OfflineModel('', modelData[1]);
-  Object.defineProperty(window, 'location', {
-    value: {
-      assign: jest.fn()
-    }
-  });
   const callback = async () => {
     const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
 
@@ -184,7 +182,7 @@ test('test that suspended, non-launcher R sessions will navigate the window when
     fireEvent.click(sessionItem);
    
     try {
-      expect(window.location.assign).toHaveBeenCalledWith(modelData[1].sessions[0].url);
+      expect(navigate).toHaveBeenCalledWith(modelData[1].sessions[0].url, expect.anything());
     } catch (err) {
       done(err);
       return;
@@ -200,14 +198,7 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
   // resuming. They should simply attempt to navigate to the url when clicked
   // without displaying any kind of resume dialog
   const model = new OfflineModel('', modelData[2]);
-  Object.defineProperty(window, 'location', {
-  });
   Object.defineProperties(window, {
-    location: {
-      value: {
-        assign: jest.fn()
-      }
-    },
     launcherUi: {
       value: jest.fn()
     },
@@ -232,7 +223,7 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
     fireEvent.click(sessionItem);
    
     try {
-      expect(window.location.assign).toHaveBeenCalledWith(modelData[2].sessions[1].url);
+      expect(navigate).toHaveBeenCalledWith(modelData[2].sessions[1].url, expect.anything());
     } catch (err) {
       done(err);
       return;
@@ -253,7 +244,7 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
     });
 
     try {
-      expect(window.location.assign).not.toHaveBeenCalledWith(modelData[2].sessions[0].url);
+      expect(navigate).not.toHaveBeenCalledWith(modelData[2].sessions[0].url);
 
       // check that the modal for Resume Session was opened
       const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');

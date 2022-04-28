@@ -67,187 +67,47 @@ const defaultJob: IJob = {
   formatted: new Map<string & keyof IJob, Primitive>()
 };
 
-
-test('Session in "Pending" state', () => {
-
-  const session: ISession = {
-    ...defaultSession,
-    job_status: 'Pending'
-  };
-  
-  expect(sessionStatus(session).name).toBe('Pending');
-  expect(sessionStatus(session).promptRequired).toBe(true);
-
-  // test that pending jobs also influence the status
-  // note that the job_status is NOT "Pending"
-  const sessionWithJobs: ISession = {
-    ...defaultSession,
-    job_status: 'Standby',
-    jobs: [ { ...defaultJob, status: 'Pending' } ]
-  };
-
-  expect(sessionStatus(sessionWithJobs).name).toBe('Pending');
-  expect(sessionStatus(sessionWithJobs).promptRequired).toBe(true);
-
-});
-
-
-test('Session in "Preparing" state', () => {
-
-  // executing is false
-  // running is false
-  const session: ISession = {
-    ...defaultSession,
-    job_status: 'Running',
-    running: false
-  };
-
-  expect(sessionStatus(session).name).toBe('Preparing');
-  expect(sessionStatus(session).promptRequired).toBe(true);
-
-});
-
-test('Session in "Suspended" or "Halted" state', () => {
-
-  // executing is false
-  // running is false
-  // workbench must be RStudio
-  const rSession: ISession = {
-    ...defaultSession,
-    job_status: 'Anything Else',
-    workbench: R_WORKBENCH
-  };
-
-  // do not pass suspending flag
-  expect(sessionStatus(rSession).name).toBe('Suspended');
-  expect(sessionStatus(rSession).promptRequired).toBe(true);
-
-  // executing is false
-  // running is false
-  // workbench is something else
-  const otherSession: ISession = {
-    ...defaultSession,
-    job_status: 'Anything Else',
-    workbench: NON_R_WORKBENCH
-  };
-
-  // do not pass suspending flag
-  expect(sessionStatus(otherSession).name).toBe('Halted');
-  expect(sessionStatus(otherSession).promptRequired).toBe(true);
-
-});
-
-
-test('Session in "Killed" state', () => {
-
-  // executing is false
-  // job is running but not the session
-  const session: ISession = {
-    ...defaultSession,
-    running: true,
-    job_status: 'Anything Else'
-  };
-
-  // launcher must be true
-  // session has no jobs so it should report 'Killed' and ignore the job_status
-  expect(sessionStatus(session).name).toBe('Killed');
-
-  // session is not an RStudio workbench
-  // session has jobs
-  // job_status is something other than "Finished"
-  // the status value in the job is ignored
-  session.jobs = [ { ...defaultJob, status: 'Finished' } ];
-  expect(sessionStatus(session).name).toBe('Active');
-  expect(sessionStatus(session).promptRequired).toBe(false);
-
-  session.job_status = 'Finished';
-  expect(sessionStatus(session).name).toBe('Killed');
-  expect(sessionStatus(session).promptRequired).toBe(true);
-
-});
-
-
-test('Session in "Suspending" state', () => {
+test('Session displays pending status description correctly', () => {
 
   // must be RStudio workbench
+  // this isn't really a possible state, but it should still display properly
+  // with two pending jobs in the description
   const session: ISession = {
     ...defaultSession,
-    running: true,
-    job_status: 'Anything Else',
+    activity_state: 'pending',
     workbench: R_WORKBENCH,
-    jobs: [ { ...defaultJob, status: 'Finished' } ]
+    suspend_size: 10_000,
+    jobs: [ 
+      { ...defaultJob, status: 'Pending' },
+      { ...defaultJob, status: 'Pending' } 
+    ]
   };
 
+  const { name, description, interactionEnabled } = sessionStatus(session);
   // only applies to running sessions
-  expect(sessionStatus(session).name).toBe('Suspending');
-  expect(sessionStatus(session).promptRequired).toBe(true);
-
-  session.running = false;
-  expect(sessionStatus(session).name).toBe('Suspended');
-  expect(sessionStatus(session).promptRequired).toBe(true);
-
-  // does not apply to non RStudio workbenches
-  session.running = true;
-  session.workbench = NON_R_WORKBENCH;
-  expect(sessionStatus(session).name).toBe('Active');
-  expect(sessionStatus(session).promptRequired).toBe(false);
+  expect(name).toBe('Pending');
+  expect(description.endsWith('2 jobs are in a pending state.')).toBe(true);
+  expect(interactionEnabled).toBe(true);
 
 });
 
+test('Session in false "Suspending" state', () => {
 
-test('Session in "Executing" state', () => {
-
-  // executing is true
-  // only applies to RStudio
+  // must be RStudio workbench
+  // job must be running -- this will show "suspending" still, but also display the suspended_size
   const session: ISession = {
     ...defaultSession,
-    running: true,
-    executing: true,
-    job_status: 'Running',
-    workbench: R_WORKBENCH
+    activity_state: 'suspended',
+    workbench: R_WORKBENCH,
+    suspend_size: 10_000,
+    jobs: [ { ...defaultJob, status: 'Running' } ]
   };
 
-  expect(sessionStatus(session).name).toBe('Executing');
-  expect(sessionStatus(session).promptRequired).toBe(false);
+  const { name, description, interactionEnabled } = sessionStatus(session);
+  // only applies to running sessions
+  expect(name).toBe('Suspending');
+  expect(description.startsWith('An active execution is still shutting down')).toBe(true);
+  expect(interactionEnabled).toBe(false);
 
 });
 
-
-test('Session in "Idle" state', () => {
-
-  // executing is false
-  // only applies to RStudio
-  const session: ISession = {
-    ...defaultSession,
-    running: true,
-    job_status: 'Running',
-    workbench: R_WORKBENCH
-  };
-
-  expect(sessionStatus(session).name).toBe('Idle');
-
-});
-
-
-test('Session in "Active" state', () => {
-
-  // executing is false
-  // applies to any other type of workbench
-  const session: ISession = {
-    ...defaultSession,
-    running: true,
-    job_status: 'Running',
-    workbench: NON_R_WORKBENCH
-  };
-
-  expect(sessionStatus(session).name).toBe('Active');
-  expect(sessionStatus(session).promptRequired).toBe(false);
-
-  // also test an unhappy path - logic should handle this case
-  // by ignoring the "executing" flag. It only applies to RStudio workbenches
-  session.executing = false;
-
-  expect(sessionStatus(session).name).toBe('Active');
-  expect(sessionStatus(session).promptRequired).toBe(false);
-
-});

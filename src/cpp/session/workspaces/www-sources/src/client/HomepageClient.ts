@@ -30,7 +30,6 @@ import {
 
 import DisplayModel from './DisplayModel';
 import HttpStream from './HttpStream';
-import { isTransitionState } from './Status';
 import { navigate } from './Navigation';
 
 interface IErrorProperties {
@@ -253,13 +252,6 @@ export default class HomepageClient extends EventTarget {
       onSuccess();
 
       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
-      if (op === 'suspend') {
-        [ 5, 8, 11 ].forEach(delay => {
-          setTimeout(() => {
-            this.poll(0, true);
-          }, delay * 1000);
-        });
-      }
     };
 
     xhr.onerror = () => {
@@ -644,16 +636,14 @@ export default class HomepageClient extends EventTarget {
           if ([ 'starting', 'pending', 'launching' ].includes(session.activity_state)) {
             clearSession = false;
             if (this.forceNav) {
-              this.markNewSessionUsed(this.pendingAutoJoin.id);
-              navigate(this.pendingAutoJoin.url);
-              return;
+              this.markNewSessionUsed(session.id);
+              navigate(session.url, true);
             }
           } else if (session.activity_state === 'running') {
-            const millis = Date.now() - this.pendingAutoJoin.when;
+            const millis = Date.now() - session.when;
             if (millis < 4000) {
-              this.markNewSessionUsed(this.pendingAutoJoin.id);
-              navigate(this.pendingAutoJoin.url);
-              return;
+              this.markNewSessionUsed(session.id);
+              navigate(session.url, true);
             }
             // console.log(`Not navigating - after delay of: ${millis}`);
           }
@@ -815,7 +805,7 @@ export default class HomepageClient extends EventTarget {
 
           // also check the last_state_updated. If it is over thirty seconds, then something is probably
           // wrong with the instant user feedback. If this is the case, force a refresh of the displayModel
-          if (!foundDifferentSession && !forceRefresh && isTransitionState(session.activity_state)) {
+          if (!foundDifferentSession && !forceRefresh) {
             const lastStateUpdated = session.last_state_updated;
             if (now - lastStateUpdated > 30 * 1000) { 
               foundDifferentSession = true; 
@@ -949,10 +939,17 @@ export default class HomepageClient extends EventTarget {
       `${this.rpcUrlPrefix}/job_launcher_rpc/status_stream`,
       this.csrfToken,
       (update: IJobStatusUpdate) => {
-        if (update !== null && this.displayModel !== null) {
-          const sessionId = this.displayModel.updateJobStatus(update);
-          if (this.callback !== null && sessionId !== null) {
-            this.callback(this.displayModel, [ sessionId ]);
+        if (update && this.displayModel) {
+          for (const session of this.displayModel.model.sessions) {
+            if (!session.jobs.length) { break; }
+
+            const existingJob = session.jobs.find(job => job.id === update.jobId);
+            if (!existingJob) { break; }
+
+            if (existingJob.status !== update.status) {
+              this.poll(0, true);
+              break;
+            } 
           }
         }
       },
