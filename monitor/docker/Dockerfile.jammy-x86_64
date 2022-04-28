@@ -16,6 +16,7 @@ RUN apt-get update && \
     build-essential \
     bzip2 \
     curl \
+    git \
     libpam-dev \
     libpq-dev \
     libsqlite3-dev \
