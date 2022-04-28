@@ -27,7 +27,8 @@ RUN curl -sL https://deb.nodesource.com/setup_16.x | bash -
 RUN apt-get install -y nodejs
 
 # Building with Jupyter tools requires this specific version
-RUN npm install -g typescript@4.1.3
+RUN npm install -g typescript@4.1.3 playwright
+RUN npx playwright install && npx playwright install-deps
 
 ARG JENKINS_GID=999
 ARG JENKINS_UID=999

@@ -58,7 +58,9 @@ docker build . -t build-jup-ext
 docker run -u jenkins -it --mount type=bind,source="$(pwd)",target=/app build-jup-ext bash
 cd app/jupyterlab_rsw
 ./configure
-python3 -m build
+jlpm install
+jlpm build
+python -m build
 ```
 
 ## Releasing

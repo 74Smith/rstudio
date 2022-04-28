@@ -64,6 +64,13 @@ pipeline {
       }
     }
 
+    stage('Tests') {
+        sh 'pip install ./dist/*.whl'
+        sh 'jupyter lab --ServerApp.token= --ServerApp.password= &'
+        sh 'cd ui-tests && jlpm install'
+        sh 'npx playwright test'
+    }
+
     stage('Artifacts') {
       steps {
         dir(extDir) {
