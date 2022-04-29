@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 
-# set -x
-
 RSTUDIO_DESKTOP_VERSION=$1
 
 # Change any + to -
@@ -27,7 +25,7 @@ AWS_S3_PREFIX="https://s3.amazonaws.com/rstudio-ide-build/"
 RSTUDIO_DESKTOP_SUFFIX=(
   "desktop/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
   "desktop/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
-  "desktop/debian9/x86_64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
+  "desktop/jammy/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
   "desktop/centos7/x86_64/rstudio-$RSTUDIO_DESKTOP_VERSION-x86_64.rpm"
   "desktop/rhel8/x86_64/rstudio-$RSTUDIO_DESKTOP_VERSION-x86_64.rpm"
 )
@@ -35,7 +33,7 @@ RSTUDIO_DESKTOP_SUFFIX=(
 RSTUDIO_REPO=(
   "rstudio/beta/ubuntu/bionic"
   "rstudio/beta/ubuntu/focal"
-  "rstudio/beta/debian/stretch"
+  "rstudio/beta/ubuntu/jammy"
   "rstudio/beta/el/7"
   "rstudio/beta/el/8"
 )
