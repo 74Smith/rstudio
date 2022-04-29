@@ -1,0 +1,24 @@
+pipeline {
+    agent {
+        docker { 
+            image 'python:3.9-slim-buster'
+            args '-u root --privileged'
+        }
+    }
+    stages {
+        stage('Setup') {
+            steps {
+                sh 'pip install --upgrade cloudsmith-cli'
+            }
+        }
+        stage('Deploy') {
+            environment { 
+                CLOUDSMITH_API_KEY = credentials('cloudsmith_api_key') 
+            }
+            steps {
+                sh 'apt-get update && apt-get install -y wget'
+                sh 'cd scripts && ./private-repo-upload.sh $RSTUDIO_VERSION'
+            }
+        }
+    }
+}
