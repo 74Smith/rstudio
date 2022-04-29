@@ -260,11 +260,7 @@ inline core::json::Array getActiveSessions(
             if (pSession->label().empty())
             {
                // pre-1.4 behavior: follow working dir if no label
-               sessionJson["display_name"] = pSession->workingDir();
-            }
-            else
-            {
-               sessionJson["display_name"] = pSession->label();
+               pSession->setLabel(pSession->workingDir());
             }
          }
          else
@@ -274,11 +270,7 @@ inline core::json::Array getActiveSessions(
             if (pSession->label().empty())
             {
                // pre-1.4 behavior: follow project if no label
-               sessionJson["display_name"] = pSession->project();
-            }
-            else
-            {
-               sessionJson["display_name"] = pSession->label();
+               pSession->setLabel(pSession->project());
             }
          }
 
@@ -291,6 +283,7 @@ inline core::json::Array getActiveSessions(
          sessionJson["r_version_label"] = pSession->rVersionLabel();
          sessionJson["r_version_home"] = pSession->rVersionHome();
          sessionJson["label"] = pSession->label();
+         sessionJson["display_name"] = pSession->label();
          sessionJson["suspend_size"] = static_cast<boost::int64_t>(
                pSession->running() ? 0 : pSession->suspendSize());
          sessionJson["workbench"] = kWorkbenchRStudio;
