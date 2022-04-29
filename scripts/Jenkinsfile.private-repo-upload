@@ -1,28 +1,23 @@
 pipeline {
-    agent none
+    agent {
+        docker { 
+            image 'python:3.9-slim-buster'
+            args '-u root --privileged'
+        }
+    }
     stages {
-        stage('Upload to private repo') {
-            agent {
-                docker { 
-                    image 'python:3.9.12-alpine3.15'
-                    args '-u root --privileged'
-                }
+        stage('Setup') {
+            steps {
+                sh 'pip install --upgrade cloudsmith-cli'
             }
-            stage('Setup') {
-                steps {
-                    sh 'pip install --upgrade cloudsmith-cli'
-                    sh 'wget https://download2.rstudio.org/server/bionic/amd64/rstudio-server-$RSTUDIO_SERVER_VERSION-amd64.deb'
-                    sh 'wget https://download2.rstudio.org/server/centos7/x86_64/rstudio-server-rhel-$RSTUDIO_SERVER_VERSION-x86_64.rpm'
-                }
+        }
+        stage('Deploy') {
+            environment { 
+                CLOUDSMITH_API_KEY = credentials('cloudsmith_api_key') 
             }
-            stage('Deploy') {
-                environment { 
-                    CLOUDSMITH_API_KEY = credentials('cloudsmith_api_key') 
-                }
-                steps {
-                    sh 'cloudsmith push deb --dry-run rstudio/beta/ubuntu/bionic rstudio-server-$RSTUDIO_SERVER_VERSION-amd64.deb'
-                    sh 'cloudsmith push rpm --dry-run rstudio/beta/el/7 rstudio-server-rhel-$RSTUDIO_SERVER_VERSION-x86_64.rpm'
-                }
+            steps {
+                sh 'apt-get update && apt-get install -y wget'
+                sh 'cd scripts && ./private-repo-upload.sh $RSTUDIO_VERSION'
             }
         }
     }
