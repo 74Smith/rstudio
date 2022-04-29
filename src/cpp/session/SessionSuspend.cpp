@@ -515,8 +515,6 @@ void initFromResume()
    module_context::activeSession().setLastResumed();
    module_context::activeSession().setSuspensionTime(boost::posix_time::not_a_date_time);
 
-   module_context::activeSession().setActivityState(core::r_util::kActivityStateResuming, true); 
-
    s_timeoutState = kWaitingForTimeout;
 }
 
