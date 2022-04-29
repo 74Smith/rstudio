@@ -6,7 +6,8 @@
  */
 
 // default process names
-export const kShinyApp = 'Shiny App';
+export const kShinyApp = 'Shiny Project';
+export const kQuartoApp = 'Quarto Project';
 
 // constants for processing processes
 export const kCommandsToSkip: string[] = ['^$', 'rsession', 'code-server'];
