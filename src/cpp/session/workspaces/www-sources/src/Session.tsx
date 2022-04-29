@@ -248,17 +248,15 @@ export default function Session({
                 <span className="infoIcon bi-info-circle" />
                 <span className="actionTitle"> Info</span>
               </button>
-              { session.workbench === 'RStudio' && (
-                <button
-                  aria-label={ 'Rename ' + nameFormatted }
-                  className={ `action ${transitionClass}` }
-                  onClick={ handleOnRelabel }
-                  style={ { padding: '0px' } }
-                >
-                  <span className="infoIcon bi-pencil" />
-                  <span className="actionTitle"> Rename</span>
-                </button>
-              ) }
+              <button
+                aria-label={ 'Rename ' + nameFormatted }
+                className={ `action ${transitionClass}` }
+                onClick={ handleOnRelabel }
+                style={ { padding: '0px' } }
+              >
+                <span className="infoIcon bi-pencil" />
+                <span className="actionTitle"> Rename</span>
+              </button>
               { suspendResumeButton }
               <button
                 aria-label={ 'Quit ' + nameFormatted }

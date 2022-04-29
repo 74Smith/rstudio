@@ -662,7 +662,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["working_dir"] = jobWorkingDir;
          sessionJson["created"] = submissionTime;
          sessionJson["workbench"] = pSession->editor();
-         sessionJson["display_name"] = jobName;
+         sessionJson["display_name"] = pSession->label();
       }
 
       // add to sessions
