@@ -88,7 +88,7 @@ export default function SessionInfo({
           >
             <SessionDetails session={ session } />
           </Tab>
-          <Tab title="Launcher">
+          <Tab title="Jobs">
             { jobError && <span className="error">{ jobError }</span> }
             { jobs === null && <span className="loading">Loading jobs...</span> }
             { jobs !== null && <JobList jobs={ jobs } /> }
