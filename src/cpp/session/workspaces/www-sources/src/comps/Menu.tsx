@@ -6,6 +6,14 @@ import React, {
 import ReactDOM from 'react-dom';
 import './Menu.css';
 
+const menuLayer = document.createElement('div');
+menuLayer.className = 'menu-layer';
+document.body.appendChild(menuLayer);
+
+const setLayerVisible = (show = true) => {
+  menuLayer.classList.toggle('visible', show);
+};
+
 export interface IMenuProps {
   nodeRef: React.RefObject<HTMLElement>;
   className?: string;
@@ -30,25 +38,24 @@ export default function FloatingMenu({
   nodeRef,
   className,
   children,
-  visible: propsVisible = false,
+  visible = false,
   onSetActive,
   onDismiss,
   active: propsActive,
   modal = true
-}: IMenuProps): JSX.Element | null {
+}: IMenuProps): JSX.Element {
 
-  const [ menuVisible, setMenuVisible ] = useState(false);
+  const [ menuVisible, setMenuVisible ] = useState(visible);
   const [ active, setActive ] = useState(propsActive || '');
   const [ pos, setPos ] = useState([ 0, 0 ]);
 
   const mainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!mainRef.current || !nodeRef.current) { return; }
-
     const noVisibility = () => {
       onDismiss?.(active);
       setMenuVisible(false);
+      setLayerVisible(false);
     };
 
     const onKeyUp = (evt: KeyboardEvent) => {
@@ -57,36 +64,48 @@ export default function FloatingMenu({
       }
     };
 
+    const onClick = (evt: MouseEvent) => {
+      if (evt.target === menuLayer) {
+        noVisibility();
+      }
+    };
+
     const onResize = () => {
       setPos(reposition(nodeRef, mainRef));
     };
 
-    if (propsVisible) {
+    if (menuVisible) {
       window.addEventListener('keyup', onKeyUp);
       window.addEventListener('resize', onResize);
+      menuLayer.addEventListener('click', onClick);
     } else {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
+      menuLayer.removeEventListener('click', onClick);
     }
 
+    setLayerVisible(menuVisible);
     setPos(reposition(nodeRef, mainRef));
-    setMenuVisible(propsVisible);
 
     return () => {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
+      menuLayer.removeEventListener('click', onClick);
     };
 
-  }, [ propsVisible, active, onDismiss, nodeRef, mainRef ]);
+  }, [ menuVisible, active, onDismiss, nodeRef, mainRef ]);
+
+  useEffect(() => {
+    setMenuVisible(visible);
+  }, [ visible ]);
 
   useEffect(() => {
     setActive(propsActive || '');
   }, [ propsActive ]);
-
-  const handleOnClick = () => {
-    onDismiss?.(active);
-    setMenuVisible(false);
-  };
+  
+  useEffect(() => {
+    menuLayer.classList.toggle('modal', modal);
+  }, [ modal ]);
 
   const handleOnSelect = (
     index: string,
@@ -100,36 +119,31 @@ export default function FloatingMenu({
     };
   };
 
-  return !propsVisible ? null : ReactDOM.createPortal(
-    <div 
-      className={ `menu-layer visible${ modal ? ' modal' : ''}` }
-      onClick={ handleOnClick }
+  return ReactDOM.createPortal(
+    <div
+      style={ { left: `${pos[0]}px`, top: `${pos[1]}px` } }
+      className={ `floating-menu${menuVisible ? ' menu-visible' : ''}` }
+      ref={ mainRef }
     >
-      <div
-        style={ { left: `${pos[0]}px`, top: `${pos[1]}px` } }
-        className={ `floating-menu${menuVisible ? ' menu-visible' : ''}` }
-        ref={ mainRef }
+      <ul
+        className={ className }
+        role="menu"
+        aria-expanded={ menuVisible }
       >
-        <ul
-          className={ className }
-          role="menu"
-          aria-expanded={ menuVisible }
-        >
-          {
-            children ? React.Children.map(children, child => {
-              const isActive = child.props.index === active;
-              return React.cloneElement(child, { 
-                ...child.props,
-                className: `menu-item${child.props.className ? ' ' + child.props.className : ''}`,
-                active: isActive,
-                onClick: handleOnSelect(child.props.index, child.props.onClick)
-              });
-            }) : null 
-          }
-        </ul>
-      </div>
+        {
+          children ? React.Children.map(children, child => {
+            const isActive = child.props.index === active;
+            return React.cloneElement(child, { 
+              ...child.props,
+              className: `menu-item${child.props.className ? ' ' + child.props.className : ''}`,
+              active: isActive,
+              onClick: handleOnSelect(child.props.index, child.props.onClick)
+            });
+          }) : null 
+        }
+      </ul>
     </div>,
-    document.body
+    menuLayer
   );
 }
 

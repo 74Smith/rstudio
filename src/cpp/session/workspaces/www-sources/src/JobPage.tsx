@@ -25,7 +25,7 @@ import JobDetails from './JobDetails';
 import JobOutput from './JobOutput';
 import JobResources from './JobResources';
 import LoadSpinner from './LoadSpinner';
-import HomepageClient from './client/HomepageClient';
+import Model from './client/Model';
 import { Alerts, error as alertError } from './Alerts';
 
 interface IJobPageState {
@@ -42,12 +42,12 @@ interface IJobPageProps {
  * JobPage is the top-level component for the job details page.
  */
 class JobPage extends React.Component <IJobPageProps, IJobPageState> {
-   private model: HomepageClient;
+   private model: Model;
    private output: React.RefObject<JobOutput>;
 
    constructor(props: IJobPageProps) {
      super(props);
-     this.model = new HomepageClient();
+     this.model = new Model();
      this.output = React.createRef<JobOutput>();
 
      this.state = {

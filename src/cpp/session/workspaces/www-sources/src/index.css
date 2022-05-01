@@ -213,6 +213,17 @@ h3.task-header
     margin-left: 5px;
 }
 
+.new-session
+{
+    height: 20px;
+    border-radius: 5px;
+    box-shadow:none;
+    background-color: #f1f2f6;
+    margin-left: 15px;
+    margin-right: 15px;
+    border: 0;
+}
+
 .task-tools
 {
     height: 20px;
@@ -445,7 +456,6 @@ input[type="checkbox"].task-checkbox
 .transitioning {
     opacity: 0.5;
     transition: opacity 0.5s ease-out;
-    pointer-events: none;
 }
 
 .job-details .task {

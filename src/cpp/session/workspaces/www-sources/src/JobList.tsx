@@ -14,47 +14,23 @@
  */
 
 import { IJob } from './client/Interface';
-import React, { useCallback } from 'react';
+import React from 'react';
 
 import JobDetails from './JobDetails';
 
 interface IJobListProps {
    jobs: IJob[];
-   focus?: IJob;
 }
 
-export default function JobList({
-  jobs,
-  focus
-} :IJobListProps): JSX.Element {
+export default class Session extends React.Component<IJobListProps> {
+  constructor(props: IJobListProps) {
+    super(props);
+  }
 
-  const onRef = useCallback((el: HTMLDivElement | null) => {
-    if (!el || !focus) { return; }
-
-    const targetJob = jobs.find(job => job.id === focus.id); 
-    if (!targetJob) { return; }
-
-    const targetListElement = el.querySelector(`[data-job-id="${targetJob.id}"]`) as HTMLDivElement;
-    if (!targetListElement) { return; }
-
-    el.scrollTo({ top: targetListElement.offsetTop - 22, behavior: 'smooth' });
-  }, [ focus, jobs ]);
-
-  return <div 
-    ref={ onRef }
-    className="job-list"
-    style={ {
-      minHeight: 128,
-      maxHeight: 'calc(100vh - 512px)',
-      overflow: 'auto'
-    } }
-  >
-    { jobs.map(job => {
-      return <JobDetails 
-        key={ job.id } 
-        job={ job } 
-        embedded={ true } 
-      />;
-    }) } 
-  </div>;
+  public render() {
+    const jobs = this.props.jobs.map((j: IJob): JSX.Element => {
+      return <JobDetails key={ j.id } job={ j } embedded={ true } />;
+    });
+    return <div className="job-list">{ jobs }</div>;
+  }
 }

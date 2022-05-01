@@ -27,28 +27,22 @@ import Job from './Job';
 import LaunchModal from './LaunchModal';
 import SessionInfo, { ISessionInfoProps } from './SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
-import HomepageClient, { 
-  LoadModelEvent,
-  FoundAbnormalExitsEvent,
-  SetPendingAutoJoinEvent,
-  LongStateEvent
-} from './client/HomepageClient';
+import Model, { LoadModelEvent, FoundAbnormalExitsEvent } from './client/Model';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
 import Session from './Session';
 import SessionTutorial from './SessionTutorial';
-import { Alerts, error as alertError, warn as alertWarn } from './Alerts';
+import { Alerts, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
 import { showAbnormalExitsAlert } from './AbnormalExits';
-import { showAutoJoinAlert } from './AutoJoinSession';
-import { ISessionState, sessionStatus } from './client/Status';
-import { navigate } from './client/Navigation';
 
 interface IHomepageProps {
    display: DisplayModel;
-   remote: HomepageClient;
+   remote: Model;
+   transitioning: string[];
+   onTransition: (sessionIds: string[]) => void;
    resumeSession: string | null;
    projectId: string | null;
 }
@@ -64,13 +58,15 @@ interface IHomepageState {
 interface ISessionMap {
    id: string;
    isR: boolean;
-   status: ISessionState;
+   status: string;
    label: string;
 }
 
 const OpenFilesWarning =
    'All of the open files in the sessions will be closed without saving ' +
    'and, if applicable, any global environment data will be lost.';
+
+const suspendDebounceMills = 45 * 1000; // debounce suspending session states
 
 function onError(error: string) {
   alertError('Warning', error);
@@ -122,46 +118,39 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        const jobs = (evt as FoundAbnormalExitsEvent).jobs;
        showAbnormalExitsAlert(this.props.remote, jobs);
      });
-
-     props.remote.addEventListener('set-pending-auto-join', evt => {
-       const newSession = (evt as SetPendingAutoJoinEvent).newSession;
-       showAutoJoinAlert(this.props.remote, newSession);
-     });
-
-     props.remote.addEventListener('long-state', evt => {
-       const session = (evt as LongStateEvent).session;
-       alertWarn(
-         'Long processing time',
-         `${session?.display_name ? `"${session.display_name}"` : 'A session' } has spent an unusually long time changing states.`
-       );
-     });
    }
 
    private getSessionIDs(sessions = this.state.sessions): ISessionMap[] {
+     const model = this.props.display.model;
+     const now = new Date().getTime();
      return sessions.map(session => {
+       const suspending = !!this.state.suspending[session.id] && this.state.suspending[session.id] > now;
        return {
          id: session.id,
          isR: this.getIsRSession(session),
          label: session.label,
-         status: sessionStatus(session)
+         status: Session.sessionStatus(model.launcher_sessions, session, suspending)
        };
      }); 
    }
 
    public getSessionComponent(session: ISession) {
      const model = this.props.display.model;
-     const lastUserAction = this.props.remote.getLastUserAction(session.id);
+     const now = new Date().getTime();
+     const suspending = !!this.state.suspending[session.id] && this.state.suspending[session.id] > now;
+     const transitioning = this.props.transitioning.findIndex(c => c === session.id) >= 0;
      const [ sessionID ] = this.getSessionIDs([ session ]);
      const onRelabel = () => this.relabelSession(sessionID);
      const onSuspend = () => this.suspendSessions([ sessionID ]);
      const quit = () => this.shutdownSessions([ sessionID ]);
      const nav = (session: ISession, newTab?: boolean) => this.navigateSession(session, newTab);
-     const info = (session: ISession, job?: IJob) => this.showSessionInfo(session, job);
+     const info = () => this.sessionInfo(session);
      return (
        <Session
          session={ session }
          key={ session.id }
-         lastUserAction={ lastUserAction }
+         transitioning={ transitioning }
+         suspending={ suspending }
          remote={ this.props.remote }
          launcher={ model.launcher_sessions }
          onQuit={ quit }
@@ -173,9 +162,13 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      );
    }
 
-   public setJobShow(evt: React.ChangeEvent<HTMLInputElement>) {
+   public setJobShow(e: React.MouseEvent<HTMLInputElement>) {
+     if (e.currentTarget.value === this.state.jobShow) {
+       return;
+     }
+
      this.setState({
-       jobShow: evt.currentTarget.value
+       jobShow: e.currentTarget.value
      });
    }
 
@@ -205,18 +198,18 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        return <Project project={ p } key={ p.id } onNavigate={ navProj } />;
      });
 
-     const sortedActiveJobs = model.active_jobs.sort((a, b) => {
-       return new Date(b.submissionTime).getTime() - new Date(a.submissionTime).getTime();
+     const sortedActiveJobs = model.active_jobs.sort((x, y) => {
+       return new Date(y.submissionTime).getTime() - new Date(x.submissionTime).getTime();
      });
-     const activeJobs = sortedActiveJobs.map(job => {
-       return <Job job={ job } key={ job.id } />;
+     const activeJobs = sortedActiveJobs.map((j: IJob): JSX.Element => {
+       return <Job job={ j } key={ j.id } />;
      });
 
-     const sortedCompletedJob = model.completed_jobs.sort((a, b) => {
-       return new Date(b.submissionTime).getTime() - new Date(a.submissionTime).getTime();
+     const sortedCompletedJob = model.completed_jobs.sort((x, y) => {
+       return new Date(y.submissionTime).getTime() - new Date(x.submissionTime).getTime();
      });
-     const completedJobs = sortedCompletedJob.map(job => {
-       return <Job job={ job } key={ job.id } />;
+     const completedJobs = sortedCompletedJob.map((j: IJob): JSX.Element => {
+       return <Job job={ j } key={ j.id } />;
      });
 
      // in launcher mode, only enable click-to-open for published content if we have a live session
@@ -400,7 +393,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              type="radio"
              name="jobsradio"
              value="current"
-             onChange={ this.setJobShow }
+             onClick={ this.setJobShow }
              checked={ this.state.jobShow === 'current' }
            />
            <label
@@ -416,7 +409,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              type="radio"
              name="jobsradio"
              value="completed"
-             onChange={ this.setJobShow }
+             onClick={ this.setJobShow }
              checked={ this.state.jobShow === 'completed' }
            />
            <label
@@ -490,7 +483,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      );
 
      if (projects.length < 1 && !this.props.display.model.launcher_sessions) {
-       const newProjectLambda = () => { navigate(model.new_project_url); };
+       const newProjectLambda = () => { window.location.assign(model.new_project_url); };
        projects.push(
          <a key="new-project" href="#" onClick={ newProjectLambda }>
            <ProjectTutorial />
@@ -523,7 +516,8 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          s => s.id === this.props.resumeSession
        );
        if (typeof session !== 'undefined') {
-         setTimeout(() => this.navigateSession(session), 500);
+         const sessionCapture = session;
+         setTimeout(() => this.navigateSession(sessionCapture), 500);
        } else {
          // no such session exists (it is not suspended or killed), but we were told to resume the session
          // this can happen if the user attempts to jump directly to a session link - in this case,
@@ -606,8 +600,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
    public relabelSession(session: ISessionMap) {
      const dismiss = (accepted: boolean, checked: boolean, prompt: string) => {
-       checked;
-
        // ignore if canceled
        this.setState({ modalProps: { ...modalProps, visible: false } });
        if (!accepted) {
@@ -692,13 +684,13 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          );
        } else if (operation === 'suspend') {
          // check to see if all the sessions passed in are suspended, if so, do nothing
-         let allSuspended = true;
-         sessions.forEach(session => {
-           if (session.status.name !== 'Suspended') {
-             allSuspended = false;
+         let allSusp = true;
+         sessions.forEach(s => {
+           if (s.status !== 'suspended') {
+             allSusp = false;
            }
          });
-         if (allSuspended) {
+         if (allSusp) {
            return;
          }
 
@@ -733,7 +725,9 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      this.props.remote.relabelSession(
        id,
        label,
-       () => { return; },
+       () => {
+         this.props.onTransition([ id ]);
+       },
        (error: string) => {
          alertError('Relabel Warning', `Could not label the session. \n${error}`);
        }
@@ -744,7 +738,29 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      this.props.remote.performSessionOp(
        operation,
        ids,
-       () => { return; },
+       () => {
+         // tracking suspending sessions for status debouncing
+         if (operation === 'suspend') {
+           const mills = new Date().getTime() + suspendDebounceMills;
+           const sus = { ...this.state.suspending };
+           for (const id of ids) {
+             sus[id] = mills;
+           }
+           this.setState({ suspending: sus });
+
+           // clear all suspending session tracking after time has elapsed
+           setTimeout(() => {
+             const stateSus = { ...this.state.suspending };
+             for (const id of ids) {
+               stateSus[id] = null;
+             }
+             this.setState({ suspending: stateSus });
+           }, suspendDebounceMills);
+         }
+
+         this.props.onTransition(ids);
+         return;
+       },
        (error: string) => {
          const verbFormal = verb[0].toUpperCase + verb.slice(1).toLowerCase();
          alertError(`${verbFormal} Warning`, `Could not ${verb} the session(s). \n${error}`);
@@ -771,7 +787,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      return !session.workbench || session.workbench === 'RStudio';
    }
 
-   private navigateSession(session: ISession, newTab = true): void {
+   private navigateSession(session: ISession, newTab =  false): void {
      // In the case of RStudio sessions we need to check whether
      // the session needs to be resumed
      if (session.workbench === 'RStudio' && this.props.display.model.launcher_sessions) {
@@ -785,8 +801,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              this.launchModal?.current?.resumeSession(session);
            } else if (session.url) {
              // open the session otherwise 
-             this.props.remote.markNewSessionUsed(session.id);
-             navigate(session.url, newTab);
+             if (newTab) {
+               window.open(session.url, '_blank');
+             } else {
+               window.location.assign(session.url);
+             }
            }
          },
          (error: string) => {
@@ -796,19 +815,21 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      } else if (session.url) {
        // non-launcher sessions don't have a "resume" function, so just
        // navigate directly to the url. This includes VSCode and Jupyter
-       this.props.remote.markNewSessionUsed(session.id);
-       navigate(session.url, newTab);
+       if (newTab) {
+         window.open(session.url, '_blank');
+       } else {
+         window.location.assign(session.url);
+       }
      } else if (!session.url) {
        alertError('Session Navigation Error', `Session "${session.display_name}" does not have a url.`);
      }
    }
 
-   private showSessionInfo(session: ISession, job?: IJob) {
+   private sessionInfo(session: ISession) {
      this.setState({ sessionInfoProps: { 
        ...this.state.sessionInfoProps,
        visible: true,
-       session,
-       job
+       session
      } });
    }
 

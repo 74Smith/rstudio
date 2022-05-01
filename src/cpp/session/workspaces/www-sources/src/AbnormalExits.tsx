@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import alert from './Alerts';
 
 import Modal, { IModalProps } from './comps/Modal';
-import HomepageClient from './client/HomepageClient';
+import HomepageClient from 'client/Model';
 
 interface IAbnormalExitsProps extends IModalProps {
   client: HomepageClient

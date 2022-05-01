@@ -5,7 +5,7 @@ import { promises as fsp, createReadStream } from 'fs';
 import path from 'path';
 import React from 'react';
 import DisplayModel from './client/DisplayModel';
-import { OfflineModel } from './client/HomepageClient';
+import { OfflineModel } from './client/Model';
 import { IModel } from './client/Interface';
 import loadTestModels from './client/TestModelLoader';
 import LaunchModal from './LaunchModal';

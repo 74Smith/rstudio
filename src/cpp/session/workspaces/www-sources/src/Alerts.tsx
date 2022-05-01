@@ -28,7 +28,6 @@ export interface IAlertProps {
    onDismiss?: (hash: string) => void;
    dismissText?: string;
    type?: AlertType;
-   hideCancel?: boolean;
 }
 
 const alerts = new Map<string, IAlertProps>();
@@ -68,7 +67,6 @@ function Alert({
   description,
   hash,
   onDismiss,
-  hideCancel = false,
   type = 'warn',
   dismissText = 'Dismiss'
 }: IAlertPropsInternal): JSX.Element {
@@ -99,20 +97,18 @@ function Alert({
           { children }
           <div className="bottom-bar">
             { actions ? actions : null }
-            { hideCancel ? null :
-              <button 
-                className="dismiss btn-primary"
-                onClick={ () => {
-                  setShow(false);
-                  setTimeout(() => {
-                    dismissAlert(hash);
-                  }, 500);
-                  onDismiss?.(hash);
-                } }
-              >
-                { dismissText }
-              </button>
-            }
+            <button 
+              className="dismiss btn-primary"
+              onClick={ () => {
+                setShow(false);
+                setTimeout(() => {
+                  dismissAlert(hash);
+                }, 500);
+                onDismiss?.(hash);
+              } }
+            >
+              { dismissText }
+            </button>
           </div>
         </div>
       </div>

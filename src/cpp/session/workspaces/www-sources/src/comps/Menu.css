@@ -40,6 +40,7 @@ div.round-icon-button::before {
   align-items: center;
 }
 
+
 div.floating-menu {
   position: absolute;
   opacity: 0;

@@ -82,37 +82,35 @@ const job2: IJob = {
 job2.formatted.set('submissionTime', '1:30 PM');
 
 const session1: ISession = {
-  activity_state: '',
-  last_state_updated: 0,
-  created: 1544221517472.000,
-  display_name: '~',
-  executing: false,
-  id: '7e3556d7',
-  job_name: '',
-  label: '',
-  last_used: 1544221519852.000,
-  launch_parameters: {
-    cluster: 'Local',
-    container_image: '',
-    name: 'R Session',
-    placement_constraints: [
+  'created' : 1544221517472.000,
+  'display_name' : '~',
+  'executing' : false,
+  'id' : '7e3556d7',
+  'job_name': '',
+  'label' : '',
+  'last_used' : 1544221519852.000,
+  'launch_parameters' : {
+    'cluster' : 'Local',
+    'container_image' : '',
+    'name' : 'R Session',
+    'placement_constraints' : [
     ],
-    queues: [
+    'queues' : [
     ],
-    resource_limits: [
+    'resource_limits' : [
     ],
-    default_image: '',
-    container_images: []
+    'default_image': '',
+    'container_images': []
   },
-  project_id: 'none',
-  r_version: '3.2.3',
-  r_version_home: '/usr/lib/R',
-  r_version_label: '',
-  running: true,
-  suspend_size: 0,
-  url: 'http://localhost:8787/s/d5de8cfc78a317e3556d7/',
-  workbench: 'RStudio',
-  working_dir: '~',
+  'project_id' : 'none',
+  'r_version' : '3.2.3',
+  'r_version_home' : '/usr/lib/R',
+  'r_version_label' : '',
+  'running' : true,
+  'suspend_size' : 0,
+  'url' : 'http://localhost:8787/s/d5de8cfc78a317e3556d7/',
+  'workbench': 'RStudio',
+  'working_dir' : '~',
   pending: false,
   jobs: [],
   job_status: '',
@@ -160,8 +158,6 @@ const exampleModel: IModel = {
   workbenches: []
 };
 
-
-
 test('transform models correctly', () => {
   const model = new DisplayModel(exampleModel);
 
@@ -179,4 +175,5 @@ test('transform models correctly', () => {
   // without control over locale, we can only check that the string length is greater than something
   expect((session.formatted.get('last_used') as string).length).toBeGreaterThan(1);
 });
+
 

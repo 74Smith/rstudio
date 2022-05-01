@@ -17,7 +17,7 @@ import React from 'react';
 import SessionInfo  from './SessionInfo';
 
 import { IModel } from './client/Interface';
-import { OfflineModel } from './client/HomepageClient';
+import { OfflineModel } from './client/Model';
 
 import loadTestModels from './client/TestModelLoader';
 

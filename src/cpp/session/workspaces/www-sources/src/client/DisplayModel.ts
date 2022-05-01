@@ -15,13 +15,13 @@
 
 import { 
   IJob,
+  IJobStatusUpdate,
   IModel,
   IRecentProject,
   ISession,
   Primitive 
 } from './Interface';
 import Formatter from './Formatter';
-import HomepageClient from './HomepageClient';
 
 export default class DisplayModel extends EventTarget {
 
@@ -30,12 +30,10 @@ export default class DisplayModel extends EventTarget {
    private static readonly SessionNameTag = 'rstudio-r-session-name';
 
    public model: IModel;
-   public remote?: HomepageClient;
 
-   constructor(rawModel: IModel, remote?: HomepageClient) {
+   constructor(rawModel: IModel) {
      super();
-     this.remote = remote;
-     const model = rawModel as IModel;
+     const model: IModel = rawModel as IModel;
 
      // merge shared projects with MRU projects
      for (const project of model.shared_projects) {
@@ -189,11 +187,6 @@ export default class DisplayModel extends EventTarget {
        });
      }
 
-     for (const session of model.sessions) {
-       if (!session.jobs) { continue; }
-       session.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
-     }
-
      // sort jobs into active/completed
      this.sortJobs(model);
 
@@ -262,7 +255,8 @@ export default class DisplayModel extends EventTarget {
              session.jobs = [];
            }
            session.jobs.push(job);
-         } else if (tag.substr(0, DisplayModel.SessionNameTag.length) === DisplayModel.SessionNameTag) {
+         } else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
+               DisplayModel.SessionNameTag) {
            // record the name of the job
            jobName = tag.substr(DisplayModel.SessionNameTag.length + 1);
          }
@@ -291,6 +285,58 @@ export default class DisplayModel extends EventTarget {
        }
      }
      return false;
+   }
+
+   /**
+    * Given a job status update, update the model to incorporate the job's new status (including the
+    * status of any associated session.
+    *
+    * Returns the session ID updated, if any.
+    */
+   public updateJobStatus(update: IJobStatusUpdate): string | null {
+     let updatedSession: string | null = null;
+     let dirty = false;
+
+     // Update the status of any session associated with this job
+     for (const session of this.model.sessions) {
+       if (session.job_id === update.jobId) {
+         if (session.job_status !== update.status) {
+           session.job_status = update.status;
+
+           // Update running status from job status
+           if (update.status === 'Running') {
+             // When a session transitions to the running state, mark it as running; actual
+             // execution status will need to be loaded in our next full refresh
+             session.running = true;
+           } 
+           updatedSession = session.id;
+         }
+         break;
+       }
+     }
+
+     // update the job itself
+     for (const job of this.model.jobs) {
+       if (job.id === update.jobId) {
+         if (job.status !== update.status) {
+           job.status = update.status;
+           dirty = true;
+         }
+         if (job.statusMessage !== update.statusMessage) {
+           job.statusMessage = update.statusMessage;
+           dirty = true;
+         }
+         break;
+       }
+     }
+
+     // re-sort the jobs if we dirtied the model; (we might need to make an active job completed or
+     // vice versa)
+     if (dirty) {
+       this.sortJobs(this.model);
+     }
+
+     return updatedSession;
    }
 
    /**
@@ -345,25 +391,10 @@ export default class DisplayModel extends EventTarget {
 
      // Tests a name for uniqueness
      const isUnique = (name: string) => {
-       // check existing sessions loaded in the model
        for (const session of this.model.sessions) {
          if (name === session.display_name ||
-             name === session.formatted.get('display_name') ||
-             name === session.label) {
-           return false;
-         }
-       }
-       // check pending sessions queued for launch
-       const lastUserActions = this.remote?.getLastUserActions();
-       if (!lastUserActions?.size) { return true; }
-
-       const canon = (str: string) => {
-         return str.toLowerCase().replace(/\W/g, '');
-       };
-
-       for (const pendingSession of lastUserActions.values()) {
-         if (pendingSession.sessionName &&
-             canon(name) === canon(pendingSession.sessionName)) {
+                   name === session.formatted.get('display_name') ||
+                   name === session.label) {
            return false;
          }
        }

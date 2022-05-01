@@ -18,13 +18,13 @@
 import { IRecentProject, ISession } from './client/Interface';
 import React from 'react';
 import DisplayModel from './client/DisplayModel';
-import HomepageClient from './client/HomepageClient';
+import Model from './client/Model';
 import Modal, { IModalProps } from './comps/Modal';
 import SessionLauncher from './client/SessionLauncher';
 import { error as alertError } from './Alerts';
 
 export interface ILaunchModalProps extends IModalProps {
-  remote: HomepageClient;
+  remote: Model;
   display: DisplayModel;
   hideCancel: boolean;
   forceNav: boolean;

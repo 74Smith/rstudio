@@ -17,7 +17,7 @@ import React from 'react';
 import App from './App';
 
 import { IModel } from 'client/Interface';
-import { FoundAbnormalExitsEvent, OfflineModel } from './client/HomepageClient';
+import { FoundAbnormalExitsEvent, OfflineModel } from './client/Model';
 import Formatter from './client/Formatter';
 
 import loadTestModels from './client/TestModelLoader';
@@ -27,15 +27,13 @@ import userEvent from '@testing-library/user-event';
 import { act } from 'react-dom/test-utils';
 import '@testing-library/jest-dom';
 
-import { navigate } from './client/Navigation';
-jest.mock('./client/Navigation');
-
 // disable the artificial auth and online tests for now. They will be used later
 // import artificialAuth, { AuthResult, teardown } from './client/artificial_auth';
 // import DisplayModel from 'client/DisplayModel';
 
 const modelData: IModel[] = [];
 // let authResult: AuthResult;
+
 
 beforeAll(async () => {
   // jest.useFakeTimers();
@@ -55,72 +53,67 @@ afterAll(async () => {
   // await teardown();
 });
 
-beforeEach(() => {
-  jest.resetAllMocks();
-});
-
 test('render full app with launcher model', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
-    try {
-      const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
 
-      // this model should only ever have one single session
-      expect(output.queryAllByText('RStudio Session').length).toBe(1);
+    // this model should only ever have one single session
+    expect(output.queryAllByText('RStudio Session').length).toBe(1);
 
-      // check that the session has rendered all the elements that it needs to
-      // created date
-      let matchString = `created: ${new Formatter().formatTime()(modelData[0].sessions[0].created)}`;
-      const submissionTimeLabel = output.getByText(matchString);
-      expect(submissionTimeLabel).toBeTruthy();
+    // check that the session has rendered all the elements that it needs to
+    // created date
+    let matchString = `created: ${new Formatter().formatTime()(modelData[0].sessions[0].created)}`;
+    const submissionTimeLabel = output.getByText(matchString);
+    expect(submissionTimeLabel).toBeTruthy();
 
-      // check that the output is actually the date string we expected, and not
-      // just whatever the formatter has produced.
-      // this might fail based on locale...
-      expect(submissionTimeLabel.textContent === 'created: 11/12/2021' ||
-             submissionTimeLabel.textContent === 'created: 12/11/2021').toBeTruthy();
+    // check that the output is actually the date string we expected, and not
+    // just whatever the formatter has produced.
+    // this might fail based on locale...
+    expect(submissionTimeLabel.textContent === 'created: 11/12/2021' ||
+           submissionTimeLabel.textContent === 'created: 12/11/2021').toBeTruthy();
 
-      // last-used date
-      matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;
-      expect(output.getByText(matchString)).toBeTruthy();
+    // last-used date
+    matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;
+    expect(output.getByText(matchString)).toBeTruthy();
 
-      // session should render with a "Suspend" button as well
-      // this done with a query selector approach because "suspend" appears multiple times,
-      // and we need to be specific
-      expect(output.container.querySelector('button[aria-label="Suspend RStudio Session"] > span.actionTitle')?.textContent).toMatch(/Suspend/);
+    // session should be idle
+    expect(output.getByText('idle')).toBeTruthy();
 
-      const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
-      // session should render with an "Info" button
-      expect(infoButton).toBeTruthy();
+    // session should render with a "Suspend" button as well
+    // this done with a query selector approach because "suspend" appears multiple times,
+    // and we need to be specific
+    expect(output.container.querySelector('button[aria-label="Suspend RStudio Session"] > span.actionTitle')?.textContent).toMatch(/Suspend/);
 
-      if (infoButton) {
+    const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
+    // session should render with an "Info" button
+    expect(infoButton).toBeTruthy();
+    
+    if (infoButton) {
 
-        model.addEventListener('get-jobs', () => {
-          // testing the session info is performed a later test,
-          // this is here simply to check that it opens the modal correctly
-          //
-          // this listener is required because the session info will check
-          // for jobs, so the test model mocks a response -- however, it's still
-          // considered asynchronous, so we have to wait for the event to fire
-          setTimeout(() => {
-            try {
-              const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
-              expect(h4?.textContent).toBe('RStudio Session');
-              done();
-            } catch (err) {
-              done(err);
-            }
-          }, 300);
-        });
+      model.addEventListener('get-jobs', () => {
+        // testing the session info is performed a later test,
+        // this is here simply to check that it opens the modal correctly
+        //
+        // this listener is required because the session info will check
+        // for jobs, so the test model mocks a response -- however, it's still
+        // considered asynchronous, so we have to wait for the event to fire
+        setTimeout(() => {
+          try {
+            const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
+            expect(h4?.textContent).toBe('RStudio Session');
+            done();
+          } catch (err) {
+            done(err);
+          }
+        }, 300);
+      });
 
-        act(() => {
-          userEvent.click(infoButton);
-        });
-      } else {
-        done(Error('info button not found'));
-      }
-    } catch (err) {
-      done(err);
+      act(() => {
+        userEvent.click(infoButton);
+      });
+    } else {
+      done(Error('info button not found'));
     }
   };
   model.beginPoll(callback);
@@ -169,6 +162,11 @@ test('test that suspended, non-launcher R sessions will navigate the window when
   // listen for a window navigation attempt when the user clicks on the session
   // information.
   const model = new OfflineModel('', modelData[1]);
+  Object.defineProperty(window, 'location', {
+    value: {
+      assign: jest.fn()
+    }
+  });
   const callback = async () => {
     const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
 
@@ -182,7 +180,7 @@ test('test that suspended, non-launcher R sessions will navigate the window when
     fireEvent.click(sessionItem);
    
     try {
-      expect(navigate).toHaveBeenCalledWith(modelData[1].sessions[0].url, expect.anything());
+      expect(window.location.assign).toHaveBeenCalledWith(modelData[1].sessions[0].url);
     } catch (err) {
       done(err);
       return;
@@ -198,7 +196,14 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
   // resuming. They should simply attempt to navigate to the url when clicked
   // without displaying any kind of resume dialog
   const model = new OfflineModel('', modelData[2]);
+  Object.defineProperty(window, 'location', {
+  });
   Object.defineProperties(window, {
+    location: {
+      value: {
+        assign: jest.fn()
+      }
+    },
     launcherUi: {
       value: jest.fn()
     },
@@ -223,7 +228,7 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
     fireEvent.click(sessionItem);
    
     try {
-      expect(navigate).toHaveBeenCalledWith(modelData[2].sessions[1].url, expect.anything());
+      expect(window.location.assign).toHaveBeenCalledWith(modelData[2].sessions[1].url);
     } catch (err) {
       done(err);
       return;
@@ -244,7 +249,7 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
     });
 
     try {
-      expect(navigate).not.toHaveBeenCalledWith(modelData[2].sessions[0].url);
+      expect(window.location.assign).not.toHaveBeenCalledWith(modelData[2].sessions[0].url);
 
       // check that the modal for Resume Session was opened
       const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');

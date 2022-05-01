@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { IModel } from 'client/Interface';
-import { OfflineModel } from './client/HomepageClient';
+import { OfflineModel } from './client/Model';
 
 import loadTestModels from './client/TestModelLoader';
 
@@ -36,6 +36,8 @@ test('test that title link can be clicked and causes a navigation, middle click 
       const output = render(<Session
         session={ session }
         key={ session.id }
+        transitioning={ false }
+        suspending={ false }
         remote={ model }
         launcher={ true }
         onQuit={ onQuit }

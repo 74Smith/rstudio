@@ -16,8 +16,6 @@
 import { IJob } from './client/Interface';
 import React from 'react';
 import { getTruncatedString } from './utils';
-import { jobStatus } from './client/Status';
-import StatusIndicator from './StatusIndicator';
 
 interface IJobProps {
    job: IJob;
@@ -32,8 +30,6 @@ export default class Job extends React.Component<IJobProps> {
   public render() {
     const job = this.props.job;
     const truncName = getTruncatedString(job.name);
-
-    const status = jobStatus(job);
 
     return (
       <div
@@ -52,7 +48,9 @@ export default class Job extends React.Component<IJobProps> {
 
           <div className="itemMeta">
             <div className="itemInfo">
-              <StatusIndicator status={ status }/>
+              <div className={ `status-tag ${job.status.toLowerCase()}` }>
+                <span className="uppercased">{ job.status }</span>
+              </div>
             </div>
 
             <div className="itemInfo">

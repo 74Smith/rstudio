@@ -18,12 +18,14 @@ import React from 'react';
 import CSSLoader from './CSSLoader';
 import DisplayModel from './client/DisplayModel';
 import LaunchModal from './LaunchModal';
-import HomepageClient from './client/HomepageClient';
+import Model from './client/Model';
 import { Alerts, error as alertError } from './Alerts';
 
 interface IRdpLaunchProps {
    display: DisplayModel;
-   remote: HomepageClient;
+   remote: Model;
+   transitioning: string[];
+   onTransition: (sessionIds: string[]) => void;
 }
 
 function onError(error: string) {

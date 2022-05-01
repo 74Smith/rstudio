@@ -1,5 +1,4 @@
 const path = require('path')
-const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin')
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const { DefinePlugin } = require('webpack')
@@ -29,8 +28,7 @@ module.exports = (env, options) => {
     })
   ],
   resolve: {
-    extensions: [ ".tsx", ".ts", ".js", ".jsx" ],
-    plugins: [ new TsconfigPathsPlugin() ]
+    extensions: [ ".tsx", ".ts", ".js", ".jsx" ]
   },
   output: {
     path: path.resolve(__dirname, '../www-workspaces/static/'),

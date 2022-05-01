@@ -20,11 +20,11 @@ import {
   ISession,
   JSONPrimitive 
 } from './Interface';
-import HomepageClient from './HomepageClient';
+import Model from './Model';
 
 export default class SessionLauncher {
   constructor(
-      readonly remote: HomepageClient,
+      readonly remote: Model,
       readonly workbench: string,
       readonly params: LaunchSpec,
       readonly username: string,
@@ -110,7 +110,6 @@ export default class SessionLauncher {
     deleteSessionOnFailure: boolean,
     forceNav = false
   ) {
-    newSession.name = this.params.name;
     await this.remote.launchSession(
       newSession,
       this.params,

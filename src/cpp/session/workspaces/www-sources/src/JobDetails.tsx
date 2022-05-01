@@ -15,7 +15,6 @@
 
 import { IJob } from './client/Interface';
 import React from 'react';
-import { jobStatus } from './client/Status';
 
 interface IJobDetailsProps {
    job: IJob;
@@ -54,21 +53,12 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
     });
     const queues = job.queues ? job.queues.join(', ') : '';
     const submitted = new Date(job.submissionTime);
-
-    const status = jobStatus(job);
+    const className = 'task ' + job.status;
 
     return (
-      <div 
-        className="job-details"
-        data-job-id={ job.id }
-      >
+      <div className="job-details">
         <div className="job-status-badge">
-          <div 
-            className={ 'job-status ' + job.status }
-            style={ { backgroundColor: status.color } }
-          >
-            { job.status }
-          </div>
+          <div className={ 'job-status ' + job.status }>{ job.status }</div>
           { this.props.embedded && (
             <a 
               style= { { fontSize: 'var(--font-regular)' } }
@@ -93,10 +83,7 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
               <tr>
                 <th>Status</th>
                 <td>
-                  <span 
-                    className="status-tag"
-                    style={ { '--status-col': status.color } as React.CSSProperties }
-                  >
+                  <span className={ className }>
                     <span className="status"></span>
                     { job.status }
                   </span>
@@ -111,7 +98,7 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
             ) : null }
             { job.statusMessage ? (
               <tr>
-                <th>Message</th>
+                <th>Status</th>
                 <td>{ job.statusMessage }</td>
               </tr>
             ) : null }
