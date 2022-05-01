@@ -1122,7 +1122,7 @@ void logExitEvent(const monitor::Event& precipitatingEvent)
 
 void rSuspended(const rstudio::r::session::RSuspendOptions& options)
 {
-   module_context::activeSession().setActivityState(core::r_util::kActivityStateSuspended, true);
+   module_context::activeSession().setActivityState(core::r_util::kActivityStateSaved, true);
 
    // log to monitor
    using namespace monitor;

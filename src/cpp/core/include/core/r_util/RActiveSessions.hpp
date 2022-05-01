@@ -52,8 +52,12 @@ static const std::string kActivityStatePending = "pending";
 static const std::string kActivityStateStarting = "starting";
 // job status returned as Running or for R sessions, beginSession called by rsession
 static const std::string kActivityStateRunning = "running";
+// Session completes the suspend
+static const std::string kActivityStateSaved = "saved";
+// Session marks itself finished
+static const std::string kActivityStateEnded = "ended";
 
-// Exited states - process is not running
+// Exited states - job/process is not running
 static const std::string kActivityStateSuspended = "suspended";
 static const std::string kActivityStateFailed = "failed";
 static const std::string kActivityStateCanceled = "canceled";
@@ -109,13 +113,20 @@ private:
 
  public:
 
-   static bool isExitedState(const std::string& state) 
+   // The rsession process has exited with an exit code
+   static bool isExitedState(const std::string& state)
    {
       return state == kActivityStateFailed || state == kActivityStateCanceled || 
              state == kActivityStateFinished || state == kActivityStateSuspended || state == kActivityStateKilled;
    }
 
-   static bool isTransitionState(const std::string& state) 
+   // The rsession has marked itself as saved/ended or the process is exited
+   static bool isSessionEndedState(const std::string& state)
+   {
+      return isExitedState(state) || state == kActivityStateEnded || state == kActivityStateSaved;
+   }
+
+   static bool isTransitionState(const std::string& state)
    {
       return state == kActivityStateSuspending || state == kActivityStateShuttingDown || state == kActivityStateQuitting || state == kActivityStateResuming;
    }
@@ -270,6 +281,11 @@ private:
       return timestampProperty("created");
    }
 
+   boost::posix_time::ptime createdTime() const
+   {
+      return ptimeTimestampProperty("created");
+   }
+
    void setCreated()
    {
       setTimestampProperty("created");
@@ -384,9 +400,13 @@ private:
       setRunning(false);
       setExecuting(false);
       std::string curState = activityState();
-      if (!isExitedState(curState))
-         setActivityState(kActivityStateFinished, true);
-      LOG_DEBUG_MESSAGE("Ending session with final state: " + curState);
+      if (!isSessionEndedState(curState))
+      {
+         LOG_DEBUG_MESSAGE("Ending session changing state to ended from: " + curState);
+         setActivityState(kActivityStateEnded, true);
+      }
+      else
+         LOG_DEBUG_MESSAGE("Ending session with previous state: " + curState);
    }
 
    uintmax_t suspendSize()
@@ -461,7 +481,7 @@ private:
            if (!projectSharingEnabled &&
                r_util::isSharedPath(projectPath.getAbsolutePath(), userHomePath))
            {
-              LOG_DEBUG_MESSAGE("ActiveSession validation failed. Project sharing is enabled but path for project: " + projectPath.getAbsolutePath() + " is not a valid shared path");
+              LOG_DEBUG_MESSAGE("ActiveSession validation failed. Project is shared but system has disabled project sharing for project: " + projectPath.getAbsolutePath());
               return false;
            }
          }

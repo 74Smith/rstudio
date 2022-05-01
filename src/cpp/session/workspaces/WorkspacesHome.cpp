@@ -457,14 +457,10 @@ private:
       // get the model
       json::Object modelJson = readModel(username, hostPageUrl, lastUpdate_);
 
-// Unfortunate macro definition collides with the logging variable
-#undef DEBUG
-
       // fulfill all pending requests then clear them
       if (options().launcherSessionsEnabled() || options().launcherJobsEnabled())
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("Requesting jobs from job launcher for: " + username + " for home page: " + hostPageUrl);
+         LOG_DEBUG_MESSAGE("Requesting jobs from job launcher for: " + username + " for home page: " + hostPageUrl);
 
          // when using the job launcher, request a list of jobs to add to the model
          std::for_each(pendingRequests_.begin(),
@@ -602,6 +598,9 @@ private:
    void emitModelJson(const json::Object& modelJson,
                       boost::shared_ptr<http::AsyncConnection> pConnection)
    {
+
+// Unfortunate macro definition collides with the logging variable
+#undef DEBUG
 
       if (log::isLogLevel(log::LogLevel::DEBUG))
       {

@@ -278,7 +278,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       std::string newState = !isRSession || activeSession.running() ? kActivityStateRunning : kActivityStateStarting;
       // Move the state forward from Launching/Pending -> Starting/Running when the job launcher says the session process is running
       // but be careful because the job launcher can report that we are running right after the process has exited due to being suspended
-      if (activityState != newState && !ActiveSession::isTransitionState(activityState) && (!isRSession || !ActiveSession::isExitedState(activityState)))
+      if (activityState != newState && !ActiveSession::isTransitionState(activityState) && (!isRSession || !ActiveSession::isSessionEndedState(activityState)))
       {
          if (activityState != kActivityStatePending && activityState != kActivityStateLaunching && activityState != kActivityStateStarting)
             LOG_ERROR_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
@@ -314,7 +314,14 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       else
          LOG_DEBUG_MESSAGE("Job launcher session 'Finished' without an exit code when in state: " + activityState);
 
-      if (activityState != newState && (!isRSession || !isRSessionSuccessCode(exitCode) || activityState == kActivityStateLaunching || activityState == kActivityStatePending))
+      if (isRSession && isRSessionSuccessCode(exitCode))
+      {
+         // The R session was successfully saved so go ahead and mark it suspended now
+         if (activityState == kActivityStateSaved || activityState == kActivityStateSuspending || activityState == kActivityStateSuspended)
+            newState = kActivityStateSuspended;
+      }
+
+      if (activityState != newState)
       {
 
          if (ActiveSession::isExitedState(activityState))
@@ -325,7 +332,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       else
          LOG_DEBUG_MESSAGE("Not updating activity_state for 'Finished' job with exitCode = " + std::to_string(exitCode) + " old state: " + activityState);
    }
-   else if (jobStatus == "Canceled")
+   else if (jobStatus == "Canceled") // Is this case necessary?
    {
       if (activityState != kActivityStateCanceled)
       {
@@ -337,7 +344,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          activityStateChanged = true;
       }
    }
-   else if (jobStatus == "Failed")
+   else if (jobStatus == "Failed") // Is this case necessary?
    {
       if (activityState != kActivityStateFailed)
       {
@@ -361,7 +368,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          activityStateChanged = true;
       }
    }
-   else if (jobStatus == "Suspended")
+   else if (jobStatus == "Suspended") // This is a status in the api but not used now. A session is suspended by sending a request to the session.
    {
       if (activityState != kActivityStateSuspended)
       {
@@ -374,7 +381,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       }
    }
    else
-      LOG_WARNING_MESSAGE("Unrecognized job status: " + jobStatus + " for sessionId " + sessionId + " with activityState: " + activityState);
+      LOG_ERROR_MESSAGE("Unrecognized job status: " + jobStatus + " for sessionId " + sessionId + " with activityState: " + activityState);
 
    if (activityStateChanged)
    {
@@ -524,12 +531,29 @@ json::Object getConfig()
 
 json::Array getActiveSessions(const std::string& hostPageUrl)
 {
-   return session::workspaces::getActiveSessions(
+   json::Array result = session::workspaces::getActiveSessions(
             options().userHomePath(),
             options().userScratchPath(),
             options().sharedStoragePath(),
             options().allowProjectSharing(),
             hostPageUrl);
+
+
+   // For non-launcher sessions, until rworkspaces receives job exit events, need to manually transition the state
+   for (const json::Value& sessionValue : result)
+   {
+      json::Object sessionObj = sessionValue.getObject();
+      auto it = sessionObj.find("activity_state");
+      if (it != sessionObj.end())
+      {
+         std::string activityState = (*it).getValue().getString();
+         if (activityState == r_util::kActivityStateEnded)
+            sessionObj["activity_state"] = r_util::kActivityStateFinished;
+         else if (activityState == r_util::kActivityStateSaved)
+            sessionObj["activity_state"] = r_util::kActivityStateSuspended;
+      }
+   }
+   return result;
 }
 
 /**
@@ -605,6 +629,14 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
             continue;
          }
          jobIsRunning = jobStatus == "Running";
+      }
+      else
+      {
+         if (boost::posix_time::microsec_clock::universal_time() > pSession->createdTime() + boost::posix_time::minutes(5))
+         {
+            LOG_ERROR_MESSAGE("Session: " + pSession->id() + " - no job found for session");
+            // Should we destroy the session at this point?
+         }
       }
 
       sessionJson["id"] = pSession->id();
@@ -1569,7 +1601,7 @@ public:
             {
                std::string curState = core::file_utils::readFile(filePath);
                // These are the states that the session can set. Running is the only one that might also be set by rworkspaces and cause an extra refresh
-               if (curState == r_util::kActivityStateResuming || curState == r_util::kActivityStateRunning || curState == r_util::kActivityStateSuspended)
+               if (curState == r_util::kActivityStateResuming || curState == r_util::kActivityStateRunning)
                {
                   LOG_DEBUG_MESSAGE("Scheduling homepage update - the session changed the activity state to: " + curState);
                   changeTypes.push_back(ChangeTypeSessionStatus);
