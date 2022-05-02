@@ -6,7 +6,7 @@ aliases:
 
 The Kubernetes Job Launcher Plugin provides the capability to launch executables on a Kubernetes cluster.
 
-### Configuration
+### Configuration {#kube-config}
 
 It is recommended not to change any of the default values and only configure required fields as outlined below.
 
@@ -127,44 +127,9 @@ Note that resource limits correspond to the Kubernetes container resource limits
 
 In order to provide GPUs as a schedulable resource, you must first enable the feature in Kubernetes by installing the necessary GPU drivers and device plugins supplied by your desired vendor (AMD or NVIDIA). Once available in Kubernetes, simply set the desired default and max values for the GPU type you intend to use. If not using GPUs, no GPU configuration in the profiles is necessary. For information on adding support for GPUs in Kubernetes, see the [Kubernetes documentation](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/).
 
-### Modifying Jobs
+### Kubernetes Object Templating (Beta) {#kube-templating}
 
-> Note: `job-json-overrides` are deprecated. We recommend you use the new [Kubernetes Object Templating] feature instead.
-
-Whenever a job is submitted to the Kubernetes Launcher plugin, a JSON job object is generated and sent to Kubernetes. In some cases, it may be desirable to add or modify fields within this automatically generated JSON blob.
-
-In order to do that, you may specify `job-json-overrides` within the profiles file. The form of the value should be `"{json path}":"{path to json value file}","{json path 2}":"{path to json value file 2}",...`.
-
-The JSON path should be a valid JSON path pointer as specified in the [JSON Pointer RFC](https://tools.ietf.org/html/rfc6901).
-
-The JSON value path specified must be a file readable by the service user, and must contain valid JSON. For example, to add [Host Aliases](https://kubernetes.io/docs/concepts/services-networking/add-entries-to-pod-etc-hosts-with-host-aliases/) to all submitted jobs:
-
-```ini
-#/etc/rstudio/launcher.kubernetes.profiles.conf
-job-json-overrides="/spec/template/spec/hostAliases":"/etc/rstudio/kube-host-aliases"
-```
-
-**/etc/rstudio/kube-host-aliases**
-
-```json
-[
-  {
-    "ip": "10.2.141.12",
-    "hostnames": ["db01"]
-  },
-  {
-    "ip": "10.2.141.13",
-    "hostnames": ["db02"]
-  }
-]
-
-```
-
-Because the pod itself is nested within the Kubernetes Job object, it is located at the path `/spec/template/spec`. In the example above, we simply add a JSON object representing the `HostAlias` array as defined by the Kubernetes API. See the [Kubernetes API Documentation](https://kubernetes.io/docs/reference/kubernetes-api/) for an exhaustive list of fields that can be set.
-
-Any `job-json-overrides`-specified fields will overwrite already existing fields in the auto-generated job spec. Note that the Kubernetes Launcher plugin requires certain fields to be set in order to properly parse saved job data. It is **strongly** recommended you use the `job-json-overrides` feature sparingly, and only use it to *add* additional fields to the automatically generated job object when necessary. 
-
-### Kubernetes Object Templating
+> Note: This feature is in beta. While its functionality is much more flexible than the [JSON Overrides](#kube-json) feature, it is subject to change.
 
 The new preferred method for modifying objects (jobs and services) submitted to Kubernetes is to use the new *templating* feature. This allows templating of the entire YAML payload that is submitted to the Kubernetes API using a syntax similar to [Helm charts](https://helm.sh/). This new method is easier to use than the previous `job-json-overrides` functionality, and allows for the use of conditional logic to make job modification dynamic, as opposed to the static transformations offered by `job-json-overrides`.
 
@@ -175,6 +140,13 @@ To use the templating feature, enable it in */etc/rstudio/launcher.kubernetes.co
 # /etc/rstudio/launcher.kubernetes.conf
 use-templating=1
 ```
+
+Launcher supports templating of these Kubernetes Resource types
+
+| Resource | API Docs |
+|----------|----------|
+| [Job](https://kubernetes.io/docs/concepts/workloads/controllers/job/) | [Job API](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/job-v1/) |
+| [Service](https://kubernetes.io/docs/concepts/services-networking/service/) | [Service API](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/) |
 
 #### Generating Templates
 
@@ -419,7 +391,111 @@ spec:
         {{- end }}
 ```
 
-##### IAM Permissions with kiam
+##### IAM Permissions with AWS Roles for EKS Service Accounts {#iam-aws-eks}
+
+When running the Launcher in an EKS cluster within AWS, you can setup IAM roles to be assumed by running Launcher jobs. The setup within AWS requires the following:
+
+-   Enabling the OIDC provider for your EKS cluster.
+
+-   Various IAM roles which can be assumed. Each of these roles will be associated with a specific Kubernetes service account.
+
+-   Various Kubernetes service accounts, one for each IAM role you want assumable by Launcher jobs.
+
+For details on how to create these within AWS, see the [AWS EKS Documentation](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts-technical-overview.html). Once these are set, you can use the templating feature to determine which service account to use for your jobs, thus allowing EKS to automatically associate AWS credentials with the started pods to allow your users to access IAM-protected resources.
+
+For example, let's assume you have written a script called `get-kube-svc-account` that maintains a many-to-one mapping of users to Kubernetes service accounts (which implies a mapping of users to IAM roles). We can modify the job template to stamp the correct service account on the running pod by invoking the script like so.
+
+*job.tpl*
+
+``` yaml
+# Version: 1
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: {{ toYaml .Job.generateName }}
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      annotations:
+        (...omitted for brevity...)
+      generateName: {{ toYaml .Job.generateName }}
+    spec:
+      {{- $res := exec "get-kube-svc-acct" .Job.user }}
+      {{- if eq $res.ExitCode 0 }}
+      serviceAccountName: {{ $res.stdOut }}
+      {{- end }}
+      (...omitted for brevity...)
+      {{- $res := exec "id" "-g" .Job.user }}
+      {{- if eq $res.ExitCode 0 }}
+      {{- $_ := set $securityContext "fsGroup" $res.Stdout }}
+      {{- end }}
+      {{- if $securityContext }}
+      securityContext:
+        {{- range $key, $val := $securityContext }}
+        {{ $key }}: {{ $val }}
+        {{- end }}
+      {{- end }}
+```
+
+:::{.callout-important}
+The *fsGroup* parameter is required to ensure that the secret IAM temporary credential files are able to be read by the user running within the pod. Without this, only the root user would be able to read these files, preventing your user from accessing AWS resources. Care must be taken to ensure that the running user \*actually\* belongs to the *fsGroup*, as this group ID is added to the running pod user. A mistake here could inadvertently give the user access to other files unintentionally, such as any shared files that are mounted with a volume.
+:::
+
+Though a hypothetical mapping script was used for this example, you could use a more robust approach, such as calling out to a service that maintains a mapping, or by managing the mappings in LDAP or some other user database.
+
+##### Azure AD Tokens for AKS Service Accounts (Azure Workload Identity)
+
+Similar to the [previous example](#iam-aws-eks) on AWS IAM roles, Azure provides *Azure Workload Identity* to allow access of Azure resources within AKS pods. The setup within Azure requires the following:
+
+-   Enabling the OIDC provider for your AKS cluster.
+
+-   Installing the Mutating Admission Webhook within the cluster.
+
+-   Creation of Azure resources that you will need to access within AKS. Each resource must specify the service principal of a specific Azure Active Directory application which will be tied to an AKS service account that will be used when running Launcher jobs.
+
+-   Various AKS service accounts that have been associated with the aforementioned Azure Active Directory application.
+
+For details on how to create these within Azure, see the [Azure Workload Identity documentation](https://azure.github.io/azure-workload-identity/docs/quick-start.html). Once these are set, you can use the templating feature to determine which service account to use for your jobs (similar to the previous example), thus allowing your users access to your Azure resources within Launcher jobs. Use the example in the [AWS IAM section](#iam-aws-eks) to start your Launcher jobs with the desired AKS service account.
+
+##### IAM Permissions with GKE (GKE Workload Identity)
+
+GKE also allows access to IAM-protected resources within Google Cloud. The setup within Google Cloud requires the following:
+
+-   Enabling Workload Identity on your GKE cluster.
+
+-   Enabling Workload Identity on your GKE node pool.
+
+-   IAM service account(s) that has associated IAM roles that provide access to the Google Cloud resources you want available in your Launcher jobs.
+
+-   Various GKE service accounts, one for each IAM service account that provides the previously mapped IAM roles to the account.
+
+For details on how to create these within Google Cloud, see the [GKE Workload Identity documentation](https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity). Once these are set, you can use the templating feature to determine which service account to use for your jobs (similar to the previous examples), thus allowing your users access to your Google Cloud resources within Launcher jobs. Use the example in the [AWS IAM section](#iam-aws-eks) to start your Launcher jobs with the desired GKE service account.
+
+You will also need to add a *nodeSelector* to the job pod (via the *job.tpl* file) to ensure that the GKE metadata server is accessible from the node(s) that will be running your jobs.
+
+*job.tpl*
+
+``` yaml
+# Version: 1
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: {{ toYaml .Job.generateName }}
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      annotations:
+        (...omitted for brevity...)
+      generateName: {{ toYaml .Job.generateName }}
+    spec:
+      nodeSelector:
+        iam.gke.io/gke-metadata-server-enabled: "true"
+```
+
+
+##### IAM Permissions with kiam (Deprecated)
 
 You can extend the above example to include IAM roles per group using [kiam](https://github.com/uswitch/kiam). The following example will set the users in the group `admin-grp` to an existing IAM role (`rs-admin-role`). All other users are given a different IAM role (`rs-user-role`).
 
@@ -445,6 +521,111 @@ spec:
         {{- end }}
 ```
 
+##### Change the Kubernetes Service Type {#kube-service-type}
+
+Launcher supports configuring a [Kubernetes Service](https://kubernetes.io/docs/concepts/services-networking/service/) with a type of `ClusterIP`, `LoadBalancer`, or `NodePort`.
+Launcher will create a Kubernetes Service only when a job definition includes one or more `exposedPorts`.
+Please reference the Launcher API documentatino for further details.
+
+To make the Service only be reachable from within the cluster set the `type` field to `ClusterIP` as shown in the following example.
+
+*service.tpl*
+
+```yaml
+# Version: 1
+apiVersion: v1
+kind: Service
+metadata:
+  (...omitted for brevity...)
+spec:
+  (...omitted for brevity...)
+  clusterIP: ''
+  type: ClusterIP
+```
+
+On cloud providers which support external load balancers, setting `type` field to `LoadBalancer` provisions a load balancer for your Service.
+Consult the documentation from your cloud provider for details on support for additional parameters (e.g. `loadBalancerIP` or `loadBalancerClass`).
+
+:::{.callout-important}
+Using the `LoadBalancer` service type may result in new infrastructure being provisioned by your cloud provider.
+Your cloud provider will charge you for any infrastructure that is provisioned.
+:::
+
+*service.tpl*
+
+```yaml
+# Version: 1
+apiVersion: v1
+kind: Service
+metadata:
+  (...omitted for brevity...)
+spec:
+  (...omitted for brevity...)
+  clusterIP: ''
+  type: LoadBalancer
+```
+
+##### AWS Fargate {#aws-fargate}
+
+Launcher supports running jobs on [AWS Fargate](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html).
+Please review the [AWS Fargate Considerations](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html) and the [Fargate pod configuration](https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html) to understand the limits of scheduling pods.
+
+:::{.callout-note}
+Pods scheduled on AWS Fargate may take 10 minutes or longer to start.
+Using a larger instance and a smaller container image can result in a faster startup time.
+:::
+
+- Create one or more [Fargate Profiles](https://docs.aws.amazon.com/eks/latest/userguide/fargate-profile.html).
+
+- Configure the Launcher Kubernetes Plugin for one or more Launcher Clusters
+
+- Modify the Kubernetes Templates for the relevant Launcher Cluster(s)
+
+  - The [Kubernetes Service type](#kube-service-type) must be one of `ClusterIP` or `LoadBalancer`. Fargate does not support `NodePort`.
+
+  - If your Fargate Profile specifies Kubernetes labels to match, you can use placment constraints to conditionally add these labels to the job template.
+
+    Configure a placement constraint in the appropriate [profiles configuration file](#kube-profiles)
+
+    *launcher.kubernetes.profiles.conf*
+
+    ```ini
+    [*]
+    placement-constraints=eks.amazonaws.com/compute-type:fargate
+    ```
+
+    The matching label(s) need to be added to the pod metadata (`spec.template.metadata.labels`).
+    In this example, the Fargate profile is configured to match the label `node-type=fargate`.
+
+    *service.tpl*
+
+    ```yaml
+    spec:
+      (...omitted for brevity...)
+      template:
+        (...omitted for brevity...)
+        metadata:
+          (...omitted for brevity...)
+          labels:
+            (...potential additional labels...)
+            {{- range .Job.placementConstraints -}}
+              {{- if and (eq .name "eks.amazonaws.com/compute-type") (eq .value "fargate")}}
+            node-type: fargate
+              {{- end }}
+            {{- end }}
+    ```
+
+:::{.callout-important}
+AWS Fargate schedules each Pod within a Virtual Machine (VM).
+This VM will not be terminated until the Kubernetes `Job` is deleted.
+
+AWS will charge you for these EC2 instances until the Jobs are deleted.
+To ensure these nodes are cleaned up promptly, lower the value of `job-expiry-hours` in the relevant [plugin configuration file](#kube-config).
+
+To clean up Launcher jobs immediately after completion use the following configuration, which will terminate the associated EC2 instance when the Kubernetes `Job` is removed.
+
+`job-expiry-hours=0`
+:::
 
 #### Validating Templates
 
@@ -462,9 +643,46 @@ If any errors are found during validation, they will be reported so that the tem
 * Are all pieces of the object needed by the Job Launcher available and of the correct type?
 * Are all required hard-coded values set correctly?
 
-Note that errors produced during validation are strongly indicative of issues that should be addressed, but the Launcher does not require validation to complete without errors before using the templates.
+:::{.callout-note}
+Errors produced during validation are strongly indicative of issues that should be addressed, but the Launcher does not require validation to complete without errors before using the templates.
+:::
 
 It is also sometimes desirable to inspect the actual YAML that is generated after templating. This can be done by adding `--verbose` to the `--validate-templates` command detailed above.
+
+### JSON Overrides {#kube-json}
+
+Whenever a job is submitted to the Kubernetes Launcher plugin, a JSON job object is generated and sent to Kubernetes. In some cases, it may be desirable to add or modify fields within this automatically generated JSON blob.
+
+In order to do that, you may specify `job-json-overrides` within the profiles file. The form of the value should be `"{json path}":"{path to json value file}","{json path 2}":"{path to json value file 2}",...`.
+
+The JSON path should be a valid JSON path pointer as specified in the [JSON Pointer RFC](https://tools.ietf.org/html/rfc6901).
+
+The JSON value path specified must be a file readable by the service user, and must contain valid JSON. For example, to add [Host Aliases](https://kubernetes.io/docs/concepts/services-networking/add-entries-to-pod-etc-hosts-with-host-aliases/) to all submitted jobs:
+
+```ini
+#/etc/rstudio/launcher.kubernetes.profiles.conf
+job-json-overrides="/spec/template/spec/hostAliases":"/etc/rstudio/kube-host-aliases"
+```
+
+**/etc/rstudio/kube-host-aliases**
+
+```json
+[
+  {
+    "ip": "10.2.141.12",
+    "hostnames": ["db01"]
+  },
+  {
+    "ip": "10.2.141.13",
+    "hostnames": ["db02"]
+  }
+]
+
+```
+
+Because the pod itself is nested within the Kubernetes Job object, it is located at the path `/spec/template/spec`. In the example above, we simply add a JSON object representing the `HostAlias` array as defined by the Kubernetes API. See the [Kubernetes API Documentation](https://kubernetes.io/docs/reference/kubernetes-api/) for an exhaustive list of fields that can be set.
+
+Any `job-json-overrides`-specified fields will overwrite already existing fields in the auto-generated job spec. Note that the Kubernetes Launcher plugin requires certain fields to be set in order to properly parse saved job data. It is **strongly** recommended you use the `job-json-overrides` feature sparingly, and only use it to *add* additional fields to the automatically generated job object when necessary.
 
 ## Kubernetes Cluster Requirements
 
