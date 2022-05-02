@@ -1,2 +1,4 @@
 basics-jupyter.html
 basics-jupyter_files/**
+.RData
+.Rhistory

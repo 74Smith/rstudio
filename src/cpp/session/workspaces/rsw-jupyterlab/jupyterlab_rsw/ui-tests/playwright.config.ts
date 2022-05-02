@@ -1,7 +1,7 @@
 import { PlaywrightTestConfig } from '@playwright/test';
 
 const config: PlaywrightTestConfig = {
-  timeout: 10000,
+  timeout: 60000,
   globalSetup: require.resolve('./global-setup'),
   use: {
     // Browser options

@@ -61,6 +61,12 @@ cd app/jupyterlab_rsw
 jlpm install
 jlpm build
 python -m build
+
+pip install ./dist/*.whl
+jupyter lab --ServerApp.token= --ServerApp.password= &>/dev/null &
+cd ui-tests && jlpm install
+npx playwright install
+npx playwright test
 ```
 
 ## Releasing

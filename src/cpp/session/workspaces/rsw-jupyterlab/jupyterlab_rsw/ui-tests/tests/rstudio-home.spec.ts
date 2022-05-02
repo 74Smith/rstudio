@@ -7,26 +7,24 @@
 
 import { test, expect } from '@playwright/test';
 
+import { s_rsHomeIcon } from '../helpers/selectors';
+import { passCommandToCommandPalette } from '../helpers/command-palette';
+
 test.describe('RStudio home tests', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
   });
 
-  test('RStudio icon should be present', async({ page }) => {
-    expect(await page.waitForSelector("#rsw-icon")).toBeTruthy();
+  test('RStudio home icon should be present', async({ page }) => {
+    expect(await page.waitForSelector(s_rsHomeIcon)).toBeTruthy();
   });
   
-  test('return home command should be present', async ({
+  test('RStudio return home command should be present', async ({
     page,
   }) => {
-    await page.click('div .lm-MenuBar-itemLabel >> text=View');
-    await page.click('text=Activate Command Palette');
-    await page.fill(
-      '[aria-label="Command Palette Section"] [placeholder="SEARCH"]',
-      'RStudio Workbench'
-    );
-  
+    await passCommandToCommandPalette(page, 'RStudio Workbench');
     expect(await page.waitForSelector('text=Return to RStudio Workbench Home')).toBeTruthy()
   });
+
 });

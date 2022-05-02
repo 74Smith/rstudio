@@ -34,10 +34,9 @@ jlpm run build:prod
 jupyter lab --ServerApp.token= --ServerApp.password=
 ```
 
-3. From `rstudio-pro/src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw`, execute the Playwright tests:
+3. From `rstudio-pro/src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw/ui-tests`, execute the Playwright tests:
 
 ```
-cd ui-tests
 jlpm install
 npx playwright install
 npx playwright test
