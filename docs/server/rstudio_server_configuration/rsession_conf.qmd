@@ -461,7 +461,7 @@ Default: `resources/mathjax-27  `
 Specifies the path to pandoc binaries.  
   
 Type: string  
-Default: `bin/quarto/bin  `
+Default: `bin/quarto/bin/tools  `
   
 #### **external-quarto-path**   
 Specifies the path to quarto binaries.  

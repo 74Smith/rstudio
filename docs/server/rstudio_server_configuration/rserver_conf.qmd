@@ -528,6 +528,12 @@ The maximum time to wait in seconds for a successful response when proxying requ
 Type: int  
 Default: `10  `
   
+#### **rsession-use-file-storage**   
+Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See <link?> for more information.  
+  
+Type: bool  
+Default: `1  `
+  
 #### **rsession-exec-command** {.pro-header}  
 Specifies the wrapper command used when executing the rsession binary.  
   
