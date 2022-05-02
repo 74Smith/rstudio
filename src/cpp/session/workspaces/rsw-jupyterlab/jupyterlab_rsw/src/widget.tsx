@@ -41,12 +41,19 @@ export class RStudioWorkbenchWidget extends ReactWidget {
     }
   }
 
+  protected async onAfterAttach(msg: Message): Promise<void> {
+    super.onAfterAttach(msg);
+    this.requestServers();
+  }
+
   protected async onBeforeShow(msg: Message): Promise<void> {
+    super.onBeforeShow(msg);
     this.requestServers();
     this._timerID = setInterval(() => this.requestServers(), 3000);
   }
 
   protected onAfterHide(msg: Message): void {
+    super.onAfterHide(msg);
     clearInterval(this._timerID);
   }
 
