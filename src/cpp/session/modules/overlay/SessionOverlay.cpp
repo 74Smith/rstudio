@@ -85,14 +85,12 @@ Error initialize()
          (modules::collab::notebook::initialize)
          (modules::multi_session::initialize)
          (modules::multi_version::initialize)
-         (socket_rpc::initialize)
          (modules::project_users::initialize)
          (modules::project_sharing::initialize)
          (modules::audit::console::initialize)
          (modules::tutorial_api::initialize)
          (modules::job_launcher::initialize)
-         (initializeDistributedEvents)
-         (server_rpc::initialize);
+         (initializeDistributedEvents);
 
    return initialize.execute();
 }
