@@ -108,10 +108,3 @@ ARG JENKINS_UID=999
 RUN groupadd -g $JENKINS_GID jenkins && \
     useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
     echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-
-ARG GARY_GID=1000
-ARG GARY_UID=1000
-RUN groupadd -g $GARY_GID gary && \
-    useradd -m -d /var/lib/gary -u $GARY_UID -g gary gary && \
-    echo "gary ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-
