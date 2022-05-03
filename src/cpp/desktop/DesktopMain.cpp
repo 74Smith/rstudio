@@ -658,8 +658,7 @@ int main(int argc, char* argv[])
          arguments.push_back(noSandbox);
       }
 
-      static char disableSeccompFilterSandbox[] =
-          "--disable-seccomp-filter-sandbox";
+      static char disableSeccompFilterSandbox[] = "--disable-seccomp-filter-sandbox";
 
       // newer versions of glibc require us to disable the seccomp filter
       // sandbox, as the sandbox included with the version of chromium bundled
