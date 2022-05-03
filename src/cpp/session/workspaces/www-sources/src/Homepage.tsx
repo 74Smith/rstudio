@@ -516,8 +516,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          s => s.id === this.props.resumeSession
        );
        if (typeof session !== 'undefined') {
-         const sessionCapture = session;
-         setTimeout(() => this.navigateSession(sessionCapture), 500);
+         setTimeout(() => this.navigateSession(session), 500);
        } else {
          // no such session exists (it is not suspended or killed), but we were told to resume the session
          // this can happen if the user attempts to jump directly to a session link - in this case,

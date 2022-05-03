@@ -42,6 +42,7 @@ interface ILaunchError {
 }
 
 const ABNORMAL_EXITS = 'abnormal-exits';
+const AUTO_JOIN = 'auto-join';
 
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
@@ -53,13 +54,18 @@ export default class Model extends EventTarget {
   private statusStream: HttpStream<IJobStatusUpdate> | null;
   protected displayModel: DisplayModel | null;
   protected callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
-  private pendingSession: INewSession | null;
+  private pendingAutoJoin: INewSession | null;
   private forceNav = false;
   private csrfToken?: string;
   protected urlPrefix = '';
 
   // store last-loaded job id list as a string for comparison between loads
   protected abnormalJobIds: string[] = JSON.parse(window.localStorage.getItem(ABNORMAL_EXITS) || '[]') as string[];
+
+  // recall the local user setting for auto-join. Defaults to "true"
+  // we can use logical OR here because getItem returns a string. The string "false" isn't a falsy condition
+  protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
+  private autoJoinTimer = -1;
   
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
@@ -78,7 +84,7 @@ export default class Model extends EventTarget {
     this.modelXHR = null;
     this.statusStream = null;
     this.callback = null;
-    this.pendingSession = null;
+    this.pendingAutoJoin = null;
     this.displayModel = null;
 
     /* tslint:disable:no-string-literal */
@@ -455,6 +461,24 @@ export default class Model extends EventTarget {
     });
   }
 
+  public setAutoJoin(autoJoin: boolean) {
+    if (!autoJoin) {
+      this.pendingAutoJoin = null;
+    }
+    this.autoJoin = autoJoin;
+    window.localStorage.setItem(AUTO_JOIN, JSON.stringify(this.autoJoin));
+    this.dispatchEvent(new SetPendingAutoJoinEvent(this.pendingAutoJoin));
+  }
+
+  public getAutoJoin() {
+    return this.autoJoin;
+  }
+
+  public isSessionPendingAutoJoin(id: string) {
+    if (!this.autoJoin || !this.pendingAutoJoin) return false;
+    return this.pendingAutoJoin.id === id;
+  }
+
   /**
    * Launches a new session. Note that the session ID must already be allocated.
    */
@@ -464,7 +488,8 @@ export default class Model extends EventTarget {
     username: string,
     workbench: string,
     deleteSessionOnFailure: boolean,
-    forceNav = false
+    forceNav = false,
+    autoJoin = true
   ) {
     // we have a new session URL, but no session yet; invoke a session launch with the
     // desired parameters
@@ -498,14 +523,15 @@ export default class Model extends EventTarget {
     }
 
     if (typeof responseJson.error === 'undefined') {
-      this.pendingSession = newSession;
+      this.pendingAutoJoin = newSession;
       this.forceNav = forceNav;
 
       // If launching an R session, we need to inform the IDE that we were launched via the launcher
       if (workbench === 'RStudio') {
-        this.pendingSession.url = `${this.pendingSession.url}?launcher=1`;
+        this.pendingAutoJoin.url = `${this.pendingAutoJoin.url}?launcher=1`;
       }
 
+      this.setAutoJoin(autoJoin);
       this.reloadModelNow();
       return;
     }
@@ -551,24 +577,34 @@ export default class Model extends EventTarget {
     this.timestamp = this.displayModel.model.timestamp;
 
     // process pending session, if any
-    if (this.pendingSession !== null) {
+    if (this.pendingAutoJoin !== null) {
+      window.clearTimeout(this.autoJoinTimer);
+      let clearPending = true;
       for (const session of this.displayModel.model.sessions) {
         // only fulfill requests that occurred fewer than a couple of seconds ago, and are
         // already running, unless we are told to always redirect to the newly created session
-        if (
-          (session.id === this.pendingSession.id &&
-            (session.job_status === 'Running' || this.forceNav) &&
-            Date.now() - this.pendingSession.when < 2000) ||
-          this.forceNav
-        ) {
-          window.location.assign(this.pendingSession.url);
-          return;
+        console.log(session.job_status);
+        if (session.id !== this.pendingAutoJoin.id) { continue; }
+        if (session.job_status === 'Pending') {
+          clearPending = false;
+          continue;
+        }
+        if ((session.job_status === 'Running' &&
+             Date.now() - this.pendingAutoJoin.when < 7_000) ||
+             this.forceNav) {
+          // that event's handlers should not cause a navigation
+          this.dispatchEvent(new AutoJoinSessionEvent(session));
+          this.autoJoinTimer = window.setTimeout(() => {
+            // this delay is aesthetic almost guaranteed to cause issues with jest
+            window.location.assign(session.url);
+          }, 2_000);
+          continue;
         }
       }
 
       // forget any pending session launch (if it didn't come back in this model refresh,
       // we aren't interested)
-      this.pendingSession = null;
+      if (clearPending) { this.pendingAutoJoin = null; }
     }
   }
 
@@ -606,7 +642,7 @@ export default class Model extends EventTarget {
 
   public dismissAbnormalExits() {
     window.localStorage.setItem(ABNORMAL_EXITS, JSON.stringify(this.abnormalJobIds));
-  }
+  } 
 
   /**
    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
@@ -784,10 +820,17 @@ export default class Model extends EventTarget {
       `${this.rpcUrlPrefix}/job_launcher_rpc/status_stream`,
       this.csrfToken,
       (update: IJobStatusUpdate) => {
-        if (update !== null && this.displayModel !== null) {
-          const sessionId = this.displayModel.updateJobStatus(update);
-          if (this.callback !== null && sessionId !== null) {
-            this.callback(this.displayModel, [ sessionId ]);
+        if (update && this.displayModel) {
+          for (const session of this.displayModel.model.sessions) {
+            if (!session.jobs.length) { break; }
+
+            const existingJob = session.jobs.find(job => job.id === update.jobId);
+            if (!existingJob) { break; }
+
+            if (existingJob.status !== update.status) {
+              this.startXHR(0);
+              break;
+            } 
           }
         }
       },
@@ -913,6 +956,22 @@ export class FoundAbnormalExitsEvent extends Event {
   constructor(jobs: IJob[]) {
     super('found-abnormal-exits');
     this.jobs = jobs;
+  }
+}
+
+export class SetPendingAutoJoinEvent extends Event {
+  session?: INewSession;
+  constructor(session: INewSession | null) {
+    super('set-pending-auto-join');
+    this.session = session || undefined;
+  }
+}
+
+export class AutoJoinSessionEvent extends Event {
+  session: ISession;
+  constructor(session: ISession) {
+    super('auto-join-session');
+    this.session = session;
   }
 }
 
