@@ -815,8 +815,6 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
             std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
    pEnvironment->push_back(
             std::make_pair(kMonitorSocketPathEnvVar, monitorSocketPath().getAbsolutePath()));
-   pEnvironment->push_back(
-            std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath()));
 }
 
 } // namespace server

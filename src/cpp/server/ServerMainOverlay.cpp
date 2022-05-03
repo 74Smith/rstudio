@@ -188,15 +188,6 @@ Error initialize()
                           boost::bind(deleteStaleSessions),
                           false)));
 
-   // initialize socket rpc so we can send distributed events
-   Error error = key_file::readSecureKeyFile("session-rpc-key", &s_rpcSecret);
-   if (error)
-      return error;
-
-   error = core::socket_rpc::initializeSecret(s_rpcSecret);
-   if (error)
-      return error;
-
    // special endpoint to check/refresh auth
    uri_handlers::addBlocking("/check_auth",
                             server::auth::secureHttpHandler(boost::bind(checkAuthHandler, _2, _3),
@@ -214,7 +205,6 @@ Error initialize()
       (server::load_balancer::initialize)
       (boost::bind(&PasswordManager::initialize, &passwordManager()))
       (server::health_check::initialize)
-      (server::session_rpc::initialize)
       (server::admin::initialize)
       (server::monitor::initialize)
       (server::nginx::initialize)
