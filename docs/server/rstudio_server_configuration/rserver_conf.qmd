@@ -1,7 +1,7 @@
 ---
 title: "rserver.conf"
 aliases:
-	- /rstudio-configuration-1.html#rserver.conf
+  - /rstudio-configuration-1.html#rserver.conf
 ---
 
 The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of the `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect RStudio Server.
@@ -411,6 +411,12 @@ Specifies an additional origin that requests are allowed from, even if it does n
 Type: string  
 Default: `<empty string>  `
   
+#### **session-use-file-storage**   
+Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session Storage](../server_management/session_storage.html) for more information.  
+  
+Type: bool  
+Default: `1  `
+  
 #### **ssl-enabled** {.pro-header}  
 Enables or disables SSL.  
   
@@ -527,12 +533,6 @@ The maximum time to wait in seconds for a successful response when proxying requ
   
 Type: int  
 Default: `10  `
-  
-#### **rsession-use-file-storage**   
-Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See <link?> for more information.  
-  
-Type: bool  
-Default: `1  `
   
 #### **rsession-exec-command** {.pro-header}  
 Specifies the wrapper command used when executing the rsession binary.  
