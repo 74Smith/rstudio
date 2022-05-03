@@ -84,6 +84,10 @@ case "$IMAGE_SHORT" in
       CONTAINER_OS="bionic"
       CONTAINER_ARCH="x86_64"
       ;;
+   jammy)
+      CONTAINER_OS="jammy"
+      CONTAINER_ARCH="x86_64"
+      ;;
    centos7)
       CONTAINER_OS="centos7"
       CONTAINER_ARCH="x86_64"
@@ -117,6 +121,7 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "Valid distros (all are x86_64):\n"
     echo -e "bionic"
     echo -e "xenial"
+    echo -e "jammy"
     echo -e "centos7"
     echo -e "rhel8"
     echo -e "opensuse"
