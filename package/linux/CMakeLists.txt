@@ -41,12 +41,29 @@ if(EXISTS "/etc/redhat-release")
    endif()
 endif()
 
+# detect Ubuntu 22.04
+set(IS_UBUNTU_JAMMY FALSE)
+if(EXISTS "/etc/os-release")
+  file(READ "/etc/os-release" OS_RELEASE)
+  string(FIND "${OS_RELEASE}" "UBUNTU_CODENAME=jammy" OS_RELEASE_JAMMY_POS)
+  if(OS_RELEASE_JAMMY_POS GREATER 0)
+    set(IS_UBUNTU_JAMMY TRUE)
+  endif()
+endif()
+
+# set libssl dependency
+if(IS_UBUNTU_JAMMY)
+  set(RSTUDIO_DEBIAN_DEPENDS_SSL "libssl-dev")
+else()
+  set(RSTUDIO_DEBIAN_DEPENDS_SSL "libssl1.0.0 | libssl1.0.2 | libssl1.1")
+endif()
+
 # configuration specific
 if(RSTUDIO_SERVER)
 
   # package name and description
   set(CPACK_PACKAGE_NAME "rstudio-server")
-  set(CPACK_PACKAGE_DESCRIPTION "RStudio Workbench")
+  set(CPACK_PACKAGE_DESCRIPTION "RStudio Server")
 
   # debian control files
   set(DEBIAN_POSTINST postinst.in)
@@ -70,8 +87,7 @@ if(RSTUDIO_SERVER)
   # automatic dependency resolution use e.g.
   #   sudo apt-get install gdebi-core
   #   sudo gdebi rstudio-server-0.97.151-amd64.deb
-  set(RSTUDIO_DEBIAN_DEPENDS "psmisc, libapparmor1, libedit2, sudo, lsb-release, libssl1.0.0 | libssl1.0.2 | libssl1.1, libclang-dev, libsqlite3-0, libpq5, ")
-
+  set(RSTUDIO_DEBIAN_DEPENDS "psmisc, libapparmor1, libedit2, sudo, lsb-release, ${RSTUDIO_DEBIAN_DEPENDS_SSL}, libclang-dev, libsqlite3-0, libpq5, ")
 elseif(RSTUDIO_DESKTOP)
 
    # debian control files
@@ -92,7 +108,7 @@ elseif(RSTUDIO_DESKTOP)
   endif()
 
   # deb dependencies
-  set(RSTUDIO_DEBIAN_DEPENDS "libedit2, libssl1.0.0 | libssl1.0.2 | libssl1.1, libclang-dev, libxkbcommon-x11-0, libsqlite3-0, libpq5, ")
+  set(RSTUDIO_DEBIAN_DEPENDS "libedit2, ${RSTUDIO_DEBIAN_DEPENDS_SSL}, libclang-dev, libxkbcommon-x11-0, libsqlite3-0, libpq5, ")
 
 endif()
 
@@ -199,7 +215,7 @@ string(REPLACE "+" "-" CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_FILE_NAME}")
 string(TOLOWER "${CPACK_PACKAGE_FILE_NAME}" CPACK_PACKAGE_FILE_NAME)
 
 # variables to be re-used in package description fields
-set(PACKAGE_LONG_DESCRIPTION "RStudio Workbench is a set of integrated tools designed to help you be more productive with R, Python, and other Data Science tools. It includes a console, syntax-highlighting editor that supports direct code execution, as well as tools for plotting, history, and workspace management.")
+set(PACKAGE_LONG_DESCRIPTION "RStudio is a set of integrated tools designed to help you be more productive with R. It includes a console, syntax-highlighting editor that supports direct code execution, as well as tools for plotting, history, and workspace management.")
 
 # debian-specific
 set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "${CPACK_PACKAGE_DESCRIPTION}\n ${PACKAGE_LONG_DESCRIPTION}")
@@ -210,6 +226,7 @@ set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "r-base (>= ${RSTUDIO_R_MAJOR_VERSION_REQUIR
 # rpm-specific
 set(CPACK_RPM_PACKAGE_SUMMARY "${CPACK_PACKAGE_NAME}")
 set(CPACK_RPM_PACKAGE_DESCRIPTION "${PACKAGE_LONG_DESCRIPTION}")
+set(CPACK_RPM_PACKAGE_LICENSE "AGPL v.3.0")
 set(CPACK_RPM_PACKAGE_GROUP "Development/Tools")
 set(CPACK_RPM_PACKAGE_ARCHITECTURE "${PACKAGE_ARCHITECTURE}")
 set(CPACK_RPM_PACKAGE_REQUIRES "${RSTUDIO_RPM_DEPENDS}")
@@ -218,6 +235,7 @@ set(CPACK_RPM_PACKAGE_AUTOREQPROV " no")
 
 # build package
 include(CPack)
+
 
 
 
