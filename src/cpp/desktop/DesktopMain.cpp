@@ -59,6 +59,10 @@
 #include <core/system/PosixSystem.hpp>
 #endif
 
+#ifdef __GLIBC__
+# include <gnu/libc-version.h>
+#endif
+
 QProcess* pRSessionProcess;
 QString sharedSecret;
 
