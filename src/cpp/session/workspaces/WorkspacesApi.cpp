@@ -391,6 +391,8 @@ bool getSessionIdFromJob(const json::Object& jobObj, std::string& sessionId, std
    return true;
 }
 
+// Looks for the most recently submitted job for the provided session id. If there is one, true is 
+// returned along with the matching job in the pJobObj parameter.
 bool findJobForSessionId(const json::Array& jobs, const std::string& sessionId, json::Object* pJobObj)
 {
    boost::posix_time::ptime jobSubmissionTime;
@@ -404,6 +406,7 @@ bool findJobForSessionId(const json::Array& jobs, const std::string& sessionId, 
 
       json::Object nextObj = val.getObject();
       std::string jobSessionId, jobProjectId;
+      // If this job was used for this session
       if (getSessionIdFromJob(nextObj, jobSessionId, jobProjectId) && jobSessionId == sessionId)
       {
          boost::posix_time::ptime nextSubmissionTime;
