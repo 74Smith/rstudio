@@ -36,7 +36,8 @@ if [ -z "${FLAVOR}" ]; then
 fi
 
 # install compatible binaries when launcher does not generate a build for the given flavor
-if [[ "${FLAVOR}" == "debian9" || "${FLAVOR}" == "debian10" || "${FLAVOR}" == "focal" ]]; then
+# TODO: "jammy" will likely need its own build, but for now pull in bionic so we can produce builds
+if [[ "${FLAVOR}" == "jammy" || "${FLAVOR}" == "focal" ]]; then
    FLAVOR="bionic"
 elif [[ "${FLAVOR}" == "rhel8" ]]; then
    FLAVOR="centos8"
@@ -44,9 +45,9 @@ fi
 
 # vars
 LAUNCHER_ROOT_URL=https://cdn.rstudio.com/launcher/releases
-LAUNCHER_VERSION=2.4.0-72
+LAUNCHER_VERSION=2.5.0-113
 LAUNCHER_BIN_DIR="launcher"
-LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-${LAUNCHER_VERSION}"
+LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-amd64-${LAUNCHER_VERSION}"
 LAUNCHER_PACKAGE="${LAUNCHER_PACKAGE_NAME}.tar.gz"
 LAUNCHER_DOWNLOAD_URL="${LAUNCHER_ROOT_URL}/${FLAVOR}/${LAUNCHER_PACKAGE}"
 

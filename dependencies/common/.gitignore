@@ -3,6 +3,7 @@
 *.tar.gz
 CEF/
 dictionaries/
+launcher/
 libclang/
 mathjax*/
 node-webkit/

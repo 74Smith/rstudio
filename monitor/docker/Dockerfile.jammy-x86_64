@@ -1,4 +1,4 @@
-FROM ubuntu:xenial
+FROM ubuntu:jammy
 
 ARG AWS_REGION=us-east-1
 
@@ -6,30 +6,26 @@ ARG AWS_REGION=us-east-1
 RUN set -x \
     && sed -i "s/archive.ubuntu.com/$AWS_REGION.ec2.archive.ubuntu.com/" /etc/apt/sources.list \
     && export DEBIAN_FRONTEND=noninteractive \
-    && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
-    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu xenial/' >> /etc/apt/sources.list \
-    && apt-get update
+    && apt-get update \
+    && apt-get install -y gnupg1
 
 # install packages 
 RUN apt-get update && \
+    export DEBIAN_FRONTEND=noninteractive && \
     apt-get install -y \
+    build-essential \
     bzip2 \
     curl \
-    g++ \
     git \
-    make \
     libpam-dev \
     libpq-dev \
     libsqlite3-dev \
     libssl-dev \
+    libuser1-dev \
     sudo \
     uuid-dev \
     wget \
-    zlib1g-dev \
-    gcc-4.8 \
-    g++-4.8 \
-    libuser1-dev \
-    libglib2.0-dev
+    zlib1g-dev
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
 RUN mkdir -p /tools
@@ -42,8 +38,8 @@ COPY dependencies/tools/rstudio-tools.sh /opt/rstudio-tools/dependencies/tools/r
 COPY package/linux/install-dependencies /tmp/
 RUN bash /tmp/install-dependencies
 
-## run install-boost twice - boost exits 1 even though it has installed good enough for our uses.
-## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
+# run install-boost twice - boost exits 1 even though it has installed good enough for our uses.
+# https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
 COPY dependencies/common/install-boost /tmp/
 RUN bash /tmp/install-boost || bash /tmp/install-boost
 

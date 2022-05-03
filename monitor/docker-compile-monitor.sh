@@ -76,12 +76,12 @@ esac
 
 # configure container-specific values
 case "$IMAGE_SHORT" in
-   xenial)
-      CONTAINER_OS="xenial"
-      CONTAINER_ARCH="x86_64"
-      ;;
    bionic)
       CONTAINER_OS="bionic"
+      CONTAINER_ARCH="x86_64"
+      ;;
+   jammy)
+      CONTAINER_OS="jammy"
       CONTAINER_ARCH="x86_64"
       ;;
    centos7)
@@ -92,16 +92,8 @@ case "$IMAGE_SHORT" in
       CONTAINER_OS="rhel8"
       CONTAINER_ARCH="x86_64"
       ;;
-   opensuse)
-      CONTAINER_OS="opensuse"
-      CONTAINER_ARCH="x86_64"
-      ;;
    opensuse15)
       CONTAINER_OS="opensuse15"
-      CONTAINER_ARCH="x86_64"
-      ;;
-   debian9)
-      CONTAINER_OS="debian9"
       CONTAINER_ARCH="x86_64"
       ;;
    *) IMAGE_SHORT=""
@@ -116,12 +108,10 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "Usage: docker-compile-monitor.sh distro-name product-name [version] [variant]\n"
     echo -e "Valid distros (all are x86_64):\n"
     echo -e "bionic"
-    echo -e "xenial"
+    echo -e "jammy"
     echo -e "centos7"
     echo -e "rhel8"
-    echo -e "opensuse"
     echo -e "opensuse15"
-    echo -e "debian9"
     echo -e "\nValid products:\n"
     echo -e "connect"
     echo -e "shiny-server"
