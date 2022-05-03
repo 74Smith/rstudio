@@ -249,29 +249,49 @@ bool isRSessionSuccessCode(int exitCode)
    return exitCode == 0 || exitCode == EX_CONTINUE || exitCode == EX_FORCE || exitCode == EX_SUSPEND_RESTART_LAUNCHER_SESSION;
 }
 
+int getExitCode(const json::Object& jobObj)
+{
+   int exitCode = 0;
+
+   if (jobObj.find("exitCode") != jobObj.end())
+   {
+      Error error = json::getOptionalParam(jobObj, "exitCode", 0, &exitCode);
+      if (error)
+      {
+         error.addProperty("description", "reading exitCode from job");
+         LOG_ERROR(error);
+      }
+   }
+   return exitCode;
+}
+
+void updateActivityState(r_util::ActiveSession& activeSession, const std::string& activityState,
+                         const std::string& newState, const std::string& jobStatus, const bool updateTime)
+{
+   if (activityState != newState)
+   {
+      if (r_util::ActiveSession::isExitedState(activityState))
+         LOG_WARNING_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " when in activityState: " + activityState + " new state: " + newState);
+      else
+         LOG_DEBUG_MESSAGE("Updating activityState to: " + newState + " for launcher job status: " + jobStatus + " with previous state: " + activityState);
+      activeSession.setActivityState(newState, updateTime);
+      sessionEvents().onSessionChanged();
+   }
+}
+
 void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, const std::string& jobStatus,
                                       const std::string& sessionId, const json::Object& jobObj)
 {
-   std::string dbgMsg = activeSession.running() ? "running" : "not running";
-   LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with: " + dbgMsg + " for status: " + jobStatus);
-
    using namespace core::r_util;
    std::string activityState = activeSession.activityState();
-   bool activityStateChanged = false;
-   bool updateTime = true;
-   bool isRSession = activeSession.editor() == "" || activeSession.editor() == kWorkbenchRStudio;
+   bool isRSession = activeSession.editor() == kWorkbenchRStudio;
    if (jobStatus == "Pending")
    {
       // When the session is resuming, it will still be in the suspended state so go right to pending.
       if (activityState == kActivityStateLaunching || activityState == kActivityStateSuspended)
-      {
-         LOG_DEBUG_MESSAGE("Job launcher returned 'Pending' status for launched session: " + sessionId);
-         activityState = kActivityStatePending;
-         activityStateChanged = true;
-         updateTime = false; // We don't consider this a state change from the user's perspective
-      }
+         updateActivityState(activeSession, activityState, kActivityStatePending, jobStatus, false);
       else if (activityState != kActivityStatePending && !ActiveSession::isTransitionState(activityState))
-         LOG_ERROR_MESSAGE("Job launcher returned 'Pending' status for session: " + sessionId + " with activityState: " + activityState);
+         LOG_WARNING_MESSAGE("Job launcher returned 'Pending' status for session: " + sessionId + " with activityState: " + activityState);
    }
    else if (jobStatus == "Running")
    {
@@ -281,38 +301,30 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       if (activityState != newState && !ActiveSession::isTransitionState(activityState) && (!isRSession || !ActiveSession::isSessionEndedState(activityState)))
       {
          if (activityState != kActivityStatePending && activityState != kActivityStateLaunching && activityState != kActivityStateStarting)
-            LOG_ERROR_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
+            LOG_WARNING_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
          else
             LOG_DEBUG_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
-         activityState = newState;
-         activityStateChanged = true;
+
+         updateActivityState(activeSession, activityState, newState, jobStatus, true);
       }
    }
    else if (jobStatus == "Finished")
    {
-      int exitCode = 0;
+      int exitCode = getExitCode(jobObj);
 
       std::string newState = kActivityStateFinished;
-      if (jobObj.find("exitCode") != jobObj.end())
+      if (exitCode != 0)
       {
-         Error error = json::getOptionalParam(jobObj, "exitCode", 0, &exitCode);
-         if (error)
-            LOG_ERROR_MESSAGE("Error reading exitCode from job");
-         else if (exitCode != 0)
+         if (!isRSession || !isRSessionSuccessCode(exitCode))
          {
-            if (!isRSession || !isRSessionSuccessCode(exitCode))
-            {
-               LOG_DEBUG_MESSAGE("Job 'Finished' with error exitCode: " + std::to_string(exitCode));
-               newState = kActivityStateFailed;
-            }
-            else
-               LOG_DEBUG_MESSAGE("Job 'Finished' with success exitCode: " + std::to_string(exitCode));
+            LOG_DEBUG_MESSAGE("Job 'Finished' with error exitCode: " + std::to_string(exitCode));
+            newState = kActivityStateFailed;
          }
          else
-            LOG_DEBUG_MESSAGE("Job launcher session 'Finished' with 0 exit code when in state: " + activityState);
+            LOG_DEBUG_MESSAGE("Job 'Finished' with success exitCode: " + std::to_string(exitCode));
       }
       else
-         LOG_DEBUG_MESSAGE("Job launcher session 'Finished' without an exit code when in state: " + activityState);
+         LOG_DEBUG_MESSAGE("Job launcher session 'Finished' with 0 exit code when in state: " + activityState);
 
       if (isRSession && isRSessionSuccessCode(exitCode))
       {
@@ -321,74 +333,23 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
             newState = kActivityStateSuspended;
       }
 
-      if (activityState != newState)
-      {
-
-         if (ActiveSession::isExitedState(activityState))
-            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
-         activityState = newState;
-         activityStateChanged = true;
-      }
-      else
-         LOG_DEBUG_MESSAGE("Not updating activity_state for 'Finished' job with exitCode = " + std::to_string(exitCode) + " old state: " + activityState);
+      updateActivityState(activeSession, activityState, newState, jobStatus, true);
    }
-   else if (jobStatus == "Canceled") // Is this case necessary?
+   else if (jobStatus == "Canceled")
    {
-      if (activityState != kActivityStateCanceled)
-      {
-         if (ActiveSession::isExitedState(activityState))
-            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
-         else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Canceled' for session with activityState: " + activityState);
-         activityState = kActivityStateCanceled;
-         activityStateChanged = true;
-      }
+      updateActivityState(activeSession, activityState, kActivityStateCanceled, jobStatus, true);
    }
-   else if (jobStatus == "Failed") // Is this case necessary?
+   else if (jobStatus == "Failed")
    {
-      if (activityState != kActivityStateFailed)
-      {
-         if (ActiveSession::isExitedState(activityState))
-            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
-         else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Failed' for session with activityState: " + activityState);
-         activityState = kActivityStateFailed;
-         activityStateChanged = true;
-      }
+      updateActivityState(activeSession, activityState, kActivityStateFailed, jobStatus, true);
    }
    else if (jobStatus == "Killed")
    {
-      if (activityState != kActivityStateKilled)
-      {
-         if (ActiveSession::isExitedState(activityState))
-            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
-         else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Killed' for session with activityState: " + activityState);
-         activityState = kActivityStateKilled;
-         activityStateChanged = true;
-      }
-   }
-   else if (jobStatus == "Suspended") // This is a status in the api but not used now. A session is suspended by sending a request to the session.
-   {
-      if (activityState != kActivityStateSuspended)
-      {
-         if (ActiveSession::isExitedState(activityState))
-            LOG_ERROR_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " from activityState: " + activityState);
-         else
-            LOG_DEBUG_MESSAGE("Job launcher status 'Suspended' for session with activityState: " + activityState);
-         activityState = kActivityStateSuspended;
-         activityStateChanged = true;
-      }
+      updateActivityState(activeSession, activityState, kActivityStateKilled, jobStatus, true);
    }
    else
-      LOG_ERROR_MESSAGE("Unrecognized job status: " + jobStatus + " for sessionId " + sessionId + " with activityState: " + activityState);
+      LOG_WARNING_MESSAGE("Unrecognized job status: " + jobStatus + " for sessionId " + sessionId + " with activityState: " + activityState);
 
-   if (activityStateChanged)
-   {
-      LOG_DEBUG_MESSAGE("Updating activityState to: " + activityState + " from: " + activeSession.activityState() + " due to job status change: " + jobStatus + " for session: " + sessionId);
-      activeSession.setActivityState(activityState, updateTime);
-      sessionEvents().onSessionChanged();
-   }
 }
 
 bool hasTag(const std::string& tagToFind, const std::string& actualTag)
@@ -396,7 +357,7 @@ bool hasTag(const std::string& tagToFind, const std::string& actualTag)
    return actualTag.find(tagToFind) != std::string::npos;
 }
 
-bool getTagsFromJob(const json::Object& jobObj, std::vector<std::string>& tags)
+bool getTagsFromJob(const json::Object& jobObj, std::vector<std::string>* pTags)
 {
    json::Array tagsArray;
    Error error = json::readObject(jobObj, "tags", tagsArray);
@@ -406,7 +367,7 @@ bool getTagsFromJob(const json::Object& jobObj, std::vector<std::string>& tags)
       return false;
    }
 
-   tagsArray.toVectorString(tags);
+   tagsArray.toVectorString(*pTags);
 
    return true;
 }
@@ -414,7 +375,7 @@ bool getTagsFromJob(const json::Object& jobObj, std::vector<std::string>& tags)
 bool getSessionIdFromJob(const json::Object& jobObj, std::string& sessionId, std::string& projectId)
 {
    std::vector<std::string> tags;
-   if (!getTagsFromJob(jobObj, tags))
+   if (!getTagsFromJob(jobObj, &tags))
       return false;
 
    auto iter = std::find_if(tags.begin(),
@@ -430,7 +391,7 @@ bool getSessionIdFromJob(const json::Object& jobObj, std::string& sessionId, std
    return true;
 }
 
-bool findJobForSessionId(const json::Array& jobs, const std::string& sessionId, json::Object& jobObj)
+bool findJobForSessionId(const json::Array& jobs, const std::string& sessionId, json::Object* pJobObj)
 {
    boost::posix_time::ptime jobSubmissionTime;
    bool sessionJobFound = false;
@@ -451,35 +412,36 @@ bool findJobForSessionId(const json::Array& jobs, const std::string& sessionId, 
          Error error = json::getOptionalParam(nextObj, "submissionTime", std::string(), &submissionTimeStr);
          if (error)
          {
-            LOG_ERROR_MESSAGE("JSON error reading submissionTime in findJobForSessionId");
+            LOG_ERROR_MESSAGE("JSON error reading submissionTime in findJobForSessionId for session: " + sessionId);
             continue;
          }
 
          if (submissionTimeStr.empty())
          {
-            LOG_ERROR_MESSAGE("Job object missing submissionTime in findJobForSessionId");
+            LOG_ERROR_MESSAGE("Job object missing submissionTime in findJobForSessionId for sessio: " + sessionId);
             continue;
          }
          if (!date_time::parseUtcTimeFromIso8601String(submissionTimeStr, &nextSubmissionTime))
          {
-            LOG_ERROR_MESSAGE("Unable to parse job submission time: " + submissionTimeStr);
+            LOG_ERROR_MESSAGE("Unable to parse job submission time: " + submissionTimeStr + " for session: " + sessionId);
             continue;
          }
+         // Select the first job, or the one submitted most recently
          if (!sessionJobFound || nextSubmissionTime > jobSubmissionTime)
          {
             sessionJobFound = true;
             jobSubmissionTime = nextSubmissionTime;
-            jobObj = nextObj;
+            *pJobObj = nextObj;
          }
       }
    }
    return sessionJobFound;
 }
 
-void updateURLForNotebook(const json::Object& jobObj, r_util::SessionScope& scope, core::json::Object& sessionJson)
+void updateURLForNotebook(const json::Object& jobObj, r_util::SessionScope& scope, core::json::Object* pSessionJson)
 {
    std::vector<std::string> tags;
-   if (!getTagsFromJob(jobObj, tags))
+   if (!getTagsFromJob(jobObj, &tags))
       return;
 
    // get the notebook path, if applicable
@@ -496,9 +458,9 @@ void updateURLForNotebook(const json::Object& jobObj, r_util::SessionScope& scop
    if (!notebook.empty())
    {
       if (scope.isJupyterNotebook())
-         sessionJson["url"] = sessionJson["url"].getString() + "notebooks/" + notebook;
+         (*pSessionJson)["url"] = (*pSessionJson)["url"].getString() + "notebooks/" + notebook;
       else
-         sessionJson["url"] = sessionJson["url"].getString() + "lab/tree/" + notebook;
+         (*pSessionJson)["url"] = (*pSessionJson)["url"].getString() + "lab/tree/" + notebook;
    }
 }
 
@@ -513,9 +475,7 @@ std::string getJobNameFromJob(const json::Object& jobObj, std::vector<std::strin
    }
 
    std::string nameTag = *iter;
-   LOG_DEBUG_MESSAGE("NameTag is: " + nameTag);
    std::string jobName = nameTag.substr(nameTag.find(":") + 1);
-   LOG_DEBUG_MESSAGE("JobName is: " + jobName);
    return jobName;
 }
 
@@ -568,20 +528,20 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
    core::json::Array sessionsJson;
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
        ActiveSessions(options().userScratchPath()).list(options().userHomePath(), options().allowProjectSharing());
-   BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+   for (boost::shared_ptr<ActiveSession> pSession : sessions)
    {
       // create a scope for this session (need for the url)
       SessionScope scope;
 
-      bool isRSession = pSession->editor() == "" || pSession->editor() == kWorkbenchRStudio;
+      bool isRSession = pSession->editor() == kWorkbenchRStudio;
 
       ProjectId projectId;
 
       if (isRSession)
       {
          projectId = session::projectToProjectId(options().userScratchPath(),
-                                                           options().sharedStoragePath(),
-                                                           pSession->project());
+                                                 options().sharedStoragePath(),
+                                                 pSession->project());
          scope = SessionScope::fromProjectId(projectId, pSession->id());
       }
       else
@@ -600,7 +560,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       std::string submissionTime;
       bool jobIsRunning = false;
 
-      if (findJobForSessionId(jobs, pSession->id(), jobObj))
+      if (findJobForSessionId(jobs, pSession->id(), &jobObj))
       {
          std::string jobStatus;
          Error error = json::readObject(jobObj, "status", jobStatus);
@@ -612,11 +572,11 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          else
          {
             updateActiveSessionFromJobStatus(*pSession, jobStatus, pSession->id(), jobObj);
-            updateURLForNotebook(jobObj, scope, sessionJson);
+            updateURLForNotebook(jobObj, scope, &sessionJson);
          }
 
          std::vector<std::string> tags;
-         if (!getTagsFromJob(jobObj, tags))
+         if (!getTagsFromJob(jobObj, &tags))
             continue;
          jobName = getJobNameFromJob(jobObj, tags);
 
@@ -758,7 +718,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       }
 
       std::vector<std::string> tags;
-      if (!getTagsFromJob(jobObj, tags))
+      if (!getTagsFromJob(jobObj, &tags))
          continue;
 
       std::string jobName = getJobNameFromJob(jobObj, tags);
@@ -778,7 +738,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       sessionJson["activity_state"] = jobStatus == "Pending" ? r_util::kActivityStatePending : r_util::kActivityStateRunning;
       sessionJson["last_state_updated"] = submissionTime; // Is there anything more accurate?
 
-      updateURLForNotebook(jobObj, scope, sessionJson);
+      updateURLForNotebook(jobObj, scope, &sessionJson);
 
       LOG_DEBUG_MESSAGE("No session metadata for running job: " + sessionId + " status: " + jobStatus + " " + scope.workbench());
 
@@ -1594,7 +1554,6 @@ public:
                      filePath.getFilename() == "executing" ||
                      filePath.getFilename() == "last-used")
             {
-               LOG_DEBUG_MESSAGE("File name " + filePath.getFilename() + " changed");
                changeTypes.push_back(ChangeTypeSessionStatus);
             }
             else if (filePath.getFilename() == "activity_state")
@@ -1603,14 +1562,9 @@ public:
                // These are the states that the session can set. Running is the only one that might also be set by rworkspaces and cause an extra refresh
                if (curState == r_util::kActivityStateResuming || curState == r_util::kActivityStateRunning)
                {
-                  LOG_DEBUG_MESSAGE("Scheduling homepage update - the session changed the activity state to: " + curState);
                   changeTypes.push_back(ChangeTypeSessionStatus);
                }
-               else
-                  LOG_DEBUG_MESSAGE("Ignoring activity state file change to: " + curState + " - changed by rworkspaces");
             }
-            else
-               LOG_DEBUG_MESSAGE("Ignoring active session file change to: " + filePath.getFilename());
 
          }
          else if (filePath.isWithin(recentProjectsDir_))

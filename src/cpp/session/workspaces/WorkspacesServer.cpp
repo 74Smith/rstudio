@@ -322,35 +322,11 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
             TRACE("Using last active session");
 
             pSession = lastActiveSession(sessions);
-
-#undef DEBUG
-            if (log::isLogLevel(log::LogLevel::DEBUG))
-            {
-               if (!pSession)
-                  LOG_DEBUG_MESSAGE("No session found " + (id.empty() ? "<no id>" : "session: " + id) +
-                                    " in list of " + safe_convert::numberToString(sessions.size()) + " sessions and no last active session");
-               else
-                  LOG_DEBUG_MESSAGE("No session found for id: " + (id.empty() ? "<no id>" : "session: " + id) +
-                                    " in list of " + safe_convert::numberToString(sessions.size()) +
-                                    " sessions - choosing lastActiveSession with id: " + pSession->id());
-            }
-         }
-         else if (log::isLogLevel(log::LogLevel::DEBUG))
-         {
-            if (showServerHome)
-               LOG_DEBUG_MESSAGE("No session found " + (id.empty() ? "<no id>" : "session: " + id) +
-                                 " in list of " + safe_convert::numberToString(sessions.size()) + " sessions - going to home page");
-            else
-               LOG_DEBUG_MESSAGE("No session found for id: " + (id.empty() ? "<no id>" : "session: " + id) +
-                                 " and projectId: " + projectId.id() + " with " + safe_convert::numberToString(sessions.size()));
          }
       }
       else
       {
          TRACE("Found existing session with project");
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("No session found: " + (id.empty() ? "<no id>" : "session: " + id) +
-                              " but found session with same project: " + pSession->id());
       }
    }
 
@@ -424,17 +400,11 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
             validatedScopeFromSession(pIdleSession, &scope);
             if (!scope.empty())
             {
-               if (log::isLogLevel(log::LogLevel::DEBUG))
-                  LOG_DEBUG_MESSAGE("Reusing idle session for project: " + project);
-
                TRACE("Reclaiming existing session for project");
                urlSuffix += "?action=switch_project&id=" + projectId.asString();
             }
             else
             {
-               if (log::isLogLevel(log::LogLevel::DEBUG))
-                  LOG_DEBUG_MESSAGE("Failed to validate session scope for idle session for project: " + project);
-
                TRACE("Failed to validate session scope, showing server home page");
                scope = session::workspaces::workspacesSessionScope();
                urlSuffix = (kWorkspaces "/");
@@ -442,8 +412,6 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          }
          else
          {
-            if (log::isLogLevel(log::LogLevel::DEBUG))
-               LOG_DEBUG_MESSAGE("Failed to link to non-existent project: " + project);
             TRACE("Linked to project doesn't exist: " + project);
          }
       }
@@ -452,9 +420,6 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       // then resolve the scope to the home page
       else if (project.empty() && showServerHome)
       {
-         if (log::isLogLevel(log::LogLevel::DEBUG))
-            LOG_DEBUG_MESSAGE("No project specified with showServerHome set - going to homepage");
-
          TRACE("Showing server home page");
          scope = session::workspaces::workspacesSessionScope();
          urlSuffix = (kWorkspaces "/");
@@ -475,17 +440,12 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          {
             projSettings.setNextSessionProject(""); // one shot
             projectFile = nextSessionProject;
-
-            if (log::isLogLevel(log::LogLevel::DEBUG))
-               LOG_DEBUG_MESSAGE("Using next session project: " + nextSessionProject);
          }
          else if (!lastProjectPath.isEmpty())
          {
             projSettings.setLastProjectPath(FilePath()); // one shot
             projectFile = FilePath::createAliasedPath(lastProjectPath,
                                                   options().userHomePath());
-            if (log::isLogLevel(log::LogLevel::DEBUG))
-               LOG_DEBUG_MESSAGE("Using last project path: " + lastProjectPath.getAbsolutePath());
          }
 
          // if we have a project file then resolve it to a project dir
@@ -542,7 +502,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // if we still don't have a scope then use project none
    if (scope.empty())
    {
-      TRACE("Allocating a new session with project none");
+      TRACE("Allocating a new session without a project");
 
       // allocate a session. pass initial = true so that
       // rsession can bind to the correct initial default
@@ -554,7 +514,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                                           &id);
       if (error)
       {
-         LOG_ERROR_MESSAGE("Error creating new session with project none");
+         LOG_ERROR_MESSAGE("Error creating new session without a project");
          return error;
       }
 
@@ -566,8 +526,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    *pUrl = r_util::urlPathForSessionScope(scope);
    *pUrl += urlSuffix;
 
-   if (log::isLogLevel(log::LogLevel::DEBUG))
-      LOG_DEBUG_MESSAGE("Creating new session with project none url: " + *pUrl);
+   LOG_DEBUG_MESSAGE("Creating URL for new session: " + *pUrl);
 
    return Success();
 }
@@ -594,7 +553,6 @@ void handleDefaultSessionScope(
    }
    else
    {
-      LOG_ERROR_MESSAGE("Error handling workspaces/default_session_scope " + (id.empty() ? "<no id>" : "session: " + id));
       LOG_ERROR(error);
       showErrorPage(error, ptrConnection->request(), ptrConnection->response());
       ptrConnection->writeResponse();

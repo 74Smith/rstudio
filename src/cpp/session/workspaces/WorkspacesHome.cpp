@@ -56,7 +56,6 @@ namespace {
 json::Object s_lastModelJson;
 bool s_lastModelJsonSet = false;
 
-
 Error initializeMruPath()
 {
    FilePath monitoredPath = options().userScratchPath().completePath(kMonitoredPath);
@@ -82,11 +81,6 @@ bool sessionNotExecuting(const json::Value& sessionJsonValue)
 {
    const json::Object& sessionJson = sessionJsonValue.getObject();
    bool isExecuting = true;
-
-   // Only do this for R sessions 
-   if (!sessionJson.hasMember("executing"))
-       return false;
-
    Error error = json::readObject(sessionJson, "executing", isExecuting);
    if (error)
       LOG_ERROR(error);
@@ -205,7 +199,6 @@ json::Array filterJobsByUser(const std::string& username, const json::Array& job
 
    return result;
 }
-
 
 void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
                              json::Array* pProjects)
@@ -448,6 +441,7 @@ private:
 
       // get username and hostPageUrl
       const http::Request& request = pendingRequests_[0]->request();
+      // Use the system username here, not the display username since that's what's returned in the job metadata
       std::string username = core::system::username();
       std::string hostPageUrl = request.headerValue("referer");
 
@@ -505,6 +499,11 @@ private:
 
    void logModelJsonDebug(const json::Object &modelJson)
    {
+// Unfortunate macro definition collides with the logging variable
+#undef DEBUG
+      if (!log::isLogLevel(log::LogLevel::DEBUG))
+         return;
+
       if (!s_lastModelJsonSet)
       {
          LOG_DEBUG_MESSAGE("Returning initial homepage model: " + modelJson.writeFormatted());
@@ -598,14 +597,7 @@ private:
    void emitModelJson(const json::Object& modelJson,
                       boost::shared_ptr<http::AsyncConnection> pConnection)
    {
-
-// Unfortunate macro definition collides with the logging variable
-#undef DEBUG
-
-      if (log::isLogLevel(log::LogLevel::DEBUG))
-      {
-         logModelJsonDebug(modelJson);
-      }
+      logModelJsonDebug(modelJson);
 
       pConnection->response().setNoCacheHeaders();
       pConnection->response().setContentType("application/json");
@@ -629,8 +621,6 @@ private:
       {
          json::Object obj = rpcResult.getObject();
          auto it = obj.find("jobs");
-
-         LOG_DEBUG_MESSAGE("Response from launcher: " + obj.writeFormatted());
 
          if (it != obj.end())
          {
@@ -766,7 +756,7 @@ private:
       core::system::User::getUserFromIdentifier(core::system::effectiveUserId(), user);
       modelJson["systemUsername"] = user.getUsername();
 
-      json::Array sessionsJson; 
+      json::Array sessionsJson;
 
       // When launcher sessions are enabled, we'll compute the sessions list when we have the jobs later
       if (!options().launcherSessionsEnabled() ||options().launcherJobsEnabled())

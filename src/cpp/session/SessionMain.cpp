@@ -758,7 +758,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
    // begin session
    using namespace module_context;
    activeSession().beginSession(rVersion(), rHomeDir(), rVersionLabel());
-   LOG_DEBUG_MESSAGE("Beginning session with activity state: " + activeSession().activityState());
+   LOG_DEBUG_MESSAGE("Beginning session: " + activeSession().id() + " with activityState: " + activeSession().activityState());
 
    // setup fork handlers
    main_process::setupForkHandlers();
@@ -1122,8 +1122,6 @@ void logExitEvent(const monitor::Event& precipitatingEvent)
 
 void rSuspended(const rstudio::r::session::RSuspendOptions& options)
 {
-   module_context::activeSession().setActivityState(core::r_util::kActivityStateSaved, true);
-
    // log to monitor
    using namespace monitor;
    std::string data;
@@ -1133,6 +1131,8 @@ void rSuspended(const rstudio::r::session::RSuspendOptions& options)
 
    // fire event
    module_context::onSuspended(options, &(persistentState().settings()));
+
+   module_context::activeSession().setActivityState(core::r_util::kActivityStateSaved, true);
 }
 
 void rResumed()

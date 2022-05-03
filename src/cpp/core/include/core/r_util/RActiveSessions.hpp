@@ -194,7 +194,10 @@ private:
 
    std::string editor() const
    {
-      return readProperty(kEditor);
+      std::string res = readProperty(kEditor);
+      if (res == "") // If resuming a session saved before this field was added
+         res = kWorkbenchRStudio;
+      return res;
    }
 
    void setEditor(const std::string& editor)
@@ -402,11 +405,11 @@ private:
       std::string curState = activityState();
       if (!isSessionEndedState(curState))
       {
-         LOG_DEBUG_MESSAGE("Ending session changing state to ended from: " + curState);
+         LOG_DEBUG_MESSAGE("Ending session: " + id() + " changing activityState to ended from: " + curState);
          setActivityState(kActivityStateEnded, true);
       }
       else
-         LOG_DEBUG_MESSAGE("Ending session with previous state: " + curState);
+         LOG_DEBUG_MESSAGE("Ending session: " + id() + " with previous activityState: " + curState);
    }
 
    uintmax_t suspendSize()

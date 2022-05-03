@@ -225,15 +225,15 @@ inline core::json::Array getActiveSessions(
       // create a scope for this session (need for the url)
       SessionScope scope;
 
-      bool isRSession = pSession->editor() == "" || pSession->editor() == kWorkbenchRStudio;
+      bool isRSession = pSession->editor() == kWorkbenchRStudio;
 
       ProjectId projectId;
 
       if (isRSession)
       {
          projectId = session::projectToProjectId(userScratchPath,
-                                                           sharedStoragePath,
-                                                           pSession->project());
+                                                 sharedStoragePath,
+                                                 pSession->project());
          scope = SessionScope::fromProjectId(projectId, pSession->id());
       }
       else
