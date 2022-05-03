@@ -13,31 +13,18 @@
  *
  */
 
-#include <core/http/LocalStreamAsyncServer.hpp>
-#include <core/http/Cookie.hpp>
-#include <core/http/CSRFToken.hpp>
-#include <server_core/http/SecureCookie.hpp>
-#include <core/http/TcpIpAsyncServer.hpp>
-#include <core/PeriodicCommand.hpp>
+#include "ServerSessionRpc.hpp"
+
 #include <shared_core/json/Json.hpp>
-#include <server_core/SecureKeyFile.hpp>
+
 #include <core/SocketRpc.hpp>
-#include <core/system/Crypto.hpp>
+#include <core/http/LocalStreamAsyncServer.hpp>
 
-#include <core/system/PosixUser.hpp>
+#include <server_core/http/SecureCookie.hpp>
+#include <server_core/SecureKeyFile.hpp>
 
-#include <server/ServerConstants.hpp>
-#include <server/ServerObject.hpp>
-#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerSessionManager.hpp>
-
-#include <session/projects/SessionProjectSharing.hpp>
-
-#include "load_balancer/LoadBalancer.hpp"
-#include "ServerActivation.hpp"
-#include "ServerSessionRpc.hpp"
-#include "ServerJobLauncher.hpp"
 
 #define kInvalidSecretEndpoint "/invalid_secret"
 
@@ -48,6 +35,31 @@ namespace rstudio {
 namespace server {
 namespace session_rpc {
 
+namespace overlay {
+
+typedef boost::function<void(
+   const auth::SecureAsyncUriHandlerFunction&,
+   http::AsyncUriHandlerFunction,
+   bool,
+   boost::shared_ptr<core::http::AsyncConnection>)> ValidationHandler;
+
+Error initialize(
+   const boost::shared_ptr<http::AsyncServer>& pSessionRpcServer,
+   const std::string& sessionSharedSecret,
+   ValidationHandler validationHandler,
+   http::AsyncUriHandlerFunction invalidRequestHandler);
+
+void addHandler(
+   const std::string& prefix,
+   const auth::SecureAsyncUriHandlerFunction& handler,
+   bool allowUserAccess);
+
+void addHttpProxyHandler(
+   const std::string& prefix,
+   const auth::SecureAsyncUriHandlerFunction& handler);
+
+}
+
 namespace {
 
 std::string s_sessionSharedSecret;
@@ -57,12 +69,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
    pProfile->config.environment.push_back(
             std::make_pair(kServerRpcSecretEnvVar, s_sessionSharedSecret));
-}
-
-void disableSharingFilter(core::r_util::SessionLaunchProfile* pProfile)
-{
-   pProfile->config.environment.push_back(
-      std::make_pair<std::string>(kRStudioDisableProjectSharing, "1"));
 }
 
 void writeInvalidRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -159,36 +165,6 @@ void validationHandler(
    handler(username, pConnection);
 }
 
-// given a request which has been confirmed to have valid login cookie,
-// perform additional validation before invoking the handler
-void validationLoginHandler(
-      const std::string& username,
-      boost::shared_ptr<core::http::AsyncConnection> pConnection,
-      auth::SecureAsyncUriHandlerFunction handler)
-{
-   // validate CSRF token by comparing the header token with the cookie. since these RPCs are not
-   // serviced by the session itself (which provides CSRF validation via the session's client ID),
-   // we take this additional precaution
-   const core::http::Request& request = pConnection->request();
-   std::string headerToken = core::http::getCSRFTokenHeader(request);
-   std::string cookieToken = core::http::getCSRFTokenCookie(request);
-   if (headerToken.empty())
-   {
-      LOG_WARNING_MESSAGE("Attempt to request URL " + request.uri() + " without CSRF token");
-      writeInvalidRequest(pConnection);
-   }
-   else if (headerToken != cookieToken)
-   {
-      LOG_WARNING_MESSAGE("Mismatched CSRF tokens in request for " + request.uri() + 
-            " (" + headerToken + ", " + cookieToken + ")");
-      writeInvalidRequest(pConnection);
-   }
-   else
-   {
-      handler(username, pConnection);
-   }
-}
-
 } // anonymous namespace
 
 void addHandler(const std::string& prefix,
@@ -204,24 +180,7 @@ void addHandler(const std::string& prefix,
                                    false /*fallbackAllowed*/,
                                    _1));
 
-      // check if we allow user access - meaning users do not need special user-hidden RPC
-      // secret in order to call the RPC. some administrator protected RPCs should not be
-      // invokable by regular users
-      if (allowUserAccess && job_launcher::launcherSessionsEnabled(false /*checkLicense*/))
-      {
-         // if we're using job launcher sessions, we need to handle RPCs
-         // from within the regular http server since sessions will be
-         // on different machines - we add the handler to both because
-         // at any time, the launcher licensing field could change, and
-         // so sessions need to be able to communicate effectively in both
-         // launcher and non-launcher modes
-         server::server()->addHandler(
-                  prefix, boost::bind(validationHandler,
-                                      handler,
-                                      writeInvalidRequest,
-                                      false /*fallbackAllowed*/,
-                                      _1));
-      }
+      overlay::addHandler(prefix, handler, allowUserAccess);
    }
 }
 
@@ -237,26 +196,7 @@ void addHttpProxyHandler(const std::string &prefix,
                                    false /*fallbackAllowed*/,
                                    _1));
 
-      if (job_launcher::launcherSessionsEnabled(false /*checkLicense*/) ||
-          job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_MINIMAL))
-      {
-         // handle RPCs from the rstudio http server either with RPC secret
-         // or login cookie. First invoke the RPC validationHandler, but have
-         // it invoke the secureAsyncHttpHandler on failure, which will then do
-         // the login-cookie check and if successful, invoke validationLoginHandler to perform
-         // additional checks before finally invoking the intended handler!
-         auto cookieCheckHandler = [handler](boost::shared_ptr<core::http::AsyncConnection> pConnection)
-         {
-            auth::secureAsyncHttpHandler(boost::bind(validationLoginHandler, _1, _2, handler))(pConnection);
-         };
-
-         server::server()->addHandler(
-               prefix, boost::bind(validationHandler,
-                                   handler,
-                                   cookieCheckHandler,
-                                   true /*fallbackAllowed*/,
-                                   _1));
-      }
+      overlay::addHttpProxyHandler(prefix, handler);
    }
 }
 
@@ -303,16 +243,11 @@ Error initialize()
    // inject the shared secret into the session
    sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
 
-   bool hasSharedStorage = !getServerPathOption(kSharedStoragePath).isEmpty();
-   bool projectSharingEnabled = getServerBoolOption(kServerProjectSharing);
-
-   if (!hasSharedStorage || !projectSharingEnabled)
-   {
-      // disable project sharing
-      sessionManager().addSessionLaunchProfileFilter(disableSharingFilter);
-   }
-
-   return Success();
+   return overlay::initialize(
+      s_pSessionRpcServer,
+      s_sessionSharedSecret,
+      validationHandler,
+      writeInvalidRequest);
 }
 
 } // namespace session_rpc
