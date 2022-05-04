@@ -11,6 +11,13 @@ RUN set -x \
     git \
     sudo 
 
+# Install R and Shiny for automated tests
+ARG R_VERSION=4.1.0
+ARG PLATFORM=ubuntu-2004
+ARG R_SCRIPT_LOCATION="/opt/R/${R_VERSION}/bin/Rscript"
+RUN curl -o /tmp/r-${R_VERSION}_1_amd64.deb -O "https://cdn.rstudio.com/r/${PLATFORM}/pkgs/r-${R_VERSION}_1_amd64.deb" && sudo apt-get install -y "/tmp/r-${R_VERSION}_1_amd64.deb"
+RUN ${R_SCRIPT_LOCATION} -e "install.packages('shiny', repos='https://cran.rstudio.com/')"
+
 # Install python 3.7
 ARG PYTHON_VERSION="3.7.7"
 RUN mkdir /opt/python && curl -fsSL -o /opt/python/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh && chmod 755 /opt/python/miniconda.sh

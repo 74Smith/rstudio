@@ -63,8 +63,9 @@ jlpm build
 python -m build
 
 pip install ./dist/*.whl
+cd ui-tests
 jupyter lab --ServerApp.token= --ServerApp.password= &>/dev/null &
-cd ui-tests && jlpm install
+jlpm install
 npx playwright install
 npx playwright test
 ```
