@@ -6,6 +6,9 @@
  
 '''
 
+# This file shares variables with '../src/constants.ts'
+# Changes made to this file may need to be duplicated there.
+
 import os
 from typing import List
 
@@ -20,6 +23,10 @@ SERVER_URL = (os.getenv('RS_SERVER_URL')[:-1]
 # default process names
 SHINY_APP = 'Shiny Project'
 QUARTO_APP = 'Quarto Project'
+
+# server extension endpoints
+SERVER_ENDPOINT = 'servers'
+URL_ENDPOINT = 'url'
 
 # constants for processing processes
 COMMANDS_TO_SKIP: List[str] = ['^$', 'rsession', 'code-server', 'jupyterlab_rsw']

@@ -19,6 +19,8 @@ services:
       ]
     environment:
       PYTHONPATH: /opt/serverextension
+      RS_SESSION_URL: '/s/d5de821f2ed7248996422/'
+      RS_URI_SCHEME: 'http://' 
     networks:
       - frontend
     ports:

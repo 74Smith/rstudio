@@ -60,13 +60,12 @@ export class Server {
   readonly ip: string;
   readonly title: string;
 
-  constructor(pid: number, name: string, port: number, ip: string, securePort?: string) {
+  constructor(pid: number, name: string, port: number, ip: string, securePath: string) {
     this.pid = pid;
     this.label = name;
     this.port = port;
     this.ip = ip;
-    this.securePath = securePort ? `p/${securePort}/` : '';
-
-    this.title = securePort ? window.location.href + securePort : 'Could not create secure url.';
+    this.securePath = securePath;
+    this.title = securePath && securePath != '' ? securePath : 'Could not create secure url.';
   }
 };

@@ -1,5 +1,6 @@
 import rstudioHome from '../images/rstudio.svg';
 import rstudioPanel from '../images/rstudio_panel.svg';
+
 import { RStudioWorkbenchWidget } from './widget';
 
 import { Panel, Widget } from '@lumino/widgets';
@@ -63,10 +64,8 @@ function activate(app: JupyterFrontEnd, palette: ICommandPalette) {
   addSideBar(app);
 }
 
-/**
- * Initialization data for the jupyterlab_rsw extension.
- */
 const plugin: JupyterFrontEndPlugin<void> = {
+  // Initialization data for the jupyterlab_rsw extension.
   id: 'jupyterlab-rsw',
   autoStart: true,
   requires: [ICommandPalette],

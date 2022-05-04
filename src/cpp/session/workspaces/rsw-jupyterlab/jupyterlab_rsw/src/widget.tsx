@@ -1,3 +1,4 @@
+import { kServerEndpoint, kUrlEndpoint } from './constants';
 import { requestAPI } from './handler';
 import { ProxiedServersComponent, Server } from './proxiedServersComponent';
 
@@ -14,31 +15,44 @@ export class RStudioWorkbenchWidget extends ReactWidget {
   public servers: Map<number, Server[]> = new Map<number, Server[]>();
   private _timerID: number;
   private _signal = new Signal<this, Server[]>(this);
-  private _serverString = '';
+  private _serverString: string = '';
+  private _sessionUrl: string = '';
 
   constructor() {
     super();
     this.addClass('jp-RStudioWorkbenchWidget');
   }
 
-  private async requestServers(): Promise<void> {
-    try {
-      const response = await requestAPI<any>('servers');
+  private getSessionUrl(): void {
+    requestAPI<any>(kUrlEndpoint).then((response) => {
+      try {
+        this._sessionUrl = response.baseSessionUrl;
+      } catch (error) {
+        console.log(`Received invalid response on GET /jupyterlab-rsw/url. \n${error}`);
+      }
+    }, (error) => {
+      console.log(`Error on GET /jupyterlab-rsw/url. \n${error}`);
+    });
+  }
+
+  private requestServers(): void {
+    requestAPI<any>(kServerEndpoint).then((response) => {
       if (JSON.stringify(response.servers) != this._serverString) {
         this._serverString = JSON.stringify(response.servers);
         this.servers.clear();
         try {
           response.servers.forEach((server) => {
-            this.servers.set(server.pid, [new Server(server.pid, server.label, server.port, server.ip, server.secure_port)]);
+            this.servers.set(server.pid, [new Server(server.pid, server.label, server.port, server.ip, `${this._sessionUrl}p/${server.secure_port}/`)]);
           });
           this._signal.emit(this.getServers());
-        } catch(error) {
+        } catch (error) {
           console.log(`Received invalid response on GET /jupyterlab-rsw/servers. \n${response}`);
+          return;
         }
       }
-    } catch (reason) {
-      console.log(`Error on GET /jupyterlab-rsw/servers. \n${reason}`);
-    }
+    }, (error)=> {
+      console.log(`Error on GET /jupyterlab-rsw/servers. \n${error}`);
+    });
   }
 
   protected async onAfterAttach(msg: Message): Promise<void> {
@@ -48,6 +62,7 @@ export class RStudioWorkbenchWidget extends ReactWidget {
 
   protected async onBeforeShow(msg: Message): Promise<void> {
     super.onBeforeShow(msg);
+    this.getSessionUrl();
     this.requestServers();
     this._timerID = setInterval(() => this.requestServers(), 3000);
   }
