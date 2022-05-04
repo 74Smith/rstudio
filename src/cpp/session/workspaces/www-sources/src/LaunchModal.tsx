@@ -101,6 +101,22 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         onDismiss={ this.onDismiss }
         cancellable={ !this.props.hideCancel }
         maxHeight="calc(100vh - 384px)"
+        actions={ 
+          <div 
+            title="If enabled, the page will be automatically navigated to join the session when it is ready."
+            className={ `auto-join${ this.state.autoJoin ? ' checked' : ''}` }
+            onClick={ this.toggleAutoJoin }
+          >
+            <input 
+              type="checkbox" 
+              role="checkbox" 
+              aria-label="enable auto-join"
+              checked={ this.state.autoJoin }
+              onChange={ this.onAutoJoinInputChanged }
+            />
+            <span className="uppercased">Join session when ready</span>
+          </div>
+        }
       >
         <div
           className="launcher-ui"
@@ -108,19 +124,6 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
             element?.appendChild(this.plugin);
           } }
         />
-        <div 
-          className={ `auto-join${ this.state.autoJoin ? ' checked' : ''}` }
-          onClick={ this.toggleAutoJoin }
-        >
-          <input 
-            type="checkbox" 
-            role="checkbox" 
-            aria-label="enable auto-join"
-            checked={ this.state.autoJoin }
-            onChange={ this.onAutoJoinInputChanged }
-          />
-          <span className="uppercased">Auto Join Session</span>
-        </div>
       </Modal>
     );
   }

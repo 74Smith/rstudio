@@ -40,6 +40,7 @@ export interface IModalProps {
   visible?: boolean;
   children?: React.ReactNode;
   maxHeight?: string;
+  actions?: React.ReactNode;
 }
 
 const dismissals = new Set<DismissFn>();
@@ -76,7 +77,8 @@ export default function Modal({
   onDismiss,
   visible: propVisible,
   children,
-  maxHeight
+  maxHeight,
+  actions
 }: IModalProps): JSX.Element | null {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -202,6 +204,7 @@ export default function Modal({
             ) }
           </div>
           <div className="modal-footer">
+            { actions ? actions : null }
             { cancellable && (
               <button
                 type="button"
