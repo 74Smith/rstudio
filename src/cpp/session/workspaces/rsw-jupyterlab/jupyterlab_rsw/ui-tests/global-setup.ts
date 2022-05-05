@@ -1,3 +1,11 @@
+/*
+ * global-setup.ts
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ */
+
+// This file shares variables with './jupyterlab_rsw/constants.py'
 import { chromium, FullConfig } from '@playwright/test';
 
 async function globalSetup(config: FullConfig) {

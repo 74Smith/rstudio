@@ -1,3 +1,10 @@
+/*
+ * handler.ts
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ */
+
 import { URLExt } from '@jupyterlab/coreutils';
 
 import { ServerConnection } from '@jupyterlab/services';

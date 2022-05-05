@@ -1,3 +1,10 @@
+/*
+ * index.ts
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ */
+
 import rstudioHome from '../images/rstudio.svg';
 import rstudioPanel from '../images/rstudio_panel.svg';
 

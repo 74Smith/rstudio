@@ -1,3 +1,10 @@
+/*
+ * command-palette.ts
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ */
+
 import { Page } from "@playwright/test";
 
 async function openCommandPalette(page: Page) {

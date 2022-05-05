@@ -1,3 +1,11 @@
+/*
+ * widget.tsx
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ */
+
+// This file shares variables with './jupyterlab_rsw/constants.py'
 import { kServerEndpoint, kUrlEndpoint } from './constants';
 import { requestAPI } from './handler';
 import { ProxiedServersComponent, Server } from './proxiedServersComponent';

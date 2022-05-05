@@ -1,3 +1,11 @@
+'''
+
+    __init__.py
+ 
+    Copyright (C) 2022 by RStudio, PBC
+ 
+'''
+
 import json
 from pathlib import Path
 

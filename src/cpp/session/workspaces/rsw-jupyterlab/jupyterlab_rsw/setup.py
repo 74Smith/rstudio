@@ -1,9 +1,10 @@
 """
-setup.py
+    setup.py
 
-Copyright (C) 2021 by RStudio, PBC
+    Copyright (C) 2022 by RStudio, PBC
 
-jupyterlab_rsw setup
+    jupyterlab_rsw setup
+
 """
 
 import json
@@ -20,7 +21,6 @@ pkg_json = json.loads((HERE / "package.json").read_bytes())
 # The name of the project
 name = "jupyterlab_rsw"
 
-#lab_path = (HERE / pkg_json["jupyterlab"]["outputDir"])
 lab_path = (HERE / name.replace("-", "_")/"labextension")
 
 # Representative files that should exist after a successful build

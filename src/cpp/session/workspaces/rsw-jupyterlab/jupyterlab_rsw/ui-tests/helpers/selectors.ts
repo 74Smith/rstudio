@@ -1,3 +1,10 @@
+/*
+ * selectors.ts
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ */
+
 import { kShinyApp, kQuartoApp } from '../../src/constants';
 
 // Jupyter selectors

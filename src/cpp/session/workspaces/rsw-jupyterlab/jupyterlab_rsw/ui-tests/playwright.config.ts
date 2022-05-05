@@ -1,3 +1,10 @@
+/*
+ * playwright.config.ts
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ */
+
 import { PlaywrightTestConfig } from '@playwright/test';
 
 const config: PlaywrightTestConfig = {

@@ -1,3 +1,10 @@
+"""
+  __main.py
+ 
+  Copyright (C) 2022 by RStudio, PBC
+ 
+"""
+
 from distutils.debug import DEBUG
 from jupyterlab_server import LabServerApp
 import jupyterlab_server

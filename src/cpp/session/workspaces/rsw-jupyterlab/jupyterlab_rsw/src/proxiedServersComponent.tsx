@@ -1,3 +1,11 @@
+/*
+ * proxiedServersComponent.tsx
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ */
+
+// This file shares variables with './jupyterlab_rsw/constants.py'
 import React, { Component, Fragment } from 'react';
 import { launcherIcon } from '@jupyterlab/ui-components';
 
