@@ -115,7 +115,6 @@ if [ "$PLATFORM" = "Darwin" ]; then
       install
 
 else
-
    # plain old build for other platforms
    ./bjam                         \
       "${BOOST_BJAM_FLAGS}"       \
