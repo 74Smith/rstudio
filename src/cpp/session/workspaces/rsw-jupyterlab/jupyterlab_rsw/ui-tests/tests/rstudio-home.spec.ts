@@ -15,12 +15,8 @@ test.describe('RStudio home tests', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-
-    // If a test fails, it won't clean up after itself so we cautiously close all tabs
-    // before running a test
-    await cp.closeAllTabs(page);
-
-    await page.waitForSelector(s_launcherTab);
+    await page.waitForSelector('#jupyterlab-splash', { state: 'detached' });
+    await page.waitForSelector('#jp-MainLogo');
   });
 
   test('RStudio home icon should be present', async({ page }) => {
@@ -30,6 +26,7 @@ test.describe('RStudio home tests', () => {
   test('RStudio return home command should be present', async ({
     page,
   }) => {
+    await page.waitForSelector(s_rsHomeIcon);
     await passCommandToCommandPalette(page, 'RStudio Workbench');
     expect(await page.waitForSelector('text=Return to RStudio Workbench Home')).toBeTruthy()
   });

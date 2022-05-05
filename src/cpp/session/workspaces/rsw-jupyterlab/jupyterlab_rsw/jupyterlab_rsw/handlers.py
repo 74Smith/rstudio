@@ -18,9 +18,22 @@ from typing import Optional, Awaitable
 class UrlComponentsHandler(APIHandler):
     @tornado.web.authenticated
     def get(self):
-        base_url = SERVER_URL if SERVER_URL and len(SERVER_URL) != 0 else URI_SCHEME + ':'
+        if SERVER_URL and len(SERVER_URL) != 0:
+            base_url = SERVER_URL
+        elif URI_SCHEME:
+            base_url = URI_SCHEME + ':'
+        else: # this case should only be reached in local testing
+            base_url = 'http:'
+            print("""Warning: Environment variables SERVER_URL and URI_SCHEME are not set - 
+                   proxied server links will not work as expected.""")
+        if SESSION_URL:
+            base_session_url = base_url + SESSION_URL
+        else: # this case should only be reached in local testing
+            base_session_url = base_url
+            print("""Warning: Environment variable SESSION_URL is not set - 
+                   proxied server links will not work as expected.""")
         self.finish(json.dumps({
-            "baseSessionUrl": base_url + SESSION_URL
+            "baseSessionUrl": base_session_url
         }));
 
 class ProxiedServersHandler(APIHandler):

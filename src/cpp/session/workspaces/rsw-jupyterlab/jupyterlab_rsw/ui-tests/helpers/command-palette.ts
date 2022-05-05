@@ -1,6 +1,7 @@
 import { Page } from "@playwright/test";
 
 async function openCommandPalette(page: Page) {
+  await page.waitForSelector('div .lm-MenuBar-itemLabel >> text=View');
   await page.click('div .lm-MenuBar-itemLabel >> text=View');
   await page.click('text=Activate Command Palette');
 }
