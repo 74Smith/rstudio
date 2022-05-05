@@ -1,0 +1,17 @@
+---
+title: "Session Storage"
+aliases: 
+  - /server-management.html#session-storage
+---
+
+RStudio Workbench needs to be able to find information about active sessions in order to correctly display that information to the user. By default this information is saved on the file system under the user's home directory. RStudio Workbench can be configured to store the information in the [internal database](../database/database.html) by adding the following configuration option:
+
+
+```ini
+# /etc/rstudio/rserver.conf
+session-use-file-storage=0
+```
+
+### Networking Considerations
+
+Some of the information that is saved is written by the R Session process. The R Session processes do not have direct access to the database, so they will send the information to the RStudio Workbench server process over a network call. For sessions started through the [Launcher](../job_launcher/job_launcher.html) the `launcher-sessions-callback-address` must be correctly configured. For more information on configuring the `launcher-sessions-callback-address` see the [Server Options section of the Launcher Configuration chapter](../job_launcher/configuration.html#server-options). 
