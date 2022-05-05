@@ -88,7 +88,7 @@ def resolve_pretty_name(proc: net.ListeningProcess) -> str:
 
     if len([arg for arg in proc.args if 'shiny::runApp' in arg]) > 0:
         shortProcName = SHINY_APP
-    elif '/quarto/bin/deno' in proc.name:
+    elif len([arg for arg in proc.args if arg.endswith('bin/quarto.js')]) > 0:
         shortProcName = QUARTO_APP
     elif re.compile('python(?:[0-9](?:\\.[0-9])?)?').match(shortProcName) or shortProcName == 'R':
         if len(proc.args) > 0 and re.compile('(/|^)streamlit$').match(proc.args[0]):
