@@ -86,7 +86,7 @@ class Server:
 def resolve_pretty_name(proc: net.ListeningProcess) -> str:
     shortProcName: str = proc.name.split('/').pop().strip() if '/' in proc.name else proc.name
 
-    if len([arg for arg in proc.args if 'shiny::runApp' in arg]) > 0:
+    if len([arg for arg in proc.args if 'shiny::runApp' in arg or 'shiny' in arg]) > 0:
         shortProcName = SHINY_APP
     elif len([arg for arg in proc.args if arg.endswith('bin/quarto.js')]) > 0:
         shortProcName = QUARTO_APP

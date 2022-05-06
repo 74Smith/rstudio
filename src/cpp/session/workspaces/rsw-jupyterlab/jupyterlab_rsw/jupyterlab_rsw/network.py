@@ -103,7 +103,7 @@ def parse_tcp_info(ipv4Contents: str, ipv6Contents: str) -> Dict[int, TcpInfo]:
             print(f'Failed to parse inode value from line of /proc/net/tcp or /proc/net/tcp6: {line}')
             return
         elif info.port != 0 and inode_val != 0 and fields[STATE_IND] == TCP_LISTEN_STATE:
-            result[inode_val] = info
+            result[int(inode_val)] = info
     
     for count, line in enumerate(ipv4_lines):
         process_line(line, count, convert_IPv4)

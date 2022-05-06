@@ -17,10 +17,10 @@ exit_watchers: Dict[int, subprocess.Popen] = {}
 
 class Process:
     def __init__(self, pid, name, args, inodes, wd):
-        self.pid: int = pid
+        self.pid: int = int(pid)
         self.name: str = name
         self.args: List[str] = args
-        self.inodes: List[int] = inodes
+        self.inodes: List[int] = [int(i) for i in inodes]
         self.wd: str = wd
 
 def cleanup_watchers():
@@ -112,7 +112,7 @@ async def get_parent_pid_tree(pid: int, ppids: List[int] = []) -> List[int]:
         return ppids
 
 async def get_process(pid: int) -> Process: 
-    proc_path = PROC_DIR + pid + '/'
+    proc_path = PROC_DIR + str(pid) + '/'
     try: 
         stat_info = os.stat(proc_path)
         # only retrieve processes that belong to current user
@@ -135,12 +135,13 @@ async def get_process(pid: int) -> Process:
 async def filter_inodes(processes: Dict[int, Process], observed_inodes: Dict[int, List[int]]) -> List[Process]:
     for inode, pids in observed_inodes.items():
       # Only worry about duplicates.
+      pids = [int(i) for i in pids]
       if len(pids) > 1:
           for pid in pids:
               ppids = await get_parent_pid_tree(pid)
-              if len(list(filter(lambda v: v in ppids, pids))) > 0:
-                  processes.get(pid).inodes.remove(inode)
-    return processes.values()
+              if len(list(filter(lambda v: v in ppids, pids))) > 0 and pid in processes:
+                  processes[pid].inodes.remove(inode)
+    return list(processes.values())
 
 def should_skip_process(name: str, args: List[str]) -> bool:
     def format_match(values: List[str]) -> re.match:
