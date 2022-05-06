@@ -2,7 +2,7 @@ FROM fedora:36
 
 ENV OPERATING_SYSTEM=fedora_36
 
-RUN yum install -y \
+RUN dnf install -y \
     R \
     ant \
     boost-devel \
@@ -17,8 +17,8 @@ RUN yum install -y \
     git \
     gpg \
     gtk3 \
-    java-1.8.0-openjdk \
-    java-1.8.0-openjdk-devel \
+    java-11-openjdk \
+    java-11-openjdk-devel \
     libXScrnSaver-devel \
     libXcursor-devel \
     libXrandr-devel \
@@ -55,6 +55,9 @@ RUN yum install -y \
 
 # sudo defaults to requiretty on fedora
 RUN sed -i  's/Defaults    requiretty/Defaults !requiretty/' /etc/sudoers
+
+# ensure we use the java 11 compiler to build GWT
+ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
 RUN mkdir -p /tools
