@@ -421,7 +421,7 @@ bool findJobForSessionId(const json::Array& jobs, const std::string& sessionId, 
 
          if (submissionTimeStr.empty())
          {
-            LOG_ERROR_MESSAGE("Job object missing submissionTime in findJobForSessionId for sessio: " + sessionId);
+            LOG_ERROR_MESSAGE("Job object missing submissionTime in findJobForSessionId for session: " + sessionId);
             continue;
          }
          if (!date_time::parseUtcTimeFromIso8601String(submissionTimeStr, &nextSubmissionTime))

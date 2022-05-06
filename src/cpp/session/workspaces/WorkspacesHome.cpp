@@ -475,26 +475,18 @@ private:
 
    std::string getJsonString(const json::Object &obj, std::string key)
    {
-      json::Object::Iterator it = obj.find(key);
-      if (it != obj.end())
-      {
-         json::Value val = (*it).getValue();
-         if (json::isType<std::string>(val))
-            return val.getString();
-      }
-      return std::string();
+      std::string res;
+      if (json::readObject(obj, key, res))
+         return std::string();
+      return res;
    }
 
    bool getJsonBool(const json::Object &obj, std::string key)
    {
-      json::Object::Iterator it = obj.find(key);
-      if (it != obj.end())
-      {
-         json::Value val = (*it).getValue();
-         if (json::isType<bool>(val))
-            return val.getBool();
-      }
-      return false;
+      bool res;
+      if (json::readObject(obj, key, res))
+         return false;
+      return res;
    }
 
    void logModelJsonDebug(const json::Object &modelJson)
@@ -639,6 +631,7 @@ private:
             updateActionURLs(result, hostPageUrl, sessionsJson);
 
             json::Array recentlyPublishedJson;
+            // Get a maximum of 15 recently published URLs from the rsconnect history
             Error error = api::getRecentlyPublished(15, &recentlyPublishedJson);
             if (error)
                LOG_ERROR(error);
@@ -827,8 +820,8 @@ private:
 
       if (!options().launcherSessionsEnabled())
       {
-         // recently published
          json::Array recentlyPublishedJson;
+         // Get a maximum of 15 recently published URLs from the rsconnect history
          error = api::getRecentlyPublished(15, &recentlyPublishedJson);
          if (error)
             LOG_ERROR(error);
