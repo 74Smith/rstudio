@@ -92,6 +92,10 @@ case "$IMAGE_SHORT" in
       CONTAINER_OS="rhel8"
       CONTAINER_ARCH="x86_64"
       ;;
+   fedora36)
+      CONTAINER_OS="fedora36"
+      CONTAINER_ARCH="x86_64"
+      ;;
    opensuse15)
       CONTAINER_OS="opensuse15"
       CONTAINER_ARCH="x86_64"
