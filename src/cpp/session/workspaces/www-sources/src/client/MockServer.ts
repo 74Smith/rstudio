@@ -1,7 +1,7 @@
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { AddressInfo } from 'net';
 
-export type RequestHandler = (url: URL, req: IncomingMessage, res: ServerResponse) => Promise<void> 
+export type RequestHandler = (url: URL, req: IncomingMessage, res: ServerResponse) => Promise<void | boolean> 
 
 const PORT = 65100;
 
@@ -53,13 +53,20 @@ export default class MockServer {
 
     // process handlers in order
     for (const [ regex, handler ] of this.handlers) {
-      if (regex.test(url.pathname)) {
-        await handler.call(this, url, req, res);
+      // ned to create a new RegExp here due to side-effects of running .test
+      if (new RegExp(regex).test(url.pathname)) {
+        const next = await handler.call(this, url, req, res) ?? false;
+        if (!next) { break; }
+        console.log('next handler');
       }
     }
 
     if (!res.writableEnded) {
       res.end();
+    }
+
+    if (!res.destroyed) {
+      res.destroy();
     }
   }
 
