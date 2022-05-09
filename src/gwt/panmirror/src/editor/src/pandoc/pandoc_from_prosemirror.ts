@@ -215,6 +215,9 @@ class PandocWriter implements PandocOutput {
     if (this.options[kPreventBracketEscape]) {
       preventEscapeCharacters.push('[', ']');
     }
+    if (this.extensions.smart) {
+      preventEscapeCharacters.push('\'', '"');
+    }
 
     if (text) {
       let textRun = '';
@@ -227,17 +230,9 @@ class PandocWriter implements PandocOutput {
             });
           }
 
-          // reverse smart punctuation. pandoc does this autmoatically for markdown
-          // writing w/ +smart, however this also results in nbsp's being inserted
-          // after selected abbreviations like e.g. and Mr., and we don't want that
-          // to happen for editing (b/c the nbsp's weren't put there by the user
-          // and are not obviously visible)
+          // no smart quotes in editor
           if (this.extensions.smart) {
-            textRun = textRun
-              .replace(/—/g, '---')
-              .replace(/–/g, '--')
-              .replace(/…/g, '...');
-              textRun = fancyQuotesToSimple(textRun);
+            textRun = fancyQuotesToSimple(textRun);
           }
        
           this.writeToken(PandocTokenType.Str, textRun);
