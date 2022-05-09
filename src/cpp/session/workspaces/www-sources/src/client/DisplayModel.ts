@@ -121,11 +121,18 @@ export default class DisplayModel extends EventTarget {
     }
 
     // format recent dates
+    model.projects ||= [];
     DisplayModel.formatter.apply(model.projects, 'last_used', DisplayModel.formatter.formatTime());
     DisplayModel.formatter.apply(model.projects, 'last_used', DisplayModel.formatter.formatToday());
+
+    model.recently_published ||= [];
     DisplayModel.formatter.apply(model.recently_published, 'when', DisplayModel.formatter.formatTime(true));
+
+    model.sessions ||= [];
     DisplayModel.formatter.apply(model.sessions, 'last_used', DisplayModel.formatter.formatTime());
     DisplayModel.formatter.apply(model.sessions, 'created', DisplayModel.formatter.formatTime());
+    
+    model.jobs ||= [];
     DisplayModel.formatter.apply(model.jobs, 'submissionTime', DisplayModel.formatter.formatTime());
 
     // format session sizes
