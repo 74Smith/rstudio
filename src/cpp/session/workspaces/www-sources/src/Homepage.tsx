@@ -27,7 +27,11 @@ import Job from './Job';
 import LaunchModal from './LaunchModal';
 import SessionInfo, { ISessionInfoProps } from './SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
-import Model, { LoadModelEvent, FoundAbnormalExitsEvent } from './client/Model';
+import Model, { 
+  LoadModelEvent,
+  FoundAbnormalExitsEvent,
+  SetPendingAutoJoinEvent 
+} from './client/Model';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
@@ -37,6 +41,7 @@ import { Alerts, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
 import { showAbnormalExitsAlert } from './AbnormalExits';
+import { showAutoJoinAlert } from './AutoJoinSession';
 
 interface IHomepageProps {
    display: DisplayModel;
@@ -71,6 +76,8 @@ const suspendDebounceMills = 45 * 1000; // debounce suspending session states
 function onError(error: string) {
   alertError('Warning', error);
 }
+
+let onEscape: (evt: KeyboardEvent) => void;
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
@@ -117,6 +124,26 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      props.remote.addEventListener('found-abnormal-exits', evt => {
        const jobs = (evt as FoundAbnormalExitsEvent).jobs;
        showAbnormalExitsAlert(this.props.remote, jobs);
+     });
+
+     props.remote.addEventListener('set-pending-auto-join', evt => {
+       const newSession = (evt as SetPendingAutoJoinEvent).newSession;
+       showAutoJoinAlert(this.props.remote, newSession);
+
+       // remove old listener if it exists
+       window.removeEventListener('keyup', onEscape);
+
+       // add an escape key handler to the window
+       onEscape = (evt: KeyboardEvent) => {
+         if (evt.key === 'Escape') {
+           evt.stopPropagation();
+           window.removeEventListener('keyup', onEscape);
+           this.props.remote.setPendingAutoJoin();
+         }
+       };
+
+       window.addEventListener('keyup', onEscape);
+
      });
    }
 

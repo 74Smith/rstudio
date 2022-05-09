@@ -121,7 +121,8 @@ export default class SessionLauncher {
         id: session.id,
         project_id: session.project_id,
         url: session.url,
-        when: Date.now()
+        when: Date.now(),
+        name: this.name
       },
       'RStudio',
       false,
@@ -135,6 +136,7 @@ export default class SessionLauncher {
     deleteSessionOnFailure: boolean,
     forceNav = false
   ) {
+    newSession.name = this.params.name;
     await this.remote.launchSession(
       newSession,
       this.params,

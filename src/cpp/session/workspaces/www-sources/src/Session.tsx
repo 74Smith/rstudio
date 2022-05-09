@@ -18,7 +18,7 @@ import React, { RefObject } from 'react';
 
 import { CSSTransition } from 'react-transition-group';
 
-import Model, { AutoJoinSessionEvent } from './client/Model';
+import Model, { AutoJoinSessionEvent, SetPendingAutoJoinEvent } from './client/Model';
 import { getTruncatedString } from './utils';
 
 import './Session.css';
@@ -165,19 +165,19 @@ export default class Session extends React.Component<ISessionProps, ISessionStat
   }
 
   private onSetAutoJoinSession (evt: Event) {
-    const { session } = (evt as AutoJoinSessionEvent);
-    this.setState({ showAutoJoinIndicator: session?.id === this.props.session.id });
+    const { newSession } = (evt as SetPendingAutoJoinEvent);
+    this.setState({ showAutoJoinIndicator: newSession?.id === this.props.session.id });
   }
 
   public componentDidMount() {
     this.onNewProps(this.props);
-    this.props.remote.addEventListener('auto-join-session', this.onAutoJoinSession);
+    // this.props.remote.addEventListener('auto-join-session', this.onAutoJoinSession);
     this.props.remote.addEventListener('set-pending-auto-join', this.onSetAutoJoinSession);
     this.setState({ showAutoJoinIndicator: this.props.remote.isSessionPendingAutoJoin(this.props.session.id) });
   }
 
   public componentWillUnmount() {
-    this.props.remote.removeEventListener('auto-join-session', this.onAutoJoinSession);
+    // this.props.remote.removeEventListener('auto-join-session', this.onAutoJoinSession);
     this.props.remote.removeEventListener('set-pending-auto-join', this.onSetAutoJoinSession);
   }
 

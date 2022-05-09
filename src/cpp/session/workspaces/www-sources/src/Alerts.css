@@ -27,7 +27,7 @@ div.alerts-layer .alert {
    font-size: var(--font-regular);
    box-shadow: 0 0 12px 0 rgba(0, 0, 0, var(--shadow-amt));
    overflow: hidden;
-   transition: height 500ms var(--ease-out), margin-bottom 100ms, opacity 100ms;
+   transition: height 500ms var(--ease-out), margin-bottom 150ms, opacity 150ms, border-color 150ms;
 }
 
 div.alerts-layer .alert .btn-primary {

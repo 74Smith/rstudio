@@ -173,7 +173,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     }
 
     // infer name (needed for Jupyter notebook launches)
-    let name = '';
+    let name = params.name || '';
     if (this.project && !this.project.id) {
       name = this.project.name;
     }
