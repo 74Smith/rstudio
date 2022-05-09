@@ -1,7 +1,7 @@
 FROM fedora:36
 
 RUN dnf install -y \
-    curl \
+    bzip2 \
     gcc \
     gcc-c++ \
     git \
