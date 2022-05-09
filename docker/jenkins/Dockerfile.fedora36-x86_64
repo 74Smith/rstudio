@@ -53,9 +53,6 @@ RUN dnf install -y \
     xorg-x11-server-Xvfb \
     zlib-devel
 
-# sudo defaults to requiretty on fedora
-RUN sed -i  's/Defaults    requiretty/Defaults !requiretty/' /etc/sudoers
-
 # ensure we use the java 11 compiler to build GWT
 ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk
 
