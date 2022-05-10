@@ -683,7 +683,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          continue;
 
       bool found = false;
-      BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+      for (boost::shared_ptr<ActiveSession> pSession : sessions)
       {
          if (pSession->id() == sessionId)
          {
