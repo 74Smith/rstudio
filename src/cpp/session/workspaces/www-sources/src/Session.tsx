@@ -171,6 +171,9 @@ export default class Session extends React.Component<ISessionProps, ISessionStat
 
   public componentDidMount() {
     this.onNewProps(this.props);
+
+    // this disables the transition effect. This is temporarily commented-out
+    // until we add a user pref that allows this to be enabled/disabled by the user
     // this.props.remote.addEventListener('auto-join-session', this.onAutoJoinSession);
     this.props.remote.addEventListener('set-pending-auto-join', this.onSetAutoJoinSession);
     this.setState({ showAutoJoinIndicator: this.props.remote.isSessionPendingAutoJoin(this.props.session.id) });
