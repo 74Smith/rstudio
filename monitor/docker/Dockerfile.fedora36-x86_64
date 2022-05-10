@@ -1,35 +1,22 @@
-FROM ubuntu:xenial
+FROM fedora:36
 
-ARG AWS_REGION=us-east-1
-
-# install needed packages. replace httpredir apt source with cloudfront
-RUN set -x \
-    && sed -i "s/archive.ubuntu.com/$AWS_REGION.ec2.archive.ubuntu.com/" /etc/apt/sources.list \
-    && export DEBIAN_FRONTEND=noninteractive \
-    && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
-    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu xenial/' >> /etc/apt/sources.list \
-    && apt-get update
-
-# install packages 
-RUN apt-get update && \
-    apt-get install -y \
+RUN dnf install -y \
     bzip2 \
-    curl \
-    g++ \
+    gcc \
+    gcc-c++ \
     git \
+    libuser-devel \
+    libuuid-devel \
     make \
-    libpam-dev \
-    libpq-dev \
-    libsqlite3-dev \
-    libssl-dev \
+    openssl-devel \
+    pam-devel \
+    pango-devel \
+    patchelf \
+    postgresql-devel \
+    sqlite-devel \
     sudo \
-    uuid-dev \
     wget \
-    zlib1g-dev \
-    gcc-4.8 \
-    g++-4.8 \
-    libuser1-dev \
-    libglib2.0-dev
+    zlib-devel
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
 RUN mkdir -p /tools
@@ -42,8 +29,8 @@ COPY dependencies/tools/rstudio-tools.sh /opt/rstudio-tools/dependencies/tools/r
 COPY package/linux/install-dependencies /tmp/
 RUN bash /tmp/install-dependencies
 
-## run install-boost twice - boost exits 1 even though it has installed good enough for our uses.
-## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
+# run install-boost twice - boost exits 1 even though it has installed good enough for our uses.
+# https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
 COPY dependencies/common/install-boost /tmp/
 RUN bash /tmp/install-boost || bash /tmp/install-boost
 
@@ -58,6 +45,10 @@ RUN bash /tmp/install-yaml-cpp
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999
 ARG JENKINS_UID=999
+COPY docker/jenkins/*.sh /tmp/
+RUN /tmp/clean-uid.sh $JENKINS_UID && \
+    /tmp/clean-gid.sh $JENKINS_GID
+
 RUN groupadd -g $JENKINS_GID jenkins && \
     useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
     echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers

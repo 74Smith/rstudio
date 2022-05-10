@@ -18,7 +18,10 @@
 - The choice of pipe operator (`magrittr` or native R 4.1+) inserted with the "Insert Pipe Operator" keyboard shortcut can now be configured at the project level as well as the global level (#9409)
 - The Git/SVN pane now supports creating ED25519-encrypted SSH keys by default. Newly created RSA SSH keys will now be 4096 bits instead of 2048 to increase security (#8255)
 - Read only R and C++ files (marked by "do not edit by hand") are ignored by the fuzzy file finder (#10912)
-- Linux: For compatibility with newer versions of glibc (>= 2.35), the seccomp filter sandbox is disabled. See https://chromium.googlesource.com/chromium/src/+/0e94f26e8/docs/linux_sandboxing.md#the-sandbox-1 for more details.
+- Linux: For compatibility with newer versions of glibc (>= 2.34), the seccomp filter sandbox is disabled. See https://chromium.googlesource.com/chromium/src/+/0e94f26e8/docs/linux_sandboxing.md#the-sandbox-1 for more details.
+- Changed "Jobs" tab in IDE to "Local Jobs"
+- The fuzzy finder shows `test_that()` calls when the search term starts with "t ".  
+- Calls to test_that() appear in the source file outline (#11082)
 
 #### Find in Files
 
@@ -34,6 +37,7 @@
 - Added support for using the AGG renderer (as provided by the ragg package) as a graphics backend for inline plot execution; also added support for using the backend graphics device requested by the knitr `dev` chunk option (#9931)
 - rstudioapi functions are now always evaluated in a clean environment, and will not be masked by objects in the global environment (#8031)
 - Removed support for versions of R earlier than R 3.3.0. (rstudio-pro#2887)
+- Chunk options in the body of a code chunk, prefaced by `#|` will be respected during inline code execution, and will take precedence over conflicting chunk options in the chunk header (#10645). Both YAML `tag: value` syntax and valid R expressions will be parsed.
 
 #### Python
 
@@ -63,6 +67,7 @@
 - Add a -G option to `rsandbox` to allow configuring the effective group of the process (#3214)
 - When resuming a suspended session with the Kubernetes Launcher Plugin, the container image that was previously being used will now be selected by default (#1520)
 - Upgrade the default version of `code-server` to 4.2.0 to resolve issue with the latest Python VS Code extension (Pro #3320)
+- Change the label of the "Jobs" section on the homepage to "Launcher Jobs" to disambiguate. Likewise, change the "Launcher" pane title in the IDE to "Launcher Jobs" (rstudio-pro#3138)
 
 ### Deprecated / Removed
 

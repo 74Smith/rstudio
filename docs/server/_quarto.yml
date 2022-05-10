@@ -45,6 +45,7 @@ book:
         - text: "Administrative Dashboard"
           file: server_management/administrative_dashboard.qmd
         - server_management/automated_crash_reporting.qmd
+        - server_management/session_storage.qmd
         - server_management/backup_guide.qmd
     - part: "Authenticating Users"
       chapters:
@@ -206,8 +207,6 @@ book:
       - icon: twitter
         href: https://twitter.com/rstudio
 
-
-number-depth: 2
 
 format:
   html:
