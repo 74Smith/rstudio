@@ -78,14 +78,14 @@ export default function SessionInfo({
       { !session.jobs && <SessionDetails session={ session } /> }
       { session.jobs && (
         <TabPanel
-          { ...!!job && { activeTab: 'Jobs' } }
+          { ...!!job && { activeTab: 'Launcher' } }
         >
           <Tab 
             title="Session"
           >
             <SessionDetails session={ session } />
           </Tab>
-          <Tab title="Jobs">
+          <Tab title="Launcher">
             { jobError && <span className="error">{ jobError }</span> }
             { jobs === null && <span className="loading">Loading jobs...</span> }
             { jobs !== null && <JobList jobs={ jobs } focus={ job }/> }
