@@ -116,7 +116,7 @@ private:
    // The rsession process has exited with an exit code
    static bool isExitedState(const std::string& state)
    {
-      return state == kActivityStateFailed || state == kActivityStateCanceled || 
+      return state == kActivityStateFailed || state == kActivityStateCanceled ||
              state == kActivityStateFinished || state == kActivityStateSuspended || state == kActivityStateKilled;
    }
 
@@ -436,7 +436,7 @@ private:
                  bool projectSharingEnabled) const
    {
       // ensure the scratch path and properties paths exist
-      if (!scratchPath_.exists()) 
+      if (!scratchPath_.exists())
       {
          LOG_DEBUG_MESSAGE("ActiveSession validation failed: " + scratchPath_.getAbsolutePath() + " not accessible to the session user");
          return false;
@@ -467,7 +467,7 @@ private:
                                                                userHomePath);
             if (!projectDir.exists())
             {
-               LOG_DEBUG_MESSAGE("ActiveSession validation failed: project directory: " + projectDir.getAbsolutePath() + " not accessible to the session user"); 
+               LOG_DEBUG_MESSAGE("ActiveSession validation failed: project directory: " + projectDir.getAbsolutePath() + " not accessible to the session user");
                return false;
             }
 
@@ -475,7 +475,7 @@ private:
            FilePath projectPath = r_util::projectFromDirectory(projectDir);
            if (!projectPath.exists())
            {
-              LOG_DEBUG_MESSAGE("ActiveSession validation failed: project path: " + projectPath.getAbsolutePath() + " not accessible to the session user"); 
+              LOG_DEBUG_MESSAGE("ActiveSession validation failed: project path: " + projectPath.getAbsolutePath() + " not accessible to the session user");
               return false;
            }
 
