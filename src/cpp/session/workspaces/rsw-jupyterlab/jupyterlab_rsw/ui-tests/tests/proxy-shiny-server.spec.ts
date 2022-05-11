@@ -1,5 +1,5 @@
 /*
- * rstudio-proxied-servers.spec.ts
+ * proxy-shiny-server.spec.ts
  *
  * Copyright (C) 2022 by RStudio, PBC
  *
@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test';
 
 import * as cp from '../helpers/command-palette';
 import * as term from '../helpers/terminal';
-import { s_launcherTab, s_rsSidebarIcon, s_shinyServer, s_quartoServer } from '../helpers/selectors';
+import { s_launcherTab, s_rsSidebarIcon, s_shinyServer } from '../helpers/selectors';
 
 test.describe('RStudio side bar widget tests', () => {
 
@@ -26,13 +26,6 @@ test.describe('RStudio side bar widget tests', () => {
 
   test.afterEach(async ({ page }) => {
     await cp.closeAllTabs(page);
-  });
-
-  test('Servers should appear in Proxied Servers view (Quarto)', async({ page }) => {
-    await page.click(s_rsSidebarIcon);
-    await cp.openNewTerminal(page);
-    await term.sendTextToTerminal(page, 'cd ./resources; quarto preview ./basics-jupyter.ipynb');
-    expect(await page.waitForSelector(s_quartoServer)).toBeTruthy();
   });
 
   test('Servers started before Proxied Servers view opened should appear in list (Shiny)', async({ page }) => {

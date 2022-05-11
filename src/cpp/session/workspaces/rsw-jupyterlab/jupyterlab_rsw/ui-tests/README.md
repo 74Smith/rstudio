@@ -31,7 +31,7 @@ jlpm run build:prod
 2. Start JupyterLab with the extension installed:
 
 ```
-RS_SESSION_URL='/s/d5de821f2ed7248996422/' RS_URI_SCHEME='http://' jupyter lab --ServerApp.token= --ServerApp.password=
+RS_SESSION_URL='/s/d5de821f2ed7248996422/' RS_URI_SCHEME='http://' jupyter lab --ServerApp.token= --ServerApp.password= &>/dev/null &
 ```
 
 3. From `rstudio-pro/src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw/ui-tests`, execute the Playwright tests:

@@ -2,6 +2,7 @@
 
 def srcDir = 'src/cpp/session/workspaces/rsw-jupyterlab'
 def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw'
+def testDir = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw/ui-tests'
 
 pipeline {
 
@@ -64,12 +65,21 @@ pipeline {
       }
     }
 
+    stage('Install') {
+      steps {
+        dir(extDir) {
+          sh 'pip install ./dist/*.whl'
+        }
+      }
+    }
+
     stage('Tests') {
         steps {
-          sh 'pip install ./dist/*.whl'
-          sh 'jupyter lab --ServerApp.token= --ServerApp.password= &'
-          sh 'cd ui-tests && jlpm install'
-          sh 'npx playwright test'
+          dir(testDir) {
+            sh 'jupyter lab --ServerApp.token= --ServerApp.password= &'
+            sh 'sudo chmod -R 777 /ms-playwright'
+            sh 'npx playwright test'
+          }
         }
     }
 

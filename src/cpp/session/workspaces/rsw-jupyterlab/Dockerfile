@@ -1,4 +1,4 @@
-FROM ubuntu:20.04
+FROM mcr.microsoft.com/playwright:v1.21.1-focal
 LABEL maintainer="RStudio IDE Team <ide@rstudio.com>"
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -24,6 +24,7 @@ RUN ln -s /opt/R/${R_VERSION}/bin/R /usr/local/bin/R \
 ARG QUARTO_VERSION=0.9.355
 RUN curl -fsSL -o /tmp/quarto-${QUARTO_VERSION}-linux-amd64.deb -O "https://github.com/quarto-dev/quarto-cli/releases/download/v0.9.355/quarto-0.9.355-linux-amd64.deb" \
     && sudo apt-get install -y "/tmp/quarto-${QUARTO_VERSION}-linux-amd64.deb"
+
 # Install python 3.7
 ARG PYTHON_VERSION="3.7.7"
 RUN mkdir /opt/python && curl -fsSL -o /opt/python/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh && chmod 755 /opt/python/miniconda.sh
@@ -35,13 +36,8 @@ RUN /opt/python/miniconda/bin/conda create --quiet --yes \
 RUN /opt/python/"${PYTHON_VERSION}"/bin/pip install --upgrade pip setuptools twine wheel build jupyter-packaging jupyter jupyterlab
 ENV PATH="/opt/python/${PYTHON_VERSION}/bin:$PATH"
 
-# Install recent version of nodejs
-RUN curl -sL https://deb.nodesource.com/setup_16.x | bash -
-RUN apt-get install -y nodejs
-
 # Building with Jupyter tools requires this specific version
-RUN npm install -g typescript@4.1.3 playwright
-RUN npx playwright install && npx playwright install-deps
+RUN npm install -g typescript@4.1.3 playwright@1.21.1
 
 ARG JENKINS_GID=999
 ARG JENKINS_UID=999
