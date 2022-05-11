@@ -47,6 +47,7 @@
    --secondary-fg: white;
 
    --ease-out: cubic-bezier(0.17, 0.57, 0.43, 1);
+   --ease-both: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 /* Default image path, reset in `_overrides-<appname>.scss` - see Connect */
@@ -165,6 +166,7 @@ fieldset {
 
 body {
    line-height: 1;
+   position: relative;
 }
 
 ol,
@@ -971,6 +973,7 @@ body {
 #rstudio-body {
    grid-area: main;
    position: relative;
+   overflow: auto;
 }
 
 .pushFooter {
@@ -1768,7 +1771,7 @@ body {
    display: -webkit-box;
    display: -webkit-flex;
    -webkit-justify-content: flex-start;
-   margin-bottom: 2em;
+   margin-bottom: 30px;
    position: relative;
 }
 .listItem .unpub {

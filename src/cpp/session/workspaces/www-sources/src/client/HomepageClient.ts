@@ -31,6 +31,7 @@ import {
 import DisplayModel from './DisplayModel';
 import HttpStream from './HttpStream';
 import { navigate } from './Navigation';
+import { AUTO_JOIN_SHOW, AUTO_JOIN_TRAN_DELAY } from './Timing';
 
 interface IErrorProperties {
   [propertyName: string]: string;
@@ -52,6 +53,7 @@ export interface UserAction {
 
 const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
+const AUTO_JOIN = 'auto-join';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
 
@@ -96,6 +98,11 @@ export default class HomepageClient extends EventTarget {
 
   // maintain a list of sessions that have been created but not opened
   protected newSessions: string[] = JSON.parse(window.localStorage.getItem(NEW_SESSIONS) || '[]') as string[];
+
+  // recall the local user setting for auto-join. Defaults to "true"
+  // we can use logical OR here because getItem returns a string. The string "false" isn't a falsy condition
+  protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
+  private autoJoinTimer = -1;
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -505,15 +512,50 @@ export default class HomepageClient extends EventTarget {
     });
   }
 
-  setPendingAutoJoin(newSession?: INewSession, quiet = false) {
-    this.pendingAutoJoin = newSession || null;
-    if (!quiet) {
-      this.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
+  public setAutoJoin(autoJoin: boolean) {
+    this.autoJoin = autoJoin;
+    window.localStorage.setItem(AUTO_JOIN, JSON.stringify(this.autoJoin));
+    if (!autoJoin) {
+      this.setPendingAutoJoin(null);
     }
   }
 
-  getPendingAutoJoin() {
-    return this.pendingAutoJoin;
+  public setPendingAutoJoin(newSession?: INewSession | null) {
+    if (newSession !== this.pendingAutoJoin) {
+      this.pendingAutoJoin = newSession || null;
+      window.clearTimeout(this.autoJoinTimer);
+      if (!this.pendingAutoJoin) {
+        // send an event now if the auto join has been cleared
+        this.dispatchEvent(new SetPendingAutoJoinEvent(this.pendingAutoJoin));
+      }
+
+      // check every second on the auto-join to monitor time elapsed
+      const checkAutoJoin = (lastCheck: number) => {
+
+        if (this.pendingAutoJoin) { 
+          const now = Math.ceil(Date.now() / 1000) * 1000;
+          if (now - this.pendingAutoJoin.when > AUTO_JOIN_SHOW) {
+            this.dispatchEvent(new SetPendingAutoJoinEvent(this.pendingAutoJoin));
+          }
+          const diff = Math.max(0, Math.min(1000, now - lastCheck));
+          this.autoJoinTimer = window.setTimeout(() => {
+            checkAutoJoin(now);
+          }, diff);
+        }
+      };
+
+
+      checkAutoJoin(Date.now());
+    }
+  }
+
+  public getAutoJoin() {
+    return this.autoJoin;
+  }
+
+  public isSessionPendingAutoJoin(id: string) {
+    if (!this.autoJoin || !this.pendingAutoJoin) return false;
+    return this.pendingAutoJoin.id === id;
   }
 
   /**
@@ -525,7 +567,8 @@ export default class HomepageClient extends EventTarget {
     username: string,
     workbench: string,
     deleteSessionOnFailure: boolean,
-    forceNav = false
+    forceNav = false,
+    autoJoin = true
   ) {
 
     const timestamp = new Date().getTime();
@@ -538,6 +581,7 @@ export default class HomepageClient extends EventTarget {
       timestamp 
     });
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
+    this.setPendingAutoJoin();
 
     // we have a new session URL, but no session yet; invoke a session launch with the
     // desired parameters
@@ -572,15 +616,17 @@ export default class HomepageClient extends EventTarget {
     }
 
     if (typeof responseJson.error === 'undefined') {
-      this.pendingAutoJoin = newSession;
       this.forceNav = forceNav;
+      this.setAutoJoin(autoJoin);
+      if (autoJoin) {
+        this.setPendingAutoJoin(newSession);
+      }
 
       // If launching an R session, we need to inform the IDE that we were launched via the launcher
-      if (workbench === 'RStudio') {
+      if (this.pendingAutoJoin && workbench === 'RStudio') {
         this.pendingAutoJoin.url = `${this.pendingAutoJoin.url}?launcher=1`;
       }
 
-      this.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
       this.reloadModelNow();
       return;
     }
@@ -614,48 +660,34 @@ export default class HomepageClient extends EventTarget {
    * Loads a prepared display model; feeds it into the callback (updating the display) and
    * navigates if necessary.
    */
-  private loadModel(displayModel: DisplayModel) {
+  private loadModel(model: DisplayModel): void {
     // cache reference to model
-    this.displayModel = displayModel;
+    this.displayModel = model;
 
-    this.lastUserActions.clear();
-    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
-
-    this.callback?.(this.displayModel, []);
-
-    this.dispatchEvent(new LoadModelEvent(displayModel.model));
-
-    // process pending auto-join, if any
-    if (this.pendingAutoJoin !== null) {
-      let clearPending = true;
-      const millis = Date.now() - this.pendingAutoJoin.when;
-      for (const session of this.displayModel.model.sessions) {
-        if (session.id !== this.pendingAutoJoin.id) { continue; } 
-        // already running, unless we are told to always redirect to the newly created session
-        if ([ 'starting', 'pending', 'launching' ].includes(session.activity_state)) {
-          clearPending = false;
-          if (this.forceNav) {
-            this.forceNav = false;
-            navigate(session.url, true);
-          } else if (millis > 30_000) {
-            // it has taken too long, clear out auto-join
-            clearPending = true;
-          }
-        } else if (session.activity_state === 'running') {
-          if (millis < 4000) {
-            this.markNewSessionUsed(session.id);
-            navigate(session.url, true);
-          }
-          // console.log(`Not navigating - after delay of: ${millis}`);
-        }
-
-      }
-
-      // forget any pending session launch (if it didn't come back in this model refresh,
-      // we aren't interested)
-      if (clearPending) { this.setPendingAutoJoin(); }
+    if (this.callback !== null) {
+      this.callback(this.displayModel, []);
     }
 
+    // save timestamp for replay
+    this.timestamp = this.displayModel.model.timestamp;
+
+    // process pending session, if any
+    if (this.pendingAutoJoin !== null) {
+      for (const session of this.displayModel.model.sessions) {
+        if (session.id !== this.pendingAutoJoin.id) { continue; }
+
+        if (session.activity_state === 'running' || this.forceNav) {
+          // that event's handlers should not cause a navigation
+          this.dispatchEvent(new AutoJoinSessionEvent(session));
+          window.clearTimeout(this.autoJoinTimer);
+          this.autoJoinTimer = window.setTimeout(() => {
+            // this delay is aesthetic almost guaranteed to cause issues with jest
+            navigate(session.url, true);
+          }, AUTO_JOIN_TRAN_DELAY);
+          return;
+        }
+      }
+    }
   }
 
   private pollIfNecessary() {
@@ -1108,19 +1140,27 @@ export class SetLastUserActionsEvent extends Event {
   }
 }
 
+export class SetPendingAutoJoinEvent extends Event {
+  newSession?: INewSession;
+  constructor(session: INewSession | null) {
+    super('set-pending-auto-join');
+    this.newSession = session || undefined;
+  }
+}
+
+export class AutoJoinSessionEvent extends Event {
+  session: ISession;
+  constructor(session: ISession) {
+    super('auto-join-session');
+    this.session = session;
+  }
+}
+
 export class SetNewSessionsEvent extends Event {
   newSessions: string[] = [] 
   constructor(readySessions: string[]) {
     super('set-new-sessions');
     this.newSessions = readySessions.slice();
-  }
-}
-
-export class SetPendingAutoJoinEvent extends Event {
-  newSession: INewSession | null
-  constructor(newSession?: INewSession) {
-    super('set-pending-auto-join');
-    this.newSession = newSession || null;
   }
 }
 
@@ -1167,4 +1207,3 @@ export class OfflineModel extends HomepageClient {
   }
 
 }
-

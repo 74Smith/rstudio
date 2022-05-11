@@ -16,8 +16,8 @@
 import React from 'react';
 import App from './App';
 
-import { IModel } from 'client/Interface';
-import { FoundAbnormalExitsEvent, OfflineModel } from './client/HomepageClient';
+import { IModel, INewSession } from 'client/Interface';
+import { FoundAbnormalExitsEvent, OfflineModel, SetPendingAutoJoinEvent } from './client/HomepageClient';
 import Formatter from './client/Formatter';
 
 import loadTestModels from './client/TestModelLoader';
@@ -271,16 +271,16 @@ test('test that an alert appears for the abnormal exits model', done => {
       });
     });
 
-    const alerts = output.container.querySelector('div[data-hash="abnormal-exits"]');
+    const alert = output.container.querySelector('div[data-hash="abnormal-exits"]');
 
     try {
-      expect(alerts).not.toBeNull();
-      expect(alerts?.textContent?.toLowerCase()).toContain('a job exited abnormally at');
+      expect(alert).not.toBeNull();
+      expect(alert?.textContent?.toLowerCase()).toContain('a job exited abnormally at');
 
       // check that sending to local storage works properly
       expect(localStorage.getItem('abnormal-exits')).toBeNull();
 
-      const dismissButton = alerts?.querySelector('button.dismiss.btn-primary');
+      const dismissButton = alert?.querySelector('button.dismiss.btn-primary');
       act(() => {
         if (!dismissButton) { return; }
         userEvent.click(dismissButton);
@@ -292,6 +292,91 @@ test('test that an alert appears for the abnormal exits model', done => {
       done();
     } catch (err) {
       done(err);
+    }
+
+  };
+  model.beginPoll(callback);
+});
+
+test('test the alerts for pending auto join', done => {
+  // this only checks that the event listener is enabled, and that the
+  // display logic of the alert is correct. It does not run any
+  // back-end logic on the model itself.
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async () => {
+    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+
+    const newSession: INewSession = {
+      url: 'http://localhost',
+      id: '1234',
+      project_id: '1234',
+      when: Date.now(),
+      name: 'RStudio Session'
+    };
+
+    // check that the alert appears when this event is fired and the
+    // newSession is less than 10 seconds old
+    await act(() => {
+      return new Promise(resolve => {
+        model.addEventListener('set-pending-auto-join', () => {
+          resolve();
+        }, { once: true });
+        model.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
+      });
+    });
+
+    const alert = output.container.querySelector('div[data-hash="auto-join-session"]');
+
+    try {
+      expect(alert).not.toBeNull();
+      expect(alert?.textContent?.toLowerCase()).toContain('"rstudio session" will be auto-joined when ready.');
+    } catch (err) {
+      done(err);
+      return;
+    }
+
+    // check that the alert changes text/appearance if the
+    // newSession is greater than 10 seconds and less than 30 seconds old
+    newSession.when = Date.now() - 11_000;
+    await act(() => {
+      return new Promise(resolve => {
+        model.addEventListener('set-pending-auto-join', () => {
+          resolve();
+        }, { once: true });
+        model.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
+      });
+    });
+
+    try {
+      expect(alert).not.toBeNull();
+      expect(alert?.textContent?.toLowerCase()).toContain('session is taking slightly longer than usual');
+      expect(alert?.textContent).toContain('(11 s)');
+    } catch (err) {
+      done(err);
+      return;
+    }
+
+    // check that the alert changes text/appearance if the
+    // newSession is greater than 30 seconds old
+    // using 121 s to also test that time formatter works
+    newSession.when = Date.now() - 121_000;
+    await act(() => {
+      return new Promise(resolve => {
+        model.addEventListener('set-pending-auto-join', () => {
+          resolve();
+        }, { once: true });
+        model.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
+      });
+    });
+
+    try {
+      expect(alert).not.toBeNull();
+      expect(alert?.textContent?.toLowerCase()).toContain('session is taking much longer than usual');
+      expect(alert?.textContent).toContain('(2 m)');
+      done();
+    } catch (err) {
+      done(err);
+      return;
     }
 
   };

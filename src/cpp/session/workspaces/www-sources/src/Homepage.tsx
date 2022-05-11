@@ -30,8 +30,7 @@ import Modal, { IModalProps } from './comps/Modal';
 import HomepageClient, { 
   LoadModelEvent,
   FoundAbnormalExitsEvent,
-  SetPendingAutoJoinEvent,
-  LongStateEvent
+  SetPendingAutoJoinEvent
 } from './client/HomepageClient';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
@@ -75,6 +74,8 @@ const OpenFilesWarning =
 function onError(error: string) {
   alertError('Warning', error);
 }
+
+let onEscape: (evt: KeyboardEvent) => void;
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
@@ -126,14 +127,21 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      props.remote.addEventListener('set-pending-auto-join', evt => {
        const newSession = (evt as SetPendingAutoJoinEvent).newSession;
        showAutoJoinAlert(this.props.remote, newSession);
-     });
 
-     props.remote.addEventListener('long-state', evt => {
-       const session = (evt as LongStateEvent).session;
-       alertWarn(
-         'Long processing time',
-         `${session?.display_name ? `"${session.display_name}"` : 'A session' } has spent an unusually long time changing states.`
-       );
+       // remove old listener if it exists
+       window.removeEventListener('keyup', onEscape);
+
+       // add an escape key handler to the window
+       onEscape = (evt: KeyboardEvent) => {
+         if (evt.key === 'Escape') {
+           evt.stopPropagation();
+           window.removeEventListener('keyup', onEscape);
+           this.props.remote.setPendingAutoJoin();
+         }
+       };
+
+       window.addEventListener('keyup', onEscape);
+
      });
    }
 

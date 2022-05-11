@@ -14,11 +14,13 @@
  */
 
 import { IJob, ISession } from './client/Interface';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef, RefObject } from 'react';
 
 import HomepageClient, { 
+  AutoJoinSessionEvent,
   SetLastUserActionsEvent,
   SetNewSessionsEvent,
+  SetPendingAutoJoinEvent,
   UserAction 
 } from './client/HomepageClient';
 import { getTruncatedString } from './utils';
@@ -47,6 +49,32 @@ function noProp<T extends React.SyntheticEvent>(fn: (e: T) => void): (e: T) => v
   };
 }
 
+/* CSSTransition updates */
+const sizeToContent = (ref: RefObject<HTMLDivElement>) => {
+  if (!ref.current?.parentElement) return;
+  const rect = (ref.current.parentElement).getBoundingClientRect();
+  for (const child of ref.current.children as HTMLCollectionOf<HTMLDivElement>) {
+    child.style.setProperty('--top', `${rect.top}px`);
+    child.style.setProperty('--right', `${document.body.offsetWidth - rect.right}px`);
+    child.style.setProperty('--bottom', `${document.body.offsetHeight - rect.bottom}px`);
+    child.style.setProperty('--left', `${rect.left}px`);
+  }
+};
+
+const sizeFull = (ref: RefObject<HTMLDivElement>) => {
+  if (!ref.current) return;
+  for (const child of ref.current.children as HTMLCollectionOf<HTMLDivElement>) {
+    child.style.setProperty('--top', ''); 
+    child.style.setProperty('--right', '');
+    child.style.setProperty('--bottom', '');
+    child.style.setProperty('--left', '');
+  }
+};
+
+const hide = (ref: RefObject<HTMLDivElement>) => {
+  if (!ref.current) return;
+};
+
 export default function Session({
   launcher,
   onQuit,
@@ -59,11 +87,14 @@ export default function Session({
   lastUserAction: propLastUserAction
 }: ISessionProps): JSX.Element | null {
 
+  const overlay = useRef<HTMLDivElement>(null);
   const [ lastUserAction, setLastUserAction ] = useState(propLastUserAction);
   const [ newSession, setNewSession ] = useState(remote.getNewSessions().includes(propSession.id));
   const [ session, setSession ] = useState(propSession);
   const [ status, setStatus ] = useState(sessionStatus(propSession));
   const [ summaryExpanded, setSummaryExpanded ] = useState(false);
+  const [ showAutoJoinOverlay, setShowAutoJoinOverlay ] = useState(false);
+  const [ showAutoJoinIndicator, setShowAutoJoinIndicator ] = useState(false);
 
   useEffect(() => {
     const session = { ...propSession };
@@ -91,20 +122,37 @@ export default function Session({
 
     remote.addEventListener('set-last-user-actions', onSetLastUserAction);
     remote.addEventListener('set-new-sessions', onSetNewSessions);
+    remote.addEventListener('set-pending-auto-join', onSetPendingAutoJoin);
+    remote.addEventListener('auto-join-session', onAutoJoinSession);
+
+    setShowAutoJoinIndicator(remote.isSessionPendingAutoJoin(propSession.id));
 
     return (() => {
       remote.removeEventListener('set-last-user-actions', onSetLastUserAction);
       remote.removeEventListener('set-new-sessions', onSetNewSessions);
+      remote.removeEventListener('set-pending-auto-join', onSetPendingAutoJoin);
+      remote.removeEventListener('auto-join-session', onAutoJoinSession);
     });
   }, [ remote, propSession ]);
 
+  const onAutoJoinSession = (evt: Event) => {
+    const { session } = (evt as AutoJoinSessionEvent);
+    setShowAutoJoinOverlay(session.id === propSession.id);
+  }
+
+  const onSetPendingAutoJoin = (evt: Event) => {
+    const { newSession } = (evt as SetPendingAutoJoinEvent);
+    setShowAutoJoinIndicator(newSession?.id === propSession.id);
+  }
 
   const handleOnSuspend = noProp(() => {
     onSuspend(propSession);
   });
 
   const handleOnNavigate = noProp((e: React.MouseEvent<HTMLElement>) => {
-    if (status.interactionEnabled && e.button !== 1) {
+    if (!showAutoJoinOverlay && 
+        status.interactionEnabled &&
+        e.button !== 1) {
       onNavigate(propSession); 
     }
   });
@@ -140,7 +188,7 @@ export default function Session({
 
   const statusName = status.name.toLowerCase();
 
-  const transitionClass = status.interactionEnabled ? '' : 'transitioning';
+  const transitionClass = !showAutoJoinOverlay && status.interactionEnabled ? '' : 'transitioning';
   const suspendResumeButton = session.workbench === 'RStudio' && [ 'running', 'suspended' ].includes(statusName) ?
     <button
       aria-label={ 'Suspend ' + nameFormatted }
@@ -161,7 +209,11 @@ export default function Session({
     </span>;
 
   return (
-    <div role="listitem" aria-label={ nameFormatted }>
+    <div 
+      role="listitem" 
+      aria-label={ nameFormatted }
+      className={ showAutoJoinIndicator ? ' pending-auto-join' : '' } 
+    >
       <div 
         className={ `listItem navigable${newSession ? ' new-session' : ''}` }
         onClick={ handleOnNavigate } 
@@ -271,6 +323,34 @@ export default function Session({
             null
           }
         </div>
+        <div className={ `auto-join-indicator${ showAutoJoinIndicator ? ' visible' : '' }` }>
+          <span className="bi-arrow-right-circle-fill"/>
+        </div>
+        <CSSTransition
+          in={ showAutoJoinOverlay }
+          appear
+          unmountOnExit
+          nodeRef={ overlay }
+          timeout={ 2000 }
+          onEnter={ ()=>{ sizeToContent(overlay); } }
+          onEntering={ ()=>sizeFull(overlay) }
+          onExiting={ ()=>sizeToContent(overlay) }
+          onExited={ ()=>hide(overlay) }
+        >
+          <div className="session-transition" ref={ overlay }>
+            <div className="underlay"/>
+            <div className="listItem transition-container" >
+              <div className={ iconClass } />
+              <div className="itemDetails">
+                <div className="itemHeader">
+                  <span className="itemTitle" title={ nameFormatted }>
+                    { getTruncatedString(nameFormatted) }
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </CSSTransition>
       </div>
     </div>
   );

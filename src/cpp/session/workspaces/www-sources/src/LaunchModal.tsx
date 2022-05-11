@@ -23,6 +23,8 @@ import Modal, { IModalProps } from './comps/Modal';
 import SessionLauncher from './client/SessionLauncher';
 import { error as alertError } from './Alerts';
 
+import './LaunchModal.css';
+
 export interface ILaunchModalProps extends IModalProps {
   remote: HomepageClient;
   display: DisplayModel;
@@ -36,6 +38,7 @@ interface IModalState {
   title: string;
   ok: string;
   visible: boolean;
+  autoJoin: boolean;
 }
 
 export default class LaunchModal extends React.Component<ILaunchModalProps, IModalState> {
@@ -49,7 +52,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.state = {
       ok: '',
       title: '',
-      visible: false
+      visible: false,
+      autoJoin: props.remote.getAutoJoin()
     };
 
     this.launcher = null;
@@ -58,6 +62,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     this.onDismiss = this.onDismiss.bind(this);
     this.launchProjectSession = this.launchProjectSession.bind(this);
+    this.onAutoJoinInputChanged = this.onAutoJoinInputChanged.bind(this);
+    this.toggleAutoJoin = this.toggleAutoJoin.bind(this);
   }
 
   private onDismiss(accepted: boolean) {
@@ -71,6 +77,21 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.setModalVisible(false);
   }
 
+  private toggleAutoJoin() {
+    const autoJoin = !this.state.autoJoin;
+    this.setState({
+      autoJoin
+    });
+    this.props.remote.setAutoJoin(autoJoin);
+  }
+
+  private onAutoJoinInputChanged(evt: React.ChangeEvent<HTMLInputElement>) {
+    this.setState({
+      autoJoin: evt.target.checked
+    });
+    this.props.remote.setAutoJoin(evt.target.checked);
+  }
+
   public render() {
     return (
       <Modal
@@ -79,6 +100,26 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         acceptText={ this.state.ok }
         onDismiss={ this.onDismiss }
         cancellable={ !this.props.hideCancel }
+        maxHeight="calc(100vh - 384px)"
+        actions={ 
+          <>
+            <div 
+              title="If enabled, the page will be automatically navigated to join the session when it is ready."
+              className={ `auto-join${ this.state.autoJoin ? ' checked' : ''}` }
+              onClick={ this.toggleAutoJoin }
+            >
+              <input 
+                type="checkbox" 
+                role="checkbox" 
+                aria-label="enable auto-join"
+                checked={ this.state.autoJoin }
+                onChange={ this.onAutoJoinInputChanged }
+              />
+              <span>Join session when ready</span>
+            </div>
+            <div style={ { flex: 1 } }/>
+          </>
+        }
       >
         <div
           className="launcher-ui"
@@ -132,21 +173,22 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     }
 
     // infer name (needed for Jupyter notebook launches)
-    let name = '';
+    let name = params.name || '';
     if (this.project && !this.project.id) {
       name = this.project.name;
     }
 
-    const sessionLauncher = new SessionLauncher(
-      this.props.remote,
+    const sessionLauncher = new SessionLauncher({
+      remote: this.props.remote,
       workbench,
       params,
-      this.props.display.model.systemUsername,
+      username: this.props.display.model.systemUsername,
       projectId,
       workingDir,
       path,
-      name
-    );
+      name,
+      autoJoin: this.state.autoJoin
+    });
 
     try {
       if (this.session === null) {

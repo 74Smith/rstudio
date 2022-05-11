@@ -1,30 +1,13 @@
 import { INewSession } from './client/Interface';
+import { AUTO_JOIN_LONG as AJL, AUTO_JOIN_VERY_LONG as AJVL } from './client/Timing';
 import alert, { dismissAlert } from './Alerts';
 
 import HomepageClient from './client/HomepageClient';
 import React from 'react';
 
-let onEscape: (evt: KeyboardEvent) => void;
-
-export function showAutoJoinAlert(client: HomepageClient, newSession: INewSession | null) {
-
-  // remove the existing one if it exists
-  window.removeEventListener('keyup', onEscape);
-
-  // add an escape key handler to the window
-  onEscape = (evt: KeyboardEvent) => {
-    if (evt.key === 'Escape') {
-      evt.stopPropagation();
-      window.removeEventListener('keyup', onEscape);
-      client.setPendingAutoJoin();
-      dismissAlert('auto-join-session');
-    }
-  };
-
+export function showAutoJoinAlert(client: HomepageClient, newSession?: INewSession | null) {
   if (newSession) {
-
-    window.addEventListener('keyup', onEscape);
-
+    const title = newSession.name ? `Auto-joining "${newSession.name}"` : 'Auto-joining session';
     const description = newSession.name ? `"${newSession.name}" will be auto-joined when ready.` : 'Session will be auto-joined when ready.';
     const style = {
       border: '1px solid var(--grey35)',
@@ -35,21 +18,28 @@ export function showAutoJoinAlert(client: HomepageClient, newSession: INewSessio
       backgroundColor: 'rgb(var(--black-s),15%)'
     } as React.CSSProperties;
 
+    const diff = Date.now() - newSession.when;
+    // show either minutes or seconds as a single number
+    const formattedTime = diff < 60_000 ? `${Math.floor(diff / 1000)} s` : `${Math.floor(diff / 60_000)} m`;
+
     alert({
-      title: 'Auto-joining session', 
+      title,
       description,
-      type: 'info',
+      type: diff < AJL ? 'info' : ( diff < AJVL ? 'warn' : 'error'),
       dismissText: 'Cancel Auto-join',
       children: (
-        <div style={ { marginTop: '0.5em' } }>Press <span style={ style }>Escape</span> or click &ldquo;Cancel Auto-join&rdquo; to cancel</div>
+        <>
+          { diff < AJL ? null :
+            <div style={ { marginTop: '0.5em' } }>Session is taking { diff < AJVL ? 'slightly' : 'much' } longer than usual to start ({ formattedTime })</div>
+          }
+          <div style={ { marginTop: '0.5em' } }>Press <span style={ style }>Escape</span> or click &ldquo;Cancel Auto-join&rdquo; to cancel</div>
+        </>
       ),
       onDismiss: () => {
-        window.removeEventListener('keyup', onEscape);
         client.setPendingAutoJoin(); 
       }
     }, 'auto-join-session');
   } else {
-    window.removeEventListener('keyup', onEscape);
     dismissAlert('auto-join-session');
   }
 }

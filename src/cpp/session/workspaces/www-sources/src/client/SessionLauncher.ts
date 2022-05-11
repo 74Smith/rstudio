@@ -22,17 +22,40 @@ import {
 } from './Interface';
 import HomepageClient from './HomepageClient';
 
+export interface SessionLauncherParams {
+  remote: Model
+  workbench: string
+  params: LaunchSpec
+  username: string
+  projectId: string
+  workingDir: string
+  path: string
+  name: string
+  autoJoin?: boolean;
+}
+
 export default class SessionLauncher {
-  constructor(
-      readonly remote: HomepageClient,
-      readonly workbench: string,
-      readonly params: LaunchSpec,
-      readonly username: string,
-      readonly projectId: string,
-      readonly workingDir: string,
-      readonly path: string = '',
-      readonly name: string = ''
-  ) {}
+  private remote!: Model;
+  private workbench!: string;
+  private params!: LaunchSpec;
+  private username!: string;
+  private projectId!: string;
+  private workingDir!: string;
+  private path!: string;
+  private name!: string;
+  private autoJoin = true;
+
+  constructor({
+    path = '',
+    name = '',
+    ...rest
+  }: SessionLauncherParams) {
+    Object.assign(this, {
+      path,
+      name,
+      ...rest
+    });
+  }
 
   public async launch(forceNav = false) {
     // allocate a new session URL
@@ -96,7 +119,8 @@ export default class SessionLauncher {
         id: session.id,
         project_id: session.project_id,
         url: session.url,
-        when: Date.now()
+        when: Date.now(),
+        name: this.name
       },
       'RStudio',
       false,
@@ -117,7 +141,8 @@ export default class SessionLauncher {
       this.username,
       workbench,
       deleteSessionOnFailure,
-      forceNav
+      forceNav,
+      this.autoJoin
     );
   }
 }
