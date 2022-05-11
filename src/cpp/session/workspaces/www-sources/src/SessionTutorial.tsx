@@ -25,7 +25,7 @@ export default class Session extends React.Component {
           <div className="itemDetails">
 
             <div className="itemHeader">
-              <a className="itemTitle" href="#">New Session</a>
+              <span className="itemTitle">New Session</span>
             </div>
 
             <div className="itemMeta">

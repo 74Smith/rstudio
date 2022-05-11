@@ -22,32 +22,31 @@ import React from 'react';
 import { useState, useEffect } from 'react';
 
 import JobList from './JobList';
-import Model from './client/Model';
+import HomepageClient from './client/HomepageClient';
 import SessionDetails from './SessionDetails';
 import Modal, { IModalProps } from './comps/Modal';
 import TabPanel, { Tab } from './comps/TabPanel';
 
 export interface ISessionInfoProps extends IModalProps {
    session?: ISession;
-   remote: Model;
+   job?: IJob;
+   remote: HomepageClient;
 }
 
 export default function SessionInfo({
   session,
+  job,
   remote,
   ...modalProps
 }: ISessionInfoProps): JSX.Element {
+
   const [ jobs, setJobs ] = useState<Array<IJob>>(session?.jobs || []);
   const [ jobError, setJobError ] = useState('');
 
   useEffect(() => {
     if (session && !remote) {
       if (Array.isArray(session.jobs)) {
-        setJobs(
-          session.jobs.sort((a: IJob, b: IJob) =>
-            new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
-          )
-        );
+        setJobs(session.jobs);
       }
       return;
     }
@@ -59,11 +58,7 @@ export default function SessionInfo({
     remote.getSessionJobs(
       session,
       (result: ISessionJobResult) => {
-        setJobs(
-          result.jobs.sort((a: IJob, b: IJob) =>
-            new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1
-          )
-        );
+        setJobs(result.jobs);
       },
       (error: string) => {
         setJobs([]);
@@ -82,16 +77,18 @@ export default function SessionInfo({
     <Modal { ...{ ...modalProps, title: session?.display_name || 'Session' } }>
       { !session.jobs && <SessionDetails session={ session } /> }
       { session.jobs && (
-        <TabPanel>
+        <TabPanel
+          { ...!!job && { activeTab: 'Jobs' } }
+        >
           <Tab 
             title="Session"
           >
             <SessionDetails session={ session } />
           </Tab>
-          <Tab title="Launcher">
+          <Tab title="Jobs">
             { jobError && <span className="error">{ jobError }</span> }
             { jobs === null && <span className="loading">Loading jobs...</span> }
-            { jobs !== null && <JobList jobs={ jobs } /> }
+            { jobs !== null && <JobList jobs={ jobs } focus={ job }/> }
           </Tab>
         </TabPanel>
       ) }

@@ -18,12 +18,13 @@ import { useState, useEffect } from 'react';
 import './TabPanel.css';
 
 export interface ITabPanelProps {
-   children?: React.ReactElement<ITabProps>[] | React.ReactElement<ITabProps>;
+  activeTab?: string 
+  children?: React.ReactElement<ITabProps>[] | React.ReactElement<ITabProps>;
 }
 
-export default function TabPanel({ children }: ITabPanelProps): JSX.Element {
+export default function TabPanel({ activeTab: propActiveTab, children }: ITabPanelProps): JSX.Element {
 
-  const [ activeTab, setActiveTab ] = useState('');
+  const [ activeTab, setActiveTab ] = useState(propActiveTab);
 
   useEffect(() => {
     const childrenArray = React.Children.toArray(children) as Array<React.ReactElement<ITabProps>>;
@@ -38,6 +39,11 @@ export default function TabPanel({ children }: ITabPanelProps): JSX.Element {
       }
     }
   }, [ children, activeTab ]);
+
+  useEffect(() => {
+    if (!propActiveTab) { return; }
+    setActiveTab(propActiveTab);
+  }, [ propActiveTab ]);
 
   return (
     <div className="rstudio-tab-panel">
