@@ -25,11 +25,19 @@
 #include <core/system/FileChangeEvent.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/r_util/RActiveSessions.hpp>
+#include <core/BoostSignals.hpp>
 
 namespace rstudio {
 namespace session {
 namespace workspaces {
 namespace api {
+
+struct SessionEvents : boost::noncopyable
+{
+   RSTUDIO_BOOST_SIGNAL<void()> onSessionChanged;
+};
+
+SessionEvents& sessionEvents();
 
 typedef boost::function<void(const std::vector<std::string>&,
                              const core::r_util::SessionScope&,
@@ -39,15 +47,7 @@ core::json::Object getConfig();
 
 core::json::Array getActiveSessions(const std::string& hostPageUrl);
 
-void externalWorkbenchSessionsFromJobs(const core::json::Array& jobs,
-                                       const std::string& hostPageUrl,
-                                       const std::string& sessionTag,
-                                       const ModifySessionFunc& modifySession,
-                                       core::json::Array* sessions);
-
-void jupyterSessionsFromJobs(const core::json::Array& jobs,
-                             const std::string& hostPageUrl,
-                             core::json::Array* jupyterSessions);
+core::json::Array getActiveLauncherSessions(const std::string& hostPageUrl, const core::json::Array &jobs);
 
 core::Error createNewSession(const std::string& hostPageUrl,
                              const std::string& projectId,

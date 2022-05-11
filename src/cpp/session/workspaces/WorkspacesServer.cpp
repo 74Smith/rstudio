@@ -56,6 +56,8 @@ bool validateConnection(
    {
       if (pConnection->request().remoteUid() != options().limitRpcClientUid())
       {
+         LOG_ERROR_MESSAGE("Connection to workspaces with unauthorized remoteUid: " + pConnection->request().remoteUid());
+
          http::Response& response = pConnection->response();
          response.setError(http::status::Unauthorized, "Unauthorized");
          pConnection->writeResponse();
@@ -187,6 +189,9 @@ void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
    {
       TRACE("Unable to validate session scope");
 
+      LOG_ERROR_MESSAGE("Error validating session scope for id: " + pSession->id() + " user scratch path: " + userScratchPath.getAbsolutePath() +
+                           (scopeState == core::r_util::ScopeInvalidSession ? " invalid session" : " invalid project"));
+
       // invalid so reset scope to empty
       *pScope = r_util::SessionScope();
    }
@@ -315,6 +320,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          if (projectId.id().empty() && !showServerHome)
          {
             TRACE("Using last active session");
+
             pSession = lastActiveSession(sessions);
          }
       }
@@ -367,6 +373,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       bool sharedProject = session::isSharedProject(options().sharedStoragePath(), projectId, &hasAccess);
       if (sharedProject && !hasAccess)
       {
+         LOG_ERROR_MESSAGE("Shared project - denied access for: " + projectId.id());
+
          return systemError(boost::system::errc::permission_denied,
                             "You do not have permission to access the project. "
                             "Contact the project owner to request access.",
@@ -475,7 +483,10 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                                                 project,
                                                 &id);
             if (error)
+            {
+               LOG_ERROR_MESSAGE("Error creating new session for project: " + project + " error: " + error.getSummary());
                return error;
+            }
 
             // create a scope from it
             boost::shared_ptr<ActiveSession> pNewSession = activeSessions.get(id);
@@ -491,7 +502,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // if we still don't have a scope then use project none
    if (scope.empty())
    {
-      TRACE("Allocating a new session with project none");
+      TRACE("Allocating a new session without a project");
 
       // allocate a session. pass initial = true so that
       // rsession can bind to the correct initial default
@@ -502,7 +513,10 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                                           true,
                                           &id);
       if (error)
+      {
+         LOG_ERROR_MESSAGE("Error creating new session without a project");
          return error;
+      }
 
       // create a scope from it
       scope = r_util::SessionScope::projectNone(id);
@@ -511,6 +525,9 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // return scope as url path
    *pUrl = r_util::urlPathForSessionScope(scope);
    *pUrl += urlSuffix;
+
+   LOG_DEBUG_MESSAGE("Creating URL for new session: " + *pUrl);
+
    return Success();
 }
 
@@ -663,10 +680,15 @@ Server::Server()
 
 Error Server::init()
 {
-   Error error =  httpServer_.init(
-                        workspacesLocalStreamPath(core::system::username()));
+   FilePath streamPath = workspacesLocalStreamPath(core::system::username());
+   Error error =  httpServer_.init(streamPath);
    if (error)
+   {
+      LOG_ERROR_MESSAGE("Init failed to init http server with local stream path: " + streamPath.getAbsolutePath());
       return error;
+   }
+
+   LOG_DEBUG_MESSAGE("Listening for http requests on local stream path: " + streamPath.getAbsolutePath());
 
    // register workspaces api entry points
    httpServer_.addHandler(kWorkspacesPath kWorkspacesRpc, handleRpcRequest);

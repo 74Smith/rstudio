@@ -400,6 +400,25 @@ void SessionManager::removePendingLaunch(const r_util::SessionContext& context)
    END_LOCK_MUTEX
 }
 
+void SessionManager::removePendingSessionLaunch(const std::string& username, const std::string& sessionId)
+{
+   LOCK_MUTEX(launchesMutex_)
+   {
+      auto it = pendingLaunches_.cbegin();
+      while (it != pendingLaunches_.cend())
+      {
+         if (it->first.username == username && it->first.scope.id() == sessionId)
+         {
+            LOG_DEBUG_MESSAGE("Removed pending launch for user: " + username + " and session id: " + sessionId);
+            pendingLaunches_.erase(it++);
+         }
+         else
+            ++it;
+      }
+   }
+   END_LOCK_MUTEX
+}
+
 // Caller should have launchesMutex_. Removes any pendingLaunches that were recorded but where the
 // session never started, or rpcs ended up being handled by another rserver node in the cluster
 void SessionManager::cleanStalePendingLaunches()

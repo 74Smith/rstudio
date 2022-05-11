@@ -68,6 +68,8 @@ public:
                              const core::http::ErrorHandler& onError = core::http::ErrorHandler());
    void removePendingLaunch(const core::r_util::SessionContext& context);
 
+   void removePendingSessionLaunch(const std::string& username, const std::string& sessionId);
+
    // set a custom session launcher
    typedef boost::function<core::Error(
                            boost::asio::io_service&,

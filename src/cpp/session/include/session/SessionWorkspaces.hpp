@@ -223,60 +223,82 @@ inline core::json::Array getActiveSessions(
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
       // create a scope for this session (need for the url)
-      ProjectId projectId = session::projectToProjectId(userScratchPath,
-                                                        sharedStoragePath,
-                                                        pSession->project());
-      SessionScope scope = SessionScope::fromProjectId(projectId,
-                                                       pSession->id());
+      SessionScope scope;
+
+      bool isRSession = pSession->editor() == kWorkbenchRStudio;
+
+      ProjectId projectId;
+
+      if (isRSession)
+      {
+         projectId = session::projectToProjectId(userScratchPath,
+                                                 sharedStoragePath,
+                                                 pSession->project());
+         scope = SessionScope::fromProjectId(projectId, pSession->id());
+      }
+      else
+      {
+         scope = SessionScope::fromSessionId(pSession->id(), pSession->editor());
+      }
 
       // create session json
       core::json::Object sessionJson;
       sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
 
-      if (scope.isProjectNone())
+      sessionJson["id"] = pSession->id();
+      sessionJson["launch_parameters"] = pSession->launchParameters();
+      sessionJson["created"] = pSession->created();
+      sessionJson["activity_state"] = pSession->activityState();
+      sessionJson["last_state_updated"] = pSession->lastStateUpdated();
+
+      if (isRSession)
       {
-         sessionJson["project"] = core::json::Value();
-         sessionJson["project_id"] = kProjectNone;
-         if (pSession->label().empty())
+         if (scope.isProjectNone())
          {
-            // pre-1.4 behavior: follow working dir if no label
-            sessionJson["display_name"] = pSession->workingDir();
+            sessionJson["project"] = core::json::Value();
+            sessionJson["project_id"] = kProjectNone;
+            if (pSession->label().empty())
+            {
+               // pre-1.4 behavior: follow working dir if no label
+               sessionJson["display_name"] = pSession->workingDir();
+            }
+            else
+            {
+               sessionJson["display_name"] = pSession->label();
+            }
          }
          else
          {
-            sessionJson["display_name"] = pSession->label();
+            sessionJson["project"] = scope.project();
+            sessionJson["project_id"] = projectId.id();
+            if (pSession->label().empty())
+            {
+               // pre-1.4 behavior: follow project if no label
+               sessionJson["display_name"] = pSession->project();
+            }
+            else
+            {
+               sessionJson["display_name"] = pSession->label();
+            }
          }
+
+         sessionJson["working_dir"] = pSession->workingDir();
+         sessionJson["running"] = pSession->running();
+         sessionJson["executing"] = pSession->executing();
+         sessionJson["save_prompt_required"] = pSession->savePromptRequired();
+         sessionJson["last_used"] = pSession->lastUsed();
+         sessionJson["r_version"] = pSession->rVersion();
+         sessionJson["r_version_label"] = pSession->rVersionLabel();
+         sessionJson["r_version_home"] = pSession->rVersionHome();
+         sessionJson["label"] = pSession->label();
+         sessionJson["suspend_size"] = static_cast<boost::int64_t>(
+               pSession->running() ? 0 : pSession->suspendSize());
+         sessionJson["workbench"] = kWorkbenchRStudio;
       }
       else
       {
-         sessionJson["project"] = scope.project();
-         sessionJson["project_id"] = projectId.id();
-         if (pSession->label().empty())
-         {
-            // pre-1.4 behavior: follow project if no label
-            sessionJson["display_name"] = pSession->project();
-         }
-         else
-         {
-            sessionJson["display_name"] = pSession->label();
-         }
+         sessionJson["workbench"] = pSession->editor();
       }
-
-      sessionJson["id"] = pSession->id();
-      sessionJson["working_dir"] = pSession->workingDir();
-      sessionJson["running"] = pSession->running();
-      sessionJson["executing"] = pSession->executing();
-      sessionJson["save_prompt_required"] = pSession->savePromptRequired();
-      sessionJson["last_used"] = pSession->lastUsed();
-      sessionJson["r_version"] = pSession->rVersion();
-      sessionJson["r_version_label"] = pSession->rVersionLabel();
-      sessionJson["r_version_home"] = pSession->rVersionHome();
-      sessionJson["label"] = pSession->label();
-      sessionJson["suspend_size"] = static_cast<boost::int64_t>(
-            pSession->running() ? 0 : pSession->suspendSize());
-      sessionJson["launch_parameters"] = pSession->launchParameters();
-      sessionJson["created"] = pSession->created();
-      sessionJson["workbench"] = kWorkbenchRStudio;
 
       // add to sessions
       sessionsJson.push_back(sessionJson);

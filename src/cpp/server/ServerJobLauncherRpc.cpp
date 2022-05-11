@@ -236,6 +236,7 @@ void handleSessionRpc(const std::string& username,
 
    http::ResponseHandler onResponse = [=](const http::Response& response)
    {
+      sessionManager().removePendingSessionLaunch(requestUsername, sessionId);
       pConnection->writeResponse(response);
    };
 
