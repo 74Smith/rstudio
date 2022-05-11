@@ -63,7 +63,7 @@ export interface INewSessionRequest {
    project_id: string;
    working_directory: string;
    workbench: string;
-   launch_parameters: LaunchSpec | null
+   launch_parameters: LaunchSpec | null;
 }
 
 export interface INewSession {
@@ -71,6 +71,7 @@ export interface INewSession {
    id: string;
    project_id: string;
    when: number;
+   name: string;
 }
 
 export interface IRecentProject extends Formatted<IRecentProject> {

@@ -1,0 +1,112 @@
+.session-transition {
+  position: fixed;
+  --top: 0;
+  --right: 0;
+  --bottom: 0;
+  --left: 0;
+  inset: 0;
+  z-index: 2500;
+  opacity: 0;
+  --text-timing: 1s 200ms var(--ease-both);
+  --inset-timing: 1200ms var(--ease-both);
+  --opacity-timing: 350ms var(--ease-out);
+  --bg-col-timing: 1700ms 300ms var(--ease-out);
+  --transition: inset var(--inset-timing), 
+              opacity var(--opacity-timing),
+              background-color var(--bg-col-timing);
+  transition: var(--transition);
+}
+
+.session-transition::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg-col);
+  opacity: 80%;
+}
+
+.session-transition:is(.enter-active, .enter-done) {
+  opacity: 1;
+}
+
+.session-transition.exit {
+  --text-timing: 1s 450ms var(--ease-both);
+  --inset-timing: 1200ms 450ms var(--ease-both);
+  --opacity-timing: 350ms 1650ms var(--ease-out);
+  --bg-col-timing: 1700ms var(--ease-out);
+}
+
+.session-transition :is(.underlay, .transition-container) {
+  position: fixed;
+}
+
+.session-transition .underlay { 
+  border: var(--grey78);
+  background-color: var(--bg-col);
+  outline: 1px solid var(--primary);
+  border-radius: 4px;
+  overflow: hidden;
+  inset: var(--top) var(--right) var(--bottom) var(--left);
+}
+
+.session-transition:is(.enter-active, .enter-done, .exit) .underlay {
+  transition: var(--transition);
+  --bg-col: #e2e4e5;
+}
+
+.session-transition.exit-active .underlay {
+  --bg-col: unset;
+}
+
+.session-transition .transition-container {
+  transform: translate3d(0, 0, 0);
+  white-space: nowrap;
+  top: var(--top);
+  left: var(--left);
+}
+
+.session-transition:is(.enter-active, .enter-done, .exit) .transition-container {
+  transition: top var(--text-timing),
+              left var(--text-timing),
+              transform var(--text-timing);
+  --top: 50%;
+  --left: 50%;
+  transform: translate3d(-50%, -50%, 0);
+}
+
+.session-transition.exit-active .transition-container {
+  --top: 0;
+  --left: 0;
+  transform: translate3d(0, 0, 0);
+}
+
+.auto-join-indicator {
+  width: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  font-size: 1.75rem;
+  overflow: hidden;
+  transition: all 300ms var(--ease-out);
+}
+
+.auto-join-indicator.visible {
+  padding: 8px;
+  width: 52px;
+}
+
+@keyframes auto-join-breathe {
+  50% {
+    color: var(--primary);
+  }
+}
+
+.auto-join-indicator :is([class^="bi-"], [class*=" bi-"]) {
+  color: var(--black);
+  animation-name: auto-join-breathe;
+  animation-duration: 2s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+

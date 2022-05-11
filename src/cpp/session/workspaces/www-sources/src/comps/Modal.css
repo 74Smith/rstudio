@@ -30,9 +30,10 @@ div.rstudio-modal.modal-layer.visible {
 
 div.modal-dialog {
    display: none;
-   width: 60vh;
+   width: 86ch;
    min-width: 400px;
-   max-width: calc(100vh - 128px);
+   max-width: calc(100vw - 128px);
+   max-height: calc(100vh - 128px);
 }
 
 div.rstudio-modal.modal-layer > .modal-dialog:not(:last-child) {
@@ -46,4 +47,8 @@ div.modal-dialog.visible {
 
 div.modal-dialog h4.modal-title {
    font-size: var(--font-large);
+}
+
+.rstudio-modal .modal-body {
+  overflow: auto;
 }
