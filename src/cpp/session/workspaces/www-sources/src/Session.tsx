@@ -54,12 +54,6 @@ const sizeToContent = (ref: RefObject<HTMLDivElement>) => {
     child.style.setProperty('--bottom', `${document.body.offsetHeight - rect.bottom}px`);
     child.style.setProperty('--left', `${rect.left}px`);
   }
-  /*
-  ref.current.style.outline = '1px solid var(--primary)';
-  ref.current.style.inset = '0';
-  ref.current.style.position = 'absolute';
-  ref.current.style.opacity = '';
-  */
 };
 
 const sizeFull = (ref: RefObject<HTMLDivElement>) => {

@@ -115,7 +115,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
                 checked={ this.state.autoJoin }
                 onChange={ this.onAutoJoinInputChanged }
               />
-              <span className="uppercased">Join session when ready</span>
+              <span>Join session when ready</span>
             </div>
             <div style={ { flex: 1 } }/>
           </>
