@@ -169,7 +169,9 @@ export function sessionStatus(session: ISession): ISessionState {
     break;
   }
 
-  result.title = result.name[0].toUpperCase() + result.name.slice(1);
+  if (!result.title) {
+    result.title = result.name[0].toUpperCase() + result.name.slice(1);
+  }
   return result;
 }
 

@@ -87,7 +87,8 @@ test('Names are guaranteed to be unique even during latent posts to the server',
     url: '',
     id: '1',
     project_id: projectId,
-    when: Date.now()
+    when: Date.now(),
+    name: 'RStudio Session'
   }, {
     cluster: 'Kubernetes',
     container_image: '',
@@ -106,7 +107,8 @@ test('Names are guaranteed to be unique even during latent posts to the server',
     url: '',
     id: '2',
     project_id: projectId,
-    when: Date.now()
+    when: Date.now(),
+    name: 'RStudio Session'
   }, {
     cluster: 'Kubernetes',
     container_image: '',

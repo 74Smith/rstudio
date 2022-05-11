@@ -660,16 +660,15 @@ export default class HomepageClient extends EventTarget {
    * Loads a prepared display model; feeds it into the callback (updating the display) and
    * navigates if necessary.
    */
-  private loadModel(model: DisplayModel): void {
+  private loadModel(displayModel: DisplayModel): void {
     // cache reference to model
-    this.displayModel = model;
+    this.displayModel = displayModel;
+    this.lastUserActions.clear();
+    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
 
-    if (this.callback !== null) {
-      this.callback(this.displayModel, []);
-    }
+    this.callback?.(this.displayModel, []);
 
-    // save timestamp for replay
-    this.timestamp = this.displayModel.model.timestamp;
+    this.dispatchEvent(new LoadModelEvent(displayModel.model));
 
     // process pending session, if any
     if (this.pendingAutoJoin !== null) {
@@ -682,6 +681,7 @@ export default class HomepageClient extends EventTarget {
           window.clearTimeout(this.autoJoinTimer);
           this.autoJoinTimer = window.setTimeout(() => {
             // this delay is aesthetic almost guaranteed to cause issues with jest
+            this.markNewSessionUsed(session.id);
             navigate(session.url, true);
           }, AUTO_JOIN_TRAN_DELAY);
           return;
@@ -1140,14 +1140,6 @@ export class SetLastUserActionsEvent extends Event {
   }
 }
 
-export class SetPendingAutoJoinEvent extends Event {
-  newSession?: INewSession;
-  constructor(session: INewSession | null) {
-    super('set-pending-auto-join');
-    this.newSession = session || undefined;
-  }
-}
-
 export class AutoJoinSessionEvent extends Event {
   session: ISession;
   constructor(session: ISession) {
@@ -1161,6 +1153,14 @@ export class SetNewSessionsEvent extends Event {
   constructor(readySessions: string[]) {
     super('set-new-sessions');
     this.newSessions = readySessions.slice();
+  }
+}
+
+export class SetPendingAutoJoinEvent extends Event {
+  newSession?: INewSession;
+  constructor(session: INewSession | null) {
+    super('set-pending-auto-join');
+    this.newSession = session || undefined;
   }
 }
 
@@ -1207,3 +1207,4 @@ export class OfflineModel extends HomepageClient {
   }
 
 }
+

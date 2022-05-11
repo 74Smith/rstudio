@@ -120,10 +120,24 @@ export default function Session({
       setNewSession(newSessions.includes(propSession.id));
     };
 
+    const onAutoJoinSession = (evt: Event) => {
+      const { session } = (evt as AutoJoinSessionEvent);
+      setShowAutoJoinOverlay(session.id === propSession.id);
+    };
+    onAutoJoinSession;
+
+    const onSetPendingAutoJoin = (evt: Event) => {
+      const { newSession } = (evt as SetPendingAutoJoinEvent);
+      setShowAutoJoinIndicator(newSession?.id === propSession.id);
+    };
+
     remote.addEventListener('set-last-user-actions', onSetLastUserAction);
     remote.addEventListener('set-new-sessions', onSetNewSessions);
     remote.addEventListener('set-pending-auto-join', onSetPendingAutoJoin);
-    remote.addEventListener('auto-join-session', onAutoJoinSession);
+    
+    // this disables the transition effect. This is temporarily commented-out
+    // until we add a user pref that allows this to be enabled/disabled by the user
+    // remote.addEventListener('auto-join-session', onAutoJoinSession);
 
     setShowAutoJoinIndicator(remote.isSessionPendingAutoJoin(propSession.id));
 
@@ -131,19 +145,9 @@ export default function Session({
       remote.removeEventListener('set-last-user-actions', onSetLastUserAction);
       remote.removeEventListener('set-new-sessions', onSetNewSessions);
       remote.removeEventListener('set-pending-auto-join', onSetPendingAutoJoin);
-      remote.removeEventListener('auto-join-session', onAutoJoinSession);
+      // remote.removeEventListener('auto-join-session', onAutoJoinSession);
     });
   }, [ remote, propSession ]);
-
-  const onAutoJoinSession = (evt: Event) => {
-    const { session } = (evt as AutoJoinSessionEvent);
-    setShowAutoJoinOverlay(session.id === propSession.id);
-  }
-
-  const onSetPendingAutoJoin = (evt: Event) => {
-    const { newSession } = (evt as SetPendingAutoJoinEvent);
-    setShowAutoJoinIndicator(newSession?.id === propSession.id);
-  }
 
   const handleOnSuspend = noProp(() => {
     onSuspend(propSession);
@@ -187,26 +191,37 @@ export default function Session({
   const iconClass = 'itemImage ' + iconType;
 
   const statusName = status.name.toLowerCase();
+  const running = statusName === 'running';
 
   const transitionClass = !showAutoJoinOverlay && status.interactionEnabled ? '' : 'transitioning';
   const suspendResumeButton = session.workbench === 'RStudio' && [ 'running', 'suspended' ].includes(statusName) ?
     <button
       aria-label={ 'Suspend ' + nameFormatted }
       className={ `action ${transitionClass}` }
-      onClick={ statusName === 'running' ? handleOnSuspend : handleOnNavigate }
+      onClick={ running ? handleOnSuspend : handleOnNavigate }
       style={ { padding: '0px' } }
     >
-      <span className={ `infoIcon ${ statusName === 'running' ? 'bi-pause-circle' : 'bi-play-circle'}` }></span>
-      <span className="actionTitle">{ statusName === 'running' ? 'Suspend' : 'Resume' }</span>
+      <span className={ `infoIcon ${ running ? 'bi-pause-circle' : 'bi-play-circle'}` }></span>
+      <span className="actionTitle">{ running ? 'Suspend' : 'Resume' }</span>
     </button>
     : 
     null;
 
 
   const sessionLink =
-    <span className="itemTitle" title={ nameFormatted }>
-      { getTruncatedString(nameFormatted) }
-    </span>;
+    <a 
+      className={ transitionClass }
+      rstudio-session-link={ session.url }
+      href={ session.url } 
+      rel="noreferrer" 
+      target="_blank"
+      onClick={ e => { e.preventDefault(); } }
+      style={ { ...!running && { pointerEvents: 'none' } } }
+    >
+      <span className="itemTitle" title={ nameFormatted }>
+        { getTruncatedString(nameFormatted) }
+      </span>
+    </a>;
 
   return (
     <div 
@@ -222,14 +237,7 @@ export default function Session({
         <div className={ iconClass } />
         <div className="itemDetails">
           <div className="itemHeader">
-            <a 
-              className={ transitionClass }
-              rstudio-session-link={ session.url }
-              href={ session.url } 
-              rel="noreferrer" 
-              target="_blank"
-              onClick={ e => { e.preventDefault(); } }
-            >{ sessionLink }</a>
+            { sessionLink }
             <div className="actionBar inline showTitles smallBar">
               <button
                 aria-label={ 'Info on ' + nameFormatted }

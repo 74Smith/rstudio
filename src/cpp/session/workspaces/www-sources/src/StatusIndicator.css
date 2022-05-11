@@ -64,7 +64,7 @@
 }
 
 .status-tag .decoration.delay {
-  --delay: 7s;
+  --delay: 10s;
   width: 0;
   opacity: 0;
   margin-left: 0;

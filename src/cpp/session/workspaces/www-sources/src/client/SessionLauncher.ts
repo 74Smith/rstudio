@@ -23,7 +23,7 @@ import {
 import HomepageClient from './HomepageClient';
 
 export interface SessionLauncherParams {
-  remote: Model
+  remote: HomepageClient
   workbench: string
   params: LaunchSpec
   username: string
@@ -35,7 +35,7 @@ export interface SessionLauncherParams {
 }
 
 export default class SessionLauncher {
-  private remote!: Model;
+  private remote!: HomepageClient;
   private workbench!: string;
   private params!: LaunchSpec;
   private username!: string;

@@ -37,7 +37,7 @@ import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
 import Session from './Session';
 import SessionTutorial from './SessionTutorial';
-import { Alerts, error as alertError, warn as alertWarn } from './Alerts';
+import { Alerts, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
 import { showAbnormalExitsAlert } from './AbnormalExits';
