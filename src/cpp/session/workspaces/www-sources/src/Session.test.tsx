@@ -28,6 +28,10 @@ test('test that title link can be clicked and causes a navigation, middle click 
     try {
 
       const session = display.model.sessions[0];
+
+      // session must have activity_state = 'running' in order for middle click to work
+      session.activity_state = 'running';
+
       const onQuit = jest.fn();
       const onNavigate = jest.fn();
       const onSuspend = jest.fn();
