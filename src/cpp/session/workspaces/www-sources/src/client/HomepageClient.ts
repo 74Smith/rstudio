@@ -31,7 +31,11 @@ import {
 import DisplayModel from './DisplayModel';
 import HttpStream from './HttpStream';
 import { navigate } from './Navigation';
-import { AUTO_JOIN_SHOW, AUTO_JOIN_TRAN_DELAY } from './Timing';
+import { 
+  AUTO_JOIN_SHOW,
+  AUTO_JOIN_TRAN_DELAY,
+  POLL_MONITOR_DELAY
+} from './Timing';
 
 interface IErrorProperties {
   [propertyName: string]: string;
@@ -58,16 +62,6 @@ const AUTO_JOIN = 'auto-join';
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
 
   if ((!previousState && currentState) || (previousState && !currentState)) { return true; }
-
-  /*
-  for (const key in currentState) {
-    if ([ 'launch_parameters', 'jobs', 'previousState' ].includes(key)) { continue; }
-
-    const currentValue = currentState?.[key];
-    const previousValue = previousState?.[key];
-    if (currentValue !== previousValue) { return true; }
-  }
-  */
   
   return previousState?.activity_state !== currentState?.activity_state;
 }
@@ -260,6 +254,7 @@ export default class HomepageClient extends EventTarget {
     xhr.open('get', `${this.urlPrefix}${op}_sessions?sessionIds=${sessionIds.join(',')}`);
     xhr.onload = () => {
       this.inProgressOp = false;
+      this.pollIfNecessary();
       onSuccess();
 
       this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
@@ -660,7 +655,7 @@ export default class HomepageClient extends EventTarget {
    * Loads a prepared display model; feeds it into the callback (updating the display) and
    * navigates if necessary.
    */
-  private loadModel(displayModel: DisplayModel): void {
+  private loadModel(displayModel: DisplayModel) {
     // cache reference to model
     this.displayModel = displayModel;
     this.lastUserActions.clear();
@@ -771,6 +766,7 @@ export default class HomepageClient extends EventTarget {
    * Automatically calls itself to perform another model refresh when complete.
    */
   private poll(timestamp: number, forceRefresh = false) {
+
     if (this.inProgressOp) {
       // console.log('Cancelling model return because of in progress op');
       return;
@@ -998,6 +994,7 @@ export default class HomepageClient extends EventTarget {
                 if (this.newSessions.length > 16) {
                   this.newSessions.pop();
                 }
+                window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
                 this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
               }
               this.poll(0, true);

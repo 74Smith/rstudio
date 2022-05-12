@@ -398,7 +398,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        <div className="flexSpaceBetween flexAlignBaseline">
          <div className="sectionTitle flex">
            <div id="jobsRadioGroupLabel" role="heading" aria-level={ 2 }>
-                  Jobs
+             Launcher Jobs
            </div>
          </div>
          <div role="radiogroup" aria-labelledby="jobsRadioGroupLabel">
