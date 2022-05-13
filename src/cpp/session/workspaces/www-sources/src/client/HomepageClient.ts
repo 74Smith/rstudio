@@ -33,8 +33,7 @@ import HttpStream from './HttpStream';
 import { navigate } from './Navigation';
 import { 
   AUTO_JOIN_SHOW,
-  AUTO_JOIN_TRAN_DELAY,
-  POLL_MONITOR_DELAY
+  AUTO_JOIN_TRAN_DELAY
 } from './Timing';
 
 interface IErrorProperties {
@@ -63,7 +62,17 @@ function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: IS
 
   if ((!previousState && currentState) || (previousState && !currentState)) { return true; }
   
-  return previousState?.activity_state !== currentState?.activity_state;
+  let result = previousState?.activity_state !== currentState?.activity_state;
+
+  if (currentState?.display_name) {
+    result = result || previousState?.display_name !== currentState.display_name;
+  }
+
+  if (currentState?.label) {
+    result = result || previousState?.label !== currentState.label;
+  }
+
+  return result;
 }
 
 /**
@@ -688,7 +697,7 @@ export default class HomepageClient extends EventTarget {
   private pollIfNecessary() {
     // begin a new request if we don't have one in flight
     if (!this.activeUpdate) {
-      this.poll(this.timestamp, true);
+      this.poll(this.timestamp);
     }
   }
 
@@ -846,7 +855,7 @@ export default class HomepageClient extends EventTarget {
           // also check the last_state_updated. If it is over thirty seconds, then something is probably
           // wrong with the instant user feedback. If this is the case, force a refresh of the displayModel
           if (!foundDifferentSession && !forceRefresh) {
-            const lastStateUpdated = session.last_state_updated;
+            const lastStateUpdated = new Date(session.last_state_updated).valueOf();
             if (now - lastStateUpdated > 30_000) { 
               foundDifferentSession = true; 
               // this.dispatchEvent(new LongStateEvent(session));
