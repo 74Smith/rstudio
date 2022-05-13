@@ -20,10 +20,10 @@ import {
   ISession,
   JSONPrimitive 
 } from './Interface';
-import Model from './Model';
+import HomepageClient from './HomepageClient';
 
 export interface SessionLauncherParams {
-  remote: Model
+  remote: HomepageClient
   workbench: string
   params: LaunchSpec
   username: string
@@ -35,7 +35,7 @@ export interface SessionLauncherParams {
 }
 
 export default class SessionLauncher {
-  private remote!: Model;
+  private remote!: HomepageClient;
   private workbench!: string;
   private params!: LaunchSpec;
   private username!: string;
@@ -45,13 +45,11 @@ export default class SessionLauncher {
   private name!: string;
   private autoJoin = true;
 
-  constructor(
-    {
-      path = '',
-      name = '',
-      ...rest
-    }: SessionLauncherParams
-  ) {
+  constructor({
+    path = '',
+    name = '',
+    ...rest
+  }: SessionLauncherParams) {
     Object.assign(this, {
       path,
       name,

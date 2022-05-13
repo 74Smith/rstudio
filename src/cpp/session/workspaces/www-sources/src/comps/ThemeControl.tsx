@@ -71,33 +71,35 @@ export default function ThemeControl(): JSX.Element {
       tabIndex={ 0 }
       ref={ divRef }
     >
-      <FloatingMenu
-        className="theme-control"
-        visible={ menuVisible }
-        nodeRef={ divRef }
-        active={ theme }
-        modal
-        onDismiss={ handleOnDismiss }
-      >
-        { Object.keys(themes).map(keyName => {
-          const active = keyName === theme;
-          return <MenuItem
-            key={ keyName }
-            index={ keyName }
-          >
-            <button
-              className={ `btn btn-default ${themes[keyName].icon}` }
-              onClick={ onSelectTheme(keyName) }
-              role="menuitem"
-              { ...{ ...(active && menuVisible) && { 
-                ref: el => { window.setTimeout(() => { el?.focus(); }); } 
-              } } }
+      { !menuVisible ? null :
+        <FloatingMenu
+          className="theme-control"
+          visible={ menuVisible }
+          nodeRef={ divRef }
+          active={ theme }
+          modal
+          onDismiss={ handleOnDismiss }
+        >
+          { Object.keys(themes).map(keyName => {
+            const active = keyName === theme;
+            return <MenuItem
+              key={ keyName }
+              index={ keyName }
             >
-              <span>{ ` ${themes[keyName].title}` }</span>
-            </button>
-          </MenuItem>;
-        }) }
-      </FloatingMenu>
+              <button
+                className={ `btn btn-default ${themes[keyName].icon}` }
+                onClick={ onSelectTheme(keyName) }
+                role="menuitem"
+                { ...{ ...(active && menuVisible) && { 
+                  ref: el => { window.setTimeout(() => { el?.focus(); }); } 
+                } } }
+              >
+                <span>{ ` ${themes[keyName].title}` }</span>
+              </button>
+            </MenuItem>;
+          }) }
+        </FloatingMenu>
+      }
     </div>
   );
 }
