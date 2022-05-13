@@ -69,6 +69,7 @@ try {
           [os: 'jammy', arch: 'x86_64'],
           [os: 'centos7', arch: 'x86_64'],
           [os: 'opensuse15', arch: 'x86_64'],
+          [os: 'fedora36', arch: 'x86_64'],
           [os: 'rhel8', arch: 'x86_64']
         ]
 
