@@ -103,5 +103,3 @@ def resolve_pretty_name(proc: net.ListeningProcess) -> str:
     if proc.wd != '':
         return f"{proc.wd.split('/').pop()} - {shortProcName} "
     return shortProcName
-
-    
