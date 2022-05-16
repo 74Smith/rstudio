@@ -44,6 +44,7 @@ pip install build
 From the extension's source directory, create `dist/jupyterlab_rsw-*.whl` and install it by running:
 
 ```
+./configure
 python -m build
 sudo pip install dist/jupyterlab_rsw-0.1.0-py3-none-any.whl
 ```

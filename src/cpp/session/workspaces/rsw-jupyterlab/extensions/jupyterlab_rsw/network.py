@@ -44,10 +44,20 @@ class ListeningProcess:
     return res
 
 async def get_listening_processes() -> List[ListeningProcess]:
-    with open('/proc/net/tcp') as f:
-        tcp_data = f.read()
-    with open('/proc/net/tcp6') as f:
-        tcp6_data = f.read()
+    # try/except blocks are used because we've seen environments where /proc/net/tcp6 did not exist
+    # that caused the extension to fail to parse either file
+    try:
+        with open('/proc/net/tcp') as f:
+            tcp_data = f.read()
+    except:
+        tcp_data = ''
+    
+    try:
+        with open('/proc/net/tcp6') as f:
+            tcp6_data = f.read()
+    except:
+        tcp6_data = ''
+
     net_info: Dict[int, TcpInfo] = parse_tcp_info(tcp_data, tcp6_data)
 
     processes: List[ps.Process] = await ps.get_processes()
