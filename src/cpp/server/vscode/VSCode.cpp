@@ -547,8 +547,9 @@ Error initialize()
       }
       else if (!vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
       {
-         LOG_WARNING_MESSAGE("VS Code's RStudio Workbench extension has not been installed. "
-             "Run 'rstudio-server install-vs-code-ext' to install the extension.");
+         LOG_WARNING_MESSAGE("VS Code's RStudio Workbench extension not found in "
+             + vscode::extensionDirectoryName() +
+             ". Run 'rstudio-server install-vs-code-ext' to install the extension.");
       }
 
       LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
