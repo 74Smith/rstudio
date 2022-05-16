@@ -42,14 +42,6 @@ export default class Session extends React.Component <ISessionDetailsProps> {
             <td>{ session.display_name }
             </td>
           </tr>
-          { session.job_name ? 
-            <tr>
-              <th>Job Name</th>
-              <td>{ session.job_name }</td>
-            </tr>
-            :
-            null
-          }
           { session.working_dir ?
             <tr>
               <th>Working Dir</th>
