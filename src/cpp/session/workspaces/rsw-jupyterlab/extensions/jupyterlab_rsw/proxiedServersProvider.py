@@ -53,8 +53,6 @@ class ProxiedServersProvider:
         listeners: List[net.ListeningProcess] = await net.get_listening_processes()
 
         for process in listeners:
-            if not isinstance(process, net.ListeningProcess):
-                continue
             if self.start_up:
                 self.ignore_servers[process.pid] = process.name
             elif process.pid not in self.servers and process.pid:
