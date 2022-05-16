@@ -1,32 +1,35 @@
 import { ServerResponse } from 'http';
 import MockServer from './MockServer';
-import loadTestModels from './TestModelLoader';
 
-import { IModel } from './Interface';
 import { createReadStream } from 'fs';
+import { 
+  createLaunchSpec,
+  createModel,
+  randHex 
+} from './DataFactories';
 
 const mockServer = new MockServer();
 
 /*
 ---- Job launcher RPC ----
-job_launcher_rpc/get_jobs
-job_launcher_rpc/get_job
+✓ job_launcher_rpc/get_jobs
+✓ job_launcher_rpc/get_job
+job_launcher_rpc/launch_session
 
 job_launcher_rpc/output_stream
 job_launcher_rpc/status_stream
 job_launcher_rpc/resource_utilization_stream
-job_launcher_rpc/launch_session
 
-update_session_launch_params
+✓ update_session_launch_params
 
 ---- LauncherUI ----
-job_launcher_rpc/get_info
+✓ job_launcher_rpc/get_info
 
 ---- Homepage Client ----
-model
-new_session_url
-set_session_label
-${[ suspend, shutdown, kill, ... ] }_sessions
+✓ model
+✓ new_session_url
+✓ set_session_label
+✓ ${[ suspend, shutdown, kill, ... ] }_sessions
 */
 
 const corsHeaders = (res: ServerResponse) => {
@@ -35,7 +38,9 @@ const corsHeaders = (res: ServerResponse) => {
   res.setHeader('Access-Control-Allow-Methods', '*');
 };
 
-let model: IModel;
+const model = createModel();
+const SCOPE_PREFIX = randHex(5);
+let launchSpec = createLaunchSpec();
 
 // first add a CORS handler
 mockServer.addHandler(/.*/g, (url, req, res) => {
@@ -117,33 +122,12 @@ mockServer.addHandler(/\/new_session_url/, (url, req, res) => {
 
     res.setHeader('Content-Type', 'application/json');
 
-    res.end(JSON.stringify({
-      url: model.sessions[0].url,
-      id: model.sessions[0].id,
-      project_id: model?.empty_project_id 
-    }));
-
-  });
-});
-
-mockServer.addHandler(/\/new_session_url/, (url, req, res) => {
-  return new Promise((resolve, reject) => {
-    url;
-    req;
-
-    res.on('error', reject);
-
-    res.on('close', () => {
-      res.destroy();
-      resolve();
-    });
-
-    res.setHeader('Content-Type', 'application/json');
+    const id = randHex(8);
 
     res.end(JSON.stringify({
-      url: model.sessions[0].url,
-      id: model.sessions[0].id,
-      project_id: model?.empty_project_id 
+      url: `${url.protocol}://${url.host}/s/${SCOPE_PREFIX}${model.empty_project_id}${id}`,
+      id,
+      project_id: model.empty_project_id 
     }));
 
   });
@@ -167,21 +151,33 @@ mockServer.addHandler(/\/set_session_label/, (url, req, res) => {
       payload += chunk.toString('utf8');
     });
 
+    const targetSessionId = url.searchParams.get('sessionId');
+
+    if (!targetSessionId) {
+      // no-op
+      res.writeHead(200);
+      res.end();
+      resolve();
+      return;
+    }
+
     req.on('end', () => {
       try {
         const { label } = JSON.parse(payload);
-        if (label) {
-          model.sessions[0].label = label;
-          model.sessions[0].display_name = label;
-          res.writeHead(200);
-          res.end();
-          sendModelNow();
-          resolve();
-        } else {
-          throw Error('label must not be blank');
-        }
+        if (!label) { throw Error('label must not be blank'); }
+
+        const existingSession = model.sessions.find(session => session.id.includes(targetSessionId));
+        if (!existingSession) { throw Error('session not found'); }
+
+        existingSession.label = label;
+        existingSession.display_name = label;
+        res.writeHead(200);
+        res.end();
+        sendModelNow();
+        resolve();
       } catch (err) {
-        res.writeHead(400);
+        // no-op
+        res.writeHead(200);
         res.end();
         resolve();
       }
@@ -202,21 +198,60 @@ mockServer.addHandler(/\/\w+_sessions/, (url, req, res) => {
       resolve();
     });
 
-    // we don't actually care about sessionIds in this simulator
-    // const sessionIds = url.searchParams.get('sessionIds');
-    const operation = /\/(\w+)_sessions/.exec(url.pathname);
+    const sessionIdsString = url.searchParams.get('sessionIds');
+    const operation = /\/(\w+)_sessions/.exec(url.pathname)?.[1];
 
-    if (!operation) {
-      res.writeHead(400);
+    if (!operation || !sessionIdsString) {
+      res.writeHead(200);
       res.end();
+      resolve();
       return;
+    }
+
+    const sessionIds = sessionIdsString.split(',').map(str => str.trim());
+
+    for (let s = model.sessions.length - 1; s >= 0; s--) {
+      const session = model.sessions[s];
+      if (!sessionIds.includes(session.id)) { continue; }
+
+      switch (operation) {
+      case 'shutdown':
+      case 'kill':
+        model.sessions.splice(s, 1);
+        break;
+      case 'suspend':
+        session.activity_state = 'suspended';
+        session.suspend_size = 65535;
+        session.running = false;
+        session.executing = false;
+        session.last_state_updated = Date.now();
+      }
     }
 
     res.writeHead(200);
     res.end();
     sendModelNow();
+    resolve();
     return;
 
+  });
+});
+
+mockServer.addHandler(/update_session_launch_params/, (url, req, res) => {
+  return new Promise((resolve, reject) => {
+    url;
+    req;
+
+    res.on('error', reject);
+
+    res.on('close', () => {
+      res.destroy();
+      resolve();
+    });
+
+    res.writeHead(200);
+    res.end();
+    return;
 
   });
 });
@@ -315,7 +350,6 @@ mockServer.addHandler(/.*/g, (url, req, res) => {
 });
 
 (async () => {
-  model = (await loadTestModels([ './test_resources/launcher_kubernetes_model.json' ]))[0];
   await mockServer.listen();
   console.log(`listening on ${mockServer.port}`);
 })();
