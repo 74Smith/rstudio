@@ -55,7 +55,7 @@ Official release and packaging will be handled by the Jenkins job `rsw-jupyterla
 ```
 git clean -ffdx
 docker build . -t build-jup-ext
-docker run -u jenkins -it --mount type=bind,source="$(pwd)",target=/app build-jup-ext bash
+docker run -u jenkins:jenkins -it --mount type=bind,source="$(pwd)",target=/app build-jup-ext bash
 cd app/jupyterlab_rsw
 ./configure
 jlpm install
