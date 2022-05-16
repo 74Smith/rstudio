@@ -1,12 +1,12 @@
 # rsw-jupyterlab
 
-This directory contains the `jupyterlab_rsw` JupyterLab plugin for integrating JupyterLab with various RSW functions. View `./jupyterlab_rsw/README.md` for detailed information about the plugin's features and requirements.
+This directory contains the JupyterLab plugins for integrating JupyterLab with various RSW functions. View `./extension/README.md` for detailed information about the plugin's features and requirements.
 
 ## Development
 
-In order to allow for variable configuration, this repo contains a `package.json.in` file rather than a `package.json` file. To generate the `package.json` file, run `./jupyterlab_rsw/configure`.
+In order to allow for variable configuration, this repo contains a `package.json.in` file rather than a `package.json` file. To generate the `package.json` file, run `./extensions/configure`.
 
-To install the extension for development, in an RSW environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in `./jupyterlab_rsw`. You may need to run these with `sudo` to install the extension for all users. Alternatively, you can install them only for the user you planning on testing with.
+To install the extension for development, in an RSW environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in `./extensions`. You may need to run these with `sudo` to install the extension for all users. Alternatively, you can install them only for the user you planning on testing with.
 
 ```
 # install dependencies and the server component
@@ -30,7 +30,7 @@ After running the above commands, you can iterate on the frontend of the extensi
 The frontend portion of this extension can be debugged using the browser's developer tools.
 
 To debug the server extension, you can use VS Code and VS Code's Python extension:
-* Create a symlink from `./tools/__main.py` to `./jupyterlab_rsw/jupyterlab_rsw/.`
+* Create a symlink from `./tools/__main.py` to `./extensions/jupyterlab_rsw/.`
 * Open `__main.py` in VS Code and run the file with the debugger
 
 ### Packaging
@@ -56,7 +56,7 @@ Official release and packaging will be handled by the Jenkins job `rsw-jupyterla
 git clean -ffdx
 docker build . -t build-jup-ext
 docker run -u jenkins:jenkins -it --mount type=bind,source="$(pwd)",target=/app build-jup-ext bash
-cd app/jupyterlab_rsw
+cd app/extensions
 ./configure
 jlpm install
 jlpm build
