@@ -5,14 +5,13 @@
 
 '''
 
-#from jupyterlab_rsw.constants import PORT_TOKEN
 import re
 import jupyterlab_rsw.network as net
 import jupyterlab_rsw.process as ps
 from jupyterlab_rsw.constants import PORT_TOKEN, QUARTO_APP, SHINY_APP
 
 import json
-import os
+import subprocess
 from typing import List, Dict
 
 class ProxiedServersProvider:
@@ -74,9 +73,9 @@ class Server:
         self.port = tcpInfo.port
 
     def transform_port(self, token, port):
-        stream = os.popen(f'/usr/lib/rstudio-server/bin/rserver-url {port} {token}')
-        output = stream.read()
-        return output
+        cmd = f'/usr/lib/rstudio-server/bin/rserver-url {port} {token}'
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, shell=True)
+        return proc.stdout.decode('utf-8')
     
     def to_json(self):
         return f'{{ "pid": "{self.pid}", "label": "{self.label}", "secure_port": "{self.secure_port}", "ip": "{self.ip}", "port": "{self.port}" }}'

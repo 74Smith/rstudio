@@ -27,10 +27,9 @@ def cleanup_watchers():
     for value in exit_watchers.values:
         value.kill(9)
 
-def popen_and_call(on_exit, popen_args):
+def add_on_exit_thread(on_exit, popen_args):
     def run_in_thread(on_exit, popen_args):
-        proc = subprocess.Popen(*popen_args)
-        proc.wait()
+        proc = subprocess.run(*popen_args)
         on_exit()
         return
     thread = threading.Thread(target = run_in_thread, args=(on_exit, popen_args))
@@ -43,7 +42,7 @@ def watch_for_exit(pid, on_exit, args):
       def exit_callback():
           on_exit(*args)
           exit_watchers.pop(pid)
-      exit_watcher = popen_and_call(exit_callback, [['/bin/bash', '-c', f'while ps hp {pid}; (( "$?" == "0" )); do sleep 3; done']])
+      exit_watcher = add_on_exit_thread(exit_callback, [['/bin/bash', '-c', f'while ps hp {pid}; (( "$?" == "0" )); do sleep 3; done']])
       exit_watchers[pid] = exit_watcher
 
 def kill_process(pid):
