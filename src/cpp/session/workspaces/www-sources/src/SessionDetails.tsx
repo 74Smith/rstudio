@@ -77,7 +77,7 @@ export default class Session extends React.Component <ISessionDetailsProps> {
                   '--status-col': status.color || 'var(--grey50)'
                 } as React.CSSProperties }
               >
-                { status.name }
+                { status.title }
               </span>
             </td>
           </tr>
