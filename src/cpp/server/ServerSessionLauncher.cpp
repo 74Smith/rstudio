@@ -827,6 +827,12 @@ Error initialize()
    environment.push_back(std::make_pair(
                               kLauncherSocketPathEnvVar,
                               launcherSocketPath().getAbsolutePath()));
+  environment.push_back(std::make_pair(
+                             kServerRpcSecretEnvVar,
+                             core::socket_rpc::secret()));
+  environment.push_back(std::make_pair(
+                             kServerRpcSocketPathEnvVar,
+                             serverRpcSocketPath().getAbsolutePath()));
    if (getServerBoolOption(kServerRVersionsMultiple))
    {
       environment.push_back(std::make_pair(
