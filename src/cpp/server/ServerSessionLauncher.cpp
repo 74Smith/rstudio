@@ -31,6 +31,7 @@
 
 #include <core/system/Crypto.hpp>
 #include <core/system/Xdg.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <server_core/ServerLicense.hpp>
 #include <server_core/http/SecureCookie.hpp>
