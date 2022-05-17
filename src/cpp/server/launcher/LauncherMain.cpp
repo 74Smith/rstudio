@@ -25,6 +25,7 @@
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/SocketRpc.hpp>
+#include <core/DistributedEvents.hpp>
 
 #include <core/system/Process.hpp>
 #include <core/system/System.hpp>
@@ -38,6 +39,7 @@
 #include <server_core/RVersionsScanner.hpp>
 #include <server_core/system/PAMSession.hpp>
 #include <server_core/system/User.hpp>
+#include <server_core/sessions/SessionEvents.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -60,6 +62,8 @@ using namespace boost::placeholders;
 using rstudio::core::system::PAMSession;
 
 namespace {
+
+boost::shared_ptr<launcher::Server> s_pLauncherServer;
 
 const char * const kProgramIdentity = "rserver-launcher";
 
@@ -101,16 +105,105 @@ void executePrivileged(boost::function<void()> func)
    }
 }
 
-void onSessionExit(int exitStatus,
+void initServerRpcAuthCookie(r_util::SessionLaunchProfile& profile)
+{
+   // obtain the RPC cookie from the profile itself
+   // this cookie authenticates and identifies the user
+   core::system::Options::iterator it = std::find_if(profile.config.environment.begin(),
+                                                     profile.config.environment.end(),
+                                                     [](const core::system::Option& value)
+                                                     {
+                                                        return value.first == kRstudioRpcCookieEnvVar;
+                                                     });
+   if (it == profile.config.environment.end())
+   {
+      LOG_ERROR_MESSAGE("Could not find the auth cookie for user " + profile.context.username +
+                        " session " + profile.context.scope.id());
+      return;
+   }
+   core::system::setenv(kRstudioRpcCookieEnvVar, it->second);
+}
+
+void eventRequestSuccess(const core::json::Value& res)
+{
+   LOG_DEBUG_MESSAGE("Received success response from distributed event request");
+}
+
+void eventRequestError(const core::Error &inError)
+{
+   Error error = inError;
+   error.addProperty("description", "Error notifying rserver of session status change");
+   LOG_ERROR(error);
+}
+
+Error invokeServerRpc(const std::string& endpoint, const json::Value& param0, json::Value* pResult)
+{
+   std::string serverAddress = options().serverAddress();
+
+   // Currently used only in launcher mode
+   BOOST_ASSERT(!serverAddress.empty());
+
+   core::json::JsonRpcRequest request;
+   request.method = endpoint;
+   request.params.push_back(param0);
+
+   http::URL url(serverAddress);
+   Error error = Success();
+   if (!url.isValid())
+   {
+      // not a valid url - we assume this is just a hostname or IP address
+      std::string tcpPort = options().serverPort();
+      error = socket_rpc::invokeRpc(
+            serverAddress,
+            tcpPort,
+            false, // no SSL
+            false, // no cert verification
+            boost::posix_time::seconds(options().connectionTimeout()),
+            endpoint,
+            request.toJsonObject(),
+            pResult);
+   }
+   else
+   {
+      // valid url - combine url path with requested endpoint
+      bool verifySslCerts = options().verifySslCerts();
+      error = socket_rpc::invokeRpc(
+            url.hostname(),
+            url.portStr(),
+            url.protocol() == "https",
+            verifySslCerts,
+            boost::posix_time::seconds(options().connectionTimeout()),
+            url.path() + endpoint,
+            request.toJsonObject(),
+            pResult);
+   }
+   return error;
+}
+
+void onSessionExit(int exitCode,
+                   PidType pid,
+                   boost::shared_ptr<r_util::SessionLaunchProfile> &pProfile,
                    boost::shared_ptr<PAMSession> pPAM)
 {
+   LOG_DEBUG_MESSAGE("Process exit: " + pProfile->executablePath + " for: " + pProfile->context.username + " with status: " + std::to_string(exitCode));
+
    // close the session if dictated by our options or if the session exited
    // due to SIGUSR2 (the signal we use for force-suspend)
-   if ((options().pamSessionsClose() || (exitStatus == EX_FORCE)) && pPAM)
+   if ((options().pamSessionsClose() || (exitCode == EX_FORCE)) && pPAM)
    {
       boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
       executePrivileged(closePAM);
    }
+
+   using namespace server_core::sessions;
+   core::DistributedEvent distEvent(core::DistEvtSessionStatusChanged,
+                                    SessionStatusEvent(pProfile->context.username,
+                                                       pProfile->context.scope.id(),
+                                                       SessionStatusEvent::Status::Finished,
+                                                       pid, exitCode).toJson());
+
+   distributed_events::emitDistributedEventAsync(s_pLauncherServer->ioService(), kDistEvtTargetWorkspacesEvent,
+                                                  pProfile->context.username, distEvent, eventRequestSuccess, eventRequestError);
 }
 
 std::vector<core::r_util::RVersion> readRVersions(bool logErrors = true)
@@ -225,10 +318,14 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
       // to login as it would certainly fail (no password and no root privilege for rootok)
       if (!(options().stdinMode() && profile.password.empty()))
       {
+         LOG_DEBUG_MESSAGE("PAM login start for: " + profile.context.username);
+
          executePrivileged(boost::bind(&PAMSession::login, pPAM,
                                        profile.context.username, profile.password));
          if (pPAM->status() != PAM_SUCCESS)
             return Error("PAM", pPAM->status(), pPAM->lastError(), ERROR_LOCATION);
+
+         LOG_DEBUG_MESSAGE("PAM login success for: " + profile.context.username);
 
          // append PAM environment to config
          for (core::system::Options::const_iterator
@@ -249,14 +346,14 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    return Success();
 }
 
-void launchSession(r_util::SessionLaunchProfile& profile,
+void launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
                    rstudio::core::system::ChildProcessTracker* pChildTracker)
 {
    boost::shared_ptr<PAMSession> pPAM;
    core::system::ProcessConfigFilter processConfigFilter;
 
    std::vector<core::r_util::RVersion> rVersions = readRVersions();
-   Error error = setupSession(profile, rVersions, pPAM, &processConfigFilter);
+   Error error = setupSession(*pProfile, rVersions, pPAM, &processConfigFilter);
    if (error)
    {
       LOG_ERROR(error);
@@ -264,24 +361,38 @@ void launchSession(r_util::SessionLaunchProfile& profile,
    }
 
    // (in case it overrides the launch context username)
-   std::string user = pPAM ? pPAM->user() : profile.context.username;
+   std::string user = pPAM ? pPAM->user() : pProfile->context.username;
+
+   std::string pamDetail = options().pamSessionsEnabled() ? "pam enabled" : "pam disabled";
+   LOG_DEBUG_MESSAGE("Launching: " + pProfile->executablePath + " for user: " + user + " " + pamDetail);
 
    // launch session as a child process
    PidType pid = -1;
-   error = core::system::launchChildProcess(profile.executablePath,
+   error = core::system::launchChildProcess(pProfile->executablePath,
                                             user,
-                                            profile.config,
+                                            pProfile->config,
                                             processConfigFilter,
                                             &pid);
    if (error)
    {
-      error.addProperty("description", "Failed to launch session child process: " + profile.executablePath);
+      error.addProperty("description", "Failed to launch session child process: " + pProfile->executablePath);
       LOG_ERROR(error);
       return;
    }
 
+   using namespace server_core::sessions;
+
+   core::DistributedEvent distEvent(core::DistEvtSessionStatusChanged,
+                                    SessionStatusEvent(pProfile->context.username,
+                                                       pProfile->context.scope.id(),
+                                                       SessionStatusEvent::Status::Starting,
+                                                       pid, -1).toJson());
+   distributed_events::emitDistributedEventAsync(s_pLauncherServer->ioService(), kDistEvtTargetWorkspacesEvent,
+                                                  pProfile->context.username, distEvent, eventRequestSuccess, eventRequestError);
+
+
    // track process and hookup onSessionExit handler
-   pChildTracker->addProcess(pid, boost::bind(onSessionExit, _2, pPAM));
+   pChildTracker->addProcess(pid, boost::bind(onSessionExit, _2, pid, pProfile, pPAM));
 }
 
 Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
@@ -540,7 +651,6 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
 
 } // anonymous namespace
 
-
 int main(int argc, char * const argv[]) 
 {
    try
@@ -576,10 +686,15 @@ int main(int argc, char * const argv[])
 
       if (!options.stdinMode())
       {
-         // default mode - this launcher process runs as a service that launches all rsession processes
+         // default mode - this rserver-launcher process runs as a service that launches rworkspaces and rsessions if not using the job launcher
 
          if (core::system::realUserIsRoot())
          {
+            if (options.pamSessionsEnabled())
+               LOG_DEBUG_MESSAGE("Starting launcher server with privileges and pam enabled");
+            else
+               LOG_DEBUG_MESSAGE("Starting launcher server with privileges and pam disabled");
+
             // if we have privilege, drop it
             error = core::system::temporarilyDropPriv(options.serverUser(), true);
             if (error)
@@ -592,7 +707,8 @@ int main(int argc, char * const argv[])
             LOG_ERROR_MESSAGE("Must run rserver-launcher as root when PAM sessions are enabled");
             return EXIT_FAILURE;
          }
-
+         else
+            LOG_DEBUG_MESSAGE("Starting launcher server without privileges and pam disabled");
 
          setDeathSig();
 
@@ -601,19 +717,23 @@ int main(int argc, char * const argv[])
          ChildProcessTracker childTracker;
 
          // setup event service
-         launcher::Server server(
+         s_pLauncherServer.reset(new launcher::Server(
              boost::bind(launchSession, _1, &childTracker),
-             boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
+             boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker)));
+
+         Error error = socket_rpc::initialize();
+         if (error)
+            LOG_ERROR(error);
 
          // register async log handler
          monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                           options.monitorSharedSecret(),
-                                          server.ioService());
+                                          s_pLauncherServer->ioService());
          core::log::addLogDestination(
             monitor::client().createLogDestination(core::system::generateShortenedUuid(), core::log::LogLevel::WARN, kProgramIdentity));
 
          // run single threaded HTTP server
-         error = server.run();
+         error = s_pLauncherServer->run();
          if (error)
             return core::system::exitFailure(error, ERROR_LOCATION);
       }
@@ -651,76 +771,23 @@ int main(int argc, char * const argv[])
          {
             [&profile, &options]() mutable
             {
-               Error error;
+               LOG_DEBUG_MESSAGE("Requesting encrypted credentials for session user " + profile.context.username + " session " + profile.context.scope.id());
 
-               LOG_DEBUG_MESSAGE("Attempting to decrypt password for user " + profile.context.username + " session " + profile.context.scope.id());
+               // set the auth cookie in the environment for this user's invokeServerRpc request
+               initServerRpcAuthCookie(profile);
 
-               // obtain the RPC cookie from the profile itself
-               // this cookie authenticates and identifies the user
-               core::system::Options::iterator it = std::find_if(profile.config.environment.begin(),
-                                                                 profile.config.environment.end(),
-                                                                 [](const core::system::Option& value)
-                                                                 {
-                                                                    return value.first == kRstudioRpcCookieEnvVar;
-                                                                 });
-               if (it == profile.config.environment.end())
-               {
-                  LOG_ERROR_MESSAGE("Could not find the auth cookie for user " + profile.context.username + " session " + profile.context.scope.id());
-                  return;
-               }
-               core::system::setenv(kRstudioRpcCookieEnvVar, it->second);
-
-               // obtain the encrypted password associated with the session to be launched
-               std::string endpoint = "/job_launcher_rpc/get_session_password";
-               core::json::JsonRpcRequest request;
-               request.method = endpoint;
-               request.params.push_back(json::Value(profile.context.scope.id()));
                json::Value result;
-
-               std::string serverAddress = options.serverAddress();
-               http::URL url(serverAddress);
-               if (!url.isValid())
+               Error error = invokeServerRpc("/job_launcher_rpc/get_session_password",
+                                             json::Value(profile.context.scope.id()), &result);
+               if (error)
                {
-                  // not a valid url - we assume this is just a hostname or IP address
-                  std::string tcpPort = options.serverPort();
-                  error = socket_rpc::invokeRpc(
-                        serverAddress, 
-                        tcpPort, 
-                        false, // no SSL
-                        false, // no cert verification
-                        boost::posix_time::seconds(options.connectionTimeout()),
-                        endpoint, 
-                        request.toJsonObject(), 
-                        &result);
-                  if (error)
-                  {
-                     LOG_ERROR_MESSAGE("Failed to obtain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
-                     return;
-                  }
-               }
-               else
-               {
-                  // valid url - combine url path with requested endpoint
-                  bool verifySslCerts = options.verifySslCerts();
-                  error = socket_rpc::invokeRpc(
-                        url.hostname(), 
-                        url.portStr(), 
-                        url.protocol() == "https",
-                        verifySslCerts, 
-                        boost::posix_time::seconds(options.connectionTimeout()),
-                        url.path() + endpoint, 
-                        request.toJsonObject(), 
-                        &result);
-                  if (error)
-                  {
-                     LOG_ERROR_MESSAGE("Failed to obtain the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
-                     return;
-                  }
+                  error.addProperty("description", "Server rpc to retrieve session password failed");
+                  return;
                }
 
                if (!result.isObject())
                {
-                  LOG_ERROR_MESSAGE("Server response did not contain an object with the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
+                  LOG_ERROR_MESSAGE("Server rpc response did not contain an object with the encrypted password for user " + profile.context.username + " session " + profile.context.scope.id());
                   return;
                }
 

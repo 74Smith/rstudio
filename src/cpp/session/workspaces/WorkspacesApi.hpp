@@ -26,6 +26,7 @@
 #include <shared_core/json/Json.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/BoostSignals.hpp>
+#include <server_core/sessions/SessionEvents.hpp>
 
 namespace rstudio {
 namespace session {
@@ -101,6 +102,8 @@ void monitorChanges(
     boost::function<void(const std::vector<ChangeType>&)> onChanges);
 
 core::FilePath copyFirstProjectTemplate();
+
+void updateSessionForStatusChange(server_core::sessions::SessionStatusEvent& statusEvent);
 
 } // namespace api
 } // namespace workspaces

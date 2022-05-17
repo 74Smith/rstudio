@@ -21,6 +21,7 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/SocketRpc.hpp>
 
 #define kDistributedEventsEndpoint "/distributed_events"
 #define kDistEvtSecureCookie "event_secure_cookie"
@@ -31,10 +32,20 @@
 #define kDistEvtEventData  "event_data"
 #define kDistEvtOrigin     "origin_session"
 
-#define kDistEvtTargetProject     "project"
-#define kDistEvtTargetSession     "session"
-#define kDistEvtTargetWorkspaces  "workspaces"
-#define kDistEvtTargetServer      "server"
+//
+// These represent the ways distributed events are routed from the R server to
+// rserver, rsession, and rworkspaces
+//
+// All sessions that are using this project
+#define kDistEvtTargetProject          "project"
+// All sessions for the same user
+#define kDistEvtTargetSession          "session"
+// For one rworkspaces to route suspend/quit/etc messages to a list of session ids
+#define kDistEvtTargetWorkspacesOp     "workspaces"
+// For the rserver to route session status messages to all rworkspaces
+#define kDistEvtTargetWorkspacesEvent  "workspacesEvent"
+// For load balancing to distribute to other servers in the cluster
+#define kDistEvtTargetServer           "server"
 
 namespace rstudio {
 namespace core {
@@ -76,7 +87,8 @@ enum DistEvtType
    DistEvtServerCollabFailed,
    DistEvtServerCollabEndRequested,
    DistEvtServerCollabEnded,
-   DistEvtServerNodeUpdate
+   DistEvtServerNodeUpdate,
+   DistEvtSessionStatusChanged
 };
 
 class DistributedEvent
@@ -138,6 +150,12 @@ void formatEventRequest(const std::string& targetType,
 core::Error emitDistributedEvent(const std::string& targetType,
                                  const std::string& target,
                                  const DistributedEvent& distEvt);
+void emitDistributedEventAsync(boost::asio::io_service& ioService,
+                               const std::string& targetType,
+                               const std::string& target,
+                               const DistributedEvent& distEvt,
+                               const socket_rpc::RpcResultHandler& onResult,
+                               const socket_rpc::RpcErrorHandler& onError);
 #endif
 
 // emit a distributed event to a specific server address via TCP
