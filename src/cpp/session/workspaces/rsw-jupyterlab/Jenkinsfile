@@ -1,8 +1,8 @@
 #!/usr/bin/env groovy
 
 def srcDir = 'src/cpp/session/workspaces/rsw-jupyterlab'
-def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw'
-def testDir = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw/ui-tests'
+def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/extensions'
+def testDir = 'src/cpp/session/workspaces/rsw-jupyterlab/extensions/ui-tests'
 
 pipeline {
 
