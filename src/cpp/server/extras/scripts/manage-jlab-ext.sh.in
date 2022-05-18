@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# This script manages RStudio's JupyterLab environment
+
+set -e
+
+RSW_JLAB_EXT_VERSION=0.0.2
+
+echoInstallWarning() {
+    echo "Info: An RStudio Workbench Extension has been developed for JupyterLab. To install the extension, run the following command from wherever sessions will run. Be careful to use the version of pip used by the Jupyter environment configured in $${EMPTY}configFile:
+    pip install jlab-rsw-server-ext"
+}
+
+# load and parse jupyter config file
+configDirs="$XDG_CONFIG_DIRS:/etc"
+origIFS=$${EMPTY}IFS
+IFS=':'; read -ra configDirList <<< "$configDirs"
+for configDir in "$${EMPTY}{configDirList[@]}"
+do
+   if test -e "$configDir/rstudio/jupyter.conf"
+   then
+      configFile="$configDir/rstudio/jupyter.conf"
+      break
+   fi
+done
+IFS=$${EMPTY}origIFS
+
+# exit if Jupyter is not configured
+if [ ! -f "$configFile" ]; then
+    exit 0
+fi
+
+# exit if JupyterLab not enabled
+jlab_enabled=$(grep labs-enabled $configFile | sed 's/.*\(labs-enabled=\)\(.[^ ]*\).*/\2/')
+if [[ -z $${EMPTY}{jlab_enabled} || $${EMPTY}{jlab_enabled} != 1 ]]; then
+    exit 0
+fi
+
+exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+if [[ -z $${EMPTY}exe ]]; then
+   exe='/usr/local/bin/jupyter' # use default value 
+fi
+
+if [ ! -f "$exe" ]; then
+    echoInstallWarning
+    exit 0
+fi
+
+listExt=$($${EMPTY}exe labextension list 2>&1 | grep jupyterlab_rsw)
+if [[ "$listExt" != *"jupyterlab_rsw v$${EMPTY}RSW_JLAB_EXT_VERSION"*"enabled"*"OK"* ]]; then
+    echoInstallWarning
+    exit 0
+fi

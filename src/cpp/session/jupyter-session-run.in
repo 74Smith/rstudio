@@ -34,6 +34,17 @@ elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
    JUPYTER_ARGS="$${EMPTY}{JUPYTER_ARGS} --certfile $${EMPTY}{CERT_PATH} --keyfile $${EMPTY}{KEY_PATH}"
 fi
 
+if [[ "$JUPYTER_ARGS" == "lab"* ]]; then
+    RSW_JLAB_EXT_VERSION=0.0.2
+    output=$($JUPYTER_EXEC_COMMAND labextension list 2>&1 | grep jupyterlab_rsw)
+    if [[ "$output" != *"jupyterlab_rsw v$RSW_JLAB_EXT_VERSION"*"enabled"*"OK"* ]]; then
+      echo "Installing the RStudio Workbench JupyterLab extension..."
+      pip install -i https://test.pypi.org/simple/ jlab-rsw-server-ext --verbose --extra-index-url https://pypi.org/simple
+      echo "RStudio Workbnech JupyterLab extension install finished."
+   fi
+
+fi
+
 # run the session
 /bin/bash --login $JUPYTER_PROFILE_OPTIONS -c "$JUPYTER_EXEC_COMMAND $JUPYTER_ARGS"
 

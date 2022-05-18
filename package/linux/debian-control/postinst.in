@@ -179,6 +179,9 @@ fi
 # manage vs code extension
 $RSERVER_ADMIN_SCRIPT install-vs-code-ext
 
+# manage jupyterlab extension
+source ${CMAKE_INSTALL_PREFIX}/server/extras/scripts/manage-jlab-ext.sh
+
 # clear env variable
 POST_INSTALL_SCRIPT=""
 
