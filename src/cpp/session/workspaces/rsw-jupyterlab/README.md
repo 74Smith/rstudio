@@ -58,6 +58,7 @@ git clean -ffdx
 docker build . -t build-jup-ext
 docker run -u jenkins:jenkins -it --mount type=bind,source="$(pwd)",target=/app build-jup-ext bash
 cd app/extensions
+sudo chown -R jenkins:jenkins *
 ./configure
 jlpm install
 jlpm build
