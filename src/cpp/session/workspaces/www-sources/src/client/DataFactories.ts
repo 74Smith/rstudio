@@ -110,7 +110,7 @@ export function createPublishRecord(): IPublishRecord {
   };
 }
 
-export function createJob(session?: ISession): IJob {
+export function createJob(session: ISession): IJob {
   const date = new Date();
   const id = randHex(16);
   let name = 'RStudio Session';

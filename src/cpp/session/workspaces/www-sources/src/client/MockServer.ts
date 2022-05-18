@@ -57,7 +57,7 @@ export default class MockServer {
       if (new RegExp(regex).test(url.pathname)) {
         const next = await handler.call(this, url, req, res) ?? false;
         if (!next) { break; }
-        console.log('next handler');
+        // console.log('next handler');
       }
     }
 
