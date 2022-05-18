@@ -120,6 +120,9 @@ export default class HomepageClient extends EventTarget {
   protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
   private autoJoinTimer = -1;
 
+  private retryCount = 0;
+  private retryTimer = -1;
+
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
   // <root> URL may be behind a reverse-proxied path, such that the ultimate RPC url path is
@@ -810,6 +813,7 @@ export default class HomepageClient extends EventTarget {
   private poll(timestamp: number, forceRefresh = false) {
 
     if (this.inProgressOp || this.haltPolling) {
+      window.clearTimeout(this.retryTimer);
       // console.log('Cancelling model return because of in progress op');
       return;
     }
@@ -825,15 +829,32 @@ export default class HomepageClient extends EventTarget {
       let hasJobs = false;
 
       if (xhr.status >= 400) {
-        if (
-          window.confirm(
-            'Error communicating with server. Error code: ' + xhr.status + '. Reload page?'
-          )
-        ) {
-          window.location.reload();
-        } else {
-          window.location.assign('../../../auth-sign-in');
-        }
+        // assume that we are dead in the water, start a series of delays to re-poll for connection
+        // fire an event to the homepage to display an error
+        this.dispatchEvent(new ServerDisconnectEvent());
+        const retryIntervals = [ 5, 5, 10, 20, 30 ];
+        const retryPoll = async (currentTry = this.retryCount) => {
+          this.retryCount = currentTry;
+          const response = await fetch(`${this.urlPrefix}model?timestamp=0`, {
+            method: 'GET',
+            headers: {
+              ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+            }
+          });
+          try {
+            // parsing should succeed, otherwise it's a failure
+            await response.json() as IModel;
+            this.poll(0, true);
+          } catch (err) {
+            // it's severe if we reach the end of retry intervals
+            this.dispatchEvent(new ServerDisconnectEvent(currentTry === retryIntervals.length - 1));
+            this.retryTimer = window.setTimeout(
+              () => { retryPoll(Math.min(currentTry + 1, retryIntervals.length - 1)); },
+              retryIntervals[currentTry] * 1000
+            );
+          }
+        };
+        retryPoll();
         return;
       }
 
@@ -845,7 +866,7 @@ export default class HomepageClient extends EventTarget {
         const message = 'You must sign in to view this page.';
         this.onError?.(message);
         this.dispatchEvent(new ErrorEvent(new Error(message)));
-        window.location.assign('../../../auth-sign-in');
+        navigate('../../../auth-sign-in');
         return;
       }
 
@@ -876,6 +897,7 @@ export default class HomepageClient extends EventTarget {
 
         let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions.length ||
                               this.displayModel?.jobs.length !== result.jobs.length;
+        this.retryCount = 0;
         const sessionIds: string[] = [];
 
         // check the last user actions list -- if any entry is more than 30 seconds old, then
@@ -1241,6 +1263,18 @@ export class LongStateEvent extends Event {
     super('long-state');
     this.session = session;
   }
+}
+
+export class ServerDisconnectEvent extends Event {
+  severe: boolean
+  constructor(severe = false) {
+    super('server-disconnect');
+    this.severe = severe;
+  }
+}
+
+export class ServerReconnectEvent extends Event {
+  constructor() { super('server-reconnect'); }
 }
 
 export class OfflineModel extends HomepageClient {

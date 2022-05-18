@@ -21,6 +21,7 @@ import HomepageClient from './client/HomepageClient';
 import RdpLaunch from './RdpLaunch';
 import CSSLoader from './CSSLoader';
 import { DEVELOPMENT } from './dev_switch';
+import { ServerDisconnectModal } from './ServerDisconnectAlert';
 
 interface IAppProps {
    page: string;
@@ -77,6 +78,7 @@ class App extends React.Component <IAppProps, IAppState> {
              remote={ this.model }
            />
          ) }
+         <ServerDisconnectModal client={ this.model }/>
        </>
      );
    }
