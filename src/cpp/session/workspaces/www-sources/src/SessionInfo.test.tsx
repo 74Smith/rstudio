@@ -62,8 +62,8 @@ test('render session info for session 1 of launcher model', done => {
 
     expect(tabs[1].className).toMatch(/tab-title active/);
 
-    // check that the Running badge is present. This has to be at the document
-    // level because the modal renders a portal
+    // check that the Running badge is present. 
+    // This has to be at the document level because the modal renders a portal
     expect(document.querySelector('div.job-status.Running')).toBeTruthy();
 
     fireEvent.keyUp(window, { key: 'Escape' });
@@ -89,6 +89,33 @@ test('render session info for jupyter_model and verify Last Used is NOT visible'
     // returns null when searching for 'last used'
     const lastUsed = output.queryByText(content => content.toLowerCase().startsWith('last used'));
     expect(lastUsed).toBeNull();
+
+    fireEvent.keyUp(window, { key: 'Escape' });
+  };
+  model.beginPoll(callback);
+});
+
+test('ensure that the tab identifiers remain constant', done => {
+  const model = new OfflineModel('', modelData[0]);
+  const callback = () => {
+    const sessionInfoProps = { 
+      remote: model,
+      onDismiss: () => {
+        done();
+      },
+      visible: true,
+      session: modelData[0].sessions[0]
+    };
+    render(<SessionInfo { ...sessionInfoProps } />);
+
+    // these selectors come directly from the rstudio_server_pro/pages/Homepage.py file
+    // in the rstudio-ide-automation repo
+    // This has to be at the document level because the modal renders a portal
+    const sessionTab = document.querySelector('[id*="tabpanel-session"]');
+    const launcherTab = document.querySelector('[id*="tabpanel-launcher"]');
+    
+    expect(sessionTab).toBeTruthy();
+    expect(launcherTab).toBeTruthy();
 
     fireEvent.keyUp(window, { key: 'Escape' });
   };

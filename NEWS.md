@@ -75,8 +75,9 @@
 - Add a -G option to `rsandbox` to allow configuring the effective group of the process (#3214)
 - When resuming a suspended session with the Kubernetes Launcher Plugin, the container image that was previously being used will now be selected by default (#1520)
 - Upgrade the default version of `code-server` to 4.2.0 to resolve issue with the latest Python VS Code extension (Pro #3320)
-- Change the label of the "Jobs" section on the homepage to "Launcher Jobs" to disambiguate. Likewise, change the "Launcher" pane title in the IDE to "Launcher Jobs" (rstudio-pro#3138)
+- Change the label of the "Jobs" section on the homepage to "Workbench Jobs" to disambiguate. Likewise, change the "Launcher" pane title in the IDE to "Launcher Jobs" (rstudio-pro#3138, rstudio-pro#3453)
 - Session status information on the homepage has been upgraded! Additional information about a session's processes is easily accessible with a drop-down. Visual updates and cues help improve the user experience. Back-end updates improve the stability and responsiveness of session operations and status changes (rstudio-pro#2443)
+- Change the "Jobs" tab to "Launcher Diagnostics" in the session information pop-up to further distinguish it from various other references to "jobs." Hide the "Job Name" field, as it was confusing where it was displayed in the session information details. (rstudio-pro#3453)
 
 ### Deprecated / Removed
 
