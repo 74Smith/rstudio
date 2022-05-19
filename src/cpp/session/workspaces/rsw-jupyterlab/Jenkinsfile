@@ -1,7 +1,8 @@
 #!/usr/bin/env groovy
 
 def srcDir = 'src/cpp/session/workspaces/rsw-jupyterlab'
-def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw'
+def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/extensions'
+def testDir = 'src/cpp/session/workspaces/rsw-jupyterlab/extensions/ui-tests'
 
 pipeline {
 
@@ -62,6 +63,24 @@ pipeline {
           sh '/opt/python/${PYTHON_VERSION}/bin/python -m build'
         }
       }
+    }
+
+    stage('Install') {
+      steps {
+        dir(extDir) {
+          sh 'pip install ./dist/*.whl'
+        }
+      }
+    }
+
+    stage('Tests') {
+        steps {
+          dir(testDir) {
+            sh 'jupyter lab --ServerApp.token= --ServerApp.password= &'
+            sh 'sudo chmod -R 777 /ms-playwright'
+            sh 'npx playwright test'
+          }
+        }
     }
 
     stage('Artifacts') {

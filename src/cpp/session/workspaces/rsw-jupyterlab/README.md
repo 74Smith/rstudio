@@ -1,16 +1,37 @@
 # rsw-jupyterlab
 
-This directory contains the `jupyterlab_rsw` JupyterLab plugin for integrating JupyterLab with various RSW functions. View `./jupyterlab_rsw/README.md` for detailed information about the plugin's features and requirements.
+This directory contains the JupyterLab plugins for integrating JupyterLab with various RSW functions. View `./extension/README.md` for detailed information about the plugin's features and requirements.
 
 ## Development
 
-To install the extension for development, in an RSW environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in this directory: 
+In order to allow for variable configuration, this repo contains a `package.json.in` file rather than a `package.json` file. To generate the `package.json` file, run `./extensions/configure`.
+
+To install the extension for development, in an RSW environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in `./extensions`. You may need to run these with `sudo` to install the extension for all users. Alternatively, you can install them only for the user you planning on testing with.
 
 ```
+# install dependencies and the server component
 pip install -ve .
+
+# create a symlink to track development changes to the extension
 jupyter labextension develop --overwrite .
+
+# enable the server component
+jupyter server extension enable jupyterlab_rsw
+
+# Rebuild the extension Typescript
+jlpm run build
 ```
-This installs the extension's dependencies and creates a symlink from the JupyterLab source directory (likely `/usr/share/jupyter/labextensions`)
+This installs the extension's dependencies and creates a symlink from the JupyterLab source directory (likely `/usr/share/jupyter/labextensions`). 
+
+After running the above commands, you can iterate on the frontend of the extension with `jlpm run build` and on the server extension with `pip install -ve .`. Alternatively, you can iterate on the server extension without RSW integration, through VS Code, by following the instructions under [[### Debugging]].
+
+### Debugging
+
+The frontend portion of this extension can be debugged using the browser's developer tools.
+
+To debug the server extension, you can use VS Code and VS Code's Python extension:
+* Create a symlink from `./tools/__main.py` to `./extensions/jupyterlab_rsw/.`
+* Open `__main.py` in VS Code and run the file with the debugger
 
 ### Packaging
 
@@ -23,6 +44,7 @@ pip install build
 From the extension's source directory, create `dist/jupyterlab_rsw-*.whl` and install it by running:
 
 ```
+./configure
 python -m build
 sudo pip install dist/jupyterlab_rsw-0.1.0-py3-none-any.whl
 ```
@@ -34,10 +56,20 @@ Official release and packaging will be handled by the Jenkins job `rsw-jupyterla
 ```
 git clean -ffdx
 docker build . -t build-jup-ext
-docker run -it --mount type=bind,source="$(pwd)",target=/app build-jup-ext bash
-cd app/jupyterlab_rsw
+docker run -u jenkins:jenkins -it --mount type=bind,source="$(pwd)",target=/app build-jup-ext bash
+cd app/extensions
+sudo chown -R jenkins:jenkins *
 ./configure
-python3 -m build
+jlpm install
+jlpm build
+python -m build
+
+pip install ./dist/*.whl
+cd ui-tests
+jupyter lab --ServerApp.token= --ServerApp.password= &>/dev/null &
+jlpm install
+npx playwright install
+npx playwright test
 ```
 
 ## Releasing
