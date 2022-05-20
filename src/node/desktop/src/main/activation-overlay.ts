@@ -55,7 +55,7 @@ export class DesktopActivation extends EventEmitter {
    * @returns Name of product edition, for use in UI
    */
   editionName(): string {
-    return 'RStudio';
+    return 'RStudio Pro';
   }
 
   /**
