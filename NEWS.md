@@ -78,6 +78,7 @@
 - Change the label of the "Jobs" section on the homepage to "Workbench Jobs" to disambiguate. Likewise, change the "Launcher" pane title in the IDE to "Launcher Jobs" (rstudio-pro#3138, rstudio-pro#3453)
 - Session status information on the homepage has been upgraded! Additional information about a session's processes is easily accessible with a drop-down. Visual updates and cues help improve the user experience. Back-end updates improve the stability and responsiveness of session operations and status changes (rstudio-pro#2443)
 - Change the "Jobs" tab to "Launcher Diagnostics" in the session information pop-up to further distinguish it from various other references to "jobs." Hide the "Job Name" field, as it was confusing where it was displayed in the session information details. (rstudio-pro#3453)
+- Allow Jupyter and VScode sessions to be renamed from the homepage (rstudio-pro#1686)
 
 ### Deprecated / Removed
 
