@@ -611,6 +611,8 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["created"] = submissionTime;
       sessionJson["activity_state"] = pSession->activityState();
       sessionJson["last_state_updated"] = pSession->lastStateUpdated();
+      sessionJson["label"] = pSession->label();
+      sessionJson["display_name"] = pSession->label();
 
       if (isRSession)
       {
@@ -618,21 +620,11 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          {
             sessionJson["project"] = core::json::Value();
             sessionJson["project_id"] = kProjectNone;
-            if (pSession->label().empty())
-            {
-               // pre-1.4 behavior: follow working dir if no label
-               pSession->setLabel(pSession->workingDir());
-            }
          }
          else
          {
             sessionJson["project"] = scope.project();
             sessionJson["project_id"] = projectId.id();
-            if (pSession->label().empty())
-            {
-               // pre-1.4 behavior: follow project if no label
-               pSession->setLabel(pSession->project());
-            }
          }
 
          sessionJson["running"] = pSession->running();
@@ -643,8 +635,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["r_version"] = pSession->rVersion();
          sessionJson["r_version_label"] = pSession->rVersionLabel();
          sessionJson["r_version_home"] = pSession->rVersionHome();
-         sessionJson["label"] = pSession->label();
-         sessionJson["display_name"] = pSession->label();
          sessionJson["suspend_size"] = static_cast<boost::int64_t>(
                pSession->running() ? 0 : pSession->suspendSize());
          sessionJson["workbench"] = kWorkbenchRStudio;
@@ -655,11 +645,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["working_dir"] = jobWorkingDir;
          sessionJson["created"] = submissionTime;
          sessionJson["workbench"] = pSession->editor();
-         if (pSession->label().empty())
-         {
-            pSession->setLabel(jobName);
-         }
-         sessionJson["display_name"] = pSession->label();
       }
 
       // add to sessions
