@@ -89,7 +89,7 @@ Austria=https://lib.ugent.be/CRAN/
 Notice that the `allow-r-cran-repos-edit` option can also be used to disallow secondary repos and that `repos.conf` overrides the `r-cran-repos` setting, if specified.
 
 
-### Package installation and upgrades enforced by the IDE
+### Installations and Upgrades Automated by the RStudio IDE
 
 IDE integration for shiny apps, markdown documents, version control, etc. all depend on various R packages. By default the IDE checks if those packages are installed. If not, it will attempt to install those packages. Furthermore, with every upgrade of RSW, the version requirements for the needed R packages increase. 
 
