@@ -91,7 +91,7 @@ Notice that the `allow-r-cran-repos-edit` option can also be used to disallow se
 
 ### Installations and Upgrades Automated by the RStudio IDE
 
-IDE integration for shiny apps, markdown documents, version control, etc. all depend on various R packages. By default the IDE checks if those packages are installed. If not, it will attempt to install those packages. Furthermore, with every upgrade of RSW, the version requirements for the needed R packages increase. 
+Several key features of the RStudio IDE (shiny apps, markdown documents, version control, etc.) depend on specific versions of various R packages, and these versions typically increase with each release. By default, the RStudio IDE checks if those packages are installed. If not, it will attempt to install them. 
 
 In cases where an upgrade to the latest required version of those packages is not possible (e.g. when running an old R version), the package version check can be disabled by setting 
 
