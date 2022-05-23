@@ -26,6 +26,7 @@ RUN apt-get install -y --fix-missing \
     libssl-dev \
     libxml2-dev \
     locales \
+    texlive-full \
     wget
 
 # install pandoc manually to a known good version
@@ -39,9 +40,6 @@ RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", r
 RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb
-
-# Ensure that quarto installs the latex packages it needs
-RUN quarto tools install tinytex
 
 # Add root directory to path so that Quarto can see it at render time
 ENV PATH="${PATH}:/root/bin" 
@@ -58,9 +56,3 @@ RUN groupadd -g $JENKINS_GID jenkins && \
     useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
     echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
 
-# Ensure that quarto installs the latex packages it needs as jenkins
-USER jenkins
-RUN quarto tools install tinytex
-
-# Add bin directory to path so that Quarto can find tinytex at render time
-ENV PATH="${PATH}:/var/lib/jenkins/bin"
