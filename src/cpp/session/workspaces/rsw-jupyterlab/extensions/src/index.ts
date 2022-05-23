@@ -14,6 +14,9 @@ import { Panel, Widget } from '@lumino/widgets';
 import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { ICommandPalette } from '@jupyterlab/apputils';
 import { LabIcon } from '@jupyterlab/ui-components';
+import { ServerConnection } from '@jupyterlab/services';
+
+let homeUrl: string = '/home';
 
 const rstudioIcon = new LabIcon({
   name: 'jupyterlab_rsw:home-icon',
@@ -26,10 +29,14 @@ const rstudioPanelIcon = new LabIcon({
 });
 
 function returnHome(): void {
-  location.assign('/home');
+  location.assign(homeUrl);
 }
 
 function registerCommands(app: JupyterFrontEnd, palette: ICommandPalette): void {
+  var regex = /(s\/[\w]{5}[\w]{8}[\w]{8}\/)/g;
+  const settings = ServerConnection.makeSettings();
+  homeUrl = settings.baseUrl.replace(regex, 'home/');
+
   // Register command to return to RStudio Workbench home
   const command = 'jupyterlab_rsw:return-home';
   app.commands.addCommand(command, {
