@@ -11,7 +11,7 @@ export default class MockServer {
 
   // not a map -- use array to preserve order of handlers
   // string is the url path to match (regex)
-  handlers: [ RegExp, RequestHandler ][] = [];
+  handlers: [ RegExp, RequestHandler, boolean ][] = [];
 
   constructor(port = PORT, listen = false) {
     this.setPort(port, listen);
@@ -51,15 +51,20 @@ export default class MockServer {
     const address = this.server.address() as AddressInfo;
     const url = new URL(`http://localhost:${address.port}${req.url}`);
 
+    let cleanUpResponse = true;
+
     // process handlers in order
-    for (const [ regex, handler ] of this.handlers) {
-      // ned to create a new RegExp here due to side-effects of running .test
+    for (const [ regex, handler, cleanUp ] of this.handlers) {
+      // need to create a new RegExp here due to side-effects of running .test
       if (new RegExp(regex).test(url.pathname)) {
+        cleanUpResponse &&= cleanUp;
         const next = await handler.call(this, url, req, res) ?? false;
         if (!next) { break; }
         // console.log('next handler');
       }
     }
+
+    if (!cleanUpResponse) { return; }
 
     if (!res.writableEnded) {
       res.end();
@@ -70,10 +75,10 @@ export default class MockServer {
     }
   }
 
-  addHandler(pattern: string | RegExp, handler: RequestHandler) {
+  addHandler(pattern: string | RegExp, handler: RequestHandler, cleanUp = true) {
 
     const regex = new RegExp(pattern);
-    this.handlers.push([ regex, handler ]);
+    this.handlers.push([ regex, handler, cleanUp ]);
 
   }
 

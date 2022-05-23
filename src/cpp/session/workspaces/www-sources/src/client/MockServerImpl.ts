@@ -8,17 +8,24 @@ import {
   createSession,
   randHex 
 } from './DataFactories';
-import { IModel } from './Interface';
+import { 
+  IJob, 
+  IJobOutput, 
+  IJobResourceUtilization, 
+  IJobStatusUpdate, 
+  IModel, 
+  JSONPrimitive
+} from './Interface';
 
 /*
 ---- Job launcher RPC ----
 ✓ job_launcher_rpc/get_jobs
 ✓ job_launcher_rpc/get_job
-job_launcher_rpc/launch_session
+✓ job_launcher_rpc/launch_session
 
-job_launcher_rpc/output_stream
-job_launcher_rpc/status_stream
-job_launcher_rpc/resource_utilization_stream
+✓ job_launcher_rpc/output_stream
+✓ job_launcher_rpc/status_stream
+✓ job_launcher_rpc/resource_utilization_stream
 
 ✓ update_session_launch_params
 
@@ -42,23 +49,72 @@ const SCOPE_PREFIX = randHex(5);
 
 const stringifyModel = (model: IModel): string => {
   // return the model, but remove all session.jobs arrays
-  const result = { ...model };
-  for (let s = 0; s < model.sessions.length; s++) {
-    result.sessions[s] = { ...model.sessions[s] };
+  const result = JSON.parse(JSON.stringify(model));
+  for (let s = 0; s < result.sessions.length; s++) {
     result.sessions[s].jobs = [];
   }
 
   return JSON.stringify(result);
 };
 
+const jobsFromConstraints = (model: IModel, streamParams: StreamParams): IJob[] => {
+  const { jobs: jobIds, sessions: sessionIds } = streamParams;
+  const allJobs = jobIds.includes('*');
+  const allSessions = sessionIds.includes('');
+  let jobs: IJob[] = allSessions && allJobs ? model.jobs : [];
+
+  // if there are sessionIds, then build jobs list from session jobs
+  for (const sessionId of sessionIds) {
+    const existingSession = model.sessions.find(session => session.id === sessionId);
+    if (!existingSession) { continue; }
+
+    Array.prototype.push.apply(jobs, existingSession.jobs);
+  }
+
+  // narrow down job selection
+  if (!allJobs && jobIds.length) {
+    jobs = jobs.filter(job => jobIds.includes(job.id));
+  }
+
+  return jobs;
+};
+
+type StreamParams = {
+  sessions: string[],
+  jobs: string[]
+};
+
+interface MockServerParams {
+  port?: number
+  listen?: boolean
+  operationDelay?: number
+  launchDelay?: number
+}
 
 export class MockServerImpl extends MockServer {
 
   public model = createModel();
   public launchSpec = createLaunchSpec();
 
-  constructor(port?: number, listen?: boolean) {
+  private jobStatusParams: StreamParams = { sessions: [], jobs: [] }
+
+  private jobOutputParams: StreamParams = { sessions: [], jobs: [] }
+
+  private jobResourceParams: StreamParams = { sessions: [], jobs: [] }
+
+  private operationDelay = 1; // delay in seconds for performSessionOperation reply
+  private launchDelay = 1;
+
+  constructor({ 
+    port,
+    listen,
+    operationDelay,
+    launchDelay 
+  }: MockServerParams = {}) {
     super(port, listen);
+
+    this.operationDelay = operationDelay ?? 1;
+    this.launchDelay = launchDelay ?? 1;
 
     // first add a CORS handler
     this.addHandler(/.*/g, (url, req, res) => {
@@ -71,17 +127,18 @@ export class MockServerImpl extends MockServer {
           reject(err);
         });
 
-        res.on('close', () => {
-          res.destroy();
-          resolve();
-        });
-
         corsHeaders(res);
 
         if (req.method !== 'OPTIONS') {
           // pass on to the next handler
           resolve(true);
         } else {
+
+          res.on('close', () => {
+            res.destroy();
+            resolve();
+          });
+
           res.writeHead(204);
           res.end();
         }
@@ -90,7 +147,8 @@ export class MockServerImpl extends MockServer {
     });
 
     let modelTimerId: ReturnType<typeof setTimeout>;
-    let sendModelNow = () => { /* do nothing */ };
+    let sendModelNow = async () => { /* do nothing */ };
+    let shouldSendModelNow = false;
 
     this.addHandler(/\/model/, (url, req, res) => {
       return new Promise((resolve, reject) => {
@@ -100,31 +158,40 @@ export class MockServerImpl extends MockServer {
         res.on('error', reject);
 
         res.on('close', () => {
+          shouldSendModelNow = false;
           res.destroy();
-          resolve();
         });
 
         const timestamp = Number(url.searchParams.get('timestamp') || '0');
 
+        this.model.timestamp = Date.now();
+
         res.setHeader('Content-Type', 'application/json');
-        if (!timestamp) {
+        clearTimeout(modelTimerId);
+
+        if (!timestamp || shouldSendModelNow) {
           res.end(stringifyModel(this.model));
         } else {
           // naive - stall for thirty seconds and then open the stream
-          clearTimeout(modelTimerId);
           modelTimerId = setTimeout(() => {
             res.end(stringifyModel(this.model));
           }, 30_000);
 
           sendModelNow = () => {
-            clearTimeout(modelTimerId);
-            res.end(stringifyModel(this.model));
-            sendModelNow = () => { /* do nothing */ };
+            shouldSendModelNow = true;
+            return new Promise(resolve => {
+              clearTimeout(modelTimerId);
+              sendModelNow = async () => { /* do nothing */ };
+              res.end(stringifyModel(this.model), () => { resolve(); });
+            });
           };
+
         }
 
+        resolve();
+
       });
-    });
+    }, false);
 
     this.addHandler(/\/new_session_url/, (url, req, res) => {
       return new Promise((resolve, reject) => {
@@ -160,7 +227,6 @@ export class MockServerImpl extends MockServer {
 
         res.on('close', () => {
           res.destroy();
-          resolve();
         });
 
         let payload = '';
@@ -202,6 +268,7 @@ export class MockServerImpl extends MockServer {
       });
     });
 
+    // performSessionOperation
     this.addHandler(/\/\w+_sessions/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
@@ -209,19 +276,23 @@ export class MockServerImpl extends MockServer {
 
         res.on('error', reject);
 
+        let statusUpdate: IJobStatusUpdate | undefined;
+
         res.on('close', () => {
           res.destroy();
-          resolve();
         });
 
         const sessionIdsString = url.searchParams.get('sessionIds');
         const operation = /\/(\w+)_sessions/.exec(url.pathname)?.[1];
 
-        if (!operation || !sessionIdsString) {
-          res.writeHead(200);
-          res.end();
-        } else {
+        // resolve instantly, then perform the update to the model
+        // this prevents an order of operations issue with the client,
+        // especially because the mock server responds so quickly
+        res.writeHead(200);
+        res.end();
+        resolve();
 
+        if (operation && sessionIdsString) {
           const sessionIds = sessionIdsString.split(',').map(str => str.trim());
 
           for (let s = this.model.sessions.length - 1; s >= 0; s--) {
@@ -231,23 +302,55 @@ export class MockServerImpl extends MockServer {
             switch (operation) {
             case 'shutdown':
             case 'kill':
+            {
               this.model.sessions.splice(s, 1);
+
+              const job = session.jobs[0];
+              if (!job) { break; }
+
+              job.status = 'Finished';
+              job.exitCode = 0;
+              job.lastUpdateTime = new Date().toISOString();
+
+              statusUpdate = { jobId: job.id, status: job.status };
               break;
+            }
             case 'suspend':
+            {
               session.activity_state = 'suspended';
-              session.suspend_size = 65535;
+              session.suspend_size = 1_048_576;
               session.running = false;
               session.executing = false;
               session.last_state_updated = Date.now();
 
-              session.jobs[0].status = 'Finished';
-              session.jobs[0].exitCode = 0;
-              session.jobs[0].lastUpdateTime = new Date().toISOString();
+              const job = session.jobs[0];
+              if (!job) { break; }
+
+              job.status = 'Finished';
+              job.exitCode = 0;
+              job.lastUpdateTime = new Date().toISOString();
+
+              statusUpdate = { jobId: job.id, status: job.status };
+              break;
+            }
             }
           }
 
-          res.writeHead(200);
-          res.end();
+          const reply = () => {
+            if (statusUpdate) {
+              sendJobStatusUpdate(statusUpdate);
+            }
+
+            sendModelNow();
+          };
+
+          if (!this.operationDelay) {
+            reply();
+          } else {
+            setTimeout(() => {
+              reply();
+            }, this.operationDelay * 1000);
+          }
         }
 
       });
@@ -316,8 +419,11 @@ export class MockServerImpl extends MockServer {
               },
               method: string
             } = JSON.parse(payload);
-            if (method === 'launch_session') {
 
+            res.writeHead(200);
+            res.end(JSON.stringify({ result: true }));
+
+            if (method === 'launch_session') {
               const { launch_parameters: launchSpec } = kwparams;
 
               const existingSession = this.model.sessions.find(session => session.url === kwparams.session_url);
@@ -326,6 +432,7 @@ export class MockServerImpl extends MockServer {
 
               const job = createJob(session);
               job.container = { image: launchSpec.container_image };
+              job.status = this.launchDelay ? 'Pending' : 'Running';
 
               this.model.jobs.unshift(job);
               session.jobs.unshift(job);
@@ -333,21 +440,32 @@ export class MockServerImpl extends MockServer {
               session.launch_parameters = launchSpec;
               session.url = kwparams.session_url;
 
-              session.activity_state = 'running';
+              session.activity_state = this.launchDelay ? 'pending' : 'running';
               session.suspend_size = 1_048_576;
-              session.running = false;
+              session.running = !this.launchDelay;
               session.executing = false;
               session.last_state_updated = Date.now();
 
-              this.model.sessions.push(session);
+              if (!existingSession) {
+                this.model.sessions.push(session);
+              }
+
+              // update the job/session after launchDelay
+              if (this.launchDelay) {
+                setTimeout(() => {
+                  job.status = 'Running';
+                  session.activity_state = 'running';
+                  session.running = true;
+                  sendJobStatusUpdate({ jobId: job.id,  status: job.status });
+                }, this.launchDelay * 1000);
+              }
             }
-            res.writeHead(200);
-            res.end(JSON.stringify({ result: true }));
           } catch (err) {
             reject(err);
           }
         });
 
+        sendModelNow();
 
       });
     });
@@ -364,14 +482,40 @@ export class MockServerImpl extends MockServer {
           resolve();
         });
 
-        res.setHeader('Content-Type', 'application/json');
 
-        const payload = {
-          jobs: this.model.jobs,
-          result: true
-        };
+        let payload = '';
 
-        res.end(JSON.stringify(payload));
+        req.on('data', (chunk: Buffer) => {
+          payload += chunk.toString('utf8');
+        });
+
+        req.on('end', () => {
+
+          res.setHeader('Content-Type', 'application/json');
+
+          try {
+            const { kwparams }: { kwparams: { statuses: string[], tags: string[] } } = JSON.parse(payload);
+            const { statuses = [], tags = [] } = kwparams;
+            
+            let jobs = this.model.jobs;
+            if (statuses.length || tags.length) {
+              jobs = this.model.jobs.filter(job => {
+                let hasTag = false;
+                for (const tag of tags) {
+                  hasTag = job.tags.includes(tag);
+                  if (hasTag) { break; }
+                }
+                return (!statuses.length || statuses.includes(job.status)) && hasTag;
+              });
+            }
+
+            res.end(JSON.stringify({ jobs, result: true }));
+
+          } catch (err) {
+            // no-op
+            res.end(JSON.stringify({ jobs: [], result: true }));
+          }
+        });
 
       });
     });
@@ -428,7 +572,7 @@ export class MockServerImpl extends MockServer {
 
         res.on('error', reject);
 
-        res.on('end', () => {
+        res.on('close', () => {
           res.destroy();
           resolve();
         });
@@ -438,6 +582,133 @@ export class MockServerImpl extends MockServer {
 
       });
     });
+
+    let sendJobStatusUpdate = async (payload: IJobStatusUpdate): Promise<void> => { payload; /* do nothing */ };
+    let jobStatusResponse: ServerResponse;
+
+    let sendJobOutputUpdate = async (payload: IJobOutput): Promise<void> => { payload; /* do nothing */ };
+    let jobOutputResponse: ServerResponse;
+
+    let sendJobResourceUtilizationUpdate = async (payload: IJobResourceUtilization): Promise<void> => { payload; /* do nothing */ };
+    let jobResourceUtilizationResponse: ServerResponse;
+
+    this.addHandler(/\/job_launcher_rpc\/(output|status|resource_utilization)_stream/, (url, req, res) => {
+      return new Promise((resolve, reject) => {
+        url;
+        req;
+
+        res.on('error', reject);
+
+        res.on('close', () => {
+          res.destroy();
+          resolve();
+        });
+
+        let payload = '';
+
+        req.on('data', (chunk: Buffer) => {
+          payload += chunk.toString('utf8');
+        });
+
+        req.on('end', () => {
+          try {
+            const { method, params }: { method: string, params: string[] } = JSON.parse(payload);
+
+            if (![ 'output_stream', 'status_stream', 'resource_utilization_stream' ].includes(method)) {
+              res.writeHead(200);
+              res.end();
+              return;
+            }
+
+            const [ sessionIdsString = '', jobIdsString = '*' ] = params;
+            const sessionIds = sessionIdsString.split(',').map(str => str.trim());
+            const jobIds = jobIdsString.split(',').map(str => str.trim());
+
+            res.setHeader('Content-Type', 'application/json');
+            res.setHeader('Connection', 'keep-alive');
+
+            const setUpdateFunction = <T extends IJobStatusUpdate | IJobOutput | IJobResourceUtilization>(res: ServerResponse, params: StreamParams) => {
+              return (payload: T) => {
+                return new Promise<void>(resolve => {
+                  const jobs = jobsFromConstraints(this.model, params);
+                  if (jobs.map(job => job.id).includes(payload.jobId)) {
+                    res.write(JSON.stringify(payload) + '\n', () => { resolve(); });
+                  }
+                });
+              };
+            };
+
+            switch(method) {
+            case 'status_stream':
+            {
+              this.jobStatusParams = {
+                sessions: sessionIds,
+                jobs: jobIds
+              };
+
+              jobStatusResponse?.end();
+              jobStatusResponse = res;
+
+              sendJobStatusUpdate = setUpdateFunction<IJobStatusUpdate>(res, this.jobStatusParams);
+              break;
+            }
+            case 'output_stream':
+            {
+              this.jobOutputParams = {
+                sessions: sessionIds,
+                jobs: jobIds
+              };
+
+              jobOutputResponse?.end();
+              jobOutputResponse = res;
+
+              sendJobOutputUpdate = setUpdateFunction<IJobOutput>(res, this.jobOutputParams);
+
+              for (const jobId of jobIds) {
+                sendJobOutputUpdate({
+                  jobId,
+                  output: 'Listener bound\n',
+                  outputType: 'mixed'
+                });
+              }
+              break;
+            }
+            case 'resource_utilization_stream':
+            {
+              this.jobResourceParams = {
+                sessions: sessionIds,
+                jobs: jobIds
+              };
+
+              jobResourceUtilizationResponse?.end();
+              jobResourceUtilizationResponse = res;
+
+              sendJobResourceUtilizationUpdate = setUpdateFunction<IJobResourceUtilization>(res, this.jobResourceParams);
+
+              for (const jobId of jobIds) {
+                sendJobResourceUtilizationUpdate({
+                  jobId,
+                  cpuPercent: 10,
+                  cpuTime: 10,
+                  residentMemory: 65535,
+                  virtualMemory: 65535
+                });
+              }
+              break;
+            }
+            }
+
+            resolve();
+
+          } catch (err) {
+            sendJobStatusUpdate = async (payload: IJobStatusUpdate) => { payload; /* do nothing */ };
+            res.writeHead(200);
+            res.end();
+          }
+        });
+
+      });
+    }, false);
 
     // add a fallback
     this.addHandler(/.*/g, (url, req, res) => {
