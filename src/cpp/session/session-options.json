@@ -351,6 +351,14 @@
             "description": "Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:)."
          },
          {
+            "name": "session-port-range",
+            "tempType": "string",
+            "tempName": "pSessionPortRange",
+            "type": "boost::optional<std::tuple<int,int>>",
+            "memberName": "sessionPortRange_",
+            "description": "Constrain the range of TCP ports available to the session. Accepts a range in the form '<lower>-<upper>', e.g. 59000-59999."
+         },
+         {
             "name": {"constant": "kSessionEphemeralEnvVars", "value": "session-ephemeral-env-vars"},
             "type": "string",
             "memberName": "ephemeralEnvVars_",

@@ -25,6 +25,7 @@
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionPersistentState.hpp>
 #include <session/http/SessionProxy.hpp>
+#include <session/http/SessionAndProxyPorts.hpp>
 
 #include "SessionHttpConnectionImpl.hpp"
 
@@ -69,6 +70,10 @@ public:
             bindPort = reusedPort;
       }
 
+      if (bindPort == "0" && options().sessionPortRange())
+      {
+         bindPort = restrictedPort(options().sessionPortRange().get());
+      }
 
       Error error;
       if (useSsl)
