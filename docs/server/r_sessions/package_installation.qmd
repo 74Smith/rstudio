@@ -88,3 +88,18 @@ Austria=https://lib.ugent.be/CRAN/
 
 Notice that the `allow-r-cran-repos-edit` option can also be used to disallow secondary repos and that `repos.conf` overrides the `r-cran-repos` setting, if specified.
 
+
+### Installations and Upgrades Automated by the RStudio IDE
+
+Several key features of the RStudio IDE (shiny apps, markdown documents, version control, etc.) depend on specific versions of various R packages, and these versions typically increase with each release. By default, the RStudio IDE checks if those packages are installed. If not, it will attempt to install them. 
+
+In cases where an upgrade to the latest required version of those packages is not possible (e.g. when running an old R version), the package version check can be disabled by setting 
+
+```
+RSTUDIO_DISABLE_PACKAGE_INSTALL_PROMPT=yes
+``` 
+in `rsession-profile`. 
+
+::: {.callout-important}
+Please note: Enabling this feature will disable both the check for package version and package availability on your system. If required packages are missing, some features of the IDE may not work. Use at your own risk. 
+:::
