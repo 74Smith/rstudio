@@ -21,6 +21,7 @@
 #include <core/system/PosixUser.hpp>
 #include <core/system/Xdg.hpp>
 
+#include <server/DBActiveSessionsStorage.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerObject.hpp>
@@ -367,7 +368,20 @@ Error switchUser(const std::string& username)
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
 {
    FilePath scratchPath = core::system::xdg::userDataDir(s_userInfo.getUsername(), s_userInfo.getHomePath());
-   *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(scratchPath));
+
+   if(options().sessionUseFileStorage())
+   {
+      *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(scratchPath));
+   }
+   else
+   {
+      std::string userIdString = safe_convert::numberToString<uid_t>(s_userInfo.getUserId());
+      std::shared_ptr<r_util::IActiveSessionsStorage> storage = 
+         std::make_shared<server::storage::DBActiveSessionsStorage>(server::storage::DBActiveSessionsStorage(userIdString, scratchPath));
+      *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(storage, scratchPath));
+   }
+
+   
 }
 
 Error createSession(r_util::SessionContext* pContext)

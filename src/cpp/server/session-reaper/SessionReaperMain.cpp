@@ -35,8 +35,10 @@
 #include <core/system/Xdg.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RUserData.hpp>
+#include <shared_core/system/User.hpp>
 
 #include <server/ServerConstants.hpp>
+#include <server/DBActiveSessionsStorage.hpp>
 
 #include <server_core/sessions/SessionPidToContext.hpp>
 
@@ -288,6 +290,14 @@ int main(int argc, char * const argv[])
             if (userHomeDir.empty() || sessionId.empty() || username.empty())
                continue;
 
+            system::User user;
+            Error error = system::User::getUserFromIdentifier(username, user);
+            if(error)
+            {
+               LOG_ERROR(error);
+               return EXIT_FAILURE;  
+            }
+
             // compute scratch path for this user
             FilePath scratchPath = core::system::xdg::userDataDir(username,
                   FilePath(userHomeDir));
@@ -300,8 +310,17 @@ int main(int argc, char * const argv[])
                continue;
 
             // load the active session metadata
-            ActiveSessions activeSessions(scratchPath);
-            boost::shared_ptr<ActiveSession> activeSession = activeSessions.get(sessionId);
+            std::unique_ptr<ActiveSessions> activeSessions;
+            if (options().sessionUseFileStorage())
+            {
+               activeSessions.reset(new ActiveSessions(scratchPath));
+            }
+            else
+            {
+               std::shared_ptr<IActiveSessionsStorage> storage = std::make_shared<server::storage::DBActiveSessionsStorage>(std::to_string(user.getUserId()), scratchPath);
+               activeSessions.reset(new ActiveSessions(storage, scratchPath));
+            }
+            boost::shared_ptr<ActiveSession> activeSession = activeSessions->get(sessionId);
 
             // it's possible we do not have permission to read the user directories
             // (for example, if the mount is root squashed) - if this is the case,
@@ -398,4 +417,3 @@ int main(int argc, char * const argv[])
    FileLock::cleanUp();
    return EXIT_FAILURE;
 }
-

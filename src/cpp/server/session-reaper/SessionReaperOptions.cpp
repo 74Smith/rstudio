@@ -47,7 +47,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "multi session mode")
       ("launcher-sessions-enabled",
        value<bool>(&launcherSessions_),
-       "launcher sessions mode");
+       "launcher sessions mode")
+      ("session-use-file-storage",
+       value<bool>(&sessionUseFileStorage_),
+       "Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session Storage](../server_management/session_storage.html) for more information.");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-session-reaper");
