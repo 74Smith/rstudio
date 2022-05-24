@@ -36,7 +36,7 @@ if [ -z "${FLAVOR}" ]; then
 fi
 
 # install compatible binaries when launcher does not generate a build for the given flavor
-if [["${FLAVOR}" == "focal" ]]; then
+if [[ "${FLAVOR}" == "focal" ]]; then
    FLAVOR="bionic"
 # TODO: "fedora36" will need its own build, but for now pull in centos8 so we can produce builds
 elif [[ "${FLAVOR}" == "rhel8" || "${FLAVOR}" == "fedora36" ]]; then
