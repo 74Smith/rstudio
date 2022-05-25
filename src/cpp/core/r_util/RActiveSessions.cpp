@@ -104,10 +104,6 @@ Error ActiveSessions::create(const std::string& project,
       std::string name = launchParams.getObject()["name"].getString();
       activeSession.setLabel(name);
    }
-   else
-   {
-      activeSession.setLabel(project == kProjectNone ? workingDir : project);
-   }
    if (editor == kWorkbenchRStudio)
       activeSession.setLastResumed();
 
