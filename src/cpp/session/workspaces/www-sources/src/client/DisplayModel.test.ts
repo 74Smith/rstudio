@@ -190,10 +190,15 @@ test('transforms session URL correctly according to criteria', () => {
   const session3 = JSON.parse(JSON.stringify(session1));
   session3.url = '';
 
+  const session4 = JSON.parse(JSON.stringify(session1));
+  session4.url = 'an invalid url that is non-blank';
+
   exampleModel.sessions.push(session2);
   exampleModel.sessions.push(session3);
+  exampleModel.sessions.push(session4);
   exampleModel.launcher_sessions = true;
 
+  // session4 has an invalid URL - constructor should NOT throw an error
   const displayModel = new DisplayModel(JSON.parse(JSON.stringify(exampleModel)));
 
   // session1 meets all criteria
@@ -207,7 +212,13 @@ test('transforms session URL correctly according to criteria', () => {
   // session3 has no url
   expect(() => { new URL(displayModel.model.sessions[2].url); }).toThrowError();
 
+  // we can check this way because a deep copy of the model an all of its sessions
+  // is created for the constructor. If the displayModel modifies the url, it will
+  // not affect the original session object utilized in the template
+  expect(displayModel.model.sessions[3].url).toBe(session4.url);
+
   exampleModel.launcher_sessions = false;
+  // this should NOT throw an error
   const displayModelNoLauncher = new DisplayModel(JSON.parse(JSON.stringify(exampleModel)));
 
   // session1 meets all criteria, but launcher_sessions is off

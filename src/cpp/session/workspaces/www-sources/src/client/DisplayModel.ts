@@ -182,9 +182,13 @@ export default class DisplayModel extends EventTarget {
     for (const session of model.sessions) {
       session.job_status = '';
       if (model.launcher_sessions && session.workbench === 'RStudio' && session.url) {
-        const url = new URL(session.url);
-        url.searchParams.set('launcher', '1');
-        session.url = url.toString();
+        try {
+          const url = new URL(session.url);
+          url.searchParams.set('launcher', '1');
+          session.url = url.toString();
+        } catch (err) {
+          /* do nothing */
+        }
       }
     }
 
