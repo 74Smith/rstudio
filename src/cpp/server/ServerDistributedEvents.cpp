@@ -36,6 +36,7 @@
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
+#include <server_core/sessions/SessionEvents.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 
@@ -47,6 +48,8 @@
 #include "ServerSessionRpc.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerJobLauncher.hpp"
+
+#include "workspaces/Workspaces.hpp"
 
 #define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
 #define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
@@ -84,14 +87,48 @@ void handleError(const Error& error)
       LOG_ERROR(error);
 }
 
-bool isProjectPid(const core::FilePath& pidFile, const std::string& projectId)
+// For multi-session session streams stored like: /var/run/rstudio-server/rstudio-session/<projectId>/{<sessionId>.pid,<sessionId>}
+bool isProjectPidMulti(const core::FilePath& pidFile, const std::string& projectId)
 {
    return pidFile.getParent().getFilename() == projectId;
 }
 
+// For single-session session streams stored  /var/run/rstudio-server/rstudio-session/{<username>-d.pid,<username>-d,<username>-d.ctx}
+bool isProjectPidSingle(const core::FilePath& pidFile, const std::string& projectId)
+{
+   FilePath ctxFile(pidFile.getParent().completeChildPath(pidFile.getStem() + ".ctx"));
+   std::string ctxString;
+   Error err = core::readStringFromFile(ctxFile, &ctxString);
+   if (!err)
+   {
+      size_t colonPos = ctxString.find_first_of(':');
+      if (colonPos != std::string::npos)
+         return ctxString.substr(0, colonPos) == projectId;
+   }
+   return false;
+}
+
+std::string getSessionIdFromStreamOrPidPath(const FilePath& path)
+{
+   if (getServerBoolOption(kServerMultiSession))
+      return path.getStem();
+
+   FilePath ctxFile(path.getParent().completeChildPath(path.getStem() + ".ctx"));
+   std::string ctxString;
+   Error err = core::readStringFromFile(ctxFile, &ctxString);
+   if (!err)
+   {
+      size_t colonPos = ctxString.find_first_of(':');
+      if (colonPos != std::string::npos)
+         return ctxString.substr(colonPos+1);
+   }
+   return std::string();
+}
+
 bool isSessionPid(const core::FilePath& pidFile, const std::string& sessionId)
 {
-   return (pidFile.getStem() == sessionId) || (boost::ends_with(sessionId, pidFile.getStem()));
+   std::string pidSessionId = getSessionIdFromStreamOrPidPath(pidFile);
+   return (pidSessionId == sessionId) || (boost::ends_with(sessionId, pidSessionId));
 }
 
 bool accumulateStreams(const core::FilePath& filePath,
@@ -162,8 +199,93 @@ Error killSessions(pid_t pid)
    return core::system::forkAndRunPrivileged(killFunc);
 }
 
+// Sends the event to any running rworkspaces process on this rserver
 Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                             const json::Object& requestObj)
+{
+   json::Object data;
+   int eventType = 0;
+
+   // get distributed event properties
+   Error error = json::readObject(requestObj,
+                                  kDistEvtEventData, data,
+                                  kDistEvtEventType, eventType);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // get distributed event properties
+   using namespace server_core::sessions;
+
+   SessionStatusEvent statusEvent;
+   error = SessionStatusEvent::fromJson(data, &statusEvent);
+   if (error)
+   {
+      error.addProperty("description", "SessionStatusEvent.fromJson failed");
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // get the system username of the user that initiated the request
+   core::system::User user;
+   error = core::system::User::getUserFromIdentifier(statusEvent.username, user);
+   if (error)
+   {
+      // if we can't get the user details, we can't reliably connect
+      // to the workspaces project
+      LOG_ERROR(error);
+      return error;
+   }
+   std::string systemUsername = user.getUsername();
+
+   r_util::SessionContext context = session::workspaces::workspacesSessionContext(systemUsername);
+
+   // determine path to user stream for rworkspaces
+   std::string streamFile = r_util::sessionContextFile(context);
+   FilePath streamPath = server_core::sessions::local_streams::streamPath(streamFile);
+
+   if (streamPath.exists())
+   {
+      if (eventType == DistEvtSessionStatusChanged)
+      {
+         json::Array params;
+         params.push_back(data);
+
+         LOG_DEBUG_MESSAGE("Sending session status event to rworkspaces: " + data.writeFormatted());
+
+         // send the session status event to rworkspaces
+         server::workspaces::sendMethodToWorkspaces(
+                  pConnection->ioService(),
+                  systemUsername,
+                  "session_status_event",
+                  params,
+                  boost::bind(handleSessionRpcResponse, _1),
+                  boost::bind(handleSessionRpcError, _1));
+      }
+      else
+         LOG_DEBUG_MESSAGE("Unrecognized event type in handleWorkspacesEvent");
+   }
+   else
+      LOG_DEBUG_MESSAGE("Session status event: no rworkspaces found on this node for user: " + systemUsername);
+
+   return Success();
+}
+
+pid_t findSessionPid(const std::string& session, const std::string& systemUsername)
+{
+   if (getServerBoolOption(kServerMultiSession))
+      return server_core::sessions::findSessionPid(session, systemUsername);
+   else
+      return server_core::sessions::readSingleSessionPid(systemUsername);
+}
+
+
+// Sends an operation that originated in rworkspaces (e.g. suspend or quit) to any session referenced by the session ids in the event
+Error handleWorkspacesOp(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                         const json::Object& requestObj)
 {
    json::Object data;
    std::string username;
@@ -211,7 +333,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
    boost::algorithm::split(sessions, sessionIds, boost::is_any_of(","));
    BOOST_FOREACH(const std::string& session, sessions)
    {
-      pid_t pid = server_core::sessions::findSessionPid(session, systemUsername);
+      pid_t pid = findSessionPid(session, systemUsername);
 
       if (pid > 0)
       {
@@ -370,23 +492,34 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
 
    // validate target type and create appropriate session stream filter
    boost::function<bool(const core::FilePath&)> validator;
+
+   // Send to any sessions using this project, to allow sessions to find each other for sharing events
    if (targetType == kDistEvtTargetProject)
    {
-      validator = boost::bind(isProjectPid, _1, target);
+      validator = boost::bind(getServerBoolOption(kServerMultiSession) ? isProjectPidMulti : isProjectPidSingle, _1, target);
    }
+   // Send events targeting a specific session on this node
    else if (targetType == kDistEvtTargetSession)
    {
       validator = boost::bind(isSessionPid, _1, target);
    }
-   else if (targetType == kDistEvtTargetWorkspaces)
+   // Send ops like suspend/quit from workspaces to local sessions on this node
+   else if (targetType == kDistEvtTargetWorkspacesOp)
    {
       // only handle workspaces event if the request is not from ourselves (same node)
       // otherwise, the work would be done twice
       if (!fromSelf)
-         return handleWorkspacesEvent(pConnection, req);
+         return handleWorkspacesOp(pConnection, req);
       else
          return Success();
    }
+   // Send events like session status change to any local rworkspaces on this node
+   else if (targetType == kDistEvtTargetWorkspacesEvent)
+   {
+      // send events to all workspaces nodes
+      return handleWorkspacesEvent(pConnection, req);
+   }
+   // Send events listeners on this server for password database, revoked cookies, load balancing, and collab server start/end
    else if (targetType == kDistEvtTargetServer)
    {
       if (!fromSelf || target == kDistEvtTargetSession)
@@ -423,7 +556,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    BOOST_FOREACH(const FilePath& streamPath, streamPaths)
    {
       // don't emit events to the originating session
-      if (streamPath.getStem() == originSessionId)
+      if (getSessionIdFromStreamOrPidPath(streamPath) == originSessionId)
          continue;
 
       // create async client
