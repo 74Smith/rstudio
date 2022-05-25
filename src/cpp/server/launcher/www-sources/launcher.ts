@@ -187,7 +187,7 @@ class LauncherUI {
       // add an event listener to the name textbox to inform us
       // when the user has manually changed its text
       let dirty = false;
-      nameInput.addEventListener("keypress", () => {
+      nameInput.addEventListener("change", () => {
         dirty = true;
       });
 
@@ -215,11 +215,11 @@ class LauncherUI {
       // Set the auto-generated name based on the selected workbench
       nameInput.value = this.input.default_names[0];
       this.workbench.addEventListener("change", (evt) => {
-        if (dirty) {
-           return;
-        }
         let target: any = evt.target;
-        nameInput.value = this.input.default_names[target.selectedIndex] || this.input.default_names[0];
+
+        if (!dirty) {
+          nameInput.value = this.input.default_names[target.selectedIndex] || this.input.default_names[0];
+        }
 
         // Repopulate the available clusters based on selected workbench
         this.populateAvailableClusters(this.input.workbenches[target.selectedIndex]);
