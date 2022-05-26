@@ -13,8 +13,7 @@ import {
   IJobOutput, 
   IJobResourceUtilization, 
   IJobStatusUpdate, 
-  IModel, 
-  JSONPrimitive
+  IModel
 } from './Interface';
 
 /*
@@ -38,12 +37,6 @@ import {
 ✓ set_session_label
 ✓ ${[ suspend, shutdown, kill, ... ] }_sessions
 */
-
-const corsHeaders = (res: ServerResponse) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Headers', '*');
-  res.setHeader('Access-Control-Allow-Methods', '*');
-};
 
 const SCOPE_PREFIX = randHex(5);
 
@@ -89,6 +82,7 @@ interface MockServerParams {
   listen?: boolean
   operationDelay?: number
   launchDelay?: number
+  useCors?: boolean
 }
 
 export class MockServerImpl extends MockServer {
@@ -109,42 +103,13 @@ export class MockServerImpl extends MockServer {
     port,
     listen,
     operationDelay,
-    launchDelay 
+    launchDelay,
+    useCors
   }: MockServerParams = {}) {
-    super(port, listen);
+    super(port, listen, useCors);
 
     this.operationDelay = operationDelay ?? 1;
     this.launchDelay = launchDelay ?? 1;
-
-    // first add a CORS handler
-    this.addHandler(/.*/g, (url, req, res) => {
-      return new Promise((resolve, reject) => {
-        url;
-        req;
-
-        res.on('error', err => {
-          console.error(err);
-          reject(err);
-        });
-
-        corsHeaders(res);
-
-        if (req.method !== 'OPTIONS') {
-          // pass on to the next handler
-          resolve(true);
-        } else {
-
-          res.on('close', () => {
-            res.destroy();
-            resolve();
-          });
-
-          res.writeHead(204);
-          res.end();
-        }
-
-      });
-    });
 
     let modelTimerId: ReturnType<typeof setTimeout>;
     let sendModelNow = async () => { /* do nothing */ };

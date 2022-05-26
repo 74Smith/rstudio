@@ -5,6 +5,12 @@ export type RequestHandler = (url: URL, req: IncomingMessage, res: ServerRespons
 
 const PORT = 65100;
 
+const corsHeaders = (res: ServerResponse) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', '*');
+  res.setHeader('Access-Control-Allow-Methods', '*');
+};
+
 export default class MockServer {
   port = PORT;
   server!: Server;
@@ -13,8 +19,40 @@ export default class MockServer {
   // string is the url path to match (regex)
   handlers: [ RegExp, RequestHandler, boolean ][] = [];
 
-  constructor(port = PORT, listen = false) {
+  constructor(port = PORT, listen = false, useCors = true) {
     this.setPort(port, listen);
+
+    if  (useCors) {
+      // first add a CORS handler
+      this.addHandler(/.*/g, (url, req, res) => {
+        return new Promise((resolve, reject) => {
+          url;
+          req;
+
+          res.on('error', err => {
+            reject(err);
+          });
+
+          corsHeaders(res);
+
+          if (req.method !== 'OPTIONS') {
+            // pass on to the next handler
+            resolve(true);
+          } else {
+            // respond to the cors pre-flight here
+
+            res.on('close', () => {
+              res.destroy();
+              resolve();
+            });
+
+            res.writeHead(204);
+            res.end();
+          }
+
+        });
+      });
+    }
   }
 
   async setPort(port: number, listen = false) {
