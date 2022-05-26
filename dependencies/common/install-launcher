@@ -50,6 +50,16 @@ LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-amd64-${LAUNCHER_VERSION}"
 LAUNCHER_PACKAGE="${LAUNCHER_PACKAGE_NAME}.tar.gz"
 LAUNCHER_DOWNLOAD_URL="${LAUNCHER_ROOT_URL}/${FLAVOR}/${LAUNCHER_PACKAGE}"
 
+
+# override for opensuse (for Prairie Trillium only!); no longer built so we
+# need an older version
+if [[ "${FLAVOR}" == "opensuse" ]]; then
+    LAUNCHER_VERSION=2.4.0-72
+    LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-${LAUNCHER_VERSION}"
+    LAUNCHER_PACKAGE="${LAUNCHER_PACKAGE_NAME}.tar.gz"
+    LAUNCHER_DOWNLOAD_URL="${LAUNCHER_ROOT_URL}/${FLAVOR}/${LAUNCHER_PACKAGE}"
+fi
+
 if [ -e "${LAUNCHER_BIN_DIR}/rstudio-launcher" ]; then
    echo "Removing previously installed launcher at '$(pwd)/${LAUNCHER_BIN_DIR}'"
    rm -rf "${LAUNCHER_BIN_DIR}"
