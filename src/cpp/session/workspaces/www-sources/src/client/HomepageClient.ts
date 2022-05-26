@@ -845,23 +845,24 @@ export default class HomepageClient extends EventTarget {
 
         let foundDifferentSession = this.displayModel?.model.sessions.length !== result.sessions.length;
         const sessionIds: string[] = [];
-        const now = Date.now();
+
+        // check the last user actions list -- if any entry is more than 30 seconds old, then
+        // something is probably wrong. Force a reload in that case.
+        const now = Date.now(); 
+        for (const lastUserAction of this.lastUserActions.values()) {
+          const then = new Date(lastUserAction.timestamp).valueOf();
+          if (now - then > 30_000) {
+            forceRefresh = true;
+            break;
+          }
+        }
+
         for (const session of result.sessions) {
           const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
           sessionIds.push(session.id);
           
           if (!foundDifferentSession && !forceRefresh) {
             foundDifferentSession = isSessionDifferent(existingSession, session);
-          }
-
-          // also check the last_state_updated. If it is over thirty seconds, then something is probably
-          // wrong with the instant user feedback. If this is the case, force a refresh of the displayModel
-          if (!foundDifferentSession && !forceRefresh) {
-            const lastStateUpdated = new Date(session.last_state_updated).valueOf();
-            if (now - lastStateUpdated > 30_000) { 
-              foundDifferentSession = true; 
-              // this.dispatchEvent(new LongStateEvent(session));
-            }
           }
         }
 
@@ -1008,7 +1009,7 @@ export default class HomepageClient extends EventTarget {
                 window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
                 this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
               }
-              this.poll(0, true);
+              this.poll(0);
               break;
             } 
 
