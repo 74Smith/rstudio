@@ -248,6 +248,8 @@ export default class HomepageClient extends EventTarget {
     onSuccess: () => void,
     onError: (error: string) => void
   ) {
+    if (!sessionIds.length) { return; }
+
     const timestamp = new Date().getTime();
     for (const sessionId of sessionIds) {
       this.lastUserActions.set(sessionId, {
