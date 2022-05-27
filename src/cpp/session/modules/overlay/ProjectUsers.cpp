@@ -147,7 +147,7 @@ json::Object createUserData(const std::string& editFilePath,
    }
 
    user["display_name"] = displayName;
-   user["session_id"] = options().sessionScope().id();
+   user["session_id"] = module_context::activeSession().id();
    user["client_id"] = persistentState().activeClientId();
    user["color"] = computeUserColor();
    user["currently_editing"] = editFilePath.empty() ? "" :
@@ -175,7 +175,7 @@ void notifyUserFilePermissions()
 Error writeUserFile(const std::string& editFilePath,
                     const std::string& editFileId)
 {
-   const std::string sessionId = options().sessionScope().id();
+   const std::string sessionId = module_context::activeSession().id();
    bool createdUserFile = false;
 
    // create a JSON object reprsenting our own user information
@@ -279,7 +279,7 @@ void onShutdown(bool)
    {
       // suspend the user file
       FilePath suspendedFile(projectUserDir().completePath(
-                              options().sessionScope().id() + kSuspendedExt));
+                             module_context::activeSession().id() + kSuspendedExt));
       Error error = s_userFile.move(suspendedFile);
       if (error)
       {
@@ -608,7 +608,7 @@ std::string colorFromSessionId()
 {
    // use the session ID string to generate a random hue
    int hue = 0;
-   std::string id = options().sessionScope().id();
+   std::string id = module_context::activeSession().id();
    for (unsigned i = 0; i < id.length(); i ++)
    {
       hue = (hue + (id[i] * 13)) % 360;
@@ -673,7 +673,7 @@ std::string assignUserColor()
          continue;
 
       // if we found our own file, just re-use the color
-      if (projectUserFile.getStem() == options().sessionScope().id())
+      if (projectUserFile.getStem() == module_context::activeSession().id())
          return colorVal.getString();
 
       // someone else's color; save it

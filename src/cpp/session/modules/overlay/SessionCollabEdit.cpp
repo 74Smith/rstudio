@@ -839,8 +839,6 @@ bool removeSourceDoc(const std::string& id)
       DistributedEvent distEvt(DistEvtServerCollabEndRequested, evt, module_context::activeSession().id());
       emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, distEvt);
    }
-   else
-      LOG_WARNING_MESSAGE("Attempt to remove active server for source document failed: " + id);
    return removed;
 }
 

@@ -84,14 +84,54 @@ void handleError(const Error& error)
       LOG_ERROR(error);
 }
 
-bool isProjectPid(const core::FilePath& pidFile, const std::string& projectId)
+// For multi-session session streams stored like: /var/run/rstudio-server/rstudio-session/<projectId>/{<sessionId>.pid,<sessionId>}
+bool isProjectPidMulti(const core::FilePath& pidFile, const std::string& projectId)
 {
    return pidFile.getParent().getFilename() == projectId;
 }
 
+// For single-session session streams stored  /var/run/rstudio-server/rstudio-session/{<username>-d.pid,<username>-d,<username>-d.ctx}
+bool isProjectPidSingle(const core::FilePath& pidFile, const std::string& projectId)
+{
+   FilePath ctxFile(pidFile.getParent().completeChildPath(pidFile.getStem() + ".ctx"));
+   std::string ctxString;
+   if (!ctxFile.exists())
+      return false;
+   Error err = core::readStringFromFile(ctxFile, &ctxString);
+   if (!err)
+   {
+      size_t colonPos = ctxString.find_first_of(':');
+      if (colonPos != std::string::npos)
+         return ctxString.substr(0, colonPos) == projectId;
+      else
+         LOG_ERROR(Error(boost::system::errc::invalid_argument, "Invalid format for stream .ctx file: " + ctxFile.getAbsolutePath(), ERROR_LOCATION));
+   }
+   else
+      LOG_ERROR(err);
+   return false;
+}
+
+std::string getSessionIdFromStreamOrPidPath(const FilePath& path)
+{
+   if (getServerBoolOption(kServerMultiSession))
+      return path.getStem();
+
+   FilePath ctxFile(path.getParent().completeChildPath(path.getStem() + ".ctx"));
+   std::string ctxString;
+   Error err = core::readStringFromFile(ctxFile, &ctxString);
+   if (!err)
+   {
+      size_t colonPos = ctxString.find_first_of(':');
+      if (colonPos != std::string::npos)
+         return ctxString.substr(colonPos+1);
+   }
+   return std::string();
+}
+
 bool isSessionPid(const core::FilePath& pidFile, const std::string& sessionId)
 {
-   return (pidFile.getStem() == sessionId) || (boost::ends_with(sessionId, pidFile.getStem()));
+   std::string pidSessionId = getSessionIdFromStreamOrPidPath(pidFile);
+   return (pidSessionId == sessionId) || (boost::ends_with(sessionId, pidSessionId));
 }
 
 bool accumulateStreams(const core::FilePath& filePath,
@@ -109,6 +149,30 @@ bool accumulateStreams(const core::FilePath& filePath,
    }
    return true;
 }
+
+Error getSingleSessionStreamPidFiles(const FilePath& sessionsDir,
+                                     boost::function<bool(const core::FilePath&)> validator,
+                                     std::vector<FilePath>* pStreamPaths)
+{
+   std::vector<FilePath> dirPaths;
+   Error error = sessionsDir.getChildren(dirPaths);
+   if (error)
+      return error;
+   for (FilePath filePath : dirPaths)
+   {
+      if (!filePath.isDirectory() && filePath.getExtensionLowerCase() == ".pid")
+      {
+         if (validator(filePath))
+         {
+            FilePath streamFile(filePath.getParent().completeChildPath(filePath.getStem()));
+            if (streamFile.exists())
+               pStreamPaths->push_back(streamFile);
+         }
+      }
+   }
+   return Success();
+}
+
 
 void handleSessionRpcResponse(const http::Response& response)
 {
@@ -162,6 +226,16 @@ Error killSessions(pid_t pid)
    return core::system::forkAndRunPrivileged(killFunc);
 }
 
+pid_t findSessionPid(const std::string& session, const std::string& systemUsername)
+{
+   if (getServerBoolOption(kServerMultiSession))
+      return server_core::sessions::findSessionPid(session, systemUsername);
+   else
+      return server_core::sessions::readSingleSessionPid(systemUsername);
+}
+
+
+// Sends an operation that originated in rworkspaces (e.g. suspend or quit) to any session referenced by the session ids in the event
 Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                             const json::Object& requestObj)
 {
@@ -211,7 +285,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
    boost::algorithm::split(sessions, sessionIds, boost::is_any_of(","));
    BOOST_FOREACH(const std::string& session, sessions)
    {
-      pid_t pid = server_core::sessions::findSessionPid(session, systemUsername);
+      pid_t pid = findSessionPid(session, systemUsername);
 
       if (pid > 0)
       {
@@ -370,14 +444,18 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
 
    // validate target type and create appropriate session stream filter
    boost::function<bool(const core::FilePath&)> validator;
+
+   // Send to any sessions using this project, to allow sessions to find each other for sharing events
    if (targetType == kDistEvtTargetProject)
    {
-      validator = boost::bind(isProjectPid, _1, target);
+      validator = boost::bind(getServerBoolOption(kServerMultiSession) ? isProjectPidMulti : isProjectPidSingle, _1, target);
    }
+   // Send events targeting a specific session on this node
    else if (targetType == kDistEvtTargetSession)
    {
       validator = boost::bind(isSessionPid, _1, target);
    }
+   // Send ops like suspend/quit from workspaces to local sessions on this node
    else if (targetType == kDistEvtTargetWorkspaces)
    {
       // only handle workspaces event if the request is not from ourselves (same node)
@@ -387,6 +465,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
       else
          return Success();
    }
+   // Send events listeners on this server for password database, revoked cookies, load balancing, and collab server start/end
    else if (targetType == kDistEvtTargetServer)
    {
       if (!fromSelf || target == kDistEvtTargetSession)
@@ -411,11 +490,15 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
       return proxyLauncherSessionEvent(pConnection, request, target, targetType, originSessionId);
    }
 
-   // enumerate all the local session streams
+   // enumerate all the local session streams for either multi (-ds) or single (-d)
    FilePath sessionsDir(core::system::getenv(kSessionTmpDirEnvVar));
    std::vector<FilePath> streamPaths;
-   error = sessionsDir.getChildrenRecursive(boost::bind(
-                   accumulateStreams, _2, validator, &streamPaths));
+   if (getServerBoolOption(kServerMultiSession))
+      error = sessionsDir.getChildrenRecursive(boost::bind(accumulateStreams,
+                                                           _2, validator, &streamPaths));
+   else
+      error = getSingleSessionStreamPidFiles(sessionsDir, validator, &streamPaths);
+
    if (error)
       return error;
 
@@ -423,7 +506,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    BOOST_FOREACH(const FilePath& streamPath, streamPaths)
    {
       // don't emit events to the originating session
-      if (streamPath.getStem() == originSessionId)
+      if (getSessionIdFromStreamOrPidPath(streamPath) == originSessionId)
          continue;
 
       // create async client
