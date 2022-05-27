@@ -623,6 +623,8 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["created"] = submissionTime;
       sessionJson["activity_state"] = pSession->activityState();
       sessionJson["last_state_updated"] = pSession->lastStateUpdated();
+      sessionJson["label"] = pSession->label();
+      sessionJson["display_name"] = pSession->label();
 
       if (isRSession)
       {
@@ -630,29 +632,11 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          {
             sessionJson["project"] = core::json::Value();
             sessionJson["project_id"] = kProjectNone;
-            if (pSession->label().empty())
-            {
-               // pre-1.4 behavior: follow working dir if no label
-               sessionJson["display_name"] = pSession->workingDir();
-            }
-            else
-            {
-               sessionJson["display_name"] = pSession->label();
-            }
          }
          else
          {
             sessionJson["project"] = scope.project();
             sessionJson["project_id"] = projectId.id();
-            if (pSession->label().empty())
-            {
-               // pre-1.4 behavior: follow project if no label
-               sessionJson["display_name"] = pSession->project();
-            }
-            else
-            {
-               sessionJson["display_name"] = pSession->label();
-            }
          }
 
          sessionJson["running"] = pSession->running();
@@ -663,7 +647,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["r_version"] = pSession->rVersion();
          sessionJson["r_version_label"] = pSession->rVersionLabel();
          sessionJson["r_version_home"] = pSession->rVersionHome();
-         sessionJson["label"] = pSession->label();
          sessionJson["suspend_size"] = static_cast<boost::int64_t>(
                pSession->running() ? 0 : pSession->suspendSize());
          sessionJson["workbench"] = kWorkbenchRStudio;
@@ -674,7 +657,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["working_dir"] = jobWorkingDir;
          sessionJson["created"] = submissionTime;
          sessionJson["workbench"] = pSession->editor();
-         sessionJson["display_name"] = jobName;
       }
 
       // add to sessions

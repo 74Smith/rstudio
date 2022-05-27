@@ -16,48 +16,6 @@ body .container
    min-width: 750px;
 }
 
-/* checkboxes on the Cocoa (Mac) desktop client and checks/radio buttons on the
- * Linux desktop client have some rendering and positioning inconsistencies, so
- * we redraw them with CSS. */
-
-input[type="checkbox"] {
-  outline: none;
-  width: 16px;
-  height: 16px;
-  border: 1px solid #b0b0b0;
-  background: #ffffff;
-  vertical-align: middle;
-  margin: 3px 3px 5px 3px;
-  -webkit-border-radius: 3px;
-}
-
-input[type="checkbox"]:focus,
-input[type="checkbox"]:active
-{
-  border-color: #707070;
-}
-
-input[type="checkbox"]:checked
-{
-  position: relative;
-}
-
-input[type="checkbox"]:checked:before {
-  background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAA4ZpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuNi1jMTM4IDc5LjE1OTgyNCwgMjAxNi8wOS8xNC0wMTowOTowMSAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtcE1NOk9yaWdpbmFsRG9jdW1lbnRJRD0ieG1wLmRpZDo3NjAyMzU0YS01YmU3LTQyZGUtOWUyMS0wMmYyNTgzOWZiOTMiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6MEYzODE4QzBGREM2MTFFNjg5N0JERDhGNUU4RDYzNDkiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6MEYzODE4QkZGREM2MTFFNjg5N0JERDhGNUU4RDYzNDkiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENDIDIwMTcgKE1hY2ludG9zaCkiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDpmNjkyYzkzNC00YzE0LTRjNWQtOTdiZC0wNTViZGM1NjlmYTYiIHN0UmVmOmRvY3VtZW50SUQ9ImFkb2JlOmRvY2lkOnBob3Rvc2hvcDozN2I2NWE2Zi00NjNiLTExN2EtYTFkMi1iYmZjNGIzNzBlMDEiLz4gPC9yZGY6RGVzY3JpcHRpb24+IDwvcmRmOlJERj4gPC94OnhtcG1ldGE+IDw/eHBhY2tldCBlbmQ9InIiPz7rZ2jCAAAAxklEQVR42mJgGCSACYgloDRZwA2IzwPxLyDeDsRs5BgSAMR/gfg/EK8n1xABIH4CNeQ0EHOR66UVUEM+ArEyuYbEQg0B4UhyDRED4ndQQ+ZTEs0LoIY8BGJ+cg2xAOJ/UIO8idFgC8QN0JiBAUYgPgk1ZBcxhjgh2XoXiHWg4mFIAWxFjEEgf19A0vQWiA2A+BqUf5CUsBAC4lNIhn1HYnuSGrAgl11GMgCEz0DDimSgAsTPkAzyoCTdSAGxHxAb0b1gAggwAJAgNDYFq3ejAAAAAElFTkSuQmCC');
-  background-size: 10px 9px;
-  content: '';
-  display: block;
-  position: absolute;
-  top: 0px;
-  left: 0px;
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-position-x: 2px;
-  background-position-y: 2px;
-}
-
-
 .content-list
 {
     margin-top: 40px;

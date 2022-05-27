@@ -40,7 +40,8 @@
 }
 
 .rstudio-tab-panel .tab-wrapper {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
   /* hack to get flex items to stack properly */
   margin-right: -100%;
   width: 100%;
@@ -50,5 +51,6 @@
 }
 
 .rstudio-tab-panel .tab-wrapper.active {
-  visibility: unset;
+  opacity: unset;
+  pointer-events: unset;
 }

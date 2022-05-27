@@ -1,7 +1,16 @@
 #!/usr/bin/env groovy
 
 def srcDir = 'src/cpp/session/workspaces/rsw-jupyterlab'
-def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/jupyterlab_rsw'
+def extDir = 'src/cpp/session/workspaces/rsw-jupyterlab/extensions'
+def testDir = 'src/cpp/session/workspaces/rsw-jupyterlab/extensions/ui-tests'
+
+def run_tests() {
+  try {
+    sh 'npx playwright test'
+  } catch(err) {
+    unstable("Playwright tests failed")
+  }
+}
 
 pipeline {
 
@@ -64,6 +73,25 @@ pipeline {
       }
     }
 
+    stage('Install') {
+      steps {
+        dir(extDir) {
+          sh 'pip install ./dist/*.whl'
+        }
+      }
+    }
+
+    stage('Tests') {
+        steps {
+          dir(testDir) {
+            sh 'jupyter lab --ServerApp.token= --ServerApp.password= &'
+            sh 'sudo chmod -R 777 /ms-playwright'
+            sh 'npx playwright install'
+            run_tests()
+          }
+        }
+    }
+
     stage('Artifacts') {
       steps {
         dir(extDir) {
@@ -87,13 +115,14 @@ pipeline {
       environment { PYPI_CREDS = credentials('pypi') }
       steps {
         dir(srcDir) {
-          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${RSW_EXT_VERSION}-py3-none-any.whl ."
-          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${RSW_EXT_VERSION}.tar.gz ."
-          sh """/opt/python/${PYTHON_VERSION}/bin/python -m twine upload \
+          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${extVersion}-py3-none-any.whl ."
+          sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${extVersion}.tar.gz ."
+          sh """twine upload \ 
+             --verbose \
              -u ${PYPI_CREDS_USR} \
              -p ${PYPI_CREDS_PSW} \
-             jupyterlab_rsw-${RSW_EXT_VERSION}-.py3-none-any.whl \
-             jupyterlab_rsw-${RSW_EXT_VERSION}.tar.gz \
+             jupyterlab_rsw-${extVersion}-py3-none-any.whl \
+             jupyterlab_rsw-${extVersion}.tar.gz \
              """  
         }
       }

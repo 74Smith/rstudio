@@ -276,6 +276,9 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
       return;
    }
 
+   // transform to local username
+   proxyUsername = auth::handler::userIdentifierToLocalUsername(proxyUsername);
+
    // this request was presented without an auth cookie so we need to
    // generate a new one for the user - this auth cookie will be used
    // to ensure that we can periodically force the user to relogin

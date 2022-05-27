@@ -1407,7 +1407,7 @@ bool rejectExposedPortRequest(const boost::shared_ptr<http::Request> pRequest,
    // Jupyter with Jupyter Server Proxy installed accepts proxying to /proxy/<port>
    // We disable any predictable proxied URLs
    boost::smatch match;
-   boost::regex re("(/s/[^/]+)?/(abs)?proxy/([0-9]+)(/|$)");
+   boost::regex re("(.*/s/[^/]+)?/(abs)?proxy/([0-9]+)(/|$)");
    if (regex_utils::match(pRequest->uri(), match, re))
    {
       LOG_WARNING_MESSAGE("Returning NotFound error for exposed port proxy request: " + pRequest->uri());
@@ -1427,7 +1427,7 @@ bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
 {
    // route requests to encoded ports to their appropriate endpoints
    boost::smatch match;
-   boost::regex re("(/s/[^/]+)?/p/([0-9a-z]{8})([/?].*|$)");
+   boost::regex re("(.*/s/[^/]+)?/p/([0-9a-z]{8})([/?].*|$)");
    if (regex_utils::match(pRequest->uri(), match, re))
    {
       // First check for the portToken in the request's headers since this is the fastest lookup

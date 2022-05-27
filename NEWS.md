@@ -20,9 +20,11 @@
 - Read only R and C++ files (marked by "do not edit by hand") are ignored by the fuzzy file finder (#10912)
 - Linux: For compatibility with newer versions of glibc (>= 2.34), the seccomp filter sandbox is disabled. See https://chromium.googlesource.com/chromium/src/+/0e94f26e8/docs/linux_sandboxing.md#the-sandbox-1 for more details.
 - Changed "Jobs" tab in IDE to "Local Jobs"
-- The fuzzy finder shows `test_that()` calls when the search term starts with "t ".  
+- The fuzzy finder shows `test_that()` calls when the search term starts with "t "
 - Calls to test_that() appear in the source file outline (#11082)
 - Windows: Update embedded libclang to 13.0.1 (#11186)
+- Added a warning when renv is actively overriding repository settings in Global Options (#9947)
+- Workbench now supports project sharing in single-session mode (i.e. when `server-multiple-sessions=0`) (rstudio-pro#1263)
 
 #### Find in Files
 
@@ -69,14 +71,18 @@
 - Fixed an issue with project sharing where other users' actions could prevent a session's auto suspend (rstudio-pro#3362)
 - Fixed a regression in which the "(Use Default Version)" option was not present in some R version selector drop downs (rstudio-pro#3451)
 - Fix opening a remote session via downloaded rdprsp file in Mac Desktop Pro when it (RDP) is already open (rstudio-pro#3291)
+- Fixed several error marker issues in visual mode where they did not display (#10949 #10483)
+- Allow Jupyter and VScode sessions to be renamed from the homepage (rstudio-pro#1686)
+- Fix an issue with the Job Launcher in the IDE and the Session Launcher in the RSW Homepage in which changing the name field manually would prevent the other fields in the options sub-section (like the image field) from auto-updating when changing the "Editor" value (rstudio-pro#3316)
 
 ### RStudio Workbench
 
 - Add a -G option to `rsandbox` to allow configuring the effective group of the process (#3214)
 - When resuming a suspended session with the Kubernetes Launcher Plugin, the container image that was previously being used will now be selected by default (#1520)
 - Upgrade the default version of `code-server` to 4.2.0 to resolve issue with the latest Python VS Code extension (Pro #3320)
-- Change the label of the "Jobs" section on the homepage to "Launcher Jobs" to disambiguate. Likewise, change the "Launcher" pane title in the IDE to "Launcher Jobs" (rstudio-pro#3138)
+- Change the label of the "Jobs" section on the homepage to "Workbench Jobs" to disambiguate. Likewise, change the "Launcher" pane title in the IDE to "Launcher Jobs" (rstudio-pro#3138, rstudio-pro#3453)
 - Session status information on the homepage has been upgraded! Additional information about a session's processes is easily accessible with a drop-down. Visual updates and cues help improve the user experience. Back-end updates improve the stability and responsiveness of session operations and status changes (rstudio-pro#2443)
+- Change the "Jobs" tab to "Launcher Diagnostics" in the session information pop-up to further distinguish it from various other references to "jobs." Hide the "Job Name" field, as it was confusing where it was displayed in the session information details. (rstudio-pro#3453)
 
 ### Deprecated / Removed
 
