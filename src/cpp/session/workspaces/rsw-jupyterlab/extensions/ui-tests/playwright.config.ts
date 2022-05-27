@@ -9,7 +9,7 @@ import { PlaywrightTestConfig } from '@playwright/test';
 
 const config: PlaywrightTestConfig = {
   timeout: 60000,
-  retries: 1, 
+  retries: 3,
   globalSetup: require.resolve('./global-setup'),
   use: {
     // Browser options

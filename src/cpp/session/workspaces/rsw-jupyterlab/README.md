@@ -57,14 +57,15 @@ Official release and packaging will be handled by the Jenkins job `rsw-jupyterla
 git clean -ffdx
 docker build . -t build-jup-ext
 docker run -u jenkins:jenkins -it --mount type=bind,source="$(pwd)",target=/app build-jup-ext bash
-cd app/extensions
+cd app
 sudo chown -R jenkins:jenkins *
+cd extensions
 ./configure
 jlpm install
 jlpm build
 python -m build
 
-pip install ./dist/*.whl
+pip install ./dist/*whl
 cd ui-tests
 jupyter lab --ServerApp.token= --ServerApp.password= &>/dev/null &
 jlpm install
