@@ -36,6 +36,24 @@ namespace rstudio {
 namespace core {
 namespace r_util {
 
+// Constants for RPCs related to session metadata ===========================
+// RPC endpoint
+constexpr const char * kSessionStorageRpc = "/storage/session_metadata";
+
+// Methods for the RPC
+constexpr const char * kSessionStorageReadOp = "read";
+constexpr const char * kSessionStroageReadAllOp = "read_all";
+constexpr const char * kSessionStorageWriteOp = "write";
+
+// Fiels in the RPC bodies
+constexpr const char * kSessionStorageOperationField = "operation";
+constexpr const char * kSessionStorageUserIdField = "userId";
+constexpr const char * kSessionStorageFieldsField = "fields";
+constexpr const char * kSessionStorageIdField = "id";
+constexpr const char * kSessionStorageSessionsField = "sessions";
+
+// End RPC constants ========================================================
+
 // Transitional states - set in the activeSession metadata when rpc requests are made to change the state
 //   These will override the job launcher state.
 static const std::string kActivityStateResuming = "resuming";
@@ -158,6 +176,52 @@ private:
          if (error)
             LOG_ERROR(error);
       }
+   }
+
+   Error readProperties(const std::set<std::string>& propertyNames, std::map<std::string, std::string>* pValues) const
+   {
+      std::map<std::string, std::string> values;
+      if (!empty())
+      {
+         if (!propertyNames.empty())
+            return storage_->readProperties(propertyNames, pValues);
+         else
+         {
+            // If no properties are specified, read them all
+            std::set<std::string> allProperties {
+               kExecuting,
+               kInitial,
+               kLabel,
+               kLastUsed,
+               kProject,
+               kSavePromptRequired,
+               kSessionSuspendData,
+               kRunning,
+               kRVersion,
+               kRVersionHome,
+               kRVersionLabel,
+               kWorkingDir,
+               kActivityState,
+               kLastStateUpdated,
+               kEditor,
+               kLastResumed,
+               kSuspendTimestamp,
+               kBlockingSuspend
+             };
+
+            return storage_->readProperties(allProperties, pValues);
+         }
+      }
+
+      return Success();
+   }
+
+   Error writeProperties(const std::map<std::string, std::string>& properites) const
+   {
+      if (!empty())
+         return storage_->writeProperties(properites);
+
+      return Success();
    }
 
    std::string project() const
