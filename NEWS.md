@@ -72,6 +72,7 @@
 - Fix opening a remote session via downloaded rdprsp file in Mac Desktop Pro when it (RDP) is already open (rstudio-pro#3291)
 - Fixed several error marker issues in visual mode where they did not display (#10949 #10483)
 - Allow Jupyter and VScode sessions to be renamed from the homepage (rstudio-pro#1686)
+- Fix an issue with the Job Launcher in the IDE and the Session Launcher in the RSW Homepage in which changing the name field manually would prevent the other fields in the options sub-section (like the image field) from auto-updating when changing the "Editor" value (rstudio-pro#3316)
 
 ### RStudio Workbench
 

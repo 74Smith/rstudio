@@ -73,15 +73,15 @@ class ImageControl extends LauncherControl {
       // If the default is unspecified, create a default option so users can start jobs without
       // specifying the image
       if (!this.defaultImage) {
-         let def = <HTMLOptionElement> document.createElement('option');
+         const def = <HTMLOptionElement> document.createElement('option');
          def.value = "";
          def.text = "Default";
          this.select.add(def);
       }
 
       // Add each specific container image to the selectbox
-      for (let val of this.images) {
-         let option = <HTMLOptionElement> document.createElement('option');
+      for (const val of this.images) {
+         const option = <HTMLOptionElement> document.createElement('option');
          option.value = val.image;
          option.text = val.image;
          if (val.image === this.defaultImage) {
@@ -95,7 +95,7 @@ class ImageControl extends LauncherControl {
 
       // If unknown images are allowed, add an option for freeform entry
       if (this.allowUnknown) {
-         let other = <HTMLOptionElement> document.createElement('option');   
+         const other = <HTMLOptionElement> document.createElement('option');   
          other.value = "other";
          other.text = "Other...";
          this.select.appendChild(other);
@@ -127,7 +127,7 @@ class ImageControl extends LauncherControl {
       if (this.images && this.images.length > 0) {
          // If we have a list of images, create a link to show them (this is effectively just a way
          // to let users undo "Other..."
-         let more = document.createElement('a');
+         const more = document.createElement('a');
          more.className = this.uiOptions.link_label_class;
          more.innerText = "Show list";
          more.addEventListener('click', () => {
@@ -145,7 +145,8 @@ class ImageControl extends LauncherControl {
    }
 
    buildFixed(): void {
-      let fixed = document.createElement('p');
+      const fixed = document.createElement('p');
+      fixed.id = this.controlId;
       if (this.defaultImage) {
          // We know the default image; list it
          this.fixed = this.defaultImage;
@@ -188,7 +189,7 @@ class ImageControl extends LauncherControl {
 
          // Value not in list, add it here if allowed
          if (!found && add) {
-            let option = document.createElement('option');
+            const option = document.createElement('option');
             option.value = value;
             option.text = value + " (current)";
             this.select.prepend(option);
