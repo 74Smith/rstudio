@@ -129,6 +129,7 @@ var ImageControl = (function (_super) {
     };
     ImageControl.prototype.buildFixed = function () {
         var fixed = document.createElement('p');
+        fixed.id = this.controlId;
         if (this.defaultImage) {
             this.fixed = this.defaultImage;
             fixed.innerText = this.defaultImage;
@@ -642,7 +643,7 @@ var LauncherUI = (function () {
         nameControl.addControl(nameHost);
         form.appendChild(nameControl.host);
         var dirty = false;
-        nameInput.addEventListener("keypress", function () {
+        nameInput.addEventListener("change", function () {
             dirty = true;
         });
         var workbenchControl = new LabeledFormControl(this.uiOptions, "Editor");
@@ -664,11 +665,10 @@ var LauncherUI = (function () {
         nameInput.value = this.input.default_names[0];
         this.workbench.addEventListener("change", function (evt) {
             var _a;
-            if (dirty) {
-                return;
-            }
             var target = evt.target;
-            nameInput.value = _this.input.default_names[target.selectedIndex] || _this.input.default_names[0];
+            if (!dirty) {
+                nameInput.value = _this.input.default_names[target.selectedIndex] || _this.input.default_names[0];
+            }
             _this.populateAvailableClusters(_this.input.workbenches[target.selectedIndex]);
             _this.showClusterOptions(_this.cluster.selectedIndex);
             (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());

@@ -1090,12 +1090,12 @@ void setSessionLabelRequestHandler(const core::http::Request& request, core::htt
 {
    if (request.queryParams().size() <= 0)
    {
-      // if there are no sessions to be shutdown, return an error
+      // if there are no sessions to relabel, return an error
       pResponse->setError(http::status::BadRequest, "No sessions specified");
       return;
    }
 
-   // get the sessions to shutdown
+   // get the sessions to relabel
    std::string sessionId = request.queryParamValue("sessionId");
 
    // read params

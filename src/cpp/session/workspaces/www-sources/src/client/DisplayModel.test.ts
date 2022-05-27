@@ -129,24 +129,24 @@ const exampleModel: IModel = {
   recently_published: [],
   published_apps: [],
   published_reports: [],
-  'build' : 'unknown',
-  'commit' : 'bf215885f756fec3b89e583c22ee1c8ca259d1b8',
-  'copyright_year' : 2019,
-  'debug_build' : true,
-  'empty_project_id' : 'cfc78a31',
-  'jobs' : [ job1, job2 ],
-  'jobs_error' : null,
-  'launcher_sessions' : true,
-  'new_project_url' : 'http://localhost:8787/s/d5de8cfc78a317e3556d7/?action=new_project',
-  'new_session_url' : 'http://localhost:8787/s/57ea13c286bd33c286bd3/workspaces/new_session',
-  'open_project_url' : 'http://localhost:8787/s/d5de8cfc78a317e3556d7/?action=open_project',
-  'release_name' : 'Martha Washington',
-  'sessions' : [ session1 ],
-  'systemUsername': 'jmcphers',
-  'timestamp' : 1544221527642.000,
-  'username' : 'jmcphers',
-  'version' : '99.9.9',
-  'workspaces_project_id' : '3c286bd3',
+  build: 'unknown',
+  commit: 'bf215885f756fec3b89e583c22ee1c8ca259d1b8',
+  copyright_year: 2019,
+  debug_build: true,
+  empty_project_id: 'cfc78a31',
+  jobs: [ job1, job2 ],
+  jobs_error: null,
+  launcher_sessions: true,
+  new_project_url: 'http://localhost:8787/s/d5de8cfc78a317e3556d7/?action=new_project',
+  new_session_url: 'http://localhost:8787/s/57ea13c286bd33c286bd3/workspaces/new_session',
+  open_project_url: 'http://localhost:8787/s/d5de8cfc78a317e3556d7/?action=open_project',
+  release_name: 'Martha Washington',
+  sessions: [ session1 ],
+  systemUsername: 'jmcphers',
+  timestamp: 1544221527642.000,
+  username: 'jmcphers',
+  version: '99.9.9',
+  workspaces_project_id: '3c286bd3',
   has_sessions: true,
   has_projects: false,
   has_apps: false,
@@ -160,16 +160,14 @@ const exampleModel: IModel = {
   workbenches: []
 };
 
-
-
 test('transform models correctly', () => {
-  const model = new DisplayModel(exampleModel);
+  const displayModel = new DisplayModel(JSON.parse(JSON.stringify(exampleModel)));
 
   // Job associated with session should be filtered out
-  expect(model.model.jobs.length).toBe(1);
+  expect(displayModel.model.jobs.length).toBe(1);
 
   // Job1 is the current job for Session1, so should be associated
-  const session = model.model.sessions[0];
+  const session = displayModel.model.sessions[0];
   expect(session.job_id).toBe(job1.id);
   expect(session.job_status).toBe(job1.status);
 
@@ -180,3 +178,51 @@ test('transform models correctly', () => {
   expect((session.formatted.get('last_used') as string).length).toBeGreaterThan(1);
 });
 
+test('transforms session URL correctly according to criteria', () => {
+
+  // in order to transform the session URL to include launcher=1 the following must be true:
+  // - the model must have launcher_sessions = true
+  // - the session workbench must be "RStudio"
+  // - the session must have a URL
+  const session2 = JSON.parse(JSON.stringify(session1));
+  session2.workbench = 'NOT RStudio';
+
+  const session3 = JSON.parse(JSON.stringify(session1));
+  session3.url = '';
+
+  const session4 = JSON.parse(JSON.stringify(session1));
+  session4.url = 'an invalid url that is non-blank';
+
+  exampleModel.sessions.push(session2);
+  exampleModel.sessions.push(session3);
+  exampleModel.sessions.push(session4);
+  exampleModel.launcher_sessions = true;
+
+  // session4 has an invalid URL - constructor should NOT throw an error
+  const displayModel = new DisplayModel(JSON.parse(JSON.stringify(exampleModel)));
+
+  // session1 meets all criteria
+  const session1Url = new URL(displayModel.model.sessions[0].url);
+  expect(session1Url.searchParams.get('launcher')).toBe('1');
+
+  // session2 has the wrong workbench
+  const session2Url = new URL(displayModel.model.sessions[1].url);
+  expect(session2Url.searchParams.get('launcher')).toBeNull();
+
+  // session3 has no url
+  expect(() => { new URL(displayModel.model.sessions[2].url); }).toThrowError();
+
+  // we can check this way because a deep copy of the model an all of its sessions
+  // is created for the constructor. If the displayModel modifies the url, it will
+  // not affect the original session object utilized in the template
+  expect(displayModel.model.sessions[3].url).toBe(session4.url);
+
+  exampleModel.launcher_sessions = false;
+  // this should NOT throw an error
+  const displayModelNoLauncher = new DisplayModel(JSON.parse(JSON.stringify(exampleModel)));
+
+  // session1 meets all criteria, but launcher_sessions is off
+  const session1UrlNoLauncher = new URL(displayModelNoLauncher.model.sessions[0].url);
+  expect(session1UrlNoLauncher.searchParams.get('launcher')).toBeNull();
+
+});

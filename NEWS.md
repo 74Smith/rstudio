@@ -24,6 +24,7 @@
 - Calls to test_that() appear in the source file outline (#11082)
 - Windows: Update embedded libclang to 13.0.1 (#11186)
 - Added a warning when renv is actively overriding repository settings in Global Options (#9947)
+- Workbench now supports project sharing in single-session mode (i.e. when `server-multiple-sessions=0`) (rstudio-pro#1263)
 
 #### Find in Files
 
@@ -71,6 +72,8 @@
 - Fixed a regression in which the "(Use Default Version)" option was not present in some R version selector drop downs (rstudio-pro#3451)
 - Fix opening a remote session via downloaded rdprsp file in Mac Desktop Pro when it (RDP) is already open (rstudio-pro#3291)
 - Fixed several error marker issues in visual mode where they did not display (#10949 #10483)
+- Allow Jupyter and VScode sessions to be renamed from the homepage (rstudio-pro#1686)
+- Fix an issue with the Job Launcher in the IDE and the Session Launcher in the RSW Homepage in which changing the name field manually would prevent the other fields in the options sub-section (like the image field) from auto-updating when changing the "Editor" value (rstudio-pro#3316)
 
 ### RStudio Workbench
 

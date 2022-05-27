@@ -37,7 +37,8 @@ try {
         node('docker') {
           stage('prepare desktop docs container') {
             prepareWorkspace()
-            container = pullBuildPush(image_name: 'jenkins/ide-desktop-docs', 
+            container = pullBuildPush(image_name: 'jenkins/ide-docs', 
+                                      image_tag: "${env.BRANCH_NAME.replaceAll('/', '-')}",
                                       docker_context: 'docs/',
                                       build_args: jenkins_user_build_args(),
                                       retry_image_pull: 5)

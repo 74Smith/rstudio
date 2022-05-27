@@ -191,7 +191,7 @@ RToolsInfo::RToolsInfo(const std::string& name,
    else if (name == "4.0")
    {
       versionMin = "4.0.0";
-      versionMax = "4.2.0";
+      versionMax = "4.1.99";
 
       // PATH for utilities
       relativePathEntries.push_back("usr/bin");
@@ -309,8 +309,8 @@ std::string RToolsInfo::url(const std::string& repos) const
 
    if (name() == "4.2")
    {
-      // TODO: replace with CRAN URL once available
-      url = "https://rstudio.org/links/rtools42";
+      std::string suffix = "bin/windows/Rtools/rtools42/rtools.html";
+      url = core::http::URL::complete(repos, suffix);
    }
    else if (name() == "4.0")
    {
