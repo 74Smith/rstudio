@@ -16,7 +16,7 @@ Use **Help/Manage License** menu to display the *Manage RStudio License* dialog 
 
 The license status can also be viewed from the *About* dialog.
 
-![RStudio Pro About Dialog](../images/about-first-run.eval.png)
+![RStudio Pro About Dialog](../images/about-first-run-eval.png)
 
 ### License Activation
 
