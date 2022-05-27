@@ -105,7 +105,7 @@ void executePrivileged(boost::function<void()> func)
    }
 }
 
-void initServerRpcAuthCookie(r_util::SessionLaunchProfile& profile)
+bool initServerRpcAuthCookie(r_util::SessionLaunchProfile& profile)
 {
    // obtain the RPC cookie from the profile itself
    // this cookie authenticates and identifies the user
@@ -119,9 +119,10 @@ void initServerRpcAuthCookie(r_util::SessionLaunchProfile& profile)
    {
       LOG_ERROR_MESSAGE("Could not find the auth cookie for user " + profile.context.username +
                         " session " + profile.context.scope.id());
-      return;
+      return false;
    }
    core::system::setenv(kRstudioRpcCookieEnvVar, it->second);
+   return true;
 }
 
 void eventRequestSuccess(const core::json::Value& res)
@@ -202,8 +203,9 @@ void onSessionExit(int exitCode,
                                                        SessionStatusEvent::Status::Finished,
                                                        pid, exitCode).toJson());
 
-   distributed_events::emitDistributedEventAsync(s_pLauncherServer->ioService(), kDistEvtTargetWorkspacesEvent,
-                                                  pProfile->context.username, distEvent, eventRequestSuccess, eventRequestError);
+   if (s_pLauncherServer)
+      distributed_events::emitDistributedEventAsync(s_pLauncherServer->ioService(), kDistEvtTargetWorkspacesEvent,
+                                                    pProfile->context.username, distEvent, eventRequestSuccess, eventRequestError);
 }
 
 std::vector<core::r_util::RVersion> readRVersions(bool logErrors = true)
@@ -346,7 +348,7 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    return Success();
 }
 
-void launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
+Error launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
                    rstudio::core::system::ChildProcessTracker* pChildTracker)
 {
    boost::shared_ptr<PAMSession> pPAM;
@@ -356,8 +358,9 @@ void launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
    Error error = setupSession(*pProfile, rVersions, pPAM, &processConfigFilter);
    if (error)
    {
+      error.addProperty("description", "Failed to setup session child process: " + pProfile->executablePath);
       LOG_ERROR(error);
-      return;
+      return error;
    }
 
    // (in case it overrides the launch context username)
@@ -377,7 +380,7 @@ void launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
    {
       error.addProperty("description", "Failed to launch session child process: " + pProfile->executablePath);
       LOG_ERROR(error);
-      return;
+      return error;
    }
 
    using namespace server_core::sessions;
@@ -393,6 +396,8 @@ void launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
 
    // track process and hookup onSessionExit handler
    pChildTracker->addProcess(pid, boost::bind(onSessionExit, _2, pid, pProfile, pPAM));
+
+   return Success();
 }
 
 Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
@@ -734,8 +739,11 @@ int main(int argc, char * const argv[])
 
          // run single threaded HTTP server
          error = s_pLauncherServer->run();
+         s_pLauncherServer.reset();
          if (error)
+         {
             return core::system::exitFailure(error, ERROR_LOCATION);
+         }
       }
       else
       {
@@ -774,7 +782,8 @@ int main(int argc, char * const argv[])
                LOG_DEBUG_MESSAGE("Requesting encrypted credentials for session user " + profile.context.username + " session " + profile.context.scope.id());
 
                // set the auth cookie in the environment for this user's invokeServerRpc request
-               initServerRpcAuthCookie(profile);
+               if (!initServerRpcAuthCookie(profile))
+                  return;
 
                json::Value result;
                Error error = invokeServerRpc("/job_launcher_rpc/get_session_password",

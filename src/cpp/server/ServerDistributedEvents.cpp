@@ -269,7 +269,8 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
       LOG_ERROR(error);
       return error;
    }
-   std::string systemUsername = user.getUsername();
+
+   const std::string systemUsername = user.getUsername();
 
    r_util::SessionContext context = session::workspaces::workspacesSessionContext(systemUsername);
 
@@ -290,7 +291,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
          server::workspaces::sendMethodToWorkspaces(
                   pConnection->ioService(),
                   systemUsername,
-                  "session_status_event",
+                  kWorkspacesSessionStatusEventMethod,
                   params,
                   boost::bind(handleSessionRpcResponse, _1),
                   boost::bind(handleSessionRpcError, _1));
@@ -314,8 +315,8 @@ pid_t findSessionPid(const std::string& session, const std::string& systemUserna
 
 
 // Sends an operation that originated in rworkspaces (e.g. suspend or quit) to any session referenced by the session ids in the event
-Error handleWorkspacesOp(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                         const json::Object& requestObj)
+Error forwardWorkspacesOp(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                          const json::Object& requestObj)
 {
    json::Object data;
    std::string username;
@@ -536,10 +537,10 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    // Send ops like suspend/quit from workspaces to local sessions on this node
    else if (targetType == kDistEvtTargetWorkspacesOp)
    {
-      // only handle workspaces event if the request is not from ourselves (same node)
-      // otherwise, the work would be done twice
+      // Only forward the workspaces op to the sessions if the request is not from the rworkspaces node
+      // that originated it. Otherwise the work would be done twice
       if (!fromSelf)
-         return handleWorkspacesOp(pConnection, req);
+         return forwardWorkspacesOp(pConnection, req);
       else
          return Success();
    }

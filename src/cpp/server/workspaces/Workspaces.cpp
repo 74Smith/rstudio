@@ -161,7 +161,6 @@ void sendMethodToWorkspaces(
    std::string streamFile = r_util::sessionContextFile(context);
    FilePath streamPath = server_core::sessions::local_streams::streamPath(streamFile);
 
-   // TODO: do we want the /workspaces prefix here like the others or maybe some other prefix since this is only used for internally generated requests right now
    server_core::sessions::sendMethodToSession(streamPath, "/workspaces/rpc/", ioService, method, params,
                        responseHandler, errorHandler, chunkHandler, std::string());
 }

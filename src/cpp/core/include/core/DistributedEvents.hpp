@@ -150,6 +150,7 @@ void formatEventRequest(const std::string& targetType,
 core::Error emitDistributedEvent(const std::string& targetType,
                                  const std::string& target,
                                  const DistributedEvent& distEvt);
+
 void emitDistributedEventAsync(boost::asio::io_service& ioService,
                                const std::string& targetType,
                                const std::string& target,
