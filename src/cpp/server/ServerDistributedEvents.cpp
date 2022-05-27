@@ -98,13 +98,19 @@ bool isProjectPidSingle(const core::FilePath& pidFile, const std::string& projec
 {
    FilePath ctxFile(pidFile.getParent().completeChildPath(pidFile.getStem() + ".ctx"));
    std::string ctxString;
+   if (!ctxFile.exists())
+      return false;
    Error err = core::readStringFromFile(ctxFile, &ctxString);
    if (!err)
    {
       size_t colonPos = ctxString.find_first_of(':');
       if (colonPos != std::string::npos)
          return ctxString.substr(0, colonPos) == projectId;
+      else
+         LOG_ERROR(Error(boost::system::errc::invalid_argument, "Invalid format for stream .ctx file: " + ctxFile.getAbsolutePath(), ERROR_LOCATION));
    }
+   else
+      LOG_ERROR(err);
    return false;
 }
 
@@ -146,6 +152,30 @@ bool accumulateStreams(const core::FilePath& filePath,
    }
    return true;
 }
+
+Error getSingleSessionStreamPidFiles(const FilePath& sessionsDir,
+                                     boost::function<bool(const core::FilePath&)> validator,
+                                     std::vector<FilePath>* pStreamPaths)
+{
+   std::vector<FilePath> dirPaths;
+   Error error = sessionsDir.getChildren(dirPaths);
+   if (error)
+      return error;
+   for (FilePath filePath : dirPaths)
+   {
+      if (!filePath.isDirectory() && filePath.getExtensionLowerCase() == ".pid")
+      {
+         if (validator(filePath))
+         {
+            FilePath streamFile(filePath.getParent().completeChildPath(filePath.getStem()));
+            if (streamFile.exists())
+               pStreamPaths->push_back(streamFile);
+         }
+      }
+   }
+   return Success();
+}
+
 
 void handleSessionRpcResponse(const http::Response& response)
 {
@@ -544,11 +574,15 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
       return proxyLauncherSessionEvent(pConnection, request, target, targetType, originSessionId);
    }
 
-   // enumerate all the local session streams
+   // enumerate all the local session streams for either multi (-ds) or single (-d)
    FilePath sessionsDir(core::system::getenv(kSessionTmpDirEnvVar));
    std::vector<FilePath> streamPaths;
-   error = sessionsDir.getChildrenRecursive(boost::bind(
-                   accumulateStreams, _2, validator, &streamPaths));
+   if (getServerBoolOption(kServerMultiSession))
+      error = sessionsDir.getChildrenRecursive(boost::bind(accumulateStreams,
+                                                           _2, validator, &streamPaths));
+   else
+      error = getSingleSessionStreamPidFiles(sessionsDir, validator, &streamPaths);
+
    if (error)
       return error;
 
