@@ -625,7 +625,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
    if (session::options().getBoolOverlayOption(kSessionUserLicenseSoftLimitReached))
    {
       sessionInfo["license_message"] =
-            "There are more concurrent users of RStudio Workbench than your license supports. "
+            "There are more named users of RStudio Workbench than your license supports. "
             "Please obtain an updated license to continue using the product.";
    }
 
