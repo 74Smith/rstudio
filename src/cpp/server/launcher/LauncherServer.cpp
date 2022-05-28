@@ -57,7 +57,7 @@ bool validateConnection(
 } // anonymous namespace
 
 Server::Server(
-      boost::function<void(r_util::SessionLaunchProfile&)> onLaunch,
+      boost::function<core::Error(boost::shared_ptr<r_util::SessionLaunchProfile>&)> onLaunch,
       boost::function<void()> onSIGCHILD) :
         httpServer_("RStudio Launcher", std::string(), 
                     core::FileMode::USER_READ_WRITE),
@@ -117,12 +117,18 @@ void Server::handleSessionLaunch(
    }
 
    // convert json to launch profile
-   r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(
-      jsonProfile.getObject());
-   onLaunch_(profile);
+
+   boost::shared_ptr<r_util::SessionLaunchProfile> pProfile;
+   pProfile.reset(new r_util::SessionLaunchProfile(r_util::sessionLaunchProfileFromJson(jsonProfile.getObject())));
+
+
+   core::Error launchError = onLaunch_(pProfile);
+   if (!launchError)
+      ptrConnection->response().setStatusCode(core::http::status::Ok);
+   else
+      ptrConnection->response().setError(launchError);
 
    // complete connection
-   ptrConnection->response().setStatusCode(core::http::status::Ok);
    ptrConnection->writeResponse();
 }
 

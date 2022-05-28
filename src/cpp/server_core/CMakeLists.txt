@@ -26,6 +26,7 @@ set (SERVER_CORE_SOURCE_FILES
    SecureKeyFile.cpp
    ServerLicense.cpp
    sessions/SessionSignature.cpp
+   sessions/SessionEvents.cpp
    system/Pam.cpp
    UrlPorts.cpp
 )

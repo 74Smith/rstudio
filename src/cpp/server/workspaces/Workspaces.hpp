@@ -16,6 +16,10 @@
 #ifndef SERVER_WORKSPACES_WORKSPACES_HPP
 #define SERVER_WORKSPACES_WORKSPACES_HPP
 
+#include <boost/asio/io_service.hpp>
+#include <shared_core/json/Json.hpp>
+#include <core/http/AsyncClient.hpp>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -27,6 +31,15 @@ namespace server {
 namespace workspaces {
   
 core::Error initialize();
+
+void sendMethodToWorkspaces(
+   boost::asio::io_service& ioService,
+   const std::string& username,
+   const std::string& method,
+   const core::json::Value& params,
+   core::http::ResponseHandler responseHandler,
+   core::http::ErrorHandler errorHandler,
+   core::http::ChunkHandler chunkHandler = core::http::ChunkHandler());
 
 } // namespace workspaces
 } // namespace server

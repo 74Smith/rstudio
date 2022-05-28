@@ -19,6 +19,8 @@
 #include <core/system/Environment.hpp>
 
 #include <session/SessionWorkspaces.hpp>
+#include <server_core/sessions/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
 #include <server/ServerUriHandlers.hpp>
@@ -143,6 +145,26 @@ Error initialize()
 
    return Success();
 }
+
+void sendMethodToWorkspaces(
+   boost::asio::io_service& ioService,
+   const std::string& username,
+   const std::string& method,
+   const core::json::Value& params,
+   core::http::ResponseHandler responseHandler,
+   core::http::ErrorHandler errorHandler,
+   core::http::ChunkHandler chunkHandler)
+{
+   using namespace rstudio::core;
+   r_util::SessionContext context = session::workspaces::workspacesSessionContext(username);
+   // determine path to user workspaces stream
+   std::string streamFile = r_util::sessionContextFile(context);
+   FilePath streamPath = server_core::sessions::local_streams::streamPath(streamFile);
+
+   server_core::sessions::sendMethodToSession(streamPath, "/workspaces/rpc/", ioService, method, params,
+                       responseHandler, errorHandler, chunkHandler, std::string());
+}
+
 
 } // namespace workspaces
 } // namespace server

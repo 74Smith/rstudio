@@ -35,7 +35,7 @@ namespace launcher {
 class Server : boost::noncopyable
 {
 public:
-   Server(boost::function<void(core::r_util::SessionLaunchProfile&)> onLaunch,
+   Server(boost::function<core::Error(boost::shared_ptr<core::r_util::SessionLaunchProfile>&)> onLaunch,
           boost::function<void()> onSIGCHILD);
    core::Error init();
    core::Error run();
@@ -50,7 +50,7 @@ private:
 
    core::http::LocalStreamAsyncServer httpServer_;
    boost::asio::signal_set signalSet_;
-   boost::function<void(core::r_util::SessionLaunchProfile&)> onLaunch_;
+   boost::function<core::Error(boost::shared_ptr<core::r_util::SessionLaunchProfile>&)> onLaunch_;
    boost::function<void()> onSIGCHILD_;
 };
 
