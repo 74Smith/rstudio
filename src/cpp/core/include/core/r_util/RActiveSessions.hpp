@@ -56,6 +56,8 @@ static const std::string kActivityStateRunning = "running";
 static const std::string kActivityStateSaved = "saved";
 // Session marks itself finished
 static const std::string kActivityStateEnded = "ended";
+// Request to quit/shutdown job launcher session has been received - waiting for job status "Finished" to destroy
+static const std::string kActivityStateDestroyPending = "destroy_pending";
 
 // Exited states - job/process is not running
 static const std::string kActivityStateSuspended = "suspended";
@@ -123,12 +125,13 @@ private:
    // The rsession has marked itself as saved/ended or the process is exited
    static bool isSessionEndedState(const std::string& state)
    {
-      return isExitedState(state) || state == kActivityStateEnded || state == kActivityStateSaved;
+      return isExitedState(state) || state == kActivityStateEnded || state == kActivityStateSaved || state == kActivityStateDestroyPending;
    }
 
    static bool isTransitionState(const std::string& state)
    {
-      return state == kActivityStateSuspending || state == kActivityStateShuttingDown || state == kActivityStateQuitting || state == kActivityStateResuming;
+      return state == kActivityStateSuspending || state == kActivityStateShuttingDown || state == kActivityStateQuitting ||
+             state == kActivityStateResuming || state == kActivityStateDestroyPending;
    }
 
    bool empty() const { return scratchPath_.isEmpty(); }
