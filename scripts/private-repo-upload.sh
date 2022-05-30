@@ -18,8 +18,8 @@ AWS_S3_PREFIX="https://s3.amazonaws.com/rstudio-ide-build/"
 # RSTUDIO_DESKTOP_SUFFIX and RSTUDIO_REPO shoud be the same lentgh, and order
 # matters. The first lists the binary to download, and the second lists the
 # repo to upload to. For 2022.02.02, debian10, ubuntu18 and ubuntu20 use the same binary
-# which is why we download the bionic binary twice in the first list, and then
-# upload it to 2 different repos in the second list.
+# which is why we download the bionic binary 3x in the first list, and then
+# upload it to 3 different repos in the second list.
 #
 # This may need to be tweaked each release as we add/drop/change binary/OS support
 RSTUDIO_DESKTOP_SUFFIX=(
