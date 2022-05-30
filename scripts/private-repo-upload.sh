@@ -32,7 +32,7 @@ RSTUDIO_DESKTOP_SUFFIX=(
 )
 
 RSTUDIO_REPO=(
-  "rstudio/beta/deb/buster"
+  "rstudio/beta/debian/buster"
   "rstudio/beta/ubuntu/bionic"
   "rstudio/beta/ubuntu/focal"
   "rstudio/beta/ubuntu/jammy"
