@@ -375,13 +375,11 @@ void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
    }
    else
    {
-      std::string userIdString = safe_convert::numberToString<uid_t>(s_userInfo.getUserId());
+      std::string userIdString = std::to_string(s_userInfo.getUserId());
       std::shared_ptr<r_util::IActiveSessionsStorage> storage = 
          std::make_shared<server::storage::DBActiveSessionsStorage>(server::storage::DBActiveSessionsStorage(userIdString, scratchPath));
       *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(storage, scratchPath));
    }
-
-   
 }
 
 Error createSession(r_util::SessionContext* pContext)
