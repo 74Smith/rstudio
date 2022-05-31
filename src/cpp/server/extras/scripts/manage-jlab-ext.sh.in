@@ -7,7 +7,7 @@ RSW_JLAB_EXT_VERSION=0.0.2
 
 echoInstallWarning() {
     echo "Info: An RStudio Workbench Extension has been developed for JupyterLab. To install the extension, run the following command from wherever sessions will run. Be careful to use the version of pip used by the Jupyter environment configured in $${EMPTY}configFile:
-    pip install jlab-rsw-server-ext"
+    pip install jupyterlab_rsw"
 }
 
 # load and parse jupyter config file
