@@ -1,7 +1,12 @@
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { AddressInfo } from 'net';
 
-export type RequestHandler = (url: URL, req: IncomingMessage, res: ServerResponse) => Promise<void | boolean> 
+export interface RequestHandler {
+  name: string
+  matcher: RegExp
+  handler: (url: URL, req: IncomingMessage, res: ServerResponse) => Promise<void | boolean>
+  cleanUp?: boolean
+}
 
 const PORT = 65100;
 
@@ -11,20 +16,55 @@ const corsHeaders = (res: ServerResponse) => {
   res.setHeader('Access-Control-Allow-Methods', '*');
 };
 
+export interface MockServerParams {
+  port?: number
+  listen?: boolean
+  operationDelay?: number
+  launchDelay?: number
+  useCors?: boolean
+  debugRequests?: boolean
+}
+
 export default class MockServer {
   port = PORT;
   server!: Server;
 
   // not a map -- use array to preserve order of handlers
   // string is the url path to match (regex)
-  handlers: [ RegExp, RequestHandler, boolean ][] = [];
+  protected handlers: RequestHandler[] = [];
 
-  constructor(port = PORT, listen = false, useCors = true) {
+  protected useCors = true;
+
+  protected debugRequests = false;
+
+  protected openConnections = new Set<IncomingMessage | ServerResponse>();
+
+  constructor({ 
+    port = PORT,
+    listen = false,
+    useCors = true,
+    debugRequests = false
+  }: MockServerParams) {
     this.setPort(port, listen);
+    this.useCors = useCors;
+    this.debugRequests = debugRequests;
 
     if  (useCors) {
-      // first add a CORS handler
-      this.addHandler(/.*/g, (url, req, res) => {
+      this.useCorsHandler();
+    }
+  }
+
+  public useCorsHandler() {
+
+    // don't add it if it's already there
+    // it should always be the first handler
+    if (this.handlers[0]?.name === 'CORS') { return; }
+
+    // first add a CORS handler
+    this.handlers.unshift({
+      name: 'CORS', 
+      matcher: /.*/g, 
+      handler: (url, req, res) => {
         return new Promise((resolve, reject) => {
           url;
           req;
@@ -51,14 +91,14 @@ export default class MockServer {
           }
 
         });
-      });
-    }
+      } 
+    });
   }
 
   async setPort(port: number, listen = false) {
-    if (this.server) {
-      this.server.close();
-    }
+    try {
+      await this.close();
+    } catch (err) { console.error(err); }
     this.port = port;
     this.server = createServer((req, res) => {
       this.handleRequest(req, res);
@@ -76,6 +116,14 @@ export default class MockServer {
 
   async close() {
     return new Promise<void>((resolve, reject) => {
+      for (const connection of this.openConnections.values()) {
+        if (connection instanceof ServerResponse) { connection.end(); }
+        if (!connection.destroyed) { connection.destroy(); }
+      }
+      this.openConnections.clear();
+
+      if (!this.server) { resolve(); return; }
+
       this.server.close(err => {
         if (err) { reject(err); return; }
         resolve();
@@ -91,11 +139,29 @@ export default class MockServer {
 
     let cleanUpResponse = true;
 
+    if (this.debugRequests) {
+      console.log('---- Request ----');
+      console.log(`URL: ${url.toString()}`);
+      console.log('\n');
+      console.dir(req);
+      console.log('\n\n');
+    }
+
+    req.on('end', () => { this.openConnections.delete(req); });
+    req.on('close', () =>{ this.openConnections.delete(res); });
+    req.on('error', () => { this.openConnections.delete(req); });
+
+    res.on('end', () =>{ this.openConnections.delete(res); });
+    res.on('close', () =>{ this.openConnections.delete(res); });
+    res.on('error', () =>{ this.openConnections.delete(res); });
+    this.openConnections.add(req);
+    this.openConnections.add(res);
+
     // process handlers in order
-    for (const [ regex, handler, cleanUp ] of this.handlers) {
+    for (const { matcher: regex, handler, cleanUp } of this.handlers) {
       // need to create a new RegExp here due to side-effects of running .test
       if (new RegExp(regex).test(url.pathname)) {
-        cleanUpResponse &&= cleanUp;
+        cleanUpResponse &&= cleanUp ?? true;
         const next = await handler.call(this, url, req, res) ?? false;
         if (!next) { break; }
         // console.log('next handler');
@@ -113,11 +179,48 @@ export default class MockServer {
     }
   }
 
-  addHandler(pattern: string | RegExp, handler: RequestHandler, cleanUp = true) {
+  getHandlers(): RequestHandler[] {
+    return this.handlers.slice();
+  }
+
+  addHandler(
+    name: string,
+    pattern: string | RegExp,
+    handler: RequestHandler['handler'],
+    cleanUp = true
+  ) {
+
+    if (name === 'CORS') { 
+      throw Error('CORS handler is reserved. Call "useCorsHandler" instead.'); 
+    }
 
     const regex = new RegExp(pattern);
-    this.handlers.push([ regex, handler, cleanUp ]);
+    this.handlers.push({ 
+      name,
+      matcher: regex,
+      handler,
+      cleanUp 
+    });
 
+  }
+
+  getHandler(name: string): RequestHandler | undefined {
+    return this.handlers.find(handler => handler.name === name);
+  }
+
+  removeHandler(name: string): RequestHandler | undefined {
+    // CORS handler can be removed manually if necessary
+    const foundHandlerIndex = this.handlers.findIndex(handler => handler.name === name);
+    if (foundHandlerIndex === -1) { return; }
+
+    return this.handlers.splice(foundHandlerIndex, 1)[0];
+  }
+
+  clearHandlers() {
+    this.handlers = [];
+    if (this.useCors) {
+      this.useCorsHandler();
+    }
   }
 
 }

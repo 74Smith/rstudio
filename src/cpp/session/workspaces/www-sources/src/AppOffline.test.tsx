@@ -1,5 +1,5 @@
 /*
- * App.test.tsx
+ * AppOffline.test.tsx
  *
  * Copyright (C) 2022 by RStudio, PBC
  *

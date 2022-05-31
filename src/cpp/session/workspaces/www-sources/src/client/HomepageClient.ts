@@ -103,6 +103,8 @@ export default class HomepageClient extends EventTarget {
   // When an op like suspend session is in progress, disable model updates to avoid using a stale model response
   private inProgressOp = false;
 
+  protected haltPolling = false;
+
   // store last-loaded job id list as a string for comparison between loads
   protected abnormalJobIds: string[] = JSON.parse(window.localStorage.getItem(ABNORMAL_EXITS) || '[]') as string[];
   
@@ -129,6 +131,7 @@ export default class HomepageClient extends EventTarget {
 
   constructor(urlPrefix?: string, csrfToken?: string) {
     super();
+    debugger;
     this.timestamp = 0;
     this.activeUpdate = null;
     this.statusStream = null;
@@ -794,7 +797,7 @@ export default class HomepageClient extends EventTarget {
    */
   private poll(timestamp: number, forceRefresh = false) {
 
-    if (this.inProgressOp) {
+    if (this.inProgressOp || this.haltPolling) {
       // console.log('Cancelling model return because of in progress op');
       return;
     }
@@ -967,6 +970,18 @@ export default class HomepageClient extends EventTarget {
       this.activeUpdate.abort();
       this.activeUpdate = null;
     }
+  }
+
+  public disconnect() {
+    this.cancelActiveUpdate();
+    this.haltPolling = true;
+    this.statusStream?.close();
+  }
+
+  public reconnect() {
+    this.haltPolling = false;
+    this.inProgressOp = false;
+    this.poll(0, true);
   }
 
   /**

@@ -17,7 +17,7 @@ let scriptCode = '';
 const PORT = 65100;
 const URL_PREFIX = `http://localhost:${PORT}`;
 
-const mockServer = new MockServer(PORT);
+const mockServer = new MockServer({ port: PORT });
 
 beforeAll(async () => {
   Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/launcher_kubernetes_model.json' ]));
@@ -27,7 +27,7 @@ beforeAll(async () => {
   scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
 
   // Use a get_info response that allows unknown images
-  mockServer.addHandler(/.*/g, (url, req, res) => {
+  mockServer.addHandler('model', /.*/g, (url, req, res) => {
     return new Promise((resolve, reject) => {
       url;
       req;

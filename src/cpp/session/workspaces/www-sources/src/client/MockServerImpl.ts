@@ -1,5 +1,5 @@
 import { ServerResponse } from 'http';
-import MockServer from './MockServer';
+import MockServer, { MockServerParams } from './MockServer';
 
 import { 
   createJob,
@@ -77,14 +77,6 @@ type StreamParams = {
   jobs: string[]
 };
 
-interface MockServerParams {
-  port?: number
-  listen?: boolean
-  operationDelay?: number
-  launchDelay?: number
-  useCors?: boolean
-}
-
 export class MockServerImpl extends MockServer {
 
   public model = createModel();
@@ -99,23 +91,32 @@ export class MockServerImpl extends MockServer {
   private operationDelay = 1; // delay in seconds for performSessionOperation reply
   private launchDelay = 1;
 
+  private modelResponse?: ServerResponse;
+  private modelTimerId!: ReturnType<typeof setTimeout>;
+  public sendModelNow = async (model?: IModel) => { model; /* do nothing */ };
+  private shouldSendModelNow = false;
+
+  public sendJobStatusUpdate = async (payload: IJobStatusUpdate): Promise<void> => { payload; /* do nothing */ };
+  private jobStatusResponse?: ServerResponse;
+
+  public sendJobOutputUpdate = async (payload: IJobOutput): Promise<void> => { payload; /* do nothing */ };
+  private jobOutputResponse?: ServerResponse;
+
+  public sendJobResourceUtilizationUpdate = async (payload: IJobResourceUtilization): Promise<void> => { payload; /* do nothing */ };
+  private jobResourceUtilizationResponse?: ServerResponse;
+
+
   constructor({ 
-    port,
-    listen,
-    operationDelay,
-    launchDelay,
-    useCors
+    operationDelay = 1,
+    launchDelay = 1,
+    ...rest
   }: MockServerParams = {}) {
-    super(port, listen, useCors);
+    super(rest);
 
     this.operationDelay = operationDelay ?? 1;
     this.launchDelay = launchDelay ?? 1;
 
-    let modelTimerId: ReturnType<typeof setTimeout>;
-    let sendModelNow = async () => { /* do nothing */ };
-    let shouldSendModelNow = false;
-
-    this.addHandler(/\/model/, (url, req, res) => {
+    this.addHandler('model', /\/model/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -123,31 +124,35 @@ export class MockServerImpl extends MockServer {
         res.on('error', reject);
 
         res.on('close', () => {
-          shouldSendModelNow = false;
+          this.shouldSendModelNow = false;
           res.destroy();
         });
 
         const timestamp = Number(url.searchParams.get('timestamp') || '0');
+        const thisModel = this.model;
 
         this.model.timestamp = Date.now();
 
         res.setHeader('Content-Type', 'application/json');
-        clearTimeout(modelTimerId);
 
-        if (!timestamp || shouldSendModelNow) {
+        this.modelResponse?.end();
+        this.modelResponse = res;
+        clearTimeout(this.modelTimerId);
+
+        if (!timestamp || this.shouldSendModelNow) {
           res.end(stringifyModel(this.model));
         } else {
           // naive - stall for thirty seconds and then open the stream
-          modelTimerId = setTimeout(() => {
+          this.modelTimerId = setTimeout(() => {
             res.end(stringifyModel(this.model));
           }, 30_000);
 
-          sendModelNow = () => {
-            shouldSendModelNow = true;
+          this.sendModelNow = (model = thisModel) => {
+            this.shouldSendModelNow = true;
             return new Promise(resolve => {
-              clearTimeout(modelTimerId);
-              sendModelNow = async () => { /* do nothing */ };
-              res.end(stringifyModel(this.model), () => { resolve(); });
+              clearTimeout(this.modelTimerId);
+              this.sendModelNow = async (model?: IModel) => { model; /* do nothing */ };
+              res.end(stringifyModel(model), () => { resolve(); });
             });
           };
 
@@ -158,7 +163,7 @@ export class MockServerImpl extends MockServer {
       });
     }, false);
 
-    this.addHandler(/\/new_session_url/, (url, req, res) => {
+    this.addHandler('new session url', /\/new_session_url/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -183,7 +188,7 @@ export class MockServerImpl extends MockServer {
       });
     });
 
-    this.addHandler(/\/set_session_label/, (url, req, res) => {
+    this.addHandler('set session label', /\/set_session_label/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -219,7 +224,7 @@ export class MockServerImpl extends MockServer {
               existingSession.display_name = label;
               res.writeHead(200);
               res.end();
-              sendModelNow();
+              this.sendModelNow();
               resolve();
             } catch (err) {
               // no-op
@@ -234,7 +239,7 @@ export class MockServerImpl extends MockServer {
     });
 
     // performSessionOperation
-    this.addHandler(/\/\w+_sessions/, (url, req, res) => {
+    this.addHandler('perform session operation', /\/\w+_sessions/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -303,10 +308,10 @@ export class MockServerImpl extends MockServer {
 
           const reply = () => {
             if (statusUpdate) {
-              sendJobStatusUpdate(statusUpdate);
+              this.sendJobStatusUpdate(statusUpdate);
             }
 
-            sendModelNow();
+            this.sendModelNow();
           };
 
           if (!this.operationDelay) {
@@ -321,7 +326,7 @@ export class MockServerImpl extends MockServer {
       });
     });
 
-    this.addHandler(/update_session_launch_params/, (url, req, res) => {
+    this.addHandler('update session launch params', /update_session_launch_params/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -353,7 +358,7 @@ export class MockServerImpl extends MockServer {
       });
     });
 
-    this.addHandler(/job_launcher_rpc\/launch_session/, (url, req, res) => {
+    this.addHandler('launch session', /job_launcher_rpc\/launch_session/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -421,7 +426,7 @@ export class MockServerImpl extends MockServer {
                   job.status = 'Running';
                   session.activity_state = 'running';
                   session.running = true;
-                  sendJobStatusUpdate({ jobId: job.id,  status: job.status });
+                  this.sendJobStatusUpdate({ jobId: job.id,  status: job.status });
                 }, this.launchDelay * 1000);
               }
             }
@@ -430,12 +435,12 @@ export class MockServerImpl extends MockServer {
           }
         });
 
-        sendModelNow();
+        this.sendModelNow();
 
       });
     });
 
-    this.addHandler(/\/job_launcher_rpc\/get_jobs/, (url, req, res) => {
+    this.addHandler('get jobs', /\/job_launcher_rpc\/get_jobs/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -485,7 +490,7 @@ export class MockServerImpl extends MockServer {
       });
     });
 
-    this.addHandler(/\/job_launcher_rpc\/get_job/, (url, req, res) => {
+    this.addHandler('get job', /\/job_launcher_rpc\/get_job/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -530,7 +535,7 @@ export class MockServerImpl extends MockServer {
       });
     });
 
-    this.addHandler(/\/job_launcher_rpc\/get_info/, (url, req, res) => {
+    this.addHandler('get info', /\/job_launcher_rpc\/get_info/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -548,16 +553,7 @@ export class MockServerImpl extends MockServer {
       });
     });
 
-    let sendJobStatusUpdate = async (payload: IJobStatusUpdate): Promise<void> => { payload; /* do nothing */ };
-    let jobStatusResponse: ServerResponse;
-
-    let sendJobOutputUpdate = async (payload: IJobOutput): Promise<void> => { payload; /* do nothing */ };
-    let jobOutputResponse: ServerResponse;
-
-    let sendJobResourceUtilizationUpdate = async (payload: IJobResourceUtilization): Promise<void> => { payload; /* do nothing */ };
-    let jobResourceUtilizationResponse: ServerResponse;
-
-    this.addHandler(/\/job_launcher_rpc\/(output|status|resource_utilization)_stream/, (url, req, res) => {
+    this.addHandler('streams', /\/job_launcher_rpc\/(output|status|resource_utilization)_stream/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -611,10 +607,10 @@ export class MockServerImpl extends MockServer {
                 jobs: jobIds
               };
 
-              jobStatusResponse?.end();
-              jobStatusResponse = res;
+              this.jobStatusResponse?.end();
+              this.jobStatusResponse = res;
 
-              sendJobStatusUpdate = setUpdateFunction<IJobStatusUpdate>(res, this.jobStatusParams);
+              this.sendJobStatusUpdate = setUpdateFunction<IJobStatusUpdate>(res, this.jobStatusParams);
               break;
             }
             case 'output_stream':
@@ -624,13 +620,13 @@ export class MockServerImpl extends MockServer {
                 jobs: jobIds
               };
 
-              jobOutputResponse?.end();
-              jobOutputResponse = res;
+              this.jobOutputResponse?.end();
+              this.jobOutputResponse = res;
 
-              sendJobOutputUpdate = setUpdateFunction<IJobOutput>(res, this.jobOutputParams);
+              this.sendJobOutputUpdate = setUpdateFunction<IJobOutput>(res, this.jobOutputParams);
 
               for (const jobId of jobIds) {
-                sendJobOutputUpdate({
+                this.sendJobOutputUpdate({
                   jobId,
                   output: 'Listener bound\n',
                   outputType: 'mixed'
@@ -645,13 +641,13 @@ export class MockServerImpl extends MockServer {
                 jobs: jobIds
               };
 
-              jobResourceUtilizationResponse?.end();
-              jobResourceUtilizationResponse = res;
+              this.jobResourceUtilizationResponse?.end();
+              this.jobResourceUtilizationResponse = res;
 
-              sendJobResourceUtilizationUpdate = setUpdateFunction<IJobResourceUtilization>(res, this.jobResourceParams);
+              this.sendJobResourceUtilizationUpdate = setUpdateFunction<IJobResourceUtilization>(res, this.jobResourceParams);
 
               for (const jobId of jobIds) {
-                sendJobResourceUtilizationUpdate({
+                this.sendJobResourceUtilizationUpdate({
                   jobId,
                   cpuPercent: 10,
                   cpuTime: 10,
@@ -666,7 +662,7 @@ export class MockServerImpl extends MockServer {
             resolve();
 
           } catch (err) {
-            sendJobStatusUpdate = async (payload: IJobStatusUpdate) => { payload; /* do nothing */ };
+            this.sendJobStatusUpdate = async (payload: IJobStatusUpdate) => { payload; /* do nothing */ };
             res.writeHead(200);
             res.end();
           }
@@ -676,7 +672,7 @@ export class MockServerImpl extends MockServer {
     }, false);
 
     // add a fallback
-    this.addHandler(/.*/g, (url, req, res) => {
+    this.addHandler('fallback', /.*/g, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;
         req;
@@ -702,11 +698,28 @@ export class MockServerImpl extends MockServer {
       });
     });
   }
+
+  close(): Promise<void> {
+    // clean up all long polls and open streams
+    this.sendModelNow = async () => { /* do nothing */ };
+    this.sendJobStatusUpdate = async () => { /* do nothing */ };
+    this.sendJobOutputUpdate = async () => { /* do nothing */ };
+    this.sendJobResourceUtilizationUpdate = async () => { /* do nothing */ };
+
+    clearTimeout(this.modelTimerId);
+    this.modelResponse?.end();
+    this.jobStatusResponse?.end();
+    this.jobOutputResponse?.end();
+    this.jobResourceUtilizationResponse?.end();
+
+    return super.close();
+  }
 }
 
+/*
 (async () => {
   const mockServer = new MockServerImpl();
   await mockServer.listen();
   console.log(`listening on ${mockServer.port}`);
 })();
-
+*/
