@@ -48,7 +48,7 @@ namespace {
 
 #define kLauncherRSessionTag "rstudio-r-session"
 
-// Maintain a simple cache of launcher jobs that we have seen. This contains
+// Maintain a simple cache of workbench jobs that we have seen. This contains
 // launcher-specific metadata (and launcher-session jobs) that aren't in the list of
 // jobs::Job maintained by the JobsApi. The purpose of this secondary
 // cache is to reduce number of calls we make to the job launcher when processing
@@ -501,7 +501,7 @@ bool checkedLauncherJobsAvailability(bool* pAvailable)
 }
 
 /**
- * Returns true IFF session successfully checked status of launcher jobs feature and it was
+ * Returns true IFF session successfully checked status of workbench jobs feature and it was
  * determined to be available. Otherwise returns false.
  */
 bool launcherJobsFeatureConfirmedAvailable()
@@ -555,7 +555,7 @@ void launcherJobsFeatureAvailableAsync(const boost::function<void(bool)>& onComp
 
    std::string method("/job_launcher_rpc/jobs_feature_available");
 
-   if (!launcherJobsFeatureDisplayed())
+   if (!workbenchJobsFeatureDisplayed())
    {
       recordResult(false, onCompleted);
       return;
@@ -615,7 +615,7 @@ Error validateJobsConfigAsync(const json::JsonRpcRequest& request,
 }
 
 /**
- * Returns true if launcher-jobs are enabled and the rsession is able to
+ * Returns true if workbench-jobs are enabled and the rsession is able to
  * communicate with the rserver. This is a synchronous call potentially
  * making a network call if job launcher is in-use. Only intended for
  * interactive use from R code.
@@ -632,7 +632,7 @@ SEXP rs_launcherJobsFeatureAvailable()
 
    std::string method("/job_launcher_rpc/jobs_feature_available");
 
-   if (!launcherJobsFeatureDisplayed())
+   if (!workbenchJobsFeatureDisplayed())
       return r::sexp::create(false, &protect);
 
    core::json::JsonRpcRequest request;
@@ -886,7 +886,7 @@ void onShutdown(bool /*terminatedNormally*/)
 
 } // anonymous namespace
 
-bool launcherJobsFeatureDisplayed()
+bool workbenchJobsFeatureDisplayed()
 {
    // check feature limit
    if (!session::options().allowLauncherJobs())
