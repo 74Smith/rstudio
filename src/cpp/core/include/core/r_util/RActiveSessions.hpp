@@ -78,6 +78,9 @@ public:
       const FilePath& scratchPath,
       std::shared_ptr<IActiveSessionStorage> storage) : id_(id), scratchPath_(scratchPath), storage_(storage)
    {
+      core::Error error = scratchPath_.ensureDirectory();
+      if (error)
+         LOG_ERROR(error);
    }
 
    const std::string kExecuting = "executing";
@@ -611,9 +614,9 @@ public:
    explicit ActiveSessions(const FilePath& rootStoragePath);
    explicit ActiveSessions(const std::shared_ptr<IActiveSessionsStorage> storage, const FilePath& rootStoragePath);
 
-   static FilePath storagePath(const FilePath& rootStoragePath)
+   static FilePath storagePath(const FilePath& path)
    {
-      return rootStoragePath.completeChildPath("sessions/active");
+      return path.completeChildPath("sessions/active");
    }
 
    core::Error create(const std::string& project,
@@ -645,12 +648,12 @@ public:
 
    boost::shared_ptr<ActiveSession> get(const std::string& id) const;
 
-   FilePath storagePath() const { return rootStoragePath_; }
+   FilePath storagePath() const { return storagePath_; }
 
    boost::shared_ptr<ActiveSession> emptySession(const std::string& id) const;
 
 private:
-   FilePath rootStoragePath_;
+   FilePath storagePath_;
    std::shared_ptr<IActiveSessionsStorage> storage_;
 };
 
@@ -670,9 +673,6 @@ public:
 
    std::string sessionId() { return settings_.get("sessionId", ""); }
    void setSessionId(const std::string& sessionId) { settings_.set("sessionId", sessionId); }
-
-   std::string userId() { return settings_.get("userId", ""); }
-   void setUserId(const std::string& userId) { settings_.set("userId", userId); }
 
    std::string username() { return settings_.get("username", ""); }
    void setUsername(const std::string& username) { settings_.set("username", username); }
