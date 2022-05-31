@@ -44,7 +44,7 @@ export function ServerDisconnectModal({ client }: { client: HomepageClient }): J
     <Modal
       title="Disconnected from RServer"
       cancellable
-      cancelText="Refresh Now"
+      cancelText="Retry Now"
       visible={ visible }
       onDismiss={ accepted => { 
         if (!accepted) { client.reloadModelNow(); }
@@ -75,7 +75,7 @@ export function showServerDisconnectAlert(client: HomepageClient, severe = false
             dismissAlert('server-disconnect'); 
           } }
         >
-          Refresh Now
+          Retry Now
         </button>
       </div>
     ]
