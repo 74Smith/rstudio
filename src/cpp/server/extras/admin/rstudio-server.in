@@ -19,7 +19,7 @@ testConfig() {
 }
 
 runDiagnostics() {
-  ${CMAKE_INSTALL_PREFIX}/bin/run-diagnostics
+  ${CMAKE_INSTALL_PREFIX}/bin/run-diagnostics $1 $2
 }
 
 verifyInstallation() {
