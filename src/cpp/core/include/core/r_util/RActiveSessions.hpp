@@ -94,7 +94,7 @@ public:
    const std::string kRVersion = "r_version";
    const std::string kRVersionHome = "r_version_home";
    const std::string kRVersionLabel = "r_version_label";
-   const std::string kWorkingDir = "working_dir";
+   const std::string kWorkingDir = "working_directory";
    const std::string kActivityState = "activity_state";
    const std::string kLastStateUpdated = "last_state_updated";
    const std::string kEditor = "editor";
