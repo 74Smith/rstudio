@@ -589,6 +589,10 @@ export default class HomepageClient extends EventTarget {
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
     this.setPendingAutoJoin();
 
+    // open the status stream now
+    // ensure we are listening for job status events while launching
+    this.startStatusStream();
+
     // we have a new session URL, but no session yet; invoke a session launch with the
     // desired parameters
     const requestBody = JSON.stringify({
@@ -905,12 +909,7 @@ export default class HomepageClient extends EventTarget {
 
       // If the model contains any jobs, make sure we're polling for job status
       if (hasJobs) {
-        if (
-          this.statusStream === null ||
-          this.statusStream.readyState() !== XMLHttpRequest.LOADING
-        ) {
-          this.startStatusStream();
-        }
+        this.startStatusStream();
       }
     };
 
@@ -987,7 +986,12 @@ export default class HomepageClient extends EventTarget {
    * Does not self-restart if the HTTP request closes, but will be auto-restarted as part of the
    * model refresh (which occurs about every 30 seconds) when not running.
    */
-  private startStatusStream() {
+  protected startStatusStream() {
+    if (this.statusStream?.isStreaming()) {
+      // do not proceed if already streaming
+      return;
+    }
+
     this.statusStream = new HttpStream<IJobStatusUpdate>(
       `${this.rpcUrlPrefix}/job_launcher_rpc/status_stream`,
       this.csrfToken,
@@ -1188,6 +1192,8 @@ export class OfflineModel extends HomepageClient {
     super(urlPrefix);
     this.modelData = model;
   }
+
+  protected startStatusStream() { /* do nothing */ }
 
   public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
     this.callback = callback;
