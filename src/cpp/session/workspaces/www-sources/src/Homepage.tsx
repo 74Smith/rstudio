@@ -683,7 +683,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          return;
        }
 
-       const otherSessions = sessions.filter(s => !s.isR);
+       const nonRSessions = sessions.filter(s => !s.isR);
        sessions = sessions.filter(s => s.isR);
 
        // be explicit for each type of operation so there are no unhappy accidents
@@ -696,7 +696,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          this.execRemoteSessionOp(
            'kill',
            'kill',
-           otherSessions.map(s => s.id)
+           nonRSessions.map(s => s.id)
          );
        } else if (operation === 'suspend') {
          // check to see if all the sessions passed in are suspended, if so, do nothing

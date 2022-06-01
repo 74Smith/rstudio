@@ -690,15 +690,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    if (getServerBoolOption(kServerProjectSharing))
    {
-      if (!getServerBoolOption(kServerMultiSession))
-      {
-         // forcefully disable project sharing
-         // launcher validation above may have enabled multi session
-         LOG_WARNING_MESSAGE("Multi session support is required for project sharing "
-                              "so it has automatically been disabled.");
-         overlayOptions_[kServerProjectSharing] = "0";
-      }
-      else if (!core::system::realUserIsRoot())
+      if (!core::system::realUserIsRoot())
       {
          // warn if trying to use project sharing without privilege
          LOG_WARNING_MESSAGE("Privilege (root access) is required for project sharing "

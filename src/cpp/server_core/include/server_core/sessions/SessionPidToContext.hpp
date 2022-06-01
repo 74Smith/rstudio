@@ -199,8 +199,6 @@ inline core::FilePath streamPathForPid(const std::string& username,
    }
 }
 
-namespace {
-
 inline void sendMethodToSession(
    const core::FilePath& streamPath,
    const std::string& baseUri,
@@ -260,8 +258,6 @@ inline void sendMethodToSession(
 
    pClient->execute(responseHandler, errorHandler, onChunk);
 }
-
-} // anonymous namespace
 
 inline void sendMethodToLocalServer(
    boost::asio::io_service& ioService,

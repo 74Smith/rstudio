@@ -265,15 +265,27 @@ int getExitCode(const json::Object& jobObj)
    return exitCode;
 }
 
-void updateActivityState(r_util::ActiveSession& activeSession, const std::string& activityState,
-                         const std::string& newState, const std::string& jobStatus, const bool updateTime)
+void updateActivityStateFromJobStatus(r_util::ActiveSession& activeSession, const std::string& activityState,
+                                      const std::string& newState, const std::string& jobStatus, const bool updateTime)
 {
    if (activityState != newState)
    {
       if (r_util::ActiveSession::isExitedState(activityState))
-         LOG_WARNING_MESSAGE("Unexpected job launcher status - received: " + jobStatus + " when in activityState: " + activityState + " new state: " + newState);
+         LOG_WARNING_MESSAGE("Unexpected job launcher status received: " + jobStatus + " when in activityState: " + activityState + " new state: " + newState);
       else
          LOG_DEBUG_MESSAGE("Updating activityState to: " + newState + " for launcher job status: " + jobStatus + " with previous state: " + activityState);
+      activeSession.setActivityState(newState, updateTime);
+      sessionEvents().onSessionChanged();
+   }
+}
+
+// Unlike with launcher jobs, for local sessions, we can reuse the same session id and so can transition out of an exited state
+void updateActivityStateFromSessionStatus(r_util::ActiveSession& activeSession, const std::string& activityState,
+                                          const std::string& newState, const std::string& sessionStatus, const bool updateTime)
+{
+   if (activityState != newState)
+   {
+      LOG_DEBUG_MESSAGE("Updating activityState to: " + newState + " for session status: " + sessionStatus + " with previous state: " + activityState);
       activeSession.setActivityState(newState, updateTime);
       sessionEvents().onSessionChanged();
    }
@@ -289,7 +301,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
    {
       // When the session is resuming, it will still be in the suspended state so go right to pending.
       if (activityState == kActivityStateLaunching || activityState == kActivityStateSuspended)
-         updateActivityState(activeSession, activityState, kActivityStatePending, jobStatus, false);
+         updateActivityStateFromJobStatus(activeSession, activityState, kActivityStatePending, jobStatus, false);
       else if (activityState != kActivityStatePending && !ActiveSession::isTransitionState(activityState))
          LOG_WARNING_MESSAGE("Job launcher returned 'Pending' status for session: " + sessionId + " with activityState: " + activityState);
    }
@@ -305,7 +317,7 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          else
             LOG_DEBUG_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
 
-         updateActivityState(activeSession, activityState, newState, jobStatus, true);
+         updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
       }
    }
    else if (jobStatus == "Finished")
@@ -333,19 +345,19 @@ void updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
             newState = kActivityStateSuspended;
       }
 
-      updateActivityState(activeSession, activityState, newState, jobStatus, true);
+      updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
    }
    else if (jobStatus == "Canceled")
    {
-      updateActivityState(activeSession, activityState, kActivityStateCanceled, jobStatus, true);
+      updateActivityStateFromJobStatus(activeSession, activityState, kActivityStateCanceled, jobStatus, true);
    }
    else if (jobStatus == "Failed")
    {
-      updateActivityState(activeSession, activityState, kActivityStateFailed, jobStatus, true);
+      updateActivityStateFromJobStatus(activeSession, activityState, kActivityStateFailed, jobStatus, true);
    }
    else if (jobStatus == "Killed")
    {
-      updateActivityState(activeSession, activityState, kActivityStateKilled, jobStatus, true);
+      updateActivityStateFromJobStatus(activeSession, activityState, kActivityStateKilled, jobStatus, true);
    }
    else
       LOG_WARNING_MESSAGE("Unrecognized job status: " + jobStatus + " for sessionId " + sessionId + " with activityState: " + activityState);
@@ -611,6 +623,8 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["created"] = submissionTime;
       sessionJson["activity_state"] = pSession->activityState();
       sessionJson["last_state_updated"] = pSession->lastStateUpdated();
+      sessionJson["label"] = pSession->label();
+      sessionJson["display_name"] = pSession->label();
 
       if (isRSession)
       {
@@ -618,29 +632,11 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          {
             sessionJson["project"] = core::json::Value();
             sessionJson["project_id"] = kProjectNone;
-            if (pSession->label().empty())
-            {
-               // pre-1.4 behavior: follow working dir if no label
-               sessionJson["display_name"] = pSession->workingDir();
-            }
-            else
-            {
-               sessionJson["display_name"] = pSession->label();
-            }
          }
          else
          {
             sessionJson["project"] = scope.project();
             sessionJson["project_id"] = projectId.id();
-            if (pSession->label().empty())
-            {
-               // pre-1.4 behavior: follow project if no label
-               sessionJson["display_name"] = pSession->project();
-            }
-            else
-            {
-               sessionJson["display_name"] = pSession->label();
-            }
          }
 
          sessionJson["running"] = pSession->running();
@@ -651,7 +647,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["r_version"] = pSession->rVersion();
          sessionJson["r_version_label"] = pSession->rVersionLabel();
          sessionJson["r_version_home"] = pSession->rVersionHome();
-         sessionJson["label"] = pSession->label();
          sessionJson["suspend_size"] = static_cast<boost::int64_t>(
                pSession->running() ? 0 : pSession->suspendSize());
          sessionJson["workbench"] = kWorkbenchRStudio;
@@ -662,7 +657,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["working_dir"] = jobWorkingDir;
          sessionJson["created"] = submissionTime;
          sessionJson["workbench"] = pSession->editor();
-         sessionJson["display_name"] = jobName;
       }
 
       // add to sessions
@@ -1740,6 +1734,36 @@ SessionEvents& sessionEvents()
 {
    static SessionEvents instance;
    return instance;
+}
+
+void updateSessionForStatusChange(server_core::sessions::SessionStatusEvent& statusEvent)
+{
+   using namespace core::r_util;
+   using namespace server_core::sessions;
+
+   ActiveSessions sessions(options().userScratchPath());
+   boost::shared_ptr<ActiveSession> pSession = sessions.get(statusEvent.sessionId);
+   if (pSession)
+   {
+      std::string oldState = pSession->activityState();
+      std::string sessionStatus = statusEvent.status;
+      if (sessionStatus == SessionStatusEvent::Status::Starting)
+      {
+         // Session might have marked itself as running before we get this event
+         if (oldState != kActivityStateRunning)
+            updateActivityStateFromSessionStatus(*pSession, oldState, kActivityStateStarting, sessionStatus, true);
+      }
+      else if (sessionStatus == SessionStatusEvent::Status::Finished)
+      {
+         updateActivityStateFromSessionStatus(*pSession, oldState, isRSessionSuccessCode(statusEvent.exitCode) ? kActivityStateFinished : kActivityStateFailed, sessionStatus, true);
+      }
+      else
+         LOG_DEBUG_MESSAGE("Unrecognized session status in event: " + sessionStatus + " for session: " + pSession->id());
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Received session status event but no active session with id: " + statusEvent.sessionId + " - status: " + statusEvent.status);
+   }
 }
 
 } // namespace api

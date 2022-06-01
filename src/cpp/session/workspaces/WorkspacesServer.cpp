@@ -575,7 +575,30 @@ void handleRpcRequest(
       LOG_ERROR(error);
       json::setJsonRpcError(error, &(ptrConnection->response()));
    }
+   else if (request.method == kWorkspacesSessionStatusEventMethod)
+   {
+      json::Object eventJson;
+      Error error = json::readParam(request.params, 0, &eventJson);
+      if (error)
+      {
+         LOG_ERROR(error);
+         json::setJsonRpcError(error, &(ptrConnection->response()));
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Received local session status event: " + eventJson.writeFormatted());
+         using namespace server_core::sessions;
 
+         SessionStatusEvent statusEvent;
+         Error jsonError = SessionStatusEvent::fromJson(eventJson, &statusEvent);
+         if (jsonError)
+         {
+            json::setJsonRpcError(error, &(ptrConnection->response()));
+         }
+         else
+            api::updateSessionForStatusChange(statusEvent);
+      }
+   }
    /* handle methods here
    else if (request.method == kFooMethod)
    {

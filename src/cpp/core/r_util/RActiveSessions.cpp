@@ -99,7 +99,8 @@ Error ActiveSessions::create(const std::string& project,
       {"last_used", isoTime},
       {"running", "false"},
       {"created", isoTime},
-      {"launch_parameters", launchParams.writeFormatted()}
+      {"launch_parameters", launchParams.writeFormatted()},
+	  {"label", project == kProjectNone ? workingDir : project}
    };
 
 

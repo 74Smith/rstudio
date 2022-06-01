@@ -56,6 +56,7 @@
 #define kWorkspacesHomeSuspendSessions      kWorkspacesPath "/suspend_sessions"
 #define kWorkspacesHomeUpdateLaunchParams   kWorkspacesPath "/update_session_launch_params"
 #define kWorkspacesHomeDownloadSession      kWorkspacesPath "/download_session"
+#define kWorkspacesSessionStatusEventMethod "session_status_event"
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
 
@@ -250,6 +251,8 @@ inline core::json::Array getActiveSessions(
       sessionJson["created"] = pSession->created();
       sessionJson["activity_state"] = pSession->activityState();
       sessionJson["last_state_updated"] = pSession->lastStateUpdated();
+      sessionJson["label"] = pSession->label();
+      sessionJson["display_name"] = pSession->label();
 
       if (isRSession)
       {
@@ -257,29 +260,11 @@ inline core::json::Array getActiveSessions(
          {
             sessionJson["project"] = core::json::Value();
             sessionJson["project_id"] = kProjectNone;
-            if (pSession->label().empty())
-            {
-               // pre-1.4 behavior: follow working dir if no label
-               sessionJson["display_name"] = pSession->workingDir();
-            }
-            else
-            {
-               sessionJson["display_name"] = pSession->label();
-            }
          }
          else
          {
             sessionJson["project"] = scope.project();
             sessionJson["project_id"] = projectId.id();
-            if (pSession->label().empty())
-            {
-               // pre-1.4 behavior: follow project if no label
-               sessionJson["display_name"] = pSession->project();
-            }
-            else
-            {
-               sessionJson["display_name"] = pSession->label();
-            }
          }
 
          sessionJson["working_dir"] = pSession->workingDir();
@@ -290,7 +275,6 @@ inline core::json::Array getActiveSessions(
          sessionJson["r_version"] = pSession->rVersion();
          sessionJson["r_version_label"] = pSession->rVersionLabel();
          sessionJson["r_version_home"] = pSession->rVersionHome();
-         sessionJson["label"] = pSession->label();
          sessionJson["suspend_size"] = static_cast<boost::int64_t>(
                pSession->running() ? 0 : pSession->suspendSize());
          sessionJson["workbench"] = kWorkbenchRStudio;

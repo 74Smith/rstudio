@@ -37,7 +37,8 @@ try {
         node('docker') {
           stage('prepare desktop docs container') {
             prepareWorkspace()
-            container = pullBuildPush(image_name: 'jenkins/ide-desktop-docs', 
+            container = pullBuildPush(image_name: 'jenkins/ide-docs', 
+                                      image_tag: "${env.BRANCH_NAME.replaceAll('/', '-')}",
                                       docker_context: 'docs/',
                                       build_args: jenkins_user_build_args(),
                                       retry_image_pull: 5)
@@ -55,10 +56,10 @@ try {
             }
           }
         }
-        sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
+        sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "${messagePrefix} passed"
     }
 
 } catch(err) {
-   sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} failed"
+   slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'bad', message: "${messagePrefix} failed: ${err}"
    error("failed: ${err}")
 }

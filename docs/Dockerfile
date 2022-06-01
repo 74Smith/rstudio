@@ -1,9 +1,8 @@
 FROM ubuntu:bionic
 
-# install quarto manually to a known good version
-ARG QUARTO_VERSION=0.9.354
+# install quarto manually to a known good version at release
+#ARG QUARTO_VERSION=0.9.354
 
-ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ="Etc/UTC"
 
 RUN apt-get update
@@ -18,14 +17,18 @@ RUN set -x \
     && apt-get update
 
 # install R and other packages needed
-RUN apt-get install -y --fix-missing \
+RUN export DEBIAN_FRONTEND=noninteractive \
+    && apt-get install -y --fix-missing \
     r-base \
     cmake \
+    curl \
+    jq \
     libcurl4-openssl-dev \
     libssh2-1-dev \
     libssl-dev \
     libxml2-dev \
     locales \
+    texlive-full \
     wget
 
 # install pandoc manually to a known good version
@@ -36,12 +39,15 @@ RUN cd /tmp \
 # install devtools and RMarkdown
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com")'
 
+# temporarily configure to always pull latest Quarto release
+# only until we are ready to release 2022.06
+ARG QUARTO_VERSION=`curl https://api.github.com/repos/quarto-dev/quarto-cli/releases | jq ".[0].tag_name" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+'`
+
+ENV DEBIAN_FRONTEND=noninteractive
 RUN cd /tmp \
+   && export QUARTO_VERSION=$(curl https://api.github.com/repos/quarto-dev/quarto-cli/releases | jq ".[0].tag_name" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+') \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
 	&& dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb
-
-# Ensure that quarto installs the latex packages it needs
-RUN quarto tools install tinytex
 
 # Add root directory to path so that Quarto can see it at render time
 ENV PATH="${PATH}:/root/bin" 
@@ -58,9 +64,3 @@ RUN groupadd -g $JENKINS_GID jenkins && \
     useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
     echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
 
-# Ensure that quarto installs the latex packages it needs as jenkins
-USER jenkins
-RUN quarto tools install tinytex
-
-# Add bin directory to path so that Quarto can find tinytex at render time
-ENV PATH="${PATH}:/var/lib/jenkins/bin"

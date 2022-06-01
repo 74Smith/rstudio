@@ -62,7 +62,10 @@ cp ./install/bin/filebase ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rserver-url ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/R ${OUTPUT_FOLDER}/
-cp -Rp ./install/bin/quarto ${OUTPUT_FOLDER}/bin/
+
+if [ "${DISTRO}" != "centos7" ]; then
+  cp -Rp ./install/bin/quarto ${OUTPUT_FOLDER}/bin/
+fi
  
 # copy web files
 cp -Rp ./install/www/* ${OUTPUT_FOLDER}/www/

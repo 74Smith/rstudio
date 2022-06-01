@@ -106,6 +106,10 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    }
 
    std::string username = attributes[usernameAttribute].getString();
+
+   // transform to local username
+   username = auth::handler::userIdentifierToLocalUsername(username);
+
    auth::common::doSignIn(ptrConnection->request(),
                           &ptrConnection->response(),
                           username,
