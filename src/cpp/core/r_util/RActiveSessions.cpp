@@ -18,13 +18,13 @@
 #include <boost/bind/bind.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
-#include <core/r_util/RActiveSessionsStorage.hpp>
 #include <core/Log.hpp>
 #include <core/StringUtils.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/system/System.hpp>
-#include <core/system/FileMonitor.hpp>
+#include <core/r_util/RActiveSessionsStorage.hpp>
 #include <core/r_util/RSessionContext.hpp>
+#include <core/system/FileMonitor.hpp>
+#include <core/system/System.hpp>
 
 #include <shared_core/SafeConvert.hpp>
 
@@ -92,21 +92,21 @@ Error ActiveSessions::create(const std::string& project,
 
    //Initial settings
    std::map<std::string, std::string> initialMetadata = {
-      {"project", project},
-      {"working_dir", workingDir},
-      {"initial", initial ? "true" : "false"},
-      {"running", "false"},
-      {"last_used", isoTime},
-      {"running", "false"},
-      {"created", isoTime},
-      {"launch_parameters", launchParams.writeFormatted()},
-	  {"label", project == kProjectNone ? workingDir : project}
-   };
-
+      {kProject, project},
+      {kWorkingDir, workingDir},
+      {kInitial, initial ? "true" : "false"},
+      {kRunning, "false"},
+      {kLastUsed, isoTime},
+      {kCreated, isoTime},
+      {kLaunchParameters, ""},
+      {kLabel, project == kProjectNone ? workingDir : project}};
 
    storage_->createSession(id, initialMetadata);
-   storage_->getSession(id)->setLastResumed();
-   
+   boost::shared_ptr<ActiveSession> activeSession = storage_->getSession(id);
+
+   if (editor == kWorkbenchRStudio)
+      activeSession->setLastResumed();
+
    // return the id if requested
    if (pId != nullptr)
    {
@@ -119,7 +119,7 @@ namespace
 {
 
 bool compareActivityLevel(boost::shared_ptr<ActiveSession> a,
-                        boost::shared_ptr<ActiveSession> b)
+                          boost::shared_ptr<ActiveSession> b)
 {
    return *a > *b;
 }
@@ -130,10 +130,10 @@ std::vector<boost::shared_ptr<ActiveSession> > ActiveSessions::list(FilePath use
 {
    std::vector<std::string> sessionIds = storage_->listSessionIds();
    std::vector<boost::shared_ptr<ActiveSession>> sessions{};
-   for(std::string id : sessionIds)
+   for(const std::string& id : sessionIds)
    {
       boost::shared_ptr<ActiveSession> candidateSession = storage_->getSession(id);
-      if(candidateSession->validate(userHomePath, projectSharingEnabled))
+      if (candidateSession->validate(userHomePath, projectSharingEnabled))
          sessions.push_back(candidateSession);
    }
 
@@ -234,6 +234,7 @@ void trackActiveSessionCount(const FilePath& rootStoragePath,
                    false,
                    boost::function<bool(const FileInfo&)>(),
                    cb);
+
 }
 
 } // namespace r_util
