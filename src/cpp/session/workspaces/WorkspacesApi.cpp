@@ -616,6 +616,9 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       std::string submissionTime;
       bool jobIsRunning = false;
 
+      // The user sent a request to quit/kill this session. We'll remove it once the job status says it's exited.
+      bool destroyPending = pSession->activityState() == kActivityStateDestroyPending;
+
       if (findJobForSessionId(jobs, pSession->id(), &jobObj))
       {
          std::string jobStatus;
@@ -627,13 +630,10 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
          else
          {
-            // The user sent a request to quit/kill this session. We'll remove it once the job status says it's exited.
-            bool destroyPending = pSession->activityState() == kActivityStateDestroyPending;
-
             anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, pSession->id(), jobObj);
             updateURLForNotebook(jobObj, scope, &sessionJson);
 
-            // This job launcher session was shutdown/killed previously and is now marked as exited in the job launcher 
+            // This job launcher session was shutdown/killed previously and is now marked as exited in the job launcher
             // so remove the directory and don't include it in the returned metadata
             if (destroyPending && r_util::ActiveSession::isExitedState(pSession->activityState()))
             {
@@ -664,6 +664,14 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          {
             LOG_ERROR_MESSAGE("Session: " + pSession->id() + " - no job found for session");
             // Should we destroy the session at this point?
+         }
+         // This is to recover the remote possibility that the job launcher loses the job corresponding for a session the user
+         // tried to destroy. In that event, we still want to destroy the session here.
+         if (destroyPending)
+         {
+            LOG_WARNING_MESSAGE("Destroying launcher session in activityState: destroy_pending - no corresponding job returned by launcher");
+            destroySession(pSession);
+            continue;
          }
       }
 
@@ -1587,8 +1595,10 @@ public:
             else if (filePath.getFilename() == "activity_state")
             {
                std::string curState = core::file_utils::readFile(filePath);
-               // These are the states that the session can set. Running is the only one that might also be set by rworkspaces and cause an extra refresh
-               if (curState == r_util::kActivityStateResuming || curState == r_util::kActivityStateRunning)
+               // These are the states that the session can set that the user cares about.
+               // 'Running' and 'ShuttingDown' can also be set by rworkspaces, and in that case this update has already been processed.
+               // so this likely causes an extra model refresh in those cases.
+               if (curState == r_util::kActivityStateResuming || curState == r_util::kActivityStateRunning || curState == r_util::kActivityStateShuttingDown)
                {
                   changeTypes.push_back(ChangeTypeSessionStatus);
                }
@@ -1786,7 +1796,16 @@ void updateSessionForStatusChange(server_core::sessions::SessionStatusEvent& sta
       }
       else if (sessionStatus == SessionStatusEvent::Status::Finished)
       {
-         updateActivityStateFromSessionStatus(*pSession, oldState, isRSessionSuccessCode(statusEvent.exitCode) ? kActivityStateFinished : kActivityStateFailed, sessionStatus, true);
+         std::string newState;
+         if (!r_util::ActiveSession::isExitedState(oldState))
+         {
+            if (oldState == kActivityStateSaved || oldState == kActivityStateSuspending || oldState == kActivityStateSuspended)
+               newState = kActivityStateSuspended;
+            else
+               newState = isRSessionSuccessCode(statusEvent.exitCode) ? kActivityStateFinished : kActivityStateFailed;
+
+            updateActivityStateFromSessionStatus(*pSession, oldState, newState, sessionStatus, true);
+         }
       }
       else
          LOG_DEBUG_MESSAGE("Unrecognized session status in event: " + sessionStatus + " for session: " + pSession->id());
