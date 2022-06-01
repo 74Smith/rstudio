@@ -62,10 +62,10 @@ try {
             }
           }
         }
-        sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
+        sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "${messagePrefix} passed"
     }
 
 } catch(err) {
-   sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} failed"
+   slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'bad', message: "${messagePrefix} failed: ${err}"
    error("failed: ${err}")
 }
