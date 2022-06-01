@@ -8,34 +8,34 @@ Configuration of the Jupyter feature is handled via the config file `/etc/rstudi
 
 **/etc/rstudio/jupyter.conf**
 
-Config Option | Description | Default Value
------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------
-labs-enabled | Enables launching of JupyterLab sessions. | 0 (disabled)
-notebooks-enabled | Enabled launching of Jupyter Notebook sessions. | 0 (disabled)
-jupyter-exe | Path to the Jupyter executable. | /usr/local/bin/jupyter
-lab-command | The Jupyter command to run when starting a Lab session. | lab
-lab-version | The version of Jupyter Lab being used. If set to `auto`, the version is automatically detected by running the Jupyter Lab version command. If Jupyter is being launched via the Launcher and is not installed locally, you are strongly encouraged to set this to the version in use. Running against multiple different Jupyter versions simultaneously in different Launcher clusters is not supported - they must all be running the same version, or proxying issues will occur. | auto
-lab-args | Arguments to be passed to the Jupyter Lab command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | \--no-browser \--allow-root \--ip=0.0.0.0
-notebook-command | The Jupyter command to run when starting a Notebook session. | notebook
-notebook-version | The version of Jupyter Notebook being used. If set to `auto`, the version is automatically detected by running the Jupyter Notebook version command. If Jupyter is being launched via the Launcher and is not installed locally, you are strongly encouraged to set this to the version in use. Running against multiple different Jupyter versions simultaneously in different Launcher clusters is not supported - they must all be running the same version, or proxying issues will occur. | auto
-notebook-args | Arguments to be passed to the Jupyter Notebook command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | \--no-browser \--allow-root \--ip=0.0.0.0
-session-clusters | List of available Job Launcher clusters for launching Jupyter sessions. Leave blank to specify all clusters. |
-default-session-cluster | The default Job Launcher cluster to use when launching a Jupyter session. |
-default-session-container-image | The default container image to use when launching a containerized Jupyter session. |
-session-container-images | Comma-delimited list of images that may be used for running Jupyter sessions. |
-jupyter-session-path | Path to the Jupyter Session launcher executable/script. It is recommended that you do not change this unless you know what you're doing, and you need to point to a different script. | /usr/lib/rstudio-server/bin/jupyter-session-run
-session-no-profile | Enables/disables running of bash profile scripts when starting Jupyter sessions. | 0 (run profile scripts)
-session-cull-minutes | The amount of idle time to wait in minutes before a Jupyter session's kernels and terminals is automatically "culled" (shut down). To disable culling, set the value to `0`. Enabling this sets the following Jupyter arguments: `--MappingKernelManager.cull_interval=60 --MappingKernelManager.cull_idle_timeout=<60 * session-cull-minutes value>`{style='white-space:pre-wrap;'} | 120
-session-shutdown-minutes | The amount of idle time to wait in minutes before a Jupyter session is shut down after its kernels and terminals have been culled. To disable automatic shutdown, set the value to `0`. This setting sets the following Jupyter arguments: `--NotebookApp.shutdown_no_activity_timeout=<60 * session-shutdown-minutes value> --LapApp.shutdown_no_activity_timeout=<60 * session-shutdown-minutes value>`{style='white-space:pre-wrap;'} | 5
-session-cull-connected | Whether or not to cull sessions that have a browser connected. Regardless of this setting, only idle (unused) sessions are culled. Sets the `--MappingKernelManager.cull_connected` Jupyter setting. | 1 (true)
+| Config Option                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Default Value                                   |     |
+|----------------|-------------------------|----------------|----------------|
+| labs-enabled                    | Enables launching of JupyterLab sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 0 (disabled)                                    |     |
+| notebooks-enabled               | Enabled launching of Jupyter Notebook sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                | 0 (disabled)                                    |     |
+| jupyter-exe                     | Path to the Jupyter executable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | /usr/local/bin/jupyter                          |     |
+| lab-command                     | The Jupyter command to run when starting a Lab session.                                                                                                                                                                                                                                                                                                                                                                                                                                        | lab                                             |     |
+| lab-version                     | The version of Jupyter Lab being used. If set to `auto`, the version is automatically detected by running the Jupyter Lab version command. If Jupyter is being launched via the Launcher and is not installed locally, you are strongly encouraged to set this to the version in use. Running against multiple different Jupyter versions simultaneously in different Launcher clusters is not supported - they must all be running the same version, or proxying issues will occur.           | auto                                            |     |
+| lab-args                        | Arguments to be passed to the Jupyter Lab command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing!                                                                                                                                                                         | \--no-browser \--allow-root \--ip=0.0.0.0       |     |
+| notebook-command                | The Jupyter command to run when starting a Notebook session.                                                                                                                                                                                                                                                                                                                                                                                                                                   | notebook                                        |     |
+| notebook-version                | The version of Jupyter Notebook being used. If set to `auto`, the version is automatically detected by running the Jupyter Notebook version command. If Jupyter is being launched via the Launcher and is not installed locally, you are strongly encouraged to set this to the version in use. Running against multiple different Jupyter versions simultaneously in different Launcher clusters is not supported - they must all be running the same version, or proxying issues will occur. | auto                                            |     |
+| notebook-args                   | Arguments to be passed to the Jupyter Notebook command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing!                                                                                                                                                                    | \--no-browser \--allow-root \--ip=0.0.0.0       |     |
+| session-clusters                | List of available Job Launcher clusters for launching Jupyter sessions. Leave blank to specify all clusters.                                                                                                                                                                                                                                                                                                                                                                                   |                                                 |     |
+| default-session-cluster         | The default Job Launcher cluster to use when launching a Jupyter session.                                                                                                                                                                                                                                                                                                                                                                                                                      |                                                 |     |
+| default-session-container-image | The default container image to use when launching a containerized Jupyter session.                                                                                                                                                                                                                                                                                                                                                                                                             |                                                 |     |
+| session-container-images        | Comma-delimited list of images that may be used for running Jupyter sessions.                                                                                                                                                                                                                                                                                                                                                                                                                  |                                                 |     |
+| jupyter-session-path            | Path to the Jupyter Session launcher executable/script. It is recommended that you do not change this unless you know what you're doing, and you need to point to a different script.                                                                                                                                                                                                                                                                                                          | /usr/lib/rstudio-server/bin/jupyter-session-run |     |
+| session-no-profile              | Enables/disables running of bash profile scripts when starting Jupyter sessions.                                                                                                                                                                                                                                                                                                                                                                                                               | 0 (run profile scripts)                         |     |
+| session-cull-minutes            | The amount of idle time to wait in minutes before a Jupyter session's kernels and terminals is automatically "culled" (shut down). To disable culling, set the value to `0`. Enabling this sets the following Jupyter arguments: `--MappingKernelManager.cull_interval=60 --MappingKernelManager.cull_idle_timeout=<60 * session-cull-minutes value>`{style="white-space:pre-wrap;"}                                                                                                           | 120                                             |     |
+| session-shutdown-minutes        | The amount of idle time to wait in minutes before a Jupyter session is shut down after its kernels and terminals have been culled. To disable automatic shutdown, set the value to `0`. This setting sets the following Jupyter arguments: `--NotebookApp.shutdown_no_activity_timeout=<60 * session-shutdown-minutes value> --LapApp.shutdown_no_activity_timeout=<60 * session-shutdown-minutes value>`{style="white-space:pre-wrap;"}                                                       | 5                                               |     |
+| session-cull-connected          | Whether or not to cull sessions that have a browser connected. Regardless of this setting, only idle (unused) sessions are culled. Sets the `--MappingKernelManager.cull_connected` Jupyter setting.                                                                                                                                                                                                                                                                                           | 1 (true)                                        |     |
 
-::: {.callout-warning}
+::: callout-warning
 Zombie sessions are process that have finished their task, but the parent process have likely died/crashed. These sessions degrade performance of the server. It is recommended that you configure culling for your sessions using the Configuration Options listed above.
 :::
 
 For example, your `jupyter.conf` file might look like the following:
 
-```ini
+``` ini
 # /etc/rstudio/jupyter.conf
 jupyter-exe=/usr/bin/jupyter
 labs-enabled=1
@@ -53,7 +53,7 @@ If you are running Jupyter in a remote cluster like Kubernetes, you will need to
 
 You should specify a full Jupyter 3-part version number like so:
 
-```ini
+``` ini
 # /etc/rstudio/jupyter.conf
 lab-version=3.0.6
 notebook-version=6.2.0
@@ -65,23 +65,22 @@ When creating containerized Jupyter sessions via the Job Launcher, you will need
 
 For more information, see [Launcher Mounts](../job_launcher/configuration.qmd#launcher-mounts). Note that you can specify the `Workbench` with either `JupyterLab` or `Jupyter Notebook` to configure mount entries that should only be mounted for JupyterLab and Jupyter Notebook sessions, respectively.
 
-::: {.callout-note}
+::: callout-note
 If you are using NFSv3 for the shared storage for user home directories, you will need to set the `local_lock=all` NFS setting in /etc/fstab in order for Jupyter sessions to work properly. Failure to do this will cause Jupyter sessions to hang. For this reason, we strongly recommend the use of NFSv4 for Jupyter sessions. See the [NFS documentation](https://linux.die.net/man/5/nfs) for information on NFS settings.
 :::
 
-::: {.callout-note}
+::: callout-note
 Only a user's home folder is visible within Jupyter sessions. To access other folders, create symbolic links to them within the home folder.
 :::
-
 
 ### Container Configuration
 
 When running Jupyter sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch Jupyter sessions contain, at minimum, the following:
 
-1) Python 2.7 or Python 3.x
-2) JupyterLab and/or Jupyter Notebook installation
-3) RStudio session binaries
-4) If creating container users (see [Server Configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
+1)  Python 2.7 or Python 3.x
+2)  JupyterLab and/or Jupyter Notebook installation
+3)  RStudio session binaries
+4)  If creating container users (see [Server Configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
 
 For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any Jupyter session images you intend to create. This will allow you to use that one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add/modify Jupyter versions or add additional versions of Python if desired. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
 
@@ -91,7 +90,7 @@ RStudio Workbench can further integrate with Jupyter Notebooks by utilizing the 
 
 If running Workbench in containers via the `r-session-complete` Docker image, you do not need to install the Notebook plugin, as it comes with the container. Otherwise, to install and enable the plugin, run the following commands:
 
-```bash
+``` bash
 pip install rsp_jupyter
 jupyter-nbextension install --sys-prefix --py rsp_jupyter
 jupyter-nbextension enable --sys-prefix --py rsp_jupyter
@@ -99,11 +98,23 @@ jupyter-nbextension enable --sys-prefix --py rsp_jupyter
 
 If you need to uninstall the plugin for whatever reason, run the following command:
 
-```bash
+``` bash
 jupyter-nbextension uninstall --sys-prefix --py rsp_jupyter
 ```
 
 To upgrade the plugin, you must first uninstall and then reinstall it.
+
+### Installing the JupyterLab Extension
+
+RStudio Workbench JupyterLab Sessions are intended to be run with the RStudio Workbench JupyterLab extension installed. The extension provides JupyterLab sessions with a RStudio Workbench home button and allows users to access remote web servers they are developing in their JupyterLab extensions through their browser.
+
+The JupyterLab extension can be installed using `pip`, but it must be installed within the same Python environment that Jupyter is installed in. Additionally, the extension must be installed wherever users sessions will be launched (e.g. within a Kubernetes cluster). To install the extension with `pip`, an admin with write permissions to the Python directory can run the following command:
+
+    pip install jupyterlab_rsw
+
+If a user launches a JupyterLab Session without the extension installed, RStudio Workbench will attempt to install the extension while launching the session. In the most common scenario, the user will not have write access to the Python environment, and the extension will only be installed for that individual user. To perform this install, RStudio Workbench must be able to access [www.pypi.org](https://pypi.org/). To provide the best user experience, it is recommended that an admin pre-installs the RStudio Workbench JupyterLab extension before users run JupyterLab sessions.
+
+To read more about the extension and check the latest available version number, visit <https://pypi.org/project/jupyterlab-rsw/>.
 
 ### Adding Python Environments to Jupyter
 
@@ -111,11 +122,11 @@ You can add new Python virtual environments or conda environments to Jupyter as 
 
 The following steps show how to add a new Python virtualenv as a Kernel to Jupyter:
 
-1. Create the virtualenv or conda environment
-2. Add the environment as an iPython kernel
-3. Verify the kernel is available in Jupyter
+1.  Create the virtualenv or conda environment
+2.  Add the environment as an iPython kernel
+3.  Verify the kernel is available in Jupyter
 
-```bash
+``` bash
 # first, create the virtual env in a directory accessible by all users
 cd /opt/python-kernels
 
@@ -136,7 +147,7 @@ Once the Kernel is listed in the output of the `jupyter kernelspec list` command
 
 To remove the kernel, simply run the following command:
 
-```bash
+``` bash
 sudo jupyter kernelspec remove "myenv"
 ```
 
@@ -148,15 +159,14 @@ With the release of JupyterLab 3, it is now easier for system administrator to a
 
 For example, to install the `jupyterlab-kernelspy` extension using pip:
 
-```bash
+``` bash
 pip install jupyterlab-kernelspy
 ```
 
-::: {.callout-note}
+::: callout-note
 You will need to install the desired extensions on all Launcher nodes that are running JupyterLab sessions. For containerized sessions, the extension must be installed in the container image(s) that are used.
 :::
 
 There is no need to explicitly enable or disable the extension. Once installed, active sessions can see the extension after refreshing the browser. Other extensions can be found on the [Pypi.org site](https://pypi.org).
 
 In previous versions of JupyterLab, you needed to install packages from source and build them with `nodejs`. This flow is still supported, but installing prebuilt extensions via `pip` is much simpler. For more information, see the [JupyterLab extension docs](https://jupyterlab.readthedocs.io/en/stable/user/extensions.html).
-
