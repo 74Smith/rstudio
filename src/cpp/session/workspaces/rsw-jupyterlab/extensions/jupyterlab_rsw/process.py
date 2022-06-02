@@ -143,15 +143,11 @@ async def filter_inodes(processes: Dict[int, Process], observed_inodes: Dict[int
     return list(processes.values())
 
 def should_skip_process(name: str, args: List[str]) -> bool:
-    def format_match(values: List[str]) -> re.match:
-        sep = '|'
-        return re.compile('(' + sep.join(values) + ')')
-    
-    if name in COMMANDS_TO_SKIP:
+    if any(cmd in name for cmd in COMMANDS_TO_SKIP):
         return True
-    
-    for value in args:
-        if format_match(ARGS_TO_SKIP).match(value):
+
+    for arg in args:
+        if any(a in arg for a in ARGS_TO_SKIP):
             return True
 
     return False

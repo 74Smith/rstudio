@@ -136,6 +136,23 @@ Error emitDistributedEvent(const std::string& targetType,
    return socket_rpc::invokeRpc(socketPath,
                                 kDistributedEventsEndpoint, event, &result);
 }
+
+void emitDistributedEventAsync(boost::asio::io_service& ioService,
+                               const std::string& targetType,
+                               const std::string& target,
+                               const DistributedEvent& distEvt,
+                               const socket_rpc::RpcResultHandler& onResult,
+                               const socket_rpc::RpcErrorHandler& onError)
+{
+   // construct the event to broadcast
+   json::Object event;
+   formatEventRequest(targetType, target, distEvt, &event);
+
+   json::Value result;
+   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
+   core::socket_rpc::invokeRpcAsync(ioService, socketPath,
+                                    kDistributedEventsEndpoint, event, onResult, onError);
+}
 #endif
 
 Error emitDistributedEvent(const std::string& targetType,

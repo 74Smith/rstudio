@@ -38,7 +38,7 @@ export default class HttpStream<Type> {
      if (csrfToken) {
        this.request.setRequestHeader('X-RS-CSRF-Token', csrfToken);
      }
-     this.request.onprogress = () => {
+     this.request.addEventListener('progress', () => {
        // Ensure request is ongoing
        if (this.request === null) {
          return;
@@ -102,14 +102,22 @@ export default class HttpStream<Type> {
        if (errors.length) {
          error?.(`Http Stream encountered parsing errors:\n${errors.join('\n')}`);
        }
-     };
+     });
    }
 
-   public begin(payload: JSONPrimitive): void {
+   public begin(payload: JSONPrimitive) {
      this.request.send(JSON.stringify(payload));
+   }
+
+   public close() {
+     this.request.abort();
    }
 
    public readyState(): number {
      return this.request.readyState;
+   }
+
+   public isStreaming(): boolean {
+     return this.request.readyState === XMLHttpRequest.LOADING;
    }
 }
