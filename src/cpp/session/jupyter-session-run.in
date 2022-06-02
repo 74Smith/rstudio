@@ -1,9 +1,23 @@
 #!/bin/bash
 
+# determine the config directory
+configDirs="$XDG_CONFIG_DIRS:/etc"
+origIFS=$${EMPTY}IFS
+IFS=':'; read -ra configDirList <<< "$configDirs"
+for configDir in "$${EMPTY}{configDirList[@]}"
+do
+   if test -e "$configDir/rstudio/jupyter.conf"
+   then
+      configFile="$configDir/rstudio/jupyter.conf"
+      break
+   fi
+done
+IFS=$${EMPTY}origIFS
+
 # load jupyter-profile script
-if test -e /etc/rstudio/jupyter-profile
+if test -e "$configDir/rstudio/jupyter-profile"
 then
-   . /etc/rstudio/jupyter-profile
+   . "$configDir/rstudio/jupyter-profile"
 fi
 
 # session arguments

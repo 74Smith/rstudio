@@ -1,9 +1,23 @@
 #!/bin/bash
 
+# determine the config directory
+configDirs="$XDG_CONFIG_DIRS:/etc"
+origIFS=$${EMPTY}IFS
+IFS=':'; read -ra configDirList <<< "$configDirs"
+for configDir in "$${EMPTY}{configDirList[@]}"
+do
+   if test -e "$configDir/rstudio/vscode.conf"
+   then
+      configFile="$configDir/rstudio/vscode.conf"
+      break
+   fi
+done
+IFS=$${EMPTY}origIFS
+
 # load vscode-profile script
-if test -e /etc/rstudio/vscode-profile
+if test -e "$configDir/rstudio/vscode-profile"
 then
-   . /etc/rstudio/vscode-profile
+   . "$configDir/rstudio/vscode-profile"
 fi
 
 # session arguments
@@ -11,13 +25,19 @@ fi
 VSCODE_ARGS="$${EMPTY}{@//\\/\\\\}"
 
 # install extension
-if [ ! -z "$RS_VSCODE_EXT_VERSION" ]
+if [ ! -z "$RS_VSCODE_EXT_VERSION" ] || [ ! -z "$RS_VSCODE_EXT_FILE_VERSION" ]
 then
    if [ -f /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh ]
    then
-      /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh -l -v "$RS_VSCODE_EXT_VERSION"
+      if [ ! -z "$RS_VSCODE_EXT_VERSION" ]; then
+         args="-v $RS_VSCODE_EXT_VERSION"
+      fi
+      if [ ! -z "$RS_VSCODE_EXT_FILE_VERSION" ]; then
+         args=$args" -f $RS_VSCODE_EXT_FILE_VERSION"
+      fi
+      /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh -l $args
    else
-     echo "Skipping VS Code extension update to $RS_VSCODE_EXT_VERSION because /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh was not found."
+     echo "Skipping VS Code extension updates because /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh was not found."
    fi
 fi
 

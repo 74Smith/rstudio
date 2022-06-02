@@ -34,6 +34,8 @@
 #include <session/SessionConstants.hpp>
 
 #include "../ServerJobLauncher.hpp"
+#include "core/FileSerializer.hpp"
+#include "core/StringUtils.hpp"
 
 #include <boost/algorithm/string.hpp>
 
@@ -218,6 +220,36 @@ bool localExtensionInstalled(const core::system::User& user)
 {
    FilePath dir = localExtensionsDir(user);
    return dir.exists() && dir.completePath(extensionDownloadName()).exists();
+}
+
+bool extFileInstalled(const core::system::User& user)
+{
+   FilePath dir = localExtensionsDir(user);
+   if (dir.exists() && dir.completePath(kExtensionFileVersionFileName).exists())
+   {
+      FilePath path = dir.completePath(kExtensionFileVersionFileName);
+      std::string currentVersion = core::file_utils::readFile(path);
+      if (currentVersion == "auto" || currentVersion == "auto\n")
+         return false;
+
+      Version userVer(currentVersion);
+      if (options().extFileVersion() == "auto" || options().extFileVersion() == "auto\n")
+      {
+         Error error = core::writeStringToFile(path, options().extFileVersion(), string_utils::LineEndingNative);
+         if (error)
+         {
+            LOG_ERROR_MESSAGE("Could not update Local VS Code Extension file version");
+            LOG_ERROR(error);
+         }
+         return false;
+      }
+      else
+      {
+         Version latestVersion(options().extFileVersion());
+         return userVer >= latestVersion;
+      }
+   }
+   return false;
 }
 
 Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable)
@@ -527,6 +559,8 @@ Error initialize()
    parseOptions();
    parseSessionClusters();
    parseSessionsContainerImages();
+
+   // !!! Add some code to valid extension file version
 
    if (vscode::options().enabled())
    {

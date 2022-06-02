@@ -37,6 +37,8 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
+constexpr const char* kExtensionFileVersionFileName = ".extFileVersion";
+
 struct CodeServerVersionInfo
 {
    std::string version;
@@ -95,6 +97,7 @@ std::set<std::string> sessionContainerImages();
 
 core::FilePath globalExtensionsDir();
 bool localExtensionInstalled(const core::system::User& user);
+bool extFileInstalled(const core::system::User& user);
 core::Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable);
 core::Error installLocalExtension(const core::system::User& user);
 

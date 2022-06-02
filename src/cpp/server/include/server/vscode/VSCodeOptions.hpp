@@ -48,6 +48,7 @@ public:
    const std::string& exe() const { return exe_; }
    const std::string& version() const { return version_; }
    const std::string& minExtVersion() const { return minExtVersion_; }
+   const std::string& extFileVersion() const { return extFileVersion_; }
    const std::string& args() const { return args_; }
    const std::string& userDataDir() const { return userDataDir_; }
    const std::string& vscodeSessionPath() const { return vscodeSessionPath_; }
@@ -65,6 +66,7 @@ private:
    std::string exe_;
    std::string version_;
    std::string minExtVersion_;
+   std::string extFileVersion_;
    std::string args_;
    std::string userDataDir_;
 

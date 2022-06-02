@@ -6,10 +6,11 @@ set -e
 s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
 default_ext_version=1.1.7
 
-while getopts d:lv: flag
+while getopts d:f:lv: flag
 do
     case "$${EMPTY}{flag}" in
         d) installDirectory=$${EMPTY}{OPTARG};;
+        f) ext_file_version=$${EMPTY}{OPTARG};;
         l) local=1;;
         v) ext_version=$${EMPTY}{OPTARG};
             if [[ ! "$ext_version" =~ ^([0-9]+.){2}[0-9]+$ ]]
@@ -55,8 +56,7 @@ else
       mkdir $ext_dir
    fi
 
-   if [ -z "$ext_version" ]
-   then
+   if [ -z "$ext_version" ] && [ -z "$ext_file_version" ]; then
       ext_version=$(grep 'min-ext-version' $configFile | sed 's/.*\(min-ext-version=\)\(.[^ ]*\).*/\2/')
       if [[ ! -z "$ext_version" && ! "$ext_version" =~ ^([0-9]+.){2}[0-9]+$ ]]; then
         echo "WARNING: Invalid min-ext-version: expecting three numbers separated by periods, found $ext_version. Using $default_ext_version instead."
@@ -67,7 +67,7 @@ fi
 
 echo "Starting VS Code management process..."
 
-if [ -z "$ext_version" ]; then
+if [ -z "$ext_version" ] && [ -z "$ext_file_version" ]; then
   ext_version=$default_ext_version
 fi
 # Compare installed version of code-server with the recommended version
@@ -165,11 +165,15 @@ then
    fi
 fi
 
+# read the extension config file to see if we should install any other extensions
+if test -e "$configDir/rstudio/vscode.extensions.conf"
+then
+   extFile="$configDir/rstudio/vscode.extensions.conf"
+fi
+
 # download the extension to the current user's directory
 if [[ $local -eq 1 ]]
 then
-   echo "RStudio Workbench VS Code extension $ext_version will be installed for $USER."
-
    if [ ! -z "$${EMPTY}RSTUDIO_DATA_HOME" ]; then
       userDirectory=$${EMPTY}RSTUDIO_DATA_HOME
    elif [ ! -z "$${EMPTY}XDG_DATA_HOME" ]; then
@@ -179,7 +183,7 @@ then
    fi
 
    if [ ! -d "$userDirectory" ]; then
-      echo "ERROR: Could not determine data directory for $USER. RStudio Workbench VS Code extension not installed."
+      echo "ERROR: Could not determine data directory for $USER. RStudio Workbench VS Code extension and any other requested extensions not installed."
       exit 1
    fi
 
@@ -189,19 +193,45 @@ then
       echo "$userDirectory/$subDirectory does not exist - creating..."
       mkdir $userDirectory/$subDirectory
    fi
-
-   # download the extension
-   if [ -f "$userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix" ]
-   then
-      echo -e "\nExtension already downloaded, skipping download ...\n"
-   else
-      echo -e "\nDownloading the RStudio Workbench VS Code extension ...\n"
-      curl -L "$${EMPTY}{s3_bucket}/rstudio-workbench-$ext_version.vsix" -o "$userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix"
+   
+   if [ ! -z $ext_version ]; then
+      echo "RStudio Workbench VS Code extension $ext_version will be installed for $USER."
+      # download the extension
+      if [ -f "$userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix" ]
+      then
+         echo -e "\nExtension already downloaded, skipping download ...\n"
+      else
+         echo -e "\nDownloading the RStudio Workbench VS Code extension ...\n"
+         curl -L "$${EMPTY}{s3_bucket}/rstudio-workbench-$ext_version.vsix" -o "$userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix"
+      fi
+   
+      # install the extension
+      echo "Installing the RStudio Workbench VS Code extension ..."
+      $cs_exe --install-extension $userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix
    fi
 
-   # install the extension
-   echo "Installing the RStudio Workbench VS Code extension ..."
-   $cs_exe --install-extension $userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix
+   if [ ! -z "$ext_file_version" ]; then
+      if [ -z "$extFile" ]; then
+         echo "WARNING: Could not location vscode.extensions.conf to install requested extensions..."
+      else
+         echo "Installing extensions from "$extFile"..."
+         cat "$extFile" | while read line
+         do
+            echo -e '\nRunning command "'$cs_exe' --install-extension '$line'"...\n'
+            "$cs_exe" --install-extension "$line"
+            if [ $? -ne 0 ]; then
+               update_file = "FALSE"
+            fi
+         done
+         if [ -z "$update_file" ]; then 
+            if [ -z "RS_VSCODE_EXT_FILE_VER_PATH" ]; then
+               RS_VSCODE_EXT_FILE_VER_PATH=".extFileVersion"
+            fi
+            echo "Writing new version $ext_file_version to $userDirectory/$subDirectory/$RS_VSCODE_EXT_FILE_VER_PATH..."
+            echo "$ext_file_version" > "$userDirectory"/"$subDirectory"/"$RS_VSCODE_EXT_FILE_VER_PATH"
+         fi
+      fi
+   fi
    exit 0
 fi
 
@@ -221,5 +251,14 @@ then
    # install extension
    echo "Installing the RStudio Workbench VS Code extension ..."
    "$cs_exe" --extensions-dir "$ext_dir" --install-extension "$ext_dir/rstudio-workbench-$ext_version.vsix"
+
+   if [ ! -z "$extFile" ]; then
+      echo "Installing extensions from "$extFile"..."
+      cat "$extFile" | while read line
+      do
+         echo -e '\nRunning command "'$cs_exe' --extensions-dir '$ext_dir' --install-extension '$line'"...\n'
+         "$cs_exe" --extensions-dir "$ext_dir" --install-extension "$line"
+      done
+   fi
    exit 0
 fi

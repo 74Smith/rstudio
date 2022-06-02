@@ -72,6 +72,7 @@
 #include "ServerJobLauncherParams.hpp"
 #include "ServerSessionRpc.hpp"
 #include "ServerPAMAuthOverlay.hpp"
+#include "server/vscode/VSCodeOptions.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1429,12 +1430,19 @@ Error setProfile(const std::string& sessionUrl,
             pProfile->config.environment.push_back({kCodeServerItemUrlEnvVar, "-"});
          }
       }
-      else if (!options().verifyInstallation() &&
-               !vscode::localExtensionInstalled(user))
+      else if (!options().verifyInstallation())
       {
-         // If we're launching a vscode session without a global extensions directory, and the extension
-         // isn't installed, set this environment variable so it will be installed on session launch.
-         pProfile->config.environment.push_back({kVSCodeExtensionVerEnvVar, std::string(vscode::minExtVersion())});
+         if (!vscode::localExtensionInstalled(user))
+         {
+            // If we're launching a vscode session without a global extensions directory, and the extension
+            // isn't installed, set this environment variable so it will be installed on session launch.
+            pProfile->config.environment.push_back({kVSCodeExtensionVerEnvVar, std::string(vscode::minExtVersion())});
+         }
+         if (!vscode::extFileInstalled(user))
+         {
+            pProfile->config.environment.push_back({kVSCodeExtensionFileVerEnvVar, std::string(vscode::options().extFileVersion())});
+            pProfile->config.environment.push_back({kVSCodeExensionFileVerPathEnvVar, vscode::kExtensionFileVersionFileName});
+         }
       }
 
       // newer versions of code-server require the PASSWORD or HASHED_PASSWORD environment variable to be
