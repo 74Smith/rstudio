@@ -471,7 +471,7 @@ void getUserLicensingLimits(boost::shared_ptr<core::http::AsyncConnection> pConn
        limits["maxUsers"] = maxUsers;
        limits["maxSessions"] = maxSessions;
        limits["currentSessions"] = sessions.size();
-       limits["currentUsers"] = auth::handler::overlay::getActiveUserCount();
+       limits["currentUsers"] = auth::handler::getActiveUserCount();
 
        json::JsonRpcResponse response;
        response.setResult(limits);
@@ -502,7 +502,7 @@ void getNamedUsers(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 
 void getAllUsers(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   json::Array users = auth::handler::overlay::getAllUsers();
+   json::Array users = auth::handler::getAllUsers();
 
    json::JsonRpcResponse response;
    response.setResult(users);
@@ -605,7 +605,7 @@ void setAdmin(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 
 void addUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   doAdminAction(pConnection, auth::handler::overlay::addUser);
+   doAdminAction(pConnection, auth::handler::addUser);
 }
 
 void applyLicenseWarning(r_util::SessionLaunchProfile& profile)
