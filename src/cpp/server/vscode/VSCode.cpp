@@ -229,25 +229,12 @@ bool extFileInstalled(const core::system::User& user)
    {
       FilePath path = dir.completePath(kExtensionFileVersionFileName);
       std::string currentVersion = core::file_utils::readFile(path);
-      if (currentVersion == "auto" || currentVersion == "auto\n")
+      if (currentVersion == "auto" || options().extFileVersion() == "auto")
          return false;
 
       Version userVer(currentVersion);
-      if (options().extFileVersion() == "auto" || options().extFileVersion() == "auto\n")
-      {
-         Error error = core::writeStringToFile(path, options().extFileVersion(), string_utils::LineEndingNative);
-         if (error)
-         {
-            LOG_ERROR_MESSAGE("Could not update Local VS Code Extension file version");
-            LOG_ERROR(error);
-         }
-         return false;
-      }
-      else
-      {
-         Version latestVersion(options().extFileVersion());
-         return userVer >= latestVersion;
-      }
+      Version latestVersion(options().extFileVersion());
+      return Version(currentVersion) >= Version(options().extFileVersion());
    }
    return false;
 }

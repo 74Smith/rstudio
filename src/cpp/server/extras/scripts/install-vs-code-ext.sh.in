@@ -211,9 +211,8 @@ then
    fi
 
    if [ ! -z "$ext_file_version" ]; then
-      if [ -z "$extFile" ]; then
-         echo "WARNING: Could not location vscode.extensions.conf to install requested extensions..."
-      else
+      # we don't throw an error here if the file doesn't exist because it's not required
+      if [ ! -z "$extFile" ]; then
          echo "Installing extensions from "$extFile"..."
          cat "$extFile" | while read line
          do
@@ -223,7 +222,7 @@ then
                update_file = "FALSE"
             fi
          done
-         if [ -z "$update_file" ]; then 
+         if [ -z "$update_file" ] && [ "$ext_file_version" != "auto" ]; then 
             if [ -z "RS_VSCODE_EXT_FILE_VER_PATH" ]; then
                RS_VSCODE_EXT_FILE_VER_PATH=".extFileVersion"
             fi

@@ -1440,6 +1440,8 @@ Error setProfile(const std::string& sessionUrl,
          }
          if (!vscode::extFileInstalled(user))
          {
+            // If we're launching a vscode session without a global extensions directory,
+            // and we may need to install extensions from vscode.extensions.conf, update these environment variables
             pProfile->config.environment.push_back({kVSCodeExtensionFileVerEnvVar, std::string(vscode::options().extFileVersion())});
             pProfile->config.environment.push_back({kVSCodeExensionFileVerPathEnvVar, vscode::kExtensionFileVersionFileName});
          }
