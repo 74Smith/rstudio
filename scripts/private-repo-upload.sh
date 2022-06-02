@@ -15,14 +15,15 @@ fi
 
 AWS_S3_PREFIX="https://s3.amazonaws.com/rstudio-ide-build/"
 
-# RSTUDIO_DESKTOP_SUFFIX and RSTUDIO_REPO shoud be the same lentgh, and order
+# RSTUDIO_DESKTOP_SUFFIX and RSTUDIO_REPO shoud be the same length, and order
 # matters. The first lists the binary to download, and the second lists the
-# repo to upload to. For 2022.02.02, ubuntu18 and ubuntu20 use the same binary
-# which is why we download the bionic binary twice in the first list, and then
-# upload it to 2 different repos in the second list.
+# repo to upload to. For 2022.02.02, debian10, ubuntu18 and ubuntu20 use the same binary
+# which is why we download the bionic binary 3x in the first list, and then
+# upload it to 3 different repos in the second list.
 #
 # This may need to be tweaked each release as we add/drop/change binary/OS support
 RSTUDIO_DESKTOP_SUFFIX=(
+  "desktop/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
   "desktop/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
   "desktop/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
   "desktop/jammy/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
@@ -31,6 +32,7 @@ RSTUDIO_DESKTOP_SUFFIX=(
 )
 
 RSTUDIO_REPO=(
+  "rstudio/beta/debian/buster"
   "rstudio/beta/ubuntu/bionic"
   "rstudio/beta/ubuntu/focal"
   "rstudio/beta/ubuntu/jammy"
@@ -42,13 +44,17 @@ len=${#RSTUDIO_DESKTOP_SUFFIX[@]}
 
 for (( i=0; i<$len; i++ ));
 do
+  # Use the entry to get the downloaded filename
   ENTRY=${RSTUDIO_DESKTOP_SUFFIX[$i]}
   FILENAME=$( echo $AWS_S3_PREFIX$ENTRY | sed 's|.*/||')
+  # determine repo type (RPM or DEB)
   TYPE=$( echo $ENTRY | sed 's/.*\.//' )
 
+  # Remove any potential conflicting files and download
   rm -rf rstudio*.*
   wget $AWS_S3_PREFIX$ENTRY
 
+  # Upload to the repository if wget actually downloaded something
   if test -f "$FILENAME"; then
     cloudsmith push $TYPE --verbose $DRY_RUN_FLAG ${RSTUDIO_REPO[$i]} $FILENAME
   else

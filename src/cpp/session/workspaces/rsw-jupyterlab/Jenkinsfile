@@ -117,13 +117,13 @@ pipeline {
         dir(srcDir) {
           sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${extVersion}-py3-none-any.whl ."
           sh "aws s3 cp s3://rstudio-ide-build/rsw-jupyterlab/jupyterlab_rsw-${extVersion}.tar.gz ."
-          sh """twine upload \ 
+          sh """twine upload \
              --verbose \
              -u ${PYPI_CREDS_USR} \
              -p ${PYPI_CREDS_PSW} \
              jupyterlab_rsw-${extVersion}-py3-none-any.whl \
              jupyterlab_rsw-${extVersion}.tar.gz \
-             """  
+             """
         }
       }
     }
