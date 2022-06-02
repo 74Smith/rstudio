@@ -273,4 +273,3 @@ void trackActiveSessionCount(const FilePath& rootStoragePath,
 } // namespace r_util
 } // namespace core
 } // namespace rstudio
-src/cpp/core/r_util/RActiveSessions.cpp
