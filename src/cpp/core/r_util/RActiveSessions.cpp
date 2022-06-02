@@ -132,7 +132,9 @@ Error ActiveSessions::create(const std::string& project,
       initialMetadata[ActiveSession::kLaunchParameters] = launchParams.writeFormatted();
       initialMetadata[ActiveSession::kLabel] = launchParams.getObject()["name"].getString();
    }
+
    storage_->initSessionProperties(id, initialMetadata);
+
 
    // return the id if requested
    if (pId != nullptr)
