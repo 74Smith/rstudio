@@ -127,6 +127,11 @@ Error ActiveSessions::create(const std::string& project,
    if (editor == kWorkbenchRStudio)
       initialMetadata[ActiveSession::kLastResumed] = isoTime;
 
+   if (launchParams.isObject())
+   {
+      initialMetadata[ActiveSession::kLaunchParameters] = launchParams.writeFormatted();
+      initialMetadata[ActiveSession::kLabel] = launchParams.getObject()["name"].getString();
+   }
    storage_->initSessionProperties(id, initialMetadata);
 
    // return the id if requested
@@ -266,3 +271,4 @@ void trackActiveSessionCount(const FilePath& rootStoragePath,
 } // namespace r_util
 } // namespace core
 } // namespace rstudio
+src/cpp/core/r_util/RActiveSessions.cpp
