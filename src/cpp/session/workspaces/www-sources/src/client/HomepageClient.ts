@@ -695,6 +695,8 @@ export default class HomepageClient extends EventTarget {
             navigate(session.url, true);
           }, AUTO_JOIN_TRAN_DELAY);
           return;
+        } else if (session.activity_state === 'failed') {
+          this.setPendingAutoJoin(null);
         }
       }
     }

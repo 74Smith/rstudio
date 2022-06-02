@@ -275,7 +275,7 @@ test('test that an alert appears for the abnormal exits model', done => {
 
     try {
       expect(alert).not.toBeNull();
-      expect(alert?.textContent?.toLowerCase()).toContain('a job exited abnormally at');
+      expect(alert?.textContent?.toLowerCase()).toContain('1 session exited abnormally at');
 
       // check that sending to local storage works properly
       expect(localStorage.getItem('abnormal-exits')).toBeNull();

@@ -39,8 +39,6 @@ export function AbnormalExitsAlertAction({
 
   const [ visible, setVisible ] = useState(false);
 
-  const jobText = jobs.length > 1 ? 'Jobs' : 'Job';
-
   return (
     <div>
       <button 
@@ -49,10 +47,10 @@ export function AbnormalExitsAlertAction({
           setVisible(true);
         } }
       >
-        { `View ${jobs.length} ${jobText}` }
+        View
       </button>
       <AbnormalExits
-        title={ `${jobs.length} Abnormally-exited ${jobText}` }
+        title={ `${jobs.length} Abnormal Exits` }
         jobs={ jobs }
         visible={ visible }
         client={ client }
@@ -67,12 +65,37 @@ export function AbnormalExitsAlertAction({
 export function showAbnormalExitsAlert(client: HomepageClient, jobs: IJob[]) {
   if (jobs.length) {
     // jobs have already been sorted, so the first is the most recent and the last is the oldest
+    // split the jobs into workbench jobs vs session jobs
+    // RSession jobs have a tag that is 'rstudio-r-session'
+
+    const sessionJobs: IJob[] = []; 
+    const workbenchJobs: IJob[] = []; 
+
+    for (const job of jobs) {
+      job.tags.includes('rstudio-r-session') ? sessionJobs.push(job) : workbenchJobs.push(job);
+    }
+
     const startDate = new Date(jobs[jobs.length - 1].lastUpdateTime);
     const endDate = new Date(jobs[0].submissionTime);
     const startTime = `${startDate.toLocaleDateString()}, ${startDate.toLocaleTimeString()}`;
     const endTime = `${endDate.toLocaleDateString()}, ${endDate.toLocaleTimeString()}`;
+
     const plural = jobs.length > 1;
-    const description = `${plural ? jobs.length + ' jobs' : 'A job'} exited abnormally`
+
+    let description = '';
+
+    if (sessionJobs.length) {
+      const sessionPlural = sessionJobs.length > 1;
+      description += `${sessionJobs.length} ${sessionPlural ? 'Sessions' : 'Session'}`;
+    }
+
+    if (workbenchJobs.length) {
+      const workbenchPlural = workbenchJobs.length > 1;
+      if (description) { description += ' and '; }
+      description += `${workbenchJobs.length} ${workbenchPlural ? 'Workbench Jobs' : 'Workbench Job'}`;
+    }
+
+    description += ' exited abnormally'
     + (plural ? ` between\n${startTime} and\n ${endTime}.` : ` at\n${startTime}`);
     alert({
       title: `Abnormal ${plural ? 'Exits' : 'Exit'} Found`, 
