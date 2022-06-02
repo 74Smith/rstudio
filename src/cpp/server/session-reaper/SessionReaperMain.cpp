@@ -398,3 +398,4 @@ int main(int argc, char * const argv[])
    FileLock::cleanUp();
    return EXIT_FAILURE;
 }
+
