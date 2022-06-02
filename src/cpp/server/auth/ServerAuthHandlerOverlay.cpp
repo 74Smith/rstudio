@@ -557,6 +557,11 @@ bool isUserAdmin(const std::string& username)
    return static_cast<bool>(isAdmin);
 }
 
+bool isUserLocked(bool lockedColumn)
+{
+   return lockedColumn;
+}
+
 Error setAdmin(rstudio_boost::asio::io_service &ioService,
                const std::string& username,
                bool isAdmin)
