@@ -9,7 +9,7 @@ Configuration of the Jupyter feature is handled via the config file `/etc/rstudi
 **/etc/rstudio/jupyter.conf**
 
 | Config Option                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Default Value                                   |     |
-|----------------|-------------------------|----------------|----------------|
+|-----------------|-----------------------|-----------------|-----------------|
 | labs-enabled                    | Enables launching of JupyterLab sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 0 (disabled)                                    |     |
 | notebooks-enabled               | Enabled launching of Jupyter Notebook sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                | 0 (disabled)                                    |     |
 | jupyter-exe                     | Path to the Jupyter executable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | /usr/local/bin/jupyter                          |     |
@@ -115,6 +115,10 @@ The JupyterLab extension can be installed using `pip`, but it must be installed 
 If a user launches a JupyterLab Session without the extension installed, RStudio Workbench will attempt to install the extension while launching the session. In the most common scenario, the user will not have write access to the Python environment, and the extension will only be installed for that individual user. To perform this install, RStudio Workbench must be able to access [www.pypi.org](https://pypi.org/). To provide the best user experience, it is recommended that an admin pre-installs the RStudio Workbench JupyterLab extension before users run JupyterLab sessions.
 
 To read more about the extension and check the latest available version number, visit <https://pypi.org/project/jupyterlab-rsw/>.
+
+::: callout-note
+If the extension hasn't been installed when the user launches a session, they can install it themselves using the same pip command. However, the install will not fully complete until they launch their next JupyterLab session. When the extension is installed within an active JupyterLab session, only its frontend components are installed for that session and server proxying will not work properly.
+:::
 
 ### Adding Python Environments to Jupyter
 
