@@ -73,7 +73,7 @@ bool Options::supportsDriversLicensing() const
 
 bool Options::supportsProjectSharing() const
 {
-   return false;
+   return projectSharingEnabled() && programMode() == kSessionProgramModeServer;
 }
 
 } // namespace session
