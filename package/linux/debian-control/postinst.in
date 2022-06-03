@@ -37,6 +37,10 @@ if ! test -f /etc/rstudio/r-versions
 then
   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/r-versions /etc/rstudio/
 fi
+if ! test -f /etc/rstudio/vscode.extensions.conf
+then
+  cp ${CMAKE_INSTALL_PREFIX}/extras/conf/vscode.extensions.conf /etc/rstudio/
+fi
 if ! test -f /etc/rstudio/launcher.conf
 then
   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/launcher.conf /etc/rstudio/
