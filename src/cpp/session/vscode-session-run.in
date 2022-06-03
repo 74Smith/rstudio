@@ -25,15 +25,15 @@ fi
 VSCODE_ARGS="$${EMPTY}{@//\\/\\\\}"
 
 # install extension
-if [ ! -z "$RS_VSCODE_EXT_VERSION" ] || [ ! -z "$RS_VSCODE_EXT_FILE_VERSION" ]
+if [ ! -z "$RS_VSCODE_EXT_VERSION" ] || [ $RS_VSCODE_USER_EXT -eq 1 ]
 then
    if [ -f /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh ]
    then
       if [ ! -z "$RS_VSCODE_EXT_VERSION" ]; then
          args="-v $RS_VSCODE_EXT_VERSION"
       fi
-      if [ ! -z "$RS_VSCODE_EXT_FILE_VERSION" ]; then
-         args=$args" -f $RS_VSCODE_EXT_FILE_VERSION"
+      if [ ! -z "$RS_VSCODE_USER_EXT" ]; then
+         args=$args" -f"
       fi
       /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh -l $args
    else

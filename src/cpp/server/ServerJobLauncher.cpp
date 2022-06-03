@@ -72,7 +72,6 @@
 #include "ServerJobLauncherParams.hpp"
 #include "ServerSessionRpc.hpp"
 #include "ServerPAMAuthOverlay.hpp"
-#include "server/vscode/VSCodeOptions.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1432,18 +1431,15 @@ Error setProfile(const std::string& sessionUrl,
       }
       else if (!options().verifyInstallation())
       {
+         // This tells vscode-session-run to install extensions from 
+         // vscode.extensions.conf if it exists
+         pProfile->config.environment.push_back({kVSCodeUserExtensionConfigEnvVar, "1"});
+
          if (!vscode::localExtensionInstalled(user))
          {
-            // If we're launching a vscode session without a global extensions directory, and the extension
-            // isn't installed, set this environment variable so it will be installed on session launch.
-            pProfile->config.environment.push_back({kVSCodeExtensionVerEnvVar, std::string(vscode::minExtVersion())});
-         }
-         if (!vscode::extFileInstalled(user))
-         {
-            // If we're launching a vscode session without a global extensions directory,
-            // and we may need to install extensions from vscode.extensions.conf, update these environment variables
-            pProfile->config.environment.push_back({kVSCodeExtensionFileVerEnvVar, std::string(vscode::options().extFileVersion())});
-            pProfile->config.environment.push_back({kVSCodeExensionFileVerPathEnvVar, vscode::kExtensionFileVersionFileName});
+             // This tells vscode-session-run the RSW extension needs to be installed
+            pProfile->config.environment.push_back({kVSCodeExtensionVerEnvVar,
+               std::string(vscode::minExtVersion())});
          }
       }
 

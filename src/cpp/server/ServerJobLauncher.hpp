@@ -35,8 +35,7 @@ constexpr const char* kServerUrlEnvVar = "RS_SERVER_URL";
 // VS Code session environment variables
 constexpr const char* kHomeUrlEnvVar = "RS_HOME_URL";
 constexpr const char* kVSCodeExtensionVerEnvVar = "RS_VSCODE_EXT_VERSION";
-constexpr const char* kVSCodeExtensionFileVerEnvVar = "RS_VSCODE_EXT_FILE_VERSION";
-constexpr const char* kVSCodeExensionFileVerPathEnvVar = "RS_VSCODE_EXT_FILE_VER_PATH";
+constexpr const char* kVSCodeUserExtensionConfigEnvVar = "RS_VSCODE_USER_EXT";
 
 // VS Code environment variables that correspond to code-server variables
 // These names must match the variables used by code-server exactly

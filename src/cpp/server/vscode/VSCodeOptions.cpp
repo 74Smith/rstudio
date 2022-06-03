@@ -52,9 +52,6 @@ ProgramStatus Options::read()
      ("min-ext-version",
       value<std::string>(&minExtVersion_)->default_value("auto"),
       "version of RStudio Workbench extension")
-     ("ext-file-version",
-      value<std::string>(&extFileVersion_)->default_value("auto"),
-      "version of vscode.extensions.conf")
      ("args",
       value<std::string>(&args_)->default_value("--host=0.0.0.0"),
       "additional arguments passed to executable")

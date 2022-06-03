@@ -34,8 +34,6 @@
 #include <session/SessionConstants.hpp>
 
 #include "../ServerJobLauncher.hpp"
-#include "core/FileSerializer.hpp"
-#include "core/StringUtils.hpp"
 
 #include <boost/algorithm/string.hpp>
 
@@ -220,23 +218,6 @@ bool localExtensionInstalled(const core::system::User& user)
 {
    FilePath dir = localExtensionsDir(user);
    return dir.exists() && dir.completePath(extensionDownloadName()).exists();
-}
-
-bool extFileInstalled(const core::system::User& user)
-{
-   FilePath dir = localExtensionsDir(user);
-   if (dir.exists() && dir.completePath(kExtensionFileVersionFileName).exists())
-   {
-      FilePath path = dir.completePath(kExtensionFileVersionFileName);
-      std::string currentVersion = core::file_utils::readFile(path);
-      if (currentVersion == "auto" || options().extFileVersion() == "auto")
-         return false;
-
-      Version userVer(currentVersion);
-      Version latestVersion(options().extFileVersion());
-      return Version(currentVersion) >= Version(options().extFileVersion());
-   }
-   return false;
 }
 
 Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable)
@@ -546,8 +527,6 @@ Error initialize()
    parseOptions();
    parseSessionClusters();
    parseSessionsContainerImages();
-
-   // !!! Add some code to valid extension file version
 
    if (vscode::options().enabled())
    {

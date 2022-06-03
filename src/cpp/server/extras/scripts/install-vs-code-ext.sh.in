@@ -6,11 +6,11 @@ set -e
 s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
 default_ext_version=1.1.7
 
-while getopts d:f:lv: flag
+while getopts d:flv: flag
 do
     case "$${EMPTY}{flag}" in
         d) installDirectory=$${EMPTY}{OPTARG};;
-        f) ext_file_version=$${EMPTY}{OPTARG};;
+        f) install_ext_file=1;;
         l) local=1;;
         v) ext_version=$${EMPTY}{OPTARG};
             if [[ ! "$ext_version" =~ ^([0-9]+.){2}[0-9]+$ ]]
@@ -56,7 +56,7 @@ else
       mkdir $ext_dir
    fi
 
-   if [ -z "$ext_version" ] && [ -z "$ext_file_version" ]; then
+   if [ -z "$ext_version" ] && [ $install_ext_file -ne 1 ]; then
       ext_version=$(grep 'min-ext-version' $configFile | sed 's/.*\(min-ext-version=\)\(.[^ ]*\).*/\2/')
       if [[ ! -z "$ext_version" && ! "$ext_version" =~ ^([0-9]+.){2}[0-9]+$ ]]; then
         echo "WARNING: Invalid min-ext-version: expecting three numbers separated by periods, found $ext_version. Using $default_ext_version instead."
@@ -67,7 +67,7 @@ fi
 
 echo "Starting VS Code management process..."
 
-if [ -z "$ext_version" ] && [ -z "$ext_file_version" ]; then
+if [ -z "$ext_version" ] && [ $install_ext_file -ne 1 ]; then
   ext_version=$default_ext_version
 fi
 # Compare installed version of code-server with the recommended version
@@ -210,7 +210,7 @@ then
       $cs_exe --install-extension $userDirectory/$subDirectory/rstudio-workbench-$ext_version.vsix
    fi
 
-   if [ ! -z "$ext_file_version" ]; then
+   if [ $install_ext_file -eq 1 ]; then
       # we don't throw an error here if the file doesn't exist because it's not required
       if [ ! -z "$extFile" ]; then
          echo "Installing extensions from "$extFile"..."
@@ -218,17 +218,7 @@ then
          do
             echo -e '\nRunning command "'$cs_exe' --install-extension '$line'"...\n'
             "$cs_exe" --install-extension "$line"
-            if [ $? -ne 0 ]; then
-               update_file = "FALSE"
-            fi
          done
-         if [ -z "$update_file" ] && [ "$ext_file_version" != "auto" ]; then 
-            if [ -z "RS_VSCODE_EXT_FILE_VER_PATH" ]; then
-               RS_VSCODE_EXT_FILE_VER_PATH=".extFileVersion"
-            fi
-            echo "Writing new version $ext_file_version to $userDirectory/$subDirectory/$RS_VSCODE_EXT_FILE_VER_PATH..."
-            echo "$ext_file_version" > "$userDirectory"/"$subDirectory"/"$RS_VSCODE_EXT_FILE_VER_PATH"
-         fi
       fi
    fi
    exit 0
