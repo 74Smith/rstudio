@@ -732,7 +732,7 @@ Error resetJobs(const json::JsonRpcRequest& /*request*/,
    LOCK_MUTEX(s_mutex)
    {
       s_launcherJobs.clear();
-      jobs::removeAllLauncherJobs();
+      jobs::removeAllWorkbenchJobs();
    }
    END_LOCK_MUTEX
 
