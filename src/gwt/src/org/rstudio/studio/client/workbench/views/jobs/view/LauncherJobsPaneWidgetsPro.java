@@ -68,7 +68,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
 
       commandBinder.bind(commands, this);
       
-      toolbar_ = new Toolbar("Launcher Jobs Tab");
+      toolbar_ = new Toolbar("Workbench Jobs Tab");
       allJobs_ = new ToolbarButton(
             ToolbarButton.NoText,
             "Show all jobs",
@@ -79,7 +79,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
                JobConstants.JOB_TYPE_LAUNCHER, false, true));
       });
       
-      allJobs_.setTitle("View all launcher jobs");
+      allJobs_.setTitle("View all Workbench jobs");
       installMainToolbar();
 
       serverSelectionMenu_.addCheckedItemChangedHandler(server -> {
