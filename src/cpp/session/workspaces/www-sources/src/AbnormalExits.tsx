@@ -50,7 +50,7 @@ export function AbnormalExitsAlertAction({
         View
       </button>
       <AbnormalExits
-        title={ `${jobs.length} Abnormal Exits` }
+        title={ `${jobs.length} Abnormal ${jobs.length > 1 ? 'Exits' : 'Exit'}` }
         jobs={ jobs }
         visible={ visible }
         client={ client }
