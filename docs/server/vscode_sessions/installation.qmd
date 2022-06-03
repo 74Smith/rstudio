@@ -52,28 +52,44 @@ If using a global extensions directory, the `install-vs-code-ext` script can be 
 
 If allowing user extension directories, and the requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session. When running RStudio Workbench behind a proxy, the `HTTPS_PROXY` variable must be set to the hostname or IP address of the proxy server during this installation; this can be configured by setting the variable in the [Launcher Environment](../job_launcher/configuration.qmd#launcher-environment).
 
-### Installing VS Code Extensions
+### Pre-Installing VS Code Extensions
 
-Administrators can configure a list of extensions that will be installed for all users by creating a `vscode.extensions.conf` file. The file should only contain extensions and each extension should be on its own line. If the extension is to be installed from www.open-vsx.org, the line should include the full extension ID, including the publisher. For example, to install the latest version of the Quarto extension and version 2.3.8 of the R extension, include the following lines in `vscode.extensions.conf`:
+#### Admin Configuration
+
+Administrators can configure a list of extensions that will be installed for all users by creating a `vscode.extensions.conf` file. The file should contain a list of extensions with each extension on its own line. If the extension is to be installed from [Open VSX](www.open-vsx.org), the line should include the full extension ID, including the publisher. For example, to install the latest version of the Quarto extension and version 2.3.8 of the R extension from Open VSX, include the following lines in `vscode.extensions.conf`:
 
     quarto.quarto
     Ikuyadeu.r@2.3.8
 
-Alternatively, paths to local extension files (`.vsix`) can be included. The extension file must exist at the location where the session is launched, which may different from where RStudio Workbench is installed.
+Alternatively, paths to local extension files (`.vsix`) can be included:
 
     /opt/code-server/company-extensions/company-extension-1.0.1.vsix
 
-Each line of the file is passed directly to code-server's install extension command. Any argument or format accepted by this command can be included. To test out your command, you can run the following (omitting `--extensions-dir` if not using a global extensions directory):
+::: callout-note
+If the default configuration is being used allowing users to install extensions, these extension files must exist at the location where the session is launched, which may differ from where RStudio Workbench is installed.
+:::
+
+Each line of the file is passed directly to code-server's install extension command allowing any argument or format accepted by this command can be included. To test out your command, you can run the following (omitting `--extensions-dir` if not using a global extensions directory):
 
     code-server --extension-dir=/opt/code-server/extensions --install-extension <test-line>
 
-Extensions being installed from Open VSX, will not be re-installed unless they are passed with the `--force` argument.
-
-Extensions passed as local paths will be re-installed each time the installation is attempted. Environments configured to install extensions in this way, without a global extensions directory, will likely want to version their extensions file to prevent lengthy load times in their user's VS Code Sessions.
+#### Installation
 
 If configured with a global extensions directory, the admin must run `rstudio-server install-vs-code-ext` to install the extensions from `vscode.extensions.conf`.
 
-If users are managing their own extensions, RStudio Workbench will install the extension list when a user launches VS Code sessions.
+If users are managing their own extensions, RStudio Workbench will install the extension list when a user launches VS Code sessions. Depending on the network speed and number of extensions, this could cause delays in the sessions load time.
+
+Extensions being installed from Open VSX will not be re-installed unless they are passed the `--force` argument in `vscode.extensions.conf`. However, extensions installed from a local copy will be re-installed each time the installation is attempted. Environments configured to install extensions in this way, and that do not use a global extensions directory, will likely want to version their extensions file to prevent lengthy load times in their user's VS Code Sessions.
+
+#### Extension File Versions
+
+To version the extension file, set `ext-file-version` in `vscode.conf` . The version must consist of three components, representing major, minor, and patch, separated by a `.`, `_`, or `-`. Once this version of the extensions file has been run for this user, it will not be attempted again until the `ext-file-version` in incremented. To keep these versions straightforward, it is recommend that you use the date or increment by 1 with each version. If the `ext-file-version` setting is removed from `vscode.conf`, RStudio Workbench will return to attempting to install the extensions with each session launch.
+
+Your entry in `vscode.conf` may look like the following:
+
+    ext-file-version=1.0.0
+
+    ext-file-version=2022.06.0
 
 ### Manual Installation
 
@@ -140,7 +156,7 @@ wget https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-${RSW_EXT_V
 Installing the extension manually when a global installation directory is not in use will require you to repeat the operation for every user.
 :::
 
-#### Manually Installing Language Extensions
+#### Manually Installing Extensions
 
 When VS Code sessions are configured with a global extensions directory, users without write access to this directory will not be able to install extensions and the extensions marketplace will be disabled. Otherwise, users are able to manage their own extensions, and installs must be performed on a per user basis by the user. There are three ways in which extensions can be installed:
 

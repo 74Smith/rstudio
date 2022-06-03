@@ -23,10 +23,10 @@ VS Code sessions are intended to be used with the RStudio Workbench VS Code exte
 
 ### Additional VS Code Extensions
 
-In addition to the RStudio Workbench VS Code extension, users will likely want to install other VS Code extensions to aid in their development experience. VS Code extensions offer a variety of additional functionality such as additional languages, debuggers, themes, and tools to the environment to support the development workflow.
+In addition to the RStudio Workbench VS Code extension, there are a variety of VS Code extensions that can improve the user's development environment. Extensions offer a variety of additional functionality such as additional languages, debuggers, themes, and tools to support the development workflow.
 
-Normally extensions are managed by a user who installs them through an extension marketplace onto their desktop. For RStudio Workbench, you need to decide if users will be able to install extensions individually themselves, or if you will provide a global installation of extensions. User installation of extensions provides the most flexibility and is consistent with a user's desktop experience. However, if RStudio Workbench will be in a restricted or airgapped network, admins may need to install extensions globally for users.
+Normally extensions are managed by a user who installs them through an extension marketplace onto their desktop. For RStudio Workbench, you need to decide if users will be able to install extensions themselves, or if you will provide a global installation of extensions. User installation of extensions provides the most flexibility and is consistent with a user's VS Code desktop experience. However, if RStudio Workbench will be in a restricted or airgapped network, admins may need to install extensions globally for users.
 
 The default configuration will allow users to manage their own extensions. If a global installation directory is desired it can be configured using the VS Code install script or through the VS Code configuration file. See [General Installation](./installation.qmd#General%20Installation) for details.
 
-Regardless of the extension installation directory, administrators can configure a list of extensions that should be pre-installed for all users. See [Installing VS Code Extensions](./installation.qmd#Installing VS Code Extensions).
+Regardless of the extension installation directory, administrators can configure a list of extensions that should be installed for all users. See [Pre-Installing VS Code Extensions](./installation.qmd#pre-installing-vs-code-extensions).
