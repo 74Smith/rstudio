@@ -66,7 +66,7 @@ Alternatively, paths to local extension files (`.vsix`) can be included:
     /opt/code-server/company-extensions/company-extension-1.0.1.vsix
 
 ::: callout-note
-These extension files must exist at the location where the session is launched, which may differ from where RStudio Workbench is installed (such as in Kubernetes and Slurm environments).
+These extension files must exist on the node where the session is launched, which may differ from where RStudio Workbench is installed (such as in Kubernetes and Slurm environments).
 :::
 
 Each line of the file is passed directly to code-server's install extension command allowing any argument or format accepted by this command to be included. To test out your command, you can run the following (omitting `--extensions-dir` if not using a global extensions directory):
@@ -77,7 +77,7 @@ Each line of the file is passed directly to code-server's install extension comm
 
 If configured with a global extensions directory, the admin must run `rstudio-server install-vs-code-ext` to install the extensions from `vscode.extensions.conf`.
 
-If users are managing their own extensions, RStudio Workbench will install the extension list when a user launches VS Code sessions. Depending on the network speed and number of extensions, this could cause lead to a noticable increase in session load time.
+If users are managing their own extensions, RStudio Workbench will install the extension list when a user launches VS Code sessions. Depending on the network speed and number of extensions, this could cause lead to a noticeable increase in session load time the first time a user starts a VS Code session. 
 
 Extensions being installed from Open VSX will not be re-installed unless they are passed the `--force` argument in `vscode.extensions.conf`. However, extensions installed from a local copy will be re-installed each time the installation is attempted. If a significant number of extensions are being installed in this way, we recommend configuring your environment to use a global extension directory to prevent increased session start times.
 
