@@ -604,15 +604,14 @@ void Options::resolveRsclangPath(const FilePath& resourcePath,
 }
 #endif
 
-// This is defined in the overlay for RSERVER configs but that's not included in all desktop configs
-#ifndef RSTUDIO_SERVER
-
 bool Options::supportsProjectSharing() const
 {
+#ifdef RSTUDIO_SERVER
+   return projectSharingEnabled() && programMode() == kSessionProgramModeServer;
+#else
    return false;
-}
-
 #endif
+}
    
 } // namespace session
 } // namespace rstudio
