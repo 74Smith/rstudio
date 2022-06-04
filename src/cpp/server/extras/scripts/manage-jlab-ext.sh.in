@@ -14,8 +14,7 @@ echoInstallWarning() {
 newExtensionNotification() {
    # load and parse jupyter config file
    configDirs="$XDG_CONFIG_DIRS:/etc"
-   origIFS=$${EMPTY}IFS
-   IFS=':'; read -ra configDirList <<< "$configDirs"
+   IFS=':' read -ra configDirList <<< "$configDirs"
    for configDir in "$${EMPTY}{configDirList[@]}"
    do
       if test -e "$configDir/rstudio/jupyter.conf"
@@ -24,7 +23,6 @@ newExtensionNotification() {
          break
       fi
    done
-   IFS=$${EMPTY}origIFS
    
    # exit if Jupyter is not configured
    if [ ! -f "$configFile" ]; then
