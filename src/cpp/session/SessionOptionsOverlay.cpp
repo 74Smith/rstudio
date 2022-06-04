@@ -71,5 +71,10 @@ bool Options::supportsDriversLicensing() const
    return !allowOverlay();
 }
 
+bool Options::supportsProjectSharing() const
+{
+   return projectSharingEnabled() && programMode() == kSessionProgramModeServer;
+}
+
 } // namespace session
 } // namespace rstudio
