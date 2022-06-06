@@ -32,9 +32,11 @@ URL_ENDPOINT = 'url'
 COMMANDS_TO_SKIP: List[str] = ['^$', 'rsession', 'code-server', 'jupyterlab_rsw']
 PROC_DIR: str = '/proc/'
 ARGS_TO_SKIP: List[str] = [
-  'jupyter-lab|ipykernel_launcher|jupyter-notebook',
-  "cat\\('---vsc---'",
-  'debugpy/adapter',
+    'jupyter-lab',
+    'ipykernel_launcher',
+    'jupyter-notebook'
+    "cat\\('---vsc---'",
+    'debugpy/adapter',
 ]
 
 # constants for environment variables

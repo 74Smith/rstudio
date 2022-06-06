@@ -26,6 +26,8 @@ file(GLOB_RECURSE SERVER_HEADER_FILES "*.h*")
 
 # source files
 set(SERVER_SOURCE_FILES
+   DBActiveSessionStorage.cpp
+   DBActiveSessionsStorage.cpp
    ServerBrowser.cpp
    ServerErrorCategory.cpp
    ServerEval.cpp
@@ -387,6 +389,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
   endforeach()
 
   set(SERVER_TEST_FILES
+     DBActiveSessionStorageTests.cpp
      ServerEnvVarsTests.cpp
      jupyter/JupyterTests.cpp
      vscode/VSCodeTests.cpp

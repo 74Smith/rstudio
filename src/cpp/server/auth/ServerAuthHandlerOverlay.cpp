@@ -48,8 +48,6 @@ namespace handler {
 boost::mutex s_mutex;
 std::string s_userListUid;
 
-static constexpr unsigned int kHoursInOneYear = 365 * 24;
-
 struct User
 {
    std::string username;
@@ -319,44 +317,6 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
    return Success();
 }
 
-std::string getExpiredDateStr()
-{
-   boost::posix_time::ptime oneYearAgo = boost::posix_time::microsec_clock::universal_time() -
-         boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
-   return date_time::format(oneYearAgo, date_time::kIso8601Format);
-}
-
-Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
-                        size_t* pNumActiveUsers)
-{
-   std::string expiration = getExpiredDateStr();
-
-   size_t numActive = 0;
-   bool dataReturned = false;
-
-   std::string queryStr = "SELECT count(*) FROM licensed_users WHERE locked = false AND last_sign_in > :exp";
-   if (connection->driver() == Driver::Sqlite)
-      boost::replace_all(queryStr, "false", "0");
-
-   Query query = connection->query(queryStr)
-         .withInput(expiration)
-         .withOutput(numActive);
-
-   Error error = connection->execute(query, &dataReturned);
-   if (error)
-      return error;
-
-   if (!dataReturned)
-   {
-      return systemError(boost::system::errc::io_error,
-                         "Database returned no count of licensed users",
-                         ERROR_LOCATION);
-   }
-
-   *pNumActiveUsers = numActive;
-   return Success();
-}
-
 Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
                             const boost::shared_ptr<IConnection>& connection)
 {
@@ -448,92 +408,12 @@ Error initializeNamedUsers()
 
 namespace overlay {
 
-unsigned int getActiveUserCount()
-{
-   if (activation::users() == 0)
-      return 0;
-
-   boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
-   {
-      LOG_ERROR(systemError(boost::system::errc::timed_out,
-                            "Could not determine active user count - named user "
-                               "licensing system temporarily unavailable",
-                             ERROR_LOCATION));
-      return 0;
-   }
-
-   size_t numActiveUsers = 0;
-   Error error = getNumActiveUsers(connection, &numActiveUsers);
-   if (error)
-   {
-      error.addProperty("description", "Database error occurred while determining active users");
-      LOG_ERROR(error);
-   }
-
-   return numActiveUsers;
-}
-
-bool isUserActive(const std::string& lastSignin)
-{
-   boost::posix_time::ptime lastSigninTime;
-   date_time::parseUtcTimeFromIso8601String(lastSignin, &lastSigninTime);
-   return (boost::posix_time::microsec_clock::universal_time() - lastSigninTime <
-           boost::posix_time::time_duration(kHoursInOneYear, 0, 0));
-}
-
 json::Array getLicensedUsers()
 {
    if (activation::users() == 0)
       return json::Array();
 
    return getAllUsers();
-}
-
-json::Array getAllUsers()
-{
-   boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
-   {
-      LOG_ERROR_MESSAGE("Could not get licensed users - "
-                        "timed out while attempting to get database connection");
-      return json::Array();
-   }
-
-   Rowset rows;
-   Query query = connection->query("SELECT user_name, locked, last_sign_in, is_admin FROM licensed_users");
-   Error error = connection->execute(query, rows);
-   if (error)
-   {
-      error.addProperty("description",
-                        "Could not get licensed users due to database error");
-      LOG_ERROR(error);
-   }
-
-   json::Array licensedUsers;
-   for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
-   {
-      Row& row = *it;
-      std::string username = row.get<std::string>(0);
-      bool locked = static_cast<bool>(row.get<int>(1));
-      std::string lastSignin = row.get<std::string>(2);
-      bool isAdmin = static_cast<bool>(row.get<int>(3));
-
-      std::string status;
-      if (locked)
-         status = "Locked";
-      else
-         status = isUserActive(lastSignin) ? "Active" : "Inactive";
-
-      json::Object user;
-      user["username"] = username;
-      user["status"] = status;
-      user["isAdmin"] = isAdmin;
-
-      licensedUsers.push_back(user);
-   }
-
-   return licensedUsers;
 }
 
 Error lockUser(boost::asio::io_service& ioService,
@@ -616,7 +496,7 @@ Error unlockUser(boost::asio::io_service& ioService,
    if (error)
       return error;
 
-   if (numActiveUsers > activation::users() * 2)
+   if (numActiveUsers > getNamedUserLimit())
    {
       return systemError(boost::system::errc::operation_not_permitted,
                          "The maximum amount of users for the license has been reached. "
@@ -677,6 +557,11 @@ bool isUserAdmin(const std::string& username)
    return static_cast<bool>(isAdmin);
 }
 
+bool isUserLocked(bool lockedColumn)
+{
+   return lockedColumn;
+}
+
 Error setAdmin(rstudio_boost::asio::io_service &ioService,
                const std::string& username,
                bool isAdmin)
@@ -731,216 +616,6 @@ bool canStaySignedIn()
    return getServerBoolOption(kAuthStaySignedIn);
 }
 
-Error isUserLicensed(const std::string& username,
-                     bool isAdmin,
-                     bool* pLicensed)
-{
-   // if named user licensing is not enabled, forcibly store the user in the database
-   // this is done for administrative purposes (we still want to be able to see which users are using the product)
-   bool forceStoreUser = activation::users() == 0;
-
-   boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
-   {
-      return dbUnavailableError("Cannot check user license state", username, ERROR_LOCATION);
-   }
-
-   // check to see if the user is in the list of named users
-   boost::tuple<std::string, int, std::string> userTuple;
-   Query query = connection->query("SELECT user_name, locked, last_sign_in FROM licensed_users WHERE user_name = :user")
-         .withInput(username)
-         .withOutput(userTuple);
-
-   bool dataReturned = false;
-   Error error = connection->execute(query, &dataReturned);
-   if (error)
-      return error;
-
-   // if the user is already a named user, then they are licensed as long as they
-   // have been active within the year - otherwise, we need to attempt to reactivate
-   // them, which is only possible if we are under the active user limit
-   if (dataReturned)
-   {
-      // if the user is a locked user, they should not be allowed to sign in
-      bool locked = static_cast<bool>(userTuple.get<1>());
-      if (locked)
-      {
-         *pLicensed = false;
-         return Success();
-      }
-
-      std::string lastSignin = userTuple.get<2>();
-      bool isActive = isUserActive(lastSignin);
-      if (isActive)
-      {
-         *pLicensed = true;
-
-         error = updateLastSignin(connection, username);
-         if (error)
-         {
-            // we do not consider this update to be a hard failure, so simply log it
-            // this is because the user has to be inactive for an entire year for this
-            // to count against them, so no need to prevent them from signing in over this
-            error.addProperty("description",
-                              "Could not update last sign in time for user: " + username);
-            LOG_ERROR(error);
-         }
-
-         return Success();
-      }
-      else
-      {
-         // user is not active, meaning they haven't signed in for over a year
-         // attempt to making them active again by updating their signin time
-         // and checking to make sure this doesn't cause us to go over user limit
-         Transaction transaction(connection);
-
-         error = updateLastSignin(connection, username);
-         if (error)
-         {
-            // since we're trying to reactivate an old user, consider this a hard failure
-            // as we could not be able to enforce the user limit if we allowed this sign
-            // in to proceed
-            error.addProperty("description",
-                              "Could not reactivate user: " + username);
-            return error;
-         }
-
-         size_t numActiveUsers = 0;
-         error = getNumActiveUsers(connection, &numActiveUsers);
-         if (error)
-            return error;
-
-         if (!forceStoreUser && (numActiveUsers > activation::users() * 2))
-         {
-            // no more room for this user to be reactivated
-            *pLicensed = false;
-            return Success();
-         }
-         else
-         {
-            // there was room for this user, so let them sign in
-            transaction.commit();
-            *pLicensed = true;
-            return Success();
-         }
-      }
-   }
-   else
-   {
-      // since the user is not already a named user, we need to either make them one
-      // (by assigning them as an active user), or we've run out of spaces for the
-      // license and auth should fail
-      Transaction transaction(connection);
-
-      std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
-                                                  date_time::kIso8601Format);
-      int locked = 0;
-      Query insertQuery = connection->query("INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin) VALUES (:un, :lk, :ls, :ia)")
-            .withInput(username)
-            .withInput(locked)
-            .withInput(currentTime)
-            .withInput(static_cast<int>(isAdmin));
-
-      error = connection->execute(insertQuery);
-      if (error)
-      {
-         // if we cannot insert the user into the database, we count this as a hard failure
-         error.addProperty("description",
-                           "Could not add user to database: " + username);
-         return error;
-      }
-
-      size_t numActiveUsers = 0;
-      error = getNumActiveUsers(connection, &numActiveUsers);
-      if (error)
-         return error;
-
-      if (!forceStoreUser && (numActiveUsers > activation::users() * 2))
-      {
-         // no more space for this user, so don't let them sign in
-         *pLicensed = false;
-         return Success();
-      }
-
-      // added successfully, and there's space for the user
-      transaction.commit();
-      *pLicensed = true;
-      return Success();
-   }
-}
-
-Error addUser(rstudio_boost::asio::io_service& ioService,
-              const std::string& username,
-              bool isAdmin)
-{
-   boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
-   {
-      return dbUnavailableError("Cannot add user", username, ERROR_LOCATION);
-   }
-
-   // check if user already exists - if they do, there's nothing for us to do
-   bool exists = false;
-   Error error = userExists(connection, username, &exists);
-   if (error)
-      return error;
-
-   if (!exists)
-   {
-      // user doesn't exist - check to see if we can add them
-      bool isLicensed;
-      Error error = isUserLicensed(username, isAdmin, &isLicensed);
-      if (error)
-      {
-         return error;
-      }
-
-      if (!isLicensed)
-      {
-         return systemError(boost::system::errc::operation_canceled,
-                            "Could not add user - there are not enough free slots for this license",
-                            ERROR_LOCATION);
-      }
-
-      return Success();
-   }
-   else
-   {
-      return systemError(boost::system::errc::operation_canceled,
-                         "Could not add user - user already exists",
-                         ERROR_LOCATION);
-   }
-}
-
-Error isUserLicensed(const std::string& username,
-                     bool* pLicensed)
-{
-   Error error = isUserLicensed(username, false, pLicensed);
-   if (activation::users() == 0)
-   {
-      if (error)
-      {
-         LOG_ERROR(error);
-      }
-
-      // when named user licensing is disabled, all users can sign in
-      // there is no limit on active users, so swallow the result of
-      // the licensing check
-      *pLicensed = true;
-      return Success();
-   }
-   else
-   {
-      if (!*pLicensed)
-      {
-         LOG_WARNING_MESSAGE("User '" + username + "' is locked or there is no license available");
-      }
-      // named user licensing is in place, so forward the result
-      // of the licensing check
-      return error;
-   }
-}
 
 bool shouldShowUserLicenseWarning()
 {
@@ -966,6 +641,7 @@ bool shouldShowUserLicenseWarning()
       return false;
    }
 
+   // We want to actually return the named user limit here, not the *2 grace value.
    return numActiveUsers > activation::users();
 }
 
@@ -1007,6 +683,11 @@ std::string getUserListCookieValue()
 {
    boost::unique_lock<boost::mutex> lock(s_mutex);
    return s_userListUid;
+}
+
+unsigned int getNamedUserLimit()
+{
+   return activation::users() * 2;
 }
 
 void handleDistributedEvent(const DistributedEvent& event)

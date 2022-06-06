@@ -13,8 +13,8 @@ RStudio Workbench allows you to launch VS Code sessions from the home page via t
 Before VS Code sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher](../job_launcher/job_launcher.qmd) section.
 :::
 
-::: callout-note
-RStudio is not affiliated with Microsoft. Your usage of the open source code-server and VS Code are subject to their respective licenses: see [code-server license](https://github.com/cdr/code-server/blob/master/LICENSE.txt) and [vscode license](https://github.com/microsoft/vscode/blob/master/LICENSE.txt).
+::: {.callout-note}
+RStudio is not affiliated with Microsoft. Your usage of the open source code-server and VS Code are subject to their respective licenses: see [code-server license](https://github.com/coder/code-server/blob/main/LICENSE) and [vscode license](https://github.com/microsoft/vscode/blob/master/LICENSE.txt).
 :::
 
 ### RStudio Workbench Extension
