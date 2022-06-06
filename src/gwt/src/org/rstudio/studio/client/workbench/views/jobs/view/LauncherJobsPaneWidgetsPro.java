@@ -68,7 +68,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
 
       commandBinder.bind(commands, this);
       
-      toolbar_ = new Toolbar("Launcher Jobs Tab");
+      toolbar_ = new Toolbar("Workbench Jobs Tab");
       allJobs_ = new ToolbarButton(
             ToolbarButton.NoText,
             "Show all jobs",
@@ -79,7 +79,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
                JobConstants.JOB_TYPE_LAUNCHER, false, true));
       });
       
-      allJobs_.setTitle("View all launcher jobs");
+      allJobs_.setTitle("View all Workbench jobs");
       installMainToolbar();
 
       serverSelectionMenu_.addCheckedItemChangedHandler(server -> {
@@ -125,7 +125,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    public void installMainToolbar()
    {
       toolbar_.removeAllWidgets();
-      toolbar_.addLeftWidget(commands_.startLauncherJob().createToolbarButton());
+      toolbar_.addLeftWidget(commands_.startWorkbenchJob().createToolbarButton());
       toolbar_.addLeftSeparator();
       
       // Sort
@@ -275,7 +275,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    }
 
    @Handler
-   public void onSortLauncherJobsRecorded()
+   public void onSortWorkbenchJobsRecorded()
    {
       sortMenu_.setCurrentSort(UserPrefs.LAUNCHER_JOBS_SORT_RECORDED);
       sortButton_.setText(sortMenu_.getCurrentSortName());
@@ -283,7 +283,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    }
    
    @Handler
-   public void onSortLauncherJobsState()
+   public void onSortWorkbenchJobsState()
    {
       sortMenu_.setCurrentSort(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       sortButton_.setText(sortMenu_.getCurrentSortName());
@@ -332,7 +332,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
          {
             Desktop.getFrame().getSessionServer(sessionServer ->
             {
-               if (sessionServer.getName() == server.getName() && !session_.getSessionInfo().getLauncherJobsEnabled())
+               if (sessionServer.getName() == server.getName() && !session_.getSessionInfo().getWorkbenchJobsEnabled())
                {
                   // if we are connected to the session server and have its job pane loaded
                   // then it is possible it is not configured for running jobs, and so we
