@@ -2,8 +2,7 @@
 
 # determine the config directory
 configDirs="$XDG_CONFIG_DIRS:/etc"
-origIFS=$${EMPTY}IFS
-IFS=':'; read -ra configDirList <<< "$configDirs"
+IFS=':' read -ra configDirList <<< "$configDirs"
 for configDir in "$${EMPTY}{configDirList[@]}"
 do
    if test -e "$configDir/rstudio/jupyter.conf"
@@ -12,7 +11,6 @@ do
       break
    fi
 done
-IFS=$${EMPTY}origIFS
 
 # load jupyter-profile script
 if test -e "$configDir/rstudio/jupyter-profile"
