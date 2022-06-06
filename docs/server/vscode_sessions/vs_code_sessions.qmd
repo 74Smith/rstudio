@@ -14,7 +14,7 @@ Before VS Code sessions can be launched, the Job Launcher must be setup correctl
 :::
 
 ::: {.callout-note}
-RStudio is not affiliated with Microsoft. Your usage of the open source code-server and VS Code are subject to their respective licenses: see [code-server license](https://github.com/cdr/code-server/blob/master/LICENSE.txt) and [vscode license](https://github.com/microsoft/vscode/blob/master/LICENSE.txt).
+RStudio is not affiliated with Microsoft. Your usage of the open source code-server and VS Code are subject to their respective licenses: see [code-server license](https://github.com/coder/code-server/blob/main/LICENSE) and [vscode license](https://github.com/microsoft/vscode/blob/master/LICENSE.txt).
 :::
 
 ### RStudio Workbench Extension

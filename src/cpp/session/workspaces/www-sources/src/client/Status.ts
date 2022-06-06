@@ -29,6 +29,7 @@ export function isTransitionState(state: string) {
     'pending',
     'suspending',
     'shutting_down',
+    'destroy_pending',
     'quitting'
   ].includes(state.toLowerCase());
 }
@@ -78,6 +79,7 @@ export function sessionStatus(session: ISession): ISessionState {
     break;
   case 'shutdown':
   case 'shutting_down':
+  case 'destroy_pending':
   case 'ended':
     result.name = 'shutting_down';
     result.title = 'Shutting down';

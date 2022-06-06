@@ -603,6 +603,15 @@ void Options::resolveRsclangPath(const FilePath& resourcePath,
    resolvePath(resourcePath, pPath);
 }
 #endif
+
+bool Options::supportsProjectSharing() const
+{
+#ifdef RSTUDIO_SERVER
+   return projectSharingEnabled() && programMode() == kSessionProgramModeServer;
+#else
+   return false;
+#endif
+}
    
 } // namespace session
 } // namespace rstudio
