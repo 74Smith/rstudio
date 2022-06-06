@@ -25,14 +25,16 @@ test.describe('RStudio side bar widget tests', () => {
   });
 
   test.afterEach(async ({ page }) => {
+    await term.sendInterruptToTerminal(page);
     await cp.closeAllTabs(page);
   });
 
   test('Servers started before Proxied Servers view opened should appear in list (Shiny)', async({ page }) => {
     await cp.openNewTerminal(page);
     await term.sendTextToTerminal(page, 'cd ./resources; Rscript -e "shiny::runApp()"');
-    await page.click(s_rsSidebarIcon);
+    await page.click(s_rsSidebarIcon); // open view
     expect(await page.waitForSelector(s_shinyServer)).toBeTruthy();
+    await page.click(s_rsSidebarIcon); // close view
   });
 
 });
