@@ -34,6 +34,28 @@ elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
    JUPYTER_ARGS="$${EMPTY}{JUPYTER_ARGS} --certfile $${EMPTY}{CERT_PATH} --keyfile $${EMPTY}{KEY_PATH}"
 fi
 
+if [[ "$${EMPTY}{JUPYTER_ARGS}" == "lab"* ]]; then
+   manage_jlab_script=$(dirname $(readlink -f $0))/../extras/scripts/manage-jlab-ext.sh
+   source $${EMPTY}{manage_jlab_script}
+
+   # check if the expected version of the jupyterlab extension has been installed
+   echo "Checking if the extension $${EMPTY}{RSW_JLAB_EXT_NAME} v$${EMPTY}{RSW_JLAB_EXT_VERSION} is installed..."
+
+   if [ "$(echo $($${EMPTY}{JUPYTER_EXEC_COMMAND} labextension list 2>&1) | grep -c $${EMPTY}{RSW_JLAB_EXT_NAME}.*$${EMPTY}{RSW_JLAB_EXT_VERSION})" -lt 1 ]; then
+      # locate pip from jupyter's path
+      pip_path=$(dirname $${EMPTY}{JUPYTER_EXEC_COMMAND})/pip
+      if [ -f "$${EMPTY}{pip_path}" ]; then
+         echo "Installing the RStudio Workbench JupyterLab extension..."
+         $${EMPTY}{pip_path} install $${EMPTY}{RSW_JLAB_EXT_NAME} --verbose
+         echo "RStudio Workbench JupyterLab extension install finished."
+      else
+         echo "Could not install the RStudio Workbench JupyterLab extension - could not locate pip from Jupyter path. To manually install the extension, run 'python -m pip install jupyterlab_rsw' using the same version of python that $${EMPTY}{JUPYTER_EXEC_COMMAND} relies on"
+      fi
+   else
+      echo "..the extension has already been installed"
+   fi
+fi
+
 # run the session
 /bin/bash --login $JUPYTER_PROFILE_OPTIONS -c "$JUPYTER_EXEC_COMMAND $JUPYTER_ARGS"
 

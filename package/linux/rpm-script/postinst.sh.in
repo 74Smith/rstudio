@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # errors shouldn't cause script to exit
 set +e
@@ -223,6 +223,12 @@ fi
 
 # manage vs code extension
 $RSERVER_ADMIN_SCRIPT install-vs-code-ext
+
+# Notify admin that an RSW JupyterLab extension has been developed
+# Assuming no other functionality is added to this script, this call should be removed after
+# 2022.06 (Spotted Wakerobin) is released. 
+source ${CMAKE_INSTALL_PREFIX}/server/extras/scripts/manage-jlab-ext.sh
+newExtensionNotification
 
 # clear env variable
 POST_INSTALL_SCRIPT=""
