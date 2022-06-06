@@ -102,7 +102,7 @@ bool isSuspendable()
 
 bool workbenchJobsFeatureDisplayed()
 {
-   return modules::job_launcher::launcherJobsFeatureDisplayed();
+   return modules::job_launcher::workbenchJobsFeatureDisplayed();
 }
 
 void streamLauncherOutput(const std::string& jobId,
