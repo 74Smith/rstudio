@@ -19,7 +19,7 @@
 - The Git/SVN pane now supports creating ED25519-encrypted SSH keys by default. Newly created RSA SSH keys will now be 4096 bits instead of 2048 to increase security (#8255)
 - Read only R and C++ files (marked by "do not edit by hand") are ignored by the fuzzy file finder (#10912)
 - Linux: For compatibility with newer versions of glibc (>= 2.34), the seccomp filter sandbox is disabled. See https://chromium.googlesource.com/chromium/src/+/0e94f26e8/docs/linux_sandboxing.md#the-sandbox-1 for more details.
-- Changed "Jobs" tab in IDE to "Local Jobs"
+- Changed "Jobs" tab in IDE to "Background Jobs" (#11296)
 - The fuzzy finder shows `test_that()` calls when the search term starts with "t "
 - Calls to test_that() appear in the source file outline (#11082)
 - Windows: Update embedded libclang to 13.0.1 (#11186)
@@ -84,6 +84,7 @@
 - Change the label of the "Jobs" section on the homepage to "Workbench Jobs" to disambiguate. Likewise, change the "Launcher" pane title in the IDE to "Launcher Jobs" (rstudio-pro#3138, rstudio-pro#3453)
 - Session status information on the homepage has been upgraded! Additional information about a session's processes is easily accessible with a drop-down. Visual updates and cues help improve the user experience. Back-end updates improve the stability and responsiveness of session operations and status changes (rstudio-pro#2443)
 - Change the "Jobs" tab to "Launcher Diagnostics" in the session information pop-up to further distinguish it from various other references to "jobs." Hide the "Job Name" field, as it was confusing where it was displayed in the session information details. (rstudio-pro#3453)
+- JupyterLab Sessions are now configured to be run with the `rsw_jupyterlab` extension. If not globally installed, this will be auto-installed for users on their first JupyterLab session launch (Pro #3429)
 
 ### Deprecated / Removed
 
