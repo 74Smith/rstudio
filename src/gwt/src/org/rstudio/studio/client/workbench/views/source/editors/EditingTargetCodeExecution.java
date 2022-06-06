@@ -177,7 +177,7 @@ public class EditingTargetCodeExecution
             false);
    }
    
-   public void runSelectionAsJob(boolean isWorkbenchJob)
+   public void runSelectionAsJob(boolean useJobLauncher)
    {
       Range selectionRange = docDisplay_.getSelectionRange();
       boolean noSelection = selectionRange.isEmpty();
@@ -188,7 +188,7 @@ public class EditingTargetCodeExecution
       }
       String code = codeExtractor_.extractCode(docDisplay_, selectionRange);
       String targetPath = target_ == null ? null : target_.getPath();
-      if (isWorkbenchJob)
+      if (useJobLauncher)
          events_.fireEvent(new LauncherJobRunSelectionEvent(targetPath, code));
       else
          events_.fireEvent(new JobRunSelectionEvent(targetPath, code));

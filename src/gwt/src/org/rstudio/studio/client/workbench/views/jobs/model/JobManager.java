@@ -181,14 +181,14 @@ public class JobManager implements JobRefreshEvent.Handler,
    }
 
    @Handler
-   public void onClearBackgroundJobs()
+   public void onClearJobs()
    {
       display_.showYesNoMessage(
             GlobalDisplay.MSG_QUESTION,
-            constants_.removeCompletedBackgroundJobsCaption(),
-            constants_.removeCompletedBackgroundJobsMessage(),
+            constants_.removeCompletedLocalJobsCaption(),
+            constants_.removeCompletedLocalJobsMessage(),
             false, // include cancel
-            () ->  server_.clearBackgroundJobs(new VoidServerRequestCallback()),
+            () ->  server_.clearJobs(new VoidServerRequestCallback()),
             null,  // do nothing on No
             null,  // do nothing on Cancel
             constants_.removeJobsLabel(),
@@ -383,7 +383,7 @@ public class JobManager implements JobRefreshEvent.Handler,
 
    private void showJobLauncherDialog(FileSystemItem path, FileSystemItem workingDir, String code)
    {
-      JobLauncherDialog dialog = new JobLauncherDialog(constants_.runSelectionAsBackgroundJobCaption(),
+      JobLauncherDialog dialog = new JobLauncherDialog(constants_.runSelectionAsJobCaption(),
             JobLauncherDialog.JobSource.Selection,
             path,
             workingDir,
@@ -399,7 +399,7 @@ public class JobManager implements JobRefreshEvent.Handler,
 
    private void showJobLauncherDialog(FileSystemItem path)
    {
-      JobLauncherDialog dialog = new JobLauncherDialog(constants_.runScriptAsBackgroundJobCaption(),
+      JobLauncherDialog dialog = new JobLauncherDialog(constants_.runScriptAsLocalJobCaption(),
             JobLauncherDialog.JobSource.Script,
             path,
             spec ->

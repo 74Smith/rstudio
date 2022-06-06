@@ -70,9 +70,9 @@ bool isSuspendable()
    return true;
 }
 
-bool workbenchJobsFeatureDisplayed()
+bool launcherJobsFeatureDisplayed()
 {
-   return modules::job_launcher::workbenchJobsFeatureDisplayed();
+   return modules::job_launcher::launcherJobsFeatureDisplayed();
 }
 
 void streamLauncherOutput(const std::string& jobId, bool listening)

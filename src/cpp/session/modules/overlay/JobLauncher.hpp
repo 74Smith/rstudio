@@ -40,7 +40,7 @@ namespace job_launcher {
 // the rserver, which dispatches the distributed events to the session.
 
 // is the ad-hoc launcher job feature configured to be shown in UI
-bool workbenchJobsFeatureDisplayed();
+bool launcherJobsFeatureDisplayed();
 
 void streamOutput(const std::string& jobId,
                   bool listening);

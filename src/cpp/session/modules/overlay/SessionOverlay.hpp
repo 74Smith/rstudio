@@ -32,7 +32,7 @@ namespace overlay {
 
 bool isSuspendable();
 
-bool workbenchJobsFeatureDisplayed();
+bool launcherJobsFeatureDisplayed();
 
 void streamLauncherOutput(const std::string& jobId,
                           bool listening);

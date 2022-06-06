@@ -5240,20 +5240,20 @@ public class TextEditingTarget implements
    }
 
    @Handler
-   void onRunSelectionAsBackgroundJob()
+   void onRunSelectionAsJob()
    {
       withVisualModeSelection(() ->
       {
-         codeExecution_.runSelectionAsJob(false /*isWorkbenchJob*/);
+         codeExecution_.runSelectionAsJob(false /*useLauncher*/);
       });
    }
 
    @Handler
-   void onRunSelectionAsWorkbenchJob()
+   void onRunSelectionAsLauncherJob()
    {
       withVisualModeSelection(() ->
       {
-         codeExecution_.runSelectionAsJob(true /*isWorkbenchJob*/);
+         codeExecution_.runSelectionAsJob(true /*useLauncher*/);
       });
    }
 
@@ -6417,7 +6417,7 @@ public class TextEditingTarget implements
    }
 
    @Handler
-   public void onSourceAsWorkbenchJob()
+   public void onSourceAsLauncherJob()
    {
       saveThenExecute(null, true, () ->
       {

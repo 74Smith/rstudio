@@ -187,7 +187,7 @@ void removeAllJobs()
    s_jobs.clear();
 }
 
-void removeAllBackgroundJobs()
+void removeAllLocalJobs()
 {
    for (auto it = s_jobs.cbegin(); it != s_jobs.cend() ; )
    {
@@ -202,7 +202,7 @@ void removeAllBackgroundJobs()
    }
 }
 
-void removeAllWorkbenchJobs()
+void removeAllLauncherJobs()
 {
    for (auto it = s_jobs.cbegin(); it != s_jobs.cend() ; )
    {
@@ -216,7 +216,7 @@ void removeAllWorkbenchJobs()
    }
 }
 
-void removeCompletedBackgroundJobs()
+void removeCompletedLocalJobs()
 {
    // collect completed jobs
    std::vector<boost::shared_ptr<Job> > completed;
@@ -241,7 +241,7 @@ void endAllJobStreaming()
    }
 }
 
-bool backgroundJobsRunning()
+bool localJobsRunning()
 {
    for (auto& job: s_jobs)
    {
