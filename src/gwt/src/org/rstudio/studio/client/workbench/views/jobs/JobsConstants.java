@@ -19,47 +19,47 @@ public interface JobsConstants extends com.google.gwt.i18n.client.Messages {
     /**
      * Translated "Connect to Existing Data Sources".
      *
-     * @return translated "Background Jobs Still Running"
+     * @return translated "Local Jobs Still Running"
      */
-    @DefaultMessage("Background Jobs Still Running")
-    @Key("backgroundJobsRunningCaption")
-    String backgroundJobsRunningCaption();
+    @DefaultMessage("Local Jobs Still Running")
+    @Key("localJobsRunningCaption")
+    String localJobsRunningCaption();
 
     /**
-     * Translated "The Background Jobs tab cannot be closed while there {0}\n\nWait until all background jobs have completed.".
+     * Translated "The Jobs tab cannot be closed while there {0}\n\nWait until all local jobs have completed.".
      *
-     * @return translated "The Background Jobs tab cannot be closed while there {0}\n\nWait until all background jobs have completed."
+     * @return translated "The Jobs tab cannot be closed while there {0}\n\nWait until all local jobs have completed."
      */
-    @DefaultMessage("The Background Jobs tab cannot be closed while there {0}\\n\\nWait until all background jobs have completed.")
-    @Key("backgroundJobsRunningMessage")
-    String backgroundJobsRunningMessage(String localJobMessage);
+    @DefaultMessage("The Jobs tab cannot be closed while there {0}\\n\\nWait until all local jobs have completed.")
+    @Key("localJobsRunningMessage")
+    String localJobsRunningMessage(String localJobMessage);
 
     /**
-     * Translated "are unfinished background jobs.".
+     * Translated "are unfinished local jobs.".
      *
-     * @return translated "are unfinished background jobs."
+     * @return translated "are unfinished local jobs."
      */
-    @DefaultMessage("are unfinished background jobs.")
-    @Key("backgroundJobsUnfinished")
-    String backgroundJobsUnfinished();
+    @DefaultMessage("are unfinished local jobs.")
+    @Key("localJobsUnfinished")
+    String localJobsUnfinished();
 
     /**
-     * Translated "is an unfinished background job.".
+     * Translated "is an unfinished local job.".
      *
-     * @return translated "is an unfinished background job."
+     * @return translated "is an unfinished local job."
      */
-    @DefaultMessage("is an unfinished background job.")
-    @Key("backgroundJobUnfinished")
-    String backgroundJobUnfinished();
+    @DefaultMessage("is an unfinished local job.")
+    @Key("localJobUnfinished")
+    String localJobUnfinished();
 
     /**
-     * Translated "Background Jobs".
+     * Translated "Jobs".
      *
-     * @return translated "Background Jobs"
+     * @return translated "Jobs"
      */
-    @DefaultMessage("Background Jobs")
-    @Key("backgroundJobsTitle")
-    String backgroundJobsTitle();
+    @DefaultMessage("Jobs")
+    @Key("jobsTitle")
+    String jobsTitle();
 
     /**
      * Translated "Cannot retrieve job output".
@@ -125,22 +125,22 @@ public interface JobsConstants extends com.google.gwt.i18n.client.Messages {
     String unknownState(int state);
 
     /**
-     * Translated "Remove Completed Background Jobs".
+     * Translated "Remove Completed Local Jobs".
      *
-     * @return translated "Remove Completed Background Jobs"
+     * @return translated "Remove Completed Local Jobs"
      */
-    @DefaultMessage("Remove Completed Background Jobs")
-    @Key("removeCompletedBackgroundJobsCaption")
-    String removeCompletedBackgroundJobsCaption();
+    @DefaultMessage("Remove Completed Local Jobs")
+    @Key("removeCompletedLocalJobsCaption")
+    String removeCompletedLocalJobsCaption();
 
     /**
-     * Translated "Are you sure you want to remove completed background jobs from the list of jobs?\n\nOnce removed, background jobs cannot be recovered.".
+     * Translated "Are you sure you want to remove completed local jobs from the list of jobs?\n\nOnce removed, local jobs cannot be recovered.".
      *
-     * @return translated "Are you sure you want to remove completed background jobs from the list of jobs?\n\nOnce removed, background jobs cannot be recovered."
+     * @return translated "Are you sure you want to remove completed local jobs from the list of jobs?\n\nOnce removed, local jobs cannot be recovered."
      */
-    @DefaultMessage("Are you sure you want to remove completed background jobs from the list of jobs?\\n\\nOnce removed, background jobs cannot be recovered.")
-    @Key("removeCompletedBackgroundJobsMessage")
-    String removeCompletedBackgroundJobsMessage();
+    @DefaultMessage("Are you sure you want to remove completed local jobs from the list of jobs?\\n\\nOnce removed, local jobs cannot be recovered.")
+    @Key("removeCompletedLocalJobsMessage")
+    String removeCompletedLocalJobsMessage();
 
     /**
      * Translated "Remove jobs".
@@ -170,38 +170,38 @@ public interface JobsConstants extends com.google.gwt.i18n.client.Messages {
     String numJobsLabel(int jobs);
 
     /**
-     * Translated "Run Selection as Background Job".
+     * Translated "Run Selection as Job".
      *
-     * @return translated "Run Selection as Background Job"
+     * @return translated "Run Selection as Job"
      */
-    @DefaultMessage("Run Selection as Background Job")
-    @Key("runSelectionAsBackgroundJobCaption")
-    String runSelectionAsBackgroundJobCaption();
+    @DefaultMessage("Run Selection as Job")
+    @Key("runSelectionAsJobCaption")
+    String runSelectionAsJobCaption();
 
     /**
-     * Translated "Run Script as Background Job".
+     * Translated "Run Script as Local Job".
      *
-     * @return translated "Run Script as Background Job"
+     * @return translated "Run Script as Local Job"
      */
-    @DefaultMessage("Run Script as Background Job")
-    @Key("runScriptAsBackgroundJobCaption")
-    String runScriptAsBackgroundJobCaption();
+    @DefaultMessage("Run Script as Local Job")
+    @Key("runScriptAsLocalJobCaption")
+    String runScriptAsLocalJobCaption();
 
     /**
-     * Translated "Stop background job".
+     * Translated "Stop job".
      *
-     * @return translated "Stop background job"
+     * @return translated "Stop job"
      */
     @DefaultMessage("Stop job")
     @Key("stopJobTitle")
     String stopJobTitle();
 
     /**
-     * Translated "Select Background Job".
+     * Translated "Select Job".
      *
      * @return translated "Select Job"
      */
-    @DefaultMessage("Select Background Job")
+    @DefaultMessage("Select Job")
     @Key("selectJobText")
     String selectJobText();
 
@@ -323,30 +323,30 @@ public interface JobsConstants extends com.google.gwt.i18n.client.Messages {
     String terminateJobsCaption();
 
     /**
-     * Translated "Background Jobs Tab".
+     * Translated "Jobs Tab".
      *
-     * @return translated "Background Jobs Tab"
+     * @return translated "Jobs Tab"
      */
-    @DefaultMessage("Background Jobs Tab")
-    @Key("backgroundJobsTabLabel")
-    String backgroundJobsTabLabel();
+    @DefaultMessage("Jobs Tab")
+    @Key("jobsTabLabel")
+    String jobsTabLabel();
 
     /**
-     * Translated "View all background jobs".
+     * Translated "View all jobs".
      *
-     * @return translated "View all background jobs"
+     * @return translated "View all jobs"
      */
     @DefaultMessage("View all jobs")
     @Key("viewAllJobsTitle")
     String viewAllJobsTitle();
 
     /**
-     * Translated "Workbench Jobs".
+     * Translated "Launcher".
      *
-     * @return translated "Workbench Jobs"
+     * @return translated "Launcher"
      */
-    @DefaultMessage("Workbench Jobs")
-    @Key("workbenchJobsTitle")
-    String workbenchJobsTitle();
+    @DefaultMessage("Launcher")
+    @Key("launcherTitle")
+    String launcherTitle();
 
 }

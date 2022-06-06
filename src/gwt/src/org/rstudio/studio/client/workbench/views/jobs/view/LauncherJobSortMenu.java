@@ -29,8 +29,8 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
       pCommands_ = pCommands;
       sortOrder_ = sortOrder;
       
-      addItem(pCommands_.get().sortWorkbenchJobsRecorded().createMenuItem(false));
-      addItem(pCommands_.get().sortWorkbenchJobsState().createMenuItem(false));
+      addItem(pCommands_.get().sortLauncherJobsRecorded().createMenuItem(false));
+      addItem(pCommands_.get().sortLauncherJobsState().createMenuItem(false));
       updateCheckedCommand();
    }
    
@@ -73,13 +73,13 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
       {
          case UserPrefs.LAUNCHER_JOBS_SORT_RECORDED:
          default:
-            pCommands_.get().sortWorkbenchJobsRecorded().setChecked(true);
-            pCommands_.get().sortWorkbenchJobsState().setChecked(false);
+            pCommands_.get().sortLauncherJobsRecorded().setChecked(true);
+            pCommands_.get().sortLauncherJobsState().setChecked(false);
             break;
 
          case UserPrefs.LAUNCHER_JOBS_SORT_STATE:
-            pCommands_.get().sortWorkbenchJobsRecorded().setChecked(false);
-            pCommands_.get().sortWorkbenchJobsState().setChecked(true);
+            pCommands_.get().sortLauncherJobsRecorded().setChecked(false);
+            pCommands_.get().sortLauncherJobsState().setChecked(true);
             break;
       }
    }

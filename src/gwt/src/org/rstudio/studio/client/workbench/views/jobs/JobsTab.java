@@ -42,7 +42,7 @@ public class JobsTab extends DelayLoadWorkbenchTab<JobsPresenter>
       abstract void confirmClose(Command onConfirmed);
       
       @Handler
-      public abstract void onActivateBackgroundJobs();
+      public abstract void onActivateJobs();
    }
    
    public interface Binder extends CommandBinder<Commands, JobsTab.Shim> {}
@@ -53,7 +53,7 @@ public class JobsTab extends DelayLoadWorkbenchTab<JobsPresenter>
                         Commands commands,
                         EventBus events)
    {
-      super(constants_.backgroundJobsTitle(), shim);
+      super(constants_.jobsTitle(), shim);
       shim_ = shim;
       
       binder.bind(commands, shim);

@@ -259,8 +259,8 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
             <separator/>
             <cmd refid="executeAllCode"/>
          </menu>
-         <cmd refid="runSelectionAsWorkbenchJob"/>
-         <cmd refid="runSelectionAsBackgroundJob"/>
+         <cmd refid="runSelectionAsLauncherJob"/>
+         <cmd refid="runSelectionAsJob"/>
          <menu label="_Terminal">
             <cmd refid="sendToTerminal"/>
             <cmd refid="openNewTerminalAtEditorLocation"/>
@@ -347,8 +347,8 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
          <cmd refid="activateConnections"/>
          <cmd refid="activatePresentation2"/>
          <cmd refid="activateTutorial"/>
-         <cmd refid="activateBackgroundJobs"/>
-         <cmd refid="activateWorkbenchJobs"/>
+         <cmd refid="activateJobs"/>
+         <cmd refid="activateLauncherJobs"/>
          <menu label="Show Other _Panes">
             <cmd refid="activatePresentation"/>
             <cmd refid="activateCompilePDF"/>
@@ -505,16 +505,16 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
             <separator/>
             <cmd refid="showTerminalOptions"/>
           </menu>
-         <menu label="Background _Jobs">
+         <menu label="_Jobs">
             <cmd refid="startJob"/>
-            <cmd refid="clearBackgroundJobs"/>
+            <cmd refid="clearJobs"/>
             <separator/>
-            <cmd refid="activateBackgroundJobs"/>
+            <cmd refid="activateJobs"/>
           </menu>
-         <menu label="_Workbench Jobs">
-            <cmd refid="startWorkbenchJob"/>
+         <menu label="_Launcher">
+            <cmd refid="startLauncherJob"/>
             <separator/>
-            <cmd refid="activateWorkbenchJobs"/>
+            <cmd refid="activateLauncherJobs"/>
          </menu>
          <menu label="_Addins">
             <cmd refid="browseAddins"/>
@@ -1479,14 +1479,14 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         menuLabel="Show _Tutorial"
         windowMode="main"/>
 
-   <cmd id="activateBackgroundJobs"
-        label="Show Background Jobs Pane"
-        menuLabel = "Show Background _Jobs"
+   <cmd id="activateJobs"
+        label="Show Jobs Pane"
+        menuLabel = "Show _Jobs"
         windowMode="main"/>
 
-   <cmd id="activateWorkbenchJobs"
-        label="Show Workbench Jobs Pane"
-        menuLabel = "Show _Workbench Jobs"
+   <cmd id="activateLauncherJobs"
+        label="Show Launcher Pane"
+        menuLabel = "Show _Launcher"
         windowMode="main"/>
 
    <cmd id="activateCompilePDF"
@@ -4020,52 +4020,52 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
          windowMode="main"/>
 
     <cmd id="startJob"
-         menuLabel="_Start Background Job..."
-         buttonLabel="Start Background Job"
+         menuLabel="_Start Local Job..."
+         buttonLabel="Start Local Job"
          desc="Run a background local job"
          windowMode="main"/>
 
     <cmd id="sourceAsJob"
-         menuLabel="Source as Background Job..."
-         desc="Run the current R script as a background job"
+         menuLabel="Source as Local Job..."
+         desc="Run the current R script as a local job"
          windowMode="any"/>
 
-    <cmd id="clearBackgroundJobs"
-         menuLabel="_Clear Background Jobs"
-         desc="Clean up all completed background jobs"
+    <cmd id="clearJobs"
+         menuLabel="_Clear Local Jobs"
+         desc="Clean up all completed local jobs"
          windowMode="main"/>
 
-    <cmd id="runSelectionAsBackgroundJob"
-         menuLabel="Ru_n Selection as Background Job"
-         desc="Run the selected code as a background job"
+    <cmd id="runSelectionAsJob"
+         menuLabel="Ru_n Selection as Local Job"
+         desc="Run the selected code as a local job"
          windowMode="any"/>
 
-    <cmd id="startWorkbenchJob"
-         menuLabel="Start Workbench _Job..."
-         buttonLabel="Start Workbench Job"
-         desc="Run a job on a cluster"
+    <cmd id="startLauncherJob"
+         menuLabel="Start Launcher _Job..."
+         buttonLabel="Start Launcher Job"
+         desc="Run a background job on a cluster"
          windowMode="main"/>
 
-    <cmd id="sourceAsWorkbenchJob"
-         menuLabel="Source as Workbench Job..."
+    <cmd id="sourceAsLauncherJob"
+         menuLabel="Source as Launcher Job..."
          desc="Run the current R script on a cluster"
          windowMode="any"/>
 
-    <cmd id="runSelectionAsWorkbenchJob"
-         menuLabel="Run Selection as _Workbench Job"
-         desc="Run the selected code as a Workbench job"
+    <cmd id="runSelectionAsLauncherJob"
+         menuLabel="Run Selection as _Launcher Job"
+         desc="Run the selected code as a launcher job"
          windowMode="any"/>
 
-    <cmd id="sortWorkbenchJobsRecorded"
+    <cmd id="sortLauncherJobsRecorded"
          menuLabel="Sort by Submission Time"
-         desc="Sort Workbench jobs by time submitted"
+         desc="Sort jobs by time submitted"
          rebindable="false"
          checkable="true"
          windowMode="any"/>
 
-    <cmd id="sortWorkbenchJobsState"
+    <cmd id="sortLauncherJobsState"
          menuLabel="Sort by Job State"
-         desc="Sort Workbench jobs by current state"
+         desc="Sort jobs by current state"
          rebindable="false"
          checkable="true"
          windowMode="any"/>

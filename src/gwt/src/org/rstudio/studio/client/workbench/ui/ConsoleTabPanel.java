@@ -71,8 +71,8 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
                           ToolbarButton goToWorkingDirButton,
                           WorkbenchTab testsTab,
                           WorkbenchTab dataTab,
-                          WorkbenchTab backgroundJobsTab,
-                          WorkbenchTab workbenchJobsTab)
+                          WorkbenchTab jobsTab,
+                          WorkbenchTab launcherJobsTab)
    {
       super(owner, parentWindow, "ConsoleTabSet");
       owner_ = owner;
@@ -87,8 +87,8 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
       terminalTab_ = terminalTab;
       testsTab_ = testsTab;
       dataTab_ = dataTab;
-      backgroundJobsTab_ = backgroundJobsTab;
-      workbenchJobsTab_ = workbenchJobsTab;
+      jobsTab_ = jobsTab;
+      launcherJobsTab_ = launcherJobsTab;
       
       RStudioGinjector.INSTANCE.injectMembers(this);
 
@@ -229,31 +229,31 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
             selectTab(0);
       });
 
-      backgroundJobsTab.addEnsureVisibleHandler(ensureVisibleEvent ->
+      jobsTab.addEnsureVisibleHandler(ensureVisibleEvent ->
       {
-         backgroundJobsTabVisible_ = true;
+         jobsTabVisible_ = true;
          managePanels();
          if (ensureVisibleEvent.getActivate())
-            selectTab(backgroundJobsTab_);
+            selectTab(jobsTab_);
       });
-      backgroundJobsTab.addEnsureHiddenHandler(ensureHiddenEvent ->
+      jobsTab.addEnsureHiddenHandler(ensureHiddenEvent ->
       {
-         backgroundJobsTabVisible_ = false;
+         jobsTabVisible_ = false;
          managePanels();
          if (!consoleOnly_)
             selectTab(0);
       });
 
-      workbenchJobsTab.addEnsureVisibleHandler(ensureVisibleEvent ->
+      launcherJobsTab.addEnsureVisibleHandler(ensureVisibleEvent ->
       {
-         workbenchJobsTabVisible_ = true;
+         launcherJobsTabVisible_ = true;
          managePanels();
          if (ensureVisibleEvent.getActivate())
-            selectTab(workbenchJobsTab_);
+            selectTab(launcherJobsTab_);
       });
-      workbenchJobsTab.addEnsureHiddenHandler(ensureHiddenEvent ->
+      launcherJobsTab.addEnsureHiddenHandler(ensureHiddenEvent ->
       {
-         workbenchJobsTabVisible_ = false;
+         launcherJobsTabVisible_ = false;
          managePanels();
          if (!consoleOnly_)
             selectTab(0);
@@ -281,82 +281,82 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
          terminalTabVisible_ = false;
       }
       
-      // Determine initial visibility of background jobs and workbench jobs tabs
-      String backgroundJobsTabVisibilitySetting = userPrefs_.jobsTabVisibility().getValue();
-      Command showWorkbenchJobsTab = () ->
+      // Determine initial visibility of local jobs and launcher jobs tabs
+      String jobsTabVisibilitySetting = userPrefs_.jobsTabVisibility().getValue();
+      Command showLauncherTab = () ->
       {
-         workbenchJobsTabVisible_ = userPrefs_.showLauncherJobsTab().getValue();
+         launcherJobsTabVisible_ = userPrefs_.showLauncherJobsTab().getValue();
 
-         // By default, we don't show the Background Jobs tab when Workbench Jobs tab is visible.
-         // However, if user has explicitly shown or hidden Background Jobs, we'll
-         // honor that independent of Workbench Jobs tabs visibility.
-         switch (backgroundJobsTabVisibilitySetting)
+         // By default, we don't show the Jobs tab when Launcher tab is visible.
+         // However, if user has explicitly shown or hidden Jobs, we'll
+         // honor that independent of Launcher tabs visibility.
+         switch (jobsTabVisibilitySetting)
          {
             default:
             case UserPrefs.JOBS_TAB_VISIBILITY_DEFAULT:
-               backgroundJobsTabVisible_ = !workbenchJobsTabVisible_;
+               jobsTabVisible_ = !launcherJobsTabVisible_;
                break;
 
             case UserPrefs.JOBS_TAB_VISIBILITY_CLOSED:
-               backgroundJobsTabVisible_ = false;
+               jobsTabVisible_ = false;
                break;
 
             case UserPrefs.JOBS_TAB_VISIBILITY_SHOWN:
-               backgroundJobsTabVisible_ = true;
+               jobsTabVisible_ = true;
                break;
          }
       };
 
 
-      if (session_.getSessionInfo().getWorkbenchJobsEnabled())
+      if (session_.getSessionInfo().getLauncherJobsEnabled())
       {
-         showWorkbenchJobsTab.execute();
+         showLauncherTab.execute();
       }
       else
       {
-         Command hideWorkbenchJobsTab = () ->
+         Command hideLauncherTab = () ->
          {
-            workbenchJobsTabVisible_ = false;
-            switch (backgroundJobsTabVisibilitySetting)
+            launcherJobsTabVisible_ = false;
+            switch (jobsTabVisibilitySetting)
             {
                default:
                case UserPrefs.JOBS_TAB_VISIBILITY_DEFAULT:
                case UserPrefs.JOBS_TAB_VISIBILITY_SHOWN:
-                  backgroundJobsTabVisible_ = true;
+                  jobsTabVisible_ = true;
                   break;
 
                case UserPrefs.JOBS_TAB_VISIBILITY_CLOSED:
-                  backgroundJobsTabVisible_ = false;
+                  jobsTabVisible_ = false;
                   break;
             }
          };
 
          if (Desktop.hasDesktopFrame())
          {
-            // if there are session servers defined, we will show the Workbench Jobs tab
+            // if there are session servers defined, we will show the launcher tab
             Desktop.getFrame().getSessionServers(servers ->
             {
                if (servers.length() > 0)
                {
-                  showWorkbenchJobsTab.execute();
+                  showLauncherTab.execute();
                   managePanels();
                }
                else
                {
-                  hideWorkbenchJobsTab.execute();
+                  hideLauncherTab.execute();
                   managePanels();
                }
             });
          }
          else
          {
-            hideWorkbenchJobsTab.execute();
+            hideLauncherTab.execute();
          }
       }
 
       // This ensures the logic in managePanels() works whether starting
       // up with terminal tab on by default or not.
-      consoleOnly_ = terminalTabVisible_ || backgroundJobsTabVisible_ || workbenchJobsTabVisible_;
+      consoleOnly_ = terminalTabVisible_ || jobsTabVisible_ || launcherJobsTabVisible_;
       managePanels();
    }
 
@@ -371,8 +371,8 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
                             !markersTabVisible_ &&
                             !testsTabVisible_ &&
                             !dataTabVisible_ &&
-                            !backgroundJobsTabVisible_ &&
-                            !workbenchJobsTabVisible_;
+                            !jobsTabVisible_ &&
+                            !launcherJobsTabVisible_;
       
       if (consoleOnly)
          owner_.addStyleName(ThemeResources.INSTANCE.themeStyles().consoleOnlyWindowFrame());
@@ -401,10 +401,10 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
             tabs.add(testsTab_);
          if (dataTabVisible_)
             tabs.add(dataTab_);
-         if (backgroundJobsTabVisible_)
-            tabs.add(backgroundJobsTab_);
-         if (workbenchJobsTabVisible_)
-            tabs.add(workbenchJobsTab_);
+         if (jobsTabVisible_)
+            tabs.add(jobsTab_);
+         if (launcherJobsTabVisible_)
+            tabs.add(launcherJobsTab_);
 
          setTabs(tabs);
       }
@@ -510,8 +510,8 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
    private boolean testsTabVisible_;
    private final WorkbenchTab dataTab_;
    private boolean dataTabVisible_;
-   private final WorkbenchTab backgroundJobsTab_;
-   private boolean backgroundJobsTabVisible_;
-   private final WorkbenchTab workbenchJobsTab_;
-   private boolean workbenchJobsTabVisible_;
+   private final WorkbenchTab jobsTab_;
+   private boolean jobsTabVisible_;
+   private final WorkbenchTab launcherJobsTab_;
+   private boolean launcherJobsTabVisible_;
 }

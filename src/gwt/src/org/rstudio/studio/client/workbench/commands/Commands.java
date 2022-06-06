@@ -673,20 +673,20 @@ public abstract class
    // Addins
    public abstract AppCommand browseAddins();
 
-   // Background Jobs
+   // Jobs
    public abstract AppCommand startJob();
    public abstract AppCommand sourceAsJob();
-   public abstract AppCommand clearBackgroundJobs();
-   public abstract AppCommand activateBackgroundJobs();
-   public abstract AppCommand runSelectionAsBackgroundJob();
+   public abstract AppCommand clearJobs();
+   public abstract AppCommand activateJobs();
+   public abstract AppCommand runSelectionAsJob();
 
-   // Workbench Jobs
-   public abstract AppCommand startWorkbenchJob();
-   public abstract AppCommand sourceAsWorkbenchJob();
-   public abstract AppCommand runSelectionAsWorkbenchJob();
-   public abstract AppCommand activateWorkbenchJobs();
-   public abstract AppCommand sortWorkbenchJobsRecorded();
-   public abstract AppCommand sortWorkbenchJobsState();
+   // Launcher Jobs
+   public abstract AppCommand startLauncherJob();
+   public abstract AppCommand sourceAsLauncherJob();
+   public abstract AppCommand runSelectionAsLauncherJob();
+   public abstract AppCommand activateLauncherJobs();
+   public abstract AppCommand sortLauncherJobsRecorded();
+   public abstract AppCommand sortLauncherJobsState();
 
    // Other
    public abstract AppCommand checkSpelling();

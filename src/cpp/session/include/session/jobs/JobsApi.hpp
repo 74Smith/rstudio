@@ -79,15 +79,15 @@ core::json::Object jobsAsJson();
 
 void removeAllJobs();
 
-void removeAllBackgroundJobs();
+void removeAllLocalJobs();
 
-void removeAllWorkbenchJobs();
+void removeAllLauncherJobs();
 
-void removeCompletedBackgroundJobs();
+void removeCompletedLocalJobs();
 
 void endAllJobStreaming();
 
-bool backgroundJobsRunning();
+bool localJobsRunning();
 
 } // namespace jobs
 } // namespace modules

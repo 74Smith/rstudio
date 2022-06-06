@@ -674,17 +674,17 @@ public interface CmdConstants extends Constants {
     @DefaultStringValue("Show _Tutorial") // $NON-NLS-1$
     String activateTutorialMenuLabel();
     
-    // activateBackgroundJobs
-    @DefaultStringValue("Show Background Jobs Pane") // $NON-NLS-1$
-    String activateBackgroundJobsLabel();
-    @DefaultStringValue("Show Background _Jobs") // $NON-NLS-1$
-    String activateBackgroundJobsMenuLabel();
+    // activateJobs
+    @DefaultStringValue("Show Jobs Pane") // $NON-NLS-1$
+    String activateJobsLabel();
+    @DefaultStringValue("Show _Jobs") // $NON-NLS-1$
+    String activateJobsMenuLabel();
     
-    // activateWorkbenchJobs
-    @DefaultStringValue("Show Workbench Jobs Pane") // $NON-NLS-1$
-    String activateWorkbenchJobsLabel();
-    @DefaultStringValue("Show _Workbench Jobs") // $NON-NLS-1$
-    String activateWorkbenchJobsMenuLabel();
+    // activateLauncherJobs
+    @DefaultStringValue("Show Launcher Pane") // $NON-NLS-1$
+    String activateLauncherJobsLabel();
+    @DefaultStringValue("Show _Launcher") // $NON-NLS-1$
+    String activateLauncherJobsMenuLabel();
     
     // activateCompilePDF
     @DefaultStringValue("Show Compile PDF Pane") // $NON-NLS-1$
@@ -3741,62 +3741,62 @@ public interface CmdConstants extends Constants {
     String sparkHelpDesc();
     
     // startJob
-    @DefaultStringValue("Start Background Job") // $NON-NLS-1$
+    @DefaultStringValue("Start Local Job") // $NON-NLS-1$
     String startJobButtonLabel();
-    @DefaultStringValue("_Start Background Job...") // $NON-NLS-1$
+    @DefaultStringValue("_Start Local Job...") // $NON-NLS-1$
     String startJobMenuLabel();
     @DefaultStringValue("Run a background local job") // $NON-NLS-1$
     String startJobDesc();
     
     // sourceAsJob
-    @DefaultStringValue("Source as Background Job...") // $NON-NLS-1$
+    @DefaultStringValue("Source as Local Job...") // $NON-NLS-1$
     String sourceAsJobMenuLabel();
-    @DefaultStringValue("Run the current R script as a background job") // $NON-NLS-1$
+    @DefaultStringValue("Run the current R script as a local job") // $NON-NLS-1$
     String sourceAsJobDesc();
     
-    // clearBackgroundJobs
-    @DefaultStringValue("_Clear Background Jobs") // $NON-NLS-1$
-    String clearBackgroundJobsMenuLabel();
-    @DefaultStringValue("Clean up all completed background jobs") // $NON-NLS-1$
-    String clearBackgroundJobsDesc();
+    // clearJobs
+    @DefaultStringValue("_Clear Local Jobs") // $NON-NLS-1$
+    String clearJobsMenuLabel();
+    @DefaultStringValue("Clean up all completed local jobs") // $NON-NLS-1$
+    String clearJobsDesc();
     
-    // runSelectionAsBackgroundJob
-    @DefaultStringValue("Ru_n Selection as Background Job") // $NON-NLS-1$
-    String runSelectionAsBackgroundJobMenuLabel();
-    @DefaultStringValue("Run the selected code as a background job") // $NON-NLS-1$
-    String runSelectionAsBackgroundJobDesc();
+    // runSelectionAsJob
+    @DefaultStringValue("Ru_n Selection as Local Job") // $NON-NLS-1$
+    String runSelectionAsJobMenuLabel();
+    @DefaultStringValue("Run the selected code as a local job") // $NON-NLS-1$
+    String runSelectionAsJobDesc();
     
-    // startWorkbenchJob
-    @DefaultStringValue("Start Workbench Job") // $NON-NLS-1$
-    String startWorkbenchJobButtonLabel();
-    @DefaultStringValue("Start Workbench _Job...") // $NON-NLS-1$
-    String startWorkbenchJobMenuLabel();
-    @DefaultStringValue("Run a job on a cluster") // $NON-NLS-1$
-    String startWorkbenchJobDesc();
+    // startLauncherJob
+    @DefaultStringValue("Start Launcher Job") // $NON-NLS-1$
+    String startLauncherJobButtonLabel();
+    @DefaultStringValue("Start Launcher _Job...") // $NON-NLS-1$
+    String startLauncherJobMenuLabel();
+    @DefaultStringValue("Run a background job on a cluster") // $NON-NLS-1$
+    String startLauncherJobDesc();
     
-    // sourceAsWorkbenchJob
-    @DefaultStringValue("Source as Workbench Job...") // $NON-NLS-1$
-    String sourceAsWorkbenchJobMenuLabel();
+    // sourceAsLauncherJob
+    @DefaultStringValue("Source as Launcher Job...") // $NON-NLS-1$
+    String sourceAsLauncherJobMenuLabel();
     @DefaultStringValue("Run the current R script on a cluster") // $NON-NLS-1$
-    String sourceAsWorkbenchJobDesc();
+    String sourceAsLauncherJobDesc();
     
-    // runSelectionAsWorkbenchJob
-    @DefaultStringValue("Run Selection as _Workbench Job") // $NON-NLS-1$
-    String runSelectionAsWorkbenchJobMenuLabel();
-    @DefaultStringValue("Run the selected code as a Workbench job") // $NON-NLS-1$
-    String runSelectionAsWorkbenchJobDesc();
+    // runSelectionAsLauncherJob
+    @DefaultStringValue("Run Selection as _Launcher Job") // $NON-NLS-1$
+    String runSelectionAsLauncherJobMenuLabel();
+    @DefaultStringValue("Run the selected code as a launcher job") // $NON-NLS-1$
+    String runSelectionAsLauncherJobDesc();
     
-    // sortWorkbenchJobsRecorded
+    // sortLauncherJobsRecorded
     @DefaultStringValue("Sort by Submission Time") // $NON-NLS-1$
-    String sortWorkbenchJobsRecordedMenuLabel();
-    @DefaultStringValue("Sort Workbench jobs by time submitted") // $NON-NLS-1$
-    String sortWorkbenchJobsRecordedDesc();
+    String sortLauncherJobsRecordedMenuLabel();
+    @DefaultStringValue("Sort jobs by time submitted") // $NON-NLS-1$
+    String sortLauncherJobsRecordedDesc();
     
-    // sortWorkbenchJobsState
+    // sortLauncherJobsState
     @DefaultStringValue("Sort by Job State") // $NON-NLS-1$
-    String sortWorkbenchJobsStateMenuLabel();
-    @DefaultStringValue("Sort Workbench jobs by current state") // $NON-NLS-1$
-    String sortWorkbenchJobsStateDesc();
+    String sortLauncherJobsStateMenuLabel();
+    @DefaultStringValue("Sort jobs by current state") // $NON-NLS-1$
+    String sortLauncherJobsStateDesc();
     
     // showFileMenu
     @DefaultStringValue("Show File Menu") // $NON-NLS-1$

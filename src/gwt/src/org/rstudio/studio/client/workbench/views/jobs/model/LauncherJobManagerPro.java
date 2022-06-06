@@ -265,7 +265,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    // Command handlers -------------------------------------------------------
 
    @Handler
-   public void onStartWorkbenchJob()
+   public void onStartLauncherJob()
    {
       // the default is to ask the user to supply a path to a script to run, but
       // if currently open file in the editor happens to be a .R script, we
@@ -415,7 +415,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
             @Override
             public void onResponseReceived(LauncherJob result) {
                // show pane
-               commands_.activateWorkbenchJobs().execute();
+               commands_.activateLauncherJobs().execute();
             }
 
             @Override
@@ -489,7 +489,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          }
          else
          {
-            new JobLauncherDialogPro("Run Selection as Workbench Job",
+            new JobLauncherDialogPro("Run Selection as Launcher Job",
                   JobLauncherDialog.JobSource.Selection,
                   session_.getSessionInfo().getSystemUsername(),
                   path,
@@ -511,7 +511,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          }
          else
          {
-            new JobLauncherDialogPro("Run Script as Workbench Job",
+            new JobLauncherDialogPro("Run Script as Launcher Job",
                   JobLauncherDialog.JobSource.Script,
                   session_.getSessionInfo().getSystemUsername(),
                   path,
@@ -579,7 +579,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       RStudioGinjector.INSTANCE.getGlobalDisplay().showYesNoMessage(
          MessageDialog.QUESTION,
-         "Stop Workbench Job",
+         "Stop Launcher Job",
          "Do you want to stop the job?\n\nNote: Force Kill should only be used if job is failing to stop.",
          true, /*includeCancel*/
          () -> stopJob(jobId, false), // yes
@@ -612,7 +612,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    }
 
    /**
-    * If the system isn't configured correctly for running workbench jobs, but the feature
+    * If the system isn't configured correctly for running launcher jobs, but the feature
     * is enabled, we don't want keep trying launcher calls during this session as it will
     * log lots of redundant errors. Also want to give user an indication that something
     * isn't set up correctly if they try to use the feature.
@@ -636,7 +636,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          return;
       }
 
-      if (!session_.getSessionInfo().getWorkbenchJobsEnabled())
+      if (!session_.getSessionInfo().getLauncherJobsEnabled())
       {
          // we don't consider this a failure, so don't need to show message
          return;
@@ -716,7 +716,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
             GlobalDisplay.MSG_ERROR,
             "Configuration Error",
-            "The Workbench Jobs feature is not configured correctly.\n\n" +
+            "The Launcher Jobs feature is not configured correctly.\n\n" +
             "Have your administrator validate the launcher-sessions-callback-address "  +
             "value in /etc/rstudio/rserver.conf.");
    }
