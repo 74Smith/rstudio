@@ -291,7 +291,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        </span>
      ) : (
        <span>
-         <strong>Job information unavailable.</strong> Sessions are read-only. Contact your
+         <strong>Launcher diagnostic information unavailable.</strong> Sessions are read-only. Contact your
             administrator for help.
        </span>
      );
