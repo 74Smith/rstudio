@@ -1387,6 +1387,13 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
    Error error = getJobOutput(jobId, username,
     [=](const json::Object& outputJson)
     {
+       if (!outputJson.hasMember("output"))
+       {
+          // No port, so http vs. https is irrelevant
+          onComplete("", false);
+          return false;
+       }
+
        std::string output;
        Error error = json::readObject(outputJson, "output", output);
        if (error)
