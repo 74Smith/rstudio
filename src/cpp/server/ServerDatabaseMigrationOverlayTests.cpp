@@ -14,7 +14,7 @@ namespace overlay {
         datasetPath[GhostOrchid][Postgres]  = "db/test/ghost-orchid-2021.09.1-372.workbench.postgresql";
     }
 
-}
-}
-}
-}
+} // namespace overlay
+} // namespace db
+} // namespace server
+} // namespace rstudio
