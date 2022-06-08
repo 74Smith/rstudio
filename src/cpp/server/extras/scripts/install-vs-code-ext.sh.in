@@ -72,9 +72,9 @@ if [[ -z "$ext_version" && $install_ext_file -ne 1 ]]; then
   ext_version=$default_ext_version
 fi
 # Compare installed version of code-server with the recommended version
-latestCodeServerVersion=4.2.0
+latestCodeServerVersion=4.4.0
 latestCodeServerMajor=4
-latestCodeServerMinor=2
+latestCodeServerMinor=4
 latestCodeServerPatch=0
 
 # compare installed version of code-server with the minimum required
