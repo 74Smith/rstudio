@@ -328,10 +328,10 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
    }
    else if (jobStatus == "Running")
    {
-      std::string newState = isRSession && activeSession.running() ? kActivityStateRunning : kActivityStateStarting;
+      std::string newState = activityState == kActivityStateRunning || (isRSession && activeSession.running()) ? kActivityStateRunning : kActivityStateStarting;
       // Move the state forward from Launching/Pending -> Starting/Running when the job launcher says the session process is running
       // but be careful because the job launcher can report that we are running right after the process has exited due to being suspended
-      if (activityState != newState && activityState != kActivityStateRunning &&
+      if (activityState != newState &&
           !ActiveSession::isTransitionState(activityState) &&
           (!isRSession || !ActiveSession::isSessionEndedState(activityState)))
       {
